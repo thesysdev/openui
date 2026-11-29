@@ -67,7 +67,7 @@ import { SidebarSlot } from "./SidebarSlot";
 import { ThemeModeToggle } from "./ThemeModeToggle";
 import { MessageLoading, Messages, ScrollArea, ThreadContainer } from "./Thread";
 import { ThreadHeader } from "./ThreadHeader";
-import { ThreadList } from "./ThreadList";
+import { ThreadList, type GetThreadMenuActions } from "./ThreadList";
 import { WelcomeGlow } from "./WelcomeGlow";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { Workspace } from "./Workspace";
@@ -114,6 +114,8 @@ export interface AgentInterfaceProps extends Omit<ChatProviderProps, "children">
   scrollVariant?: ScrollVariant;
   /** When false, the thread does not auto-scroll on load / conversation switch (auto-scroll only while generating). Default true. */
   scrollOnLoad?: boolean;
+  /** Additional actions rendered in each thread's overflow menu. */
+  getThreadMenuActions?: GetThreadMenuActions;
   children?: ReactNode;
 }
 
@@ -222,6 +224,7 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
     onNavigate,
     scrollVariant,
     scrollOnLoad,
+    getThreadMenuActions,
     children,
   } = props;
 
@@ -288,6 +291,7 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
                 toolCallTimeline={components?.ToolCallTimeline}
                 scrollVariant={scrollVariant}
                 scrollOnLoad={scrollOnLoad}
+                getThreadMenuActions={getThreadMenuActions}
               />
             </LabelsProvider>
           </StartersProvider>
@@ -306,6 +310,7 @@ interface AgentInterfaceBodyProps {
   toolCallTimeline?: ToolCallTimelineComponent;
   scrollVariant?: ScrollVariant;
   scrollOnLoad?: boolean;
+  getThreadMenuActions?: GetThreadMenuActions;
 }
 
 const ArtifactViewMobileHeader = ({
@@ -412,6 +417,7 @@ const AgentInterfaceBody = ({
   toolCallTimeline,
   scrollVariant,
   scrollOnLoad,
+  getThreadMenuActions,
 }: AgentInterfaceBodyProps) => {
   const { path } = useNav();
 
@@ -439,7 +445,7 @@ const AgentInterfaceBody = ({
               </div>
             </div>
             <SidebarContent>
-              <ThreadList />
+              <ThreadList getThreadMenuActions={getThreadMenuActions} />
             </SidebarContent>
             {slots.sidebarFooter}
           </>

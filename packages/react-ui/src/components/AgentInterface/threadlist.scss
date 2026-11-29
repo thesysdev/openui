@@ -271,6 +271,7 @@ $thread-list-mask-height: cssUtils.$space-xl;
 // Shared menu row: 32px, edge to edge, plain highlight.
 .openui-agent-thread-button-dropdown-menu-item.openui-button-base {
   @include menu.item;
+  text-decoration: none;
   width: 100%;
   justify-content: flex-start;
   border: none;
@@ -280,4 +281,10 @@ $thread-list-mask-height: cssUtils.$space-xl;
   &[data-highlighted] {
     background-color: cssUtils.$highlight;
   }
+}
+
+.openui-agent-thread-button-dropdown-menu-separator {
+  height: 1px;
+  margin: cssUtils.$space-2xs 0;
+  background-color: cssUtils.$border-default;
 }
