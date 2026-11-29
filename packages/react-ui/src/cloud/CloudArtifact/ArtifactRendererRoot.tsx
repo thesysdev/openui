@@ -2,11 +2,18 @@
 
 import {
   createInterpreterToolProvider,
+  useArtifactPollInterval,
   useArtifactStorage,
   useArtifactStream,
+  type ArtifactSummary,
   type Interpreter,
 } from "@openuidev/react-headless";
-import type { McpClientLike, OpenUIError } from "@openuidev/react-lang";
+import {
+  readSourceTarget,
+  type McpClientLike,
+  type OpenUIError,
+  type SourceTarget,
+} from "@openuidev/react-lang";
 import clsx from "clsx";
 import {
   Children,
@@ -18,19 +25,38 @@ import {
   useState,
   useSyncExternalStore,
   type ReactElement,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { cacheFor } from "./artifactCache";
+import { shallow } from "zustand/shallow";
+import { cacheFor, type ArtifactCache } from "./artifactCache";
 import { parseArtifactReference } from "./artifactReference";
 import { names, styles } from "./cloudArtifact.styles";
 import {
+  anchorOf,
   ContentConfigContext,
+  createSourcesStore,
+  MENU,
+  POPOVER,
+  ProvenanceContext,
   RendererStateContext,
   type ArtifactRendererState,
   type ContentConfig,
+  type MenuState,
+  type PopoverState,
+  type ProvenanceContextValue,
 } from "./contexts";
 import { toolError, type ArtifactError } from "./errors";
+import { hasLentTabIndex } from "./focus";
+import {
+  BOUND,
+  boundTarget,
+  createInspectMarks,
+  findBoundTarget,
+  renderedComponents,
+} from "./inspectMarks";
 import {
   Chrome,
   ChromeActions,
@@ -38,13 +64,17 @@ import {
   ChromeTitle,
   CloseButton,
   Content,
+  EditedNotice,
   Error as ErrorSlot,
   Loading,
   Pending,
   Preview,
   PreviewDescription,
+  PreviewError,
   PreviewLoader,
   PreviewTitle,
+  Provenance,
+  ProvenanceToggle,
   RegionProvider,
 } from "./slots";
 import { useQueryResultCache } from "./useQueryResultCache";
@@ -81,6 +111,14 @@ export interface ArtifactRendererBaseProps {
   onError?: (errors: Array<OpenUIError | ArtifactError>) => void;
   /** Buttons in the open artifact's bar, next to its close button. A `Chrome` slot's `actions` win. */
   actions?: ReactNode;
+  /**
+   * How often the artifact checks for a newer version, a rename or an access change, in ms
+   * (at least 3s), while the renderer is open: a standalone one always is, a card once opened.
+   * A newer version replaces the one on screen; a deleted or unshared artifact shows an error.
+   * Hidden tabs don't check. `false`: never. Default: `OpenUICloudProvider`'s
+   * `pollInterval`, else 30s.
+   */
+  pollInterval?: number | false;
   /** Slots: `Preview` and `Chrome`. */
   children?: ReactNode;
 }
@@ -100,6 +138,8 @@ export interface RenderContentArgs {
 
 export interface ArtifactRendererRootProps extends ArtifactRendererBaseProps {
   interpreter?: Interpreter;
+  /** Inspect mode, the Sources split button, popover and All sources menu. Live renderers only. */
+  enableProvenance?: boolean;
   renderContent: (args: RenderContentArgs) => ReactNode;
 }
 
@@ -114,9 +154,39 @@ const DELETED_ERROR: ArtifactError = {
   message: "This artifact was deleted.",
 };
 
+/** How often a shown artifact checks for changes when neither the renderer nor the provider says. */
+const DEFAULT_POLL_INTERVAL = 30_000;
+
+/** A `pollInterval` to use: `false` or a finite number. Anything else (`NaN`, `Infinity`) counts as unset. */
+const usableInterval = (value: number | false | undefined) =>
+  value === false || Number.isFinite(value) ? value : undefined;
+
 const noopSubscribe = () => () => {};
 const notDeleted = () => false;
-const noTitle = () => undefined;
+const notCached = () => undefined;
+/** What handles Escape itself, so it shouldn't also step out of Sources. */
+const OWNS_ESCAPE =
+  "[role=menu], [role=menuitem], [role=listbox], [role=option], [role=dialog], [role=combobox], select";
+
+/** One field of the artifact's cached summary: only a change to that field re-renders. */
+function useCachedField<K extends "title" | "isOwner" | "isEditable">(
+  cache: ArtifactCache | null,
+  id: string | null,
+  key: K,
+): ArtifactSummary[K] | undefined {
+  return useSyncExternalStore(
+    cache?.subscribe ?? noopSubscribe,
+    () => (cache && id ? cache.get(id)?.[key] : undefined),
+    notCached,
+  );
+}
+
+/** `value`, or the last one while all its fields are the same, so a context value only changes when they do. */
+function useShallowStable<T extends object>(value: T): T {
+  const ref = useRef(value);
+  if (!shallow(ref.current, value)) ref.current = value;
+  return ref.current;
+}
 
 type Build = "none" | "waiting" | "streaming";
 
@@ -150,6 +220,19 @@ function useBuildPending({
   return noResponse || next !== "none";
 }
 
+/**
+ * An edit: the stream running now started while the artifact had content, so a new version is
+ * coming in over the one on screen. A new dashboard's stream starts without any.
+ */
+function useIsEditing(isStreaming: boolean, hasContent: boolean): boolean {
+  // Whether the running stream started over content; null between streams.
+  const [overContent, setOverContent] = useState<boolean | null>(null);
+  const next = isStreaming ? (overContent ?? hasContent) : null;
+  // During render, like `useBuildPending`, so the feed doesn't blink as one state hands to the next.
+  if (next !== overContent) setOverContent(next);
+  return next === true;
+}
+
 /** Top-level children: only the first `Preview` and `Chrome` count, as in AgentInterface. */
 function extractRegions(children: ReactNode) {
   let preview: ReactElement | undefined;
@@ -178,9 +261,11 @@ export function ArtifactRendererRoot({
   defaultOpen = false,
   className,
   actions,
+  pollInterval,
   children,
   interpreter,
   onError,
+  enableProvenance = false,
   renderContent,
 }: ArtifactRendererRootProps) {
   const reference = useMemo(() => parseArtifactReference(response), [response]);
@@ -189,9 +274,37 @@ export function ArtifactRendererRoot({
   // No artifact yet: the tool call that makes it hasn't returned. A response
   // without a reference (even "") is a result, so it's an error instead.
   const noResponse = !idProp && response == null && !ownStorage;
-  const stream = useArtifactStream({ id, version: reference?.version, content });
 
-  // A delete from `useArtifactList` reaches every renderer showing the artifact.
+  // ── Open state ──
+  const [openState, setOpenState] = useState(defaultOpen);
+  const isOpen = isOpenProp ?? openState;
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const controlled = isOpenProp !== undefined;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!controlled) setOpenState(next);
+      onOpenChangeRef.current?.(next);
+    },
+    [controlled],
+  );
+  const open = useCallback(() => setOpen(true), [setOpen]);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const showsContent = !preview || (isOpen && renderInHtmlElement !== null);
+
+  const appPollInterval = useArtifactPollInterval();
+  const stream = useArtifactStream({
+    id,
+    version: reference?.version,
+    content,
+    // Only while the renderer is open: a standalone one always is, a card once opened.
+    pollInterval:
+      (!preview || isOpen) &&
+      (usableInterval(pollInterval) ?? usableInterval(appPollInterval) ?? DEFAULT_POLL_INTERVAL),
+  });
+
+  // A delete, rename or access change from the lists or another renderer's stream
+  // (the cache syncs from every stream) reaches every renderer showing the artifact.
   const storage = useArtifactStorage();
   const cache = storage ? cacheFor(storage) : null;
   const isDeleted = useSyncExternalStore(
@@ -199,11 +312,9 @@ export function ArtifactRendererRoot({
     cache && id ? () => cache.isDeleted(id) : notDeleted,
     notDeleted,
   );
-  const cachedTitle = useSyncExternalStore(
-    cache?.subscribe ?? noopSubscribe,
-    cache && id ? () => cache.get(id)?.title : noTitle,
-    noTitle,
-  );
+  const cachedTitle = useCachedField(cache, id, "title");
+  const cachedIsOwner = useCachedField(cache, id, "isOwner");
+  const cachedIsEditable = useCachedField(cache, id, "isEditable");
 
   // ── Live data: in-flight calls and failures, from the interpreter ──
   const [inFlight, setInFlight] = useState(0);
@@ -309,24 +420,7 @@ export function ArtifactRendererRoot({
     onErrorRef.current?.([...artifactErrorsRef.current, ...rendererErrorsRef.current]);
   }, [artifactError]);
 
-  // ── Open state ──
-  const [openState, setOpenState] = useState(defaultOpen);
-  const isOpen = isOpenProp ?? openState;
-  const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
-  const controlled = isOpenProp !== undefined;
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (!controlled) setOpenState(next);
-      onOpenChangeRef.current?.(next);
-    },
-    [controlled],
-  );
-  const open = useCallback(() => setOpen(true), [setOpen]);
-  const close = useCallback(() => setOpen(false), [setOpen]);
-
   // A reopened dashboard shows its last results while its queries run.
-  const showsContent = !preview || (isOpen && renderInHtmlElement !== null);
   const queryResultCache = useQueryResultCache({ toolProvider, storage, requestRef, showsContent });
 
   // ── Pending: until the artifact has something to show ──
@@ -340,44 +434,33 @@ export function ArtifactRendererRoot({
   });
 
   // ── State for useArtifactRenderer() ──
+  const isEditing = useIsEditing(stream.isStreaming, !!program);
   const isStreaming = stream.isStreaming;
   const isFetching = inFlight > 0;
-  // A rename from useArtifactUpdate reaches the cache before the stream.
-  const title = cachedTitle ?? stream.title ?? reference?.title;
-  const state = useMemo<ArtifactRendererState>(
-    () => ({
-      id,
-      title,
-      isPending,
-      isStreaming,
-      isFetching,
-      isLoading: isPending || isStreaming || isFetching,
-      step: stream.step,
-      error,
-      retry,
-      isOpen,
-      open,
-      close,
-      preview,
-    }),
-    [
-      id,
-      title,
-      isPending,
-      isStreaming,
-      isFetching,
-      stream.step,
-      error,
-      retry,
-      isOpen,
-      open,
-      close,
-      preview,
-    ],
-  );
+  const state = useShallowStable<ArtifactRendererState>({
+    id,
+    // A rename from useArtifactUpdate reaches the cache before the stream.
+    title: cachedTitle ?? stream.title ?? reference?.title,
+    isOwner: cachedIsOwner ?? stream.isOwner,
+    isEditable: cachedIsEditable ?? stream.isEditable,
+    isPending,
+    isStreaming,
+    isFetching,
+    isLoading: isPending || isStreaming || isFetching,
+    step: stream.step,
+    isEditing,
+    justUpdated: stream.justUpdated,
+    error,
+    retry,
+    isOpen,
+    open,
+    close,
+    preview,
+  });
   const contentConfig = useMemo<ContentConfig>(
     () => ({
       isEmpty: !program,
+      noun: interpreter ? "dashboard" : undefined,
       render: () =>
         renderContent({
           program,
@@ -400,6 +483,294 @@ export function ArtifactRendererRoot({
     ],
   );
 
+  // ── Provenance: inspect mode, the selected component, its popover and the All sources menu ──
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [isInspecting, setIsInspecting] = useState(false);
+  const [selection, setSelection] = useState<SourceTarget | null>(null);
+  // The All sources menu: open on its list, or on one of its sources. Only one Sources surface
+  // is open at a time: the menu or the selection's popover.
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  // The selection's Sources popover: open on its list, or on one of its sources.
+  const [popover, setPopover] = useState<PopoverState | null>(null);
+  // A popover is always the selection's: with nothing selected, it's closed.
+  if (popover && !selection) setPopover(null);
+  // The bridge inside `Renderer` writes the program's sources here, for `useArtifactProvenance()`.
+  const [sourcesStore] = useState(createSourcesStore);
+  const clearSelection = useCallback(() => setSelection(null), []);
+  const openAllSources = useCallback(() => {
+    // What opened it, for where it sits and where focus goes back.
+    const opener = document.activeElement !== document.body ? document.activeElement : null;
+    setSelection(null);
+    setPopover(null);
+    setMenu((current) => current ?? { source: null, opener });
+  }, []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const setMenuSource = useCallback(
+    (source: string | null) => setMenu((current) => (current ? { ...current, source } : current)),
+    [],
+  );
+  /** Picks a data-bound component and opens its popover, on its list or on one source. */
+  const openPopover = useCallback(
+    (target: SourceTarget, source: string | null = null, returnTo: Element | null = null) => {
+      setSelection(target);
+      setMenu(null);
+      setPopover({ source, returnTo });
+    },
+    [],
+  );
+  const setPopoverSource = useCallback(
+    (source: string | null) =>
+      setPopover((current) => (current ? { ...current, source } : current)),
+    [],
+  );
+  const closePopover = useCallback(() => setPopover(null), []);
+  // The content can be portaled into `renderInHtmlElement`, outside the root.
+  const contentAreas = useCallback(
+    () => [rootRef.current, renderInHtmlElement].filter((area): area is HTMLElement => !!area),
+    [renderInHtmlElement],
+  );
+  const renderedIds = useCallback(
+    () => renderedComponents(contentAreas(), rootRef.current),
+    [contentAreas],
+  );
+  // A Used by link finds its component on the page itself: outside inspect mode nothing is marked.
+  const openUsedBy = useCallback(
+    (id: string, source: string) => {
+      const target = findBoundTarget(contentAreas(), rootRef.current, sourcesStore.get(), id);
+      if (!target) return;
+      target.element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      // Outside inspect mode the component takes no focus: it goes back to what opened the menu.
+      openPopover(target, source, menu?.opener ?? null);
+    },
+    [contentAreas, sourcesStore, openPopover, menu],
+  );
+  // Focus goes to the Sources toggle, else nowhere: an item that holds it once inspect mode ends
+  // would keep the page's focus ring, with nothing to take it off.
+  const focusToggle = useCallback(() => {
+    const toggle = [rootRef.current, renderInHtmlElement]
+      .map((area) => area?.querySelector<HTMLElement>(`.${names.provenanceToggle}`))
+      .find((element) => !!element);
+    if (toggle) toggle.focus({ preventScroll: true });
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }, [renderInHtmlElement]);
+  // Leaving inspect mode leaves nothing behind: no popover, no selection, and no focus on what
+  // only inspect mode made focusable or picked. Entering it closes the menu.
+  const setInspecting = useCallback(
+    (on: boolean) => {
+      setIsInspecting(on);
+      if (on) {
+        setMenu(null);
+        return;
+      }
+      setPopover(null);
+      setSelection(null);
+      const focused = document.activeElement;
+      if (
+        focused &&
+        (focused.hasAttribute(BOUND) ||
+          hasLentTabIndex(focused) ||
+          (focused.hasAttribute("data-openui-selected") &&
+            [rootRef.current, renderInHtmlElement].some((area) => area?.contains(focused))))
+      ) {
+        focusToggle();
+      }
+    },
+    [renderInHtmlElement, focusToggle],
+  );
+  const isPopoverOpen = popover !== null && selection !== null;
+  const isAllSourcesOpen = menu !== null;
+  const provenance = useMemo<ProvenanceContextValue | null>(
+    () =>
+      enableProvenance
+        ? {
+            isInspecting,
+            setInspecting,
+            selection,
+            clearSelection,
+            isPopoverOpen,
+            isAllSourcesOpen,
+            openAllSources,
+            internal: {
+              sourcesStore,
+              menu,
+              setMenuSource,
+              closeMenu,
+              openUsedBy,
+              renderedIds,
+              focusToggle,
+              popover,
+              setPopoverSource,
+              closePopover,
+            },
+          }
+        : null,
+    [
+      enableProvenance,
+      isInspecting,
+      setInspecting,
+      selection,
+      clearSelection,
+      isPopoverOpen,
+      isAllSourcesOpen,
+      openAllSources,
+      menu,
+      setMenuSource,
+      closeMenu,
+      openUsedBy,
+      renderedIds,
+      focusToggle,
+      sourcesStore,
+      popover,
+      setPopoverSource,
+      closePopover,
+    ],
+  );
+  const inspecting = enableProvenance && isInspecting;
+  // While inspecting, the dashboard stays still: buttons, links, inputs and menus (some open on
+  // pointer down) don't act. A click on an outlined component picks it; anywhere else, nothing.
+  const onInspectCapture = useCallback(
+    (event: SyntheticEvent) => {
+      if (!inspecting) return;
+      // Touch keeps scrolling: a tap still selects on its click.
+      if (
+        event.type === "pointerdown" &&
+        (event.nativeEvent as PointerEvent).pointerType !== "mouse"
+      ) {
+        return;
+      }
+      // Bounded by this artifact: its bar and dialog are not components of an outer Renderer.
+      const target = readSourceTarget(event.target, rootRef.current);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const picked = event.type === "click" ? boundTarget(event.target) : null;
+      if (picked) openPopover(picked);
+    },
+    [inspecting, openPopover],
+  );
+  // While inspecting, each data-bound component is outlined, and keyboard users reach it: Tab
+  // stops on each one, and Enter or Space picks the focused one. The marks follow the DOM (items
+  // that render once data loads) and the sources, and are given back when inspect mode ends.
+  useEffect(() => {
+    if (!inspecting) return;
+    const areas = [rootRef.current, renderInHtmlElement].filter(
+      (area): area is HTMLElement => !!area,
+    );
+    const marks = createInspectMarks(rootRef.current);
+    const update = () => marks.update(areas, sourcesStore.get());
+    update();
+    const unsubscribe = sourcesStore.subscribe(update);
+    const observer = new MutationObserver(update);
+    for (const area of areas) observer.observe(area, { childList: true, subtree: true });
+    return () => {
+      unsubscribe();
+      observer.disconnect();
+      marks.clear();
+    };
+  }, [inspecting, renderInHtmlElement, sourcesStore]);
+  const onInspectKey = useCallback(
+    (event: ReactKeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const element = event.target as Element;
+      if (!element.hasAttribute?.(BOUND)) return;
+      const target = boundTarget(element);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openPopover(target);
+    },
+    [openPopover],
+  );
+  // Escape undoes one step: in the menu, from a source back to its list, then the menu closes;
+  // in the popover, from a source back to its list, then the popover closes; then inspect mode
+  // ends. A menu, list or dialog of the dashboard's own closes before any of them.
+  const popoverOpen = enableProvenance && popover !== null;
+  const popoverSource = popover?.source ?? null;
+  const menuOpen = enableProvenance && menu !== null;
+  const menuSource = menu?.source ?? null;
+  useEffect(() => {
+    if (!inspecting && !popoverOpen && !menuOpen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target as Element | null;
+      const owner = target?.closest?.(OWNS_ESCAPE);
+      if (owner && !owner.hasAttribute(POPOVER) && !owner.hasAttribute(MENU)) return;
+      event.preventDefault();
+      if (menuSource !== null) setMenuSource(null);
+      else if (menuOpen) closeMenu();
+      else if (popoverSource !== null) setPopoverSource(null);
+      else if (popoverOpen) closePopover();
+      else setInspecting(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [
+    inspecting,
+    popoverOpen,
+    popoverSource,
+    menuOpen,
+    menuSource,
+    setInspecting,
+    setPopoverSource,
+    closePopover,
+    setMenuSource,
+    closeMenu,
+  ]);
+  // While inspecting, the outlined component under the pointer turns solid: set on the element
+  // directly, so moving the mouse re-renders nothing.
+  const hovered = useRef<Element | null>(null);
+  const setHovered = useCallback((target: SourceTarget | null) => {
+    const element = target ? anchorOf(target) : null;
+    if (hovered.current === element) return;
+    hovered.current?.removeAttribute("data-openui-hover");
+    element?.setAttribute("data-openui-hover", "");
+    hovered.current = element;
+  }, []);
+  const onInspectHover = useCallback(
+    (event: SyntheticEvent) => {
+      const target = boundTarget(event.target);
+      setHovered(target);
+      // The last pick stays solid after its popover closes, until another one is hovered.
+      const element = target ? anchorOf(target) : null;
+      if (element && !menuOpen && !popoverOpen) {
+        setSelection((current) => (current && element !== anchorOf(current) ? null : current));
+      }
+    },
+    [setHovered, menuOpen, popoverOpen],
+  );
+  const clearHovered = useCallback(() => setHovered(null), [setHovered]);
+  useEffect(() => {
+    if (!inspecting) clearHovered();
+    return clearHovered;
+  }, [inspecting, clearHovered]);
+  // Another artifact: start over. (Closing or a remount for live data unmounts the bridge,
+  // which clears the selection too.)
+  // An edit can give a component id (`lead.2`) to another component: start over too.
+  useEffect(() => setSelection(null), [id, program]);
+  useEffect(() => {
+    setMenu(null);
+    setPopover(null);
+  }, [id]);
+  // The pick's outline stays solid: on the element inspect mode outlined.
+  useEffect(() => {
+    if (!enableProvenance || !selection) return;
+    const picked = anchorOf(selection);
+    picked.setAttribute("data-openui-selected", "");
+    const marked = [selection.element, picked];
+    // A component can replace a selected element, e.g. when data loads: the selection is gone.
+    const observer = new MutationObserver(() => {
+      if (!marked.every((el) => el.isConnected)) setSelection(null);
+    });
+    // The content can be portaled into `renderInHtmlElement`, outside the root.
+    for (const area of [rootRef.current, renderInHtmlElement]) {
+      if (area) observer.observe(area, { childList: true, subtree: true });
+    }
+    return () => {
+      observer.disconnect();
+      picked.removeAttribute("data-openui-selected");
+    };
+  }, [enableProvenance, selection, renderInHtmlElement]);
+
   // ── Slots and layout ──
   const regions = useMemo(() => extractRegions(children), [children]);
   const chrome = (
@@ -410,21 +781,33 @@ export function ArtifactRendererRoot({
 
   return (
     <RendererStateContext.Provider value={state}>
-      <ContentConfigContext.Provider value={contentConfig}>
-        <div className={clsx(styles.root, names.root, className)}>
-          {preview ? (
-            <>
-              <RegionProvider region="preview">{regions.preview ?? <Preview />}</RegionProvider>
-              {/* `null`: your element isn't mounted yet (a ref callback hasn't run). */}
-              {isOpen &&
-                renderInHtmlElement !== null &&
-                (renderInHtmlElement ? createPortal(chrome, renderInHtmlElement) : chrome)}
-            </>
-          ) : (
-            <RegionProvider region="chrome">{regions.chrome ?? <Content />}</RegionProvider>
-          )}
-        </div>
-      </ContentConfigContext.Provider>
+      <ProvenanceContext.Provider value={provenance}>
+        <ContentConfigContext.Provider value={contentConfig}>
+          <div
+            ref={rootRef}
+            className={clsx(styles.root, names.root, className)}
+            data-openui-inspecting={inspecting || undefined}
+            onClickCapture={inspecting ? onInspectCapture : undefined}
+            onPointerDownCapture={inspecting ? onInspectCapture : undefined}
+            onMouseDownCapture={inspecting ? onInspectCapture : undefined}
+            onKeyDownCapture={inspecting ? onInspectKey : undefined}
+            onMouseOver={inspecting ? onInspectHover : undefined}
+            onMouseLeave={inspecting ? clearHovered : undefined}
+          >
+            {preview ? (
+              <>
+                <RegionProvider region="preview">{regions.preview ?? <Preview />}</RegionProvider>
+                {/* `null`: your element isn't mounted yet (a ref callback hasn't run). */}
+                {isOpen &&
+                  renderInHtmlElement !== null &&
+                  (renderInHtmlElement ? createPortal(chrome, renderInHtmlElement) : chrome)}
+              </>
+            ) : (
+              <RegionProvider region="chrome">{regions.chrome ?? <Content />}</RegionProvider>
+            )}
+          </div>
+        </ContentConfigContext.Provider>
+      </ProvenanceContext.Provider>
     </RendererStateContext.Provider>
   );
 }
@@ -435,13 +818,17 @@ export const slots = {
   PreviewTitle,
   PreviewDescription,
   PreviewLoader,
+  PreviewError,
   Chrome,
   ChromeTitle,
   ChromeLoader,
   ChromeActions,
+  EditedNotice,
   CloseButton,
+  ProvenanceToggle,
   Content,
   Pending,
   Loading,
   Error: ErrorSlot,
+  Provenance,
 };
