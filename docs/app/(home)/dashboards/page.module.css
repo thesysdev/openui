@@ -39,7 +39,7 @@
   padding-top: var(--dash-space-wide);
 }
 
-/* The first section sits closer to the Open Dashboards card above it. */
+/* The first section sits closer to the fork cards above it. */
 .section.sectionWide.afterHero {
   padding-top: var(--dash-space);
 }

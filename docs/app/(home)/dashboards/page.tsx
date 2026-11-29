@@ -13,12 +13,12 @@ import { Footer } from "../sections/Footer/Footer";
 import { HeroSection } from "../sections/HeroSection/HeroSection";
 import { LogoStrip } from "../sections/LogoStrip/LogoStrip";
 import { DashboardFeatures } from "./DashboardFeatures";
+import { DashboardForkCards } from "./DashboardForkCards";
 import { DashboardHeroStage, ModelProof } from "./DashboardHero";
 import { DashboardIntegration } from "./DashboardIntegration";
 import { DashboardNumbers } from "./DashboardNumbers";
 import { DashboardStory } from "./DashboardStory";
 import { FaqSection } from "./FaqSection";
-import { OpenDashboardsCard } from "./OpenDashboardsCard";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -96,7 +96,7 @@ export default function DashboardsPage() {
         />
         <LogoStrip title="Teams building with OpenUI" />
         <div className={styles.container}>
-          <OpenDashboardsCard />
+          <DashboardForkCards />
         </div>
       </div>
 
