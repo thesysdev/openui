@@ -87,17 +87,36 @@ do {
 } while (after);
 ```
 
-## Chat Completions and LangGraph messages
+## SDK messages
 
-`openui.chat.conversations` and `openui.langgraph.conversations` are `openui.conversations` in your SDK's messages, in and out. Their conversation calls are the same; only `items` changes:
+`openui.chat.conversations`, `openui.langgraph.conversations` and `openui.ai.conversations` are `openui.conversations` in your SDK's messages, in and out. Their conversation calls are the same; only `items` changes:
 
 |                                  | `items.create(id, messages, options?)` takes                     | and returns                                         | `items.list(id, options?)` returns                                              |
 | -------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `openui.conversations`           | Items                                                            | The items as stored                                 | One page of items                                                               |
 | `openui.chat.conversations`      | Chat Completions messages                                        | The turn as stored, as Chat Completions messages    | The whole thread, oldest first, as Chat Completions messages                    |
 | `openui.langgraph.conversations` | LangChain messages (`BaseMessage`), or the plain ones it returns | The turn as stored, as `{ role, content }` messages | The whole thread, oldest first, as `{ role, content }` messages LangGraph takes |
+| `openui.ai.conversations`        | AI SDK model messages (`ModelMessage`)                           | The turn as stored, as model messages               | The whole thread, oldest first, as model messages `streamText` takes            |
 
-System messages are skipped: they're instructions, not history. A tool call is stored only with its result, so a turn stopped mid tool call leaves the thread valid for the next request. What's skipped isn't stored, so `items.create` doesn't return it. The message types come from `openai` and `@langchain/core`: install the one you use.
+System messages are skipped: they're instructions, not history. A tool call is stored only with its result, so a turn stopped mid tool call leaves the thread valid for the next request. What's skipped isn't stored, so `items.create` doesn't return it. The message types come from `openai`, `@langchain/core` and `ai`: install the one you use.
+
+```ts title="Vercel AI SDK"
+import { streamText, type ModelMessage } from "ai";
+
+const history = await openui.ai.conversations.items.list(threadId);
+const question: ModelMessage = { role: "user", content: message };
+
+const result = streamText({
+  model,
+  messages: [...history, question],
+  // Store only the new turn: the user's message and what the model added after it.
+  onEnd: async ({ responseMessages }) => {
+    await openui.ai.conversations.items.create(threadId, [question, ...responseMessages]);
+  },
+});
+```
+
+`responseMessages` holds every step of the run, tool calls and results included. Before AI SDK 7, use `onFinish` and its `response.messages`. `useChat` sends UI messages: turn the new one into a model message with `convertToModelMessages` first. An image given as a URL or data URL is stored and comes back as a `file` part. Raw image bytes aren't stored.
 
 ```ts title="LangGraph"
 import { HumanMessage } from "@langchain/core/messages";
@@ -131,7 +150,7 @@ Items keep the [Conversations API](/docs/gateway/api/conversations) shape: snake
 | `function_call`        | `call_id`, `name`, and `arguments`, a JSON string.                               |
 | `function_call_output` | `call_id` and `output`.                                                          |
 
-To add Chat Completions or LangGraph messages, use [`openui.chat` or `openui.langgraph`](#chat-completions-and-langgraph-messages). System messages can't be stored: they're instructions, not history. `items.create` takes up to 100 items, and makes no call for none.
+To add Chat Completions, LangGraph or AI SDK messages, use [`openui.chat`, `openui.langgraph` or `openui.ai`](#sdk-messages). System messages can't be stored: they're instructions, not history. `items.create` takes up to 100 items, and makes no call for none.
 
 ## Errors
 
