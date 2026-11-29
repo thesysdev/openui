@@ -31,19 +31,24 @@ export type AutofixResult = {
   { status: "already_valid" | "fixed"; content: string } | { status: "fix_failed"; content: null }
 );
 
-export interface BaseAutofixInput {
+export interface BaseAutofixInput<Message = ChatCompletionMessageParam> {
   /** Context before the generated assistant message. The wrapper appends that message itself. */
-  messages?: ChatCompletionMessageParam[];
+  messages?: Message[];
   signal?: AbortSignal;
 }
 
-export interface AutofixInput extends BaseAutofixInput {
+export interface AutofixInput<
+  Message = ChatCompletionMessageParam,
+> extends BaseAutofixInput<Message> {
   generation: string;
 }
 
 export type StreamSource<T> = AsyncIterable<T> & { controller?: AbortController };
 
-export interface AutofixStreamInput<Chunk> extends BaseAutofixInput {
+export interface AutofixStreamInput<
+  Chunk,
+  Message = ChatCompletionMessageParam,
+> extends BaseAutofixInput<Message> {
   /** Native SDK events for the selected import path. */
   stream: StreamSource<Chunk>;
 }
@@ -51,7 +56,7 @@ export interface AutofixStreamInput<Chunk> extends BaseAutofixInput {
 /** Wraps provider events with validation and repair, keeping their output protocol. */
 export interface StreamAdapter<Chunk> {
   /** SSE format for emitted events; `transform` must yield chunks in it. */
-  protocol: "openai-chat-completions" | "vercel-ai";
+  protocol: "openai-chat-completions" | "vercel-ai" | "langgraph";
   /** Forwards events, using `fix` on completed UI before its completion marker. */
   transform(
     source: StreamSource<Chunk>,

@@ -1,4 +1,5 @@
 import { createParser } from "@openuidev/lang-core";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { createCloudApi, type CloudApi } from "../core/http";
 import { fixGeneration } from "./fix";
 import { createAutofixStream } from "./stream";
@@ -14,9 +15,9 @@ import type {
 import { AutofixError } from "./types";
 
 /** Helpers that validate and repair one SDK's complete or streamed model output. */
-export interface AutofixHelpers<Chunk> {
-  fix(input: AutofixInput): Promise<AutofixResult>;
-  stream(input: AutofixStreamInput<Chunk>): AutofixStream<Chunk>;
+export interface AutofixHelpers<Chunk, Message = ChatCompletionMessageParam> {
+  fix(input: AutofixInput<Message>): Promise<AutofixResult>;
+  stream(input: AutofixStreamInput<Chunk, Message>): AutofixStream<Chunk>;
 }
 
 export function createAutofix<Chunk>(

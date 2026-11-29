@@ -5,6 +5,7 @@ import type { Artifacts } from "./artifacts/types";
 import type { CreateAutofixParams } from "./autofix/types";
 import { createConversations, withAdapter } from "./conversations";
 import type {
+  AIConversations,
   ChatConversations,
   Conversations,
   LangGraphConversations,
@@ -17,10 +18,12 @@ import {
   type FrontendToken,
 } from "./frontend-token";
 import type { ExecutionContext } from "./interpreter/types";
+import { langGraphAutofix, type LangGraphAutofix } from "./langgraph/autofix";
 import { langGraphAdapter } from "./langgraph/messages";
 import { chatAutofix, type ChatAutofix } from "./openai/autofix";
 import { chatCompletionsAdapter } from "./openai/messages";
 import { aiAutofix, type AIAutofix } from "./vercel/autofix";
+import { modelMessagesAdapter } from "./vercel/messages";
 
 /** One client for OpenUI Cloud on your server. Reads `THESYS_API_KEY` unless you pass `apiKey`. */
 export class OpenUIClient {
@@ -42,13 +45,23 @@ export class OpenUIClient {
   };
 
   /**
-   * `conversations`, with items as LangChain messages; `items.list` returns what `graph.invoke`
-   * takes. Types come from `@langchain/core`.
+   * LangGraph: `conversations` with items as LangChain messages (`items.list` returns what
+   * `graph.invoke` takes), and `createAutofix({ library })` for `streamMode: "messages"` streams.
+   * Types come from `@langchain/core`.
    */
-  readonly langgraph: { readonly conversations: LangGraphConversations };
+  readonly langgraph: {
+    readonly conversations: LangGraphConversations;
+    createAutofix(params: CreateAutofixParams): LangGraphAutofix;
+  };
 
-  /** The Vercel AI SDK: `createAutofix({ library })` returns `{ fix, stream }`. Types come from `ai`. */
-  readonly ai: { createAutofix(params: CreateAutofixParams): AIAutofix };
+  /**
+   * The Vercel AI SDK: `conversations` with items as model messages, and
+   * `createAutofix({ library })`, which returns `{ fix, stream }`. Types come from `ai`.
+   */
+  readonly ai: {
+    readonly conversations: AIConversations;
+    createAutofix(params: CreateAutofixParams): AIAutofix;
+  };
 
   constructor(options: OpenUIClientOptions = {}) {
     this.api = createCloudApi(options);
@@ -60,8 +73,12 @@ export class OpenUIClient {
     };
     this.langgraph = {
       conversations: withAdapter(this.conversations, langGraphAdapter),
+      createAutofix: (params) => langGraphAutofix(this.api, params),
     };
-    this.ai = { createAutofix: (params) => aiAutofix(this.api, params) };
+    this.ai = {
+      conversations: withAdapter(this.conversations, modelMessagesAdapter),
+      createAutofix: (params) => aiAutofix(this.api, params),
+    };
   }
 
   /** Defines live dashboards from your library and data tools; its `interpreter` runs them. */

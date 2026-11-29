@@ -1,4 +1,5 @@
 import type { BaseMessage, MessageContent, ToolCall } from "@langchain/core/messages";
+import type { ModelMessage } from "ai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import type { CloudList, RequestOptions } from "../core/resource";
 
@@ -86,7 +87,8 @@ export interface ConversationFunctionCallOutputInput {
 
 /**
  * An item to add, in OpenAI's Conversations API shape: one read back can be added as is.
- * Chat Completions and LangGraph messages go through `openui.chat` and `openui.langgraph`.
+ * Chat Completions, LangGraph and AI SDK messages go through `openui.chat`, `openui.langgraph`
+ * and `openui.ai`.
  */
 export type ConversationItemInput =
   | ConversationMessageInput
@@ -252,3 +254,9 @@ export type LangGraphConversations = MessageConversations<
   BaseMessage | LangGraphHistoryMessage,
   LangGraphHistoryMessage
 >;
+
+/**
+ * Conversations whose items are AI SDK model messages: what `streamText` and `generateText`
+ * take, and the response messages they return.
+ */
+export type AIConversations = MessageConversations<ModelMessage, ModelMessage>;

@@ -6,6 +6,7 @@ import type {
   ToolCall,
   ToolMessage,
 } from "@langchain/core/messages";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import type {
   EasyInputMessage,
   ResponseFunctionToolCall,
@@ -13,6 +14,7 @@ import type {
   ResponseInputMessageContentList,
 } from "openai/resources/responses/responses";
 import {
+  argsOf,
   ConversationItemAdapter,
   pairedCallIds,
   textOf,
@@ -75,18 +77,8 @@ function humanContentOf(content: string | ConversationContentPart[]): MessageCon
   });
 }
 
-function argsOf(json: string): Record<string, unknown> {
-  try {
-    const args: unknown = JSON.parse(json);
-    return isRecord(args) ? args : {};
-  } catch {
-    return {};
-  }
-}
-
-/** LangChain messages to conversation items and back. */
 /** What `items.create` takes: LangChain messages, or the plain ones `fromItems` returns. */
-type LangGraphMessage = BaseMessage | LangGraphHistoryMessage;
+export type LangGraphMessage = BaseMessage | LangGraphHistoryMessage;
 
 /** A message the turn can store, in one shape for both kinds. */
 type TurnMessage =
@@ -120,6 +112,21 @@ function turnMessageOf(message: LangGraphMessage): TurnMessage | undefined {
     return { kind: "tool", text: stringOf(plain.content), toolCallId: plain.tool_call_id };
   }
   return undefined;
+}
+
+/** User and AI messages as the text context Autofix sends with a repair. */
+export function repairMessagesOf(
+  messages: readonly LangGraphMessage[],
+): ChatCompletionMessageParam[] {
+  return messages.flatMap((message): ChatCompletionMessageParam[] => {
+    const turn = turnMessageOf(message);
+    if (turn?.kind === "human") {
+      const parts = inputPartsOf(turn.content);
+      const text = parts.map((part) => (part.type === "input_text" ? part.text : "")).join("\n");
+      return [{ role: "user", content: text }];
+    }
+    return turn?.kind === "ai" ? [{ role: "assistant", content: turn.text }] : [];
+  });
 }
 
 /** LangChain messages to conversation items and back. */

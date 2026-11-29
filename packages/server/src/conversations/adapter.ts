@@ -1,3 +1,4 @@
+import { isRecord } from "../core/guards";
 import type { ConversationContentPart, ConversationItem, ConversationItemInput } from "./types";
 
 /** Turns one SDK's messages into conversation items, and stored items back into them. */
@@ -18,6 +19,16 @@ export function toolOutputText(output: unknown): string {
   if (typeof output === "string") return output;
   if (Array.isArray(output)) return output.map(textOf).join("");
   return JSON.stringify(output ?? "");
+}
+
+/** A tool call's JSON arguments as an object, or `{}` when they aren't one. */
+export function argsOf(json: string): Record<string, unknown> {
+  try {
+    const args: unknown = JSON.parse(json);
+    return isRecord(args) ? args : {};
+  } catch {
+    return {};
+  }
 }
 
 /** Call ids stored with both their call and its result: models reject either one alone. */
