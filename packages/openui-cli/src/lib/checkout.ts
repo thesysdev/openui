@@ -228,8 +228,7 @@ export async function checkoutSource(
 }
 
 function copyDir(from: string, to: string) {
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.mkdirSync(to, { recursive: true });
   const gitDir = path.join(from, ".git");
   fs.cpSync(from, to, { recursive: true, filter: (src) => src !== gitDir });
 }
