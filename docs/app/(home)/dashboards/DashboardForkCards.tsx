@@ -1,3 +1,4 @@
+import { Gift } from "@phosphor-icons/react/dist/ssr";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { BevelButton } from "../components/Button/BevelButton";
@@ -58,7 +59,11 @@ export function DashboardForkCards() {
               <span className={styles.chips}>
                 <span className={styles.chip}>{path.chip}</span>
                 {path.offer && (
-                  <span className={`${styles.chip} ${styles.offer}`}>{path.offer}</span>
+                  <span className={`${styles.chip} ${styles.offer}`}>
+                    {/* The observability hero's gift. */}
+                    <Gift aria-hidden="true" size={14} weight="bold" />
+                    {path.offer}
+                  </span>
                 )}
               </span>
               <p className={styles.title}>{path.title}</p>

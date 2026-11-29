@@ -77,17 +77,21 @@
   gap: 4px;
 }
 
-/* Sits above the title, naming which path the card is. */
+/* Sits above the title, naming which path the card is: an outline in the
+   text colour, no fill. 20px tall, border included. */
 .chip {
+  display: inline-flex;
   align-self: flex-start;
-  padding: 1px 6px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--openui-text-neutral-primary);
   border-radius: 6px;
-  background: var(--home-surface-raised);
   font-family: var(--home-font-text);
   font-size: var(--home-label-size);
   font-weight: 500;
   line-height: 1.5;
-  color: var(--openui-text-neutral-secondary);
+  color: var(--openui-text-neutral-primary);
 }
 
 .title {
@@ -220,16 +224,17 @@
   --fork-bg: #0e0e0e;
 }
 
-[data-theme="dark"] .chip {
-  background: rgba(255, 255, 255, 0.05);
+/* The offer: no outline, just the gift and the words, in the green of the
+   observability hero's "Free during early access" line (lifted on dark the
+   same way). The clear border keeps it the chips' 20px height. */
+.chip.offer {
+  padding-inline: 4px;
+  border-color: transparent;
+  color: #049156;
 }
 
-/* The offer chip: the same chip, in the success green. */
-.chip.offer,
 [data-theme="dark"] .chip.offer {
-  /* The success background token is already a light tint. */
-  background: var(--openui-success-background);
-  color: var(--openui-text-success-primary);
+  color: #3ecf8e;
 }
 
 /* Tablets: the same two columns, a step tighter. */
