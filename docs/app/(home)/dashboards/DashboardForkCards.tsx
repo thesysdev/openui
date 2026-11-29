@@ -23,7 +23,8 @@ const PATHS: Path[] = [
     id: "api",
     chip: "API",
     title: "Add to your own product",
-    description: "Generate live dashboards inside your app, with your components and APIs.",
+    description:
+      "Generate live dashboards inside your app, built with your components and model, on your data, APIs and tools.",
     cta: { label: "Read setup docs", href: "/docs/dashboards/quickstart", external: false },
     screen: <DashboardCodeScreen />,
   },
