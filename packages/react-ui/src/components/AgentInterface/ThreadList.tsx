@@ -49,7 +49,7 @@ export type GetThreadMenuActions = (
 
 export interface ThreadListProps {
   className?: string;
-  /** Additional actions rendered before Delete in every thread's overflow menu. */
+  /** Additional actions rendered above Rename and Delete in every thread's overflow menu. */
   getThreadMenuActions?: GetThreadMenuActions;
 }
 

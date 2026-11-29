@@ -4,4 +4,4 @@
 "@openuidev/react-ui": patch
 ---
 
-Add `@openuidev/agno`: `createAgnoLLM`, `agnoAGUIAdapter`, `agnoStorage`, and `agnoOpenUIPromptRenderer` connect OpenUI chat interfaces to Agno AgentOS (AG-UI streaming, session history, and `prompt_openui` human-in-the-loop calls). `@openuidev/react-headless` adds `processToolResult` and exports `CreateToolResult`; tool renderer controls in `@openuidev/react-ui` now include `toolCallId` and `toolName`.
+Add `@openuidev/agno`: `createAgnoLLM`, `agnoAGUIAdapter`, `agnoStorage`, and `agnoOpenUIPromptRenderer` connect OpenUI chat interfaces to Agno AgentOS (AG-UI streaming, session history, and `prompt_openui` human-in-the-loop calls). `@openuidev/react-headless` adds `processToolResult` and exports `CreateToolResult`; `@openuidev/react-ui` tool renderer controls now include `toolCallId` and `toolName`, and `AgentInterface` accepts `getThreadMenuActions` to add link or callback actions to each thread's menu.
