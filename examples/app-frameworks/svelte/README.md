@@ -14,15 +14,15 @@ A chat application built with [SvelteKit](https://svelte.dev/docs/kit), [Vercel 
 ### Prerequisites
 
 - Node.js 18+
-- [pnpm](https://pnpm.io/)
-- An OpenAI API key
+- pnpm, npm, or Bun
+- An OpenUI Cloud API key (https://console.thesys.dev/keys)
 
 ### Install dependencies
 
-From the monorepo root:
+From this example directory:
 
 ```bash
-pnpm install
+pnpm install --ignore-workspace
 ```
 
 ### Configure environment
@@ -31,16 +31,16 @@ pnpm install
 cp .env.example .env
 ```
 
-Edit `.env` and add your OpenAI API key:
+Edit `.env` and add your OpenUI Cloud API key:
 
 ```
-OPENAI_API_KEY=sk-...
+THESYS_API_KEY=sk-th-...
 ```
 
 ### Run
 
 ```bash
-pnpm --filter @openuidev/example-svelte dev
+pnpm dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173).

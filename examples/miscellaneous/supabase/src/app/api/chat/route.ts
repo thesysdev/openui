@@ -1,9 +1,10 @@
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { NextRequest } from "next/server";
+import { cloudInstructions } from "@/lib/cloud-prompt";
+import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
 
-const MODEL = process.env.OPENROUTER_MODEL ?? "openai/gpt-5.5";
+const MODEL = "google/gemini-3.6-flash-free";
 
 /**
  * POST /api/chat
@@ -23,16 +24,35 @@ export async function POST(req: NextRequest) {
   // (cookies) is still available when we persist messages afterwards.
   const supabase = await createSupabaseServer();
 
+  // Chat Completions → POST /v1/embed/chat/completions
+  // Matches openAIAdapter / openAIMessageFormat and the Postgres message rows.
   const client = new OpenAI({
-    apiKey: process.env.OPENROUTER_API_KEY,
-    baseURL: "https://openrouter.ai/api/v1",
+    apiKey: process.env.THESYS_API_KEY,
+    baseURL: "https://api.thesys.dev/v1/embed",
   });
 
-  const stream = await client.chat.completions.create({
-    model: MODEL,
-    messages,
-    stream: true,
-  });
+  const createStream = () =>
+    client.chat.completions.create({
+      model: MODEL,
+      messages: [
+        { role: "system", content: cloudInstructions() },
+        ...messages.filter((message) => message.role !== "system"),
+      ],
+      stream: true,
+    });
+  let stream: Awaited<ReturnType<typeof createStream>>;
+  try {
+    stream = await createStream();
+  } catch (err) {
+    // Return the real reason (e.g. "401 Incorrect API key provided") so the
+    // chat can show it, instead of a bare 500.
+    const status =
+      err instanceof OpenAI.APIError && typeof err.status === "number" ? err.status : 500;
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status },
+    );
+  }
 
   let assistantContent = "";
   const encoder = new TextEncoder();

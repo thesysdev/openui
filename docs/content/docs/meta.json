@@ -1,11 +1,20 @@
 {
   "title": "OpenUI",
   "pages": [
-    "overview",
+    "index",
+    "getting-started",
     "openui-lang",
-    "components",
+    "build-agents",
+    "dashboards",
     "agent",
-    "openui-cloud",
+    "cookbooks",
+    "integrations",
+    "demos",
+    "production",
+    "gateway",
+    "autofix",
+    "reliability",
+    "deploy",
     "api-reference"
   ]
 }

@@ -1,0 +1,20 @@
+/* Code type for the drawn code window. Colours come from the palette on
+   OpenDashboardsScreen's .screen, which the SVG also carries. Mostly neutral:
+   keywords step back, the title and prompt carry the one hue. */
+.mono {
+  font-family: var(--home-font-mono, ui-monospace, monospace);
+  font-size: 22px;
+  white-space: pre;
+}
+
+.kw {
+  fill: var(--od-muted);
+}
+
+.str {
+  fill: var(--od-s1);
+}
+
+.fn {
+  font-weight: 500;
+}

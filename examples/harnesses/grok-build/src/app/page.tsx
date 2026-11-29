@@ -2,14 +2,13 @@
 
 import { GrokBuildInteractionDialog } from "@/components/grok-build-interaction-dialog";
 import { useGrokBuildInteraction } from "@/hooks/use-grok-build-interaction";
-import { useTheme } from "@/hooks/use-system-theme";
 import { createGrokBuildChatProps } from "@/lib/grok-build-chat";
-import { AgentInterface } from "@openuidev/react-ui";
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
+import { AgentInterface, useSystemThemeMode } from "@openuidev/react-ui";
 import { useMemo, useState } from "react";
 
 export default function Page() {
-  const mode = useTheme();
+  const mode = useSystemThemeMode();
   const [activeThreadId, setActiveThreadId] = useState<string>();
   const { llm, storage } = useMemo(
     () => createGrokBuildChatProps({ onThreadChange: setActiveThreadId }),
@@ -19,36 +18,30 @@ export default function Page() {
 
   return (
     <div className="app-shell">
-      <AgentInterface
-        llm={llm}
-        storage={storage}
-        componentLibrary={openuiChatLibrary}
-        agentName="Grok Build + OpenUI"
-        theme={{ mode }}
-        starterVariant="short"
-        starters={[
-          {
-            displayText: "Map this repository",
-            prompt:
-              "Inspect this repository and build a concise architecture map with the key packages and how they connect.",
-          },
-          {
-            displayText: "Review current changes",
-            prompt:
-              "Review the current git changes and show the important findings, risks, and recommended next actions.",
-          },
-          {
-            displayText: "Plan a feature",
-            prompt:
-              "Create an implementation plan for adding a health-check endpoint, including files, dependencies, tests, and risks.",
-          },
-          {
-            displayText: "Summarize test health",
-            prompt:
-              "Inspect the available test commands and present a test-health dashboard with the highest-value checks to run.",
-          },
-        ]}
-      />
+      <ThemeProvider mode={mode}>
+        <AgentInterface
+          llm={llm}
+          storage={storage}
+          componentLibrary={library}
+          agentName="Grok Build + OpenUI"
+          theme={{ mode }}
+          starterVariant="short"
+          starters={[
+            {
+              displayText: "Launch checklist",
+              prompt: "Create a launch checklist for a new AI feature.",
+            },
+            {
+              displayText: "Onboarding flow",
+              prompt: "Design a customer onboarding flow for a B2B SaaS product.",
+            },
+            {
+              displayText: "Support case",
+              prompt: "Summarize a support case as an action dashboard.",
+            },
+          ]}
+        />
+      </ThemeProvider>
       {interaction ? (
         <GrokBuildInteractionDialog
           key={interaction.id}

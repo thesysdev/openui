@@ -803,7 +803,7 @@
 
 .desktopTitleLeft {
   font-size: 3.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1px;
 }
 
@@ -832,6 +832,9 @@
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;
+  /* The pill's rounded end reads as indented against the flush text block;
+     pull it back a step so the command aligns optically. */
+  margin-left: -0.5rem;
 }
 
 /* Secondary hero CTA — white pill mirroring the primary button's bevel, subtler. */
@@ -995,6 +998,7 @@
 
 .previewFrameSlot {
   max-width: 1280px;
+  overflow: visible;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1040,6 +1044,7 @@
 }
 
 .mobileIllustrationViewportSlot {
+  overflow: visible;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1056,6 +1061,12 @@
      only ~63% visible before the edge clips it, so it's gone by then. */
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 40%, transparent 64%);
   mask-image: linear-gradient(to right, #000 0%, #000 40%, transparent 64%);
+}
+
+/* The <picture> only chooses the source; the image lays out as if it were the
+   container's own child. */
+.heroPicture {
+  display: contents;
 }
 
 .mobileIllustrationImage,
@@ -1077,7 +1088,7 @@
      custom frame's drop shadow extend below without being cropped. */
   overflow-x: clip;
   overflow-y: visible;
-  margin-top: 2rem;
+  margin-top: 4.75rem;
 }
 
 .previewSectionTight {
@@ -1122,6 +1133,49 @@
   }
 }
 
+/* Product and homepage heroes still have enough horizontal room in the
+   900–1023px range. Keep their desktop lockup and use a narrower, inset
+   illustration instead of falling into the tall phone composition. */
+@media (min-width: 900px) and (max-width: 1023px) {
+  .desktopFromTablet .npmDesktopLabel {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .desktopFromTablet .npmMobileLabel,
+  .desktopFromTablet .mobileHero {
+    display: none;
+  }
+
+  .desktopFromTablet .desktopHero {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 4rem 1.5rem 0;
+  }
+
+  .desktopFromTablet .desktopHeroInnerLeft {
+    padding-block: 4rem 2.5rem;
+  }
+
+  .desktopFromTablet .desktopHeroLockupSplit {
+    gap: 24px;
+  }
+
+  .desktopFromTablet .previewSection {
+    margin-top: 4.75rem;
+  }
+
+  .desktopFromTablet .previewDesktopOnly {
+    display: flex;
+  }
+
+  .desktopFromTablet .previewFrame {
+    width: calc(100% - 3rem);
+    max-width: 56rem;
+  }
+}
+
 /* ── Responsive: desktop (≥1024px) ── */
 
 @media (min-width: 1024px) {
@@ -1158,7 +1212,7 @@
   }
 
   .previewSection {
-    margin-top: 2.5rem;
+    margin-top: 5.75rem;
   }
 
   .previewDesktopOnly {
@@ -1183,7 +1237,7 @@
 @media (max-width: 767px) {
   .mobileTitle {
     font-size: clamp(72px, 21vw, 88px);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0;
   }
 
@@ -1202,4 +1256,84 @@
   .taglineSection {
     padding-inline: 0.75rem;
   }
+}
+
+/* Homepage phones: the hero whose slot holds the live compare demo (it carries
+   the example tab list) is pulled together, so the heading, command and the
+   demo share the first screen, with 16px side gutters. */
+@media (max-width: 767px) {
+  .mobileHero:has(.mobileIllustrationViewportSlot [role="tablist"]) {
+    padding-top: 0.75rem;
+  }
+
+  .mobileHero:has(.mobileIllustrationViewportSlot [role="tablist"]) .mobileHeroStack {
+    gap: 0.5rem;
+    padding-block: 1.5rem 0;
+  }
+
+  .mobileHero:has(.mobileIllustrationViewportSlot [role="tablist"]) .mobileCtaStack {
+    margin-top: 1.25rem;
+    padding-bottom: 1.75rem;
+  }
+
+  .mobileIllustrationViewportSlot:has([role="tablist"]) {
+    max-width: none;
+    padding-inline: 1rem;
+  }
+}
+
+.mobileProof {
+  display: flex;
+  justify-content: center;
+  margin-block: 3.5rem 3rem;
+  padding-inline: 1rem;
+}
+
+/* The renderer proof introduces the preview, separately from the CTA group. */
+/* Between the subtitle and the command, tucked to the subtitle: with the
+   stack's own 24px gap, the gap above it is half the gap below it. */
+.desktopProof {
+  margin-top: 0;
+}
+
+.desktopProof + .desktopCtaStack {
+  margin-top: 1.5rem;
+}
+
+.desktopHeroInner:has(.desktopProof) {
+  padding-bottom: 0;
+}
+
+.section:has(.desktopProof) .previewSection {
+  margin-top: 3rem;
+}
+
+.section .mobileHero:has(.mobileProof) .mobileCtaStack {
+  padding-bottom: 0;
+}
+
+/* Opt-in truncation for longer example commands. The full command still copies. */
+.commandFade .commandTrigger {
+  width: var(--cmd-width);
+}
+
+.commandFade .commandTriggerLabel,
+.commandFade .commandMenuItemLabel,
+.commandFade .npmMobileLabel {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.commandFade .npmTicker {
+  animation: none;
+}
+
+.commandFade ~ .copyToast {
+  top: auto;
+  bottom: calc(100% + 6px);
+  margin-top: 0;
 }

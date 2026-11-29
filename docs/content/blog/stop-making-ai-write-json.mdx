@@ -1,6 +1,7 @@
 ---
 title: "Stop making AI write JSON - Why we built OpenUI"
-description: "We shipped a JSON-based Generative UI SDK. When we tried to add interactivity, JSON fell apart. A full programming language was worse. This is the story behind why we built OpenUI."
+seoTitle: "JSON vs a DSL for LLM UI: why AI shouldn't write JSON"
+description: "JSON works for static LLM-generated UI, but it breaks down once the UI needs state, live data and actions. We shipped a JSON-based Generative UI SDK, hit that ceiling, and built OpenUI Lang, a line-oriented DSL that models write more reliably and in about half the tokens."
 date: "2026-04-10"
 author: "Thesys Engineering Team"
 featured: false
@@ -346,7 +347,7 @@ That's not a limitation. That's the point.
 
 Here's the same TODO app (add items, mark complete, show count) in both formats. This is what the LLM actually has to generate.
 
-<div className="grid md:grid-cols-2 gap-4 my-6">
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
 <div>
 
 **json-render:**
@@ -398,4 +399,4 @@ OpenUI Lang sits in the gap. It looks like code because LLMs are trained on code
 
 The token savings (up to 67%) are real, and they matter for latency. But they're a receipt, not the reason. The reason is that `$title` is a better way for an LLM to bind state than `{ "$bindState": "/newTodo/title" }`, and a safer one than `const [title, setTitle] = useState("")`.
 
-[Try it yourself](/demo/github) and see if you agree.
+[Try it yourself](/openui-vs-json) and see if you agree.

@@ -3,40 +3,60 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "generate": "node --import tsx -e \"import{emailLibrary,emailPromptOptions}from'@openuidev/react-email';import{writeFileSync,mkdirSync}from'fs';mkdirSync('src/generated',{recursive:true});writeFileSync('src/generated/system-prompt.txt',emailLibrary.prompt(emailPromptOptions));console.log('Prompt generated')\"",
-    "generate:prompt": "pnpm generate",
-    "predev": "pnpm generate",
+    "generate": "node scripts/generate-prompt.mjs",
+    "generate:apiKey": "openui generate-api-key",
+    "predev": "npm run generate",
     "dev": "next dev",
-    "prebuild": "pnpm generate",
+    "prebuild": "npm run generate",
     "build": "next build",
-    "preverify": "pnpm generate",
+    "preverify": "npm run generate",
     "verify": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@openuidev/cli": "workspace:*",
-    "@openuidev/react-email": "workspace:*",
-    "@openuidev/react-headless": "workspace:*",
-    "@openuidev/react-lang": "workspace:*",
+    "@openuidev/lang-core": "1.1.1",
+    "@openuidev/react-email": "0.4.0",
+    "@openuidev/react-headless": "0.18.8",
+    "@openuidev/react-lang": "1.1.1",
     "@react-email/components": "^0.0.41",
     "@react-email/render": "^1.0.6",
     "lucide-react": "^0.562.0",
-    "next": "16.2.6",
+    "next": "16.3.8",
     "openai": "^6.22.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@openuidev/cli": "0.6.3",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "catalog:",
+    "@types/node": "^22.15.32",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.3.8",
     "tailwindcss": "^4",
-    "tsx": "^4.19.2",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@openuidev/react-lang": "1.1.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ],
+    "overrides": {
+      "postcss@<8.5.10": ">=8.5.10"
+    }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "sharp": true,
+    "unrs-resolver": true
   }
 }

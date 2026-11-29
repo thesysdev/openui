@@ -5,9 +5,21 @@ description: Generate and customize prompt instructions from your OpenUI library
 
 The system prompt tells the LLM how to output valid OpenUI Lang. Generate a serialized library spec at build time, then pass that spec to `generateSystemPrompt` in your backend.
 
+## Where the prompt is built
+
+| Where        | Use it when                                                                     | Code                                                                                                      |
+| :----------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
+| CLI          | The prompt is the same for every request.                                       | `npx @openuidev/cli@latest generate ./src/library.ts --out system-prompt.txt`, then send the file's text. |
+| Your backend | The prompt needs tools, `editMode`, `inlineMode`, or other per-request options. | `generateSystemPrompt({ library: librarySpec, promptOptions })`                                           |
+| Gateway      | Your backend calls models through Gateway. Gateway builds the prompt.           | `generateSystemPrompt({ cloud: true, library: librarySpec })`                                             |
+
+Gateway accepts only `preamble`, `examples`, and `additionalRules` in `promptOptions`. It drops every other option: `tools`, `toolExamples`, `toolCalls`, `bindings`, `builtinFunctions`, `editMode`, and `inlineMode`. For `Query`, `Mutation`, or edit mode, build the prompt in your backend.
+
+The sections below cover each path.
+
 ## 1. CLI (recommended for most setups)
 
-`openui generate` emits two artifacts from the same library: a prebuilt prompt and a serialized library spec. Use the **spec** with `generateSystemPrompt`; retain the prompt only for static or legacy integrations.
+`openui generate` emits two outputs from the same library: a prebuilt prompt and a serialized library spec. Use the **spec** with `generateSystemPrompt`; retain the prompt only for static or legacy integrations.
 
 ```bash tab="pnpm" tab-group="pkg"
 pnpx @openuidev/cli@latest generate ./src/library.ts
@@ -49,7 +61,7 @@ The CLI auto-detects exported `PromptOptions` (examples, rules) alongside your l
 
 ## 2. `generateSystemPrompt` (recommended backend integration)
 
-For backends that need dynamic prompts — different tools, preambles, or feature flags per request — use `generateSystemPrompt` from `@openuidev/lang-core`. It has no React dependency, so it works in any Node, Edge, or serverless backend. Import the spec emitted by the command above and build the prompt at runtime:
+For backends that build the prompt per request, with different tools, preambles, or feature flags, use `generateSystemPrompt` from `@openuidev/lang-core`. It has no React dependency, so it works in any Node, Edge, or serverless backend. Import the spec emitted by the command above and build the prompt at runtime:
 
 ```ts
 import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
@@ -59,7 +71,7 @@ const systemPrompt = generateSystemPrompt({
   library: librarySpec as LibrarySpec,
 
   promptOptions: {
-    // Tool descriptions — so the LLM knows what tools exist
+    // Tool descriptions, so the LLM knows what tools exist
     tools: myToolSpecs,
 
     // Examples showing how to use your tools with Query/Mutation
@@ -71,21 +83,50 @@ const systemPrompt = generateSystemPrompt({
     editMode: true, // Enable incremental editing (LLM outputs patches, not full regen)
     inlineMode: true, // Enable text + code responses (LLM can answer questions without code)
 
-    // Custom instructions
+    // Preamble and extra rules
     preamble: "You build dashboards using openui-lang.",
     additionalRules: ['Use @Reset after form submit, not @Set($var, "")'],
   },
 });
 ```
 
-| Flag         | What it enables                                                               | Default                       |
-| ------------ | ----------------------------------------------------------------------------- | ----------------------------- |
-| `toolCalls`  | `Query()`, `Mutation()`, `@Run`, built-in functions, tool workflow rules      | `true` if `tools` provided    |
-| `bindings`   | `$variables`, `@Set`, `@Reset`, built-in functions, reactive filters          | `true` if `toolCalls` is true |
-| `editMode`   | Incremental editing - LLM outputs only changed statements                     | `false`                       |
-| `inlineMode` | Text + fenced code responses - LLM can answer questions without generating UI | `false`                       |
+| Flag               | What it enables                                                                        | Default                             |
+| ------------------ | -------------------------------------------------------------------------------------- | ----------------------------------- |
+| `toolCalls`        | `Query()`, `Mutation()`, `@Run`, built-in functions, tool workflow rules               | `true` if `tools` provided          |
+| `bindings`         | `$variables`, `@Set`, `@Reset`, built-in functions, reactive filters                   | `true` if `toolCalls` is true       |
+| `editMode`         | Incremental editing: the LLM outputs only changed statements                           | `false`                             |
+| `inlineMode`       | Text and fenced code: the LLM can answer without generating UI                         | `false`                             |
+| `builtinFunctions` | Lists the built-in functions (`@Count`, `@Sum`, ...) without `toolCalls` or `bindings` | `true` if `toolCalls` or `bindings` |
 
-Built-in functions (`@Count`, `@Filter`, `@Sort`, `@Each`, etc.) are automatically included when either `toolCalls` or `bindings` is enabled. For static UI libraries without data fetching, they are omitted to keep the prompt concise.
+### Gateway and Autofix
+
+Pass `cloud: true` with the generated library specification to emit a configuration block for Gateway or Autofix. Gateway uses it to build the system prompt. Autofix uses it to validate and repair generated OpenUI Lang against your component library. The option name is kept for compatibility.
+
+For Gateway requests, `instructions` adds extra prose after the configuration block.
+
+```ts
+import { generateSystemPrompt } from "@openuidev/lang-core";
+import librarySpec from "./generated/system-prompt.spec.json";
+
+const instructions = generateSystemPrompt({
+  cloud: true,
+  library: librarySpec,
+});
+```
+
+Gateway accepts `preamble`, `examples`, and `additionalRules`:
+
+```ts
+const instructions = generateSystemPrompt({
+  cloud: true,
+  library: librarySpec,
+  promptOptions: { preamble: "You build dashboards for Acme." },
+});
+```
+
+See the [Generative UI Quickstart](/docs/gateway/generate-openui-lang) for the Gateway workflow, or the [Autofix API](/docs/autofix) to repair output from your existing model integration.
+
+The prompt lists the built-in functions (`@Count`, `@Filter`, `@Sort`, `@Each`, and the rest) when either `toolCalls` or `bindings` is enabled. For static UI libraries without data fetching, they are omitted to keep the prompt concise. Set `builtinFunctions: true` to include them anyway. A library's own [custom functions](/docs/openui-lang/functions#custom-functions) are always listed.
 
 ### `library.prompt()` (frontend shorthand)
 
@@ -105,7 +146,9 @@ The generated prompt includes:
 
 - Syntax rules and expression types
 - Component signatures (from your registered components)
-- Built-in function reference (`@Count`, `@Filter`, `@Sort`, etc.) — only when `toolCalls` or `bindings` enabled
+- Built-in function reference (`@Count`, `@Filter`, `@Sort`, etc.), only when `toolCalls`, `bindings`, or `builtinFunctions` is enabled
+- Your [custom functions](/docs/openui-lang/functions#custom-functions), when the library has any
+- The Action section with the available actions, including your [custom actions](/docs/openui-lang/actions#custom-actions), when a component has an action prop or the library has custom actions
 - Query/Mutation/Action workflow (if `toolCalls` enabled)
 - `$variable` and reactive binding rules (if `bindings` enabled)
 - Tool descriptions and tool examples (if `tools` provided)

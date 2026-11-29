@@ -10,9 +10,15 @@ Use this package for OpenUI Lang authoring and rendering.
 ```ts
 import {
   defineComponent,
+  defineFunction,
+  defineAction,
+  action,
+  steps,
   createLibrary,
   Renderer,
   BuiltinActionType,
+  buildMessage,
+  parseMessage,
   createParser,
   createStreamingParser,
 } from "@openuidev/react-lang";
@@ -42,12 +48,29 @@ interface DefinedComponent<T extends z.ZodObject<any> = z.ZodObject<any>> {
 }
 ```
 
+The `component` receives `{ props, renderNode, statementId, bindSource }`. `bindSource()` returns data attributes that mark the component's root element, and `bindSource("value")` marks the element that shows that prop, for an inspect mode such as `LiveArtifactRenderer`'s `enableProvenance`. Spread them onto existing elements; `bindSource` is optional in the type, so call it as `bindSource?.()`. They change nothing visible. A component written inside a statement is marked with its component id (`lead.2`).
+
+```tsx
+const Metric = defineComponent({
+  name: "Metric",
+  props: z.object({ label: z.string(), value: z.number() }),
+  description: "A number with a label.",
+  component: ({ props, bindSource }) => (
+    <div {...bindSource?.()}>
+      <span {...bindSource?.("label")}>{props.label}</span>
+      <strong {...bindSource?.("value")}>{props.value}</strong>
+    </div>
+  ),
+});
+```
+
 ## `createLibrary(input)`
 
 Creates a `Library` from an array of defined components.
 
 ```ts
-function createLibrary(input: LibraryDefinition): Library;
+/** The result has functions, actions, and extend set (Required<Library>). */
+function createLibrary(input: LibraryDefinition): Required<Library>;
 ```
 
 Core types:
@@ -56,7 +79,13 @@ Core types:
 interface LibraryDefinition {
   components: DefinedComponent[];
   componentGroups?: ComponentGroup[];
+  /** Custom functions, called as `@Name(...)` in programs. */
+  functions?: DefinedFunction[];
+  /** Custom action steps, used as `@Name(...)` in action props. */
+  actions?: DefinedAction[];
   root?: string;
+  /** Optional public id. `toSpec()` includes it. */
+  id?: string;
 }
 
 interface ComponentGroup {
@@ -68,11 +97,18 @@ interface ComponentGroup {
 interface Library {
   readonly components: Record<string, DefinedComponent>;
   readonly componentGroups: ComponentGroup[] | undefined;
+  /** Optional, so a hand-built Library object still type-checks. createLibrary always sets it. */
+  readonly functions?: Record<string, DefinedFunction>;
+  /** Optional, like functions. */
+  readonly actions?: Record<string, DefinedAction>;
   readonly root: string | undefined;
+  readonly id: string | undefined;
 
   prompt(options?: PromptOptions): string;
-  toJSONSchema(): object;
+  toJSONSchema(): LibraryJSONSchema;
   toSpec(): PromptSpec;
+  /** Derive a new library. Optional, like functions. */
+  extend?(extension: LibraryExtension): Required<Library>;
 }
 
 interface PromptOptions {
@@ -86,7 +122,112 @@ interface PromptOptions {
   toolCalls?: boolean;
   /** Enable $variables, @Set, @Reset, built-in functions. Default: true if toolCalls. */
   bindings?: boolean;
+  /** List the built-in functions (@Count, @Sum, ...). Default: true if toolCalls or bindings. */
+  builtinFunctions?: boolean;
 }
+```
+
+`createLibrary` throws when a function or action name is a built-in name, `Action`, `Query`, `Mutation`, or the name of a component, function, or action in the same library.
+
+## `defineFunction(config)`
+
+Defines a custom function, called as `@Name(...)` in programs. See [Functions](/docs/openui-lang/functions#custom-functions).
+
+```ts
+function defineFunction<
+  T extends z.ZodObject,
+  R extends z.ZodType | undefined = undefined,
+>(config: {
+  name: string;
+  description: string;
+  /** Key order is the positional order of the arguments. */
+  params: T;
+  /** Printed in the prompt signature and checked at runtime. */
+  returns?: R;
+  /** Receives one object keyed by the params names, with defaults applied. */
+  fn: (args: z.infer<T>) => R extends z.ZodType ? z.infer<R> : unknown;
+}): DefinedFunction<T, R>;
+```
+
+A call with an invalid required argument, an `fn` that throws, or a result that does not match `returns` evaluates to `null`. An invalid optional argument falls back to its default.
+
+## `defineAction(config)`
+
+Defines a custom action step. The renderer does not run it: it calls `onAction` with `{ type: name, params }`. A step with any invalid argument is a no-op. See [Actions](/docs/openui-lang/actions#custom-actions).
+
+```ts
+function defineAction<const N extends string, T extends z.ZodObject>(config: {
+  name: N;
+  description: string;
+  /** Key order is the positional order of the arguments. */
+  params: T;
+}): DefinedAction<T, N>;
+
+interface DefinedAction<T, N> {
+  name: N;
+  description: string;
+  params: T;
+  /** For slots that take only some actions: `z.union([copy.ref, steps.OpenUrl.ref])` */
+  ref: ActionRef;
+}
+```
+
+## `action()` and `steps`
+
+`action()` returns the schema for an action prop, tagged `ActionExpression`. In the JSON Schema the prop is `{"$ref": "#/$defs/ActionExpression"}`.
+
+```ts
+props: z.object({ label: z.string(), action: action().optional() });
+```
+
+`steps.OpenUrl.ref` and `steps.ToAssistant.ref` name built-in steps in a restricted slot, together with the `.ref` of custom actions. Restricted slots shape the prompt and the JSON Schema only; the runtime accepts any step. See [Actions](/docs/openui-lang/actions#slots-that-take-only-some-actions).
+
+## `library.extend(extension)`
+
+Returns a new library with the additions. The base library is unchanged. See [Extending a library](/docs/openui-lang/defining-components#extending-a-library).
+
+```ts
+interface LibraryExtension {
+  components?: {
+    /** With slots ("Parent.prop", or "Parent" when it has one content slot), it joins those unions. */
+    add?: (DefinedComponent | { component: DefinedComponent; slots: string[] })[];
+    /** Replaces the component of the same name. Every parent points at the new one. */
+    override?: DefinedComponent[];
+    /** Drops it from the library, every parent union, and componentGroups. */
+    remove?: string[];
+  };
+  functions?: { add?: DefinedFunction[] };
+  actions?: { add?: DefinedAction[] };
+}
+```
+
+`extend` throws when an added name exists, an overridden or removed name does not, a removal is the root or the only type of a slot, or a slot does not resolve to one content slot. The derived library has no `id`. Create it once at module scope, since parsers are cached per library object.
+
+## `buildMessage(input)` and `parseMessage(raw, options?)`
+
+Write and read a stored message with `]]>openui:` marker lines. See [Message Protocol](/docs/openui-lang/message-protocol).
+
+```ts
+function buildMessage(input: {
+  content: string;
+  /** A string is written as is, anything else as JSON. Omitted when null or undefined. */
+  context?: unknown;
+  attributes?: Record<string, string>;
+  end?: boolean;
+}): string;
+
+function parseMessage(
+  raw: string,
+  options?: {
+    /** Hold back a last line that may be a marker cut mid-stream. */ streaming?: boolean;
+  },
+): {
+  content: string;
+  /** Parsed JSON, else raw text. null when absent. */
+  context: unknown;
+  attributes: Record<string, string>;
+  end: boolean;
+};
 ```
 
 ## `<Renderer />`
@@ -94,29 +235,60 @@ interface PromptOptions {
 Parses OpenUI Lang text and renders nodes with your `Library`.
 
 ```ts
-interface RendererProps {
+interface RendererProps<L extends Library = Library> {
+  /** OpenUI Lang text, or a stored message with ]]>openui: marker lines. */
   response: string | null;
-  library: Library;
+  library: L;
   isStreaming?: boolean;
-  onAction?: (event: ActionEvent) => void;
+  /** Typed from the library: checking event.type narrows params for custom actions. */
+  onAction?: (event: LibraryActionEvent<L>) => void;
   onStateUpdate?: (state: Record<string, unknown>) => void;
   initialState?: Record<string, any>;
   onParseResult?: (result: ParseResult | null) => void;
   toolProvider?:
-    | Record<string, (args: Record<string, unknown>) => Promise<unknown>>
-    | McpClientLike
-    | null;
+    Record<string, (args: Record<string, unknown>) => Promise<unknown>> | McpClientLike | null;
+  /** Custom loading indicator. Defaults to a spinner. */
   queryLoader?: React.ReactNode;
+  children?: React.ReactNode;
   onError?: (errors: OpenUIError[]) => void;
 }
+```
+
+## Renderer slots
+
+`Renderer` keeps query defaults or cached results visible while loading and after failures, and reports errors through `onError`. A spinner is shown while queries load; provide `queryLoader` to customize it. No error/retry view is shown by default. To customize loading feedback and opt into an error/retry presentation, use `Renderer.Root` with these slots:
+
+| Slot                      | Purpose                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Renderer.Content`        | Generated UI; accepts div props and stays mounted during query failures.                               |
+| `Renderer.DefaultContent` | What `Renderer` shows without children, to render next to your own children.                           |
+| `Renderer.QueryLoading`   | Children shown while queries wait or fetch; omitted children use `queryLoader` or the default spinner. |
+| `Renderer.QueryError`     | Children shown when queries fail; renders nothing without children.                                    |
+| `Renderer.Retry`          | A retry button; accepts standard button props.                                                         |
+
+Root accepts the same runtime props as Renderer and renders only its children. Put overlays in your own positioned container. Slots share context through wrappers and React portals. `useRendererQuery()` returns `{ isLoading, errors, retry, isRetrying }` within that root. `Renderer.Content` renders defaults or cached data while queries load and hides content on failure while preserving mounted state through retries.
+
+`Renderer` accepts slot children to replace its default content composition. Without children, Renderer keeps its default views. Calling `preventDefault()` in the retry button’s click handler cancels the retry.
+
+```tsx
+<Renderer.Root response={response} library={library} toolProvider={tools}>
+  <div style={{ position: "relative" }}>
+    <Renderer.Content />
+    <Renderer.QueryLoading>Loading data…</Renderer.QueryLoading>
+    <Renderer.QueryError>
+      <p role="alert">Data is unavailable.</p>
+      <Renderer.Retry>Try again</Renderer.Retry>
+    </Renderer.QueryError>
+  </div>
+</Renderer.Root>
 ```
 
 ## Tool Provider
 
 Handles `Query()` and `Mutation()` tool calls at runtime. The `toolProvider` prop accepts two forms:
 
-- **Function map** — `Record<string, (args) => Promise<unknown>>` — the simplest option
-- **MCP client** — any object implementing `callTool({ name, arguments })` (e.g. from `@modelcontextprotocol/sdk`)
+- **Function map**: `Record<string, (args) => Promise<unknown>>`. The simplest option.
+- **MCP client**: any object implementing `callTool({ name, arguments })` (e.g. from `@modelcontextprotocol/sdk`)
 
 The Renderer detects which form was passed and normalizes internally.
 
@@ -132,7 +304,11 @@ interface OpenUIError {
   statementId?: string;
   component?: string;
   path?: string;
+  /** Tool name for query and mutation errors. */
+  toolName?: string;
   hint?: string;
+  /** "warning" when the page still rendered; absent means error. */
+  severity?: "warning";
 }
 
 class ToolNotFoundError extends Error {
@@ -141,7 +317,7 @@ class ToolNotFoundError extends Error {
 }
 ```
 
-Error codes: `unknown-component`, `missing-required`, `null-required`, `inline-reserved`, `tool-not-found`, `parse-failed`, `parse-exception`, `runtime-error`, `render-error`.
+Error codes: `unknown-component`, `missing-required`, `null-required`, `type-mismatch`, `excess-args`, `inline-reserved`, `unknown-function`, `no-root`, `tool-not-found`, `tool-error`, `mcp-error`, `parse-failed`, `parse-exception`, `runtime-error`, `render-error`.
 
 ## Actions
 
@@ -165,19 +341,23 @@ Action steps (runtime types from the evaluator):
 ```ts
 type ActionStep =
   | { type: "run"; statementId: string; refType: "query" | "mutation" }
-  | { type: "continue_conversation"; message: string; context?: string }
+  | { type: "continue_conversation"; message: string; context?: unknown }
   | { type: "open_url"; url: string }
   | { type: "set"; target: string; valueAST: ASTNode }
-  | { type: "reset"; targets: string[] };
+  | { type: "reset"; targets: string[] }
+  | { type: "custom_action"; name: string; params: Record<string, unknown> };
 ```
+
+Every step call evaluates to a plan, `{ steps: ActionStep[] }`. A step that cannot run gives a plan with no steps.
 
 | Step type                 | Triggered by          | Description                                                        |
 | ------------------------- | --------------------- | ------------------------------------------------------------------ |
 | `"run"`                   | `@Run(ref)`           | Execute a Mutation or re-fetch a Query. `refType` indicates which. |
 | `"set"`                   | `@Set($var, val)`     | Change a `$variable`. `valueAST` is evaluated at click time.       |
 | `"reset"`                 | `@Reset($a, $b)`      | Restore `$variables` to declared defaults.                         |
-| `"continue_conversation"` | `@ToAssistant("msg")` | Send message to LLM. Optional `context`.                           |
+| `"continue_conversation"` | `@ToAssistant("msg")` | Send message to LLM. Optional `context` of any type.               |
 | `"open_url"`              | `@OpenUrl("url")`     | Open URL in new tab.                                               |
+| `"custom_action"`         | `@Name(...)`          | A custom action. Reaches `onAction` as `{ type: name, params }`.   |
 
 ## Parser APIs
 
@@ -194,17 +374,26 @@ interface LibraryJSONSchema {
   >;
 }
 
-function createParser(schema: LibraryJSONSchema): Parser;
-function createStreamingParser(schema: LibraryJSONSchema): StreamParser;
+function createParser(schema: LibraryJSONSchema, rootName?: string): Parser;
+function createStreamingParser(schema: LibraryJSONSchema, rootName?: string): StreamParser;
 
 interface Parser {
   parse(input: string): ParseResult;
 }
 
 interface StreamParser {
-  push(chunk: string): ParseResult;
-  getResult(): ParseResult;
+  /** Pass complete once the stream has ended. */
+  push(chunk: string, complete?: boolean): ParseResult;
+  /** Set the full text so far. Only the new part is parsed. */
+  set(fullText: string, complete?: boolean): ParseResult;
+  getResult(complete?: boolean): ParseResult;
 }
+```
+
+Pass the root component name as `rootName`, usually `library.root`. A program without a `root` statement then falls back to the first statement that calls that component. Without `rootName`, such a program reports `no-root` and has no root.
+
+```ts
+const parser = createParser(library.toJSONSchema(), library.root);
 ```
 
 Core parsed types:
@@ -224,7 +413,11 @@ type ValidationErrorCode =
   | "missing-required"
   | "null-required"
   | "unknown-component"
-  | "inline-reserved";
+  | "inline-reserved"
+  | "excess-args"
+  | "type-mismatch"
+  | "unknown-function"
+  | "no-root";
 
 interface ValidationError {
   code: ValidationErrorCode;
@@ -232,15 +425,19 @@ interface ValidationError {
   path: string;
   message: string;
   statementId?: string;
+  /** "warning" when the program still renders, e.g. a no-root fallback entry. */
+  severity?: "warning";
 }
 
 interface ParseResult {
   root: ElementNode | null;
+  /** Set when the entry picks a component at runtime (`root = $t ? A : B`). */
+  rootExpression?: ASTNode;
   meta: {
     incomplete: boolean;
     /** References used but not yet defined (dropped as null in output). */
     unresolved: string[];
-    /** Value statements defined but not reachable from root. Excludes $state, Query, and Mutation. */
+    /** Value statements defined but not reachable from the entry. Excludes $state, Query, and Mutation. Empty when there is no entry. */
     orphaned: string[];
     statementCount: number;
     /**
@@ -262,6 +459,28 @@ interface ParseResult {
 }
 ```
 
+## `readSourceTarget(target, boundary?)`
+
+The component, and prop, under a clicked element, for an inspect mode. It walks React's tree up to the nearest component that has a statement, so a component without `bindSource()` is found too, as is content it renders into a portal. If React's internals can't be read, it reads the `bindSource` attributes only.
+
+```ts
+function readSourceTarget(
+  target: EventTarget | null,
+  /** The element of the UI that owns the inspect mode: components above it are not returned. */
+  boundary?: Element | null,
+): {
+  /** The component's statement name, or its component id (`lead.2`). */
+  id: string;
+  /** Set when the click landed on an element marked with bindSource("prop"). */
+  prop?: string;
+  /** The component's bindSource() element, or else its first element. */
+  element: Element;
+  propElement?: Element;
+} | null;
+```
+
+A component written inside a statement resolves to its component id, such as `lead.2`: the third component call inside `lead`. Every item of an `@Each` shares its template's id.
+
 ## Context hooks (inside renderer components)
 
 ```ts
@@ -278,10 +497,58 @@ function useRenderNode(): (value: unknown) => React.ReactNode;
 function useTriggerAction(): (
   userMessage: string,
   formName?: string,
-  action?: { type?: string; params?: Record<string, any> },
-) => void;
+  /** An evaluated action prop (ActionPlan), or a legacy { type, params } object. */
+  action?: ActionPlan | { type?: string; params?: Record<string, any> },
+) => void | Promise<void>;
 function useIsStreaming(): boolean;
 function useIsQueryLoading(): boolean;
+// Where the program's data comes from: each component's and prop's queries, the
+// statements in between and the $variables read (a component also what the components in its
+// props read, e.g. a table its columns; each child has its own entry too), and each query's
+// call, loading flag and result. Component ids are a
+// statement's name, or `lead.2` for a component written inside `lead`, as readSourceTarget
+// returns; they hold for one parse. A value with no queries and no state is written in the
+// program (or reads a Mutation's result), not read from data, even if `via` lists constants.
+// lang-core's dataSources(parseResult) is the same without the live values.
+function useDataSources(): {
+  components: Record<
+    string,
+    {
+      queries: string[];
+      via: string[];
+      state: string[];
+      props: Record<
+        string,
+        {
+          /** The argument as written, e.g. `now.revenue`. */
+          expr: string;
+          queries: string[];
+          /** Statements between it and its queries; their text is in `formulas`. */
+          via: string[];
+          state: string[];
+          /** The components written in it, by id. */
+          components: string[];
+        }
+      >;
+    }
+  >;
+  queries: Record<
+    string,
+    {
+      toolName: string | undefined;
+      /** The call it last ran, or is running: while `loading`, `data` is still the previous result (or the query's defaults). */
+      args: unknown;
+      loading: boolean;
+      data: unknown;
+    }
+  >;
+  /** The text of each statement in a `via`, e.g. `{ now: "@First(totals.rows)" }`. */
+  formulas: Record<string, string>;
+  /** Each $variable's current value. */
+  state: Record<string, unknown>;
+} | null;
+// Its return type is exported as DataSources and one query as DataSourceQuery; lang-core exports
+// ComponentSources and PropSources.
 function useGetFieldValue(): (formName: string | undefined, name: string) => any;
 function useSetFieldValue(): (
   formName: string | undefined,
@@ -293,7 +560,7 @@ function useSetFieldValue(): (
 function useFormName(): string | undefined;
 function useSetDefaultValue(options: {
   formName?: string;
-  componentType: string;
+  componentType?: string;
   name: string;
   existingValue: any;
   defaultValue: any;
@@ -306,6 +573,7 @@ function useSetDefaultValue(options: {
 ```ts
 interface FormValidationContextValue {
   errors: Record<string, string | undefined>;
+  getFieldError: (name: string) => string | undefined;
   validateField: (name: string, value: unknown, rules: ParsedRule[]) => boolean;
   registerField: (name: string, rules: ParsedRule[], getValue: () => unknown) => void;
   unregisterField: (name: string) => void;

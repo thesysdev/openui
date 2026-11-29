@@ -1,21 +1,18 @@
 "use client";
 
+import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
 import {
   ArrowRight,
   ArrowUpRight,
-  ArrowsOutLineHorizontal,
   Asterisk,
   Book,
-  Bug,
   ChartPieSlice,
-  ChatCenteredText,
   Code,
+  CreditCard,
   DeviceMobileCamera,
-  MagnifyingGlass,
   Monitor,
   PlugsConnected,
   PresentationChart,
-  Users,
   type Icon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -47,8 +44,8 @@ type NavDropdownChild = {
      a link, so there is nothing to click and nothing to tab to. The href stays
      put: clearing this flag is all it takes to turn it back on. */
   comingSoon?: true;
-  /* A short status chip under the card's copy, on an item that is otherwise a
-     normal link. Unlike `comingSoon` this changes no behaviour: the arrow, the
+  /* A short status chip under the card's copy (beside the title in a "list"
+     row), on an item that is otherwise a normal link. Unlike `comingSoon` this changes no behaviour: the arrow, the
      hover and the destination all stay. Rendered uppercase by the stylesheet,
      so write it in sentence case. */
   tag?: string;
@@ -110,8 +107,10 @@ function dropdownColumns(item: NavDropdown): NavGroup[][] {
 
 export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
   {
-    title: "Product",
-    cardTrack: 200,
+    title: "Products",
+    /* Narrower than the default track: four text-only cards read better
+       tight, and the panel stays compact. */
+    cardTrack: 168,
     groups: [
       {
         label: "Open source",
@@ -119,7 +118,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           {
             title: "OpenUI",
             description: "The open standard for generative UI.",
-            href: "/",
+            ...SITE_NAV_LINKS.openui,
           },
         ],
       },
@@ -127,20 +126,28 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         label: "Managed",
         children: [
           {
-            title: "OpenUI Cloud",
-            description: "Production agent interfaces, hosted and managed.",
-            href: "/cloud",
+            title: "Gateway",
+            description: "One endpoint for generative UI across every model.",
+            ...SITE_NAV_LINKS.gateway,
           },
           {
             title: "Observability",
             description: "Product analytics and user insights for AI agents.",
-            href: "/cloud/observability",
-            tag: "Early access",
+            ...SITE_NAV_LINKS.observability,
+          },
+          {
+            title: "Dashboards",
+            description: "Live dashboards, built by your agent.",
+            ...SITE_NAV_LINKS.dashboards,
+            tag: "New",
           },
         ],
       },
     ],
   },
+  { title: "Demos", ...SITE_NAV_LINKS.demos },
+  { title: "Documentation", ...SITE_NAV_LINKS.documentation },
+  { title: "Dashboards", ...SITE_NAV_LINKS.dashboards, badge: "New" },
   {
     title: "Resources",
     layout: "list",
@@ -153,29 +160,29 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         label: "Demos",
         children: [
           {
-            title: "Compare",
-            description: "See how AI apps look with and without OpenUI",
-            href: "/compare",
-            icon: ArrowsOutLineHorizontal,
+            title: "Sales Dashboard",
+            description: "Ask for a sales view and get a live dashboard over a Postgres database.",
+            ...SITE_NAV_LINKS.salesDashboard,
+            icon: PresentationChart,
           },
           {
-            title: "OpenUI Chat",
-            description: "A ChatGPT-like assistant powered by OpenUI",
-            href: "/chat",
-            icon: ChatCenteredText,
+            title: "Open Intelligent UI",
+            description: "Interactive maps, images, and editable itineraries built with OpenUI.",
+            ...SITE_NAV_LINKS.openIntelligentUi,
+            icon: Monitor,
           },
           {
-            title: "AI Dashboards",
-            description: "A demo built on GitHub data that answers with a dashboard",
-            href: "/demo/github",
+            title: "F1 Dashboard",
+            description:
+              "Explore races, drivers, and teams with live standings and interactive charts.",
+            ...SITE_NAV_LINKS.f1Dashboard,
             icon: ChartPieSlice,
           },
           {
-            title: "OpenUI vs JSON",
-            description:
-              "Compare OpenUI Lang with JSON-based UI generation: 3× faster with up to 67% fewer tokens.",
-            href: "/demos",
-            icon: Code,
+            title: "Trip Planner",
+            description: "Plan a trip with visual itineraries, maps, and live hotel prices.",
+            ...SITE_NAV_LINKS.tripPlanner,
+            icon: DeviceMobileCamera,
           },
         ],
       },
@@ -183,43 +190,31 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         label: "Lab projects",
         children: [
           {
+            title: "AppLess",
+            description: "An open-source concept for an OS without any apps",
+            ...SITE_NAV_LINKS.appless,
+            icon: DeviceMobileCamera,
+            tag: "New",
+          },
+          {
+            title: "OUI-1",
+            description: "An open-weight model built to generate interfaces with OpenUI Lang.",
+            ...SITE_NAV_LINKS.oui1,
+            tag: "New",
+            icon: Code,
+          },
+          {
             title: "OpenClaw OS",
             description: "A power-packed workspace for your OpenClaw agents",
-            href: "/openclaw-os",
+            ...SITE_NAV_LINKS.openClawOs,
             icon: Monitor,
           },
           {
-            title: "AppLess",
-            description: "An open-source concept for an OS without any apps",
-            href: "https://github.com/thesysdev/appless",
-            newTab: true,
-            icon: DeviceMobileCamera,
-          },
-          {
-            title: "By community",
-            description: "Tools, packages, plugins, and demos from the community",
-            href: "/lab",
-            icon: Users,
-          },
-        ],
-      },
-      {
-        label: "Tools",
-        children: [
-          /* Both Tools rows point into the developer tools docs, at their own
-             sections. Relative, so they stay client-side navigations and resolve
-             to openui.com in production rather than pointing previews at live. */
-          {
-            title: "Debug",
-            description: "Reproduce and diagnose how a response is parsed and rendered.",
-            href: "/docs/openui-lang/developer-tools#debug",
-            icon: Bug,
-          },
-          {
-            title: "Inspect",
-            description: "Monitor OpenUI streams, errors, and events in real time.",
-            href: "/docs/openui-lang/developer-tools#inspect",
-            icon: MagnifyingGlass,
+            title: "Integrations",
+            description:
+              "How OpenUI integrates easily with your AI frameworks, UI libraries, SDKs etc.",
+            ...SITE_NAV_LINKS.integrations,
+            icon: PlugsConnected,
           },
         ],
       },
@@ -229,34 +224,26 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           {
             title: "Benchmarks",
             description: "Compare how Generative UI frameworks perform across models",
-            href: "/benchmarks",
+            ...SITE_NAV_LINKS.benchmarks,
             icon: PresentationChart,
+          },
+          {
+            title: "Pricing",
+            description: "OpenUI, Gateway, and Observability pricing",
+            ...SITE_NAV_LINKS.pricing,
+            icon: CreditCard,
           },
           {
             title: "Blogs",
             description:
               "Product updates, deep dives, and notes on building generative UI from our team.",
-            href: "/blog",
+            ...SITE_NAV_LINKS.blog,
             icon: Book,
-          },
-          /* No /integrations route exists yet, here or on main. */
-          {
-            title: "Integrations",
-            description:
-              "How OpenUI integrates easily with your AI frameworks, UI libraries, SDKs etc.",
-            href: "/integrations",
-            icon: PlugsConnected,
           },
         ],
       },
     ],
   },
-  { title: "Documentation", href: "/docs", newTab: false },
-  /* Deliberately the same destination as Resources > Research > Benchmarks. Up
-     here it is a promotion, badged while it is still new; down there it is
-     filed where someone browsing would look for it. Drop one of the two once
-     the launch is over. */
-  { title: "Benchmarks", href: "/benchmarks", newTab: false, badge: "New" },
   // Temporarily hidden — Agent Interface isn't ready to share yet. Restore when ready:
   // { title: "Agent Interface", href: "/agent-interface", newTab: false, badge: "New" },
 ];
@@ -318,7 +305,7 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
               there's no hydration flash on first paint. */}
           <img
             src={child.preview.light}
-            alt=""
+            alt={`${child.title} preview`}
             aria-hidden="true"
             width={852}
             height={480}
@@ -328,7 +315,7 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
           />
           <img
             src={child.preview.dark}
-            alt=""
+            alt={`${child.title} preview`}
             aria-hidden="true"
             width={852}
             height={480}
@@ -341,6 +328,10 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
       <span className={styles.dropdownText}>
         <span className={styles.dropdownTitleRow}>
           <span className={styles.dropdownTitle}>{child.title}</span>
+          {/* A list row is one line, so its tag sits beside the title. */}
+          {layout === "list" && child.tag && !child.comingSoon && (
+            <ItemTag label={child.tag} inline />
+          )}
           {/* No arrow: it would point at a destination that is not there yet. */}
           {!child.comingSoon && (
             <span className={styles.dropdownArrow} aria-hidden="true">
@@ -359,7 +350,7 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
             read, once you know what the thing is. */}
         {child.comingSoon ? (
           <ItemTag label="Coming soon" />
-        ) : child.tag ? (
+        ) : child.tag && layout === "cards" ? (
           <ItemTag label={child.tag} />
         ) : null}
       </span>
@@ -369,8 +360,12 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
 
 /* The status chip under a card's copy. Carries no behaviour of its own: whether
    the item is clickable is decided by `comingSoon`, not by this. */
-function ItemTag({ label }: { label: string }) {
-  return <span className={styles.itemTag}>{label}</span>;
+function ItemTag({ label, inline }: { label: string; inline?: boolean }) {
+  return (
+    <span className={inline ? `${styles.itemTag} ${styles.itemTagInline}` : styles.itemTag}>
+      {label}
+    </span>
+  );
 }
 
 function DropdownCard({

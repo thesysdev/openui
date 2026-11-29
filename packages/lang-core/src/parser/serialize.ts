@@ -6,9 +6,9 @@
 import type { Library } from "../library";
 import type { ASTNode } from "./ast";
 import { isASTNode } from "./ast";
-import { isBuiltin } from "./builtins";
+import { getCallDefs } from "./builtins";
 import { compileSchema } from "./parser";
-import { isElementNode, type ElementNode, type ParamMap } from "./types";
+import { isElementNode, type CallDef, type ElementNode, type ParamMap } from "./types";
 
 // ─── Operator precedence (mirrors expressions.ts) ────────────────────────────
 
@@ -57,7 +57,8 @@ class StatementCollector {
 
 // ─── AST node serializer ─────────────────────────────────────────────────────
 
-function serializeASTNode(node: ASTNode): string {
+/** `calls` are the library's call names (built-ins, functions, actions), written with `@`. */
+export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallDef>): string {
   switch (node.k) {
     case "Str":
       return JSON.stringify(node.v);
@@ -74,28 +75,38 @@ function serializeASTNode(node: ASTNode): string {
     case "RuntimeRef":
       return node.n;
     case "Arr":
-      return "[" + node.els.map(serializeASTNode).join(", ") + "]";
+      return "[" + node.els.map((el) => serializeASTNode(el, calls)).join(", ") + "]";
     case "Obj":
-      return "{" + node.entries.map(([k, v]) => `${k}: ${serializeASTNode(v)}`).join(", ") + "}";
+      return (
+        "{" +
+        node.entries
+          .map(
+            ([k, v]) =>
+              `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${serializeASTNode(v, calls)}`,
+          )
+          .join(", ") +
+        "}"
+      );
     case "BinOp": {
-      const left = serializeBinOpChild(node.left, node.op, "left");
-      const right = serializeBinOpChild(node.right, node.op, "right");
-      return `${left} ${node.op} ${right}`;
+      // Left-associative: an operand on the right that binds no tighter needs its parens.
+      const prec = PRECEDENCE[node.op] ?? 0;
+      return `${operand(node.left, prec, calls)} ${node.op} ${operand(node.right, prec + 1, calls)}`;
     }
     case "UnaryOp":
-      return `${node.op}${serializeASTNode(node.operand)}`;
+      return `${node.op}${operand(node.operand, 8, calls)}`;
     case "Ternary":
-      return `${serializeASTNode(node.cond)} ? ${serializeASTNode(node.then)} : ${serializeASTNode(node.else)}`;
+      // A ternary inside a branch reads more easily in parens.
+      return `${operand(node.cond, 2, calls)} ? ${operand(node.then, 2, calls)} : ${operand(node.else, 2, calls)}`;
     case "Member":
-      return `${serializeASTNode(node.obj)}.${node.field}`;
+      return `${operand(node.obj, 9, calls)}.${node.field}`;
     case "Index":
-      return `${serializeASTNode(node.obj)}[${serializeASTNode(node.index)}]`;
+      return `${operand(node.obj, 9, calls)}[${serializeASTNode(node.index, calls)}]`;
     case "Assign":
-      return `${node.target} = ${serializeASTNode(node.value)}`;
+      return `${node.target} = ${serializeASTNode(node.value, calls)}`;
     case "Comp": {
-      const args = node.args.map(serializeASTNode).join(", ");
-      // Builtin (not Action) → @-prefix
-      if (isBuiltin(node.name) && node.name !== "Action") {
+      const args = node.args.map((arg) => serializeASTNode(arg, calls)).join(", ");
+      // Built-ins, library functions and actions (not Action) → @-prefix
+      if (calls.has(node.name) && node.name !== "Action") {
         return `@${node.name}(${args})`;
       }
       // Action, reserved calls (Query/Mutation), catalog components → no prefix
@@ -109,14 +120,18 @@ function serializeASTNode(node: ASTNode): string {
   }
 }
 
-/** Wrap a BinOp child in parens if its precedence is lower than the parent's. */
-function serializeBinOpChild(child: ASTNode, parentOp: string, _side: "left" | "right"): string {
-  const inner = serializeASTNode(child);
-  if (child.k !== "BinOp") return inner;
-  const parentPrec = PRECEDENCE[parentOp] ?? 0;
-  const childPrec = PRECEDENCE[child.op] ?? 0;
-  if (childPrec < parentPrec) return `(${inner})`;
-  return inner;
+/** An operand, in parens when it binds looser than `min` (precedences as in expressions.ts). */
+function operand(node: ASTNode, min: number, calls: ReadonlyMap<string, CallDef>): string {
+  const inner = serializeASTNode(node, calls);
+  const prec =
+    node.k === "Ternary"
+      ? 1
+      : node.k === "BinOp"
+        ? (PRECEDENCE[node.op] ?? 0)
+        : node.k === "UnaryOp"
+          ? 8
+          : 10;
+  return prec < min ? `(${inner})` : inner;
 }
 
 // ─── Value serializer ────────────────────────────────────────────────────────
@@ -134,7 +149,7 @@ function serializeValue(value: unknown, paramMap: ParamMap, collector: Statement
 
   // ASTNode (surviving runtime expressions in dynamic props)
   if (isASTNode(value)) {
-    return serializeASTNode(value);
+    return serializeASTNode(value, getCallDefs(paramMap));
   }
 
   // Array

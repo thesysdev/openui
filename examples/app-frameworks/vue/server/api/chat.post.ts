@@ -1,23 +1,39 @@
 import { createOpenAI } from "@ai-sdk/openai";
+import { generateSystemPrompt } from "@openuidev/lang-core";
 import { convertToModelMessages, stepCountIs, streamText } from "ai";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { createOpenUILibrary, promptOptions } from "~/lib/define-library";
 import { tools } from "~/lib/tools";
 
-const openai = createOpenAI({ apiKey: process.env.OPENAI_API_KEY ?? "" });
+const openai = createOpenAI({
+  apiKey: process.env.THESYS_API_KEY ?? "",
+  baseURL: "https://api.thesys.dev/v1/embed",
+});
 
-const systemPrompt = readFileSync(resolve(process.cwd(), "generated/system-prompt.txt"), "utf-8");
+const specLibrary = createOpenUILibrary();
+
+const systemPrompt = generateSystemPrompt({
+  cloud: true,
+  library: specLibrary.toSpec(),
+  promptOptions: {
+    examples: promptOptions.examples,
+    preamble: promptOptions.preamble,
+    additionalRules: promptOptions.additionalRules,
+  },
+});
 
 export default defineEventHandler(async (event) => {
   const { messages } = await readBody(event);
 
   const result = streamText({
-    model: openai("gpt-5.5"),
+    model: openai.chat("google/gemini-3.6-flash-free"),
     system: systemPrompt,
     messages: await convertToModelMessages(messages),
     tools,
     stopWhen: stepCountIs(5),
   });
 
-  return result.toUIMessageStreamResponse();
+  return result.toUIMessageStreamResponse({
+    // Pass the real error (for example a rejected key) to the client instead of the SDK's generic text.
+    onError: (error) => (error instanceof Error ? error.message : String(error)),
+  });
 });

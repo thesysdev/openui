@@ -17,35 +17,34 @@ Describe an email in natural language, and the AI generates a live preview with 
 ## Prerequisites
 
 - Node.js 20+
-- [pnpm](https://pnpm.io/) (this example lives inside the OpenUI monorepo)
-- An [OpenAI API key](https://platform.openai.com/api-keys)
+- pnpm, npm, or Bun
+- An [OpenUI Cloud API key](https://console.thesys.dev/keys)
 
 ## Getting Started
 
-1. Clone the repo and install dependencies from the monorepo root:
+1. Clone the repo, enter this standalone example, and install its dependencies:
 
 ```bash
 git clone https://github.com/thesysdev/openui.git
-cd openui
-pnpm install
+cd openui/examples/miscellaneous/react-email
+pnpm install --ignore-workspace
 ```
 
-2. Copy `.env.example` to `.env.local` and add your OpenAI API key:
+2. Copy `.env.example` to `.env.local` and add your OpenUI Cloud API key:
 
 ```bash
-cp examples/miscellaneous/react-email/.env.example examples/miscellaneous/react-email/.env.local
+cp .env.example .env.local
 ```
 
-Edit `examples/miscellaneous/react-email/.env.local`:
+Edit `.env.local`:
 
 ```
-OPENAI_API_KEY=sk-your-api-key-here
+THESYS_API_KEY=sk-th-...
 ```
 
 3. Start the development server:
 
 ```bash
-cd examples/miscellaneous/react-email
 pnpm dev
 ```
 
@@ -53,24 +52,24 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start dev server (auto-generates system prompt) |
-| `pnpm build` | Production build |
-| `pnpm start` | Start production server |
-| `pnpm lint` | Run ESLint |
+| Command      | Description                                     |
+| ------------ | ----------------------------------------------- |
+| `pnpm dev`   | Start dev server (auto-generates library spec) |
+| `pnpm build` | Production build                                |
+| `pnpm start` | Start production server                         |
+| `pnpm lint`  | Run ESLint                                      |
 
 ## Key Dependencies
 
-| Package | Purpose |
-|---------|---------|
-| `@openuidev/react-email` | 44 email components + system prompt generation |
-| `@openuidev/react-lang` | `Renderer` — parses OpenUI Lang and renders components |
-| `@openuidev/react-headless` | Chat thread state management |
-| `@react-email/components` | Email-compatible HTML primitives |
-| `@react-email/render` | Converts React components to email HTML |
-| `next` | App framework (Next.js 16) |
-| `openai` | OpenAI streaming API client |
+| Package                     | Purpose                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `@openuidev/react-email`    | 44 email components + system prompt generation         |
+| `@openuidev/react-lang`     | `Renderer` — parses OpenUI Lang and renders components |
+| `@openuidev/react-headless` | Chat thread state management                           |
+| `@react-email/components`   | Email-compatible HTML primitives                       |
+| `@react-email/render`       | Converts React components to email HTML                |
+| `next`                      | App framework (Next.js 16)                             |
+| `openai`                    | OpenAI streaming API client                            |
 
 ## Project Structure
 
@@ -79,7 +78,7 @@ src/
   app/
     page.tsx                          # Main app — compose + editor views
     layout.tsx                        # Root layout with theme provider
-    api/chat/route.ts                 # OpenAI streaming API route
+    api/chat/route.ts                 # Cloud Completions streaming API route
   components/
     composePage/
       index.tsx                       # Landing page with conversation starters
@@ -99,13 +98,16 @@ src/
     useClipboard.ts                   # Copy-to-clipboard hook
     useAutoScroll.ts                  # Auto-scroll with user override
     useEmailRendering.tsx             # HTML rendering + streaming lifecycle
+  lib/
+    cloud-prompt.ts                   # Wraps the generated spec in Cloud's prompt
   generated/
-    system-prompt.txt                 # Auto-generated from @openuidev/react-email
+    spec.json                         # Auto-generated from @openuidev/react-email
+    prompt-options.json               # Examples + rules for the Cloud prompt
 ```
 
 ## How It Works
 
-1. The system prompt is auto-generated at build time from `@openuidev/react-email`'s `emailLibrary` and `emailPromptOptions`
+1. The library spec is generated at build time from `@openuidev/react-email`; the chat route wraps it in OpenUI Cloud's managed prompt
 2. User describes an email (or clicks a starter)
 3. The AI responds in OpenUI Lang format
 4. The `Renderer` from `@openuidev/react-lang` parses and renders the email components in real time using `emailLibrary`

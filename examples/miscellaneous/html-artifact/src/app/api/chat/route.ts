@@ -1,10 +1,8 @@
-import { readFileSync } from "fs";
+import { cloudInstructions } from "@/lib/cloud-prompt";
+import { DEFAULT_MODEL, requiredEnv } from "@/lib/env";
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
-import { join } from "path";
-
-const systemPrompt = readFileSync(join(process.cwd(), "src/generated/system-prompt.txt"), "utf-8");
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream",
@@ -15,16 +13,28 @@ const SSE_HEADERS = {
 export async function POST(req: NextRequest) {
   const { messages } = (await req.json()) as { messages: ChatCompletionMessageParam[] };
 
+  // Chat Completions → POST /v1/embed/chat/completions
   const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    baseURL: process.env.OPENAI_BASE_URL || undefined,
+    apiKey: requiredEnv("THESYS_API_KEY"),
+    baseURL: "https://api.thesys.dev/v1/embed",
   });
 
-  const stream = await client.chat.completions.create({
-    model: process.env.OPENAI_MODEL || "gpt-5.5",
-    messages: [{ role: "system", content: systemPrompt }, ...messages],
-    stream: true,
-  });
+  // A rejected key, rate limit, or bad request fails here, before streaming starts.
+  // Return it as JSON so the chat shows the real reason instead of a bare 500.
+  let stream;
+  try {
+    stream = await client.chat.completions.create({
+      model: DEFAULT_MODEL,
+      messages: [{ role: "system", content: cloudInstructions() }, ...messages],
+      stream: true,
+    });
+  } catch (error) {
+    const status = (error as { status?: number }).status ?? 500;
+    return Response.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status },
+    );
+  }
 
   const encoder = new TextEncoder();
   const readable = new ReadableStream({

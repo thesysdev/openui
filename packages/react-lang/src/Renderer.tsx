@@ -1,26 +1,46 @@
 import type {
   ActionEvent,
   ElementNode,
+  LibraryActionEvent,
   McpClientLike,
   OpenUIError,
   ParseResult,
   ToolProvider,
 } from "@openuidev/lang-core";
-import { ToolNotFoundError, extractToolResult } from "@openuidev/lang-core";
-import React, { Component, Fragment, useEffect, useInsertionEffect, useRef } from "react";
+import { ToolNotFoundError, extractToolResult, isElementNode } from "@openuidev/lang-core";
+import React, {
+  Component,
+  Fragment,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { Button, Spinner, View, type ButtonProps, type ViewProps } from "./components";
 import { OpenUIContext, useOpenUI, useRenderNode } from "./context";
 import { useOpenUIState } from "./hooks/useOpenUIState";
 import type { ComponentRenderer, Library } from "./library";
+import { createBindSource, renderNodeTypes } from "./provenance";
 
-export interface RendererProps {
-  /** Raw response text (openui-lang code). */
+export interface RendererQueryState {
+  /** Whether any query is waiting for generation or fetching data. */
+  isLoading: boolean;
+  errors: OpenUIError[];
+  retry: () => void;
+  isRetrying: boolean;
+}
+
+export interface RendererProps<L extends Library = Library> {
+  /** Raw response: openui-lang code, or a stored message with protocol markers (see buildMessage). */
   response: string | null;
   /** Component library from createLibrary(). */
-  library: Library;
+  library: L;
   /** Whether the LLM is still streaming (form interactions disabled during streaming). */
   isStreaming?: boolean;
-  /** Callback when a component triggers an action. */
-  onAction?: (event: ActionEvent) => void;
+  /** Callback when a component triggers an action. Typed by the library's custom actions. */
+  onAction?: (event: LibraryActionEvent<L>) => void;
   /**
    * Called whenever a form field value changes. Receives the raw form state map.
    * The consumer decides how to persist this (e.g. embed in message, store separately).
@@ -41,12 +61,16 @@ export interface RendererProps {
    */
   toolProvider?:
     Record<string, (args: Record<string, unknown>) => Promise<unknown>> | McpClientLike | null;
-  /** Custom loading indicator shown while queries are fetching. Defaults to a spinner. */
+  /** Custom loading indicator. Defaults to a spinner. */
   queryLoader?: React.ReactNode;
+  /** Custom slot composition. Omit to keep content visible with a loading indicator. */
+  children?: React.ReactNode;
   /**
    * Called with structured, LLM-friendly errors from the parser and query system.
-   * Only includes errors fixable by changing the openui-lang code (unknown components,
-   * missing required props, tool-not-found). Suitable for an automated LLM correction loop.
+   * Includes generation errors (unknown components, missing required props)
+   * and tool execution failures. Retry data-source failures instead of treating
+   * every query error as a reason to regenerate the program.
+   * Can include warnings (`severity: "warning"`) for programs that still render.
    * Called with [] when all errors are resolved.
    */
   onError?: (errors: OpenUIError[]) => void;
@@ -143,20 +167,73 @@ function renderDeep(value: unknown): React.ReactNode {
 }
 
 /**
- * Renders a single ElementNode.
+ * True when two values render the same: equal plain data, with elements compared on what
+ * RenderNodeInner reads (typeName, statementId, props). `partial` is skipped: the parser sets
+ * it on every element of a pass, so it flips for finished elements while later ones stream.
  */
-function RenderNode({ node }: { node: ElementNode }) {
-  const { library, reportError } = useOpenUI();
-  const Comp = library.components[node.typeName]?.component;
-
-  if (!Comp) return null;
-
-  return (
-    <ElementErrorBoundary componentName={node.typeName} onError={reportError}>
-      <RenderNodeInner el={node} Comp={Comp} />
-    </ElementErrorBoundary>
-  );
+function rendersSame(a: unknown, b: unknown, depth = 0): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  // Deeper than any program builds, e.g. a cyclic value from a library function: re-render
+  if (depth > 64) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!rendersSame(a[i], b[i], depth + 1)) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  // Only real elements: plain data may have `type: "element"` too
+  if (isElementNode(a) || isElementNode(b)) {
+    return (
+      isElementNode(a) &&
+      isElementNode(b) &&
+      a.typeName === b.typeName &&
+      a.statementId === b.statementId &&
+      a.componentId === b.componentId &&
+      rendersSame(a.props, b.props, depth + 1)
+    );
+  }
+  // Class instances (dates, maps, values from library functions) compare by identity
+  const proto = Object.getPrototypeOf(a);
+  if (proto !== Object.getPrototypeOf(b) || (proto !== Object.prototype && proto !== null)) {
+    return false;
+  }
+  // Same keys in the same order: components may iterate an object's keys
+  const keys = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keys.length !== keysB.length) return false;
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]!;
+    if (k !== keysB[i]) return false;
+    if (
+      !rendersSame((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], depth + 1)
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
+
+/**
+ * Renders a single ElementNode. Memoized: an element a chunk leaves unchanged renders the
+ * same (rendersSame), so it skips rendering; a store, query or context change re-renders
+ * every node.
+ */
+const RenderNode = React.memo(
+  function RenderNode({ node }: { node: ElementNode }) {
+    const { library, reportError } = useOpenUI();
+    const Comp = library.components[node.typeName]?.component;
+
+    if (!Comp) return null;
+
+    return (
+      <ElementErrorBoundary componentName={node.typeName} onError={reportError}>
+        <RenderNodeInner el={node} Comp={Comp} />
+      </ElementErrorBoundary>
+    );
+  },
+  (prev, next) => rendersSame(prev.node, next.node),
+);
 
 /**
  * Renders a resolved element using its renderer.
@@ -164,40 +241,22 @@ function RenderNode({ node }: { node: ElementNode }) {
  */
 function RenderNodeInner({ el, Comp }: { el: ElementNode; Comp: ComponentRenderer<any> }) {
   const renderNode = useRenderNode();
-  return <Comp props={el.props} renderNode={renderNode} statementId={el.statementId} />;
+  const id = el.statementId ?? el.componentId;
+  const bindSource = useMemo(() => createBindSource(id), [id]);
+  return (
+    <Comp
+      props={el.props}
+      renderNode={renderNode}
+      statementId={el.statementId}
+      bindSource={bindSource}
+    />
+  );
 }
-
-// ─── Loading style injection (once per document) ───
-
-let loadingStyleInjected = false;
-function ensureLoadingStyle() {
-  if (loadingStyleInjected || typeof document === "undefined") return;
-  loadingStyleInjected = true;
-  const style = document.createElement("style");
-  style.textContent = `@keyframes openui-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
-  document.head.appendChild(style);
-}
+renderNodeTypes.add(RenderNodeInner);
 
 // ─── Public component ───
 
-const DefaultQueryLoader = () => (
-  <div
-    style={{
-      position: "absolute",
-      top: 8,
-      right: 8,
-      width: 16,
-      height: 16,
-      border: "2px solid #e5e7eb",
-      borderTopColor: "#3b82f6",
-      borderRadius: "50%",
-      animation: "openui-spin 0.6s linear infinite",
-      zIndex: 10,
-    }}
-  />
-);
-
-export function Renderer({
+function RendererRoot<L extends Library = Library>({
   response,
   library,
   isStreaming = false,
@@ -207,13 +266,10 @@ export function Renderer({
   onParseResult,
   toolProvider,
   queryLoader,
+  children,
   onError,
   publishObservability,
-}: RendererProps) {
-  useInsertionEffect(() => {
-    ensureLoadingStyle();
-  }, []);
-
+}: RendererProps<L>) {
   const onParseResultRef = useRef(onParseResult);
   onParseResultRef.current = onParseResult;
 
@@ -244,21 +300,26 @@ export function Renderer({
     },
   });
   const resolvedToolProvider = toolProvider != null ? stableToolProvider.current : null;
+  // One function for the Renderer's life: a minifier may inline `renderDeep` at its call
+  // site, which would make it, and so the context and every memoized node, new each render.
+  const renderNode = useCallback(renderDeep, []);
 
-  const { result, parseResult, contextValue, isQueryLoading } = useOpenUIState(
-    {
-      response,
-      library,
-      isStreaming,
-      onAction,
-      onStateUpdate,
-      initialState,
-      toolProvider: resolvedToolProvider,
-      onError,
-      publishObservability,
-    },
-    renderDeep,
-  );
+  const { result, parseResult, contextValue, isQueryLoading, queryErrors, retryQueries } =
+    useOpenUIState(
+      {
+        response,
+        library,
+        isStreaming,
+        // The hook builds plain ActionEvents; LibraryActionEvent<L> is the same shape, narrowed.
+        onAction: onAction as ((event: ActionEvent) => void) | undefined,
+        onStateUpdate,
+        initialState,
+        toolProvider: resolvedToolProvider,
+        onError,
+        publishObservability,
+      },
+      renderNode,
+    );
 
   // Fire onParseResult with the RAW parse result (not evaluated),
   // so hosts only see changes when the parser output actually changes.
@@ -266,18 +327,120 @@ export function Renderer({
     onParseResultRef.current?.(parseResult);
   }, [parseResult]);
 
-  if (!result?.root) {
-    return null;
-  }
+  const query = useMemo<RendererQueryState>(
+    () => ({
+      isLoading: isQueryLoading,
+      errors: queryErrors,
+      retry: retryQueries,
+      isRetrying: queryErrors.length > 0 && isQueryLoading,
+    }),
+    [isQueryLoading, queryErrors, retryQueries],
+  );
+  // Fields read the form store during render, so propagate every Renderer update to the slots.
+  const value = { root: result?.root ?? null, query, queryLoader };
 
   return (
     <OpenUIContext.Provider value={contextValue}>
-      <div style={{ position: "relative" }}>
-        {isQueryLoading && (queryLoader ?? <DefaultQueryLoader />)}
-        <div style={{ opacity: isQueryLoading ? 0.7 : 1, transition: "opacity 0.2s ease" }}>
-          <RenderNode node={result.root} />
-        </div>
-      </div>
+      <RendererContext.Provider value={value}>{children}</RendererContext.Provider>
     </OpenUIContext.Provider>
   );
 }
+
+const RendererContext = createContext<{
+  root: ElementNode | null;
+  query: RendererQueryState;
+  queryLoader?: React.ReactNode;
+} | null>(null);
+
+function useRendererContext() {
+  const context = useContext(RendererContext);
+  if (!context) {
+    throw new Error("Renderer slots must be used within Renderer.Root or Renderer.");
+  }
+  return context;
+}
+
+/** Access query loading, failures, and retry within the nearest Renderer root. */
+export function useRendererQuery(): RendererQueryState {
+  return useRendererContext().query;
+}
+
+export type RendererContentSlotProps = Omit<ViewProps, "children" | "dimmed">;
+
+/** Displays generated content, preserving mounted components while queries load or fail. */
+function RendererContent({ hidden, ...props }: RendererContentSlotProps) {
+  const { root, query } = useRendererContext();
+  if (!root) return null;
+  return (
+    <View
+      {...props}
+      aria-busy={query.isLoading}
+      hidden={hidden || query.errors.length > 0}
+      dimmed={query.isLoading}
+    >
+      <RenderNode node={root} />
+    </View>
+  );
+}
+
+export interface RendererSlotProps {
+  children?: React.ReactNode;
+}
+
+/** Shows query loading feedback, except while a query failure is being displayed. */
+function RendererQueryLoading({ children }: RendererSlotProps) {
+  const {
+    query: { isLoading, errors },
+    queryLoader,
+  } = useRendererContext();
+  if (!isLoading || errors.length > 0) return null;
+  return <>{children === undefined ? (queryLoader ?? <Spinner />) : children}</>;
+}
+
+/** Shows the supplied content when queries fail; renders nothing without children. */
+function RendererQueryError({ children }: RendererSlotProps) {
+  const { errors } = useRendererQuery();
+  if (errors.length === 0) return null;
+  return <>{children}</>;
+}
+
+export type RendererRetryProps = ButtonProps;
+
+function RendererRetry({ disabled, ...props }: RendererRetryProps) {
+  const { retry, isLoading, errors } = useRendererQuery();
+  return (
+    <Button {...props} disabled={disabled || isLoading || errors.length === 0} onActivate={retry} />
+  );
+}
+
+function DefaultRendererContent() {
+  const { root, query, queryLoader } = useRendererContext();
+  if (!root) return null;
+  return (
+    <View aria-busy={query.isLoading} style={{ position: "relative" }}>
+      {query.isLoading && (queryLoader ?? <Spinner />)}
+      <View dimmed={query.isLoading}>
+        <RenderNode node={root} />
+      </View>
+    </View>
+  );
+}
+
+function DefaultRenderer<L extends Library = Library>({ children, ...props }: RendererProps<L>) {
+  return (
+    <RendererRoot {...props}>
+      {children === undefined ? <DefaultRendererContent /> : children}
+    </RendererRoot>
+  );
+}
+
+/** Render with the default presentation, or compose slots around one shared runtime. */
+export const Renderer = Object.assign(DefaultRenderer, {
+  Root: RendererRoot,
+  Content: RendererContent,
+  /** What `Renderer` shows without children, to compose with your own. */
+  DefaultContent: DefaultRendererContent,
+  QueryLoading: RendererQueryLoading,
+  QueryError: RendererQueryError,
+  Retry: RendererRetry,
+});

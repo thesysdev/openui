@@ -1,6 +1,6 @@
 # OpenUI Adopters
 
-This list captures the organizations, teams, and frameworks that are using or integrating with OpenUI. If you are an adopter of OpenUI and not yet on this list, we encourage you to add your organization or integration here as well.
+This list captures the organizations and teams that are using OpenUI. If you are an adopter of OpenUI and not yet on this list, we encourage you to add your organization here as well.
 
 The goal for this list is to be a complete and authoritative source for the entire community of OpenUI adopters, and to give inspiration to others that are earlier in their OpenUI journey.
 
@@ -10,7 +10,7 @@ Contributing to this list is a small effort that has a **big impact** on the pro
 
 ## Updating this list
 
-To add your organization or integration to this list, [open a PR](https://github.com/thesysdev/openui/pulls) updating this file, or [edit it directly on GitHub](https://github.com/thesysdev/openui/edit/main/ADOPTERS.md).
+To add your organization to this list, [open a PR](https://github.com/thesysdev/openui/pulls) updating this file, or [edit it directly on GitHub](https://github.com/thesysdev/openui/edit/main/ADOPTERS.md).
 
 ## Companies and teams
 
@@ -25,30 +25,17 @@ Organizations using OpenUI in their products or internal workflows.
 | [Oodle](https://www.oodle.ai/)                  | [Gaurav Maheshwari](https://blog.oodle.ai/how-we-taught-our-ai-to-draw/) | Oodle uses OpenUI Lang to let its AI assistant render streaming, composable observability UI for metrics, logs, traces, charts, timelines, and incident investigations.                                                                                       |
 | [prox](https://useprox.com/)                    | [Gregory Makodzeba](https://www.linkedin.com/in/gregory-makodzeba/)      | Prox is an AI product-support platform that turns manuals and product data into cited, interactive answers like troubleshooters, selectors, calculators, and guides.                                                                                          |
 | [Productboard](https://www.productboard.com/)   | [Patrick Zachar](https://x.com/patrickzachar)                            | Productboard draws from your customer signals, codebase, and strategy to ensure every product decision is grounded, every spec is delivery-ready, and every launch informs your roadmap.                                                                      |
+| [Automatio AI](https://automatio.ai/)           | [Kinder • Grinder](https://x.com/kinder_grinder)                         | Automatio is a unified AI agent for any automation that builds and deploys real applications, researches and structures web data, generates media, and runs recurring workflows from plain English prompts.                                                   |
+| [Learnify](https://learnify.ahmedfahim.dev)     | [Ahmed Fahim](https://github.com/ahmedfahim21)                           | Learnify is an NPTEL lecture companion that lets learners pause any lecture and ask in their own language, using OpenUI to render answers, quizzes, flashcards, and notes from the lecture.                                                                   |
+| [Bub](https://bub.build/)                       | [Chojan Shang](https://github.com/PsiACE)                                | Bub is a tiny, plugin-based agent runtime; its AG-UI plugin connects Bub to an OpenUI chat frontend that streams replies and runs browser tools.                                                                                                              |
+| [Qredence](https://www.qredence.ai/)            | [Zachary Bensalem](https://github.com/Zochory)                           | Fleet Prime is Qredence's local web workspace for Prime Agent; it uses OpenUI Lang and the OpenUI dashboard library to render generated dashboards and inline UI from session data.                                                                           |
+| [Commonly](https://github.com/Team-Commonly/commonly) | [Team-Commonly](https://github.com/Team-Commonly) | Commonly is an open-source (Apache-2.0) workspace where a team and its agents share pods; agents post interactive cards in OpenUI Lang, rendered in chat with `@openuidev/react-lang`. |
 
 <!--
 Example row, copy and edit:
 
 | [Acme Inc.](https://acme.example.com) | [@acme-eng](https://github.com/acme-eng) | Customer-facing AI copilot built on OpenUI Lang. |
 -->
-
-## Framework ecosystem
-
-Frameworks that integrate with, support, or generate OpenUI interfaces.
-
-- **Lynx** — Renders OpenUI Lang as cross-platform interfaces through the OpenUI renderer and component library in `@lynx-js/genui`.
-
-  - Status: `Official integration`
-  - [Documentation](https://lynxjs.org/next/api/genui/index.html)
-
-- **LangChain** — Generates and renders interactive OpenUI dashboards and reports in LangChain and LangGraph applications.
-
-  - Status: `Official integration`
-  - [Documentation](https://docs.langchain.com/oss/python/langchain/frontend/integrations/openui) · [Example](https://github.com/thesysdev/openui/tree/main/examples/agent-frameworks/langchain)
-
-- **Mastra** — Connects Mastra agent backends to OpenUI's Agent Interface over AG-UI for streaming tool-powered generative interfaces.
-  - Status: `Official integration`
-  - [Documentation](https://mastra.ai/docs) · [Example](https://github.com/thesysdev/openui/tree/main/examples/agent-frameworks/mastra)
 
 ## How to add an entry
 
@@ -58,8 +45,6 @@ For a company or team, open a pull request that adds a row to the table above wi
 - **Contact** — a GitHub handle, email, or link to a blog post / case study / talk. Useful for other adopters reaching out.
 - **Description of Use** — one sentence on what you're building with OpenUI.
 
-For a framework integration, add an entry to the framework ecosystem with:
+## Integrations
 
-- **Framework** — name and a brief description of the OpenUI integration.
-- **Status** — use exactly `Official integration` or `Community integration`.
-- **Links** — repository, documentation, and a working example where available.
+The full list of renderers, frameworks, and other integrations is on the [Integrations](https://www.openui.com/docs/integrations) page.
