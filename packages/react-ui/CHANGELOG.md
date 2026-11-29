@@ -1,5 +1,13 @@
 # @openuidev/react-ui
 
+## 0.20.2
+
+### Patch Changes
+
+- [#1747](https://github.com/thesysdev/openui/pull/1747) [`9656ba5`](https://github.com/thesysdev/openui/commit/9656ba503e69713cac848904a00c4cab758b225c) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Show query errors in Sources instead of reporting failed queries as empty results.
+- Updated dependencies []:
+  - @openuidev/react-headless@0.20.2
+
 ## 0.20.1
 
 ### Patch Changes
