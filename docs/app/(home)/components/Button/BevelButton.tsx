@@ -21,7 +21,9 @@ export function BevelButton({
   external = false,
   className = "",
 }: {
-  href: string;
+  /* Optional: without it the button renders as a plain span, for showing the
+     button inside a larger link such as a whole card. */
+  href?: string;
   label: string;
   badge: ReactNode;
   variant?: "light" | "dark" | "primary" | "secondary";
@@ -35,16 +37,24 @@ export function BevelButton({
     secondary: styles.secondary,
   }[variant];
   const classes = [styles.button, variantClass, className].filter(Boolean).join(" ");
-  const externalProps = external
-    ? { target: "_blank", rel: "noopener noreferrer" }
-    : {};
+  const externalProps = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
-  return (
-    <a href={href} className={classes} {...externalProps}>
+  const content = (
+    <>
       <span className={styles.label}>{label}</span>
       <span className={styles.badge} aria-hidden="true">
         {badge}
       </span>
+    </>
+  );
+
+  if (href === undefined) {
+    return <span className={classes}>{content}</span>;
+  }
+
+  return (
+    <a href={href} className={classes} {...externalProps}>
+      {content}
     </a>
   );
 }
