@@ -33,7 +33,8 @@ const PATHS: Path[] = [
     chip: "App",
     offer: "Try for free",
     title: "Use the ready-made app",
-    description: "Connect your data, ask a question, and share the dashboard with your team.",
+    description:
+      "Connect your data and ask in plain language. Get a live dashboard you can share with your team.",
     cta: { label: "Try Open Dashboards", href: "https://opendashboards.com", external: true },
     screen: <OpenDashboardsScreen />,
   },
