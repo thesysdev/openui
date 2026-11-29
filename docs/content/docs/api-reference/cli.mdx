@@ -1,9 +1,9 @@
 ---
 title: "@openuidev/cli"
-description: API reference for the OpenUI CLI to scaffold apps and generate system prompts or library specs.
+description: API reference for the OpenUI CLI to scaffold apps, mint Gateway API keys, generate system prompts or library specs, and deploy projects.
 ---
 
-A command-line tool for scaffolding OpenUI chat apps and generating system prompts, JSON schemas, or serialized library specs from library definitions.
+A command-line tool for scaffolding OpenUI apps, minting OpenUI Gateway API keys, generating system prompts and library specs from a component library, and deploying apps.
 
 ## Installation
 
@@ -43,167 +43,229 @@ yarn global add @openuidev/cli
 npm install -g @openuidev/cli
 ```
 
-## `openui create`
+## Global options
 
-Scaffolds a new Next.js app pre-configured with OpenUI Chat.
+Available on every command.
+
+| Flag                  | Description                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `--agent-name <name>` | Coding agents: declare your product slug, e.g. `codex` or `claude-code` (see [Coding agents](#coding-agents)) |
+| `--verbose`           | Stream full command logs                                                                                      |
+| `--no-telemetry`      | Disable anonymous usage analytics (`DO_NOT_TRACK=1` also works)                                               |
+| `-V, --version`       | Print the CLI version                                                                                         |
+| `-h, --help`          | Show help for a command                                                                                       |
+
+## `create`
+
+Scaffolds a generative UI agent with Next.js and your choice of agent framework. No account or API key is needed to scaffold; add the key afterwards with [`generate-api-key`](#generate-api-key).
 
 ```
-openui create [options]
+openui create [directory] [options]
 ```
 
 **Options**
 
-| Flag                              | Description                                                      |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `-n, --name <string>`             | Project name (interactive default: `openui-agent`)               |
-| `-t, --template <template>`       | AI backend: `openui-cloud` (recommended) or `openui-self-hosted` |
-| `--backend-framework <framework>` | Backend integration: `default`, `langgraph`, or `vercel-ai-sdk`  |
-| `--api-key <key>`                 | OpenUI Cloud API key; skips sign-in for the Cloud setup          |
-| `--auth <method>`                 | Cloud auth method: `oauth` or `skip`; `manual` is deprecated     |
-| `--skill`                         | Install the OpenUI agent skill for AI coding assistants          |
-| `--no-skill`                      | Skip installing the OpenUI agent skill                           |
-| `--no-install`                    | Scaffold without running dependency installation                 |
-| `-i, --immediate`                 | Start the development server after installing dependencies       |
-| `--no-immediate`                  | Install dependencies without starting the development server     |
-| `--no-interactive`                | Fail instead of prompting for missing input                      |
-| `--agent-name <name>`             | Declare the invoking coding-agent slug (default: `unknown`)      |
+| Flag                              | Description                                                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `-n, --name <string>`             | Project name (default: `openui-agent`)                                                                   |
+| `--backend-framework <framework>` | Backend framework: `langgraph` (default), `vercel-ai-sdk`, or `vercel-eve`                               |
+| `-e, --example <example>`         | Scaffold an [OpenUI example](https://github.com/thesysdev/openui/blob/main/examples) instead             |
+| `--no-skill`                      | Skip the [OpenUI agent skill](/docs/mcp#install-via-the-skills-cli-recommended) for AI coding assistants |
+| `--no-install`                    | Scaffold without installing dependencies                                                                 |
+| `-i, --immediate`                 | Start the development server after installing                                                            |
+| `--no-immediate`                  | Install dependencies without starting the development server                                             |
+| `--no-interactive`                | Never prompt; use defaults for anything not passed                                                       |
 
-When run interactively (default), the CLI prompts for any missing options, including the backend framework, then asks whether to start the development server after installing dependencies with the detected package manager. The start prompt defaults to yes; answering no preserves the existing install-and-exit behavior and prints the `cd` and dev commands. For most prototypes and evaluations, start with **OpenUI Cloud, the recommended default**: hosted models, managed conversation history and streaming, built-in tools, and ready-to-use reports and presentations without operating the model, storage, or artifact infrastructure. Choose **self-hosted** when owning the OpenAI-compatible provider, AI route, and persistence is a requirement.
+`--example` cannot be combined with `--backend-framework`. `--immediate` and `--no-immediate` cannot be used together.
 
-In non-interactive mode, dependencies are installed without starting the long-running development server. Pass `--immediate` to install, start, and open the app, or `--no-install` to scaffold only.
+**Interactive and non-interactive runs**
 
-`--immediate` and `--no-immediate` are mutually exclusive; passing both exits with an error.
+In a terminal, `create` prompts for anything you didn't pass: the project name, a backend framework or example, and Gateway sign-in. It then installs dependencies and starts the development server.
 
-**What it does**
+When nobody can answer prompts, `create` takes the defaults instead: `langgraph` and the name `openui-agent` (or `openui-agent-2`, `-3`, … if that directory exists). This happens when you pass `--no-interactive`, when there's no terminal attached (CI, scripts), or when a coding agent runs the CLI. In that mode it:
 
-1. Resolves the project name, AI setup, and backend framework
-2. Copies the selected Next.js template into `<name>/`
-3. Rewrites `workspace:*` dependency versions to `latest`
-4. Writes the relevant `.env` values, including Thesys sign-in/API-key setup for OpenUI Cloud
-5. Optionally installs the [OpenUI agent skill](/docs/openui-lang/agent-skill) for AI coding assistants (e.g. Claude, Cursor, Copilot)
-6. Auto-detects your package manager (npm, pnpm, yarn, bun)
-7. Installs dependencies unless skipped, then optionally starts the development server in the generated directory
+- installs dependencies but doesn't start the development server (pass `--immediate` to start it)
+- skips Gateway sign-in and ends with the `generate-api-key` command to run next
+
+An explicit `--name` that already exists is an error in non-interactive runs.
+
+Pass `.` as the directory (`openui create .`) to scaffold into the current folder instead; it must be empty apart from editor or agent folders such as `.git`, `.vscode` or `.claude`, and the project is named after the folder.
 
 **Backend frameworks**
 
-| Value           | OpenUI Cloud route                           | Self-hosted route                        |
-| --------------- | -------------------------------------------- | ---------------------------------------- |
-| `default`       | Direct OpenAI SDK Responses proxy            | Direct OpenAI SDK Chat Completions proxy |
-| `langgraph`     | LangGraph Agent Server + Cloud provider      | LangGraph Agent Server + your provider   |
-| `vercel-ai-sdk` | Vercel AI SDK Next.js agent + Cloud provider | Vercel AI SDK `streamText()` route       |
+| Value           | Description                                |
+| --------------- | ------------------------------------------ |
+| `langgraph`     | LangGraph agent                            |
+| `vercel-ai-sdk` | Vercel AI SDK agent                        |
+| `vercel-eve`    | Eve agent rendered through Agent Interface |
 
-The CLI applies the selected framework's final route/page files, dependencies, and deployment configuration over the base template. Both Vercel AI SDK variants are standard Next.js deployments with `streamText()`, `toUIMessageStreamResponse()`, and `vercelAIAdapter()`. Both LangGraph variants separate the Agent Server described by `langgraph.json` from the Next.js frontend/proxy. The proxy uses `@openuidev/langchain`, and the browser consumes its AG-UI stream with `agUIAdapter()`.
+**OpenUI examples**
 
-For both Cloud variants, the framework owns orchestration and application tool execution. OpenUI Cloud is attached as the Responses model provider and conversation store. Reports, presentations, web search, image search, and configured MCP tools remain provider-executed Cloud tools. For either LangGraph template, `pnpm dev` starts the local Agent Server and Next.js together. Deploy the Next.js frontend to Vercel and point `LANGGRAPH_API_URL` at wherever the Agent Server runs.
-
-All four framework routes include a `get_weather` example backed by Open-Meteo. Ask “What’s the weather in Berlin?” to verify the selected framework’s native multi-step tool loop.
-
-**Conversation storage**
-
-Every OpenUI Cloud variant uses OpenUI Cloud as its only durable conversation and artifact store. The browser connects directly through `useOpenuiCloudStorage()` with a short-lived frontend token. The `threadId` sent to `/api/chat` is the Cloud conversation id, and each backend appends model turns to it with `conversation: threadId` and `store: true`. The Vercel AI SDK route does not create a second store. The Cloud LangGraph relay creates and deletes a temporary Agent Server thread for each run; configure a separate LangGraph checkpointer only when graph state, interrupts, or resumable runs must persist independently.
-
-The self-hosted variants do not configure durable storage. `AgentInterface` keeps messages in memory for the current page session and sends that history to `/api/chat`; refreshing the page loses it. The self-hosted LangGraph relay also creates and deletes a temporary Agent Server thread for each run. Pass a storage implementation to `AgentInterface` and back it with your own database when persistence is required; add a LangGraph checkpointer only for graph-specific durable state.
-
-**Agent skill**
-
-When run interactively, `openui create` asks whether to install the OpenUI agent skill. The skill teaches AI coding assistants how to build with OpenUI Lang — covering component definitions, system prompts, the Renderer, and debugging.
-
-Pass `--skill` or `--no-skill` to skip the prompt. In `--no-interactive` mode the skill is skipped unless `--skill` is explicitly passed.
+Loaded from [OpenUI examples](https://github.com/thesysdev/openui/blob/main/examples). Pass `--example <name>` with any catalog folder name; it can't be combined with `--backend-framework`.
 
 **Examples**
 
 ```bash tab="pnpm" tab-group="pkg"
-# Interactive — prompts for project name, AI setup, env setup, and skill installation
+# Prompt for anything not passed
 pnpx @openuidev/cli@latest create
 
-# Select an AI setup explicitly
-pnpx @openuidev/cli@latest create --name my-app --template openui-cloud
-pnpx @openuidev/cli@latest create --name my-app --template openui-self-hosted
-pnpx @openuidev/cli@latest create --name my-app --template openui-cloud --immediate
+# Pick a backend framework, or start from an example
+pnpx @openuidev/cli@latest create --name my-app --backend-framework vercel-ai-sdk
+pnpx @openuidev/cli@latest create --name my-app --example shadcn
 
-# Select a backend framework explicitly
-pnpx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework langgraph
-pnpx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework vercel-ai-sdk
-pnpx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework langgraph
-pnpx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework vercel-ai-sdk
-
-# Non-interactive
-pnpx @openuidev/cli@latest create --no-interactive --name my-app --template openui-cloud --auth skip
-
-# Explicitly install or skip the agent skill
-pnpx @openuidev/cli@latest create --name my-app --skill
-pnpx @openuidev/cli@latest create --name my-app --no-skill
+# Never prompt, then add the key
+pnpx @openuidev/cli@latest create --no-interactive --name my-app
+cd my-app && pnpx @openuidev/cli@latest generate-api-key
 ```
 
 ```bash tab="bun" tab-group="pkg"
-# Interactive — prompts for project name, AI setup, env setup, and skill installation
+# Prompt for anything not passed
 bunx @openuidev/cli@latest create
 
-# Select an AI setup explicitly
-bunx @openuidev/cli@latest create --name my-app --template openui-cloud
-bunx @openuidev/cli@latest create --name my-app --template openui-self-hosted
+# Pick a backend framework, or start from an example
+bunx @openuidev/cli@latest create --name my-app --backend-framework vercel-ai-sdk
+bunx @openuidev/cli@latest create --name my-app --example shadcn
 
-# Select a backend framework explicitly
-bunx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework langgraph
-bunx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework vercel-ai-sdk
-bunx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework langgraph
-bunx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework vercel-ai-sdk
-
-# Non-interactive
-bunx @openuidev/cli@latest create --no-interactive --name my-app --template openui-cloud --auth skip
-
-# Explicitly install or skip the agent skill
-bunx @openuidev/cli@latest create --name my-app --skill
-bunx @openuidev/cli@latest create --name my-app --no-skill
+# Never prompt, then add the key
+bunx @openuidev/cli@latest create --no-interactive --name my-app
+cd my-app && bunx @openuidev/cli@latest generate-api-key
 ```
 
 ```bash tab="yarn" tab-group="pkg"
-# Interactive — prompts for project name, AI setup, env setup, and skill installation
+# Prompt for anything not passed
 yarn dlx @openuidev/cli@latest create
 
-# Select an AI setup explicitly
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-cloud
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-self-hosted
+# Pick a backend framework, or start from an example
+yarn dlx @openuidev/cli@latest create --name my-app --backend-framework vercel-ai-sdk
+yarn dlx @openuidev/cli@latest create --name my-app --example shadcn
 
-# Select a backend framework explicitly
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework langgraph
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework vercel-ai-sdk
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework langgraph
-yarn dlx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework vercel-ai-sdk
-
-# Non-interactive
-yarn dlx @openuidev/cli@latest create --no-interactive --name my-app --template openui-cloud --auth skip
-
-# Explicitly install or skip the agent skill
-yarn dlx @openuidev/cli@latest create --name my-app --skill
-yarn dlx @openuidev/cli@latest create --name my-app --no-skill
+# Never prompt, then add the key
+yarn dlx @openuidev/cli@latest create --no-interactive --name my-app
+cd my-app && yarn dlx @openuidev/cli@latest generate-api-key
 ```
 
 ```bash tab="npm" tab-group="pkg"
-# Interactive — prompts for project name, AI setup, env setup, and skill installation
+# Prompt for anything not passed
 npx @openuidev/cli@latest create
 
-# Select an AI setup explicitly
-npx @openuidev/cli@latest create --name my-app --template openui-cloud
-npx @openuidev/cli@latest create --name my-app --template openui-self-hosted
+# Pick a backend framework, or start from an example
+npx @openuidev/cli@latest create --name my-app --backend-framework vercel-ai-sdk
+npx @openuidev/cli@latest create --name my-app --example shadcn
 
-# Select a backend framework explicitly
-npx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework langgraph
-npx @openuidev/cli@latest create --name my-app --template openui-cloud --backend-framework vercel-ai-sdk
-npx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework langgraph
-npx @openuidev/cli@latest create --name my-app --template openui-self-hosted --backend-framework vercel-ai-sdk
-
-# Non-interactive
-npx @openuidev/cli@latest create --no-interactive --name my-app --template openui-cloud --auth skip
-
-# Explicitly install or skip the agent skill
-npx @openuidev/cli@latest create --name my-app --skill
-npx @openuidev/cli@latest create --name my-app --no-skill
+# Never prompt, then add the key
+npx @openuidev/cli@latest create --no-interactive --name my-app
+cd my-app && npx @openuidev/cli@latest generate-api-key
 ```
 
-## `openui generate`
+## `deploy`
 
-Generates the system prompt **and** the serialized library spec from a file that exports a `createLibrary()` result. A single run emits both artifacts — they derive from the same `Library` instance, so they can never drift apart. Use the spec with `generateSystemPrompt` in backend routes; the prompt file supports static or legacy integrations.
+Deploys an OpenUI project to Vercel.
+
+```
+openui deploy [dir] [options]
+```
+
+**Arguments**
+
+| Argument | Description                                    |
+| -------- | ---------------------------------------------- |
+| `[dir]`  | Project directory (default: current directory) |
+
+**Options**
+
+| Flag               | Description                                                               |
+| ------------------ | ------------------------------------------------------------------------- |
+| `-y, --yes`        | Skip confirmation prompts and save missing env keys to the Vercel project |
+| `--skip-env`       | Don't pass or save local `.env` / `.env.local` values                     |
+| `--no-interactive` | Skip prompts (implies `--yes`)                                            |
+
+Any other flags, such as `--prod`, are passed through to Vercel. Unlinked projects are linked first. Build logs are hidden unless you pass `--verbose`; failures always print the end of the log.
+
+```bash tab="pnpm" tab-group="pkg"
+# Preview deploy from the project directory
+pnpx @openuidev/cli@latest deploy
+
+# Production deploy
+pnpx @openuidev/cli@latest deploy --prod --yes
+
+# Deploy a specific directory without local env
+pnpx @openuidev/cli@latest deploy ./my-app --skip-env
+```
+
+```bash tab="bun" tab-group="pkg"
+# Preview deploy from the project directory
+bunx @openuidev/cli@latest deploy
+
+# Production deploy
+bunx @openuidev/cli@latest deploy --prod --yes
+
+# Deploy a specific directory without local env
+bunx @openuidev/cli@latest deploy ./my-app --skip-env
+```
+
+```bash tab="yarn" tab-group="pkg"
+# Preview deploy from the project directory
+yarn dlx @openuidev/cli@latest deploy
+
+# Production deploy
+yarn dlx @openuidev/cli@latest deploy --prod --yes
+
+# Deploy a specific directory without local env
+yarn dlx @openuidev/cli@latest deploy ./my-app --skip-env
+```
+
+```bash tab="npm" tab-group="pkg"
+# Preview deploy from the project directory
+npx @openuidev/cli@latest deploy
+
+# Production deploy
+npx @openuidev/cli@latest deploy --prod --yes
+
+# Deploy a specific directory without local env
+npx @openuidev/cli@latest deploy ./my-app --skip-env
+```
+
+## `generate-api-key`
+
+Signs in with Thesys in the browser, mints an OpenUI Gateway API key, and writes it to an env file in the current project. It needs an interactive terminal; without one it exits with the command to run yourself.
+
+```
+openui generate-api-key [options]
+```
+
+**Options**
+
+| Flag                  | Description                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `-f, --file <path>`   | Env file to write (default: `.env`)                                                             |
+| `-k, --key <name>`    | Environment variable name (default: `THESYS_API_KEY`)                                           |
+| `-n, --name <string>` | Name of the key in the Thesys console (default: the `package.json` name, or the directory name) |
+
+**Examples**
+
+```bash tab="pnpm" tab-group="pkg"
+pnpx @openuidev/cli@latest generate-api-key
+pnpx @openuidev/cli@latest generate-api-key --file .env.local
+```
+
+```bash tab="bun" tab-group="pkg"
+bunx @openuidev/cli@latest generate-api-key
+bunx @openuidev/cli@latest generate-api-key --file .env.local
+```
+
+```bash tab="yarn" tab-group="pkg"
+yarn dlx @openuidev/cli@latest generate-api-key
+yarn dlx @openuidev/cli@latest generate-api-key --file .env.local
+```
+
+```bash tab="npm" tab-group="pkg"
+npx @openuidev/cli@latest generate-api-key
+npx @openuidev/cli@latest generate-api-key --file .env.local
+```
+
+## `generate`
+
+Generates the system prompt **and** the serialized library spec from a file that exports a `createLibrary()` result. Use the spec with `generateSystemPrompt` in backend routes; the prompt file supports static or legacy integrations.
 
 ```
 openui generate [entry] [options]
@@ -222,100 +284,77 @@ openui generate [entry] [options]
 | `-o, --out <file>`        | Write the prompt to `<file>`; the spec uses the same basename with a `.spec.json` extension |
 | `--json-schema`           | Output only the JSON schema; it is not the input to `generateSystemPrompt`                  |
 | `--spec`                  | Output only the serialized library spec                                                     |
-| `--export <name>`         | Name of the export to use (auto-detected by default)                                        |
-| `--prompt-options <name>` | Name of the `PromptOptions` export to use (auto-detected by default)                        |
-| `--no-interactive`        | Fail instead of prompting for missing `entry`                                               |
-| `--agent-name <name>`     | Declare the invoking coding-agent slug (default: `unknown`)                                 |
+| `--export <name>`         | Name of the library export to use                                                           |
+| `--prompt-options <name>` | Name of the `PromptOptions` export to use                                                   |
+| `--no-interactive`        | Fail instead of prompting for a missing `entry`                                             |
+
+Without `--export`, the CLI uses an export named `library`, then the `default` export, then any export that is a library. Without `--prompt-options`, it uses an export named `promptOptions`, then `options`, then any export whose name ends with `PromptOptions`.
 
 **Examples**
 
 ```bash tab="pnpm" tab-group="pkg"
-# Print system prompt to stdout
+# Print the system prompt to stdout
 pnpx @openuidev/cli@latest generate ./src/library.ts
 
-# Write both artifacts; use the sibling .spec.json file with generateSystemPrompt
+# Write the prompt and its .spec.json alongside it
 pnpx @openuidev/cli@latest generate ./src/library.ts --out ./src/generated/system-prompt.txt
 
-# Output JSON schema for external tooling (not generateSystemPrompt)
-pnpx @openuidev/cli@latest generate ./src/library.ts --json-schema
-
-# Output only the spec file
+# Output only the spec or the JSON schema
 pnpx @openuidev/cli@latest generate ./src/library.ts --spec
+pnpx @openuidev/cli@latest generate ./src/library.ts --json-schema
 
 # Explicit export names
 pnpx @openuidev/cli@latest generate ./src/library.ts --export myLibrary --prompt-options myOptions
 ```
 
 ```bash tab="bun" tab-group="pkg"
-# Print system prompt to stdout
+# Print the system prompt to stdout
 bunx @openuidev/cli@latest generate ./src/library.ts
 
-# Write both artifacts; use the sibling .spec.json file with generateSystemPrompt
+# Write the prompt and its .spec.json alongside it
 bunx @openuidev/cli@latest generate ./src/library.ts --out ./src/generated/system-prompt.txt
 
-# Output JSON schema for external tooling (not generateSystemPrompt)
-bunx @openuidev/cli@latest generate ./src/library.ts --json-schema
-
-# Output only the spec file
+# Output only the spec or the JSON schema
 bunx @openuidev/cli@latest generate ./src/library.ts --spec
+bunx @openuidev/cli@latest generate ./src/library.ts --json-schema
 
 # Explicit export names
 bunx @openuidev/cli@latest generate ./src/library.ts --export myLibrary --prompt-options myOptions
 ```
 
 ```bash tab="yarn" tab-group="pkg"
-# Print system prompt to stdout
+# Print the system prompt to stdout
 yarn dlx @openuidev/cli@latest generate ./src/library.ts
 
-# Write both artifacts; use the sibling .spec.json file with generateSystemPrompt
+# Write the prompt and its .spec.json alongside it
 yarn dlx @openuidev/cli@latest generate ./src/library.ts --out ./src/generated/system-prompt.txt
 
-# Output JSON schema for external tooling (not generateSystemPrompt)
-yarn dlx @openuidev/cli@latest generate ./src/library.ts --json-schema
-
-# Output only the spec file
+# Output only the spec or the JSON schema
 yarn dlx @openuidev/cli@latest generate ./src/library.ts --spec
+yarn dlx @openuidev/cli@latest generate ./src/library.ts --json-schema
 
 # Explicit export names
 yarn dlx @openuidev/cli@latest generate ./src/library.ts --export myLibrary --prompt-options myOptions
 ```
 
 ```bash tab="npm" tab-group="pkg"
-# Print system prompt to stdout
+# Print the system prompt to stdout
 npx @openuidev/cli@latest generate ./src/library.ts
 
-# Write both artifacts; use the sibling .spec.json file with generateSystemPrompt
+# Write the prompt and its .spec.json alongside it
 npx @openuidev/cli@latest generate ./src/library.ts --out ./src/generated/system-prompt.txt
 
-# Output JSON schema for external tooling (not generateSystemPrompt)
-npx @openuidev/cli@latest generate ./src/library.ts --json-schema
-
-# Output only the spec file
+# Output only the spec or the JSON schema
 npx @openuidev/cli@latest generate ./src/library.ts --spec
+npx @openuidev/cli@latest generate ./src/library.ts --json-schema
 
 # Explicit export names
 npx @openuidev/cli@latest generate ./src/library.ts --export myLibrary --prompt-options myOptions
 ```
 
-### Export auto-detection
+### `PromptOptions`
 
-The CLI bundles the entry file with esbuild before evaluating it. CSS, SVG, image, and font imports are stubbed automatically.
-
-If `--export` is not provided, the CLI searches the module's exports in this order:
-
-1. An export named `library`
-2. The `default` export
-3. Any export whose value has both a `.prompt()` method and a `.toJSONSchema()` method
-
-If `--prompt-options` is not provided, the CLI looks for:
-
-1. An export named `promptOptions`
-2. An export named `options`
-3. Any export whose name ends with `PromptOptions` (case-insensitive)
-
-A valid `PromptOptions` value has at least one of: `examples` (string array), `additionalRules` (string array), or `preamble` (string).
-
-### `PromptOptions` type
+Export a `PromptOptions` object next to your library to customize the generated system prompt.
 
 ```ts
 interface PromptOptions {
@@ -332,9 +371,7 @@ interface PromptOptions {
 }
 ```
 
-Built-in functions (`@Count`, `@Filter`, `@Sort`, `@Each`, etc.) are included in the prompt only when `toolCalls` or `bindings` is enabled. For static UI examples without data fetching, they are omitted to keep the prompt focused.
-
-Pass this as a named export alongside your library to customise the generated system prompt without hard-coding it into `createLibrary`.
+Built-in functions (`@Count`, `@Filter`, `@Sort`, `@Each`, etc.) are included in the prompt only when `toolCalls` or `bindings` is enabled.
 
 ```ts
 // src/library.ts
@@ -349,47 +386,76 @@ export const promptOptions: PromptOptions = {
 };
 ```
 
+## `setup-agent`
+
+Adds OpenUI instructions for coding agents to an existing project. It appends the [OpenUI skill](https://github.com/thesysdev/skills) to `AGENTS.md`, or creates the file. Running it again refreshes the OpenUI instructions and leaves the rest of the file alone. Projects made with `create` already have it.
+
+```
+openui setup-agent [directory]
+```
+
+`directory` defaults to the current folder.
+
 ```bash tab="pnpm" tab-group="pkg"
-pnpx @openuidev/cli@latest generate ./src/library.ts --out src/generated/system-prompt.txt
+pnpx @openuidev/cli@latest setup-agent
 ```
 
 ```bash tab="bun" tab-group="pkg"
-bunx @openuidev/cli@latest generate ./src/library.ts --out src/generated/system-prompt.txt
+bunx @openuidev/cli@latest setup-agent
 ```
 
 ```bash tab="yarn" tab-group="pkg"
-yarn dlx @openuidev/cli@latest generate ./src/library.ts --out src/generated/system-prompt.txt
+yarn dlx @openuidev/cli@latest setup-agent
 ```
 
 ```bash tab="npm" tab-group="pkg"
-npx @openuidev/cli@latest generate ./src/library.ts --out src/generated/system-prompt.txt
+npx @openuidev/cli@latest setup-agent
 ```
 
-## Coding-agent attribution
+## `feedback`
 
-When a coding agent invokes any CLI command, it should pass `--agent-name` using its stable,
-lowercase kebab-case product slug. Examples include `codex`, `claude-code`, `cline`,
-`factory-droid`, and `pi`. Do not pass a model/version, user name, session ID, or another unique
-value. Humans can omit the option; its default is `unknown`.
+Sends anonymous feedback to the OpenUI team. It isn't linked to your account, device, or IP address, and it's sent even when telemetry is disabled. Don't include personal data, secrets, or code.
 
-Usage analytics include two independent properties: `agent_name`, declared through the option,
-and `detected_agent_name`, inferred best-effort from known product environment markers. Either
-value can be spoofed, inherited, missing, or ambiguous, so neither should be treated as an
-authentication or security signal. Every invocation gets an ephemeral, unpersisted `cli_run_id` so
-its events can be correlated. For `create`, analytics also include `package_manager`, the
-immediate-start selection, and best-effort dev-command start and result events. Failure events use
-bounded `failure_stage`, `error_class`, and `error_code` values instead of raw error messages.
-Dependency failures distinguish peer, registry, network, install-script, workspace, and
-package-compatibility errors. Process failures include duration, exit code, and signal; Cloud-auth
-failures include a bounded auth substage and HTTP status when known; cancellations use separate
-events. Dev-command events contain status, duration, exit code, and signal—not project paths,
-command output, code, or environment values. Use `--no-telemetry` or `DO_NOT_TRACK=1` to disable
-collection.
+```
+openui feedback [options] <message...>
+```
+
+**Options**
+
+| Flag                        | Description                          |
+| --------------------------- | ------------------------------------ |
+| `-c, --category <category>` | `bug`, `feature`, `docs`, or `other` |
+
+```bash tab="pnpm" tab-group="pkg"
+pnpx @openuidev/cli@latest feedback --category docs "The streaming guide doesn't cover partial components"
+```
+
+```bash tab="bun" tab-group="pkg"
+bunx @openuidev/cli@latest feedback --category docs "The streaming guide doesn't cover partial components"
+```
+
+```bash tab="yarn" tab-group="pkg"
+yarn dlx @openuidev/cli@latest feedback --category docs "The streaming guide doesn't cover partial components"
+```
+
+```bash tab="npm" tab-group="pkg"
+npx @openuidev/cli@latest feedback --category docs "The streaming guide doesn't cover partial components"
+```
+
+## Coding agents
+
+Coding agents should pass `--agent-name` with their stable, lowercase kebab-case product slug, such as `codex`, `claude-code`, `cline`, `factory-droid`, or `pi`. Don't pass a model version, user name, or session ID. Humans can omit it.
+
+`create` never waits on a prompt when an agent runs it, whether or not `--agent-name` is passed: it takes its [non-interactive defaults](#create) and prints any follow-up commands, such as `generate-api-key`, at the end. Its last line points the agent at the new project's README to get started.
+
+## Telemetry
+
+The CLI sends usage analytics: which commands and flags are used, and bounded failure codes. Browser sign-in may link usage to your Thesys account ID. It never sends code, prompts, API keys, env values, project paths, or command output. Disable it with `--no-telemetry` or `DO_NOT_TRACK=1`.
 
 ## See also
 
 <Cards>
   <Card title="@openuidev/react-lang" href="/docs/api-reference/react-lang">
-    `createLibrary`, `PromptOptions`, and the `Library` interface that `openui generate` read.
+    `createLibrary`, `PromptOptions`, and the `Library` interface that `openui generate` reads.
   </Card>
 </Cards>

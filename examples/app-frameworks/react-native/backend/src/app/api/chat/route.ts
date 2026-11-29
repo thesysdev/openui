@@ -1,14 +1,17 @@
-import { readFileSync } from "fs";
+import { library, promptOptions } from "@/library";
+import { generateSystemPrompt } from "@openuidev/lang-core";
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
-import { join } from "path";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY ?? "" });
-
-const SYSTEM_PROMPT = readFileSync(
-  join(process.cwd(), "src", "generated", "system-prompt.txt"),
-  "utf-8",
-);
+const SYSTEM_PROMPT = generateSystemPrompt({
+  cloud: true,
+  library: library.toSpec(),
+  promptOptions: {
+    examples: promptOptions.examples,
+    preamble: promptOptions.preamble,
+    additionalRules: promptOptions.additionalRules,
+  },
+});
 console.info("[OpenUI Lang] System prompt loaded:\n", SYSTEM_PROMPT);
 
 const conversationLog: Array<{ role: string; content: string }> = [];
@@ -45,17 +48,38 @@ function extractText(msg: any): string {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export async function POST(req: NextRequest) {
+  const apiKey = process.env.THESYS_API_KEY;
+  if (!apiKey) {
+    return Response.json({ error: "THESYS_API_KEY is not configured" }, { status: 500 });
+  }
+
+  // Chat Completions → POST /v1/embed/chat/completions (plain-text deltas for RN)
+  const openai = new OpenAI({
+    apiKey,
+    baseURL: "https://api.thesys.dev/v1/embed",
+  });
   const { messages } = await req.json();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const lastUserMsg = (messages as any[]).filter((m: any) => m.role === "user").pop();
   if (lastUserMsg) conversationLog.push({ role: "user", content: extractText(lastUserMsg) });
 
-  const completion = await openai.chat.completions.create({
-    model: "gpt-5.5",
-    stream: true,
-    messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-  });
+  // A rejected key, rate limit, or bad request fails here, before streaming starts.
+  // Return it as JSON so the app can show the real reason.
+  let completion;
+  try {
+    completion = await openai.chat.completions.create({
+      model: "google/gemini-3.6-flash-free",
+      stream: true,
+      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+    });
+  } catch (error) {
+    const status = (error as { status?: number }).status ?? 500;
+    return Response.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status, headers: { "Access-Control-Allow-Origin": "*" } },
+    );
+  }
 
   // Stream raw text chunks — simpler for React Native to consume than SSE
   const readable = new ReadableStream({

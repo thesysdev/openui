@@ -1,16 +1,12 @@
 "use client";
 
 import svgPaths from "@/imports/svg-urruvoh2be";
-import { AnimatePresence, motion } from "motion/react";
+import { GITHUB_STAR_FALLBACK, type GitHubStarsResponse } from "@/lib/github-stars";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./brand-logo.module.css";
 
 const COUNT_UP_DURATION = 1500;
-
-const LOGO_SPRING = { type: "spring", stiffness: 400, damping: 15 } as const;
-const LOGO_COLOR_TRANSITION = { duration: 0.25 } as const;
-const GLOW_TRANSITION = { duration: 0.2 } as const;
 
 export type LogoVariant = "light" | "dark";
 
@@ -18,75 +14,19 @@ function cx(...classNames: Array<string | false | null | undefined>) {
   return classNames.filter(Boolean).join(" ");
 }
 
-export function ThesysLogo({
-  isHovered,
-  onHoverChange,
-  variant = "light",
-}: {
-  isHovered: boolean;
-  onHoverChange: (hovered: boolean) => void;
-  variant?: LogoVariant;
-}) {
-  const isDark = variant === "dark";
-
-  const rectIdleColor = isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.04)";
-  const rectHoveredColor = isDark ? "#ffffff" : "#000000";
-  const pathIdleColor = isDark ? "#ffffff" : "#000000";
-  const pathHoveredColor = isDark ? "#000000" : "#ffffff";
-  const glowClass = isDark
-    ? "absolute -inset-1 rounded-lg bg-white/10"
-    : "absolute -inset-1 rounded-lg bg-black/5";
-
-  return (
-    <a
-      href="https://thesys.dev"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="relative shrink-0 size-6 cursor-pointer"
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-    >
-      <motion.svg
-        className="absolute block size-full"
-        fill="none"
-        viewBox="0 0 24 24"
-        animate={isHovered ? { scale: 1.15, rotate: 8 } : { scale: 1, rotate: 0 }}
-        transition={LOGO_SPRING}
-      >
-        <motion.rect
-          height="24"
-          rx="4"
-          width="24"
-          animate={{ fill: isHovered ? rectHoveredColor : rectIdleColor }}
-          transition={LOGO_COLOR_TRANSITION}
-        />
-        <motion.path
-          d={svgPaths.p24ce2f00}
-          animate={{ fill: isHovered ? pathHoveredColor : pathIdleColor }}
-          transition={LOGO_COLOR_TRANSITION}
-        />
-      </motion.svg>
-
-      <AnimatePresence>
-        {isHovered && (
-          <motion.div
-            className={glowClass}
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            transition={GLOW_TRANSITION}
-          />
-        )}
-      </AnimatePresence>
-    </a>
-  );
-}
-
 export function OpenUILogo({ variant = "light" }: { variant?: LogoVariant }) {
   const isDark = variant === "dark";
-  const textClass = isDark
-    ? "font-['Geist',sans-serif] font-semibold text-[15px] text-white leading-6"
-    : "font-['Geist',sans-serif] font-semibold text-[15px] text-black leading-6";
+  const textClass =
+    "font-[family-name:var(--font-geist),sans-serif] font-semibold text-[15px] text-white leading-6";
+
+  if (!isDark) {
+    return (
+      <Link href="/" className="flex items-center no-underline">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/openui-logo-wordmark.svg" alt="OpenUI" className="block h-8 w-auto" />
+      </Link>
+    );
+  }
 
   return (
     <Link href="/" className="flex items-center gap-0.5 no-underline">
@@ -95,7 +35,7 @@ export function OpenUILogo({ variant = "light" }: { variant?: LogoVariant }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/shiro-logo.svg"
-          alt=""
+          alt="OpenUI"
           aria-hidden="true"
           className="absolute inset-0 block size-full object-contain"
         />
@@ -109,50 +49,46 @@ export function OpenUILogo({ variant = "light" }: { variant?: LogoVariant }) {
 // GitHub Star Button
 // ---------------------------------------------------------------------------
 
-// Module-level cache + in-flight dedup for the star count, keyed by repo. Every
-// star button on the page (header, hero, tweet-wall stats) shares one request
-// instead of each firing its own. Without this the home page made ~5 identical
-// calls per load and exhausted GitHub's 60-req/hr unauthenticated limit, after
-// which every counter fell back to the default. The cache also survives client-
-// side navigation, so returning to a page doesn't refetch.
-const starCountCache = new Map<string, number>();
-const starCountInflight = new Map<string, Promise<number | null>>();
+// Module-level cache + in-flight dedup for OpenUI's star count. Every
+// star button on the page (header, hero, tweet-wall stats) shares one request.
+// The same-origin endpoint adds server/CDN caching so visitors do not spend
+// GitHub's unauthenticated API allowance individually.
+let starCountCache: number | null = null;
+let starCountInflight: Promise<number | null> | null = null;
 
-function fetchGitHubStarCount(repo: string): Promise<number | null> {
-  const cached = starCountCache.get(repo);
-  if (cached !== undefined) return Promise.resolve(cached);
+function fetchGitHubStarCount(): Promise<number | null> {
+  if (starCountCache !== null) return Promise.resolve(starCountCache);
 
-  let inflight = starCountInflight.get(repo);
-  if (!inflight) {
-    inflight = fetch(`https://api.github.com/repos/${repo}`)
+  if (!starCountInflight) {
+    starCountInflight = fetch("/api/github-stars")
       .then((res) => {
         if (!res.ok) throw new Error(`GitHub star count fetch failed: ${res.status}`);
-        return res.json();
+        return res.json() as Promise<GitHubStarsResponse>;
       })
       .then((data): number | null => {
-        const target: unknown = data.stargazers_count;
-        if (typeof target !== "number") return null;
-        starCountCache.set(repo, target);
+        const target = data.stars;
+        if (typeof target !== "number" || !Number.isFinite(target) || target < 0) return null;
+        starCountCache = target;
         return target;
       })
       .catch(() => null)
       .finally(() => {
-        starCountInflight.delete(repo);
+        starCountInflight = null;
       });
-    starCountInflight.set(repo, inflight);
   }
-  return inflight;
+  return starCountInflight;
 }
 
-export function useGitHubStarCount(repo: string) {
-  const [count, setCount] = useState<number | null>(null);
+export function useGitHubStarCount() {
+  const [count, setCount] = useState<number | null>(GITHUB_STAR_FALLBACK);
 
   useEffect(() => {
     let cancelled = false;
 
-    void fetchGitHubStarCount(repo).then((target) => {
+    void fetchGitHubStarCount().then((target) => {
       if (cancelled || target === null) return;
-      const startCount = Math.max(target - 50, 0);
+      const finalCount = Math.max(target, GITHUB_STAR_FALLBACK);
+      const startCount = Math.max(finalCount - 50, GITHUB_STAR_FALLBACK);
       const startTime = performance.now();
 
       setCount(startCount);
@@ -160,7 +96,7 @@ export function useGitHubStarCount(repo: string) {
       const tick = () => {
         if (cancelled) return;
         const progress = Math.min((performance.now() - startTime) / COUNT_UP_DURATION, 1);
-        setCount(Math.round(startCount + (target - startCount) * progress));
+        setCount(Math.round(startCount + (finalCount - startCount) * progress));
         if (progress < 1) requestAnimationFrame(tick);
       };
 
@@ -170,7 +106,7 @@ export function useGitHubStarCount(repo: string) {
     return () => {
       cancelled = true;
     };
-  }, [repo]);
+  }, []);
 
   return count;
 }
@@ -230,7 +166,7 @@ export function GitHubStarButton({
   isScrolled?: boolean;
 }) {
   const [isHovered, setIsHovered] = useState(false);
-  const starCount = useGitHubStarCount(repo);
+  const starCount = useGitHubStarCount();
 
   return (
     <a

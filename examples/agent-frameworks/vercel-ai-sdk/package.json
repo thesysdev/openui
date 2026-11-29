@@ -3,38 +3,53 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "generate": "pnpm --filter @openuidev/cli build && node ../../../packages/openui-cli/dist/index.js generate src/library.ts --out src/generated/system-prompt.txt",
-    "generate:prompt": "pnpm generate",
-    "predev": "pnpm generate",
+    "generate": "openui generate src/library.ts --spec --out src/generated/spec.json",
+    "generate:apiKey": "openui generate-api-key --file .env.local",
+    "predev": "npm run generate",
     "dev": "next dev",
-    "prebuild": "pnpm generate",
+    "prebuild": "npm run generate",
     "build": "next build",
-    "preverify": "pnpm generate",
+    "preverify": "npm run generate",
     "verify": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@ai-sdk/openai": "catalog:",
-    "@ai-sdk/react": "catalog:",
-    "@openuidev/cli": "workspace:*",
-    "@openuidev/react-lang": "workspace:*",
-    "@openuidev/react-ui": "workspace:*",
+    "@ai-sdk/openai": "^3.0.41",
+    "@openuidev/intelligent-ui-library": "0.0.2",
+    "@openuidev/lang-core": "1.1.1",
+    "@openuidev/react-headless": "0.18.8",
+    "@openuidev/react-lang": "1.1.1",
+    "@openuidev/react-ui": "0.18.7",
     "ai": "^6.0.116",
-    "lucide-react": "^0.575.0",
-    "next": "16.2.6",
+    "next": "16.3.8",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "catalog:",
+    "@openuidev/cli": "0.6.3",
+    "@types/node": "^22.15.32",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
-    "tailwindcss": "^4",
+    "eslint-config-next": "16.3.8",
     "typescript": "^5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ],
+    "overrides": {
+      "postcss@<8.5.10": ">=8.5.10"
+    }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "sharp": true,
+    "unrs-resolver": true
   }
 }

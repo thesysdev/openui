@@ -3,21 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "generate": "pnpm --filter @openuidev/cli build && node ../../../packages/openui-cli/dist/index.js generate src/library.ts --out src/generated/system-prompt.txt",
-    "generate:prompt": "pnpm generate",
-    "predev": "pnpm generate",
+    "generate": "openui generate src/library.ts --spec --out src/generated/spec.json",
+    "generate:apiKey": "openui generate-api-key",
+    "predev": "npm run generate",
     "dev": "next dev",
-    "prebuild": "pnpm generate",
+    "prebuild": "npm run generate",
     "build": "next build",
-    "preverify": "pnpm generate",
+    "preverify": "npm run generate",
     "verify": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@openuidev/react-headless": "workspace:*",
-    "@openuidev/react-lang": "workspace:*",
-    "@openuidev/react-ui": "workspace:*",
+    "@openuidev/lang-core": "1.1.1",
+    "@openuidev/react-headless": "0.18.8",
+    "@openuidev/react-lang": "1.1.1",
+    "@openuidev/react-ui": "0.18.7",
     "@radix-ui/react-accordion": "^1.2.3",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.1",
@@ -45,7 +46,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
-    "next": "16.2.6",
+    "next": "16.3.8",
     "openai": "^6.22.0",
     "radix-ui": "^1.4.3",
     "react": "19.2.3",
@@ -57,17 +58,34 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.0",
     "vaul": "^1.1.2",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@openuidev/cli": "0.6.3",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "catalog:",
+    "@types/node": "^22.15.32",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.3.8",
     "tailwindcss": "^4",
-    "tsx": "^4.19.2",
     "typescript": "^5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ],
+    "overrides": {
+      "postcss@<8.5.10": ">=8.5.10"
+    }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "sharp": true,
+    "unrs-resolver": true
   }
 }

@@ -6,7 +6,7 @@ import { FONT, MONO, useStyles, type ThemeTokens } from "../theme";
 import { LevelIcon } from "./LevelIcon";
 
 export interface ReactLangStreamDetail {
-  phase: "streaming" | "settled";
+  phase: "streaming" | "settled" | "unmounted";
   response?: string;
   errors: Record<string, unknown>[];
   parser?: {
@@ -25,7 +25,9 @@ export function getReactLangStreamDetail(event: ObservabilityEvent): ReactLangSt
   const detail = asRecord(event.detail);
   if (
     detail["kind"] !== "react-lang:stream" ||
-    (detail["phase"] !== "streaming" && detail["phase"] !== "settled")
+    (detail["phase"] !== "streaming" &&
+      detail["phase"] !== "settled" &&
+      detail["phase"] !== "unmounted")
   ) {
     return null;
   }
@@ -80,6 +82,7 @@ export function ReactLangStreamEventRow({
     [expanded, stream.response],
   );
   const isStreaming = stream.phase === "streaming";
+  const isUnmounted = stream.phase === "unmounted";
   const elapsedMs = useStreamElapsedMs(stream, isStreaming);
   const visibleErrors = isStreaming ? [] : stream.errors;
   const statementCount = stream.parser?.statementCount;
@@ -104,6 +107,8 @@ export function ReactLangStreamEventRow({
   };
 
   const openInDebugDisabled = isStreaming || !stream.response || !canOpenInDebug;
+  const hasOverview =
+    visibleErrors.length > 0 || statementCount !== undefined || orphaned.length > 0;
 
   return (
     <div
@@ -125,6 +130,14 @@ export function ReactLangStreamEventRow({
             {isStreaming ? (
               <span style={{ ...styles.badge, ...styles.badgeStreaming }}>Streaming</span>
             ) : null}
+            {isUnmounted ? (
+              <span
+                style={{ ...styles.badge, ...styles.badgeUnmounted }}
+                title="The Renderer unmounted before the stream settled"
+              >
+                Interrupted
+              </span>
+            ) : null}
           </div>
           <div style={styles.rowHeaderRight}>
             <span style={styles.time}>
@@ -141,21 +154,23 @@ export function ReactLangStreamEventRow({
             </span>
           </div>
         </div>
-        <div style={styles.streamOverview}>
-          {visibleErrors.length > 0 ? (
-            <Tally count={visibleErrors.length} danger>
-              error{visibleErrors.length === 1 ? "" : "s"}
-            </Tally>
-          ) : null}
-          {statementCount !== undefined ? (
-            <Tally count={statementCount}>statement{statementCount === 1 ? "" : "s"}</Tally>
-          ) : null}
-          {orphaned.length > 0 ? (
-            <Tally count={orphaned.length}>
-              orphaned statement{orphaned.length === 1 ? "" : "s"}
-            </Tally>
-          ) : null}
-        </div>
+        {hasOverview ? (
+          <div style={styles.streamOverview}>
+            {visibleErrors.length > 0 ? (
+              <Tally count={visibleErrors.length} danger>
+                error{visibleErrors.length === 1 ? "" : "s"}
+              </Tally>
+            ) : null}
+            {statementCount !== undefined ? (
+              <Tally count={statementCount}>statement{statementCount === 1 ? "" : "s"}</Tally>
+            ) : null}
+            {orphaned.length > 0 ? (
+              <Tally count={orphaned.length}>
+                orphaned statement{orphaned.length === 1 ? "" : "s"}
+              </Tally>
+            ) : null}
+          </div>
+        ) : null}
       </button>
 
       {expanded ? (
@@ -418,6 +433,11 @@ function streamRowStyles(t: ThemeTokens) {
       background: t.successBg,
       color: t.success,
       borderColor: t.successBorder,
+    },
+    badgeUnmounted: {
+      background: t.warningBg,
+      color: t.warning,
+      borderColor: t.warningBorder,
     },
     time: {
       color: t.fgFaint,

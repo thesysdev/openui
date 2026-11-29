@@ -1,15 +1,32 @@
 import { BASE_URL, blog, source } from "@/lib/source";
-import { integrations } from "./(home)/integrations/data";
 
 const STATIC_PATHS = [
   "/",
-  "/cloud",
-  "/demos",
-  "/compare",
-  "/lab",
-  "/integrations",
-  "/chat",
+  "/dashboards",
+  "/demo/f1-dashboard",
+  "/demo/trip-planner/planner",
+  "/demo/intelligent-ui",
+  "/demo/sales-dashboard",
+  "/pricing",
+  "/cloud/gateway",
+  "/cloud/gateway/models",
+  "/cloud/observability",
+  "/openclaw-os",
   "/blog",
+  "/benchmarks",
+  "/benchmarks/language",
+  "/benchmarks/language/agent.md",
+  "/benchmarks/language/data.json",
+  "/benchmarks/language/data.csv",
+  "/benchmarks/framework",
+  "/benchmarks/framework/agent.md",
+  "/benchmarks/framework/data.json",
+  "/benchmarks/framework/data.csv",
+  "/benchmarks/methodology",
+  "/benchmarks/agent.md",
+  "/benchmarks/data.json",
+  "/benchmarks/data.schema.json",
+  "/benchmarks/data.csv",
 ];
 
 export default async function sitemap() {
@@ -31,11 +48,5 @@ export default async function sitemap() {
     changeFrequency: "weekly" as const,
   }));
 
-  const integrationRoutes = integrations.map((integration) => ({
-    url: `${BASE_URL}/integrations/${integration.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-  }));
-
-  return [...staticRoutes, ...integrationRoutes, ...docsRoutes, ...blogRoutes];
+  return [...staticRoutes, ...docsRoutes, ...blogRoutes];
 }

@@ -5,7 +5,7 @@ import {
   createStore,
   createStreamingParser,
   evaluate,
-  evaluateElementProps,
+  evaluateRoot,
   type ActionEvent,
   type ActionPlan,
   type EvalContext,
@@ -21,6 +21,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { OpenUIContextValue } from "../context";
 import type { Library } from "../library";
+import { parseResponseBundle } from "../responseBundle";
 import { useOpenUIErrors } from "./useOpenUIErrors";
 import { useStreamingObservability } from "./useStreamingObservability";
 
@@ -38,6 +39,7 @@ function unwrapFieldValue(v: unknown): unknown {
 }
 
 export interface UseOpenUIStateOptions {
+  /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
   library: Library;
   isStreaming: boolean;
@@ -59,6 +61,9 @@ export interface OpenUIState {
   contextValue: OpenUIContextValue;
   /** Whether any Query is currently fetching data. */
   isQueryLoading: boolean;
+  /** Failed queries whose fallback values must not be presented as current data. */
+  queryErrors: OpenUIError[];
+  retryQueries: () => void;
 }
 
 /**
@@ -70,7 +75,7 @@ export interface OpenUIState {
  */
 export function useOpenUIState(
   {
-    response,
+    response: raw,
     library,
     isStreaming,
     onAction,
@@ -82,16 +87,47 @@ export function useOpenUIState(
   }: UseOpenUIStateOptions,
   renderDeep: (value: unknown) => React.ReactNode,
 ): OpenUIState {
+  // Strip protocol markers and read Cloud scripts; plain responses pass through unchanged.
+  const bundle = useMemo(() => parseResponseBundle(raw, isStreaming), [raw, isStreaming]);
+  const blocked = isStreaming || !bundle.complete || !!bundle.error;
+  // Bare DSL keeps its existing manager, cached results and imperative actions while streaming.
+  const bundleBlocked = bundle.isBundle && blocked;
+  // Keep the last completed script revision while an edit streams its base and patches.
+  const settledScripts = useRef({ revision: null as string | null, names: new Set<string>() });
+  if (!blocked) {
+    settledScripts.current = {
+      revision: "scriptRevision" in bundle ? (bundle.scriptRevision ?? null) : null,
+      names: bundle.scripts,
+    };
+  }
+  const scriptRevision = settledScripts.current.revision;
+  const scriptNames = settledScripts.current.names;
+
   // ─── Streaming parser (incremental — caches completed statements) ───
-  const sp = useMemo(() => createStreamingParser(library.toJSONSchema(), library.root), [library]);
+  const schema = useMemo(() => library.toJSONSchema(), [library]);
+  const sp = useMemo(() => createStreamingParser(schema, library.root), [schema, library.root]);
+  // Library functions: the schema's entries plus each `fn`, for the evaluator
+  const functions = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(schema.functions ?? {}).flatMap(([name, s]) => {
+          // A hand-built library may list a function in its schema without an implementation
+          const fn = library.functions?.[name]?.fn;
+          return fn ? [[name, { ...s, fn }]] : [];
+        }),
+      ),
+    [schema, library.functions],
+  );
 
   // ─── Parse result ───
   const parseExceptionRef = useRef<OpenUIError | null>(null);
   const result = useMemo<ParseResult | null>(() => {
-    parseExceptionRef.current = null;
-    if (!response) return null;
+    parseExceptionRef.current = bundle.error
+      ? { source: "parser", code: "parse-failed", message: bundle.error }
+      : null;
+    if (!bundle.program) return null;
     try {
-      return sp.set(response);
+      return sp.set(bundle.program, !isStreaming);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       parseExceptionRef.current = {
@@ -102,7 +138,7 @@ export function useOpenUIState(
       };
       return null;
     }
-  }, [sp, response]);
+  }, [sp, bundle.program, bundle.error, isStreaming]);
 
   // ─── Store (holds everything: $bindings + form fields) ───
   const store = useMemo<Store>(() => createStore(), []);
@@ -119,6 +155,9 @@ export function useOpenUIState(
   }, [queryManager]);
 
   // ─── Initialize Store ───
+  // Declared defaults are not a user change, so they do not fire onStateUpdate: a saved
+  // default read from a half-streamed statement would come back as initialState and stick.
+  const initializingRef = useRef(false);
   const storeInitKeyRef = useRef<unknown>(Symbol());
   useEffect(() => {
     if (!result?.stateDeclarations && !initialState) return;
@@ -138,7 +177,9 @@ export function useOpenUIState(
         }
       }
     }
+    initializingRef.current = true;
     store.initialize(result?.stateDeclarations ?? {}, bindingDefaults);
+    initializingRef.current = false;
   }, [result?.stateDeclarations, store, initialState]);
 
   // ─── Subscribe to Store and QueryManager for re-renders ───
@@ -158,42 +199,41 @@ export function useOpenUIState(
         if (mutResult) return mutResult;
         return queryManager.getResult(name);
       },
+      functions,
+      actions: schema.actions,
     }),
-    [store, queryManager],
+    [store, queryManager, functions, schema.actions],
   );
 
   // ─── Evaluate and submit queries ───
+  // A query calling a Cloud script refetches when the settled scripts change.
+  const scriptDeps = useCallback(
+    (toolName: string) =>
+      scriptNames.has(toolName) ? { __openuiScriptRevision: scriptRevision } : undefined,
+    [scriptRevision, scriptNames],
+  );
+
   useEffect(() => {
-    if (isStreaming) return;
-
-    const queryStmts = result?.queryStatements ?? [];
-    const evaluatedNodes = queryStmts.map((qn) => {
-      const relevantDeps: Record<string, unknown> = {};
-      if (qn.deps) {
-        for (const ref of qn.deps) {
-          relevantDeps[ref] = storeSnapshot[ref];
-        }
-      }
-      return {
-        statementId: qn.statementId,
-        toolName: qn.toolAST ? (evaluate(qn.toolAST, evaluationContext) as string) : "",
-        args: qn.argsAST ? evaluate(qn.argsAST, evaluationContext) : null,
-        defaults: qn.defaultsAST ? evaluate(qn.defaultsAST, evaluationContext) : null,
-        refreshInterval: qn.refreshAST
-          ? (evaluate(qn.refreshAST, evaluationContext) as number)
-          : undefined,
-        deps: Object.keys(relevantDeps).length > 0 ? relevantDeps : undefined,
-        complete: qn.complete,
-      };
+    // Keep the existing query lifecycle until streaming finishes and the bundle is ready.
+    if (blocked) return;
+    // Always call: an empty list clears removed queries and their errors. The context reads the
+    // store and query results live: the manager evaluates a query again after a fetch it waits on.
+    queryManager.evaluateStatements(result?.queryStatements ?? [], evaluationContext, {
+      extraDeps: scriptDeps,
     });
-
-    // Always call — empty array clears removed queries and their errors
-    queryManager.evaluateQueries(evaluatedNodes);
-  }, [isStreaming, result?.queryStatements, evaluationContext, queryManager, storeSnapshot]);
+    // storeSnapshot: a state value the queries read changed.
+  }, [
+    blocked,
+    result?.queryStatements,
+    queryManager,
+    evaluationContext,
+    scriptDeps,
+    storeSnapshot,
+  ]);
 
   // ─── Register mutations ───
   useEffect(() => {
-    if (isStreaming) return;
+    if (blocked) return;
 
     const mutStmts = result?.mutationStatements ?? [];
     const nodes = mutStmts.map((mn) => ({
@@ -202,7 +242,7 @@ export function useOpenUIState(
     }));
     // Always call — empty array clears removed mutations and their errors
     queryManager.registerMutations(nodes);
-  }, [isStreaming, result?.mutationStatements, evaluationContext, queryManager]);
+  }, [blocked, result?.mutationStatements, evaluationContext, queryManager]);
 
   // ─── Ref for stable callbacks ───
   const propsRef = useRef({ onAction, onStateUpdate });
@@ -210,6 +250,7 @@ export function useOpenUIState(
 
   const resultRef = useRef(result);
   resultRef.current = result;
+  const getParseResult = useCallback(() => resultRef.current, []);
 
   // ─── Fire onStateUpdate when Store changes ───
   const lastInitSnapshotRef = useRef<Record<string, unknown> | null>(null);
@@ -217,7 +258,7 @@ export function useOpenUIState(
     lastInitSnapshotRef.current = store.getSnapshot();
     const unsub = store.subscribe(() => {
       const currentSnapshot = store.getSnapshot();
-      if (currentSnapshot === lastInitSnapshotRef.current) return;
+      if (initializingRef.current || currentSnapshot === lastInitSnapshotRef.current) return;
       lastInitSnapshotRef.current = null;
       propsRef.current.onStateUpdate?.(currentSnapshot);
     });
@@ -283,12 +324,16 @@ export function useOpenUIState(
       formName?: string,
       action?: ActionPlan | { type?: string; params?: Record<string, any> },
     ) => {
-      const formPayload = getFormPayload(formName);
+      if (bundleBlocked) return;
       const { onAction: handler } = propsRef.current;
 
       // Legacy action config path (v0.1 compat) — { type?, params? }
       if (action && !("steps" in action)) {
+        const formPayload = getFormPayload(formName);
         const actionType = action.type || BuiltinActionType.ContinueConversation;
+        // Only a real call delivers a custom action; a legacy object cannot pose as one
+        if (schema.actions && Object.prototype.hasOwnProperty.call(schema.actions, actionType))
+          return;
         const params = { ...(action.params || {}) };
         // v0.1 compat — url and context were top-level, not in params
         if ((action as any).url) params.url = (action as any).url;
@@ -304,6 +349,7 @@ export function useOpenUIState(
       }
 
       // ActionPlan path (v0.5) — sequential steps with halt-on-mutation-failure
+      // Form state is read per step so an earlier @Set in the same plan is visible.
       const actionPlan = action as ActionPlan | undefined;
       if (actionPlan?.steps) {
         for (const step of actionPlan.steps) {
@@ -326,9 +372,9 @@ export function useOpenUIState(
             case ACTION_STEPS.ToAssistant:
               handler?.({
                 type: BuiltinActionType.ContinueConversation,
-                params: step.context ? { context: step.context } : {},
+                params: step.context !== undefined ? { context: step.context } : {},
                 humanFriendlyMessage: step.message,
-                formState: formPayload,
+                formState: getFormPayload(formName),
                 formName,
               });
               break;
@@ -337,7 +383,16 @@ export function useOpenUIState(
                 type: BuiltinActionType.OpenUrl,
                 params: { url: step.url },
                 humanFriendlyMessage: "",
-                formState: formPayload,
+                formState: getFormPayload(formName),
+                formName,
+              });
+              break;
+            case "custom_action":
+              handler?.({
+                type: step.name,
+                params: step.params,
+                humanFriendlyMessage: "",
+                formState: getFormPayload(formName),
                 formName,
               });
               break;
@@ -353,7 +408,7 @@ export function useOpenUIState(
             case ACTION_STEPS.Reset: {
               const decls = resultRef.current?.stateDeclarations ?? {};
               for (const target of step.targets) {
-                store.set(target, decls[target] ?? null);
+                store.set(target, decls[target] ?? null, { pristine: true });
               }
               break;
             }
@@ -367,11 +422,11 @@ export function useOpenUIState(
         type: BuiltinActionType.ContinueConversation,
         params: {},
         humanFriendlyMessage: userMessage,
-        formState: formPayload,
+        formState: getFormPayload(formName),
         formName,
       });
     },
-    [queryManager, evaluationContext, getFormPayload, store],
+    [bundleBlocked, queryManager, evaluationContext, getFormPayload, store, schema.actions],
   );
 
   // ─── reportError (for error boundary) ───
@@ -384,46 +439,28 @@ export function useOpenUIState(
     renderErrorsRef.current.push(error);
   }, []);
 
-  const isQueryLoading = querySnapshot.__openui_loading.length > 0;
-
-  // ─── Context value ───
-  const contextValue = useMemo<OpenUIContextValue>(
-    () => ({
-      library,
-      renderNode: renderDeep,
-      triggerAction,
-      isStreaming,
-      getFieldValue,
-      setFieldValue,
-      store,
-      evaluationContext,
-      reportError,
-      isQueryLoading,
-    }),
-    [
-      library,
-      renderDeep,
-      isStreaming,
-      isQueryLoading,
-      triggerAction,
-      getFieldValue,
-      setFieldValue,
-      store,
-      evaluationContext,
-      reportError,
-    ],
+  const isQueryLoading =
+    querySnapshot.__openui_loading.length > 0 ||
+    (isStreaming && bundleBlocked && (result?.queryStatements.length ?? 0) > 0);
+  const queryErrors = useMemo(
+    () => querySnapshot.__openui_errors.filter((error) => error.source === "query"),
+    [querySnapshot],
   );
+  const retryQueries = useCallback(() => {
+    if (bundleBlocked) return;
+    queryManager.invalidate(queryErrors.map((error) => error.statementId!));
+  }, [bundleBlocked, queryManager, queryErrors]);
 
   // ─── Evaluate props ───
   const runtimeErrorsRef = useRef<OpenUIError[]>([]);
 
   const evaluatedResult = useMemo<ParseResult | null>(() => {
-    if (!result?.root) return result;
+    if (!result?.root && !result?.rootExpression) return result;
     // Fresh errors array each pass — avoids mutating memoized context
     const errors: OpenUIError[] = [];
     const evalCtx: EvalContext = { ctx: evaluationContext, library, store, errors };
     try {
-      const evaluatedRoot = evaluateElementProps(result.root, evalCtx);
+      const evaluatedRoot = evaluateRoot(result, evalCtx);
       runtimeErrorsRef.current = errors;
       return { ...result, root: evaluatedRoot };
     } catch (e) {
@@ -439,10 +476,44 @@ export function useOpenUIState(
     }
   }, [result, evaluationContext, library, store, storeSnapshot, querySnapshot]);
 
+  const contextValue = useMemo<OpenUIContextValue>(
+    () => ({
+      library,
+      renderNode: renderDeep,
+      triggerAction,
+      isStreaming: blocked,
+      getFieldValue,
+      setFieldValue,
+      store,
+      evaluationContext,
+      reportError,
+      isQueryLoading,
+      getParseResult,
+      queryManager,
+    }),
+    [
+      library,
+      renderDeep,
+      blocked,
+      isQueryLoading,
+      triggerAction,
+      getFieldValue,
+      setFieldValue,
+      store,
+      evaluationContext,
+      reportError,
+      getParseResult,
+      queryManager,
+      // A store write or new query results give a new value, so memoized components re-render
+      storeSnapshot,
+      querySnapshot,
+    ],
+  );
+
   // Keep error collection first: its effect refreshes this ref before the
   // observability effect publishes the terminal stream event.
   const { errorsRef, errorRevision } = useOpenUIErrors({
-    response,
+    response: bundle.program,
     isStreaming,
     result,
     evaluatedResult,
@@ -455,7 +526,7 @@ export function useOpenUIState(
   });
 
   useStreamingObservability({
-    response,
+    response: bundle.program,
     isStreaming,
     result,
     errorsRef,
@@ -464,5 +535,12 @@ export function useOpenUIState(
     __libraryId: library.__libraryId,
   });
 
-  return { result: evaluatedResult, parseResult: result, contextValue, isQueryLoading };
+  return {
+    result: evaluatedResult,
+    parseResult: result,
+    contextValue,
+    isQueryLoading,
+    queryErrors,
+    retryQueries,
+  };
 }

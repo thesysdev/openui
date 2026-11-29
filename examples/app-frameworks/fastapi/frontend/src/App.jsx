@@ -1,40 +1,39 @@
-import "@openuidev/react-ui/components.css";
 import "@openuidev/react-ui/styles/index.css";
 
+import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
 import {
   AgentInterface,
+  fetchLLM,
   openAIMessageFormat,
   openAIReadableStreamAdapter,
+  useSystemThemeMode,
 } from "@openuidev/react-ui";
-import { openuiLibrary, openuiPromptOptions } from "@openuidev/react-ui/genui-lib";
-import { useMemo } from "react";
+import { localStorageChat } from "./lib/local-storage";
 
-const systemPrompt = openuiLibrary.prompt(openuiPromptOptions);
+const { llm, storage } = localStorageChat(
+  fetchLLM({
+    url: "/api/chat",
+    streamAdapter: openAIReadableStreamAdapter(),
+    messageFormat: openAIMessageFormat,
+  }),
+  "openui-fastapi",
+);
 
 export default function App() {
-  // Storage is AgentInterface's built-in in-memory default (wiped on reload). The
-  // backend call is unchanged — only the chat surface moved from FullScreen to
-  // AgentInterface.
-  const llm = useMemo(
-    () => ({
-      send: ({ messages, signal }) =>
-        fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemPrompt,
-            messages: openAIMessageFormat.toApi(messages),
-          }),
-          signal,
-        }),
-      streamProtocol: openAIReadableStreamAdapter(),
-    }),
-    [],
-  );
+  const mode = useSystemThemeMode();
 
+  // The Cloud system prompt is attached on the FastAPI side as a system message.
   return (
     <div className="h-screen w-screen overflow-hidden">
-      <AgentInterface llm={llm} componentLibrary={openuiLibrary} agentName="OpenUI Chat" />
+      <ThemeProvider mode={mode}>
+        <AgentInterface
+          llm={llm}
+          storage={storage}
+          componentLibrary={library}
+          agentName="OpenUI Chat"
+          theme={{ mode }}
+        />
+      </ThemeProvider>
     </div>
   );
 }

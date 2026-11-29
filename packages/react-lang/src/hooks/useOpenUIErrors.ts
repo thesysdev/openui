@@ -27,6 +27,17 @@ export interface UseOpenUIErrorsOptions {
   onError?: (errors: OpenUIError[]) => void;
 }
 
+const RELIABILITY_DOCS_URL = "https://www.openui.com/docs/openui-lang/reliability";
+
+function formatErrorsMessage(errors: OpenUIError[]): string {
+  const lines = errors.map((error) => `  - ${error.source}/${error.code}: ${error.message}`);
+  return [
+    `[openui] Rendered with ${errors.length} error${errors.length === 1 ? "" : "s"}:`,
+    ...lines,
+    `See ${RELIABILITY_DOCS_URL} for how to fix and prevent these errors.`,
+  ].join("\n");
+}
+
 /** Aggregates Renderer errors and owns the public onError callback behavior. */
 export function useOpenUIErrors({
   response,
@@ -65,13 +76,12 @@ export function useOpenUIErrors({
       errors.push(parseExceptionRef.current);
     }
 
-    if (response && !result?.root && !parseExceptionRef.current) {
+    // A missing or unusable entry is reported by the parser as `no-root`.
+    if (response && !result?.meta.statementCount && !parseExceptionRef.current) {
       errors.push({
         source: "parser",
         code: "parse-failed",
-        message: result
-          ? "Code parsed but produced no renderable root component"
-          : "Response could not be parsed as valid openui-lang",
+        message: "Response could not be parsed as valid openui-lang",
         hint: `The entire response must be valid openui-lang code starting with root = ${library.root ?? "Root"}(...)`,
       });
     }
@@ -100,9 +110,7 @@ export function useOpenUIErrors({
     if (onErrorRef.current) {
       onErrorRef.current(errors);
     } else if (errors.length > 0) {
-      for (const error of errors) {
-        console.warn(`[openui] ${error.source}/${error.code}: ${error.message}`);
-      }
+      console.error(formatErrorsMessage(errors));
     }
   }, [
     isStreaming,

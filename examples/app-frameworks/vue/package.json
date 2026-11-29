@@ -3,26 +3,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/generate-prompt.mjs",
-    "generate:prompt": "pnpm generate",
-    "predev": "pnpm generate",
+    "generate:apiKey": "openui generate-api-key",
     "dev": "nuxt dev",
-    "prebuild": "pnpm generate",
     "build": "nuxt build",
-    "preverify": "pnpm generate",
     "verify": "nuxt build",
     "preview": "nuxt preview"
   },
   "dependencies": {
-    "@ai-sdk/openai": "catalog:",
+    "@ai-sdk/openai": "^3.0.41",
     "@ai-sdk/vue": "^3.0.0",
-    "@openuidev/lang-core": "workspace:*",
-    "@openuidev/vue-lang": "workspace:*",
+    "@openuidev/lang-core": "0.4.1",
+    "@openuidev/vue-lang": "0.4.2",
     "ai": "^6.0.116",
     "chart.js": "^4.5.1",
+    "dompurify": "^3.4.17",
+    "marked": "^18.1.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@openuidev/cli": "0.6.3",
     "@tailwindcss/vite": "^4",
     "jiti": "^2.0.0",
     "nuxt": "^3.17.0",
@@ -30,5 +29,18 @@
     "typescript": "^5",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "sharp": true,
+    "unrs-resolver": true
   }
 }

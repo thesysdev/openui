@@ -1,14 +1,9 @@
-import { readFileSync } from "fs";
-import { join } from "path";
+import { cloudInstructions } from "@/lib/cloud-prompt";
+import { DEFAULT_MODEL, requiredEnv } from "@/lib/env";
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
 import { tools, setCurrentThreadId } from "./tools";
-
-const generatedPrompt = readFileSync(
-  join(process.cwd(), "src/generated/system-prompt.txt"),
-  "utf-8"
-);
 
 const SPREADSHEET_INSTRUCTIONS = `
 You are a helpful spreadsheet assistant. The user has a live Excel-like spreadsheet visible on the left panel at all times.
@@ -24,14 +19,14 @@ CRITICAL RULES:
 
 1. DO NOT modify the spreadsheet unless the user explicitly asks you to. Requests like "visualize", "show me", "analyze", "summarize" are READ-ONLY. For these, NEVER call update_cells, add_rows, delete_rows, set_formula, or add_column.
 
-2. For READ-ONLY requests: use TextContent, MarkDownRenderer, Table, BarChart, LineChart, PieChart to display information. Do NOT use SpreadsheetTable for read-only requests.
+2. For READ-ONLY requests: use Text, Markdown, Table, Chart to display information. Do NOT use SpreadsheetTable for read-only requests.
 
 3. For WRITE requests (user explicitly asks to change/add/delete data):
    a. Use the modification tools (update_cells, add_rows, delete_rows, set_formula, add_column).
    b. IMMEDIATELY after add_rows or delete_rows, ALWAYS call recalculate_aggregates to update Total/Average/Sum formulas.
    c. Then call get_table_data to get the updated data.
    d. Then you MUST emit a SpreadsheetTable component with the full updated data and colHeaders. This is how the live spreadsheet gets refreshed. Include it at the END of your response.
-   e. Also include a TextContent message explaining what you changed.
+   e. Also include a Text message explaining what you changed.
 
 4. Only call get_table_data when you need to read data (to answer a question or before/after a modification).
 
@@ -40,10 +35,10 @@ CRITICAL RULES:
 6. Common formulas: =SUM(range), =AVERAGE(range), =COUNT(range), =MAX(range), =MIN(range), =IF(condition, true_val, false_val)
 
 IMPORTANT — OUTPUT FORMAT:
-You MUST ALWAYS respond using OpenUI Lang syntax as described below. NEVER output plain text or markdown. Every response must define root = Stack([...]). Use TextContent for text paragraphs, MarkDownRenderer for formatted text, Table for tabular summaries, chart components for visualizations, and SpreadsheetTable ONLY after write operations to sync changes to the live spreadsheet.
+You MUST ALWAYS respond using OpenUI Lang syntax as described below. NEVER output plain text or markdown. Every response must define root = Col([...]). Use Text for text paragraphs, Markdown for formatted text, Table for tabular summaries, Chart for visualizations, and SpreadsheetTable ONLY after write operations to sync changes to the live spreadsheet.
 
 FOLLOW-UP BUTTONS:
-At the END of every response, ALWAYS include 2-3 follow-up suggestion buttons using Buttons([...]) with Button components. These help the user continue the conversation. Buttons without an Action prop automatically send their label as a message to you.
+At the END of every response, ALWAYS include 2-3 follow-up suggestion buttons using Row([...]) with Button components. These help the user continue the conversation. Give each Button an explicit @ToAssistant action, e.g. Button("Visualize this data", @ToAssistant("Visualize this data"), "outline").
 
 Examples of good follow-ups:
 - After showing a summary: "Visualize this data", "Add a new product", "Show growth trends"
@@ -51,9 +46,13 @@ Examples of good follow-ups:
 - After a chart: "Break down by product", "Show as a table instead", "Compare Q1 vs Q4"
 
 The follow-up buttons should be contextually relevant to what you just did.
-`;
 
-const systemPrompt = SPREADSHEET_INSTRUCTIONS + "\n\n" + generatedPrompt;
+FORMS:
+- A Form's submit button must send the entries to you: its action must be @ToAssistant(...), e.g. Button("Plan my trip", @ToAssistant("Plan my trip"), "solid", "primary"), never @Set or another local-only action. Don't put what the form produces (a summary, plan or itinerary) in the same reply, hidden or not; write it in your next reply from the values the user submitted.
+- When a field should only appear for a certain answer (e.g. a company name only for Business trips), bind the deciding field to a $variable with its first value argument. Initialize $tripType = "Leisure" and use RadioGroup($tripType, ["Leisure", "Business"], "Trip type", "pills", { required: true }), and show the field with $tripType == "Business" ? companyField : null.
+`.trim();
+
+const systemPrompt = cloudInstructions(SPREADSHEET_INSTRUCTIONS);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function extractText(msg: any): string {
@@ -83,7 +82,7 @@ function extractText(msg: any): string {
 function sseToolCallStart(
   encoder: TextEncoder,
   tc: { id: string; function: { name: string } },
-  index: number
+  index: number,
 ) {
   return encoder.encode(
     `data: ${JSON.stringify({
@@ -105,7 +104,7 @@ function sseToolCallStart(
           finish_reason: null,
         },
       ],
-    })}\n\n`
+    })}\n\n`,
   );
 }
 
@@ -113,7 +112,7 @@ function sseToolCallArgs(
   encoder: TextEncoder,
   tc: { id: string; function: { arguments: string } },
   result: string,
-  index: number
+  index: number,
 ) {
   let enrichedArgs: string;
   try {
@@ -137,26 +136,25 @@ function sseToolCallArgs(
           finish_reason: null,
         },
       ],
-    })}\n\n`
+    })}\n\n`,
   );
 }
 
 export async function POST(req: NextRequest) {
-  const { messages } = await req.json();
+  const { messages, tableId } = await req.json();
 
-  setCurrentThreadId("default");
+  setCurrentThreadId(typeof tableId === "string" && tableId ? tableId : "default");
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  const lastUserMsg = (messages as any[])
-    .filter((m: any) => m.role === "user")
-    .pop();
+  const lastUserMsg = (messages as any[]).filter((m: any) => m.role === "user").pop();
   if (lastUserMsg) extractText(lastUserMsg);
 
   const cleanMessages = (messages as any[])
     .filter((m) => m.role !== "tool")
     .map((m) => {
       if (m.role === "assistant" && m.tool_calls?.length) {
-        const { tool_calls: _tc, ...rest } = m;
+        const rest = { ...m };
+        delete rest.tool_calls;
         return rest;
       }
       return m;
@@ -168,13 +166,23 @@ export async function POST(req: NextRequest) {
     ...cleanMessages,
   ];
 
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  // Chat Completions → POST /v1/embed/chat/completions
+  const client = new OpenAI({
+    apiKey: requiredEnv("THESYS_API_KEY"),
+    baseURL: "https://api.thesys.dev/v1/embed",
+  });
   const encoder = new TextEncoder();
   let controllerClosed = false;
+
+  // Resolves on the first chunk, or with the error if the run fails before any output,
+  // so a rejected key or rate limit returns as an HTTP error the chat can show.
+  let settle!: (error?: unknown) => void;
+  const started = new Promise<unknown>((resolve) => (settle = resolve));
 
   const readable = new ReadableStream({
     start(controller) {
       const enqueue = (data: Uint8Array) => {
+        settle();
         if (controllerClosed) return;
         try {
           controller.enqueue(data);
@@ -192,7 +200,6 @@ export async function POST(req: NextRequest) {
         }
       };
 
-      let fullResponse = "";
       const pendingCalls: Array<{
         id: string;
         name: string;
@@ -203,7 +210,7 @@ export async function POST(req: NextRequest) {
 
       /* eslint-disable @typescript-eslint/no-explicit-any */
       const runner = (client.chat.completions as any).runTools({
-        model: process.env.OPENAI_MODEL || "gpt-5.5",
+        model: DEFAULT_MODEL,
         messages: chatMessages,
         tools,
         stream: true,
@@ -212,9 +219,7 @@ export async function POST(req: NextRequest) {
       runner.on("functionToolCall", (fc: any) => {
         const id = `tc-${callIdx}`;
         pendingCalls.push({ id, name: fc.name, arguments: fc.arguments });
-        enqueue(
-          sseToolCallStart(encoder, { id, function: { name: fc.name } }, callIdx)
-        );
+        enqueue(sseToolCallStart(encoder, { id, function: { name: fc.name } }, callIdx));
         callIdx++;
       });
 
@@ -226,8 +231,8 @@ export async function POST(req: NextRequest) {
               encoder,
               { id: tc.id, function: { arguments: tc.arguments } },
               result,
-              resultIdx
-            )
+              resultIdx,
+            ),
           );
         }
         resultIdx++;
@@ -238,7 +243,6 @@ export async function POST(req: NextRequest) {
         const delta = choice?.delta;
         if (!delta) return;
         if (delta.content) {
-          fullResponse += delta.content;
           enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
         }
         if (choice?.finish_reason === "stop") {
@@ -247,6 +251,7 @@ export async function POST(req: NextRequest) {
       });
 
       runner.on("end", () => {
+        settle();
         enqueue(encoder.encode("data: [DONE]\n\n"));
         close();
       });
@@ -254,14 +259,22 @@ export async function POST(req: NextRequest) {
       runner.on("error", (err: any) => {
         const msg = err instanceof Error ? err.message : "Stream error";
         console.error("Chat route error:", msg);
-        enqueue(
-          encoder.encode(`data: ${JSON.stringify({ error: msg })}\n\n`)
-        );
+        settle(err);
+        enqueue(encoder.encode(`data: ${JSON.stringify({ error: msg })}\n\n`));
         close();
       });
       /* eslint-enable @typescript-eslint/no-explicit-any */
     },
   });
+
+  const error = await started;
+  if (error) {
+    const status = (error as { status?: number }).status ?? 500;
+    return Response.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status },
+    );
+  }
 
   return new Response(readable, {
     headers: {

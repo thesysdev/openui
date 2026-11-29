@@ -8,5 +8,7 @@ export {
   type LibraryLike,
   type RegisteredLibrary,
 } from "./libraryRegistry";
+export { withDevtoolsAttribution } from "./links";
 export { useDevtoolsSingleton } from "./singleton";
+export { cornerToward, useCornerDrag } from "./useCornerDrag";
 export { useDevtoolsConfig, type DevtoolsConfig } from "./useDevtoolsConfig";

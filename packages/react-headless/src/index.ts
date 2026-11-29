@@ -1,3 +1,31 @@
+export {
+  noteArtifactVersion,
+  useArtifactStream,
+  watchArtifactStreams,
+} from "./cloud/artifactStream";
+export type {
+  ArtifactStreamError,
+  ArtifactStreamErrorCode,
+  ArtifactStreamSnapshot,
+  ArtifactStreamState,
+  ArtifactStreamWatcher,
+  UseArtifactStreamOptions,
+} from "./cloud/artifactStream";
+export type { FrontendTokenSource } from "./cloud/frontendTokenManager";
+export { createInterpreterToolProvider } from "./cloud/interpreter";
+export type {
+  Interpreter,
+  InterpreterConfig,
+  InterpreterFunction,
+  InterpreterRequest,
+  InterpreterToolProvider,
+  InterpreterToolProviderOptions,
+} from "./cloud/interpreter";
+export { useOpenuiCloudStorage } from "./cloud/openuiCloud";
+export type { OpenuiCloudFeatures, OpenuiCloudOptions } from "./cloud/openuiCloud";
+export { OpenUICloudProvider } from "./cloud/OpenUICloudProvider";
+export type { OpenUICloudProviderProps } from "./cloud/OpenUICloudProvider";
+export { useArtifactPollInterval } from "./cloud/pollInterval";
 export { useActiveDetailedView } from "./hooks/useActiveDetailedView";
 export { useArtifactList } from "./hooks/useArtifactList";
 export type { ArtifactListFilter } from "./hooks/useArtifactList";
@@ -25,7 +53,9 @@ export { DetailedViewContext, useDetailedViewStore } from "./store/DetailedViewC
 export { ThreadContextContext, useThreadContextStore } from "./store/ThreadContextContext";
 export { pairToolActivity, partialJSONParse } from "./store/toolActivity";
 export {
+  EVE_INPUT_REQUESTED_EVENT,
   agUIAdapter,
+  eveAdapter,
   langGraphAdapter,
   openAIAdapter,
   openAIReadableStreamAdapter,
@@ -44,8 +74,12 @@ export { processStreamedMessage } from "./stream/processStreamedMessage";
 export { fetchLLM, getResponseErrorMessage, restStorage } from "./adapters";
 export type {
   Artifact,
+  ArtifactAccess,
+  ArtifactBuildStep,
   ArtifactCategory,
   ArtifactListParams,
+  ArtifactShare,
+  ArtifactShareTarget,
   ArtifactStorage,
   ArtifactSummary,
   ChatLLM,
@@ -100,6 +134,12 @@ export type {
   UserMessage,
 } from "./types/message";
 
+export type {
+  EveAdapterOptions,
+  EveInputOption,
+  EveInputRequest,
+  EveStreamEvent,
+} from "./stream/adapters/eve";
 export type { LangGraphAdapterOptions } from "./stream/adapters/langgraph";
 export type { LangGraphMessageFormat } from "./stream/formats/langgraph-message-format";
 export { identityMessageFormat } from "./types/messageFormat";

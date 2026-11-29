@@ -20,7 +20,7 @@ A full-stack example that demonstrates using `@openuidev/react-lang` in a React 
 │                             │ ──────►│                          │
 │  • Chat UI                  │        │  • /api/chat  (POST)     │
 │  • <Renderer /> parsing     │◄────── │  • Streams OpenUI Lang   │
-│    streamed OpenUI Lang      │  stream│    from GPT              │
+│    streamed OpenUI Lang      │  stream│    via OpenUI Cloud      │
 │  • Native chart components  │        │  • CORS enabled          │
 └─────────────────────────────┘        └──────────────────────────┘
 ```
@@ -29,32 +29,34 @@ A full-stack example that demonstrates using `@openuidev/react-lang` in a React 
 
 ```
 react-native/
-├── package.json              # Root workspace scripts
 ├── backend/                  # Next.js API server
-    ├── src/
-    │   ├── library.ts        # Component library definition (Node-compatible)
-    │   ├── generated/
-    │   │   └── system-prompt.txt # Generated locally from library.ts
-    │   └── app/api/chat/
-    │       └── route.ts      # Streaming chat endpoint
-    └── env.example
-└── chat-app/                 # Expo application
+│   ├── package.json          # Standalone backend dependencies and scripts
+│   ├── src/
+│   │   ├── library.ts        # Component library definition (Node-compatible)
+│   │   └── app/api/chat/
+│   │       └── route.ts      # Streaming chat endpoint
+│   └── env.example
+└── chat-app/                 # Standalone Expo application
+    └── package.json
 ```
 
-The root `package.json` wires the checked-in `backend/` and `chat-app/` workspaces together.
+The backend and mobile client are separate install units, so either can be installed, verified, or copied without a workspace.
 
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js 18+
-- pnpm
-- An OpenAI API key
+- pnpm, npm, or Bun
+- An OpenUI Cloud API key (https://console.thesys.dev/keys)
 
 ### 1. Install dependencies
 
+From the `react-native/` example directory, install each standalone application:
+
 ```bash
-pnpm install
+(cd backend && pnpm install --ignore-workspace)
+(cd chat-app && pnpm install --ignore-workspace)
 ```
 
 ### 2. Configure the backend
@@ -66,36 +68,28 @@ cp backend/env.example backend/.env.local
 Add your key to `backend/.env.local`:
 
 ```
-OPENAI_API_KEY=sk-...
+THESYS_API_KEY=sk-th-...
 ```
 
-### 3. Generate the system prompt
-
-The [Prompt Generator](https://www.openui.com/docs/openui-lang/overview) compiles `library.ts` into an ignored `generated/system-prompt.txt` containing component signatures, syntax rules, and streaming guidelines for the LLM. The backend dev and build commands run this step automatically; run it directly when you only want to refresh the generated artifacts:
+### 3. Start the backend
 
 ```bash
-pnpm generate:prompt
-```
-
-### 4. Start the backend
-
-```bash
-pnpm dev:backend
+(cd backend && pnpm dev)
 ```
 
 The API will be available at `http://localhost:3000`.
 
-### 5. Start the mobile app
+### 4. Start the mobile app
 
 ```bash
-pnpm dev:mobile
+(cd chat-app && pnpm start)
 ```
 
 ## What's in This Example
 
 ### `backend/src/library.ts`
 
-Defines the custom component library using [`defineComponent`](https://www.openui.com/docs/openui-lang/overview) and `createLibrary`. This is a **Node-compatible** version (renderers set to `null`) used only by the CLI to generate the system prompt — the backend never renders components itself.
+Defines the custom component library using [`defineComponent`](https://www.openui.com/docs/openui-lang/overview) and `createLibrary`. This is a **Node-compatible** version (renderers set to `null`) that the chat route turns into the system prompt — the backend never renders components itself.
 
 The library exposes five components:
 
@@ -111,8 +105,8 @@ The library exposes five components:
 
 A Next.js Route Handler that:
 
-1. Loads `system-prompt.txt` at startup
-2. Forwards the conversation to the OpenAI streaming API
+1. Builds the system prompt from `library.ts` with `generateSystemPrompt` from `@openuidev/lang-core` when the module loads
+2. Streams the conversation through OpenUI Cloud, using the OpenAI SDK pointed at `https://api.thesys.dev/v1/embed`
 3. Returns raw `text/plain` chunks — intentionally simpler than SSE so React Native can consume the stream directly without a browser `EventSource`
 
 ### React Native app (`chat-app/`)
@@ -121,11 +115,10 @@ Uses the [`<Renderer />`](https://www.openui.com/docs/openui-lang/overview) comp
 
 ## Scripts
 
-| Script                 | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `pnpm dev:backend`     | Start the Next.js API server                     |
-| `pnpm dev:mobile`      | Start the Expo dev server                        |
-| `pnpm generate:prompt` | Regenerate `system-prompt.txt` from `library.ts` |
+| Directory   | Script       | Description                  |
+| ----------- | ------------ | ---------------------------- |
+| `backend/`  | `pnpm dev`   | Start the Next.js API server |
+| `chat-app/` | `pnpm start` | Start the Expo dev server    |
 
 ## Learn More
 
@@ -135,5 +128,6 @@ Uses the [`<Renderer />`](https://www.openui.com/docs/openui-lang/overview) comp
 ## Verify
 
 ```bash
-pnpm verify
+(cd backend && pnpm verify)
+(cd chat-app && pnpm verify)
 ```

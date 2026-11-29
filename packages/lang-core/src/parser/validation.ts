@@ -21,6 +21,11 @@ function jsType(value: unknown): string {
   return Array.isArray(value) ? "array" : typeof value;
 }
 
+/** `{ $ref: "#/$defs/Name" }` → `"Name"`. */
+function refName(s: Record<string, unknown>): string | undefined {
+  return typeof s["$ref"] === "string" ? s["$ref"].split("/").pop() : undefined;
+}
+
 /** Composite shapes can't be reliably matched to a single plain value. */
 function isCompositeSchema(s: Record<string, unknown>): boolean {
   return "$ref" in s || "anyOf" in s || "oneOf" in s || "allOf" in s;
@@ -66,9 +71,8 @@ export function getTypeFromSchema(property: unknown): string | undefined {
   }
   const p = property as Record<string, unknown>;
   // $refs and compound types aren't validator-checkable but still make useful hints.
-  if (typeof p.$ref === "string") {
-    return p.$ref.split("/").pop();
-  }
+  const ref = refName(p);
+  if (ref) return ref;
   // Scalar/enum leaves: share the validator's schema-leaf interpretation so
   // signatures and type-mismatch messages never disagree.
   const leaf = getScalarTypeInfo(p);
@@ -132,7 +136,10 @@ export type ValidationIssue =
   | { code: "null-required"; signature?: string }
   | { code: "unknown-component"; available?: string[] }
   | { code: "inline-reserved" }
-  | { code: "excess-args"; declared: number; got: number };
+  | { code: "excess-args"; declared: number; got: number }
+  | { code: "unknown-function" }
+  | { code: "query-cycle"; cycle: string[] }
+  | { code: "no-root"; reason: "missing" | "not-component" | "fallback" };
 
 function validationMessage(component: string, path: string, issue: ValidationIssue): string {
   switch (issue.code) {
@@ -148,6 +155,18 @@ function validationMessage(component: string, path: string, issue: ValidationIss
       return `${component}() must be declared as a top-level statement, not used inline as a value`;
     case "excess-args":
       return `${component} takes ${issue.declared} arg(s), got ${issue.got} (${issue.got - issue.declared} excess dropped)`;
+    case "unknown-function":
+      return `Unknown function "@${component}": not a built-in or action step. The call evaluates to null`;
+    case "query-cycle":
+      return `Queries ${issue.cycle.join(", ")} read each other's results, so none of them can run first. They do not run`;
+    case "no-root":
+      if (issue.reason === "not-component") return "root does not evaluate to a component";
+      if (issue.reason === "fallback") {
+        return `No root statement. Rendering the first statement that calls the root component ${component}`;
+      }
+      return component
+        ? `No root statement, and no statement calls the root component ${component}`
+        : "No root statement";
   }
 }
 
@@ -164,6 +183,8 @@ export function pushValidationIssue(
     path,
     message: validationMessage(component, path, issue),
     statementId: ctx.currentStatementId,
+    ...(issue.code === "no-root" &&
+      issue.reason === "fallback" && { severity: "warning" as const }),
   });
 }
 
@@ -171,24 +192,13 @@ export function pushValidationIssue(
 // Invalid-value resolution — the edge rule
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Override invalid value with a default one if present.
- * Propagate upwards if it's a required key.
- * Else, delete the key.
- */
-export function resolveInvalidValue(
-  container: Record<string, unknown>,
-  key: string,
-  required: boolean,
-  defaultValue: unknown,
-): boolean {
-  if (defaultValue !== undefined) {
-    container[key] = defaultValue;
-    return false;
-  }
-  if (required) return true;
-  delete container[key];
-  return false;
+// "x" against {type: "number"} -> INVALID, after reporting the type-mismatch
+export const INVALID: unique symbol = Symbol("invalid");
+
+// invalid value: default 5 -> 5; no default -> INVALID if required, else undefined (omit)
+export function resolveInvalidValue(required: boolean, defaultValue: unknown): unknown {
+  if (defaultValue !== undefined) return defaultValue;
+  return required ? INVALID : undefined;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -220,10 +230,22 @@ function validateElementPosition(
   return false;
 }
 
+/** The `$ref` names a slot allows: one for `$ref`, several for anyOf/oneOf. */
+function slotRefNames(s: Record<string, unknown>): (string | undefined)[] {
+  return ((s["anyOf"] ?? s["oneOf"] ?? [s]) as Record<string, unknown>[]).map(refName);
+}
+
+/** True when every option of the slot is a `$ref` to a component. */
+function isOnlyComponentSlot(s: Record<string, unknown>, ctx: MaterializeCtx): boolean {
+  const names = slotRefNames(s);
+  return names.length > 0 && names.every((n) => n !== undefined && ctx.cat?.has(n));
+}
+
 /**
  * Validate an object-shaped slot: container type, required keys (absent/null
  * ones fill silently from their schema default), then each declared property
- * recursively, resolving invalid children via the edge rule.
+ * recursively, resolving invalid children via the edge rule. Copies the object
+ * only when a key changes.
  */
 function validateObjectValue(
   value: unknown,
@@ -231,16 +253,17 @@ function validateObjectValue(
   component: string,
   path: string,
   ctx: MaterializeCtx,
-): boolean {
+): unknown {
   if (typeof value !== "object" || Array.isArray(value)) {
     pushValidationIssue(ctx, component, path, {
       code: "type-mismatch",
       expected: "object",
       actual: jsType(value),
     });
-    return true;
+    return INVALID;
   }
   const obj = value as Record<string, unknown>;
+  let out: Record<string, unknown> | undefined;
   const props =
     s["properties"] && typeof s["properties"] === "object"
       ? (s["properties"] as Record<string, unknown>)
@@ -254,7 +277,7 @@ function validateObjectValue(
       if (!present || obj[key] == null) {
         const fallback = getSchemaDefaultValue(props[key]);
         if (fallback !== undefined) {
-          obj[key] = fallback;
+          (out ??= { ...obj })[key] = fallback;
           continue;
         }
         pushValidationIssue(ctx, component, `${path}/${key}`, {
@@ -265,21 +288,27 @@ function validateObjectValue(
     }
   }
   for (const key of Object.keys(props)) {
-    if (key in obj) {
-      const sub = props[key];
-      if (validateSchemaValue(obj[key], sub, component, `${path}/${key}`, ctx)) {
-        if (resolveInvalidValue(obj, key, required.includes(key), getSchemaDefaultValue(sub))) {
-          invalid = true;
-        }
+    if (!(key in obj)) continue;
+    const sub = props[key];
+    let next = validateSchemaValue(obj[key], sub, component, `${path}/${key}`, ctx);
+    if (next === INVALID) {
+      next = resolveInvalidValue(required.includes(key), getSchemaDefaultValue(sub));
+      if (next === INVALID) {
+        invalid = true;
+        continue;
       }
     }
+    if (next === obj[key]) continue;
+    out ??= { ...obj };
+    if (next === undefined) delete out[key];
+    else out[key] = next;
   }
-  return invalid;
+  return invalid ? INVALID : (out ?? obj);
 }
 
 /**
- * Validate an array slot: Invalid items are pruned in
- * place: validated first so error paths keep original indices
+ * Validate an array slot. Invalid items are pruned; error paths keep the
+ * original indices. Copies the array only when an item changes.
  */
 function validateArrayValue(
   value: unknown,
@@ -287,27 +316,24 @@ function validateArrayValue(
   component: string,
   path: string,
   ctx: MaterializeCtx,
-): boolean {
+): unknown {
   if (!Array.isArray(value)) {
     pushValidationIssue(ctx, component, path, {
       code: "type-mismatch",
       expected: "array",
       actual: jsType(value),
     });
-    return true;
+    return INVALID;
   }
   const items = s["items"];
-  if (!items || typeof items !== "object" || Array.isArray(items)) return false;
-  let invalid: number[] | undefined;
+  if (!items || typeof items !== "object" || Array.isArray(items)) return value;
+  let out: unknown[] | undefined;
   for (let i = 0; i < value.length; i++) {
-    if (validateSchemaValue(value[i], items, component, `${path}/${i}`, ctx)) {
-      (invalid ??= []).push(i);
-    }
+    const next = validateSchemaValue(value[i], items, component, `${path}/${i}`, ctx);
+    if (next !== value[i] && !out) out = value.slice(0, i);
+    if (out && next !== INVALID) out.push(next);
   }
-  if (invalid) {
-    for (let i = invalid.length - 1; i >= 0; i--) value.splice(invalid[i], 1); // prune the array
-  }
-  return false;
+  return out ?? value;
 }
 
 /**
@@ -334,17 +360,20 @@ function validateLeafValue(
 }
 
 /**
- * Recursively validate a materialized value against a JSON Schema fragment,
- * pruning unsalvageable data along the way. Dispatches on the schema shape:
- * objects and arrays descend recursively (reporting nested errors with
- * JSON-pointer paths), leaf scalars check type/enum, and component elements
- * get a position check only (their own args validate separately).
+ * Recursively validate a materialized value against a JSON Schema fragment.
+ * Dispatches on the schema shape: objects and arrays descend recursively
+ * (reporting nested errors with JSON-pointer paths), leaf scalars check
+ * type/enum, and component elements get a position check only (their own args
+ * validate separately).
  *
  * Every violation is reported, then the same rule (resolveInvalidValue)
  * applies at each recursion edge: schema default → substitute; REQUIRED edge →
  * parent invalid, caller repeats one level up; OPTIONAL edge → prune. ARRAY
  * ITEMS are always pruned. Absent/null required keys fill silently from their
  * schema default; reported violations keep their error even when a default steps in.
+ *
+ * Never mutates: returns the value itself when nothing changes, a cleaned copy
+ * when something does, or INVALID.
  */
 export function validateSchemaValue(
   value: unknown,
@@ -352,19 +381,34 @@ export function validateSchemaValue(
   component: string,
   path: string,
   ctx: MaterializeCtx,
-): boolean {
-  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return false;
+): unknown {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return value;
   const s = schema as Record<string, unknown>;
   // Absence is handled by required checks on the parent; skip null/undefined.
-  if (value == null) return false;
+  if (value == null) return value;
   // Dynamic runtime expressions ($var, builtins) resolve later — don't flag.
-  if (isASTNode(value)) return false;
+  if (isASTNode(value)) return value;
   // Child components: only their position is checked here.
-  if (isElementNode(value)) return validateElementPosition(value, s, component, path, ctx);
-  if (isCompositeSchema(s)) return false;
+  if (isElementNode(value)) {
+    return validateElementPosition(value, s, component, path, ctx) ? INVALID : value;
+  }
+  if (isCompositeSchema(s)) {
+    // Data (an object, array, string, number or boolean) in a component-only slot is invalid.
+    if (!isOnlyComponentSlot(s, ctx)) return value;
+    pushValidationIssue(ctx, component, path, {
+      code: "type-mismatch",
+      expected: slotRefNames(s).join(" | "),
+      actual: Array.isArray(value)
+        ? "array"
+        : typeof value === "object"
+          ? "plain object"
+          : typeof value,
+    });
+    return INVALID;
+  }
 
   const type = s["type"];
   if (type === "object") return validateObjectValue(value, s, component, path, ctx);
   if (type === "array") return validateArrayValue(value, s, component, path, ctx);
-  return validateLeafValue(value, s, component, path, ctx);
+  return validateLeafValue(value, s, component, path, ctx) ? INVALID : value;
 }

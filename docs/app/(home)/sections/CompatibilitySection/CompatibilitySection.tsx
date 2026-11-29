@@ -1,35 +1,32 @@
 "use client";
 
-import svgPaths from "@/imports/svg-urruvoh2be";
-import { Stack } from "@phosphor-icons/react";
-import { useEffect, useRef, type ReactNode } from "react";
-import {
-  StackChip,
-  stackChipStyles,
-  type StackChipItem,
-} from "../../components/StackChip/StackChip";
+import { FoldHeader } from "../../components/FoldHeader/FoldHeader";
+import { LogoBubbles } from "../../components/LogoBubbles/LogoBubbles";
+import { stackChipStyles, type StackChipItem } from "../../components/StackChip/StackChip";
 import styles from "./CompatibilitySection.module.css";
 
 interface StackRow {
   label: string;
+  /* Plain-language name and one line for the card. `label` stays the
+     technical term for the hidden list and any reader who wants it. */
+  title: string;
+  description: string;
   items: StackChipItem[];
 }
 
-const MARQUEE_COPIES = 3;
-const MARQUEE_SPEED = 0.2;
+/* The four compatibility groups: the model, the agent code that calls it, the
+   components it renders with, and the app the user touches. Each becomes one
+   card, in this order.
 
-function createMoreChip(): StackChipItem {
-  return {
-    name: "+ more",
-    iconKind: "more",
-    badgeClassName: stackChipStyles.badgeMore,
-    isBlurred: true,
-  };
-}
-
-const STACK_ROWS: StackRow[] = [
+   Every entry needs a real mark. Anything with no logo to be found is left out
+   rather than stood in for by a related company's. */
+export const STACK_ROWS: StackRow[] = [
   {
-    label: "All LLMs",
+    /* OpenAI, xAI and DeepSeek are local files: Simple Icons carries no OpenAI
+       mark, and its "x" is the social network, not xAI. */
+    label: "LLMs",
+    title: "Your model",
+    description: "Closed or open, hosted or running on your own machine.",
     items: [
       {
         name: "OpenAI",
@@ -53,11 +50,11 @@ const STACK_ROWS: StackRow[] = [
         badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
       },
       {
-        name: "Mistral",
+        name: "DeepSeek",
         iconKind: "image",
-        slug: "mistralai",
+        localSrc: "/brand-icons/deepseek.svg",
         iconColor: "ffffff",
-        badgeClassName: stackChipStyles.badgeMistral,
+        badgeClassName: stackChipStyles.badgeDeepSeek,
       },
       {
         name: "xAI",
@@ -67,60 +64,34 @@ const STACK_ROWS: StackRow[] = [
         badgeClassName: stackChipStyles.badgeBlack,
       },
       {
-        name: "DeepSeek",
+        name: "Mistral",
         iconKind: "image",
-        localSrc: "/brand-icons/deepseek.svg",
+        slug: "mistralai",
         iconColor: "ffffff",
-        badgeClassName: stackChipStyles.badgeDeepSeek,
+        badgeClassName: stackChipStyles.badgeMistral,
       },
-      createMoreChip(),
+      {
+        name: "Qwen",
+        iconKind: "image",
+        slug: "qwen",
+        iconColor: "6950ef",
+        badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
+      },
+      {
+        name: "Ollama",
+        iconKind: "image",
+        slug: "ollama",
+        iconColor: "000000",
+        badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
+      },
     ],
   },
   {
-    label: "Any UI Library",
-    items: [
-      {
-        name: "OpenUI Design system",
-        iconKind: "mascot",
-        badgeClassName: stackChipStyles.badgeOpenUi,
-      },
-      {
-        name: "ShadCN",
-        iconKind: "vector",
-        badgeClassName: stackChipStyles.badgeBlack,
-        iconViewBox: "0 0 24 24",
-        iconPath: svgPaths.p46a4800,
-        iconFill: "white",
-        clipId: "clip_shadcn",
-        clipSize: "24",
-      },
-      {
-        name: "Material Design system",
-        iconKind: "vector",
-        badgeClassName: stackChipStyles.badgeMaterial,
-        iconViewBox: "0 0 30 30",
-        iconPath: svgPaths.p3a7bdd80,
-        iconFill: "white",
-        clipId: "clip_material",
-        clipSize: "30",
-      },
-      {
-        name: "DaisyUI",
-        iconKind: "text",
-        iconText: "D",
-        badgeClassName: stackChipStyles.badgeDaisyUi,
-      },
-      {
-        name: "Base UI",
-        iconKind: "text",
-        iconText: "B",
-        badgeClassName: stackChipStyles.badgeBaseUi,
-      },
-      createMoreChip(),
-    ],
-  },
-  {
-    label: "Any Framework",
+    /* Llama, LlamaIndex and Mastra are absent: no logo could be found for any of
+       them, and a row is better short than wrong. */
+    label: "Backend",
+    title: "Your agents",
+    description: "Add it to your existing agent code. No rewrite needed.",
     items: [
       {
         name: "Vercel AI SDK",
@@ -137,6 +108,27 @@ const STACK_ROWS: StackRow[] = [
         badgeClassName: stackChipStyles.badgeLangChain,
       },
       {
+        name: "LangGraph",
+        iconKind: "image",
+        slug: "langgraph",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeLangChain,
+      },
+      {
+        name: "Convex",
+        iconKind: "image",
+        slug: "convex",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeConvex,
+      },
+      {
+        name: "Cloudflare",
+        iconKind: "image",
+        slug: "cloudflare",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeCloudflare,
+      },
+      {
         name: "CrewAI",
         iconKind: "image",
         slug: "crewai",
@@ -144,129 +136,170 @@ const STACK_ROWS: StackRow[] = [
         badgeClassName: stackChipStyles.badgeCrewAi,
       },
       {
-        name: "OpenAI Agents SDK",
+        name: "n8n",
         iconKind: "image",
-        localSrc: "/brand-icons/openai.svg",
+        slug: "n8n",
+        iconColor: "ea4b71",
+        badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
+      },
+      {
+        name: "Haystack",
+        iconKind: "image",
+        slug: "haystack",
+        iconColor: "0eaf9c",
+        badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
+      },
+    ],
+  },
+  {
+    label: "UI library",
+    title: "Your components",
+    description: "Bring your own design system and component library.",
+    items: [
+      {
+        name: "OpenUI Design system",
+        iconKind: "mascot",
+        badgeClassName: stackChipStyles.badgeOpenUi,
+      },
+      {
+        name: "shadcn/ui",
+        iconKind: "image",
+        slug: "shadcnui",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Material UI",
+        iconKind: "image",
+        slug: "mui",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeMui,
+      },
+      {
+        name: "Ant Design",
+        iconKind: "image",
+        slug: "antdesign",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeAntDesign,
+      },
+      {
+        name: "Radix UI",
+        iconKind: "image",
+        slug: "radixui",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Chakra UI",
+        iconKind: "image",
+        slug: "chakraui",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeChakra,
+      },
+      {
+        name: "Mantine",
+        iconKind: "image",
+        slug: "mantine",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeMantine,
+      },
+      {
+        name: "daisyUI",
+        iconKind: "image",
+        slug: "daisyui",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeDaisyUi,
+      },
+    ],
+  },
+  {
+    label: "Clients",
+    title: "Your framework",
+    description: "Works in the web framework you build with today.",
+    items: [
+      {
+        name: "React",
+        iconKind: "image",
+        slug: "react",
         iconColor: "000000",
         badgeClassName: `${stackChipStyles.badgeWhite} ${stackChipStyles.badgeWithBorder}`,
       },
       {
-        name: "Anthropic Agents SDK",
+        name: "Next.js",
         iconKind: "image",
-        slug: "anthropic",
+        slug: "nextdotjs",
         iconColor: "ffffff",
-        badgeClassName: stackChipStyles.badgeAnthropic,
+        badgeClassName: stackChipStyles.badgeBlack,
       },
-      createMoreChip(),
+      {
+        name: "Vue",
+        iconKind: "image",
+        slug: "vuedotjs",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Svelte",
+        iconKind: "image",
+        slug: "svelte",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Angular",
+        iconKind: "image",
+        slug: "angular",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Nuxt",
+        iconKind: "image",
+        slug: "nuxt",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeNuxt,
+      },
+      {
+        name: "Remix",
+        iconKind: "image",
+        slug: "remix",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Astro",
+        iconKind: "image",
+        slug: "astro",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
     ],
   },
 ];
 
-export function CompatibilitySection({
-  title,
-  description,
-  embedded = false,
-}: { title?: ReactNode; description?: ReactNode; embedded?: boolean } = {}) {
-  const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  useEffect(() => {
-    const tracks = trackRefs.current.filter(
-      (track): track is HTMLDivElement => track !== null,
-    );
-    if (tracks.length === 0) return;
-
-    let frameId = 0;
-    const offsets = tracks.map(() => 0);
-    const initialized = tracks.map(() => false);
-
-    const tick = () => {
-      tracks.forEach((track, i) => {
-        const loopWidth = track.scrollWidth / MARQUEE_COPIES;
-        if (loopWidth > 0) {
-          // Alternate direction: even rows scroll right-to-left, odd rows left-to-right.
-          const direction = i % 2 === 0 ? -1 : 1;
-          if (!initialized[i]) {
-            offsets[i] = direction > 0 ? -loopWidth : 0;
-            initialized[i] = true;
-          }
-          offsets[i] += MARQUEE_SPEED * direction;
-          if (offsets[i] <= -loopWidth) {
-            offsets[i] += loopWidth;
-          } else if (offsets[i] >= 0) {
-            offsets[i] -= loopWidth;
-          }
-          track.style.transform = `translateX(${offsets[i]}px)`;
-        }
-      });
-      frameId = window.requestAnimationFrame(tick);
-    };
-
-    frameId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      tracks.forEach((track) => {
-        track.style.transform = "";
-      });
-    };
-  }, []);
-
+/* Four cards in plain words rather than the stack diagram: what each group
+   means to someone choosing a tool, then the logos that prove it. */
+export function CompatibilitySection() {
   return (
-    <section
-      className={styles.section}
-      data-variant={embedded ? "embedded" : undefined}
-      aria-labelledby="favorite-stack-title"
-    >
+    <section className={styles.section} aria-labelledby="integrations-title">
+      <FoldHeader
+        id="integrations-title"
+        title="Works with the tools you already use."
+        subtitle="Works with any model, any frontend framework, and any design system or component library you already use."
+      />
       <div className={styles.container}>
-        <div className={styles.stack}>
-          <header className={styles.header}>
-            <span className={styles.titleIcon} aria-hidden="true">
-              <Stack size={18} weight="light" />
-            </span>
-            <div className={styles.headerText}>
-              <h2 id="favorite-stack-title" className={styles.title}>
-                {title ?? (
-                  <>
-                    Works with your stack.
-                    <br />
-                    <span className={styles.titleAccent}>Any LLM, UI library, and framework.</span>
-                  </>
-                )}
-              </h2>
-              {description && <p className={styles.description}>{description}</p>}
-            </div>
-          </header>
-
-          <div className={styles.rows}>
-            {STACK_ROWS.map((row, rowIndex) => {
-              const visibleItems = row.items.filter((item) => !item.isBlurred);
-              const loopedItems = Array.from({ length: MARQUEE_COPIES }, (_, copyIndex) =>
-                visibleItems.map((item, itemIndex) => ({
-                  item,
-                  key: `${row.label}-${itemIndex}-${copyIndex}`,
-                })),
-              ).flat();
-
-              return (
-                <div key={row.label} className={styles.row}>
-                  <span className={styles.label}>{row.label}</span>
-                  <div className={styles.chipsViewport}>
-                    <div
-                      ref={(el) => {
-                        trackRefs.current[rowIndex] = el;
-                      }}
-                      className={styles.chips}
-                    >
-                      {loopedItems.map(({ item, key }) => (
-                        <StackChip key={key} item={item} dense={embedded} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ul className={styles.cards}>
+          {STACK_ROWS.map((row, index) => (
+            <li key={row.label} className={styles.card}>
+              {/* Logos lead each column as its picture. */}
+              <LogoBubbles items={row.items} stagger={index} />
+              <h3 className={styles.cardTitle}>{row.title}</h3>
+              <p className={styles.cardDescription}>{row.description}</p>
+              {/* The names stay for screen readers; the logos carry them visually. */}
+              <p className="sr-only">{row.items.map((item) => item.name).join(", ")}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

@@ -1,0 +1,49 @@
+{
+  "name": "@openuidev/example-conversational-analytics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openui generate src/library.ts --spec --out src/generated/spec.json",
+    "generate:apiKey": "openui generate-api-key --file .env.local",
+    "predev": "npm run generate",
+    "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "npm run generate",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "preverify": "npm run generate",
+    "verify": "next build",
+    "prepare:data": "tsx scripts/prepare-data.ts"
+  },
+  "dependencies": {
+    "@openuidev/intelligent-ui-library": "0.0.2",
+    "@openuidev/lang-core": "1.1.1",
+    "@openuidev/react-headless": "0.18.8",
+    "@openuidev/react-lang": "1.1.1",
+    "@openuidev/react-ui": "0.18.7",
+    "@openuidev/server": "0.4.2",
+    "next": "16.2.6",
+    "openai": "^6.49.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@openuidev/cli": "0.6.3",
+    "@types/node": "^22.15.32",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4.20.0",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp"
+    ]
+  }
+}

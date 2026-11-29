@@ -14,15 +14,17 @@ launch — see **Security** below.
 
 ```
  Browser (src/app/page.tsx)
-   AgentInterface   ──POST /api/chat ({ systemPrompt, messages })──►  route.ts (runtime=nodejs)
-   + openuiLibrary       x-conversation-id: <threadId>                     │
-   renderer  ◄──NDJSON OpenAI chunks (delta.content = OpenUI Lang)─────────┤
+   AgentInterface   ──POST /api/chat ({ messages, threadId })──►  route.ts (runtime=nodejs)
+   + library                                                              │
+   renderer  ◄──NDJSON OpenAI chunks (delta.content = OpenUI Lang)───────────────┤
                                                                            ▼
                                                           src/lib/pi-session.ts
                                                           Map<threadId, AgentSession>
                                                                            │
-                                          createAgentSession({ resourceLoader with
-                                          appendSystemPrompt: [openui prompt] })
+                                          createAgentSession({
+                                            model: OpenUI Cloud Completions,
+                                            appendSystemPrompt: cloudInstructions()
+                                          })
                                                                            │
                                           session.subscribe() → text/thinking/tool events
                                           session.prompt(lastUserText)     ▼
@@ -33,42 +35,43 @@ launch — see **Security** below.
 - **Transport:** the frontend's `openAIReadableStreamAdapter()` parses **NDJSON** OpenAI
   `chat.completion.chunk`s (one JSON object per line). The route translates pi's `text_delta`
   events into `delta.content`, and pi's reasoning + tool executions into `delta.tool_calls`.
-- **System prompt:** `page.tsx` generates the OpenUI Lang prompt client-side
-  (`openuiLibrary.prompt(openuiPromptOptions)`) and sends it in the request body; the route
-  injects it into Pi via `DefaultResourceLoader({ appendSystemPrompt: [...] })`, so the backend
-  prompt and the frontend renderer always reference the same component library.
-- **Sessions:** each chat thread (a stable id sent as the `x-conversation-id` header) maps to
+- **System prompt:** `pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json`
+  using `library` from `@openuidev/intelligent-ui-library`.
+  `cloudInstructions()` reads that spec and passes it to `generateSystemPrompt({ cloud: true, library, promptOptions })`
+  from `@openuidev/lang-core`, so the Cloud prompt matches the Intelligent UI `library` on the client, with `Col` as root.
+  The library module extends the default `promptOptions` and `additionalRules` with form rules,
+  preserving its examples. The agent prompt also requires a `Col` root.
+- **Theme:** react-ui still supplies the chat, adapters and styles. The Intelligent UI
+  `ThemeProvider mode={mode}` wraps the chat; both providers receive the same
+  `useSystemThemeMode()` value, so answers follow the chat's light/dark mode.
+- **Model:** Pi calls OpenUI Cloud Chat Completions (`https://api.thesys.dev/v1/embed`) with
+  `THESYS_API_KEY`. The default model is `google/gemini-3.6-flash-free`.
+- **Sessions:** each chat thread (a stable `threadId` from `fetchLLM`) maps to
   one persistent Pi `AgentSession`, so multi-turn context is preserved.
 
 ## Prerequisites
 
-All you need is a **model provider API key**. You do **not** need the Pi CLI installed — this app
-embeds the Pi SDK and reads credentials directly. Pick one of:
+Node.js **22.19 or newer** (the Pi SDK fails on older versions with `markAsUncloneable is not a function`).
 
-1. **An API key (recommended — no Pi required).** Copy `.env.example` to `.env` and set a provider
-   key, e.g. `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `GEMINI_API_KEY`. With just a key and no
-   other config, the SDK resolves that provider's default model.
-2. **An existing Pi login.** If you already use the Pi CLI, the app automatically picks up your
-   `~/.pi/agent` auth and settings (model, provider, thinking level) — no `.env` needed.
+All you need is an **[OpenUI Cloud](https://console.thesys.dev/keys)** API key. You do **not**
+need `OPENAI_API_KEY` or the Pi CLI installed — this app embeds the Pi SDK and points it at Cloud Completions.
 
-If neither resolves, the chat still streams but opens with the SDK's "no models available" notice.
-
-> **Note:** a Claude _subscription_ OAuth token (from `pi` login) lives in `~/.pi/agent` and relies
-> on pi's refresh flow. For a self-contained deployment, prefer a plain **API key**.
+Copy `.env.example` to `.env` and set `THESYS_API_KEY`. Optional: `OPENUI_MODEL` (default
+`google/gemini-3.6-flash-free`).
 
 ## Run
 
-From the repo root, install workspace deps once:
-
-```bash
-pnpm install
-```
-
-Then, from this example, set a provider key and point the agent at a project to work on:
+Enter this standalone example and install its dependencies:
 
 ```bash
 cd examples/harnesses/pi
-cp .env.example .env   # set a provider API key (skip if using an existing Pi login)
+pnpm install --ignore-workspace
+```
+
+Then, from this example, set your Cloud key and point the agent at a project to work on:
+
+```bash
+cp .env.example .env   # set THESYS_API_KEY
 
 # Point the agent at the project you want it to work on:
 pnpm dev -- /path/to/your/project
@@ -91,11 +94,13 @@ pnpm build && pnpm start
 
 ## Configuration
 
-| Env var        | Default         | Purpose                                              |
-| -------------- | --------------- | ---------------------------------------------------- |
-| `PI_AGENT_CWD` | `process.cwd()` | Workspace directory the coding agent reads/writes in |
-| `PI_WEB_TOOLS` | `full`          | Set to `read-only` to disable `bash`/`edit`/`write`  |
-| `PORT`         | `3000`          | Dev/prod server port                                 |
+| Env var          | Default                        | Purpose                                              |
+| ---------------- | ------------------------------ | ---------------------------------------------------- |
+| `THESYS_API_KEY` | —                              | OpenUI Cloud API key                                 |
+| `OPENUI_MODEL`   | `google/gemini-3.6-flash-free` | Cloud model id Pi sends to Completions               |
+| `PI_AGENT_CWD`   | `process.cwd()`                | Workspace directory the coding agent reads/writes in |
+| `PI_WEB_TOOLS`   | `full`                         | Set to `read-only` to disable `bash`/`edit`/`write`  |
+| `PORT`           | `3000`                         | Dev/prod server port                                 |
 
 ## Thinking states
 
@@ -115,6 +120,9 @@ that way. The dev/build scripts use `--webpack` because this external setup is t
 you can experiment with the default Turbopack + `serverExternalPackages` if you prefer.
 
 ## Notes & limitations
+
+- Previously saved answers using the old components cannot render with this library. Start a new
+  chat to generate answers using `Col`, `Title`, `Text` and the other current components.
 
 - **One turn at a time per conversation.** A second request on a conversation whose turn is still
   streaming gets a "please wait" notice rather than interrupting the in-flight turn.

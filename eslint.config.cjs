@@ -8,7 +8,7 @@ const reactHooks = require("eslint-plugin-react-hooks");
 
 module.exports = [
   {
-    ignores: ["**/src/templates/**", "**/.storybook/**"],
+    ignores: ["templates/**", "**/.storybook/**"],
   },
   {
     files: ["**/__tests__/**/*.{ts,tsx}", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
@@ -74,6 +74,31 @@ module.exports = [
       ],
       ...eslintPluginPrettier.configs.recommended.rules,
       "react-hooks/exhaustive-deps": "warn",
+    },
+  },
+  {
+    // react-ui styles with react-components' css and keyframes: they write to the one shared,
+    // layer-aware style sheet. Goober imported directly writes a second, unlayered one.
+    files: ["packages/react-ui/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.stories.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "goober",
+              message: "Import css and keyframes from @openuidev/react-components instead.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["goober/*"],
+              message: "Import css and keyframes from @openuidev/react-components instead.",
+            },
+          ],
+        },
+      ],
     },
   },
   prettier,

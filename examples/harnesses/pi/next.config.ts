@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: process.cwd(),
   // The Pi coding-agent SDK is a heavy Node-only chain: it spawns bash, reads
   // the filesystem, loads native terminal helpers via dynamic require, uses
   // `import.meta`, and reads its own prompt/skill/theme files from disk. It must
@@ -14,7 +15,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@earendil-works/pi-coding-agent"],
   webpack: (config, { isServer }) => {
     if (isServer) {
-      const externalizePi = (
+      const externalize = (
         { request }: { request?: string },
         callback: (err?: null, result?: string) => void,
       ) => {
@@ -27,9 +28,12 @@ const nextConfig: NextConfig = {
         }
         return callback();
       };
-      config.externals = Array.isArray(config.externals)
-        ? [externalizePi, ...config.externals]
-        : [externalizePi];
+      const prev = config.externals;
+      config.externals = Array.isArray(prev)
+        ? [externalize, ...prev]
+        : prev
+          ? [externalize, prev]
+          : [externalize];
     }
     return config;
   },

@@ -9,10 +9,10 @@ import {
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../Button";
-import { DotMatrixLoader } from "../DotMatrixLoader";
 import { IconButton } from "../IconButton";
 import { artifactListPath } from "./_shared/artifactPaths";
 import { useNav } from "./_shared/navContext";
+import { MascotLoader } from "./components/MascotLoader";
 
 /**
  * Full-page artifact view (reserved path `artifacts/{category}/{id}`),
@@ -79,7 +79,10 @@ export const ArtifactViewPage = ({
 
   const parsed = useMemo(() => {
     if (!artifact || !renderer) return null;
-    return renderer.parser({ args: undefined, response: artifact.content }, { isStreaming: false });
+    return renderer.parser(
+      { args: undefined, response: artifact.content, id: artifact.id },
+      { isStreaming: false },
+    );
   }, [artifact, renderer]);
 
   const controls: ArtifactRendererControls = {
@@ -102,7 +105,7 @@ export const ArtifactViewPage = ({
   } else if (!artifact) {
     body = (
       <div className="openui-agent-artifact-view__loading">
-        <DotMatrixLoader />
+        <MascotLoader size={40} />
       </div>
     );
   } else if (!renderer) {

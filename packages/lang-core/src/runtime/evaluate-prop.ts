@@ -16,7 +16,7 @@ import type { ElementNode } from "../parser/types";
 import { isElementNode } from "../parser/types";
 import { isReactiveSchema } from "../reactive";
 import type { EvaluationContext, SchemaContext } from "./evaluator";
-import { evaluate, isReactiveAssign } from "./evaluator";
+import { evaluate, isActionPlan, isReactiveAssign, ownSteps } from "./evaluator";
 
 export interface PropEvalCallbacks {
   /** How to recurse into an ElementNode (evaluator vs evaluate-tree differ here). */
@@ -36,8 +36,28 @@ export function evaluatePropCore(
   reactiveSchema: unknown | undefined,
   callbacks: PropEvalCallbacks,
 ): unknown {
+  const result = evaluatePropValue(value, context, schemaCtx, reactiveSchema, callbacks);
+  // Only real calls make custom steps: a plan read from data loses them
+  return isActionPlan(result) ? ownSteps(result) : result;
+}
+
+function evaluatePropValue(
+  value: unknown,
+  context: EvaluationContext,
+  schemaCtx: SchemaContext,
+  reactiveSchema: unknown | undefined,
+  callbacks: PropEvalCallbacks,
+): unknown {
   if (value == null) return value;
   if (typeof value !== "object") return value;
+
+  // A dynamic root can revisit already-evaluated bindings. Keep their expression
+  // deferred until the input supplies $value, just as for an AST-produced binding.
+  if (isReactiveAssign(value)) {
+    return reactiveSchema && isReactiveSchema(reactiveSchema)
+      ? value
+      : (context.getState(value.target) ?? null);
+  }
 
   // AST node — evaluate with schema context
   if (isASTNode(value)) {
@@ -82,10 +102,9 @@ export function evaluatePropCore(
     return callbacks.recurseElement(value as ElementNode);
   }
 
-  // ActionPlan / ActionStep — preserve as-is (deferred click-time evaluation)
+  // ActionPlan — preserve as-is (deferred click-time evaluation)
+  if (isActionPlan(value)) return value;
   const obj = value as Record<string, unknown>;
-  if ("steps" in obj && Array.isArray(obj.steps)) return value;
-  if ("type" in obj && "valueAST" in obj) return value;
 
   // Plain data object — recurse if contains nested objects
   // NOTE: reactiveSchema is passed through — fixes nested reactive drop bug

@@ -9,11 +9,12 @@ import {
   type ChatProviderProps,
   type UserMessage,
 } from "@openuidev/react-headless";
-import type { Library } from "@openuidev/react-lang";
+import type { ActionEvent, Library } from "@openuidev/react-lang";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import {
   Children,
   isValidElement,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -39,20 +40,33 @@ import {
 import { NavProvider, useNav } from "./_shared/navContext";
 import { StartersProvider } from "./_shared/startersContext";
 import { useAgentInterfaceStore } from "./_shared/store";
-import type { AssistantMessageComponent, UserMessageComponent } from "./_shared/types";
+import type {
+  AssistantMessageComponent,
+  ToolCallTimelineComponent,
+  UserMessageComponent,
+} from "./_shared/types";
 import { ArtifactBrowserPage } from "./ArtifactBrowserPage";
 import { ArtifactNav } from "./ArtifactNav";
 import { ArtifactViewPage } from "./ArtifactViewPage";
 import { Composer } from "./Composer";
 import { Container } from "./Container";
 import { type ConversationStarterVariant } from "./ConversationStarter";
+import { HistoryButton } from "./HistoryButton";
 import { MobileHeader } from "./MobileHeader";
 import { NewChatButton } from "./NewChatButton";
 import { Route } from "./Route";
-import { SidebarContainer, SidebarContent, SidebarHeader, SidebarSeparator } from "./Sidebar";
+import {
+  SidebarContainer,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarSeparator,
+} from "./Sidebar";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarSlot } from "./SidebarSlot";
-import { MessageLoading, Messages, ScrollArea, ThreadContainer, ThreadHeader } from "./Thread";
+import { ThemeModeToggle } from "./ThemeModeToggle";
+import { MessageLoading, Messages, ScrollArea, ThreadContainer } from "./Thread";
+import { ThreadHeader } from "./ThreadHeader";
 import { ThreadList, type GetThreadMenuActions } from "./ThreadList";
 import { WelcomeGlow } from "./WelcomeGlow";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -61,11 +75,15 @@ import { Workspace } from "./Workspace";
 export interface AgentInterfaceComponents {
   AssistantMessage?: AssistantMessageComponent;
   UserMessage?: UserMessageComponent;
+  /** Replaces the built-in turn-level tool activity timeline. */
+  ToolCallTimeline?: ToolCallTimelineComponent;
 }
 
 export interface AgentInterfaceProps extends Omit<ChatProviderProps, "children"> {
   /** Component library for auto-GenUI rendering when `components.AssistantMessage` is not provided. */
   componentLibrary?: Library;
+  /** Receives the actions the chat does not handle itself, such as custom actions from `defineAction`. */
+  onAction?: (event: ActionEvent) => void;
   /** Explicit component overrides. Takes precedence over GenUI auto-derivation. */
   components?: AgentInterfaceComponents;
   /** Theme props passed to <ThemeProvider>. */
@@ -104,6 +122,7 @@ export interface AgentInterfaceProps extends Omit<ChatProviderProps, "children">
 interface ExtractedSlots {
   sidebar?: ReactElement;
   sidebarHeader?: ReactElement;
+  sidebarFooter?: ReactElement;
   mobileHeader?: ReactElement;
   threadHeader?: ReactElement;
   welcome?: ReactElement;
@@ -118,6 +137,7 @@ type SingleSlotKey = Exclude<keyof ExtractedSlots, "rest" | "routes">;
 const SLOT_KEY_BY_TYPE = new Map<unknown, SingleSlotKey>([
   [SidebarSlot, "sidebar"],
   [SidebarHeader, "sidebarHeader"],
+  [SidebarFooter, "sidebarFooter"],
   [MobileHeader, "mobileHeader"],
   [ThreadHeader, "threadHeader"],
   [WelcomeScreen, "welcome"],
@@ -163,6 +183,8 @@ interface AgentInterfaceComponent extends FC<AgentInterfaceProps> {
   SidebarHeader: typeof SidebarHeader;
   SidebarContent: typeof SidebarContent;
   SidebarSeparator: typeof SidebarSeparator;
+  SidebarFooter: typeof SidebarFooter;
+  ThemeModeToggle: typeof ThemeModeToggle;
   SidebarItem: typeof SidebarItem;
   ArtifactNav: typeof ArtifactNav;
   Workspace: typeof Workspace;
@@ -173,6 +195,7 @@ interface AgentInterfaceComponent extends FC<AgentInterfaceProps> {
   WelcomeGlow: typeof WelcomeGlow;
   Composer: typeof Composer;
   NewChatButton: typeof NewChatButton;
+  HistoryButton: typeof HistoryButton;
   ThreadList: typeof ThreadList;
   Messages: typeof Messages;
   MessageLoading: typeof MessageLoading;
@@ -187,6 +210,7 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
     artifactCategories,
     artifactAutoOpen,
     componentLibrary,
+    onAction,
     components,
     theme,
     disableThemeProvider,
@@ -215,16 +239,25 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
     slots.sidebarHeader = undefined;
   }
 
+  // Read through a ref so a new onAction does not remount every message
+  const onActionRef = useRef(onAction);
+  onActionRef.current = onAction;
+  const forwardAction = useCallback((event: ActionEvent) => onActionRef.current?.(event), []);
+
   const resolvedAssistantMessage = useMemo<AssistantMessageComponent | undefined>(() => {
     if (components?.AssistantMessage) return components.AssistantMessage;
     if (componentLibrary) {
       const Cmp = ({ message }: { message: AssistantMessage }) => (
-        <GenUIAssistantMessage message={message} library={componentLibrary} />
+        <GenUIAssistantMessage
+          message={message}
+          library={componentLibrary}
+          onAction={forwardAction}
+        />
       );
       return Cmp;
     }
     return undefined;
-  }, [components?.AssistantMessage, componentLibrary]);
+  }, [components?.AssistantMessage, componentLibrary, forwardAction]);
 
   const resolvedUserMessage = useMemo<UserMessageComponent | undefined>(() => {
     if (components?.UserMessage) return components.UserMessage;
@@ -255,6 +288,7 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
                 agentName={agentName ?? ""}
                 resolvedAssistantMessage={resolvedAssistantMessage}
                 resolvedUserMessage={resolvedUserMessage}
+                toolCallTimeline={components?.ToolCallTimeline}
                 scrollVariant={scrollVariant}
                 scrollOnLoad={scrollOnLoad}
                 getThreadMenuActions={getThreadMenuActions}
@@ -273,6 +307,7 @@ interface AgentInterfaceBodyProps {
   agentName: string;
   resolvedAssistantMessage: AssistantMessageComponent | undefined;
   resolvedUserMessage: UserMessageComponent | undefined;
+  toolCallTimeline?: ToolCallTimelineComponent;
   scrollVariant?: ScrollVariant;
   scrollOnLoad?: boolean;
   getThreadMenuActions?: GetThreadMenuActions;
@@ -379,6 +414,7 @@ const AgentInterfaceBody = ({
   agentName,
   resolvedAssistantMessage,
   resolvedUserMessage,
+  toolCallTimeline,
   scrollVariant,
   scrollOnLoad,
   getThreadMenuActions,
@@ -404,12 +440,14 @@ const AgentInterfaceBody = ({
               {slots.sidebarHeader ?? <SidebarHeader />}
               <div className="openui-agent-sidebar-primary-actions">
                 <NewChatButton />
+                <HistoryButton />
                 <ArtifactNav className="openui-agent-sidebar-artifact-nav" />
               </div>
             </div>
             <SidebarContent>
               <ThreadList getThreadMenuActions={getThreadMenuActions} />
             </SidebarContent>
+            {slots.sidebarFooter}
           </>
         )}
       </SidebarContainer>
@@ -454,6 +492,7 @@ const AgentInterfaceBody = ({
                 loader={<MessageLoading />}
                 assistantMessage={resolvedAssistantMessage}
                 userMessage={resolvedUserMessage}
+                toolCallTimeline={toolCallTimeline}
               />
             </ScrollArea>
             {slots.composer ?? <Composer />}
@@ -471,6 +510,8 @@ AgentInterface.Sidebar = SidebarSlot;
 AgentInterface.SidebarHeader = SidebarHeader;
 AgentInterface.SidebarContent = SidebarContent;
 AgentInterface.SidebarSeparator = SidebarSeparator;
+AgentInterface.SidebarFooter = SidebarFooter;
+AgentInterface.ThemeModeToggle = ThemeModeToggle;
 AgentInterface.SidebarItem = SidebarItem;
 AgentInterface.ArtifactNav = ArtifactNav;
 AgentInterface.Workspace = Workspace;
@@ -481,6 +522,7 @@ AgentInterface.Welcome = WelcomeScreen;
 AgentInterface.WelcomeGlow = WelcomeGlow;
 AgentInterface.Composer = Composer;
 AgentInterface.NewChatButton = NewChatButton;
+AgentInterface.HistoryButton = HistoryButton;
 AgentInterface.ThreadList = ThreadList;
 AgentInterface.Messages = Messages;
 AgentInterface.MessageLoading = MessageLoading;

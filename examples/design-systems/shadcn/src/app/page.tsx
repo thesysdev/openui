@@ -1,27 +1,36 @@
 "use client";
 
-import { useTheme } from "@/hooks/use-system-theme";
+import { localStorageChat } from "@/lib/local-storage";
 import { shadcnChatLibrary } from "@/lib/shadcn-genui";
-import { AgentInterface, fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
-import { useMemo } from "react";
+import {
+  AgentInterface,
+  fetchLLM,
+  openAIAdapter,
+  openAIMessageFormat,
+  useSystemThemeMode,
+} from "@openuidev/react-ui";
+import { useEffect } from "react";
+
+const { llm, storage } = localStorageChat(
+  fetchLLM({
+    url: "/api/chat",
+    streamAdapter: openAIAdapter(),
+    messageFormat: openAIMessageFormat,
+  }),
+  "openui-shadcn",
+);
 
 export default function Page() {
-  const mode = useTheme();
-
-  const llm = useMemo(
-    () =>
-      fetchLLM({
-        url: "/api/chat",
-        streamAdapter: openAIAdapter(),
-        messageFormat: openAIMessageFormat,
-      }),
-    [],
-  );
+  const mode = useSystemThemeMode();
+  useEffect(() => {
+    document.body.setAttribute("data-theme", mode);
+  }, [mode]);
 
   return (
     <div className="h-screen w-screen overflow-hidden relative">
       <AgentInterface
         llm={llm}
+        storage={storage}
         componentLibrary={shadcnChatLibrary}
         agentName="shadcn/ui Chat"
         theme={{ mode }}

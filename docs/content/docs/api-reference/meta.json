@@ -3,13 +3,26 @@
   "root": true,
   "pages": [
     "index",
+    "---Renderers---",
     "react-lang",
+    "vue-lang",
+    "svelte-lang",
+    "angular-lang",
+    "---Chat---",
     "react-headless",
     "react-ui",
-    "react-email",
-    "cli",
-    "devtools",
+    "---Agent integrations---",
+    "assistant-ui",
     "langchain",
-    "assistant-ui"
+    "a2ui",
+    "---Chat platforms---",
+    "channels",
+    "---Server---",
+    "server",
+    "---Component libraries---",
+    "react-email",
+    "---Tooling---",
+    "cli",
+    "devtools"
   ]
 }

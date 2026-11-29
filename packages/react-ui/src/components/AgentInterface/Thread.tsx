@@ -8,12 +8,17 @@ import {
   useToolActivities,
 } from "@openuidev/react-headless";
 import clsx from "clsx";
-import React, { memo, useId, useMemo, useRef } from "react";
+import React, { memo, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { useLayoutContext } from "../../context/LayoutContext";
 import { ScrollVariant, useScrollToBottom } from "../../hooks/useScrollToBottom";
-import { getLastAssistantMessageId, getMatchedRendererActivities } from "../../utils/messages";
-import { hasLangSyntax, separateContentAndContext } from "../../utils/sentinelParser";
+import {
+  getLastAssistantMessageId,
+  getMatchedRendererActivities,
+  hasLangSyntax,
+  readMessage,
+} from "../../utils/messages";
 import { ToolCallTimeline, type TimelineStep } from "../ToolCall";
+import { TimelineWorkingIndicator } from "../ToolCall/ToolCallTimeline";
 import {
   DetailedViewOverlay,
   DetailedViewPanel,
@@ -22,10 +27,13 @@ import {
 import { useAgentInterfaceLabels } from "./_shared/labelsContext";
 import { useAgentInterfaceStore } from "./_shared/store";
 import { TimelineEntry } from "./_shared/tool-renderer";
-import type { AssistantMessageComponent, UserMessageComponent } from "./_shared/types";
+import type {
+  AssistantMessageComponent,
+  ToolCallTimelineComponent,
+  UserMessageComponent,
+} from "./_shared/types";
 
 import { Callout } from "../Callout";
-import { DotMatrixLoader } from "../DotMatrixLoader";
 import { IconButton } from "../IconButton";
 import { MarkDownRenderer } from "../MarkDownRenderer";
 import { AgentInterfaceTooltip } from "./_shared/AgentInterfaceTooltip";
@@ -77,20 +85,21 @@ export const ThreadContainer = ({
       className={clsx("openui-agent-thread-container", className, {
         "openui-agent-thread-container--detailed-view-active": isDetailedViewActive,
       })}
-      style={{
-        visibility: isLoadingMessages ? "hidden" : undefined,
-      }}
     >
-      {/* Full-screen loading state while a thread's messages load. The
-          container above hides via `visibility` (keeps layout + scroll state);
-          this overlay opts back in with `visibility: visible`. */}
+      {/* Loading state while a thread's messages load. Only the content below
+          hides (via `visibility`, which keeps layout + scroll state), so the
+          card itself stays on screen around the spinner. */}
       {isLoadingMessages && (
         <AmbientLoader
           className="openui-agent-thread-container__loading"
           label="Loading conversation…"
         />
       )}
-      <div className="openui-agent-thread-wrapper" ref={containerRef}>
+      <div
+        className="openui-agent-thread-wrapper"
+        ref={containerRef}
+        style={{ visibility: isLoadingMessages ? "hidden" : undefined }}
+      >
         {/* Chat panel - always visible */}
         <div
           ref={chatPanelRef}
@@ -305,7 +314,7 @@ export const RenderMessage = memo(
 export const MessageLoading = () => {
   return (
     <div className="openui-agent-thread-message-loading">
-      <DotMatrixLoader variant="compact" />
+      <TimelineWorkingIndicator />
     </div>
   );
 };
@@ -356,6 +365,7 @@ const InterleavedTurn = ({
   segments,
   allMessages,
   assistantMessage: CustomAssistantMessage,
+  toolCallTimeline: CustomToolCallTimeline,
   className,
   isRunning,
   lastAssistantId,
@@ -363,6 +373,7 @@ const InterleavedTurn = ({
   segments: AssistantMessage[];
   allMessages: Message[];
   assistantMessage?: AssistantMessageComponent;
+  toolCallTimeline?: ToolCallTimelineComponent;
   className?: string;
   isRunning: boolean;
   lastAssistantId: string | null;
@@ -387,7 +398,7 @@ const InterleavedTurn = ({
   );
   const turnActivities = useToolActivities(turnMessage, allMessages);
 
-  const lastContent = separateContentAndContext(last.content ?? "").content;
+  const lastContent = readMessage(last.content ?? "", turnLive).content;
   // Show the last segment as the answer once it looks like Lang, or once the run
   // settles.
   const answer = !turnLive || hasLangSyntax(lastContent) ? last : null;
@@ -400,7 +411,7 @@ const InterleavedTurn = ({
     const claimed = new Set<string>();
     for (const seg of activeSegments) {
       if (seg.id !== answer?.id) {
-        const prose = separateContentAndContext(seg.content ?? "").content;
+        const prose = readMessage(seg.content ?? "", turnLive && seg === last).content;
         if (prose) rows.push({ type: "text", id: seg.id, text: prose });
       }
       for (const tc of seg.toolCalls ?? []) {
@@ -420,7 +431,7 @@ const InterleavedTurn = ({
       if (!claimed.has(activity.toolCall.id)) rows.push({ type: "activity", activity });
     }
     return rows;
-  }, [activeSegments, turnActivities, answer?.id]);
+  }, [activeSegments, turnActivities, answer?.id, turnLive, last]);
 
   // Matched renderers (artifact/search previews) render OUTSIDE the tray so
   // they stay visible after it collapses.
@@ -433,15 +444,23 @@ const InterleavedTurn = ({
 
   return (
     <>
-      {turnActivities.length > 0 && (
-        <ToolCallTimeline
-          activities={turnActivities}
-          steps={steps}
-          isLast={turnLive}
-          forceDefault
-          awaitingResponse={turnLive && !answerStarted}
-        />
-      )}
+      {turnActivities.length > 0 &&
+        (CustomToolCallTimeline ? (
+          <CustomToolCallTimeline
+            activities={turnActivities}
+            steps={steps}
+            isLast={turnLive}
+            awaitingResponse={turnLive && !answerStarted}
+          />
+        ) : (
+          <ToolCallTimeline
+            activities={turnActivities}
+            steps={steps}
+            isLast={turnLive}
+            forceDefault
+            awaitingResponse={turnLive && !answerStarted}
+          />
+        ))}
       {matched.map((activity) => (
         <TimelineEntry
           key={activity.id}
@@ -477,6 +496,7 @@ const RenderGroup = ({
   group,
   allMessages,
   assistantMessage: CustomAssistantMessage,
+  toolCallTimeline,
   userMessage,
   className,
   isRunning,
@@ -485,6 +505,7 @@ const RenderGroup = ({
   group: Message[];
   allMessages: Message[];
   assistantMessage?: AssistantMessageComponent;
+  toolCallTimeline?: ToolCallTimelineComponent;
   userMessage?: UserMessageComponent;
   className?: string;
   isRunning: boolean;
@@ -502,6 +523,7 @@ const RenderGroup = ({
       segments={assistants}
       allMessages={allMessages}
       assistantMessage={CustomAssistantMessage}
+      toolCallTimeline={toolCallTimeline}
       className={className}
       isRunning={isRunning}
       lastAssistantId={lastAssistantId}
@@ -521,16 +543,115 @@ const RenderGroup = ({
   );
 };
 
+/**
+ * Lifts a freshly sent user message up from the composer into its place in the
+ * thread. Runs on the bubble's DOM node (no wrapper), so custom `UserMessage`
+ * renderers animate too and the scroll anchor's sibling checks stay intact.
+ * History loads and thread switches never animate; reduced motion skips it.
+ */
+const USER_MESSAGE_SELECTOR =
+  ".openui-agent-thread-message-user, .openui-shell-thread-message-user";
+
+const SEND_ANIMATION_MAX_OFFSET = 48;
+
+function useUserMessageSendAnimation(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  messages: Message[],
+  isRunning: boolean,
+) {
+  const lastMessage = messages[messages.length - 1];
+  const sentId = isRunning && lastMessage?.role === "user" ? lastMessage.id : null;
+  const animatedId = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (!sentId || animatedId.current === sentId) return;
+    animatedId.current = sentId;
+
+    const container = containerRef.current;
+    const bubble = Array.from(
+      container?.querySelectorAll<HTMLElement>(USER_MESSAGE_SELECTOR) ?? [],
+    ).pop();
+    const composer = container
+      ?.closest(".openui-agent-thread-chat-panel")
+      ?.querySelector<HTMLElement>(".openui-agent-thread-composer__input-wrapper");
+    if (!bubble || !composer || typeof bubble.animate !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Hide now, start two frames later: the scroll anchor measures the bubble's
+    // resting position in a passive effect, and a transform would skew it.
+    bubble.style.opacity = "0";
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        bubble.style.opacity = "";
+        // Rise toward the composer, but only a short hop so it reads as a lift.
+        const distance = composer.getBoundingClientRect().top - bubble.getBoundingClientRect().top;
+        const offset = Math.min(Math.max(distance, 0), SEND_ANIMATION_MAX_OFFSET);
+        bubble.animate(
+          [
+            { transform: `translateY(${offset}px) scale(0.96)`, opacity: 0 },
+            { opacity: 1, offset: 0.3 },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      bubble.style.opacity = "";
+    };
+  }, [sentId, containerRef]);
+}
+
+/**
+ * Flags user bubbles whose text wraps (`data-multiline`) so they can take
+ * roomier vertical padding while a single line stays a compact pill. Works on
+ * the DOM so the default and GenUI user renderers are both covered.
+ */
+const USER_BUBBLE_CONTENT_SELECTOR =
+  ".openui-agent-thread-message-user__content, .openui-shell-thread-message-user__content";
+
+function useMultilineUserBubbles(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  messages: Message[],
+) {
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+
+    const update = (bubble: HTMLElement) => {
+      const style = getComputedStyle(bubble);
+      const lineHeight = Number.parseFloat(style.lineHeight) || 0;
+      const textHeight =
+        bubble.clientHeight -
+        Number.parseFloat(style.paddingTop) -
+        Number.parseFloat(style.paddingBottom);
+      bubble.toggleAttribute("data-multiline", lineHeight > 0 && textHeight > lineHeight * 1.5);
+    };
+
+    const observer = new ResizeObserver((entries) => {
+      entries.forEach((entry) => update(entry.target as HTMLElement));
+    });
+    container.querySelectorAll<HTMLElement>(USER_BUBBLE_CONTENT_SELECTOR).forEach((bubble) => {
+      update(bubble);
+      observer.observe(bubble);
+    });
+    return () => observer.disconnect();
+  }, [containerRef, messages]);
+}
+
 export const Messages = ({
   className,
   loader,
   assistantMessage,
   userMessage,
+  toolCallTimeline,
 }: {
   className?: string;
   loader?: React.ReactNode;
   assistantMessage?: AssistantMessageComponent;
   userMessage?: UserMessageComponent;
+  toolCallTimeline?: ToolCallTimelineComponent;
 }) => {
   const messages = useThread((s) => s.messages);
   const isRunning = useThread((s) => s.isRunning);
@@ -544,8 +665,12 @@ export const Messages = ({
   // shimmer survives trailing tool messages.
   const lastAssistantId = useMemo(() => getLastAssistantMessageId(messages), [messages]);
 
+  const messagesRef = useRef<HTMLDivElement>(null);
+  useUserMessageSendAnimation(messagesRef, messages, isRunning);
+  useMultilineUserBubbles(messagesRef, messages);
+
   return (
-    <div className={clsx("openui-agent-thread-messages", className)}>
+    <div ref={messagesRef} className={clsx("openui-agent-thread-messages", className)}>
       {groups.map((group) => (
         <RenderGroup
           key={group.messages[0]!.id}
@@ -553,6 +678,7 @@ export const Messages = ({
           allMessages={messages}
           assistantMessage={assistantMessage}
           userMessage={userMessage}
+          toolCallTimeline={toolCallTimeline}
           className={className}
           isRunning={isRunning}
           lastAssistantId={lastAssistantId}
@@ -564,25 +690,7 @@ export const Messages = ({
   );
 };
 
-export const ThreadHeader = ({
-  children,
-  className,
-}: {
-  children?: React.ReactNode;
-  className?: string;
-}) => {
-  return (
-    <div className={clsx("openui-agent-thread-header", className)}>
-      <div className="openui-agent-thread-header__title">{/* Thread title hidden for now. */}</div>
-      <div className="openui-agent-thread-header__actions">
-        {children}
-        <WorkspaceToggleButton />
-      </div>
-    </div>
-  );
-};
-
-const WorkspaceToggleButton = () => {
+export const WorkspaceToggleButton = () => {
   const artifacts = useArtifactList();
   const { isDetailedViewActive } = useActiveDetailedView();
   const { workspaceToggle } = useAgentInterfaceLabels();
