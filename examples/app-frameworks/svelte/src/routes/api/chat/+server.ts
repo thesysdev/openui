@@ -3,7 +3,14 @@ import { library, promptOptions } from "$lib/library";
 import { tools } from "$lib/tools";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
-import { convertToModelMessages, smoothStream, stepCountIs, streamText } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  isStepCount,
+  smoothStream,
+  streamText,
+  toUIMessageStream,
+} from "ai";
 
 const openai = createOpenAI({
   apiKey: env.THESYS_API_KEY ?? "",
@@ -41,16 +48,21 @@ export async function POST({ request }: { request: Request }) {
 
   const result = streamText({
     model: openai.chat("google/gemini-3.6-flash-free"),
-    system: systemPrompt,
+    instructions: systemPrompt,
     messages: await convertToModelMessages(messages),
     tools,
-    stopWhen: stepCountIs(5),
+    stopWhen: isStepCount(5),
     experimental_transform: smoothStream({ chunking: "line" }),
   });
 
-  return result.toUIMessageStreamResponse({
+  const uiStream = toUIMessageStream({
+    stream: result.stream,
     // Pass the real error (for example a rejected key) to the client instead of the SDK's generic text.
     onError: (error) => (error instanceof Error ? error.message : String(error)),
+  });
+
+  return createUIMessageStreamResponse({
+    stream: uiStream,
     headers: {
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
