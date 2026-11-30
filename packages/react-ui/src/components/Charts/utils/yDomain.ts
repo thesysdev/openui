@@ -1,5 +1,5 @@
 import type { ChartData } from "../types";
-import { stackInputRows } from "./chartValue";
+import { stackValues, type StackMissing } from "./chartValue";
 
 /**
  * How stacked series combine — the values mirror Recharts' `stackOffset`:
@@ -30,22 +30,24 @@ export const computeYDomain = (
   dataKeys: string[],
   stacked: boolean,
   stackOffset: StackOffset = "sign",
+  missing: StackMissing = "zero",
 ): [number, number] => {
   let min = 0;
   let max = 0;
 
-  // Area stacks join across missing values: stack on the joined line's height,
-  // exactly as useStackedData does, so the axis covers the drawn totals.
-  const areaStack = stacked && stackOffset === "none" ? stackInputRows(data, dataKeys, true) : null;
+  // Area stacks ("none"): the same values the stack is built from, and only
+  // the totals that are drawn count, so the axis covers exactly what's shown.
+  const area = stacked && stackOffset === "none" ? stackValues(data, dataKeys, missing) : null;
 
   data.forEach((row, rowIndex) => {
-    if (areaStack) {
+    if (area) {
       let total = 0;
-      for (const value of areaStack[rowIndex]!) {
-        total += value ?? 0;
+      area.values[rowIndex]!.forEach((value, k) => {
+        total += value;
+        if (!area.drawn[rowIndex]![k]) return;
         if (total > max) max = total;
         if (total < min) min = total;
-      }
+      });
     } else if (stacked) {
       let positiveSum = 0;
       let negativeSum = 0;

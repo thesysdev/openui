@@ -236,6 +236,7 @@ function HighlightLayer({
   const clipId = useId();
   const rectRef = useRef<SVGRectElement>(null);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
+  const groupRefs = useRef<(SVGGElement | null)[]>([]);
 
   // One band for every series: x = left edge, width = span — both spring.
   const xSpring = useSpring(springPresets.highlight, (v) => {
@@ -256,6 +257,14 @@ function HighlightLayer({
       const real = getPath(i);
       const hp = pathRefs.current[i];
       if (real && hp) hp.setAttribute("d", real.getAttribute("d") ?? "");
+      // Carry the line's own clip (stacked areas hide where a series isn't
+      // drawn) so the highlight never shows what the line hides.
+      const group = groupRefs.current[i];
+      const ownClip = real?.getAttribute("clip-path");
+      if (group) {
+        if (ownClip) group.setAttribute("clip-path", ownClip);
+        else group.removeAttribute("clip-path");
+      }
     });
     if (first) {
       xSpring.jump(bandX);
@@ -275,19 +284,25 @@ function HighlightLayer({
         </clipPath>
       </defs>
       {dataKeys.map((key, i) => (
-        <path
+        <g
           key={key}
-          // d set imperatively from the real line; no React `d` prop to fight it.
           ref={(el) => {
-            pathRefs.current[i] = el;
+            groupRefs.current[i] = el;
           }}
-          clipPath={`url(#${clipId})`}
-          fill="none"
-          stroke={colors[key] ?? "#000"}
-          strokeWidth={3.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        >
+          <path
+            // d set imperatively from the real line; no React `d` prop to fight it.
+            ref={(el) => {
+              pathRefs.current[i] = el;
+            }}
+            clipPath={`url(#${clipId})`}
+            fill="none"
+            stroke={colors[key] ?? "#000"}
+            strokeWidth={3.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
       ))}
     </g>
   );

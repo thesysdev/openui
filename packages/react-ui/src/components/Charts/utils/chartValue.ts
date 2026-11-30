@@ -1,8 +1,8 @@
 /**
  * Reads one data cell as a plottable number, or `null` when the value is
  * missing: `null`, `undefined`, an empty string, `NaN`/`Infinity`, or a string
- * that isn't a number. Numeric strings ("12") still count, and a literal `0`
- * stays 0.
+ * that isn't a number. Numeric strings ("12") still count, booleans count as
+ * 1/0, and a literal `0` stays 0.
  *
  * Line and area charts skip a point where this returns `null` (the line joins
  * the points on either side) instead of drawing it at zero, and the tooltip
@@ -10,6 +10,8 @@
  */
 export function toChartNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  // true/false plot as 1/0, as they did before missing values existed.
+  if (typeof value === "boolean") return value ? 1 : 0;
   if (typeof value === "string") {
     if (value.trim() === "") return null;
     const n = Number(value);
@@ -69,4 +71,44 @@ export function isStackedValueMissing(
     if (values[k] === null || values[k] === undefined) return true;
   }
   return false;
+}
+
+/**
+ * How stacked series treat a missing value:
+ * - `"zero"`: it stacks as 0 (bars).
+ * - `"join"`: area stacks. A missing value between two real ones takes the
+ *   joined line's value (see `stackInputRows`). A series whose total is still
+ *   unknown at a row (its value or one below it has nothing to join to) adds
+ *   nothing there and isn't drawn there.
+ * - `"skip"`: step area stacks. Like `"join"`, but nothing is joined: a step
+ *   has no single height across a gap, so joining would invent a flat run.
+ */
+export type StackMissing = "zero" | "join" | "skip";
+
+export interface StackValues {
+  /** The value each series adds to the stack, per row (never NaN). */
+  values: number[][];
+  /** Whether each series' top is known (and drawn) at each row. */
+  drawn: boolean[][];
+}
+
+/** The stack input for `data`, one row per data row, one column per series. */
+export function stackValues(
+  data: ReadonlyArray<Record<string, unknown>>,
+  dataKeys: readonly string[],
+  missing: StackMissing,
+): StackValues {
+  if (missing === "zero") {
+    const rows = stackInputRows(data, dataKeys, false);
+    return {
+      values: rows.map((row) => row.map((v) => v ?? 0)),
+      drawn: rows.map((row) => row.map((v) => v !== null)),
+    };
+  }
+  const rows = stackInputRows(data, dataKeys, missing === "join");
+  const drawn = rows.map((row) => row.map((_, k) => !isStackedValueMissing(row, k)));
+  return {
+    values: rows.map((row, i) => row.map((v, k) => (drawn[i]![k] ? v! : 0))),
+    drawn,
+  };
 }

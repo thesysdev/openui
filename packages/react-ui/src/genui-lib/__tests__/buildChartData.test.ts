@@ -29,4 +29,15 @@ describe("buildChartData: tabular rows (Query results)", () => {
     );
     expect(data.map((row) => row["views"])).toEqual([42, null, null]);
   });
+
+  it("plots boolean cells as 1 and 0", () => {
+    const data = buildChartData(
+      ["day", "up"],
+      [
+        ["Mon", true],
+        ["Tue", false],
+      ],
+    );
+    expect(data.map((row) => row["up"])).toEqual([1, 0]);
+  });
 });

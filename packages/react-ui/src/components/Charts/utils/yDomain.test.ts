@@ -133,3 +133,33 @@ describe("stackOffsetDivergingZeroPreserving (the rendered stack offset)", () =>
     expect(b![0]).toEqual([10, 10]);
   });
 });
+
+describe("computeYDomain: stacked areas with missing values", () => {
+  it("covers only the totals that are drawn (a total on an unknown base doesn't count)", () => {
+    // b's 1000 in Jan sits on a missing a with nothing to join to, so it
+    // isn't drawn; the axis must not stretch to it.
+    const data = [
+      { m: "Jan", a: null, b: 1000 },
+      { m: "Feb", a: 10, b: 20 },
+      { m: "Mar", a: 12, b: 22 },
+    ];
+    expect(computeYDomain(data, ["a", "b"], true, "none", "join")).toEqual([0, 34]);
+  });
+
+  it("joined values count at their joined height", () => {
+    const data = [
+      { m: "Jan", a: 10, b: 0 },
+      { m: "Feb", a: null, b: 100 },
+      { m: "Mar", a: 30, b: 0 },
+    ];
+    // a joins at 20 in Feb, so b's top there is 120.
+    expect(computeYDomain(data, ["a", "b"], true, "none", "join")).toEqual([0, 120]);
+    // On a step area nothing is joined, so Feb isn't drawn for either.
+    expect(computeYDomain(data, ["a", "b"], true, "none", "skip")).toEqual([0, 30]);
+  });
+
+  it("stacked bars still stack a missing value as 0", () => {
+    const data = [{ m: "Jan", a: null, b: 7 }];
+    expect(computeYDomain(data, ["a", "b"], true, "sign")).toEqual([0, 7]);
+  });
+});

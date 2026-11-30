@@ -58,6 +58,17 @@ describe("buildExportChartData — 2D (cartesian) shape", () => {
     expect(result.data[0]?.values).toEqual([100, 200]);
   });
 
+  it("exports a missing value as null (an empty cell), never as 0", () => {
+    const result = buildExportChartData({
+      type: "line",
+      data: [{ m: "Jan", v: 10 }, { m: "Feb", v: null }, { m: "Mar" }, { m: "Apr", v: 0 }],
+      categoryKey: "m",
+      dataKeys: ["v"],
+      colors: ["#abc"],
+    });
+    expect(result.data[0]?.values).toEqual([10, null, null, 0]);
+  });
+
   it("emits empty-string labels when no categoryKey is supplied", () => {
     const result = buildExportChartData({
       type: "bar",

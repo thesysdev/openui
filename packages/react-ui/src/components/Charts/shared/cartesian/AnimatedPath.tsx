@@ -14,6 +14,8 @@ interface AnimatedPathProps {
    * the component measures through its own ref as before.
    */
   pathRef?: React.RefObject<SVGPathElement | null>;
+  /** Optional `clip-path` (e.g. `url(#id)`) for the stroke. */
+  clipPath?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function AnimatedPath({
   className,
   isAnimationActive,
   pathRef,
+  clipPath,
 }: AnimatedPathProps) {
   const internalRef = useRef<SVGPathElement>(null);
   const ref = pathRef ?? internalRef;
@@ -49,6 +52,7 @@ export function AnimatedPath({
       fill="none"
       stroke={color}
       strokeWidth={2}
+      clipPath={clipPath}
     />
   );
 }
