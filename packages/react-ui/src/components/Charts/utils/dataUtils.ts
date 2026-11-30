@@ -16,10 +16,7 @@ export function chartDataOrEmpty<T>(data: T | null | undefined): T {
   return (Array.isArray(data) ? data : EMPTY) as T;
 }
 
-/**
- * The series keys: every key but the category, in first-seen order across ALL
- * rows. A series whose first row leaves its key out (no data yet) still counts.
- */
+/** Series keys from every row, in first-seen order. */
 export const getDataKeys = (data: ChartData, categoryKey: string): string[] => {
   const keys = new Set<string>();
   for (const row of data) {

@@ -52,9 +52,7 @@ export function advanceVector(
   for (let i = 0; i < state.values.length; i++) {
     const value = state.values[i]!;
     const target = state.targets[i]!;
-    // A missing value is NaN. There is nothing to glide to or from, so the
-    // scalar snaps: a point that goes missing disappears at once, and one that
-    // comes back appears at its value (a NaN spring would stay NaN for good).
+    // A missing value (NaN) snaps instead of animating.
     if (!Number.isFinite(value) || !Number.isFinite(target)) {
       state.values[i] = target;
       state.velocities[i] = 0;
@@ -75,8 +73,7 @@ export function vectorAtRest(state: VectorSpringState, config: SpringConfig): bo
   for (let i = 0; i < state.values.length; i++) {
     const value = state.values[i]!;
     const target = state.targets[i]!;
-    // NaN never compares within a threshold, so a missing value is at rest
-    // only once it has snapped (Object.is treats NaN as equal to NaN).
+    // A missing value is at rest once snapped (Object.is(NaN, NaN) is true).
     if (!Number.isFinite(value) || !Number.isFinite(target)) {
       if (!Object.is(value, target)) return false;
       continue;

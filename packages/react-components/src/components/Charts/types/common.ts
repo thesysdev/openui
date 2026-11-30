@@ -10,11 +10,7 @@ export interface LegendItem {
 
 export type XAxisTickVariant = "singleLine" | "multiLine" | "angled";
 
-/**
- * One data value. `null` (or leaving the key out) means there is no data for
- * that point: line and area charts leave a gap there (no line, no area)
- * instead of drawing a 0, and the tooltip shows "No data".
- */
+/** One data value; null (or a left-out key) means no data. */
 export type ChartValue = string | number | null | undefined;
 
 /** One row of chart data: the category value plus one value per series. */

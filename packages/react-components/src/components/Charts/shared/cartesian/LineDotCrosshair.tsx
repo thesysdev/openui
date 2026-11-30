@@ -18,8 +18,7 @@ interface LineDotCrosshairProps {
   categoryKey: string;
   colors: Record<string, string>;
   chartHeight: number;
-  /** The y value the series' line is drawn at for this row, or null when the
-   *  value is missing (no point there, so no active dot). */
+  /** The y the line is drawn at, or null if missing (no dot). */
   getYValue: (row: ChartRow, key: string, seriesIndex: number) => number | null;
   classPrefix: string;
   classes?: Partial<
@@ -226,9 +225,7 @@ function ActiveDot({
       return false;
     }
     const targetLen = lengthAtX(path, targetX);
-    // A lone point between two gaps is a zero-length piece of the path, so
-    // arc length can't reach it; sit on the point instead, and let the next
-    // regular point jump rather than glide from here.
+    // A lone point has no path length to follow, so sit on the point.
     pinnedRef.current = Math.abs(path.getPointAtLength(targetLen).x - targetX) > 1;
     if (pinnedRef.current) {
       write(targetX, fallbackY);
@@ -318,8 +315,7 @@ function HighlightLayer({
       const real = getPath(i);
       const hp = pathRefs.current[i];
       if (real && hp) hp.setAttribute("d", real.getAttribute("d") ?? "");
-      // Carry the line's own clip (stacked areas hide where a series isn't
-      // drawn) so the highlight never shows what the line hides.
+      // Use the line's own clip so the highlight shows only what's drawn.
       const group = groupRefs.current[i];
       const ownClip = real?.getAttribute("clip-path");
       if (group) {

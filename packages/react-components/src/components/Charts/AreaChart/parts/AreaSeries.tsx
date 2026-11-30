@@ -34,15 +34,7 @@ interface AreaSeriesProps {
   isAnimationActive?: boolean;
 }
 
-/**
- * Stacked: where a band is visible. `drawn[i]` says whether this series has
- * a value at row i. Returns the x ranges the band is clipped to, one per run
- * of consecutive drawn rows, and which rows get a dot.
- *
- * A run of one row has no band of its own (a dot shows it instead), so it
- * gets no clip range, except on step areas: there every point owns the flat
- * run halfway to each neighbour, so ranges reach those halfway points.
- */
+/** Stacked: clip ranges for each run of rows with a value, and which rows get a dot. */
 function stackedVisibility(
   drawn: boolean[],
   x: (i: number) => number,
@@ -93,12 +85,7 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
   const seriesGeom = useMemo(() => {
     const xAt = (i: number) => xScale(String(data[i]![categoryKey])) ?? 0;
     if (stackedData) {
-      // Every band is built on the SAME points (every row), so each band's
-      // bottom edge is exactly the top edge of the band below (same points,
-      // same curve). A missing value adds nothing to the stack (stackValues),
-      // so that band is zero-thick there and the series above sit on what
-      // is there; each band is clipped to the runs where its series has a
-      // value, so a missing value is a gap in that series only.
+      // All bands share the same points; a missing value adds 0 and is clipped out.
       return stackedData.map((series) => {
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
@@ -121,8 +108,7 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         };
       });
     }
-    // Not stacked: a missing value gets y1 = yEdge = NaN, which the builders
-    // skip, so the area breaks there (a gap) instead of dropping to 0.
+    // Not stacked: a missing value is NaN, so the area breaks there.
     return dataKeys.map((key) => {
       const values = new Float64Array(data.length * AREA_STRIDE);
       const present: boolean[] = [];
@@ -135,8 +121,7 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         values[i * AREA_STRIDE + 2] = y;
         values[i * AREA_STRIDE + 3] = y;
       });
-      // A point with no value on either side has no fill or line, so it gets
-      // a dot.
+      // A point with gaps on both sides gets a dot.
       return {
         key,
         values,
@@ -190,8 +175,7 @@ function AreaSeriesItem({
   values: Float64Array;
   /** Which points get a dot (points with no band or line of their own). */
   dots: boolean[];
-  /** Stacked: the x runs where this series is drawn; fill and stroke are
-   *  clipped to them. Null = no clipping. */
+  /** Stacked: x ranges to clip to; null = no clip. */
   clipRuns: Array<[number, number]> | null;
   clipId: string;
   areaPath: string;
@@ -230,8 +214,7 @@ function AreaSeriesItem({
     aim(values, !isAnimationActive);
   }, [values, isAnimationActive, aim]);
 
-  // Stacked series are clipped to where they're drawn; the 1px pad keeps the
-  // 2px stroke's ends.
+  // Clip stacked series to where they're drawn (1px pad for the stroke).
   const clip = clipRuns ? `url(#${clipId})` : undefined;
 
   return (

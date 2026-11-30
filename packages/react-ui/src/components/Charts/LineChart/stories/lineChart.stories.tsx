@@ -829,14 +829,7 @@ export const BigLabelsStory: Story = {
   ),
 };
 
-/**
- * ## Missing Values
- *
- * `null` or a left-out key means "no data": the line breaks there (a gap)
- * instead of dropping to 0, no dot is drawn, and the tooltip says "No data".
- * A point with gaps on both sides gets a dot so it stays visible. A literal
- * `0` still plots at 0 (see April's desktop value).
- */
+/** Missing values (`null` or a left-out key) leave a gap; a real 0 still plots. */
 export const MissingValuesStory: Story = {
   name: "🕳️ Missing Values",
   args: {

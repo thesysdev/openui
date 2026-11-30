@@ -55,9 +55,7 @@ export const useStackedData = (
   return useMemo(() => {
     if (!stacked || dataKeys.length === 0) return null;
 
-    // A missing value adds nothing to the stack (0), so the series above
-    // still sit on what is there; area charts leave a gap in the missing
-    // series only. Never NaN, which would poison the running total.
+    // A missing value adds 0 (never NaN, which breaks the running total).
     const { values } = stackValues(data, dataKeys);
     const column = new Map(dataKeys.map((key, k) => [key, k]));
     const stackGenerator = stack<ChartRow>()

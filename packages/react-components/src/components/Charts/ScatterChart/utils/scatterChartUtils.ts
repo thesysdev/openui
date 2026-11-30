@@ -8,13 +8,7 @@ export interface PlottableScatterData {
   pointIndexes: number[][];
 }
 
-/**
- * The points a scatter chart can place: `x` / `y` are read from `xKey` /
- * `yKey` as numbers, and a point missing either one is left out (it has no
- * position) instead of being drawn at an edge of the plot. Other fields,
- * like a bubble size `z`, are kept as they are and never drop a point.
- * Points that already hold numeric `x` / `y` are passed through unchanged.
- */
+/** Points with both x and y as numbers; the rest are left out. */
 export function toPlottableScatterData(
   data: ScatterChartData,
   xKey: string,

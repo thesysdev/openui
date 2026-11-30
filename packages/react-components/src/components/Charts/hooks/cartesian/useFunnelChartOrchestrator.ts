@@ -166,9 +166,8 @@ export function useFunnelChartOrchestrator<T extends ChartData>({
     // `||`, NOT `??`: a first-stage value of 0 (e.g. a partial streamed row
     // whose value field hasn't parsed yet) must fall back to the geometry-max
     // — `??` only catches null/undefined, so a real 0 would make every
-    // percentage read 0%. Falsy-0 is exactly the case to catch here. A first
-    // stage with no data is skipped: the reference is the first stage that
-    // has a value.
+    // percentage read 0%. Falsy-0 is exactly the case to catch here.
+    // Stages with no data are skipped.
     const pctRef = kept.find((s) => s.value !== null)?.value || geomMax;
     const norms = funnelNorms(
       kept.map((s) => s.value),

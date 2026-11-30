@@ -14,9 +14,7 @@
 // total y(d[1]) for stacked series, the value itself otherwise), decided at
 // TARGET-build time rather than per morph tick.
 //
-// A missing value is a non-finite y (NaN). The builders skip those points with
-// d3's `.defined()`, so the path breaks there (no line, no area) instead of
-// dropping to zero.
+// A missing value is NaN; the builders skip it, so the path breaks there.
 //
 // Pure (no DOM, no React) — unit-tested directly.
 
@@ -69,8 +67,7 @@ export function buildLineD(values: ArrayLike<number>, curve: CurveFactory): stri
   return gen(indices(n)) ?? "";
 }
 
-/** Area fill `d` from `[x, y0, y1, yEdge]` scalars (yEdge unused here). Breaks
- *  the fill where y1 is missing. */
+/** Area fill `d` from `[x, y0, y1, yEdge]` scalars; breaks where y1 is missing. */
 export function buildAreaD(values: ArrayLike<number>, curve: CurveFactory): string {
   const n = Math.floor(values.length / AREA_STRIDE);
   const gen = d3Area<number>()
@@ -82,8 +79,7 @@ export function buildAreaD(values: ArrayLike<number>, curve: CurveFactory): stri
   return gen(indices(n)) ?? "";
 }
 
-/** Area value-edge stroke `d` from the same `[x, y0, y1, yEdge]` scalars.
- *  Breaks the stroke where yEdge is missing. */
+/** Area edge stroke `d`; breaks where yEdge is missing. */
 export function buildAreaEdgeD(values: ArrayLike<number>, curve: CurveFactory): string {
   const n = Math.floor(values.length / AREA_STRIDE);
   const gen = d3Line<number>()

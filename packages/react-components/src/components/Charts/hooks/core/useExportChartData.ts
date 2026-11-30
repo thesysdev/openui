@@ -32,8 +32,7 @@ export interface UseExportChartDataProps {
  * hook so it can be unit-tested without a React/DOM environment (the hook
  * itself needs a provider and is exercised at runtime):
  *   • 2D charts → one series per `dataKeys` entry, `labels` = the category
- *     value of every row, `values` = each row's value as a number, or null
- *     when it's missing.
+ *     value of every row, `values` = each row's value (null if missing).
  *   • options → `chartColors`, `showLegend`, the cat/val axis-title pair
  *     (present only when the label is a string), then `...extraOptions`.
  */
@@ -54,9 +53,7 @@ export function buildExportChartData({
     : (dataKeys || []).map((key) => ({
         name: key,
         labels: data.map((item) => (categoryKey ? String(item[categoryKey]) : "")),
-        // A missing value exports as null (an empty cell), never as 0. A
-        // left-out key already did (JSON turns NaN into null); now null,
-        // empty and non-numeric values match it.
+        // A missing value exports as null (an empty cell), not 0.
         values: data.map((item) => toChartNumber(item[key])),
       }));
 

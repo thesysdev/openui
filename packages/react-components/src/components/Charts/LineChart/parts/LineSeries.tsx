@@ -42,8 +42,7 @@ export const LineSeries: React.FC<LineSeriesProps> = ({
   // Target geometry per series: flat point pixels + the d built from them.
   // React commits these as the attributes (SSR/print/snap correct by
   // construction); the morph only ever writes BETWEEN target states.
-  // A missing value gets y = NaN, which the path builder skips: the line
-  // breaks there (a gap) instead of dropping to 0.
+  // A missing value is NaN, so the line breaks there.
   const seriesGeom = useMemo(() => {
     return dataKeys.map((key) => {
       const points = new Float64Array(data.length * LINE_STRIDE);
@@ -130,9 +129,7 @@ function LineSeriesItem({
     aim(points, !isAnimationActive);
   }, [points, isAnimationActive, aim]);
 
-  // Which points get a dot: every present point with `showDots`, otherwise
-  // only lone points (no value on either side). A lone point has no line
-  // segment, so without a dot it would not show at all.
+  // Dots: every point with showDots, else only lone points (no line of their own).
   const dotVisible = useMemo(() => {
     const n = points.length / LINE_STRIDE;
     const present = (i: number) => i >= 0 && i < n && Number.isFinite(points[i * LINE_STRIDE + 1]);
@@ -154,8 +151,7 @@ function LineSeriesItem({
         pathRef={pathRef}
       />
       {anyDot && (
-        // One circle per point keeps the morph's index → dot mapping intact;
-        // points without a dot are hidden rather than left out.
+        // One circle per point keeps the morph's index mapping; extras are hidden.
         <g className={names.group} ref={dotsRef}>
           {dotVisible.map((visible, i) => {
             const cy = points[i * LINE_STRIDE + 1]!;

@@ -105,12 +105,7 @@ export function formatFunnelPercentage(pct: number): string {
   return `${Math.round(pct)}%`;
 }
 
-/**
- * The geometry ratio of each stage. A stage with no data takes the
- * straight-line ratio between the nearest stages that have data (or the one
- * nearest stage at either end), so the outline runs through it instead of
- * pinching to nothing.
- */
+/** Stage widths; a stage with no data takes the width between its neighbours. */
 export function funnelNorms(values: ReadonlyArray<number | null>, geomMax: number): number[] {
   const norms = values.map((v) => (v === null ? null : Math.max(0, v) / geomMax));
   return norms.map((n, i) => {

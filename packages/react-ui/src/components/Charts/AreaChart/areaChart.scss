@@ -18,8 +18,7 @@
   stroke-width: 2;
 }
 
-// Marks a point with missing values on both sides, which has no fill or line
-// of its own (same look as the line chart's dots).
+// Dot for a point with gaps on both sides.
 .#{brand.$prefix}-area-chart-dot {
   stroke: cssUtils.$foreground;
   stroke-width: 1;

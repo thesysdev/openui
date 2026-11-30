@@ -149,8 +149,7 @@ describe("AreaSeries with missing values", () => {
     // b sits on whatever a has: 10+5, nothing+5, nothing+5, 40+5.
     expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,95L200,95L300,55");
     expect(clipRuns("b")).toEqual([[0, 300]]);
-    // a has a gap in Feb–Mar: Jan and Apr stand alone, so they're shown as
-    // dots, with no sliver of fill.
+    // a is missing in Feb–Mar, so Jan and Apr are lone dots.
     expect(clipRuns("a")).toEqual([]);
     expect(visibleDots()).toEqual(["0,90", "300,60"]);
   });
@@ -170,9 +169,7 @@ describe("AreaSeries with missing values", () => {
   });
 
   it("stacked: a series that starts later is built on the same points as the one below (no overlap)", () => {
-    // b has no value in Jan. Its band is built on a's four points (zero-thick
-    // in Jan) and clipped to Feb–Apr, so its bottom edge IS a's top edge,
-    // even on a curved variant.
+    // b starts in Feb; its band is built on a's points, so the edges match.
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: null },
       { month: "Feb", a: 40, b: 10 },

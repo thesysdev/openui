@@ -26,8 +26,7 @@ import {
   type FunnelOrientation,
 } from "./funnelGeometry";
 
-// A stage with no data is drawn faint: the outline runs through it, but it
-// isn't a measured value.
+// A stage with no data is drawn faint.
 const MISSING_STAGE_FADE = 0.35;
 // Non-hovered stages dim to this fill-opacity multiplier.
 const DIM = 0.4;

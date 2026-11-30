@@ -37,8 +37,7 @@ export function ScatterChart(props: ScatterChartProps) {
   // null data shows "No data available" instead of crashing.
   const data = chartDataOrEmpty(rawData);
 
-  // Points are placed by their `x` / `y` (read from the data keys); a point
-  // missing either one has no position and is left out.
+  // A point missing x or y is left out.
   const points = useMemo(
     () =>
       Array.isArray(data) ? toPlottableScatterData(data, xAxisDataKey, yAxisDataKey) : undefined,

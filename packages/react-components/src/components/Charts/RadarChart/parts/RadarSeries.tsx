@@ -66,9 +66,7 @@ export function RadarSeries<T extends ChartData>({
   return (
     <g className={names.series}>
       {series.map(({ key, color, vertices }, seriesIdx) => {
-        // A missing value leaves a gap at its axis (no line, no fill there),
-        // as line charts do. With every value present this is the usual
-        // closed polygon.
+        // A missing value leaves a gap at its axis.
         const runs = radarPresentRuns(vertices.map((v) => v !== null));
         const runVertices = (runs ?? []).map((run) => run.map((i) => vertices[i]!));
         const points = runs === null ? toPoints(vertices as Array<{ x: number; y: number }>) : "";

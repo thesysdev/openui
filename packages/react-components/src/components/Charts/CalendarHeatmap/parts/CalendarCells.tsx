@@ -90,7 +90,7 @@ export function CalendarCells({
             className={clsx(styles.cell, names.cell, animatedClass)}
             data-level={cell.level}
             data-ghost={cell.ghost ? "" : undefined}
-            // A day with no data: the muted empty fill (styles), not a 0 day.
+            // No data: muted cell, not a 0 day.
             data-missing={cell.missing ? "" : undefined}
             data-dimmed={
               highlightedLevel !== null && highlightedLevel !== cell.level ? "" : undefined

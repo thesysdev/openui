@@ -1,12 +1,4 @@
-/**
- * Reads one data cell as a plottable number, or `null` when the value is
- * missing: `null`, `undefined`, an empty string, `NaN`/`Infinity`, or a string
- * that isn't a number. Numeric strings ("12") still count, booleans count as
- * 1/0, and a literal `0` stays 0.
- *
- * Line and area charts leave a gap where this returns `null` (no line, no
- * area) instead of drawing the point at zero, and the tooltip says "No data".
- */
+/** A value as a number, or null if missing (null, NaN, "", non-numeric). 0 stays 0. */
 export function toChartNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   // true/false plot as 1/0, as they did before missing values existed.
@@ -22,8 +14,7 @@ export function toChartNumber(value: unknown): number | null {
 /** Tooltip text for a missing value. */
 export const MISSING_VALUE_LABEL = "No data";
 
-/** The values to stack: one row per data row, one column per series in
- *  `dataKeys` order (`null` = missing). */
+/** Values per row and series, null where missing. */
 export function stackInputRows(
   data: ReadonlyArray<Record<string, unknown>>,
   dataKeys: readonly string[],
@@ -32,11 +23,9 @@ export function stackInputRows(
 }
 
 export interface StackValues {
-  /** The value each series adds to the stack, per row: a missing value adds
-   *  nothing (0), so the series above still sit on what is there. */
+  /** What each series adds to the stack (0 if missing). */
   values: number[][];
-  /** Whether each series has a value (and is drawn) at each row. A missing
-   *  value leaves a gap in that series only. */
+  /** Whether each series has a value at each row. */
   drawn: boolean[][];
 }
 

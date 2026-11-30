@@ -37,9 +37,7 @@ export interface CalendarCell {
   date: Date;
   value: number;
   ghost: boolean;
-  /** The day is in the data but has no value (null, empty, non-numeric):
-   *  drawn as an empty cell with "No data", not as a 0 day. A day that isn't
-   *  in the data at all stays a 0 day. */
+  /** In the data but with no value: shown as "No data", not 0. */
   missing?: boolean;
 }
 
@@ -232,8 +230,7 @@ export function buildCalendarGrid(
   const { start, end } = resolveWeekRange(normalizedDates, opts.range, weekStartDay);
   const weeks = weekCount(start, end, weekStartDay);
 
-  // Days with at least one real value are summed; a day whose points are all
-  // missing is "no data" (not 0).
+  // Sum real values; a day with only missing values is "no data".
   const valueByDay = new Map<number, number>();
   const missingDays = new Set<number>();
   for (const point of data) {

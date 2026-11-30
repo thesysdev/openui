@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-// thesysdev/openui#355: a chart given null / undefined data (e.g. before a
-// fetch resolves, or a half-streamed answer) shows its empty state instead of
-// crashing with "Cannot read properties of null (reading 'map')".
+// #355: charts given null data show the empty state instead of crashing.
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";

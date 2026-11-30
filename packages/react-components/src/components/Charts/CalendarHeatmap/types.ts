@@ -6,10 +6,7 @@ export interface CalendarHeatmapDatum {
    * cell.
    */
   date: string | Date;
-  /**
-   * The day's magnitude (e.g. commits, sales, events). Days with no datum are
-   * 0. `null` means there's no data for that day: an empty cell, "No data".
-   */
+  /** The day's value; null = no data. Days not in the data are 0. */
   value: number | null;
 }
 

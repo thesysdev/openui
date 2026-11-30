@@ -103,8 +103,7 @@ export const areaChartStyles = {
   areaPath: css`
     transition: opacity 0.2s ease;
   `,
-  // Marks a point that has no fill or line of its own (same look as the
-  // line chart's dots).
+  // Dot for a point with gaps on both sides.
   dot: css`
     stroke: var(--openui-foreground, oklch(0.994 0 89.876 / 1));
     stroke-width: 1;

@@ -104,8 +104,7 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.widthOfGroup,
   );
   const stackedData = useStackedData(data, orch.data.dataKeys, stacked, AREA_STACK_OFFSET);
-  // Which stacked series are drawn at which rows (each one where it has a
-  // value); null when not stacked.
+  // Which stacked series have a value at each row (null when not stacked).
   const stackDrawn = useMemo(
     () => (stacked ? stackValues(data, orch.data.dataKeys).drawn : null),
     [data, orch.data.dataKeys, stacked],

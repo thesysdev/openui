@@ -28,8 +28,7 @@ export const ScatterChart = defineComponent({
       const rawPoints = asArray(dsProps?.points);
       return {
         name: (dsProps?.name ?? "") as string,
-        // A point missing x or y (e.g. `Point(2, ` mid-stream) is skipped until
-        // both arrive; a missing or non-numeric `z` just drops the size.
+        // Skip a point until both x and y arrive; a bad z just drops the size.
         data: rawPoints.flatMap((pt: any) => {
           const ptProps = unwrap(pt);
           const x = toChartNumber(ptProps?.x);
