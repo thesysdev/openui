@@ -8,22 +8,32 @@ model's own tool calls while the answer streams.
 What is a sheep? How do their numbers in New Zealand compare to people?
 ```
 
+![The demo answering the sheep question: a title, a lead paragraph, a row of
+quick-fact badges, then two cards — an illustration card carrying the image
+the model asked for, and an evidence card carrying two register figures, a
+donut chart and the source. The illustration is the mock placeholder, not a
+real generated image.](public/demo-answer.png)
+
+Neither the image nor the figures are pre-baked: both arrive from `Query()` calls the
+model wrote into its own program, mid-stream. What it composes is two cards:
+
 ```
-┌ A sheep                                    2xl ┐
-│ A sheep is a woolly farm animal kept for …  lg │
-│                                                │
-│ ┌ Info │ Fun fact ─────────────────────────┐   │
-│ │   [ illustration, fetched by illustrate ] │   │
-│ │   Sheep are social animals that graze …   │   │
-│ └───────────────────────────────────────────┘   │
-│ ─────────────────────────────────────────────── │
-│ The count against the people               md   │
-│ ┌ 23.6M ─────────┐ ┌ 5.3M ──────────┐           │
-│ │ Sheep, 2024    │ │ People, 2024   │           │
-│ └────────────────┘ └────────────────┘           │
-│        [ donut: sheep 81.7%, people 18.3% ]     │
-│ Source: Stats NZ, Agricultural Production Survey │
-└─────────────────────────────────────────────────┘
+Title("A sheep in New Zealand", "2xl")
+Text(lead paragraph, "lg")
+Row([Badge("Wool producer"), Badge("Farm animal"), Badge("Fleeces up to 5 kg")])
+
+┌ Card ─────────────────────────── the illustration card ┐
+│   [ Image(illustrate(tool) → url, alt) ]                │
+│   Text("A sheep standing in a green meadow, …")         │
+└─────────────────────────────────────────────────────────┘
+Divider()
+Title("Numbers compared to people", "md")
+┌ Card ───────────────────────────── the evidence card ┐
+│   Grid([ 23.6M / Sheep, 2024 ] [ 5.3M / People, 2024 ]) │
+│   [ donut chart: sheep 81.7%, people 18.3% ]            │
+│   Caption("Source: Stats NZ, Agricultural Production Survey.") │
+└─────────────────────────────────────────────────────────┘
+Text("Want to explore animal populations in Australia?", "sm", "muted")
 ```
 
 ## Run
