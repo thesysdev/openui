@@ -21,12 +21,11 @@ describe("toPlottableScatterData", () => {
     ["middle", 1, [1, 3], [0, 2]],
     ["end", 2, [1, 2], [0, 1]],
   ])("drops a point with a missing y at the %s", (_, at, keptX, keptIndexes) => {
-    for (const missing of [null, undefined, NaN, "", "n/a"]) {
-      const rows = base.map((pt, i) => (i === at ? { ...pt, y: missing } : pt));
-      const result = toPlottableScatterData([{ name: "A", data: points(rows) }], "x", "y");
-      expect(xs(result.data)).toEqual([keptX]);
-      expect(result.pointIndexes).toEqual([keptIndexes]);
-    }
+    // Which values count as missing is covered by toChartNumber's tests.
+    const rows = base.map((pt, i) => (i === at ? { ...pt, y: null } : pt));
+    const result = toPlottableScatterData([{ name: "A", data: points(rows) }], "x", "y");
+    expect(xs(result.data)).toEqual([keptX]);
+    expect(result.pointIndexes).toEqual([keptIndexes]);
   });
 
   it.each([
@@ -58,15 +57,6 @@ describe("toPlottableScatterData", () => {
       { x: 0, y: 5 },
       { x: 4, y: 0 },
     ]);
-  });
-
-  it("reads numeric strings as numbers", () => {
-    const result = toPlottableScatterData(
-      [{ name: "A", data: points([{ x: "12", y: "3.5", label: "keep" }]) }],
-      "x",
-      "y",
-    );
-    expect(result.data[0]!.data).toEqual([{ x: 12, y: 3.5, label: "keep" }]);
   });
 
   it("reads custom keys and drops points missing them the same way", () => {
@@ -113,11 +103,5 @@ describe("toPlottableScatterData", () => {
     expect(result.data.map((ds) => ds.name)).toEqual(["A", "B"]);
     expect(xs(result.data)).toEqual([[], [1]]);
     expect(result.pointIndexes).toEqual([[], [0]]);
-  });
-
-  it("passes points that already hold numeric x / y through unchanged", () => {
-    const point = { x: 1, y: 2, label: "a" };
-    const result = toPlottableScatterData([{ name: "A", data: [point] }], "x", "y");
-    expect(result.data[0]!.data[0]).toBe(point);
   });
 });

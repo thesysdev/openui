@@ -68,8 +68,9 @@ const deals = (y2: unknown) =>
   ] as unknown as ScatterChartData;
 
 describe("ScatterChart with a missing coordinate", () => {
-  it.each([null, undefined, NaN, ""])("does not draw a point whose y is %s", (missing) => {
-    render({ data: deals(missing) });
+  it("does not draw a point whose y is missing", () => {
+    // Which values count as missing is covered by toChartNumber's tests.
+    render({ data: deals(null) });
 
     const drawn = dots();
     expect(drawn).toHaveLength(3);

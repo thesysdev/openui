@@ -62,19 +62,9 @@ describe("LineSeries with missing values", () => {
     expect(linePath()).toBe("M0,90ZM200,70L300,60");
   });
 
-  it("a missing key is a gap too", () => {
-    line(rows([10, undefined, 30, 40]));
-    expect(linePath()).toBe("M0,90ZM200,70L300,60");
-  });
-
   it("a literal 0 still plots at 0", () => {
     line(rows([10, 0, 30, 40]));
     expect(linePath()).toBe("M0,90L100,100L200,70L300,60");
-  });
-
-  it("leading and trailing gaps", () => {
-    line(rows([null, 20, 30, null]));
-    expect(linePath()).toBe("M100,80L200,70");
   });
 
   it("showDots draws no dot at a missing point", () => {

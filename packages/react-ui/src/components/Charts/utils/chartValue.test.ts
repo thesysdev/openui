@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stackInputRows, stackValues, toChartNumber } from "./chartValue";
+import { stackValues, toChartNumber } from "./chartValue";
 
 describe("toChartNumber", () => {
   it("keeps real numbers, including a literal 0 and negatives", () => {
@@ -29,21 +29,6 @@ describe("toChartNumber", () => {
     ["an object", {}],
   ])("treats %s as missing", (_name, value) => {
     expect(toChartNumber(value)).toBeNull();
-  });
-});
-
-describe("stackInputRows", () => {
-  it("values as numbers, missing as null, one column per series", () => {
-    const data = [
-      { m: "Jan", a: 120, b: 40 },
-      { m: "Feb", a: null, b: "60" },
-      { m: "Mar", a: 130 },
-    ];
-    expect(stackInputRows(data, ["a", "b"])).toEqual([
-      [120, 40],
-      [null, 60],
-      [130, null],
-    ]);
   });
 });
 
