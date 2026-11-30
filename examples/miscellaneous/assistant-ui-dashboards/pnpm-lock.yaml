@@ -42,8 +42,8 @@ importers:
         specifier: 0.20.0
         version: 0.20.0(@openuidev/react-headless@0.20.0(ai@7.0.163(zod@4.6.7))(react@19.2.4)(zustand@4.5.7(@types/react@19.3.0)(immer@11.2.10)(react@19.2.4)))(@openuidev/react-lang@1.2.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@4.6.7))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@4.6.7)(zustand@4.5.7(@types/react@19.3.0)(immer@11.2.10)(react@19.2.4))
       '@openuidev/server':
-        specifier: 0.5.3
-        version: 0.5.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
+        specifier: 0.6.0
+        version: 0.6.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)
       ai:
         specifier: ^7.0.162
         version: 7.0.163(zod@4.6.7)
@@ -913,16 +913,22 @@ packages:
       zod: ^3.25.0 || ^4.0.0
       zustand: ^4.5.5
 
-  '@openuidev/server@0.5.3':
-    resolution: {integrity: sha512-77lme73Dk1UWb429aiSpbnTaJ560A/PFsW17ICT0ZPvXuL45msjBQUusc7n3WFYvN01GEFAY0zryO0Mj2jsgsw==}
+  '@openuidev/server@0.6.0':
+    resolution: {integrity: sha512-HPYjXL//SKgaytWpOGRaAHY/g9Bw2y3enoAGC+jCJOAa+iXP4+Mi43Dg75Ncba6TVkcs4sSb19nDytBaH8fi5Q==}
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': ^1.2.3
       '@modelcontextprotocol/sdk': '>=1.0.0'
+      ai: '>=5.0.0'
+      openai: '>=6.0.0'
     peerDependenciesMeta:
       '@langchain/core':
         optional: true
       '@modelcontextprotocol/sdk':
+        optional: true
+      ai:
+        optional: true
+      openai:
         optional: true
 
   '@posthog/core@1.63.2':
@@ -4069,11 +4075,12 @@ snapshots:
       - csstype
       - supports-color
 
-  '@openuidev/server@0.5.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
+  '@openuidev/server@0.6.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@openuidev/lang-core': 1.2.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+      ai: 7.0.163(zod@4.6.7)
     transitivePeerDependencies:
       - zod
 
