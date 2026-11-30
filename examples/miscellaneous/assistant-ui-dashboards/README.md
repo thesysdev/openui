@@ -18,13 +18,13 @@ Mint a `THESYS_API_KEY` into `.env.local`, or create one in the [Thesys Console]
 npm run generate:apiKey
 ```
 
-The default models are paid, so running the example uses [credits](https://www.openui.com/docs/gateway/pricing-credits). To run it without credits, use your own provider key with [BYOK](https://www.openui.com/docs/gateway/byok), or set `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` to one of the [free models](https://www.openui.com/cloud/gateway/models). Free models build lower-quality dashboards than `anthropic/claude-sonnet-5.5`.
+The default models are paid, so running the example uses [credits](https://www.openui.com/docs/gateway/pricing-credits). To run it without credits, use your own provider key with [BYOK](https://www.openui.com/docs/gateway/byok), or set `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` to one of the [free models](https://www.openui.com/cloud/gateway/models), such as `google/gemini-4-neon-free`.
 
 Optional settings, also in `.env.local` (see `.env.example`):
 
 - `GITHUB_TOKEN` raises GitHub's rate limit from 60 to 5,000 requests an hour. Any token works; public repositories need no scopes. Without it, a few GitHub dashboards an hour are fine.
 - `OPENUI_MODEL` selects the chat model, as a Gateway `provider/model` identifier; the default is `anthropic/claude-sonnet-5.5`.
-- `OPENUI_DASHBOARD_MODEL` selects the model that builds dashboards; the default, and the recommended model, is `anthropic/claude-sonnet-5.5`.
+- `OPENUI_DASHBOARD_MODEL` selects the model that builds dashboards; the default, and the recommended model, is `google/gemini-4-neon`.
 - `THESYS_BASE_URL` points the app at another OpenUI Cloud deployment, such as a local stack at `http://localhost:3102`; the default is `https://api.thesys.dev`. The browser then reaches it through this app's origin, so set it before `npm run dev` or `npm run build`.
 
 ```bash
@@ -51,7 +51,7 @@ Dashboards load their data from three kinds of source, all public and free:
 | GitHub (`src/lib/data/github.ts`)              | `get_github_repo`, `get_github_commit_activity`, `get_github_releases` | 60 requests an hour without `GITHUB_TOKEN`, 5,000 with it                                       |
 | OSV.dev MCP server (`src/lib/data/osv-mcp.ts`) | `osv.vulnerabilities`, `osv.compare_packages`                          | An MCP server running in this process, offered with `defineDashboard({ mcp })`                  |
 
-Each data tool has a description, a JSON Schema for its arguments, and a static example output, so generated dashboards know the data's shape without calling the APIs. Calls time out after 10 seconds or when the dashboard's request ends, results are cached for a few minutes to stay inside the rate limits, and arguments are read leniently: a filter nobody has picked yet arrives as `""` or `null`, and limits are clamped.
+Each data tool has a description, a JSON Schema for its arguments, and a static example output, so the model knows the data's shape. While it builds a dashboard, it also calls the tools to see their real output, so they are read-only and return small results. Calls time out after 10 seconds or when the dashboard's request ends, results are cached for a few minutes to stay inside the rate limits, and arguments are read leniently: a filter nobody has picked yet arrives as `""` or `null`, and limits are clamped.
 
 The OSV tools come from a real MCP server (`McpServer` from `@modelcontextprotocol/sdk`) connected over MCP's in-memory transport. In your app, pass the client of any MCP server your agent already uses; `defineDashboard` offers its read-only tools to dashboards, with `outputs` as their example results.
 
@@ -68,8 +68,8 @@ card (the tool's render) ◄─────────── streamed with the 
 ```
 
 1. The chat sends the thread to `/api/chat`, which streams a reply from OpenUI Gateway with two tools, `create_dashboard` and `edit_dashboard`.
-2. The model calls `create_dashboard` with a title and a description of the dashboard. Its `execute` runs on this server and calls `dashboards.create()`, which starts generating in OpenUI Cloud and returns as soon as the dashboard has an id. The result, written by OpenUI Cloud, is a sentence for the model plus the dashboard's reference, and the model replies in a sentence or two.
-3. assistant-ui renders the tool call with the toolkit's `render`: a card in the chat. When the result arrives, the card opens the dashboard beside the chat, and `LiveArtifactRenderer` streams it from OpenUI Cloud as it's generated.
+2. The model calls `create_dashboard` with a title and a description of the dashboard. Its `execute` runs on this server and calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The tool streams two results: "Started…" as soon as the dashboard has an id, and "Created…" or "Couldn't…" once it's saved or failed. Each, written by OpenUI Cloud, is a sentence for the model plus the dashboard's reference. The model reads the last one and replies in a sentence or two. The build runs inside the chat request until the dashboard is saved, so `/api/chat` sets `maxDuration = 300` to give it time to finish.
+3. assistant-ui renders the tool call with the toolkit's `render`: a card in the chat. When the first result arrives, the card opens the dashboard beside the chat. `LiveArtifactRenderer` says what the build is doing by name, such as "Calling get_npm_downloads…", then streams the dashboard from OpenUI Cloud as it's generated.
 4. The dashboard loads its data with `Query()` calls. The renderer sends each one to `/api/interpreter`, where `dashboards.interpreter.execute()` runs the matching data tool or MCP tool on this server, or a script the dashboard was generated with, which calls the same tools.
 5. For a change, the model calls `edit_dashboard` with the id from the first tool result. The open dashboard stays on screen until the new version is ready, then every renderer showing it switches over.
 

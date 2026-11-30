@@ -1,5 +1,36 @@
 # @openuidev/react-ui
 
+## 0.20.2
+
+### Patch Changes
+
+- [#1747](https://github.com/thesysdev/openui/pull/1747) [`9656ba5`](https://github.com/thesysdev/openui/commit/9656ba503e69713cac848904a00c4cab758b225c) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Show query errors in Sources instead of reporting failed queries as empty results.
+- Updated dependencies []:
+  - @openuidev/react-headless@0.20.2
+
+## 0.20.1
+
+### Patch Changes
+
+- [#1729](https://github.com/thesysdev/openui/pull/1729) [`8eda6b9`](https://github.com/thesysdev/openui/commit/8eda6b93d2cca13f079aae510145594a05af6ace) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Sources shows where a dashboard's data comes from in place, next to the thing it explains. With `enableProvenance`, the bar's Sources is a split button: its main half turns inspect mode on and off and looks pressed while it's on (`aria-pressed`, `data-state="on" | "off"`), and its chevron opens the All sources menu under it (`aria-expanded`, `data-state="open" | "closed"`). Inspect mode outlines every data-bound component (each number, table or chart that reads a query, directly or through a formula) with a blue dotted outline, all at once; headings, text and layout containers get none. Hovering one turns its outline solid, with no hover card. A click, or Enter or Space on a focused one, opens its Sources popover beside it: a Sources chip at its corner that the card grows out of, on the list of its sources, then each source's Query or Formula with copy and its Result. A click outside closes it, and Escape steps back one level at a time. The All sources menu lists every query and formula once with how many items use it, and a source's Used by links open that item's popover on that source. Below 640px the popover and the menu open in a bottom sheet. With reduced motion everything fades instead of growing or sliding.
+
+  `useArtifactProvenance()` adds `openAllSources`, `isPopoverOpen` and `isAllSourcesOpen`. The Sources panel docked beside the dashboard is removed. New class names: `openui-artifact-sources-split`, `openui-artifact-sources-chevron`, `openui-sources-popover` and `openui-sources-menu` (with their `__header`, `__body` and other parts). The default contents' parts are renamed from `openui-data-sources-panel__*` to `openui-data-sources-dialog__*`, and the dock's class names `openui-data-sources-workspace` and `openui-data-sources-slot` are removed. Hosts that styled them, or that relied on `Provenance` children rendering inline beside the dashboard, need to update: they now render inside the open popover or menu, under its header.
+
+- Updated dependencies []:
+  - @openuidev/react-headless@0.20.1
+
+## 0.20.0
+
+### Minor Changes
+
+- [#1713](https://github.com/thesysdev/openui/pull/1713) [`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `LiveArtifactRenderer` and `StaticArtifactRenderer`: a build's feed. The card and the open dashboard show one animated line saying what a build is doing now: "Thinking…", the calls by name, then "Building dashboard…". `Pending` is now a dotted sketch of a dashboard drawn widget by widget, and `label` replaces the feed with a note. Its new `heading` draws a dotted title and description at the top, for a page that shows the dashboard's title but doesn't have it yet. **Breaking:** `Pending` and `PendingLoader` no longer take `shapeColor`, `cardColor`, `borderColor`, `cols` or `rows`; the sketch is drawn in `color` and follows the area's width. `Loading` is now the same small pill as the feed, at the bottom of what's visible, instead of a badge in the corner. Both float over the dashboard whether the content or the page scrolls, and take the page's light or dark colors from its `color-scheme`, as the sketch does, without a `ThemeProvider`. `useArtifactRenderer()` gains `isEditing`: a new version is streaming in over the one on screen.
+
+### Patch Changes
+
+- [#1713](https://github.com/thesysdev/openui/pull/1713) [`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `LiveArtifactRenderer` and `StaticArtifactRenderer`: one status everywhere. The card, the bar and the pending skeleton show the same line, and a build names its tools and scripts ("Calling list_orders…", "Writing and testing revenueByDay…"). The card's status is a pill in the theme's colors, and a new `PreviewError` part shows the error there. The open dashboard drops its second loading pill, its bar's loader waits while `Pending` shows, and a long error message wraps inside the alert.
+- Updated dependencies [[`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea)]:
+  - @openuidev/react-headless@0.20.0
+
 ## 0.19.0
 
 ### Minor Changes

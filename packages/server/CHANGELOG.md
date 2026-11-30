@@ -1,5 +1,27 @@
 # @openuidev/server
 
+## 0.6.0
+
+### Minor Changes
+
+- [#1720](https://github.com/thesysdev/openui/pull/1720) [`959a514`](https://github.com/thesysdev/openui/commit/959a514c328709e765407cd3d307560d267400f6) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Add Autofix to `OpenUIClient`: `openui.chat.createAutofix({ library })` and `openui.ai.createAutofix({ library })` each return `{ fix, stream }`. They use the client's key, `baseUrl` and `fetch`. Deprecate the standalone `createAutofix` from `@openuidev/server/openai` and `@openuidev/server/vercel`; it still works. `openai` and `ai` are now optional peers, for these types.
+
+  Export `AutofixError` and the Autofix types from the root, `/openai` and `/vercel`. Each is one class across entries, so `instanceof AutofixError` works whichever entry you import it from.
+
+  Autofix with a missing or empty `apiKey` now fails before sending a request, with `AutofixError` code `missing_api_key`. Before, it sent `Bearer undefined` and failed with `http_error` 401.
+
+- [#1707](https://github.com/thesysdev/openui/pull/1707) [`072b9d7`](https://github.com/thesysdev/openui/commit/072b9d7b2a6fd828a8bbb907729cf0c412c46314) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Add `openui.conversations` to manage conversations and their items with the API key: `list`, `create`, `get`, `update`, `delete`, and `items.list` / `create` / `get` / `update`. `create` names the owner with `userId` (and the client's `appId`), so the user's frontend token can read the conversation, and `list` takes `userId` to list only theirs. Calls by id act as your org: check a conversation's `userId` before trusting an id from the browser.
+
+  Add `openui.chat.conversations` and `openui.langgraph.conversations`: the same calls, with items in your SDK's messages, in and out. `items.create` takes Chat Completions or LangChain messages and resolves with the turn as stored, in the same format; `items.list` reads the whole thread back as them. For LangGraph, both return plain `{ role, content }` messages that `graph.invoke` takes, and `items.create` takes those too.
+
+  Deprecate `storeChatCompletionHistory`, `chatCompletionMessagesToItems`, `storeLangGraphHistory` and `langGraphMessagesToItems` in favour of those. They still work; `storeChatCompletionHistory` and `storeLangGraphHistory` now throw `OpenUIApiError` (with `code` and `status`) instead of a plain `Error`, and `@openuidev/server/langgraph` no longer loads `@langchain/core` at runtime.
+
+## 0.5.3
+
+### Patch Changes
+
+- [#1715](https://github.com/thesysdev/openui/pull/1715) [`8b5ad9c`](https://github.com/thesysdev/openui/commit/8b5ad9c5689390c58ffaf8a29dc319107e7c92de) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Add `instructions` to `openui.defineDashboard()`: your business context as a plain string, such as what the business does, who reads the dashboards, your terms, calendar and units. It's the same for every user and goes with every dashboard create and edit. `promptOptions.preamble` keeps working.
+
 ## 0.5.2
 
 ### Patch Changes
