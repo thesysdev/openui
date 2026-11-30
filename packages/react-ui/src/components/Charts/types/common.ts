@@ -10,8 +10,8 @@ export type XAxisTickVariant = "singleLine" | "multiLine" | "angled";
 
 /**
  * One data value. `null` (or leaving the key out) means there is no data for
- * that point: line and area charts leave a gap there instead of drawing a 0,
- * and the tooltip shows "No data".
+ * that point: line and area charts skip it (the line joins the points on
+ * either side) instead of drawing a 0, and the tooltip shows "No data".
  */
 export type ChartValue = string | number | null | undefined;
 

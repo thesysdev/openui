@@ -58,8 +58,8 @@ export const useStackedData = (
     const stackGenerator = stack<ChartRow>()
       .keys(dataKeys)
       // A missing value stacks as 0 (d3 would make undefined NaN and poison
-      // the running total). AreaSeries breaks that series and every series
-      // above it there, since the total is unknown.
+      // the running total). AreaSeries skips that point for that series and
+      // every series above it, since the total there is unknown.
       .value((row, key) => toChartNumber(row[key]) ?? 0)
       .order(stackOrderNone)
       .offset(stackOffset === "none" ? stackOffsetNone : stackOffsetDivergingZeroPreserving);

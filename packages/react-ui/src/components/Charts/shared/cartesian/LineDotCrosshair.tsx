@@ -185,9 +185,9 @@ function ActiveDot({
       return false;
     }
     const targetLen = lengthAtX(path, targetX);
-    // A lone point between two gaps is a zero-length piece of the path, so
-    // arc length can't reach it; sit on the point instead, and let the next
-    // regular point jump rather than glide from here.
+    // A series' single point is a zero-length path, so arc length can't
+    // reach it; sit on the point instead, and let the next regular point
+    // jump rather than glide from here.
     pinnedRef.current = Math.abs(path.getPointAtLength(targetLen).x - targetX) > 1;
     if (pinnedRef.current) {
       write(targetX, fallbackY);

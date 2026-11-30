@@ -47,7 +47,8 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
   // Target geometry per series: flat `[x, y0, y1, yEdge]` pixel scalars (see
   // seriesGeometry.ts for the layout) + the two paths built from them. React
   // commits these as the attributes; the morph only writes BETWEEN targets.
-  // A missing value gets y1 = yEdge = NaN, which the builders skip (a gap).
+  // A missing value gets y1 = yEdge = NaN, which the builders leave out, so
+  // the area joins the real points on either side.
   const seriesGeom = useMemo(() => {
     if (stackedData) {
       return stackedData.map((series) => {
@@ -55,8 +56,8 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         const values = new Float64Array(points.length * AREA_STRIDE);
         points.forEach((point, i) => {
           // The running total is unknown where this series or one below it
-          // is missing, so the band breaks there instead of drawing a total
-          // that looks like it dropped.
+          // is missing, so the band skips that point (joining its neighbours)
+          // instead of drawing a total that looks like it dropped.
           const missing = isStackedValueMissing(data[i]!, dataKeys, series.index);
           values[i * AREA_STRIDE] = xScale(String(data[i]![categoryKey])) ?? 0;
           values[i * AREA_STRIDE + 1] = yScale(point[0]);
@@ -160,12 +161,15 @@ function AreaSeriesItem({
     aim(values, !isAnimationActive);
   }, [values, isAnimationActive, aim]);
 
-  // A point with missing values on both sides has no fill or line segment,
-  // so it gets a dot; otherwise it would not show at all.
+  // A series' single present point has no fill or line segment, so it gets
+  // a dot; otherwise it would not show at all.
   const loneDot = useMemo(() => {
     const n = values.length / AREA_STRIDE;
-    const present = (i: number) => i >= 0 && i < n && Number.isFinite(values[i * AREA_STRIDE + 3]);
-    return Array.from({ length: n }, (_, i) => present(i) && !present(i - 1) && !present(i + 1));
+    const present = Array.from({ length: n }, (_, i) =>
+      Number.isFinite(values[i * AREA_STRIDE + 3]),
+    );
+    const lone = present.filter(Boolean).length === 1;
+    return present.map((p) => p && lone);
   }, [values]);
 
   return (

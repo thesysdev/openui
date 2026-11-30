@@ -53,14 +53,14 @@ const visibleDots = () =>
     .map((c) => `${c.getAttribute("cx")},${c.getAttribute("cy")}`);
 
 describe("LineSeries with missing values", () => {
-  it("null leaves a gap instead of dropping to 0", () => {
+  it("null is skipped: the line joins Jan to Mar instead of dropping to 0", () => {
     line(rows([10, null, 30, 40]));
-    expect(linePath()).toBe("M0,90ZM200,70L300,60");
+    expect(linePath()).toBe("M0,90L200,70L300,60");
   });
 
-  it("a missing key is a gap too", () => {
+  it("a missing key is skipped too", () => {
     line(rows([10, undefined, 30, 40]));
-    expect(linePath()).toBe("M0,90ZM200,70L300,60");
+    expect(linePath()).toBe("M0,90L200,70L300,60");
   });
 
   it("a literal 0 still plots at 0", () => {
@@ -78,12 +78,18 @@ describe("LineSeries with missing values", () => {
     expect(visibleDots()).toEqual(["0,90", "200,70", "300,60"]);
   });
 
-  it("a lone point between gaps gets a dot even without showDots", () => {
+  it("points around a gap are joined, so they need no dot without showDots", () => {
     line(rows([null, 20, null, 40]));
-    expect(visibleDots()).toEqual(["100,80", "300,60"]);
+    expect(linePath()).toBe("M100,80L300,60");
+    expect(visibleDots()).toEqual([]);
   });
 
-  it("no gaps and no showDots: no dots at all", () => {
+  it("a series with a single real point gets a dot even without showDots", () => {
+    line(rows([null, 20, null, null]));
+    expect(visibleDots()).toEqual(["100,80"]);
+  });
+
+  it("no missing values and no showDots: no dots at all", () => {
     line(rows([10, 20, 30, 40]));
     expect(container.querySelectorAll("circle")).toHaveLength(0);
   });
@@ -108,7 +114,7 @@ function StackedArea({ data }: { data: ChartRow[] }) {
 }
 
 describe("AreaSeries with missing values", () => {
-  it("unstacked: the edge line breaks at the gap", () => {
+  it("unstacked: the edge line joins across the gap", () => {
     renderSvg(
       <AreaSeries
         data={rows([10, null, 30, 40])}
@@ -124,12 +130,11 @@ describe("AreaSeries with missing values", () => {
       />,
     );
     const edge = container.querySelectorAll("path")[1]!.getAttribute("d");
-    expect(edge).toBe("M0,90ZM200,70L300,60");
-    // Jan has no fill or line of its own, so it gets a dot.
-    expect(visibleDots()).toEqual(["0,90"]);
+    expect(edge).toBe("M0,90L200,70L300,60");
+    expect(visibleDots()).toEqual([]);
   });
 
-  it("stacked: a missing value breaks that series and every series above it", () => {
+  it("stacked: a missing value is skipped for that series and every series above it", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: null, b: 5 },
@@ -139,13 +144,13 @@ describe("AreaSeries with missing values", () => {
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
     // [a fill, a edge, b fill, b edge]
-    expect(paths[1]!.getAttribute("d")).toBe("M0,90ZM300,80Z");
-    // b's total (a + b) is unknown where a is missing, so b breaks there too
-    // instead of dropping to 5: only Jan (15) and Apr (25) are drawn.
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85ZM300,75Z");
+    expect(paths[1]!.getAttribute("d")).toBe("M0,90L300,80");
+    // b's total (a + b) is unknown where a is missing, so b skips Feb and Mar
+    // too instead of dropping to 5: it joins Jan (15) to Apr (25).
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L300,75");
   });
 
-  it("stacked: a missing value in the top series leaves the series below whole", () => {
+  it("stacked: a missing value in the top series leaves the series below untouched", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: 20, b: null },
@@ -154,6 +159,6 @@ describe("AreaSeries with missing values", () => {
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
     expect(paths[1]!.getAttribute("d")).toBe("M0,90L100,80L200,70");
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85ZM200,65Z");
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L200,65");
   });
 });

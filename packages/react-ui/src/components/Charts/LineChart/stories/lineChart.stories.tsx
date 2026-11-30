@@ -832,10 +832,10 @@ export const BigLabelsStory: Story = {
 /**
  * ## Missing Values
  *
- * `null` or a left-out key means "no data": the line breaks there instead of
- * dropping to 0, no dot is drawn, and the tooltip says "No data". A point with
- * gaps on both sides gets a dot so it stays visible. A literal `0` still
- * plots at 0 (see April's desktop value).
+ * `null` or a left-out key means "no data": the line skips that point and
+ * joins the points on either side instead of dropping to 0, no dot is drawn
+ * there, and the tooltip says "No data". A literal `0` still plots at 0 (see
+ * April's desktop value).
  */
 export const MissingValuesStory: Story = {
   name: "🕳️ Missing Values",
