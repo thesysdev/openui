@@ -8,7 +8,17 @@ export interface LegendItem {
 
 export type XAxisTickVariant = "singleLine" | "multiLine" | "angled";
 
-export type ChartData = Array<Record<string, string | number>>;
+/**
+ * One data value. `null` (or leaving the key out) means there is no data for
+ * that point: line and area charts skip it (the line joins the points on
+ * either side) instead of drawing a 0, and the tooltip shows "No data".
+ */
+export type ChartValue = string | number | null | undefined;
+
+/** One row of chart data: the category value plus one value per series. */
+export type ChartRow = Record<string, ChartValue>;
+
+export type ChartData = ChartRow[];
 
 export interface BaseChartProps<T extends ChartData> {
   data: T;

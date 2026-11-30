@@ -1,10 +1,11 @@
 import type { Series } from "d3-shape";
 import { stack, stackOffsetNone, stackOrderNone } from "d3-shape";
 import { useMemo } from "react";
-import type { ChartData } from "../../types";
+import type { ChartData, ChartRow } from "../../types";
+import { stackValues, type StackMissing } from "../../utils/chartValue";
 import type { StackOffset } from "../../utils/yDomain";
 
-export type StackedData = Series<Record<string, string | number>, string>[];
+export type StackedData = Series<ChartRow, string>[];
 
 /**
  * d3's stackOffsetDiverging with ONE change: zero-value segments ride the
@@ -17,7 +18,7 @@ export type StackedData = Series<Record<string, string | number>, string>[];
  * stack up from zero, negatives stack down.
  */
 export const stackOffsetDivergingZeroPreserving = (
-  series: Series<Record<string, string | number>, string>[],
+  series: Series<ChartRow, string>[],
   order: Iterable<number>,
 ): void => {
   const orderArr = Array.from(order);
@@ -50,15 +51,22 @@ export const useStackedData = (
   dataKeys: string[],
   stacked: boolean,
   stackOffset: StackOffset = "sign",
+  missing: StackMissing = "zero",
 ): StackedData | null => {
   return useMemo(() => {
     if (!stacked || dataKeys.length === 0) return null;
 
-    const stackGenerator = stack<Record<string, string | number>>()
+    // How a missing value stacks (see StackMissing): bars stack it as 0;
+    // areas stack it on the joined line, and a series whose total is unknown
+    // adds nothing. Never NaN, which would poison the running total.
+    const { values } = stackValues(data, dataKeys, missing);
+    const column = new Map(dataKeys.map((key, k) => [key, k]));
+    const stackGenerator = stack<ChartRow>()
       .keys(dataKeys)
+      .value((_row, key, i) => values[i]?.[column.get(key)!] ?? 0)
       .order(stackOrderNone)
       .offset(stackOffset === "none" ? stackOffsetNone : stackOffsetDivergingZeroPreserving);
 
     return stackGenerator(data as Iterable<{ [key: string]: number }>);
-  }, [data, dataKeys, stacked, stackOffset]);
+  }, [data, dataKeys, stacked, stackOffset, missing]);
 };

@@ -14,6 +14,10 @@
 // total y(d[1]) for stacked series, the value itself otherwise), decided at
 // TARGET-build time rather than per morph tick.
 //
+// A missing value is a non-finite y (NaN). The builders leave those points
+// out, so the path joins the real points on either side instead of dropping
+// to zero there.
+//
 // Pure (no DOM, no React) — unit-tested directly.
 
 import {
@@ -51,33 +55,39 @@ export function seriesCurve(variant: string | undefined): CurveFactory {
  *  the flat vector. Tiny (≤ point count) and short-lived. */
 const indices = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
-/** Line `d` from `[x, y]` scalars. */
+/** Whether the scalar at `i` is a real value (not a missing-value NaN). */
+const finiteAt = (values: ArrayLike<number>, i: number): boolean => Number.isFinite(values[i]);
+
+/** Indices of the points whose scalar at `offset` is a real value. */
+const presentIndices = (values: ArrayLike<number>, stride: number, offset: number): number[] =>
+  indices(Math.floor(values.length / stride)).filter((i) => finiteAt(values, i * stride + offset));
+
+/** Line `d` from `[x, y]` scalars. Joins across points where y is missing. */
 export function buildLineD(values: ArrayLike<number>, curve: CurveFactory): string {
-  const n = Math.floor(values.length / LINE_STRIDE);
   const gen = d3Line<number>()
     .x((i) => values[i * LINE_STRIDE] ?? 0)
     .y((i) => values[i * LINE_STRIDE + 1] ?? 0)
     .curve(curve);
-  return gen(indices(n)) ?? "";
+  return gen(presentIndices(values, LINE_STRIDE, 1)) ?? "";
 }
 
-/** Area fill `d` from `[x, y0, y1, yEdge]` scalars (yEdge unused here). */
+/** Area fill `d` from `[x, y0, y1, yEdge]` scalars (yEdge unused here). Joins
+ *  across points where y1 is missing. */
 export function buildAreaD(values: ArrayLike<number>, curve: CurveFactory): string {
-  const n = Math.floor(values.length / AREA_STRIDE);
   const gen = d3Area<number>()
     .x((i) => values[i * AREA_STRIDE] ?? 0)
     .y0((i) => values[i * AREA_STRIDE + 1] ?? 0)
     .y1((i) => values[i * AREA_STRIDE + 2] ?? 0)
     .curve(curve);
-  return gen(indices(n)) ?? "";
+  return gen(presentIndices(values, AREA_STRIDE, 2)) ?? "";
 }
 
-/** Area value-edge stroke `d` from the same `[x, y0, y1, yEdge]` scalars. */
+/** Area value-edge stroke `d` from the same `[x, y0, y1, yEdge]` scalars.
+ *  Joins across points where yEdge is missing. */
 export function buildAreaEdgeD(values: ArrayLike<number>, curve: CurveFactory): string {
-  const n = Math.floor(values.length / AREA_STRIDE);
   const gen = d3Line<number>()
     .x((i) => values[i * AREA_STRIDE] ?? 0)
     .y((i) => values[i * AREA_STRIDE + 3] ?? 0)
     .curve(curve);
-  return gen(indices(n)) ?? "";
+  return gen(presentIndices(values, AREA_STRIDE, 3)) ?? "";
 }

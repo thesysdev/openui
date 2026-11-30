@@ -50,9 +50,19 @@ export function advanceVector(
   config: SpringConfig,
 ): VectorSpringState {
   for (let i = 0; i < state.values.length; i++) {
-    scratch.value = state.values[i]!;
+    const value = state.values[i]!;
+    const target = state.targets[i]!;
+    // A missing value is NaN. There is nothing to glide to or from, so the
+    // scalar snaps: a point that goes missing disappears at once, and one that
+    // comes back appears at its value (a NaN spring would stay NaN for good).
+    if (!Number.isFinite(value) || !Number.isFinite(target)) {
+      state.values[i] = target;
+      state.velocities[i] = 0;
+      continue;
+    }
+    scratch.value = value;
     scratch.velocity = state.velocities[i]!;
-    scratch.target = state.targets[i]!;
+    scratch.target = target;
     advance(scratch, dt, config);
     state.values[i] = scratch.value;
     state.velocities[i] = scratch.velocity;
@@ -63,9 +73,17 @@ export function advanceVector(
 /** Whether EVERY scalar is within its rest thresholds (the slowest one gates). */
 export function vectorAtRest(state: VectorSpringState, config: SpringConfig): boolean {
   for (let i = 0; i < state.values.length; i++) {
-    scratch.value = state.values[i]!;
+    const value = state.values[i]!;
+    const target = state.targets[i]!;
+    // NaN never compares within a threshold, so a missing value is at rest
+    // only once it has snapped (Object.is treats NaN as equal to NaN).
+    if (!Number.isFinite(value) || !Number.isFinite(target)) {
+      if (!Object.is(value, target)) return false;
+      continue;
+    }
+    scratch.value = value;
     scratch.velocity = state.velocities[i]!;
-    scratch.target = state.targets[i]!;
+    scratch.target = target;
     if (!isAtRest(scratch, config)) return false;
   }
   return true;

@@ -20,6 +20,8 @@ import { findNearestDataIndex } from "../utils/mouseUtils";
 import { AreaSeries } from "./parts/AreaSeries";
 import { GradientDefs } from "./parts/GradientDefs";
 
+import type { ChartRow } from "../types";
+import { stackValues, toChartNumber, type StackMissing } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
 import type { AreaChartData, AreaChartProps } from "./types";
 
@@ -85,6 +87,9 @@ function AreaChartImpl<T extends AreaChartData>({
   const styles = areaChartStyles;
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
+  // Stacked missing values: join across them, except on step areas, where a
+  // gap has no single height to stack on (see StackMissing).
+  const stackMissing: StackMissing = variant === "step" ? "skip" : "join";
 
   const orch = useCartesianChartOrchestrator({
     layout: mode,
@@ -104,6 +109,7 @@ function AreaChartImpl<T extends AreaChartData>({
     density,
     stacked,
     stackOffset: AREA_STACK_OFFSET,
+    stackMissing,
     yTickCount,
   });
 
@@ -113,7 +119,19 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.chartAreaWidth,
     orch.dimensions.widthOfGroup,
   );
-  const stackedData = useStackedData(data, orch.data.dataKeys, stacked, AREA_STACK_OFFSET);
+  const stackedData = useStackedData(
+    data,
+    orch.data.dataKeys,
+    stacked,
+    AREA_STACK_OFFSET,
+    stackMissing,
+  );
+  // Which stacked series are drawn at which rows (the same rule the stack
+  // was built with); null when not stacked.
+  const stackDrawn = useMemo(
+    () => (stacked ? stackValues(data, orch.data.dataKeys, stackMissing).drawn : null),
+    [data, orch.data.dataKeys, stacked, stackMissing],
+  );
 
   // Unstacked series whose values are entirely <= 0 hang below the zero line —
   // flip their fill gradient so the strongest opacity stays at the data edge.
@@ -134,19 +152,25 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.chartInnerHeight,
     stacked,
     AREA_STACK_OFFSET,
+    stackMissing,
   );
 
   const getYValue = useCallback(
-    (_row: Record<string, string | number>, key: string, seriesIndex: number) => {
+    (row: ChartRow, key: string, seriesIndex: number) => {
+      // A missing value has no point on the line, so no hover dot.
+      const value = toChartNumber(row[key]);
+      if (value === null) return null;
       if (stackedData && orch.hover.hoveredIndex !== null) {
+        // Nor does a stacked series that isn't drawn at this row.
+        if (stackDrawn?.[orch.hover.hoveredIndex]?.[seriesIndex] === false) return null;
         const series = stackedData[seriesIndex];
         const point = series?.[orch.hover.hoveredIndex];
         // The running total after this series — the edge its line is drawn on.
         return point ? point[1] : 0;
       }
-      return Number(_row[key]) || 0;
+      return value;
     },
-    [stackedData, orch.hover.hoveredIndex],
+    [stackedData, stackDrawn, orch.hover.hoveredIndex],
   );
 
   const findIndex = useCallback((mouseX: number) => findNearestDataIndex(xScale, mouseX), [xScale]);
@@ -217,6 +241,7 @@ function AreaChartImpl<T extends AreaChartData>({
             yScale={yScale}
             variant={variant}
             stackedData={stackedData}
+            stackDrawn={stackDrawn}
             categoryKey={orch.data.catKey}
             transformedKeys={orch.data.transformedKeys}
             colors={orch.data.colorMap}

@@ -4,12 +4,13 @@ import clsx from "clsx";
 import type { ScaleBand } from "d3-scale";
 import React from "react";
 import { FadeFollower } from "../../shared/core/spring";
+import type { ChartRow } from "../../types";
 import { barChartStyles, names } from "../barChart.styles";
 
 interface CrosshairProps {
   hoveredIndex: number | null;
   xScale: ScaleBand<string>;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   categoryKey: string;
   chartHeight: number;
 }

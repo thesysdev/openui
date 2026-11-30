@@ -7,11 +7,13 @@ import React, { useMemo, useRef } from "react";
 import { AnimatedPath } from "../../shared/cartesian/AnimatedPath";
 import { buildLineD, LINE_STRIDE, seriesCurve } from "../../shared/cartesian/seriesGeometry";
 import { springPresets, useDataMorph, useIsomorphicLayoutEffect } from "../../shared/core/spring";
+import type { ChartRow } from "../../types";
+import { toChartNumber } from "../../utils/chartValue";
 import { lineChartStyles, names } from "../lineChart.styles";
 import type { LineChartVariant } from "../types";
 
 interface LineSeriesProps {
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   dataKeys: string[];
   xScale: ScalePoint<string>;
   yScale: ScaleLinear<number, number>;
@@ -40,12 +42,15 @@ export const LineSeries: React.FC<LineSeriesProps> = ({
   // Target geometry per series: flat point pixels + the d built from them.
   // React commits these as the attributes (SSR/print/snap correct by
   // construction); the morph only ever writes BETWEEN target states.
+  // A missing value gets y = NaN, which the path builder leaves out, so the
+  // line joins the real points on either side.
   const seriesGeom = useMemo(() => {
     return dataKeys.map((key) => {
       const points = new Float64Array(data.length * LINE_STRIDE);
       data.forEach((row, i) => {
+        const value = toChartNumber(row[key]);
         points[i * LINE_STRIDE] = xScale(String(row[categoryKey])) ?? 0;
-        points[i * LINE_STRIDE + 1] = yScale(Number(row[key]) || 0);
+        points[i * LINE_STRIDE + 1] = value === null ? NaN : yScale(value);
       });
       return { key, points, linePath: buildLineD(points, curve) };
     });
@@ -109,9 +114,12 @@ function LineSeriesItem({
     if (dots) {
       const n = Math.min(dots.length, Math.floor(values.length / LINE_STRIDE));
       for (let i = 0; i < n; i++) {
+        const cy = values[i * LINE_STRIDE + 1]!;
+        // A missing point's dot stays hidden (React set display="none").
+        if (!Number.isFinite(cy)) continue;
         const dot = dots[i] as SVGCircleElement;
         dot.setAttribute("cx", String(values[i * LINE_STRIDE]));
-        dot.setAttribute("cy", String(values[i * LINE_STRIDE + 1]));
+        dot.setAttribute("cy", String(cy));
       }
     }
   });
@@ -121,6 +129,19 @@ function LineSeriesItem({
   useIsomorphicLayoutEffect(() => {
     aim(points, !isAnimationActive);
   }, [points, isAnimationActive, aim]);
+
+  // Which points get a dot: every present point with `showDots`, otherwise
+  // only a series' single present point. A lone point has no line segment,
+  // so without a dot it would not show at all.
+  const dotVisible = useMemo(() => {
+    const n = points.length / LINE_STRIDE;
+    const present = Array.from({ length: n }, (_, i) =>
+      Number.isFinite(points[i * LINE_STRIDE + 1]),
+    );
+    const lone = present.filter(Boolean).length === 1;
+    return present.map((p) => p && (showDots || lone));
+  }, [points, showDots]);
+  const anyDot = dotVisible.some(Boolean);
 
   return (
     <g className={names.group}>
@@ -132,18 +153,24 @@ function LineSeriesItem({
         isAnimationActive={isAnimationActive}
         pathRef={pathRef}
       />
-      {showDots && (
+      {anyDot && (
+        // One circle per point keeps the morph's index → dot mapping intact;
+        // points without a dot are hidden rather than left out.
         <g className={names.group} ref={dotsRef}>
-          {Array.from({ length: points.length / LINE_STRIDE }, (_, i) => (
-            <circle
-              key={i}
-              cx={points[i * LINE_STRIDE]}
-              cy={points[i * LINE_STRIDE + 1]}
-              r={dotRadius}
-              fill={color}
-              className={clsx(styles.dot, names.dot)}
-            />
-          ))}
+          {dotVisible.map((visible, i) => {
+            const cy = points[i * LINE_STRIDE + 1]!;
+            return (
+              <circle
+                key={i}
+                cx={points[i * LINE_STRIDE]}
+                cy={Number.isFinite(cy) ? cy : 0}
+                r={dotRadius}
+                fill={color}
+                display={visible ? undefined : "none"}
+                className={clsx(styles.dot, names.dot)}
+              />
+            );
+          })}
         </g>
       )}
     </g>

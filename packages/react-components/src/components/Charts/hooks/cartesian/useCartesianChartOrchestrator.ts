@@ -9,6 +9,7 @@ import { useChartScroll } from "./useChartScroll";
 
 import type { ChartColorPalette } from "../../../ThemeProvider";
 import type { ChartData, XAxisTickVariant } from "../../types";
+import type { StackMissing } from "../../utils/chartValue";
 import type { ChartDensity } from "../../utils/scrollUtils";
 import type { StackOffset } from "../../utils/yDomain";
 import type { CartesianChartOrchestrator } from "./orchestratorTypes";
@@ -34,6 +35,8 @@ export interface UseCartesianChartOrchestratorParams<T extends ChartData> {
   stacked?: boolean;
   /** How stacked series combine (see `StackOffset`). */
   stackOffset?: StackOffset;
+  /** How stacked missing values count (see `StackMissing`). */
+  stackMissing?: StackMissing;
   /**
    * Y-tick-count hint. The chart also passes it to CartesianChartLayout for
    * YAxis/Grid rendering; here it makes the y-axis WIDTH measurement size the
@@ -73,6 +76,7 @@ export function useCartesianChartOrchestrator<T extends ChartData>({
   density,
   stacked,
   stackOffset,
+  stackMissing,
   yTickCount,
   labelShare,
 }: UseCartesianChartOrchestratorParams<T>): CartesianChartOrchestrator {
@@ -107,6 +111,7 @@ export function useCartesianChartOrchestrator<T extends ChartData>({
     density,
     stacked,
     stackOffset,
+    stackMissing,
     yTickCount,
     labelShare,
   });

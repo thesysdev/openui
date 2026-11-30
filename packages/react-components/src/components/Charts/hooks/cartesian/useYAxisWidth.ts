@@ -1,5 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import React, { useMemo } from "react";
+import type { ChartRow } from "../../types";
+import type { StackMissing } from "../../utils/chartValue";
 import { measureYAxisWidth } from "../../utils/styleUtils";
 import { computeYDomain, type StackOffset } from "../../utils/yDomain";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -25,7 +27,7 @@ const DEFAULT_Y_AXIS_WIDTH = 40;
  * the rendered ones by construction.
  */
 export const useYAxisWidth = (
-  data: Array<Record<string, string | number>>,
+  data: ChartRow[],
   dataKeys: string[],
   stacked: boolean,
   options?: {
@@ -43,9 +45,11 @@ export const useYAxisWidth = (
     scopeRef?: React.RefObject<HTMLElement | null>;
     /** How stacked series combine — must match the rendered scale's. */
     stackOffset?: StackOffset;
+    /** How stacked missing values count — must match the rendered scale's. */
+    stackMissing?: StackMissing;
   },
 ) => {
-  const { tickCount, scopeRef, stackOffset = "sign" } = options ?? {};
+  const { tickCount, scopeRef, stackOffset = "sign", stackMissing = "zero" } = options ?? {};
   const context = useCanvasContextForLabelSize(scopeRef);
   // Hydration gate (not a window check): the server renders the default
   // width, so the hydration render must too — measuring real text here
@@ -63,14 +67,14 @@ export const useYAxisWidth = (
     // can size before chart height is known (same trick the scatter chart uses).
     // The count mirrors resolveTickCount's override clamp (constants.ts).
     const scale = scaleLinear()
-      .domain(computeYDomain(data, dataKeys, stacked, stackOffset))
+      .domain(computeYDomain(data, dataKeys, stacked, stackOffset, stackMissing))
       .nice();
     const ticks =
       tickCount != null && Number.isFinite(tickCount)
         ? scale.ticks(Math.max(2, Math.floor(tickCount)))
         : scale.ticks();
     return measureYAxisWidth(ticks, context);
-  }, [hydrated, data, dataKeys, stacked, stackOffset, tickCount, context]);
+  }, [hydrated, data, dataKeys, stacked, stackOffset, stackMissing, tickCount, context]);
 
   return { yAxisWidth };
 };
