@@ -2,7 +2,7 @@ import type { Series } from "d3-shape";
 import { stack, stackOffsetNone, stackOrderNone } from "d3-shape";
 import { useMemo } from "react";
 import type { ChartData, ChartRow } from "../../types";
-import { toChartNumber } from "../../utils/chartValue";
+import { stackInputRows } from "../../utils/chartValue";
 import type { StackOffset } from "../../utils/yDomain";
 
 export type StackedData = Series<ChartRow, string>[];
@@ -55,12 +55,16 @@ export const useStackedData = (
   return useMemo(() => {
     if (!stacked || dataKeys.length === 0) return null;
 
+    // Area stacks ("none") join across missing values, so a missing value
+    // between two real ones stacks at the joined line's height; see
+    // stackInputRows. Anything still missing stacks as 0 (d3 would make
+    // undefined NaN and poison the running total), and AreaSeries skips that
+    // point for that series and every series above it.
+    const values = stackInputRows(data, dataKeys, stackOffset === "none");
+    const column = new Map(dataKeys.map((key, k) => [key, k]));
     const stackGenerator = stack<ChartRow>()
       .keys(dataKeys)
-      // A missing value stacks as 0 (d3 would make undefined NaN and poison
-      // the running total). AreaSeries skips that point for that series and
-      // every series above it, since the total there is unknown.
-      .value((row, key) => toChartNumber(row[key]) ?? 0)
+      .value((_row, key, i) => values[i]?.[column.get(key)!] ?? 0)
       .order(stackOrderNone)
       .offset(stackOffset === "none" ? stackOffsetNone : stackOffsetDivergingZeroPreserving);
 

@@ -17,7 +17,7 @@ import { AreaSeries } from "./parts/AreaSeries";
 import { GradientDefs } from "./parts/GradientDefs";
 
 import type { ChartRow } from "../types";
-import { isStackedValueMissing, toChartNumber } from "../utils/chartValue";
+import { isStackedValueMissing, stackInputRows, toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
 import type { AreaChartData, AreaChartProps } from "./types";
 
@@ -126,14 +126,22 @@ function AreaChartImpl<T extends AreaChartData>({
     AREA_STACK_OFFSET,
   );
 
+  // The joined values the stack was built from (see stackInputRows).
+  const stackRows = useMemo(
+    () => (stacked ? stackInputRows(data, orch.data.dataKeys, true) : null),
+    [data, orch.data.dataKeys, stacked],
+  );
+
   const getYValue = useCallback(
     (row: ChartRow, key: string, seriesIndex: number) => {
-      // A missing value has no point on the line, so no hover dot. Stacked,
-      // neither does a series above a missing one (its total is unknown).
+      // A missing value has no point on the line, so no hover dot.
       const value = toChartNumber(row[key]);
       if (value === null) return null;
       if (stackedData && orch.hover.hoveredIndex !== null) {
-        if (isStackedValueMissing(row, orch.data.dataKeys, seriesIndex)) return null;
+        // Nor does a series whose running total is unknown (a value at or
+        // below it is missing with nothing to join to).
+        const rowValues = stackRows?.[orch.hover.hoveredIndex];
+        if (rowValues && isStackedValueMissing(rowValues, seriesIndex)) return null;
         const series = stackedData[seriesIndex];
         const point = series?.[orch.hover.hoveredIndex];
         // The running total after this series — the edge its line is drawn on.
@@ -141,7 +149,7 @@ function AreaChartImpl<T extends AreaChartData>({
       }
       return value;
     },
-    [stackedData, orch.hover.hoveredIndex, orch.data.dataKeys],
+    [stackedData, stackRows, orch.hover.hoveredIndex],
   );
 
   const findIndex = useCallback((mouseX: number) => findNearestDataIndex(xScale, mouseX), [xScale]);

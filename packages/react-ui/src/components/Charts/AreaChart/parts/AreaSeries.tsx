@@ -11,7 +11,7 @@ import {
 } from "../../shared/cartesian/seriesGeometry";
 import { springPresets, useDataMorph, useIsomorphicLayoutEffect } from "../../shared/core/spring";
 import type { ChartRow } from "../../types";
-import { isStackedValueMissing, toChartNumber } from "../../utils/chartValue";
+import { isStackedValueMissing, stackInputRows, toChartNumber } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { AreaChartVariant } from "../types";
 
@@ -51,14 +51,17 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
   // the area joins the real points on either side.
   const seriesGeom = useMemo(() => {
     if (stackedData) {
+      // The same joined values the stack was built from (useStackedData).
+      const stackRows = stackInputRows(data, dataKeys, true);
       return stackedData.map((series) => {
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
         points.forEach((point, i) => {
-          // The running total is unknown where this series or one below it
-          // is missing, so the band skips that point (joining its neighbours)
-          // instead of drawing a total that looks like it dropped.
-          const missing = isStackedValueMissing(data[i]!, dataKeys, series.index);
+          // A missing value between two real ones stacks on the joined line,
+          // so the series above keep their real values. Only where nothing
+          // can be joined (the start or end of a series) is the running
+          // total unknown: the band skips that point for this series.
+          const missing = isStackedValueMissing(stackRows[i]!, series.index);
           values[i * AREA_STRIDE] = xScale(String(data[i]![categoryKey])) ?? 0;
           values[i * AREA_STRIDE + 1] = yScale(point[0]);
           values[i * AREA_STRIDE + 2] = missing ? NaN : yScale(point[1]);

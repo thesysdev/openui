@@ -134,20 +134,31 @@ describe("AreaSeries with missing values", () => {
     expect(visibleDots()).toEqual([]);
   });
 
-  it("stacked: a missing value is skipped for that series and every series above it", () => {
+  it("stacked: the series above a missing value stack on the joined line and keep their own values", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: null, b: 5 },
       { month: "Mar", b: 5 },
-      { month: "Apr", a: 20, b: 5 },
+      { month: "Apr", a: 40, b: 5 },
     ];
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
-    // [a fill, a edge, b fill, b edge]
-    expect(paths[1]!.getAttribute("d")).toBe("M0,90L300,80");
-    // b's total (a + b) is unknown where a is missing, so b skips Feb and Mar
-    // too instead of dropping to 5: it joins Jan (15) to Apr (25).
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85L300,75");
+    // [a fill, a edge, b fill, b edge]. a joins 10 → 40 (20 and 30 between).
+    expect(paths[1]!.getAttribute("d")).toBe("M0,90L100,80L200,70L300,60");
+    // b sits on that line with its real 5 on top: 15, 25, 35, 45.
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,75L200,65L300,55");
+  });
+
+  it("stacked: a missing value at the start has nothing to join, so the series above skip it", () => {
+    const data: ChartRow[] = [
+      { month: "Jan", a: null, b: 5 },
+      { month: "Feb", a: 10, b: 5 },
+      { month: "Mar", a: 20, b: 5 },
+    ];
+    renderSvg(<StackedArea data={data} />);
+    const paths = container.querySelectorAll("path");
+    expect(paths[1]!.getAttribute("d")).toBe("M100,90L200,80");
+    expect(paths[3]!.getAttribute("d")).toBe("M100,85L200,75");
   });
 
   it("stacked: a missing value in the top series leaves the series below untouched", () => {
@@ -159,6 +170,7 @@ describe("AreaSeries with missing values", () => {
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
     expect(paths[1]!.getAttribute("d")).toBe("M0,90L100,80L200,70");
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85L200,65");
+    // b joins across Feb (5 between 5 and 5), on top of a's real 20: 25.
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,75L200,65");
   });
 });
