@@ -3,20 +3,29 @@
 
 import { scaleLinear, scalePoint } from "d3-scale";
 import { curveLinear, curveMonotoneX, curveStep } from "d3-shape";
+import { toChartNumber } from "../../utils/chartValue";
 
-export type MiniChartDatum = number | { value: number; label?: string };
+export type MiniChartDatum =
+  number | null | undefined | { value: number | null | undefined; label?: string };
 
 export interface MiniChartPoint {
-  value: number;
+  /** null = no data. */
+  value: number | null;
   label: string;
 }
 
 /** Numbers or `{ value, label? }` objects → `{ value, label }`, labels defaulting to "Item N". */
 export const toMiniChartPoints = (data: readonly MiniChartDatum[]): MiniChartPoint[] =>
   data.map((item, index) =>
-    typeof item === "number"
-      ? { value: item, label: `Item ${index + 1}` }
-      : { value: item.value, label: item.label || `Item ${index + 1}` },
+    item !== null && typeof item === "object"
+      ? { value: toChartNumber(item.value), label: item.label || `Item ${index + 1}` }
+      : { value: toChartNumber(item), label: `Item ${index + 1}` },
+  );
+
+/** Indexes of points with no value on either side: they need a dot to be seen. */
+export const miniLonePoints = (points: readonly MiniChartPoint[]): number[] =>
+  points.flatMap((p, i) =>
+    p.value !== null && points[i - 1]?.value == null && points[i + 1]?.value == null ? [i] : [],
   );
 
 /** Area/line: one point every 20px. */
@@ -95,11 +104,11 @@ export const rechartsNiceDomain = (
 };
 
 /** Value domain, always anchored through zero. */
-export const miniValueDomain = (values: readonly number[]): [number, number] => {
+export const miniValueDomain = (values: readonly (number | null)[]): [number, number] => {
   let min = 0;
   let max = 0;
   for (const v of values) {
-    if (!Number.isFinite(v)) continue;
+    if (v === null || !Number.isFinite(v)) continue;
     if (v < min) min = v;
     if (v > max) max = v;
   }
@@ -170,13 +179,14 @@ export function miniBarGeometry(
     .range([height - MINI_BAR_MARGIN, MINI_BAR_MARGIN]);
   const zero = yScale(0);
   return bars.map((bar, i) => {
-    const top = yScale(bar.value);
+    // A missing value has no bar (zero height).
+    const top = bar.value === null ? zero : yScale(bar.value);
     return {
       ...bar,
       x: start + i * slot + offset,
       y: Math.min(top, zero),
       height: Math.abs(zero - top),
-      negative: bar.value < 0,
+      negative: (bar.value ?? 0) < 0,
     };
   });
 }

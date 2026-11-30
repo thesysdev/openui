@@ -11,6 +11,9 @@ import {
   HeatmapChart,
   HorizontalBarChart,
   LineChart,
+  MiniAreaChart,
+  MiniBarChart,
+  MiniLineChart,
   PieChart,
   RadarChart,
   RadialChart,
@@ -106,4 +109,23 @@ it.each([null, undefined])("CalendarHeatmap with data=%s renders without crashin
     ),
   );
   expect(container.textContent).not.toContain("Crashed");
+});
+
+describe("mini charts with missing data", () => {
+  it.each([
+    ["MiniLineChart", MiniLineChart],
+    ["MiniAreaChart", MiniAreaChart],
+    ["MiniBarChart", MiniBarChart],
+  ] as const)("%s renders data=null and null values without crashing", (_name, Mini) => {
+    for (const data of [null, [5, null, 7, null, 9], [{ value: 3 }, { value: null }]]) {
+      act(() =>
+        root.render(
+          <Catch>
+            <Mini data={data as any} />
+          </Catch>,
+        ),
+      );
+      expect(container.textContent).not.toContain("Crashed");
+    }
+  });
 });

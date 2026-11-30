@@ -1,7 +1,9 @@
-export type MiniLineChartData = Array<number> | Array<{ value: number; label?: string }>;
+/** null (or a null value) = no data: a gap, or no bar. */
+export type MiniLineChartData =
+  Array<number | null> | Array<{ value: number | null; label?: string }>;
 
 export interface MiniLineChartProps {
-  data: MiniLineChartData;
+  data: MiniLineChartData | null | undefined;
   customPalette?: string[];
   variant?: "linear" | "natural" | "step";
   /** Line width in px. Default 2. */
