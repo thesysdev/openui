@@ -9,9 +9,10 @@ export const usePrintContext = (): boolean => {
   const [isPrinting, setIsPrinting] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
 
     const mediaQuery = window.matchMedia("print");
+    if (!mediaQuery) return;
 
     const handleChange = (e: MediaQueryListEvent) => {
       setIsPrinting(e.matches);
@@ -19,8 +20,8 @@ export const usePrintContext = (): boolean => {
 
     setIsPrinting(mediaQuery.matches);
 
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
+    mediaQuery.addEventListener?.("change", handleChange);
+    return () => mediaQuery.removeEventListener?.("change", handleChange);
   }, []);
 
   return isPrinting;
