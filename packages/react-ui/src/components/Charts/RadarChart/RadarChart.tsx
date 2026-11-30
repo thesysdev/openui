@@ -35,8 +35,7 @@ export function RadarChart<T extends RadarChartData>(props: RadarChartProps<T>) 
     className,
     onClick,
   } = props;
-  // null / undefined data (e.g. before a fetch resolves) shows the empty
-  // state instead of crashing.
+  // null data shows "No data available" instead of crashing.
   const data = chartDataOrEmpty(rawData);
 
   const orch = useRadarChartOrchestrator({

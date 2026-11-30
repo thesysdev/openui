@@ -11,12 +11,7 @@ export interface ChartConfig {
 
 const EMPTY: readonly never[] = Object.freeze([]);
 
-/**
- * The chart's data, or an empty list when it's null / undefined / not an
- * array (e.g. `useState(null)` before a fetch, or a half-streamed answer).
- * Charts then show their "No data available" state instead of crashing. The
- * empty list is one shared instance, so memoised work doesn't re-run.
- */
+/** The data, or an empty list if it isn't an array (e.g. null). */
 export function chartDataOrEmpty<T>(data: T | null | undefined): T {
   return (Array.isArray(data) ? data : EMPTY) as T;
 }

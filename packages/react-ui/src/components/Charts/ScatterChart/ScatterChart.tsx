@@ -34,8 +34,7 @@ export function ScatterChart(props: ScatterChartProps) {
     fitLegendInHeight,
     onClick,
   } = props;
-  // null / undefined data (e.g. before a fetch resolves) shows the empty
-  // state instead of crashing.
+  // null data shows "No data available" instead of crashing.
   const data = chartDataOrEmpty(rawData);
 
   // Points are placed by their `x` / `y` (read from the data keys); a point
