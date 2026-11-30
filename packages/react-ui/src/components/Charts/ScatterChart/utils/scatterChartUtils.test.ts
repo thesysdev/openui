@@ -1,24 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScatterChartData } from "../types";
-import { toPlottableScatterData, toScatterNumber } from "./scatterChartUtils";
-
-describe("toScatterNumber", () => {
-  it("treats null, undefined, NaN, Infinity, blank and non-numeric strings as missing", () => {
-    for (const value of [null, undefined, NaN, Infinity, -Infinity, "", "  ", "abc", {}, []]) {
-      expect(toScatterNumber(value)).toBeNull();
-    }
-  });
-
-  it("keeps numbers (including 0), numeric strings and booleans", () => {
-    expect(toScatterNumber(0)).toBe(0);
-    expect(toScatterNumber(-3.5)).toBe(-3.5);
-    expect(toScatterNumber("12")).toBe(12);
-    expect(toScatterNumber(" 7.5 ")).toBe(7.5);
-    expect(toScatterNumber("0")).toBe(0);
-    expect(toScatterNumber(true)).toBe(1);
-    expect(toScatterNumber(false)).toBe(0);
-  });
-});
+import { toPlottableScatterData } from "./scatterChartUtils";
 
 const xs = (data: ScatterChartData) => data.map((ds) => ds.data.map((pt) => pt.x));
 

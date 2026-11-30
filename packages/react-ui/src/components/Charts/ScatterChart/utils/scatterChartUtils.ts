@@ -1,21 +1,5 @@
+import { toChartNumber } from "../../utils/chartValue";
 import type { ScatterChartData, ScatterPoint } from "../types";
-
-/**
- * Reads one point coordinate as a plottable number, or `null` when it is
- * missing: `null`, `undefined`, an empty string, `NaN`/`Infinity`, or a string
- * that isn't a number. Numeric strings ("12") still count, booleans count as
- * 1/0, and a literal `0` stays 0. (Same rules as the line and area charts.)
- */
-export function toScatterNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "boolean") return value ? 1 : 0;
-  if (typeof value === "string") {
-    if (value.trim() === "") return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  }
-  return null;
-}
 
 export interface PlottableScatterData {
   /** Every dataset, holding only the points that have both coordinates. */
@@ -41,8 +25,8 @@ export function toPlottableScatterData(
     const indexes: number[] = [];
     const points: ScatterPoint[] = [];
     dataset.data.forEach((point, index) => {
-      const x = toScatterNumber(point[xKey]);
-      const y = toScatterNumber(point[yKey]);
+      const x = toChartNumber(point[xKey]);
+      const y = toChartNumber(point[yKey]);
       if (x === null || y === null) return;
       indexes.push(index);
       points.push(point.x === x && point.y === y ? point : { ...point, x, y });

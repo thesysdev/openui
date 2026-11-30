@@ -4,7 +4,7 @@ import { defineComponent } from "@openuidev/react-lang";
 import React from "react";
 import { z } from "zod/v4";
 import { ScatterChart as ScatterChartComponent } from "../../components/Charts";
-import { toScatterNumber } from "../../components/Charts/ScatterChart/utils/scatterChartUtils";
+import { toChartNumber } from "../../components/Charts/utils/chartValue";
 import { asArray, hasAllProps } from "../helpers";
 import { ScatterSeriesSchema } from "./ScatterSeries";
 
@@ -32,10 +32,10 @@ export const ScatterChart = defineComponent({
         // both arrive; a missing or non-numeric `z` just drops the size.
         data: rawPoints.flatMap((pt: any) => {
           const ptProps = unwrap(pt);
-          const x = toScatterNumber(ptProps?.x);
-          const y = toScatterNumber(ptProps?.y);
+          const x = toChartNumber(ptProps?.x);
+          const y = toChartNumber(ptProps?.y);
           if (x === null || y === null) return [];
-          const z = toScatterNumber(ptProps?.z);
+          const z = toChartNumber(ptProps?.z);
           return [{ x, y, ...(z !== null ? { z } : {}) }];
         }),
       };
