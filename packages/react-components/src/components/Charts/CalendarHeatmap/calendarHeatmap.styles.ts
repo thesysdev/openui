@@ -159,6 +159,12 @@ export const calendarHeatmapStyles = {
     &[data-ghost] {
       fill-opacity: 0.4;
     }
+    // A day in the data with no value: the heatmap's muted empty fill, so it
+    // never reads as a 0 day.
+    &[data-missing] {
+      fill: var(--openui-border-default, oklch(0.097 0 0 / 0.06));
+      fill-opacity: 0.35;
+    }
     &[data-dimmed] {
       fill-opacity: 0.3;
     }

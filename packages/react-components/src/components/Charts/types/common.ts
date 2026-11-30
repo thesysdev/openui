@@ -4,6 +4,8 @@ export interface LegendItem {
   color: string;
   icon?: React.ComponentType;
   percentage?: number;
+  /** No data for this item: the legend says "No data" instead of a value. */
+  missing?: boolean;
 }
 
 export type XAxisTickVariant = "singleLine" | "multiLine" | "angled";

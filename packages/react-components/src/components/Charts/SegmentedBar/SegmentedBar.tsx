@@ -12,6 +12,7 @@ import type { StackedLegendItem } from "../shared/core/legend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { StackedLegend } from "../shared/core/StackedLegend";
 import type { LegendItem } from "../types";
+import { toChartNumber } from "../utils/chartValue";
 import { resolvePalette } from "../utils/paletteUtils";
 import { numberTickFormatter } from "../utils/styleUtils";
 import { segmentShare, segmentValue } from "./parts/segmentedBarGeometry";
@@ -86,6 +87,8 @@ export function SegmentedBar<T extends SegmentedBarData>({
         share,
         percentage: share * 100,
         color: ramp[index % ramp.length] ?? "#000000",
+        // No data: no segment, and the legend says "No data" (not 0%).
+        missing: toChartNumber(row[valKey]) === null,
       };
     });
   }, [data, categoryKey, dataKey, ramp]);
@@ -97,6 +100,7 @@ export function SegmentedBar<T extends SegmentedBarData>({
         label: s.label,
         color: s.color,
         value: s.value,
+        ...(s.missing ? { missing: true } : {}),
       })),
     [segments],
   );
@@ -108,6 +112,7 @@ export function SegmentedBar<T extends SegmentedBarData>({
         label: s.label,
         color: s.color,
         percentage: s.percentage,
+        ...(s.missing ? { missing: true } : {}),
       })),
     [segments],
   );

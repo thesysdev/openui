@@ -126,7 +126,8 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
-const totalOf = (data: CalendarHeatmapDatum[]) => data.reduce((sum, day) => sum + day.value, 0);
+const totalOf = (data: CalendarHeatmapDatum[]) =>
+  data.reduce((sum, day) => sum + (day.value ?? 0), 0);
 
 /** Shared card chrome: a title, an optional caption, then the chart. */
 function ChartCard({

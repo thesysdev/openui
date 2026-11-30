@@ -96,7 +96,7 @@ export const StackedLegendView = ({
   // (re-normalized) wedges. Hidden rows are dimmed; their % over the visible
   // total is informational.
   const total = items
-    .filter((it) => !hiddenKeys?.has(it.key))
+    .filter((it) => !hiddenKeys?.has(it.key) && !it.missing)
     .reduce((sum, it) => sum + it.value, 0);
   const itemsToDisplay = isShowMore && !showAll ? items.slice(0, LEGEND_ITEM_LIMIT) : items;
   // Overflow alone decides the scroll affordance: the scrollbar is CSS-hidden,
@@ -170,7 +170,7 @@ export const StackedLegendView = ({
                   <div className={clsx(styles.labelText, names.labelText)}>{item.label}</div>
                 </div>
                 <div className={clsx(styles.value, names.value)}>
-                  {formatStackedValue(item.value, total, format)}
+                  {formatStackedValue(item.value, total, format, item.missing)}
                 </div>
               </div>
               {index !== itemsToDisplay.length - 1 && separator && (

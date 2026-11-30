@@ -43,3 +43,29 @@ export function radarLabelAnchor(angle: number): "start" | "middle" | "end" {
   if (Math.abs(cos) < EPSILON) return "middle";
   return cos > 0 ? "start" : "end";
 }
+
+/**
+ * Radar series with missing values: the runs of consecutive axes that have a
+ * value, going round the circle (the last axis neighbours the first). Each run
+ * is a list of axis indices in drawing order. Returns `null` when every axis
+ * has a value (draw the usual closed polygon) and `[]` when none has.
+ */
+export function radarPresentRuns(present: readonly boolean[]): number[][] | null {
+  const n = present.length;
+  const firstMissing = present.indexOf(false);
+  if (firstMissing === -1) return null;
+  const runs: number[][] = [];
+  let run: number[] = [];
+  // Start just after a missing axis so no run is split across the wrap.
+  for (let step = 1; step <= n; step++) {
+    const i = (firstMissing + step) % n;
+    if (present[i]) {
+      run.push(i);
+    } else if (run.length) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length) runs.push(run);
+  return runs;
+}
