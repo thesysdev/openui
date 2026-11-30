@@ -40,7 +40,7 @@ export function buildChartData(
       const point: Record<string, string | number | null> = { category: String(cells[0] ?? "") };
       seriesNames.forEach((name, si) => {
         // A SQL NULL (or an empty / non-numeric cell) stays null, so line and
-        // area charts skip that point instead of drawing a 0.
+        // area charts leave a gap there instead of drawing a 0.
         point[name] = toChartNumber(cells[si + 1]);
       });
       return point;

@@ -33,42 +33,17 @@ describe("toChartNumber", () => {
 });
 
 describe("stackInputRows", () => {
-  const data = [
-    { m: "Jan", a: 120, b: 40 },
-    { m: "Feb", a: null, b: 60 },
-    { m: "Mar", a: 130 },
-    { m: "Apr", a: null, b: 70 },
-    { m: "May", a: 150, b: null },
-  ];
-
-  it("without joining: values as numbers, missing as null", () => {
-    expect(stackInputRows(data, ["a", "b"], false)).toEqual([
+  it("values as numbers, missing as null, one column per series", () => {
+    const data = [
+      { m: "Jan", a: 120, b: 40 },
+      { m: "Feb", a: null, b: "60" },
+      { m: "Mar", a: 130 },
+    ];
+    expect(stackInputRows(data, ["a", "b"])).toEqual([
       [120, 40],
       [null, 60],
       [130, null],
-      [null, 70],
-      [150, null],
     ]);
-  });
-
-  it("joining: a missing value between two real ones takes the straight-line value", () => {
-    expect(stackInputRows(data, ["a", "b"], true)).toEqual([
-      [120, 40],
-      [125, 60],
-      [130, 65],
-      [140, 70],
-      // b has no real value after Apr, so May stays missing.
-      [150, null],
-    ]);
-  });
-
-  it("joins across several missing values in a row", () => {
-    const rows = stackInputRows([{ a: 0 }, { a: null }, { a: null }, { a: 30 }], ["a"], true);
-    expect(rows.map((r) => r[0])).toEqual([0, 10, 20, 30]);
-  });
-
-  it("a missing value at the start stays missing", () => {
-    expect(stackInputRows([{ a: null }, { a: 5 }], ["a"], true)).toEqual([[null], [5]]);
   });
 });
 
@@ -109,23 +84,14 @@ describe("stackValues", () => {
       [true, false],
     ]);
   });
-  it("join (areas): joins between real values; a series on an unknown base adds 0 and isn't drawn", () => {
-    const { values, drawn } = stackValues(data, ["a", "b"], "join");
+  it("gap (areas): a series on an unknown base adds 0 and isn't drawn", () => {
+    const { values, drawn } = stackValues(data, ["a", "b"], "gap");
     expect(values).toEqual([
       [0, 0],
       [10, 5],
-      [20, 5],
+      [0, 0],
       [30, 0],
     ]);
-    expect(drawn).toEqual([
-      [false, false],
-      [true, true],
-      [true, true],
-      [true, false],
-    ]);
-  });
-  it("skip (step areas): nothing is joined", () => {
-    const { drawn } = stackValues(data, ["a", "b"], "skip");
     expect(drawn).toEqual([
       [false, false],
       [true, true],

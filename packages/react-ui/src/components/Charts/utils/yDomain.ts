@@ -36,7 +36,8 @@ export const computeYDomain = (
   let max = 0;
 
   // Area stacks ("none"): the same values the stack is built from, and only
-  // the totals that are drawn count, so the axis covers exactly what's shown.
+  // the totals that are drawn count (a gap counts for nothing), so the axis
+  // covers exactly what's shown.
   const area = stacked && stackOffset === "none" ? stackValues(data, dataKeys, missing) : null;
 
   data.forEach((row, rowIndex) => {

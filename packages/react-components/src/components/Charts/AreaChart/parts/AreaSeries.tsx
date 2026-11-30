@@ -35,28 +35,24 @@ interface AreaSeriesProps {
 }
 
 /**
- * Stacked: where a band is visible. `base` lists the rows the stack is built
- * on (where the bottom series is drawn); `drawn[i]` says whether this series
- * is drawn at row i. Returns the x ranges of the runs of consecutive base
- * rows where it's drawn, and which rows get a dot (a drawn row with no drawn
- * neighbour on the base has no band of its own).
+ * Stacked: where a band is visible. `drawn[i]` says whether this series is
+ * drawn at row i. Returns the x ranges of the runs of consecutive drawn rows
+ * (the band is clipped to them) and which rows get a dot: a run of one row
+ * has no band of its own, so it gets a dot to stay visible.
  */
 function stackedVisibility(
-  base: number[],
   drawn: boolean[],
   x: (i: number) => number,
 ): { runs: Array<[number, number]>; dots: boolean[] } {
   const runs: Array<[number, number]> = [];
   const dots = drawn.map(() => false);
   let start = -1;
-  base.forEach((row, j) => {
-    const on = drawn[row]!;
-    if (on && start < 0) start = j;
-    const last = j === base.length - 1;
-    if (start >= 0 && (!on || last)) {
-      const end = on ? j : j - 1;
-      runs.push([x(base[start]!), x(base[end]!)]);
-      if (start === end) dots[base[start]!] = true;
+  drawn.forEach((on, i) => {
+    if (on && start < 0) start = i;
+    if (start >= 0 && (!on || i === drawn.length - 1)) {
+      const end = on ? i : i - 1;
+      runs.push([x(start), x(end)]);
+      if (start === end) dots[start] = true;
       start = -1;
     }
   });
@@ -86,16 +82,16 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
     const xAt = (i: number) => xScale(String(data[i]![categoryKey])) ?? 0;
     if (stackedData) {
       // Every band is built on the SAME points, the rows where the bottom
-      // series is drawn, so each band's bottom edge is exactly the top edge
-      // of the band below (same points, same curve). Where a series isn't
-      // drawn it adds nothing to the stack (stackValues), so its band is
-      // zero-thick there, and it is clipped to the runs where it is drawn.
-      const base = data.map((_, i) => i).filter((i) => stackDrawn?.[i]?.[0] ?? true);
+      // series is drawn (gaps where it isn't), so each band's bottom edge is
+      // exactly the top edge of the band below (same points, same curve).
+      // Where a series above isn't drawn it adds nothing to the stack
+      // (stackValues), so its band is zero-thick there, and it is clipped to
+      // the runs where it is drawn: a gap, never a made-up total.
       return stackedData.map((series) => {
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
         const drawn = points.map((_, i) => stackDrawn?.[i]?.[series.index] ?? true);
-        const { runs, dots } = stackedVisibility(base, drawn, xAt);
+        const { runs, dots } = stackedVisibility(drawn, xAt);
         points.forEach((point, i) => {
           const onBase = stackDrawn?.[i]?.[0] ?? true;
           values[i * AREA_STRIDE] = xAt(i);
@@ -115,7 +111,7 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
       });
     }
     // Not stacked: a missing value gets y1 = yEdge = NaN, which the builders
-    // leave out, so the area joins the real points on either side.
+    // skip, so the area breaks there (a gap) instead of dropping to 0.
     return dataKeys.map((key) => {
       const values = new Float64Array(data.length * AREA_STRIDE);
       const present: boolean[] = [];
@@ -128,12 +124,12 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         values[i * AREA_STRIDE + 2] = y;
         values[i * AREA_STRIDE + 3] = y;
       });
-      // A series' single present point has no fill or line, so it gets a dot.
-      const lone = present.filter(Boolean).length === 1;
+      // A point with no value on either side has no fill or line, so it gets
+      // a dot.
       return {
         key,
         values,
-        dots: present.map((p) => p && lone),
+        dots: present.map((p, i) => p && !present[i - 1] && !present[i + 1]),
         clipRuns: null,
         areaPath: buildAreaD(values, curve),
         linePath: buildAreaEdgeD(values, curve),

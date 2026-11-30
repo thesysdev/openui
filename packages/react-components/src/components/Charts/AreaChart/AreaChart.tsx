@@ -87,9 +87,9 @@ function AreaChartImpl<T extends AreaChartData>({
   const styles = areaChartStyles;
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
-  // Stacked missing values: join across them, except on step areas, where a
-  // gap has no single height to stack on (see StackMissing).
-  const stackMissing: StackMissing = variant === "step" ? "skip" : "join";
+  // Stacked missing values leave a gap for that series and every series above
+  // it (see StackMissing).
+  const stackMissing: StackMissing = "gap";
 
   const orch = useCartesianChartOrchestrator({
     layout: mode,
