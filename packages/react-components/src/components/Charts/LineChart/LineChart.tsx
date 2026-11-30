@@ -22,7 +22,7 @@ import { LineSeries } from "./parts/LineSeries";
 import type { ChartRow } from "../types";
 import { toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
-import { chartDataOrEmpty } from "../utils/dataUtils";
+import { toChartData } from "../utils/dataUtils";
 import type { LineChartData, LineChartProps } from "./types";
 
 /**
@@ -81,7 +81,7 @@ function LineChartImpl<T extends LineChartData>({
   yTickCount,
 }: LineChartProps<T>) {
   const styles = lineChartStyles;
-  const data = chartDataOrEmpty(rawData);
+  const data = toChartData(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 

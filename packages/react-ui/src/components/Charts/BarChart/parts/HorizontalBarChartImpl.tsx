@@ -10,7 +10,7 @@ import { ChartShell } from "../../shared/core/ChartShell";
 import { DefaultLegend } from "../../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
-import { chartDataOrEmpty } from "../../utils/dataUtils";
+import { toChartData } from "../../utils/dataUtils";
 import type { BarChartData, BarChartProps } from "../types";
 import { X_AXIS_HEIGHT } from "./horizontalBarGeometry";
 import { HorizontalBarSeries } from "./HorizontalBarSeries";
@@ -66,7 +66,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     xAxisLabel,
     yAxisLabel,
   } = props;
-  const data = chartDataOrEmpty(rawData);
+  const data = toChartData(rawData);
 
   // Measured (width feeds `chartWidth`); attached to `-container-inner`.
   const containerRef = useRef<HTMLDivElement>(null);

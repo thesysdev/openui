@@ -9,7 +9,7 @@ import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
-import { chartDataOrEmpty } from "../utils/dataUtils";
+import { toChartData } from "../utils/dataUtils";
 import { ScatterDots } from "./parts/ScatterDots";
 import type { ScatterChartProps, ScatterPoint } from "./types";
 import { toPlottableScatterData } from "./utils/scatterChartUtils";
@@ -35,7 +35,7 @@ export function ScatterChart(props: ScatterChartProps) {
     onClick,
   } = props;
   // null data shows "No data available" instead of crashing.
-  const data = chartDataOrEmpty(rawData);
+  const data = toChartData(rawData);
 
   // A point missing x or y is left out.
   const points = useMemo(

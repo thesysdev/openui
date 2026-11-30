@@ -13,7 +13,7 @@ import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { useResolvedLegendKey } from "../shared/core/legend/LegendStoreProvider";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { ChartWithStackedLegend } from "../shared/core/StackedLegend/ChartWithStackedLegend";
-import { chartDataOrEmpty } from "../utils/dataUtils";
+import { toChartData } from "../utils/dataUtils";
 import { RadialBars } from "./parts/RadialBars";
 import { RadialGrid } from "./parts/RadialGrid";
 import { names, radialChartStyles } from "./radialChart.styles";
@@ -63,7 +63,7 @@ function RadialChartImpl<T extends RadialChartData>(props: RadialChartProps<T>) 
     legendKey,
   } = props;
   // null data shows "No data available" instead of crashing.
-  const data = chartDataOrEmpty(rawData);
+  const data = toChartData(rawData);
 
   const isSemiCircular = variant === "semiCircular";
 

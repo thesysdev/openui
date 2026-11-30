@@ -19,7 +19,7 @@ import { Crosshair } from "./parts/Crosshair";
 import { HorizontalBarChartImpl } from "./parts/HorizontalBarChartImpl";
 
 import { CHART_CLASS_PREFIX } from "../utils/constants";
-import { chartDataOrEmpty } from "../utils/dataUtils";
+import { toChartData } from "../utils/dataUtils";
 import type { BarChartData, BarChartProps } from "./types";
 
 /**
@@ -74,7 +74,7 @@ function BarChartImpl<T extends BarChartData>({
   onClick,
   yTickCount,
 }: BarChartProps<T>) {
-  const data = chartDataOrEmpty(rawData);
+  const data = toChartData(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 

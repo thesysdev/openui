@@ -12,7 +12,7 @@ export interface ChartConfig {
 const EMPTY: readonly never[] = Object.freeze([]);
 
 /** The data, or an empty list if it isn't an array (e.g. null). */
-export function chartDataOrEmpty<T>(data: T | null | undefined): T {
+export function toChartData<T>(data: T | null | undefined): T {
   return (Array.isArray(data) ? data : EMPTY) as T;
 }
 
