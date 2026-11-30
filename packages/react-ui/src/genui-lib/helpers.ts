@@ -1,3 +1,5 @@
+import { toChartNumber } from "../components/Charts/utils/chartValue";
+
 type ElementLike = {
   type: "element";
   props: Record<string, unknown>;
@@ -23,7 +25,7 @@ function asElementNodes(v: unknown): ElementLike[] {
 export function buildChartData(
   labels: unknown,
   series: unknown,
-): Record<string, string | number>[] {
+): Record<string, string | number | null>[] {
   const lbls = asArray(labels) as string[];
 
   // Tabular format: labels = column names, series = 2D rows from Query results
@@ -35,10 +37,10 @@ export function buildChartData(
     const seriesNames = lbls.slice(1);
     return rows.map((row) => {
       const cells = row as unknown[];
-      const point: Record<string, string | number> = { category: String(cells[0] ?? "") };
+      const point: Record<string, string | number | null> = { category: String(cells[0] ?? "") };
       seriesNames.forEach((name, si) => {
-        const val = cells[si + 1];
-        point[name] = typeof val === "number" ? val : Number(val) || 0;
+        // A SQL NULL stays null (a gap, not 0).
+        point[name] = toChartNumber(cells[si + 1]);
       });
       return point;
     });
@@ -47,7 +49,7 @@ export function buildChartData(
   // Original format: labels = x-axis values, series = Series() elements
   const seriesNodes = asElementNodes(series);
   return lbls.map((label, i) => {
-    const point: Record<string, string | number> = { category: label };
+    const point: Record<string, string | number | null> = { category: label };
     seriesNodes.forEach((s) => {
       const cat = s.props["category"];
       const vals = s.props["values"];
@@ -59,9 +61,9 @@ export function buildChartData(
   });
 }
 
-export function buildSliceData(slices: unknown): Record<string, string | number>[] {
+export function buildSliceData(slices: unknown): Record<string, string | number | null>[] {
   return asElementNodes(slices).map((s) => ({
     category: s.props["category"] as string,
-    value: s.props["value"] as number,
+    value: toChartNumber(s.props["value"]),
   }));
 }

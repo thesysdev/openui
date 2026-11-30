@@ -3,6 +3,7 @@ import {
   miniBarGeometry,
   miniBarsLeftPadding,
   miniLineGeometry,
+  miniLonePoints,
   miniValueDomain,
   recentBarsThatFit,
   recentPointsThatFit,
@@ -109,5 +110,31 @@ describe("rechartsNiceDomain (recharts-scale getNiceTickValues, 5 ticks)", () =>
 
   it("spans 0..4 for all-zero data", () => {
     expect(rechartsNiceDomain(0, 0)).toEqual([0, 4]);
+  });
+});
+
+describe("mini charts with missing values", () => {
+  it("null, undefined, NaN and a missing value become null (not a crash, not 0)", () => {
+    const points = toMiniChartPoints([
+      5,
+      null,
+      undefined,
+      NaN,
+      { value: null },
+      { value: 0 },
+    ] as any);
+    expect(points.map((p) => p.value)).toEqual([5, null, null, null, null, 0]);
+  });
+
+  it("lone points (no value on either side) are found for dots", () => {
+    const points = toMiniChartPoints([5, null, 7, 8, null, 9]);
+    expect(miniLonePoints(points)).toEqual([0, 5]);
+  });
+
+  it("a missing bar has no height; the range ignores it", () => {
+    const bars = miniBarGeometry([5, null, 10], 200, 100);
+    expect(bars[1]!.height).toBe(0);
+    expect(bars[0]!.height).toBeGreaterThan(0);
+    expect(miniValueDomain([5, null, -3])).toEqual([-3, 5]);
   });
 });

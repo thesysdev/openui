@@ -24,8 +24,9 @@ import type { BarChartData, BarChartProps } from "../../BarChart/types";
 import type { TooltipItem } from "../../shared/core/PortalTooltip/ChartTooltip";
 import type { LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
+import { MISSING_VALUE_LABEL, toChartNumber } from "../../utils/chartValue";
 import { DEFAULT_CHART_HEIGHT } from "../../utils/constants";
-import { getDataKeys } from "../../utils/dataUtils";
+import { getDataKeys, toChartData } from "../../utils/dataUtils";
 import { buildColumnKeys } from "../../utils/heatmapUtils";
 import { parseLineHeight } from "../../utils/labelWrap";
 import { useChartPalette } from "../../utils/paletteUtils";
@@ -132,7 +133,7 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
   scrollBodyRef: React.RefObject<HTMLDivElement | null>,
 ) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     variant = "grouped",
     customPalette,
@@ -142,6 +143,7 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
     width,
     fitLegendInHeight,
   } = props;
+  const data = toChartData(rawData);
 
   const catKey = String(categoryKey);
   const legendRef = useRef<HTMLDivElement>(null);
@@ -406,7 +408,8 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
     if (!row) return null;
     const items: TooltipItem[] = dataKeys.map((key) => ({
       name: key,
-      value: barValue(row[key]),
+      // A missing value has no bar: say so rather than "0".
+      value: toChartNumber(row[key]) === null ? MISSING_VALUE_LABEL : barValue(row[key]),
       color: colorMap[key] ?? "#000000",
     }));
     return { label: String(row[catKey]), items };

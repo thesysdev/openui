@@ -13,6 +13,7 @@ import { VerticalGrid } from "../../shared/cartesian/VerticalGrid";
 import { ChartShell } from "../../shared/core/ChartShell";
 import { DefaultLegend } from "../../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../../shared/core/PortalTooltip/ChartTooltip";
+import { toChartData } from "../../utils/dataUtils";
 import type { BarChartData, BarChartProps } from "../types";
 import { X_AXIS_HEIGHT } from "./horizontalBarGeometry";
 import { HorizontalBarSeries } from "./HorizontalBarSeries";
@@ -58,7 +59,7 @@ import { HorizontalCrosshair } from "./HorizontalCrosshair";
 export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartProps<T>) {
   const styles = horizontalBarChartStyles;
   const {
-    data,
+    data: rawData,
     categoryKey,
     grid = true,
     legend: showLegend = true,
@@ -67,6 +68,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     xAxisLabel,
     yAxisLabel,
   } = props;
+  const data = toChartData(rawData);
 
   // Measured (width feeds `chartWidth`); attached to `-container-inner`.
   const containerRef = useRef<HTMLDivElement>(null);

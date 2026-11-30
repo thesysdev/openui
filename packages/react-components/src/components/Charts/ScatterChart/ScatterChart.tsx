@@ -12,13 +12,15 @@ import { VerticalGrid } from "../shared/cartesian/VerticalGrid";
 import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
+import { toChartData } from "../utils/dataUtils";
 import { ScatterDots } from "./parts/ScatterDots";
-import type { ScatterChartProps } from "./types";
+import type { ScatterChartProps, ScatterPoint } from "./types";
+import { toPlottableScatterData } from "./utils/scatterChartUtils";
 
 export function ScatterChart(props: ScatterChartProps) {
   const styles = scatterChartStyles;
   const {
-    data,
+    data: rawData,
     xAxisDataKey = "x",
     yAxisDataKey = "y",
     customPalette,
@@ -36,25 +38,31 @@ export function ScatterChart(props: ScatterChartProps) {
     fitLegendInHeight,
     onClick,
   } = props;
+  // null data shows "No data available" instead of crashing.
+  const data = toChartData(rawData);
 
-  // Points are placed by their `x` / `y`; other data keys are read into them.
+  // A point missing x or y is left out.
   const points = useMemo(
-    () =>
-      !Array.isArray(data) || (xAxisDataKey === "x" && yAxisDataKey === "y")
-        ? data
-        : data.map((dataset) => ({
-            ...dataset,
-            data: dataset.data.map((point) => ({
-              ...point,
-              x: Number(point[xAxisDataKey]),
-              y: Number(point[yAxisDataKey]),
-            })),
-          })),
+    () => toPlottableScatterData(data, xAxisDataKey, yAxisDataKey),
     [data, xAxisDataKey, yAxisDataKey],
   );
 
+  // `onClick` reports where the point sits in `data`, not among the plotted points.
+  const handlePointClick = useMemo(
+    () =>
+      onClick &&
+      ((point: ScatterPoint, datasetName: string, datasetIndex: number, pointIndex: number) =>
+        onClick(
+          point,
+          datasetName,
+          datasetIndex,
+          points.pointIndexes[datasetIndex]?.[pointIndex] ?? pointIndex,
+        )),
+    [onClick, points],
+  );
+
   const orch = useScatterChartOrchestrator({
-    data: points,
+    data: points.data,
     themePaletteName: "defaultChartPalette",
     customPalette,
     showLegend,
@@ -64,7 +72,7 @@ export function ScatterChart(props: ScatterChartProps) {
     fitLegendInHeight,
     xAxisLabel: typeof xAxisLabel === "string" ? xAxisLabel : undefined,
     yAxisLabel: typeof yAxisLabel === "string" ? yAxisLabel : undefined,
-    onClick,
+    onClick: handlePointClick,
   });
 
   const animate = useEffectiveAnimation(isAnimationActive);

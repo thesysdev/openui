@@ -1,7 +1,19 @@
 export interface ScatterPoint {
   x: number;
   y: number;
-  [key: string]: string | number | undefined;
+  [key: string]: string | number | null | undefined;
+}
+
+/** A point as passed in; one missing x or y is skipped. */
+export interface ScatterInputPoint {
+  x?: number | null;
+  y?: number | null;
+  [key: string]: string | number | null | undefined;
+}
+
+export interface ScatterInputDataset {
+  name: string;
+  data: ScatterInputPoint[];
 }
 
 export interface ScatterDataset {
@@ -19,7 +31,8 @@ export interface HoveredScatterPoint {
 }
 
 export interface ScatterChartProps {
-  data: ScatterChartData;
+  /** null or undefined shows "No data available". */
+  data: ScatterInputDataset[] | null | undefined;
   /** Point field that sets the horizontal position. Default `"x"`. */
   xAxisDataKey?: string;
   /** Point field that sets the vertical position. Default `"y"`. */

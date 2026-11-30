@@ -7,6 +7,7 @@ import { useEffectiveAnimation, useRadarChartOrchestrator } from "../hooks";
 import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
+import { toChartData } from "../utils/dataUtils";
 import { RadarAxisLabels } from "./parts/RadarAxisLabels";
 import { RadarGrid } from "./parts/RadarGrid";
 import { RadarSeries } from "./parts/RadarSeries";
@@ -16,7 +17,7 @@ import type { RadarChartData, RadarChartProps } from "./types";
 export function RadarChart<T extends RadarChartData>(props: RadarChartProps<T>) {
   const styles = radarChartStyles;
   const {
-    data,
+    data: rawData,
     categoryKey,
     customPalette,
     gridShape = "polygon",
@@ -38,6 +39,8 @@ export function RadarChart<T extends RadarChartData>(props: RadarChartProps<T>) 
     className,
     onClick,
   } = props;
+  // null data shows "No data available" instead of crashing.
+  const data = toChartData(rawData);
 
   const orch = useRadarChartOrchestrator({
     data,

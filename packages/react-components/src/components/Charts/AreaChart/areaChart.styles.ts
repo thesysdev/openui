@@ -40,6 +40,7 @@ export const names = {
   areas: "openui-area-chart-areas",
   areaPath: "openui-area-chart-area-path",
   areaLine: "openui-area-chart-area-line",
+  dot: "openui-area-chart-dot",
   areaPathAnimated: { true: "openui-area-chart-area-path--is-animation-active" },
   areaLineAnimated: { true: "openui-area-chart-area-line--is-animation-active" },
   svg: "openui-area-chart-svg",
@@ -101,6 +102,11 @@ export const areaChartStyles = {
   `,
   areaPath: css`
     transition: opacity 0.2s ease;
+  `,
+  // Dot for a point with gaps on both sides.
+  dot: css`
+    stroke: var(--openui-foreground, oklch(0.994 0 89.876 / 1));
+    stroke-width: 1;
   `,
   areaLine: css`
     fill: none;

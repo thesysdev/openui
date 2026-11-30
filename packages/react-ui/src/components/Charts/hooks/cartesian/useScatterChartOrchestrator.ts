@@ -75,6 +75,8 @@ export function useScatterChartOrchestrator({
     width,
     height,
     fitLegendInHeight,
+    // No point to place in any dataset → the "no data" state, not empty axes.
+    isEmptyOverride: !Array.isArray(data) || !data.some((ds) => ds.data.length > 0),
   });
   const context = useCanvasContextForLabelSize(containerRef);
 

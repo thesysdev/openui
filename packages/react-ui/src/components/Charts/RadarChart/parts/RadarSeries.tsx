@@ -2,9 +2,10 @@ import type { ScaleLinear } from "d3-scale";
 
 import { FadeFollower } from "../../shared/core/spring";
 import type { ChartData } from "../../types";
+import { toChartNumber } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { entranceProps } from "../../utils/entranceUtils";
-import { radarAxisAngle } from "../../utils/polarUtils";
+import { radarAxisAngle, radarPresentRuns } from "../../utils/polarUtils";
 
 interface RadarSeriesProps<T extends ChartData> {
   data: T;
@@ -21,18 +22,23 @@ interface RadarSeriesProps<T extends ChartData> {
   animate: boolean;
 }
 
+/** One vertex per axis; `null` where the value is missing (no point there). */
 function computeVertices(
   data: ChartData,
   key: string,
   numAxes: number,
   radialScale: ScaleLinear<number, number>,
-): Array<{ x: number; y: number }> {
+): Array<{ x: number; y: number } | null> {
   return data.map((row, i) => {
+    const value = toChartNumber(row[key]);
+    if (value === null) return null;
     const angle = radarAxisAngle(i, numAxes);
-    const r = radialScale(Number(row[key]) || 0);
+    const r = radialScale(value);
     return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
   });
 }
+
+const toPoints = (vs: Array<{ x: number; y: number }>) => vs.map((v) => `${v.x},${v.y}`).join(" ");
 
 export function RadarSeries<T extends ChartData>({
   data,
@@ -56,7 +62,10 @@ export function RadarSeries<T extends ChartData>({
   return (
     <g className={`${CHART_CLASS_PREFIX}-radar-chart-series`}>
       {series.map(({ key, color, vertices }, seriesIdx) => {
-        const points = vertices.map((v) => `${v.x},${v.y}`).join(" ");
+        // A missing value leaves a gap at its axis.
+        const runs = radarPresentRuns(vertices.map((v) => v !== null));
+        const runVertices = (runs ?? []).map((run) => run.map((i) => vertices[i]!));
+        const points = runs === null ? toPoints(vertices as Array<{ x: number; y: number }>) : "";
 
         const { className: animationClass, animationDelay } = entranceProps(
           animate,
@@ -66,21 +75,59 @@ export function RadarSeries<T extends ChartData>({
 
         return (
           <g key={key}>
-            <polygon
-              points={points}
-              fill={color}
-              fillOpacity={fillOpacity}
-              className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-area ${animationClass}`}
-              style={{ animationDelay }}
-            />
-            <polygon
-              points={points}
-              className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-stroke ${animationClass}`}
-              stroke={color}
-              style={{ animationDelay }}
-            />
+            {runs === null ? (
+              <>
+                <polygon
+                  points={points}
+                  fill={color}
+                  fillOpacity={fillOpacity}
+                  className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-area ${animationClass}`}
+                  style={{ animationDelay }}
+                />
+                <polygon
+                  points={points}
+                  className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-stroke ${animationClass}`}
+                  stroke={color}
+                  style={{ animationDelay }}
+                />
+              </>
+            ) : (
+              runVertices.map((run, r) =>
+                run.length === 1 ? (
+                  // A lone axis has no line of its own: a dot keeps it visible.
+                  showDots ? null : (
+                    <circle
+                      key={r}
+                      cx={run[0]!.x}
+                      cy={run[0]!.y}
+                      r={dotRadius}
+                      fill={color}
+                      className={`${CHART_CLASS_PREFIX}-radar-chart-dot`}
+                    />
+                  )
+                ) : (
+                  <g key={r}>
+                    {/* The fill under this piece, from the centre out. */}
+                    <polygon
+                      points={toPoints([{ x: 0, y: 0 }, ...run])}
+                      fill={color}
+                      fillOpacity={fillOpacity}
+                      className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-area ${animationClass}`}
+                      style={{ animationDelay }}
+                    />
+                    <polyline
+                      points={toPoints(run)}
+                      className={`${CHART_CLASS_PREFIX}-radar-chart-polygon-stroke ${animationClass}`}
+                      stroke={color}
+                      style={{ animationDelay }}
+                    />
+                  </g>
+                ),
+              )
+            )}
             {showDots &&
               vertices.map((v, i) => {
+                if (!v) return null;
                 const isHoveredAxis = hoveredIndex === i;
                 const r = isHoveredAxis ? dotRadius * 1.5 : dotRadius;
                 const opacity = hoveredIndex !== null && !isHoveredAxis ? 0.3 : 1;
@@ -109,7 +156,7 @@ export function RadarSeries<T extends ChartData>({
           {series.map(({ key, color, vertices }) => {
             const v = hoveredIndex !== null ? vertices[hoveredIndex] : undefined;
             return (
-              <FadeFollower key={key} x={v?.x ?? 0} y={v?.y ?? 0} visible={v !== undefined}>
+              <FadeFollower key={key} x={v?.x ?? 0} y={v?.y ?? 0} visible={!!v}>
                 <circle r={4} className={`${CHART_CLASS_PREFIX}-radar-chart-active-dot-outer`} />
                 <circle
                   r={2}

@@ -829,6 +829,32 @@ export const BigLabelsStory: Story = {
   ),
 };
 
+/** Missing values (`null` or a left-out key) leave a gap; a real 0 still plots. */
+export const MissingValuesStory: Story = {
+  name: "🕳️ Missing Values",
+  args: {
+    data: [
+      { month: "January", desktop: 150, mobile: null },
+      { month: "February", desktop: null, mobile: 180 },
+      { month: "March", desktop: 220, mobile: 140 },
+      { month: "April", desktop: 0, mobile: null },
+      { month: "May", desktop: 250, mobile: 120 },
+      { month: "June", desktop: 300, mobile: null },
+      { month: "July", desktop: null },
+    ] as any,
+    categoryKey: "month" as any,
+    variant: "natural",
+    grid: true,
+    legend: true,
+    showYAxis: true,
+  },
+  render: (args: any) => (
+    <Card style={{ width: "600px" }}>
+      <LineChart {...args} />
+    </Card>
+  ),
+};
+
 /**
  * ## Dense Timeline
  *

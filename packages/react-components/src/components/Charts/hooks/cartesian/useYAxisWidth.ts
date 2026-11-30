@@ -1,5 +1,6 @@
 import { scaleLinear } from "d3-scale";
 import React, { useMemo } from "react";
+import type { ChartRow } from "../../types";
 import { measureYAxisWidth } from "../../utils/styleUtils";
 import { computeYDomain, type StackOffset } from "../../utils/yDomain";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -25,7 +26,7 @@ const DEFAULT_Y_AXIS_WIDTH = 40;
  * the rendered ones by construction.
  */
 export const useYAxisWidth = (
-  data: Array<Record<string, string | number>>,
+  data: ChartRow[],
   dataKeys: string[],
   stacked: boolean,
   options?: {
