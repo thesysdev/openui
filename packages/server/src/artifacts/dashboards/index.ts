@@ -49,7 +49,7 @@ export function defineDashboard<Context extends ExecutionContext>(
   if (typeof model !== "string" || !model.trim()) {
     invalidInput("model is required, as `provider/model`, such as anthropic/claude-sonnet-4.6");
   }
-  if (!isRecord(library) || !isRecord(library.components)) {
+  if (!isRecord(library) || !isRecord(library['components'])) {
     invalidInput("library is required as a library spec, such as `library.toSpec()`");
   }
   if (instructions !== undefined && typeof instructions !== "string") {

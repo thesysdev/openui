@@ -4,7 +4,7 @@ import {
   type ExecutionContext,
   type ToolDefinition,
 } from "../../interpreter/types";
-import { explain, mcpToolList, runTool, SERVER_INSTRUCTIONS } from "./dashboard-tools";
+import { mcpToolList, runTool, SERVER_INSTRUCTIONS } from "./dashboard-tools";
 import type {
   Dashboard,
   DashboardMcpHandler,
@@ -98,7 +98,8 @@ export async function dashboardMcpServer<Context extends ExecutionContext>(
         content: [{ type: "text", text }, ...(reminder ? [{ type: "text", text: reminder }] : [])],
       };
     } catch (error) {
-      return { content: [{ type: "text", text: explain(error, name, input) }], isError: true };
+      const text = error instanceof Error ? error.message : String(error);
+      return { content: [{ type: "text", text }], isError: true };
     }
   });
   return server;

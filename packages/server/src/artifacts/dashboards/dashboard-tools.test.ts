@@ -6,6 +6,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { defineDashboard } from ".";
 import { caught, fakeFetch, json } from "../../__tests__/fake-fetch";
+import { OpenUIApiError } from "../../core/errors";
 import { createCloudApi } from "../../core/http";
 import type { DataTool } from "../../interpreter/types";
 import type { ArtifactLibrary } from "../types";
@@ -132,15 +133,11 @@ describe("dashboard.tools()", () => {
     expect(requests).toEqual([]);
   });
 
-  it.each([
-    [404, "No dashboard with id art_9 that this user can open."],
-    [403, "This user can't change that dashboard."],
-    [409, "That dashboard is being changed right now."],
-    [429, "Too many dashboard requests right now."],
-  ])("turns OpenUI Cloud's %i into a sentence the model can act on", async (status, sentence) => {
-    const tools = await setup(status).dashboard.tools(context);
+  it("throws OpenUI Cloud's error as is", async () => {
+    const tools = await setup(429).dashboard.tools(context);
     const error = await caught(() => tools.edit_dashboard.execute({ id: "art_9", prompt: "P" }));
-    expect(error).toMatchObject({ message: expect.stringContaining(sentence), cause: { status } });
+    expect(error).toBeInstanceOf(OpenUIApiError);
+    expect(error).toMatchObject({ message: "Refused", status: 429 });
   });
 });
 
@@ -180,12 +177,12 @@ describe("dashboard.mcpHandler(context)", () => {
     await mcp.close();
   });
 
-  it("answers a failed call with an error result the model can read", async () => {
+  it("answers a failed call with an error result holding OpenUI Cloud's message", async () => {
     const mcp = setup(404).dashboard.mcpHandler(context);
     const mcpClient = await client(mcp);
     const result = await mcpClient.callTool({ name: "get_dashboard", arguments: { id: "art_9" } });
     expect(result.isError).toBe(true);
-    expect(texts(result)[0]).toContain("No dashboard with id art_9 that this user can open.");
+    expect(texts(result)).toEqual(["Refused"]);
     await mcpClient.close();
     await mcp.close();
   });

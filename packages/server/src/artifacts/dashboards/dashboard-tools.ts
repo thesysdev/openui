@@ -1,9 +1,5 @@
 import { OpenUIApiError } from "../../core/errors";
-import {
-  ToolExecutionError,
-  type ExecutionContext,
-  type ToolDefinition,
-} from "../../interpreter/types";
+import type { ExecutionContext, ToolDefinition } from "../../interpreter/types";
 import type {
   CreateDashboardParams,
   Dashboard,
@@ -87,21 +83,21 @@ function toolSpecs(data: ToolDefinition[]) {
   return {
     [TOOL_NAMES.create]: {
       title: "Create dashboard",
-      description: `Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers. Returns once the dashboard starts building (usually 20-45 s). The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.${dataList}`,
+      description: `Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.${dataList}`,
       properties: INPUTS[TOOL_NAMES.create],
       readOnly: false,
     },
     [TOOL_NAMES.edit]: {
       title: "Edit dashboard",
       description:
-        'Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. "It" or "this" means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.',
+        "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
       properties: INPUTS[TOOL_NAMES.edit],
       readOnly: false,
     },
     [TOOL_NAMES.get]: {
       title: "Read dashboard",
       description:
-        "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If isEditable is false, don't call edit_dashboard: offer to create a new dashboard instead.",
+        "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If `isEditable` is false, the user can only view it, so don't call edit_dashboard: offer to create a new dashboard instead.",
       properties: INPUTS[TOOL_NAMES.get],
       readOnly: true,
     },
@@ -142,34 +138,6 @@ function dualSchema(
     },
   });
   return schema as DashboardToolSchema;
-}
-
-/** A sentence the model can act on. */
-export function explain(error: unknown, tool: string, input: Record<string, unknown>): string {
-  const known = error instanceof OpenUIApiError || error instanceof ToolExecutionError;
-  if (known && error.code === "invalid_input") return error.message;
-  const failed =
-    tool === TOOL_NAMES.get
-      ? "The dashboard couldn't be read"
-      : tool === TOOL_NAMES.edit
-        ? "The change couldn't be started"
-        : "The dashboard couldn't be started";
-  if (known) {
-    if (error.status === 404) {
-      return `No dashboard with id ${String(input["id"])} that this user can open. Use the id from a create_dashboard or edit_dashboard result.`;
-    }
-    if (error.status === 403) {
-      return "This user can't change that dashboard. Offer to create a new one instead.";
-    }
-    if (error.status === 409) {
-      return "That dashboard is being changed right now. Wait for the change to finish, then try again.";
-    }
-    if (error.status === 429) {
-      return "Too many dashboard requests right now. Tell the user to try again in a minute.";
-    }
-  }
-  if (error instanceof Error && error.name === "AbortError") return "The request was cancelled.";
-  return `${failed}: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 /** Runs one tool as `context`'s user. The reminder is kept apart from the response. */
@@ -221,19 +189,15 @@ export async function dashboardTools<Context extends ExecutionContext>(
     description: specs[name].description,
     inputSchema: dualSchema(specs[name].properties),
     async execute(args, callContext) {
-      try {
-        const context = typeof user === "function" ? await user(callContext) : user;
-        const { text, reminder } = await runTool(
-          dashboard,
-          name,
-          args,
-          context,
-          signalOf(callContext),
-        );
-        return reminder ? `${text}\n\n${reminder}` : text;
-      } catch (error) {
-        throw new Error(explain(error, name, args), { cause: error });
-      }
+      const context = typeof user === "function" ? await user(callContext) : user;
+      const { text, reminder } = await runTool(
+        dashboard,
+        name,
+        args,
+        context,
+        signalOf(callContext),
+      );
+      return reminder ? `${text}\n\n${reminder}` : text;
     },
   });
   return {
