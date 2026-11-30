@@ -3,7 +3,7 @@ title: Generate a dashboard
 description: Create a dashboard from a title and a prompt with dashboards.create.
 ---
 
-`dashboards.create()` builds a dashboard from a title and a prompt. Pass `{ stream: true }` so the dashboard shows while it's being built: the first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is saved. Return the last one to the model. See [Stream the build](#stream-the-build).
+`dashboards.create()` builds a dashboard from a title and a prompt. Pass `{ stream: true }` so the dashboard shows while it's being built: the first response arrives as soon as the dashboard has an id, and the renderer shows it building, with its steps. The last arrives once the dashboard is built. Return the last one to the model. See [Stream the build](#stream-the-build).
 
 Without `stream`, the call resolves once the dashboard starts generating, after the model has checked your data, and the renderer streams the rest.
 
@@ -38,7 +38,7 @@ The second argument is the [context](/docs/dashboards/authentication#the-user-id
 
 ## Stream the build
 
-With `{ stream: true }`, `create` yields two responses: "Started…" as soon as the dashboard has an id, and "Created…" or "Couldn't…" once it's saved or failed. Pass each to the renderer. The agent gets the last one, which also tells you if the build failed. Use it when your agent framework streams tool output.
+With `{ stream: true }`, `create` yields two responses: "Started…" as soon as the dashboard has an id, and "Created…" or "Couldn't…" once it's built or failed. Pass each to the renderer. The agent gets the last one, which also tells you if the build failed. Use it when your agent framework streams tool output.
 
 ```ts
 for await (const response of dashboards.create(
@@ -50,7 +50,7 @@ for await (const response of dashboards.create(
 }
 ```
 
-The build runs inside the request that calls `create`, with `stream: true` until the dashboard is saved, so the route needs a timeout long enough for it. On Vercel, set it with `export const maxDuration = 300`. Other hosts have their own setting.
+The build runs inside the request that calls `create`, with `stream: true` until the dashboard is built, so the route needs a timeout long enough for it. On Vercel, set it with `export const maxDuration = 300`. Other hosts have their own setting.
 
 ## Write the prompt
 
