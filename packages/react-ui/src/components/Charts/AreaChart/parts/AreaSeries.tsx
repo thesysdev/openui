@@ -10,11 +10,13 @@ import {
   seriesCurve,
 } from "../../shared/cartesian/seriesGeometry";
 import { springPresets, useDataMorph, useIsomorphicLayoutEffect } from "../../shared/core/spring";
+import type { ChartRow } from "../../types";
+import { toChartNumber } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { AreaChartVariant } from "../types";
 
 interface AreaSeriesProps {
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   dataKeys: string[];
   xScale: ScalePoint<string>;
   yScale: ScaleLinear<number, number>;
@@ -45,17 +47,21 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
   // Target geometry per series: flat `[x, y0, y1, yEdge]` pixel scalars (see
   // seriesGeometry.ts for the layout) + the two paths built from them. React
   // commits these as the attributes; the morph only writes BETWEEN targets.
+  // A missing value gets y1 = yEdge = NaN, which the builders skip (a gap).
   const seriesGeom = useMemo(() => {
     if (stackedData) {
       return stackedData.map((series) => {
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
         points.forEach((point, i) => {
+          // Stacking counts a missing value as 0, so the series above still
+          // sit on the running total; only this series' band has the gap.
+          const missing = toChartNumber(data[i]![series.key]) === null;
           values[i * AREA_STRIDE] = xScale(String(data[i]![categoryKey])) ?? 0;
           values[i * AREA_STRIDE + 1] = yScale(point[0]);
-          values[i * AREA_STRIDE + 2] = yScale(point[1]);
+          values[i * AREA_STRIDE + 2] = missing ? NaN : yScale(point[1]);
           // Stroke the running total after this series.
-          values[i * AREA_STRIDE + 3] = yScale(point[1]);
+          values[i * AREA_STRIDE + 3] = missing ? NaN : yScale(point[1]);
         });
         return {
           key: series.key,
@@ -68,7 +74,8 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
     return dataKeys.map((key) => {
       const values = new Float64Array(data.length * AREA_STRIDE);
       data.forEach((row, i) => {
-        const y = yScale(Number(row[key]) || 0);
+        const value = toChartNumber(row[key]);
+        const y = value === null ? NaN : yScale(value);
         values[i * AREA_STRIDE] = xScale(String(row[categoryKey])) ?? 0;
         values[i * AREA_STRIDE + 1] = yScale(0);
         values[i * AREA_STRIDE + 2] = y;
@@ -126,12 +133,24 @@ function AreaSeriesItem({
 }) {
   const areaRef = useRef<SVGPathElement | null>(null);
   const lineRef = useRef<SVGPathElement | null>(null);
+  const dotsRef = useRef<SVGGElement | null>(null);
   const curveRef = useRef(curve);
   curveRef.current = curve;
 
   const aim = useDataMorph(springPresets.dataMorph, (animated) => {
     areaRef.current?.setAttribute("d", buildAreaD(animated, curveRef.current));
     lineRef.current?.setAttribute("d", buildAreaEdgeD(animated, curveRef.current));
+    const dots = dotsRef.current?.children;
+    if (dots) {
+      const n = Math.min(dots.length, Math.floor(animated.length / AREA_STRIDE));
+      for (let i = 0; i < n; i++) {
+        const cy = animated[i * AREA_STRIDE + 3]!;
+        if (!Number.isFinite(cy)) continue;
+        const dot = dots[i] as SVGCircleElement;
+        dot.setAttribute("cx", String(animated[i * AREA_STRIDE]));
+        dot.setAttribute("cy", String(cy));
+      }
+    }
   });
 
   // Pre-paint so a mid-glide retarget restores the animated geometry before
@@ -139,6 +158,14 @@ function AreaSeriesItem({
   useIsomorphicLayoutEffect(() => {
     aim(values, !isAnimationActive);
   }, [values, isAnimationActive, aim]);
+
+  // A point with missing values on both sides has no fill or line segment,
+  // so it gets a dot; otherwise it would not show at all.
+  const loneDot = useMemo(() => {
+    const n = values.length / AREA_STRIDE;
+    const present = (i: number) => i >= 0 && i < n && Number.isFinite(values[i * AREA_STRIDE + 3]);
+    return Array.from({ length: n }, (_, i) => present(i) && !present(i - 1) && !present(i + 1));
+  }, [values]);
 
   return (
     <g>
@@ -155,6 +182,25 @@ function AreaSeriesItem({
         isAnimationActive={isAnimationActive}
         pathRef={lineRef}
       />
+      {loneDot.some(Boolean) && (
+        // One circle per point keeps the morph's index → dot mapping intact.
+        <g ref={dotsRef}>
+          {loneDot.map((lone, i) => {
+            const cy = values[i * AREA_STRIDE + 3]!;
+            return (
+              <circle
+                key={i}
+                cx={values[i * AREA_STRIDE]}
+                cy={Number.isFinite(cy) ? cy : 0}
+                r={3}
+                fill={color}
+                display={lone ? undefined : "none"}
+                className={`${CHART_CLASS_PREFIX}-area-chart-dot`}
+              />
+            );
+          })}
+        </g>
+      )}
     </g>
   );
 }

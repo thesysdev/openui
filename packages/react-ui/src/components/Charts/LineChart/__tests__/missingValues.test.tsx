@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { scaleLinear, scalePoint } from "d3-scale";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AreaSeries } from "../../AreaChart/parts/AreaSeries";
+import { useStackedData } from "../../hooks/cartesian/useStackedData";
+import type { ChartRow } from "../../types";
+import { LineSeries } from "../parts/LineSeries";
+
+// Months 0/100/200/300px apart; y 0..100 maps to 100..0px.
+const months = ["Jan", "Feb", "Mar", "Apr"];
+const xScale = scalePoint<string>().domain(months).range([0, 300]);
+const yScale = scaleLinear().domain([0, 100]).range([100, 0]);
+const rows = (values: Array<number | null | undefined>): ChartRow[] =>
+  values.map((v, i) => (v === undefined ? { month: months[i]! } : { month: months[i]!, a: v }));
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const renderSvg = (node: React.ReactNode) => {
+  act(() => root.render(<svg>{node}</svg>));
+};
+
+const line = (data: ChartRow[], showDots = false) =>
+  renderSvg(
+    <LineSeries
+      data={data}
+      dataKeys={["a"]}
+      xScale={xScale}
+      yScale={yScale}
+      variant="linear"
+      categoryKey="month"
+      colors={{ a: "#00f" }}
+      showDots={showDots}
+      dotRadius={3}
+    />,
+  );
+
+const linePath = () => container.querySelector("path")!.getAttribute("d");
+const visibleDots = () =>
+  Array.from(container.querySelectorAll("circle"))
+    .filter((c) => c.getAttribute("display") !== "none")
+    .map((c) => `${c.getAttribute("cx")},${c.getAttribute("cy")}`);
+
+describe("LineSeries with missing values", () => {
+  it("null leaves a gap instead of dropping to 0", () => {
+    line(rows([10, null, 30, 40]));
+    expect(linePath()).toBe("M0,90ZM200,70L300,60");
+  });
+
+  it("a missing key is a gap too", () => {
+    line(rows([10, undefined, 30, 40]));
+    expect(linePath()).toBe("M0,90ZM200,70L300,60");
+  });
+
+  it("a literal 0 still plots at 0", () => {
+    line(rows([10, 0, 30, 40]));
+    expect(linePath()).toBe("M0,90L100,100L200,70L300,60");
+  });
+
+  it("leading and trailing gaps", () => {
+    line(rows([null, 20, 30, null]));
+    expect(linePath()).toBe("M100,80L200,70");
+  });
+
+  it("showDots draws no dot at a missing point", () => {
+    line(rows([10, null, 30, 40]), true);
+    expect(visibleDots()).toEqual(["0,90", "200,70", "300,60"]);
+  });
+
+  it("a lone point between gaps gets a dot even without showDots", () => {
+    line(rows([null, 20, null, 40]));
+    expect(visibleDots()).toEqual(["100,80", "300,60"]);
+  });
+
+  it("no gaps and no showDots: no dots at all", () => {
+    line(rows([10, 20, 30, 40]));
+    expect(container.querySelectorAll("circle")).toHaveLength(0);
+  });
+});
+
+function StackedArea({ data }: { data: ChartRow[] }) {
+  const stacked = useStackedData(data, ["a", "b"], true, "none");
+  return (
+    <AreaSeries
+      data={data}
+      dataKeys={["a", "b"]}
+      xScale={xScale}
+      yScale={yScale}
+      variant="linear"
+      stackedData={stacked}
+      categoryKey="month"
+      transformedKeys={{ a: "a", b: "b" }}
+      colors={{ a: "#00f", b: "#f00" }}
+      chartId="t"
+    />
+  );
+}
+
+describe("AreaSeries with missing values", () => {
+  it("unstacked: the edge line breaks at the gap", () => {
+    renderSvg(
+      <AreaSeries
+        data={rows([10, null, 30, 40])}
+        dataKeys={["a"]}
+        xScale={xScale}
+        yScale={yScale}
+        variant="linear"
+        stackedData={null}
+        categoryKey="month"
+        transformedKeys={{ a: "a" }}
+        colors={{ a: "#00f" }}
+        chartId="t"
+      />,
+    );
+    const edge = container.querySelectorAll("path")[1]!.getAttribute("d");
+    expect(edge).toBe("M0,90ZM200,70L300,60");
+    // Jan has no fill or line of its own, so it gets a dot.
+    expect(visibleDots()).toEqual(["0,90"]);
+  });
+
+  it("stacked: only the missing series breaks; the series above keeps stacking", () => {
+    const data: ChartRow[] = [
+      { month: "Jan", a: 10, b: 5 },
+      { month: "Feb", a: null, b: 5 },
+      { month: "Mar", b: 5 },
+      { month: "Apr", a: 20, b: 5 },
+    ];
+    renderSvg(<StackedArea data={data} />);
+    const paths = container.querySelectorAll("path");
+    // [a fill, a edge, b fill, b edge]
+    expect(paths[1]!.getAttribute("d")).toBe("M0,90ZM300,80Z");
+    // b sits on a, with a counted as 0 where it's missing: 15, 5, 5, 25.
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,95L200,95L300,75");
+  });
+});

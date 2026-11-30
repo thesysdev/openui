@@ -3,7 +3,7 @@ import { useMemo, useRef } from "react";
 
 import type { ChartColorPalette } from "../../../ThemeProvider";
 import { useTheme } from "../../../ThemeProvider";
-import type { LegendItem } from "../../types";
+import type { ChartRow, LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
 import { CHART_MARGIN_TOP, DEFAULT_CHART_HEIGHT } from "../../utils/constants";
 import { getDataKeys } from "../../utils/dataUtils";
@@ -56,8 +56,8 @@ export interface HoveredHeatmapCell {
  * the cell renderer, and the legend row means — they must agree or the color
  * domain and the painted cells drift apart.
  */
-export const heatmapCellValue = (raw: string | number | undefined): number | null => {
-  if (raw === undefined || (typeof raw === "string" && raw.trim() === "")) {
+export const heatmapCellValue = (raw: string | number | null | undefined): number | null => {
+  if (raw == null || (typeof raw === "string" && raw.trim() === "")) {
     return null;
   }
   const value = Number(raw);
@@ -67,9 +67,7 @@ export const heatmapCellValue = (raw: string | number | undefined): number | nul
 /** Tooltip context rows show means at one decimal — enough to compare by. */
 const roundMean = (mean: number): number => Math.round(mean * 10) / 10;
 
-export interface UseHeatmapChartOrchestratorParams<
-  T extends Array<Record<string, string | number>>,
-> {
+export interface UseHeatmapChartOrchestratorParams<T extends ChartRow[]> {
   data: T;
   categoryKey: keyof T[number];
   themePaletteName: keyof ChartColorPalette;
@@ -95,7 +93,7 @@ export interface UseHeatmapChartOrchestratorParams<
  * support belongs to a unified pass over the per-element-handler charts, not
  * a heatmap one-off.
  */
-export function useHeatmapChartOrchestrator<T extends Array<Record<string, string | number>>>({
+export function useHeatmapChartOrchestrator<T extends ChartRow[]>({
   data,
   categoryKey,
   themePaletteName,

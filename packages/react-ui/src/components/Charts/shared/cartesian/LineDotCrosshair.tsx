@@ -1,5 +1,6 @@
 import type { ScaleLinear, ScalePoint } from "d3-scale";
 import React, { useCallback, useId, useRef } from "react";
+import type { ChartRow } from "../../types";
 import { FadeFollower, springPresets, useSeededAim, useSpring } from "../core/spring";
 
 // Crosshair line + dots share springPresets.crosshair so they move as one;
@@ -9,12 +10,14 @@ interface LineDotCrosshairProps {
   hoveredIndex: number | null;
   xScale: ScalePoint<string>;
   yScale: ScaleLinear<number, number>;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   dataKeys: string[];
   categoryKey: string;
   colors: Record<string, string>;
   chartHeight: number;
-  getYValue: (row: Record<string, string | number>, key: string, seriesIndex: number) => number;
+  /** The y value the series' line is drawn at for this row, or null when the
+   *  value is missing (no point there, so no active dot). */
+  getYValue: (row: ChartRow, key: string, seriesIndex: number) => number | null;
   classPrefix: string;
   /** Render the vertical crosshair line. Default true. */
   crosshair?: boolean;
@@ -90,17 +93,20 @@ export const LineDotCrosshair: React.FC<LineDotCrosshairProps> = ({
         </FadeFollower>
       )}
       {activeDots &&
-        dataKeys.map((key, seriesIndex) => (
-          <ActiveDot
-            key={key}
-            targetX={x}
-            fallbackY={row ? yScale(getYValue(row, key, seriesIndex)) : 0}
-            visible={visible}
-            color={colors[key] ?? "#000"}
-            classPrefix={classPrefix}
-            getPath={() => getLinePath(seriesIndex)}
-          />
-        ))}
+        dataKeys.map((key, seriesIndex) => {
+          const y = row ? getYValue(row, key, seriesIndex) : null;
+          return (
+            <ActiveDot
+              key={key}
+              targetX={x}
+              fallbackY={y === null ? 0 : yScale(y)}
+              visible={visible && y !== null}
+              color={colors[key] ?? "#000"}
+              classPrefix={classPrefix}
+              getPath={() => getLinePath(seriesIndex)}
+            />
+          );
+        })}
     </g>
   );
 };
@@ -152,6 +158,8 @@ function ActiveDot({
 }) {
   const gRef = useRef<SVGGElement>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
+  // True while the dot sits on a lone point, off the spring (see below).
+  const pinnedRef = useRef(false);
 
   const write = (px: number, py: number) => {
     if (gRef.current) {
@@ -162,6 +170,7 @@ function ActiveDot({
   // The spring's value is the arc-length along the line path; mapping it through
   // getPointAtLength each frame makes the dot ride the curve.
   const spring = useSpring(springPresets.crosshair, (len) => {
+    if (pinnedRef.current) return;
     const p = pathRef.current?.getPointAtLength(len);
     if (p) write(p.x, p.y);
   });
@@ -176,6 +185,14 @@ function ActiveDot({
       return false;
     }
     const targetLen = lengthAtX(path, targetX);
+    // A lone point between two gaps is a zero-length piece of the path, so
+    // arc length can't reach it; sit on the point instead, and let the next
+    // regular point jump rather than glide from here.
+    pinnedRef.current = Math.abs(path.getPointAtLength(targetLen).x - targetX) > 1;
+    if (pinnedRef.current) {
+      write(targetX, fallbackY);
+      return false;
+    }
     if (first) spring.jump(targetLen);
     else spring.set(targetLen);
     return true;
@@ -208,7 +225,7 @@ function HighlightLayer({
 }: {
   hoveredIndex: number | null;
   visible: boolean;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   xScale: ScalePoint<string>;
   categoryKey: string;
   dataKeys: string[];

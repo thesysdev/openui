@@ -16,6 +16,8 @@ import { findNearestDataIndex } from "../utils/mouseUtils";
 import { AreaSeries } from "./parts/AreaSeries";
 import { GradientDefs } from "./parts/GradientDefs";
 
+import type { ChartRow } from "../types";
+import { toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
 import type { AreaChartData, AreaChartProps } from "./types";
 
@@ -125,14 +127,17 @@ function AreaChartImpl<T extends AreaChartData>({
   );
 
   const getYValue = useCallback(
-    (_row: Record<string, string | number>, key: string, seriesIndex: number) => {
+    (row: ChartRow, key: string, seriesIndex: number) => {
+      // A missing value has no point on the line, so no hover dot.
+      const value = toChartNumber(row[key]);
+      if (value === null) return null;
       if (stackedData && orch.hover.hoveredIndex !== null) {
         const series = stackedData[seriesIndex];
         const point = series?.[orch.hover.hoveredIndex];
         // The running total after this series — the edge its line is drawn on.
         return point ? point[1] : 0;
       }
-      return Number(_row[key]) || 0;
+      return value;
     },
     [stackedData, orch.hover.hoveredIndex],
   );

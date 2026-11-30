@@ -29,7 +29,7 @@ const MAX_LABEL_COL_RATIO = 0.34;
 const MAX_LABEL_COL_FLOOR = 64;
 
 /** A stage's numeric value; non-numeric / missing collapses to 0 (no taper). */
-const funnelStageValue = (raw: string | number | undefined): number => {
+const funnelStageValue = (raw: string | number | null | undefined): number => {
   const value = Number(raw);
   return Number.isFinite(value) ? value : 0;
 };

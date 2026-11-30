@@ -830,6 +830,39 @@ export const BigLabelsStory: Story = {
 };
 
 /**
+ * ## Missing Values
+ *
+ * `null` or a left-out key means "no data": the line breaks there instead of
+ * dropping to 0, no dot is drawn, and the tooltip says "No data". A point with
+ * gaps on both sides gets a dot so it stays visible. A literal `0` still
+ * plots at 0 (see April's desktop value).
+ */
+export const MissingValuesStory: Story = {
+  name: "🕳️ Missing Values",
+  args: {
+    data: [
+      { month: "January", desktop: 150, mobile: null },
+      { month: "February", desktop: null, mobile: 180 },
+      { month: "March", desktop: 220, mobile: 140 },
+      { month: "April", desktop: 0, mobile: null },
+      { month: "May", desktop: 250, mobile: 120 },
+      { month: "June", desktop: 300, mobile: null },
+      { month: "July", desktop: null },
+    ] as any,
+    categoryKey: "month" as any,
+    variant: "natural",
+    grid: true,
+    legend: true,
+    showYAxis: true,
+  },
+  render: (args: any) => (
+    <Card style={{ width: "600px" }}>
+      <LineChart {...args} />
+    </Card>
+  ),
+};
+
+/**
  * ## Dense Timeline
  *
  * Tests how the chart handles many data points with medium-length period labels.
