@@ -12,6 +12,7 @@ import {
 import type { TooltipItem } from "../../shared/core/PortalTooltip/ChartTooltip";
 import type { ChartData } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
+import { MISSING_VALUE_LABEL } from "../../utils/chartValue";
 import { formatPercentage } from "../../utils/polarUtils";
 import { useCategoricalChartData } from "../core/useCategoricalChartData";
 import { useChartShell } from "../core/useChartShell";
@@ -180,7 +181,11 @@ export function useCategoricalChartOrchestrator<T extends ChartData>({
     const items: TooltipItem[] = [
       {
         name: slice.label,
-        value: format === "percentage" ? formatPercentage(slice.value, visibleTotal) : slice.value,
+        value: slice.missing
+          ? MISSING_VALUE_LABEL
+          : format === "percentage"
+            ? formatPercentage(slice.value, visibleTotal)
+            : slice.value,
         color: slice.color,
       },
     ];
