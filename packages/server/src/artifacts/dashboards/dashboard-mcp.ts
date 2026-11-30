@@ -19,6 +19,9 @@ import type {
 const PLACEHOLDER_URL = "http://openui.invalid/mcp";
 /** Carries the user from `fetch` to the server factory. */
 const CONTEXT_KEY = "openui.context";
+/** Optional peers, loaded on first use. */
+const MCP_SERVER = "@modelcontextprotocol/server";
+const MCP_CLIENT = "@modelcontextprotocol/client";
 
 // The parts of MCP SDK v2 used here, so the package doesn't depend on it.
 interface ServerSdk {
@@ -45,16 +48,13 @@ interface ClientSdk {
   StreamableHTTPClientTransport: new (url: URL, options: { fetch: McpFetch }) => McpClientTransport;
 }
 
-// Optional peers, imported by name inside `try`: app bundlers ship them when installed, and skip
-// them when not.
-async function load<T>(
-  name: "@modelcontextprotocol/server" | "@modelcontextprotocol/client",
-  needs: keyof T,
-): Promise<T> {
+// Imported by name inside `try`: app bundlers ship the peers when installed, and skip them when
+// not. The specifiers stay literal, as bundlers don't follow a variable.
+async function load<T>(name: typeof MCP_SERVER | typeof MCP_CLIENT, needs: keyof T): Promise<T> {
   let sdk: Partial<T> | undefined;
   try {
     const module: unknown =
-      name === "@modelcontextprotocol/server"
+      name === MCP_SERVER
         ? await import("@modelcontextprotocol/server")
         : await import("@modelcontextprotocol/client");
     sdk = module as Partial<T>;
@@ -80,7 +80,7 @@ export async function dashboardMcpServer<Context extends ExecutionContext>(
   context: Context,
 ): Promise<DashboardMcpServer> {
   assertUserIdRequired(context);
-  const { McpServer } = await load<ServerSdk>("@modelcontextprotocol/server", "McpServer");
+  const { McpServer } = await load<ServerSdk>(MCP_SERVER, "McpServer");
   const server = new McpServer(
     { name: "openui-dashboards", title: "OpenUI Dashboards", version: "1.0.0" },
     { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS },
@@ -115,9 +115,7 @@ export function dashboardMcpHandler<Context extends ExecutionContext>(
 
   let inner: ReturnType<ServerSdk["createMcpHandler"]> | undefined;
   const handler = async () =>
-    (inner ??= (
-      await load<ServerSdk>("@modelcontextprotocol/server", "createMcpHandler")
-    ).createMcpHandler((ctx) =>
+    (inner ??= (await load<ServerSdk>(MCP_SERVER, "createMcpHandler")).createMcpHandler((ctx) =>
       dashboardMcpServer(dashboard, data, ctx.authInfo?.extra?.[CONTEXT_KEY] as Context),
     ));
 
@@ -159,7 +157,7 @@ export function dashboardMcpHandler<Context extends ExecutionContext>(
     fetch,
     async transport() {
       const { StreamableHTTPClientTransport } = await load<ClientSdk>(
-        "@modelcontextprotocol/client",
+        MCP_CLIENT,
         "StreamableHTTPClientTransport",
       );
       return new StreamableHTTPClientTransport(new URL(PLACEHOLDER_URL), { fetch });
