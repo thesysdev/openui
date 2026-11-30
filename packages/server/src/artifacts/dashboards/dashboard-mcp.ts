@@ -45,21 +45,30 @@ interface ClientSdk {
   StreamableHTTPClientTransport: new (url: URL, options: { fetch: McpFetch }) => McpClientTransport;
 }
 
-// Optional peers. A variable specifier keeps TypeScript and app bundlers from resolving them.
-const loaded = new Map<string, Promise<unknown>>();
-function load<T>(name: string): Promise<T> {
-  let module = loaded.get(name);
-  if (!module) {
-    module = import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ name);
-    module.catch(() => loaded.delete(name));
-    loaded.set(name, module);
+// Optional peers, imported by name inside `try`: app bundlers ship them when installed, and skip
+// them when not.
+async function load<T>(
+  name: "@modelcontextprotocol/server" | "@modelcontextprotocol/client",
+  needs: keyof T,
+): Promise<T> {
+  let sdk: Partial<T> | undefined;
+  try {
+    const module: unknown =
+      name === "@modelcontextprotocol/server"
+        ? await import("@modelcontextprotocol/server")
+        : await import("@modelcontextprotocol/client");
+    sdk = module as Partial<T>;
+  } catch {
+    // Not installed: reported below.
   }
-  return (module as Promise<T>).catch(() => {
+  // webpack stands in an empty module for a missing one.
+  if (!sdk?.[needs]) {
     throw new OpenUIApiError(
       `Dashboards over MCP need ${name}: install it with your package manager`,
       "missing_dependency",
     );
-  });
+  }
+  return sdk as T;
 }
 
 type Core<Context extends ExecutionContext> = Pick<Dashboard<Context>, "create" | "edit" | "get">;
@@ -71,7 +80,7 @@ export async function dashboardMcpServer<Context extends ExecutionContext>(
   context: Context,
 ): Promise<DashboardMcpServer> {
   assertUserIdRequired(context);
-  const { McpServer } = await load<ServerSdk>("@modelcontextprotocol/server");
+  const { McpServer } = await load<ServerSdk>("@modelcontextprotocol/server", "McpServer");
   const server = new McpServer(
     { name: "openui-dashboards", title: "OpenUI Dashboards", version: "1.0.0" },
     { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS },
@@ -106,7 +115,9 @@ export function dashboardMcpHandler<Context extends ExecutionContext>(
 
   let inner: ReturnType<ServerSdk["createMcpHandler"]> | undefined;
   const handler = async () =>
-    (inner ??= (await load<ServerSdk>("@modelcontextprotocol/server")).createMcpHandler((ctx) =>
+    (inner ??= (
+      await load<ServerSdk>("@modelcontextprotocol/server", "createMcpHandler")
+    ).createMcpHandler((ctx) =>
       dashboardMcpServer(dashboard, data, ctx.authInfo?.extra?.[CONTEXT_KEY] as Context),
     ));
 
@@ -149,6 +160,7 @@ export function dashboardMcpHandler<Context extends ExecutionContext>(
     async transport() {
       const { StreamableHTTPClientTransport } = await load<ClientSdk>(
         "@modelcontextprotocol/client",
+        "StreamableHTTPClientTransport",
       );
       return new StreamableHTTPClientTransport(new URL(PLACEHOLDER_URL), { fetch });
     },
