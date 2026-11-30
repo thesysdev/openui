@@ -53,6 +53,16 @@ describe("checkoutSource", () => {
     expect(fs.existsSync(path.join(targetDir, ".vscode", "settings.json"))).toBe(true);
   });
 
+  it("stops `create .` before checkout when the current folder has files an example could overwrite", () => {
+    fs.writeFileSync(path.join(work, "README.md"), "# mine\n");
+    fs.writeFileSync(path.join(work, "tsconfig.json"), "{}");
+    process.chdir(work);
+
+    expect(() => resolveCurrentDirTarget()).toThrow(
+      expect.objectContaining({ errorCode: "TARGET_NOT_EMPTY" }),
+    );
+  });
+
   it("creates a destination folder that does not exist yet", async () => {
     const dest = path.join(work, "nested", "app");
 
