@@ -91,10 +91,10 @@ In the OpenUI Dashboards API, [editing a dashboard](https://www.openui.com/docs/
   />
 </div>
 
-<p className="text-sm text-fd-muted-foreground">
+<div className="text-sm text-fd-muted-foreground">
   An edit in OpenDashboards, at 8× speed: the dashboard stays up while the new KPI is built, then it
   slots in.
-</p>
+</div>
 
 **Live updates for everyone watching.** While a dashboard is being built, everyone looking at it sees it appear at once and fill in as it's written. They see only the dashboard, never the model's commentary or script code.
 
@@ -151,11 +151,11 @@ Here's what that looks like in practice. We gave Claude Dashboards and the OpenU
 
 Both got the numbers right every time. The difference is what the model has to write: for each dashboard, Claude writes a full HTML page with its own JavaScript and d3 code, while the API's model writes a few lines of OpenUI Lang that name components you already have. Fewer tokens out means a faster build and a smaller bill.
 
-<p className="text-sm text-fd-muted-foreground">
+<div className="text-sm text-fd-muted-foreground">
   Claude's tokens are what it wrote for the dashboard and its reply, counted with Anthropic's token
   counter; its thinking isn't visible on claude.ai, so its real count is higher. The API's count is
   exact, from its usage data.
-</p>
+</div>
 
 ## Building this into your app
 
