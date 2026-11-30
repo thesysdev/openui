@@ -1,0 +1,44 @@
+{
+  "name": "@openuidev/example-illustration-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openui generate src/library.ts --spec --out src/generated/spec.json",
+    "generate:promptOptions": "node scripts/generate-prompt-options.mjs",
+    "predev": "npm run generate && npm run generate:promptOptions",
+    "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "npm run generate && npm run generate:promptOptions",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "preverify": "npm run generate && npm run generate:promptOptions",
+    "verify": "next build",
+    "test": "vitest run",
+    "demo": "scripts/demo.sh"
+  },
+  "dependencies": {
+    "@openuidev/intelligent-ui-library": "0.0.2",
+    "@openuidev/lang-core": "1.1.1",
+    "@openuidev/react-headless": "0.18.8",
+    "@openuidev/react-lang": "1.1.1",
+    "@openuidev/react-ui": "0.18.7",
+    "lucide-react": "^0.575.0",
+    "next": "16.2.6",
+    "openai": "^6.49.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@openuidev/cli": "0.6.3",
+    "@types/node": "^22.15.32",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "jsdom": "^29.1.1",
+    "typescript": "^5",
+    "vitest": "^4.0.18"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
