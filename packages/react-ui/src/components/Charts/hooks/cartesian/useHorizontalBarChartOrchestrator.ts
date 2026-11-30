@@ -26,7 +26,7 @@ import type { LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
 import { MISSING_VALUE_LABEL, toChartNumber } from "../../utils/chartValue";
 import { DEFAULT_CHART_HEIGHT } from "../../utils/constants";
-import { getDataKeys } from "../../utils/dataUtils";
+import { chartDataOrEmpty, getDataKeys } from "../../utils/dataUtils";
 import { buildColumnKeys } from "../../utils/heatmapUtils";
 import { parseLineHeight } from "../../utils/labelWrap";
 import { useChartPalette } from "../../utils/paletteUtils";
@@ -133,7 +133,7 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
   scrollBodyRef: React.RefObject<HTMLDivElement | null>,
 ) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     variant = "grouped",
     customPalette,
@@ -143,6 +143,7 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
     width,
     fitLegendInHeight,
   } = props;
+  const data = chartDataOrEmpty(rawData);
 
   const catKey = String(categoryKey);
   const legendRef = useRef<HTMLDivElement>(null);

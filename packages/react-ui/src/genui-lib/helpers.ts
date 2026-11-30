@@ -61,9 +61,9 @@ export function buildChartData(
   });
 }
 
-export function buildSliceData(slices: unknown): Record<string, string | number>[] {
+export function buildSliceData(slices: unknown): Record<string, string | number | null>[] {
   return asElementNodes(slices).map((s) => ({
     category: s.props["category"] as string,
-    value: s.props["value"] as number,
+    value: toChartNumber(s.props["value"]),
   }));
 }

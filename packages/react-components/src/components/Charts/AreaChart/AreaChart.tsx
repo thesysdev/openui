@@ -23,6 +23,7 @@ import { GradientDefs } from "./parts/GradientDefs";
 import type { ChartRow } from "../types";
 import { stackValues, toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import type { AreaChartData, AreaChartProps } from "./types";
 
 /**
@@ -59,7 +60,7 @@ export function AreaChart<T extends AreaChartData>(props: AreaChartProps<T>) {
 const AREA_STACK_OFFSET = "none";
 
 function AreaChartImpl<T extends AreaChartData>({
-  data,
+  data: rawData,
   categoryKey,
   customPalette,
   variant = "natural",
@@ -85,6 +86,7 @@ function AreaChartImpl<T extends AreaChartData>({
   yTickCount,
 }: AreaChartProps<T>) {
   const styles = areaChartStyles;
+  const data = chartDataOrEmpty(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 

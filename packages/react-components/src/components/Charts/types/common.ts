@@ -19,7 +19,8 @@ export type ChartRow = Record<string, ChartValue>;
 export type ChartData = ChartRow[];
 
 export interface BaseChartProps<T extends ChartData> {
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   customPalette?: string[];
   /**

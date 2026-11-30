@@ -23,7 +23,7 @@ interface CalendarCellsProps {
   animationDuration: number;
   onCellMouseMove: (event: React.MouseEvent, cell: CalendarLeveledCell) => void;
   onCellMouseLeave: () => void;
-  onClick?: (date: Date, value: number) => void;
+  onClick?: (date: Date, value: number | null) => void;
 }
 
 /** Per-row opacity multiplier: a flat number, an indexed array, or 1. */
@@ -63,7 +63,7 @@ export function CalendarCells({
 }: CalendarCellsProps) {
   const handleClick = useCallback(
     (cell: CalendarLeveledCell) => {
-      onClick?.(cell.date, cell.value);
+      onClick?.(cell.date, cell.missing ? null : cell.value);
     },
     [onClick],
   );

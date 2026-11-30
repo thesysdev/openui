@@ -43,8 +43,7 @@ export function ScatterChart(props: ScatterChartProps) {
 
   // A point missing x or y is left out.
   const points = useMemo(
-    () =>
-      Array.isArray(data) ? toPlottableScatterData(data, xAxisDataKey, yAxisDataKey) : undefined,
+    () => toPlottableScatterData(data, xAxisDataKey, yAxisDataKey),
     [data, xAxisDataKey, yAxisDataKey],
   );
 
@@ -57,13 +56,13 @@ export function ScatterChart(props: ScatterChartProps) {
           point,
           datasetName,
           datasetIndex,
-          points?.pointIndexes[datasetIndex]?.[pointIndex] ?? pointIndex,
+          points.pointIndexes[datasetIndex]?.[pointIndex] ?? pointIndex,
         )),
     [onClick, points],
   );
 
   const orch = useScatterChartOrchestrator({
-    data: points ? points.data : data,
+    data: points.data,
     themePaletteName: "defaultChartPalette",
     customPalette,
     showLegend,

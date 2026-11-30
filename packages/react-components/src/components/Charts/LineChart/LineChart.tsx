@@ -22,6 +22,7 @@ import { LineSeries } from "./parts/LineSeries";
 import type { ChartRow } from "../types";
 import { toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import type { LineChartData, LineChartProps } from "./types";
 
 /**
@@ -53,7 +54,7 @@ export function LineChart<T extends LineChartData>(props: LineChartProps<T>) {
 }
 
 function LineChartImpl<T extends LineChartData>({
-  data,
+  data: rawData,
   categoryKey,
   customPalette,
   variant = "natural",
@@ -80,6 +81,7 @@ function LineChartImpl<T extends LineChartData>({
   yTickCount,
 }: LineChartProps<T>) {
   const styles = lineChartStyles;
+  const data = chartDataOrEmpty(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 

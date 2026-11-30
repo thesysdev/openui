@@ -8,9 +8,12 @@ describe("toChartNumber", () => {
     expect(toChartNumber(120)).toBe(120);
   });
 
-  it("plots booleans as 1 and 0", () => {
+  it("plots booleans, bigints and dates as numbers", () => {
     expect(toChartNumber(true)).toBe(1);
     expect(toChartNumber(false)).toBe(0);
+    expect(toChartNumber(10n)).toBe(10);
+    expect(toChartNumber(new Date(5))).toBe(5);
+    expect(toChartNumber(new Date("not a date"))).toBeNull();
   });
 
   it("reads numeric strings", () => {

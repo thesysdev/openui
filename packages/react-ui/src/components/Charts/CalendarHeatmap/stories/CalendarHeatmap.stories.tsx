@@ -676,7 +676,7 @@ export const DateWindows: Story = {
 };
 
 function RevenueCalendars(args: CalendarHeatmapProps) {
-  const [selected, setSelected] = useState<{ date: Date; value: number } | null>(null);
+  const [selected, setSelected] = useState<{ date: Date; value: number | null } | null>(null);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
@@ -687,7 +687,7 @@ function RevenueCalendars(args: CalendarHeatmapProps) {
         <CalendarHeatmap {...args} onClick={(date, value) => setSelected({ date, value })} />
         <div style={{ fontSize: "13px", opacity: 0.8 }}>
           {selected
-            ? `Selected: ${selected.date.toDateString()} · ${usd.format(selected.value)}`
+            ? `Selected: ${selected.date.toDateString()} · ${selected.value === null ? "No data" : usd.format(selected.value)}`
             : "Selected: none"}
         </div>
       </ChartCard>

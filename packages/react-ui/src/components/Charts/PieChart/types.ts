@@ -3,7 +3,8 @@ import type { ChartData } from "../types";
 export type PieChartData = ChartData;
 
 export interface PieChartProps<T extends PieChartData> {
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   dataKey: keyof T[number];
   customPalette?: string[];

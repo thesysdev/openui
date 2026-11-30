@@ -3,7 +3,20 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { FunnelChart, HeatmapChart, PieChart, RadarChart, RadialChart, ScatterChart } from "..";
+import {
+  AreaChart,
+  BarChart,
+  CalendarHeatmap,
+  FunnelChart,
+  HeatmapChart,
+  HorizontalBarChart,
+  LineChart,
+  PieChart,
+  RadarChart,
+  RadialChart,
+  ScatterChart,
+  SegmentedBar,
+} from "..";
 
 beforeAll(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,6 +71,11 @@ const charts: Array<[string, React.ComponentType<any>, Record<string, unknown>]>
   ["ScatterChart", ScatterChart, {}],
   ["HeatmapChart", HeatmapChart, { categoryKey: "k" }],
   ["FunnelChart", FunnelChart, { categoryKey: "k", dataKey: "v" }],
+  ["LineChart", LineChart, { categoryKey: "k" }],
+  ["AreaChart", AreaChart, { categoryKey: "k" }],
+  ["BarChart", BarChart, { categoryKey: "k" }],
+  ["HorizontalBarChart", HorizontalBarChart, { categoryKey: "k" }],
+  ["SegmentedBar", SegmentedBar, { categoryKey: "k", dataKey: "v" }],
 ];
 
 describe("charts given null or undefined data (#355)", () => {
@@ -77,4 +95,15 @@ describe("charts given null or undefined data (#355)", () => {
     expect(container.textContent).not.toContain("Crashed");
     expect(container.textContent).toContain("No data available");
   });
+});
+
+it.each([null, undefined])("CalendarHeatmap with data=%s renders without crashing", (data) => {
+  act(() =>
+    root.render(
+      <Catch>
+        <CalendarHeatmap data={data} />
+      </Catch>,
+    ),
+  );
+  expect(container.textContent).not.toContain("Crashed");
 });

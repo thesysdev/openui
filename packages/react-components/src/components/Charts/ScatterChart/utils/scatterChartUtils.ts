@@ -1,5 +1,5 @@
 import { toChartNumber } from "../../utils/chartValue";
-import type { ScatterChartData, ScatterPoint } from "../types";
+import type { ScatterChartData, ScatterInputDataset, ScatterPoint } from "../types";
 
 export interface PlottableScatterData {
   /** Every dataset, holding only the points that have both coordinates. */
@@ -10,7 +10,7 @@ export interface PlottableScatterData {
 
 /** Points with both x and y as numbers; the rest are left out. */
 export function toPlottableScatterData(
-  data: ScatterChartData,
+  data: ScatterInputDataset[],
   xKey: string,
   yKey: string,
 ): PlottableScatterData {
@@ -23,7 +23,7 @@ export function toPlottableScatterData(
       const y = toChartNumber(point[yKey]);
       if (x === null || y === null) return;
       indexes.push(index);
-      points.push(point.x === x && point.y === y ? point : { ...point, x, y });
+      points.push(point.x === x && point.y === y ? (point as ScatterPoint) : { ...point, x, y });
     });
     pointIndexes.push(indexes);
     return { ...dataset, data: points };

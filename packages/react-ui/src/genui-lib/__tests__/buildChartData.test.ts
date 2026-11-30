@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChartData } from "../helpers";
+import { buildChartData, buildSliceData } from "../helpers";
 
 describe("buildChartData: tabular rows (Query results)", () => {
   it("keeps a SQL NULL as null so line and area charts show a gap, not a 0", () => {
@@ -39,5 +39,25 @@ describe("buildChartData: tabular rows (Query results)", () => {
       ],
     );
     expect(data.map((row) => row["up"])).toEqual([1, 0]);
+  });
+});
+
+const el = (props: Record<string, unknown>) => ({ type: "element", props });
+
+describe("chat Series and Slice with missing values", () => {
+  it("a null in Series values stays null (a gap, not 0)", () => {
+    const data = buildChartData(
+      ["Jan", "Feb", "Mar"],
+      [el({ category: "a", values: [1, null, 3] })],
+    );
+    expect(data.map((row) => row["a"])).toEqual([1, null, 3]);
+  });
+
+  it("a Slice with no value is null, not 0", () => {
+    const data = buildSliceData([
+      el({ category: "x", value: 5 }),
+      el({ category: "y", value: null }),
+    ]);
+    expect(data.map((row) => row["value"])).toEqual([5, null]);
   });
 });
