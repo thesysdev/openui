@@ -7,7 +7,7 @@
     "build": "node scripts/generate-og-map.mjs && next build --no-mangling",
     "dev": "node scripts/generate-og-map.mjs && { node scripts/generate-og-map.mjs --watch & next dev; }",
     "start": "next start",
-    "types:check": "fumadocs-mdx && node scripts/generate-og-map.mjs && next typegen && tsc --noEmit",
+    "types:check": "next typegen && fumadocs-mdx && node scripts/generate-og-map.mjs && tsc --noEmit",
     "postinstall": "fumadocs-mdx && node scripts/generate-og-map.mjs",
     "lint": "eslint",
     "format:fix": "prettier --write .",
