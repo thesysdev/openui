@@ -15,6 +15,7 @@ import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { useResolvedLegendKey } from "../shared/core/legend/LegendStoreProvider";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { ChartWithStackedLegend } from "../shared/core/StackedLegend/ChartWithStackedLegend";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import { PieSlices } from "./parts/PieSlices";
 import { names, pieChartStyles } from "./pieChart.styles";
 import type { PieChartData, PieChartProps } from "./types";
@@ -50,7 +51,7 @@ export function PieChart<T extends PieChartData>(props: PieChartProps<T>) {
 function PieChartImpl<T extends PieChartData>(props: PieChartProps<T>) {
   const styles = pieChartStyles;
   const {
-    data,
+    data: rawData,
     categoryKey,
     dataKey,
     customPalette,
@@ -70,6 +71,9 @@ function PieChartImpl<T extends PieChartData>(props: PieChartProps<T>) {
     onClick,
     legendKey,
   } = props;
+  // null / undefined data (e.g. before a fetch resolves) shows the empty
+  // state instead of crashing.
+  const data = chartDataOrEmpty(rawData);
 
   const isSemiCircular = appearance === "semiCircular";
 

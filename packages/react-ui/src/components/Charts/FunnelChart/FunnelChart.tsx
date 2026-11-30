@@ -4,6 +4,7 @@ import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import { FunnelStages } from "./parts/FunnelStages";
 import type { FunnelChartData, FunnelChartProps } from "./types";
 
@@ -14,7 +15,7 @@ const STAGE_GAP = 4;
 
 export function FunnelChart<T extends FunnelChartData>(props: FunnelChartProps<T>) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     dataKey,
     orientation = "horizontal",
@@ -32,6 +33,9 @@ export function FunnelChart<T extends FunnelChartData>(props: FunnelChartProps<T
     className,
     onClick,
   } = props;
+  // null / undefined data (e.g. before a fetch resolves) shows the empty
+  // state instead of crashing.
+  const data = chartDataOrEmpty(rawData);
 
   const orch = useFunnelChartOrchestrator({
     data,

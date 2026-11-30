@@ -9,6 +9,7 @@ import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import { heatmapChartStyles, names } from "./heatmapChart.styles";
 import { HeatmapCells } from "./parts/HeatmapCells";
 import { HeatmapColorScale } from "./parts/HeatmapColorScale";
@@ -20,7 +21,7 @@ const CLASS_PREFIX = `${CHART_CLASS_PREFIX}-heatmap-chart`;
 export function HeatmapChart<T extends HeatmapChartData>(props: HeatmapChartProps<T>) {
   const styles = heatmapChartStyles;
   const {
-    data,
+    data: rawData,
     categoryKey,
     customPalette,
     rampMode = "sequential",
@@ -37,6 +38,9 @@ export function HeatmapChart<T extends HeatmapChartData>(props: HeatmapChartProp
     className,
     onClick,
   } = props;
+  // null / undefined data (e.g. before a fetch resolves) shows the empty
+  // state instead of crashing.
+  const data = chartDataOrEmpty(rawData);
 
   const orch = useHeatmapChartOrchestrator({
     data,

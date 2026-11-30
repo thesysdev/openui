@@ -5,6 +5,7 @@ import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import { RadarAxisLabels } from "./parts/RadarAxisLabels";
 import { RadarGrid } from "./parts/RadarGrid";
 import { RadarSeries } from "./parts/RadarSeries";
@@ -12,7 +13,7 @@ import type { RadarChartData, RadarChartProps } from "./types";
 
 export function RadarChart<T extends RadarChartData>(props: RadarChartProps<T>) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     customPalette,
     gridShape = "polygon",
@@ -34,6 +35,9 @@ export function RadarChart<T extends RadarChartData>(props: RadarChartProps<T>) 
     className,
     onClick,
   } = props;
+  // null / undefined data (e.g. before a fetch resolves) shows the empty
+  // state instead of crashing.
+  const data = chartDataOrEmpty(rawData);
 
   const orch = useRadarChartOrchestrator({
     data,

@@ -9,6 +9,18 @@ export interface ChartConfig {
   };
 }
 
+const EMPTY: readonly never[] = Object.freeze([]);
+
+/**
+ * The chart's data, or an empty list when it's null / undefined / not an
+ * array (e.g. `useState(null)` before a fetch, or a half-streamed answer).
+ * Charts then show their "No data available" state instead of crashing. The
+ * empty list is one shared instance, so memoised work doesn't re-run.
+ */
+export function chartDataOrEmpty<T>(data: T | null | undefined): T {
+  return (Array.isArray(data) ? data : EMPTY) as T;
+}
+
 /**
  * The series keys: every key but the category, in first-seen order across ALL
  * rows. A series whose first row leaves its key out (no data yet) still counts.

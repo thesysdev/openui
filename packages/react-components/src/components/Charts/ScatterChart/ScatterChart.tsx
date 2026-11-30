@@ -12,6 +12,7 @@ import { VerticalGrid } from "../shared/cartesian/VerticalGrid";
 import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
+import { chartDataOrEmpty } from "../utils/dataUtils";
 import { ScatterDots } from "./parts/ScatterDots";
 import type { ScatterChartProps, ScatterPoint } from "./types";
 import { toPlottableScatterData } from "./utils/scatterChartUtils";
@@ -19,7 +20,7 @@ import { toPlottableScatterData } from "./utils/scatterChartUtils";
 export function ScatterChart(props: ScatterChartProps) {
   const styles = scatterChartStyles;
   const {
-    data,
+    data: rawData,
     xAxisDataKey = "x",
     yAxisDataKey = "y",
     customPalette,
@@ -37,6 +38,9 @@ export function ScatterChart(props: ScatterChartProps) {
     fitLegendInHeight,
     onClick,
   } = props;
+  // null / undefined data (e.g. before a fetch resolves) shows the empty
+  // state instead of crashing.
+  const data = chartDataOrEmpty(rawData);
 
   // Points are placed by their `x` / `y` (read from the data keys); a point
   // missing either one has no position and is left out.
