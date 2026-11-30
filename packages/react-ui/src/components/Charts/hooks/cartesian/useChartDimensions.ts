@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 
-import type { StackMissing } from "../../utils/chartValue";
 import {
   CHART_MARGIN_TOP,
   DEFAULT_CHART_HEIGHT,
@@ -41,8 +40,6 @@ export interface UseChartDimensionsParams<T extends ChartData> {
   stacked?: boolean;
   /** How stacked series combine (see `StackOffset`). */
   stackOffset?: StackOffset;
-  /** How stacked missing values count (see `StackMissing`). */
-  stackMissing?: StackMissing;
   /**
    * Y-tick-count hint (the chart's `yTickCount` prop). Threaded into the
    * y-axis width measurement so the measured tick strings are the RENDERED
@@ -78,7 +75,6 @@ export function useChartDimensions<T extends ChartData>({
   density,
   stacked = false,
   stackOffset,
-  stackMissing,
   yTickCount,
   labelShare,
 }: UseChartDimensionsParams<T>) {
@@ -96,7 +92,6 @@ export function useChartDimensions<T extends ChartData>({
     tickCount: yTickCount,
     scopeRef: containerRef,
     stackOffset,
-    stackMissing,
   });
   const effectiveYAxisWidth = showYAxis ? yAxisWidth : 0;
   // Clamped: before the container is measured (SSR + first client render)

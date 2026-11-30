@@ -100,8 +100,8 @@ function StackedArea({
   data: ChartRow[];
   variant?: "linear" | "natural" | "step";
 }) {
-  const stacked = useStackedData(data, ["a", "b"], true, "none", "gap");
-  const drawn = stackValues(data, ["a", "b"], "gap").drawn;
+  const stacked = useStackedData(data, ["a", "b"], true, "none");
+  const drawn = stackValues(data, ["a", "b"]).drawn;
   return (
     <AreaSeries
       data={data}
@@ -147,7 +147,7 @@ describe("AreaSeries with missing values", () => {
     expect(visibleDots()).toEqual(["0,90"]);
   });
 
-  it("stacked: where a lower value is missing, that series and every series above it have a gap", () => {
+  it("stacked: a missing lower value adds nothing, so the series above still show and connect", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: null, b: 5 },
@@ -156,11 +156,13 @@ describe("AreaSeries with missing values", () => {
     ];
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
-    // [a fill, a edge, b fill, b edge]: nothing drawn in Feb or Mar.
-    expect(paths[1]!.getAttribute("d")).toBe("M0,90ZM300,60Z");
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85ZM300,55Z");
-    // Jan and Apr are left alone, so they get dots (a, then b).
-    expect(visibleDots()).toEqual(["0,90", "300,60", "0,85", "300,55"]);
+    // b sits on whatever a has: 10+5, nothing+5, nothing+5, 40+5.
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,95L200,95L300,55");
+    expect(clipRuns("b")).toEqual([[0, 300]]);
+    // a has a gap in Feb–Mar: Jan and Apr stand alone, so they're shown as
+    // dots, with no sliver of fill.
+    expect(clipRuns("a")).toEqual([]);
+    expect(visibleDots()).toEqual(["0,90", "300,60"]);
   });
 
   it("stacked: a missing value in the top series is a gap in that series only", () => {
@@ -172,11 +174,8 @@ describe("AreaSeries with missing values", () => {
     renderSvg(<StackedArea data={data} />);
     const paths = container.querySelectorAll("path");
     expect(paths[1]!.getAttribute("d")).toBe("M0,90L100,80L200,70");
-    // b is clipped to Jan and Mar (nothing in Feb), each shown as a dot.
-    expect(clipRuns("b")).toEqual([
-      [0, 0],
-      [200, 200],
-    ]);
+    // b has a gap in Feb: Jan and Mar stand alone, shown as dots.
+    expect(clipRuns("b")).toEqual([]);
     expect(visibleDots()).toEqual(["0,85", "200,65"]);
   });
 
@@ -198,19 +197,19 @@ describe("AreaSeries with missing values", () => {
     expect(clipRuns("b")).toEqual([[100, 300]]);
   });
 
-  it("stacked: a missing value at the start is a gap for the series above too", () => {
+  it("stacked: a missing first value is a gap in that series only", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: null, b: 5 },
       { month: "Feb", a: 10, b: 5 },
       { month: "Mar", a: 20, b: 5 },
     ];
     renderSvg(<StackedArea data={data} />);
-    const paths = container.querySelectorAll("path");
-    expect(paths[1]!.getAttribute("d")).toBe("M100,90L200,80");
-    expect(paths[3]!.getAttribute("d")).toBe("M100,85L200,75");
+    expect(clipRuns("a")).toEqual([[100, 200]]);
+    expect(clipRuns("b")).toEqual([[0, 200]]);
+    expect(container.querySelectorAll("path")[3]!.getAttribute("d")).toBe("M0,95L100,85L200,75");
   });
 
-  it("stacked step: a gap too, never a step at a made-up value", () => {
+  it("stacked step: a gap in the missing series, never a step at a made-up value", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: null, b: 5 },
@@ -218,13 +217,13 @@ describe("AreaSeries with missing values", () => {
       { month: "Apr", a: 30, b: 5 },
     ];
     renderSvg(<StackedArea data={data} variant="step" />);
-    const aEdge = container.querySelectorAll("path")[1]!.getAttribute("d")!;
-    expect(aEdge.match(/M/g)).toHaveLength(2);
-    expect(aEdge).not.toContain(",80");
+    expect(container.querySelectorAll("path")[1]!.getAttribute("d")).not.toContain(",80");
+    // Each step point owns the flat run halfway to its neighbours.
     expect(clipRuns("a")).toEqual([
-      [0, 0],
-      [200, 300],
+      [0, 50],
+      [150, 300],
     ]);
+    expect(clipRuns("b")).toEqual([[0, 300]]);
   });
 
   it("stacked: a series drawn at a single point gets a dot", () => {
@@ -234,7 +233,7 @@ describe("AreaSeries with missing values", () => {
       { month: "Mar", a: 30, b: null },
     ];
     renderSvg(<StackedArea data={data} />);
-    expect(clipRuns("b")).toEqual([[100, 100]]);
+    expect(clipRuns("b")).toEqual([]);
     expect(visibleDots()).toEqual(["100,75"]);
   });
 });

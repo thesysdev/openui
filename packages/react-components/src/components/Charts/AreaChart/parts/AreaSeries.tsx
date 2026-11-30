@@ -35,24 +35,36 @@ interface AreaSeriesProps {
 }
 
 /**
- * Stacked: where a band is visible. `drawn[i]` says whether this series is
- * drawn at row i. Returns the x ranges of the runs of consecutive drawn rows
- * (the band is clipped to them) and which rows get a dot: a run of one row
- * has no band of its own, so it gets a dot to stay visible.
+ * Stacked: where a band is visible. `drawn[i]` says whether this series has
+ * a value at row i. Returns the x ranges the band is clipped to, one per run
+ * of consecutive drawn rows, and which rows get a dot.
+ *
+ * A run of one row has no band of its own (a dot shows it instead), so it
+ * gets no clip range, except on step areas: there every point owns the flat
+ * run halfway to each neighbour, so ranges reach those halfway points.
  */
 function stackedVisibility(
   drawn: boolean[],
   x: (i: number) => number,
+  step: boolean,
 ): { runs: Array<[number, number]>; dots: boolean[] } {
   const runs: Array<[number, number]> = [];
   const dots = drawn.map(() => false);
+  const last = drawn.length - 1;
   let start = -1;
   drawn.forEach((on, i) => {
     if (on && start < 0) start = i;
-    if (start >= 0 && (!on || i === drawn.length - 1)) {
+    if (start >= 0 && (!on || i === last)) {
       const end = on ? i : i - 1;
-      runs.push([x(start), x(end)]);
-      if (start === end) dots[start] = true;
+      if (step) {
+        const x0 = start > 0 ? (x(start - 1) + x(start)) / 2 : x(start);
+        const x1 = end < last ? (x(end) + x(end + 1)) / 2 : x(end);
+        runs.push([x0, x1]);
+      } else if (start === end) {
+        dots[start] = true;
+      } else {
+        runs.push([x(start), x(end)]);
+      }
       start = -1;
     }
   });
@@ -81,24 +93,23 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
   const seriesGeom = useMemo(() => {
     const xAt = (i: number) => xScale(String(data[i]![categoryKey])) ?? 0;
     if (stackedData) {
-      // Every band is built on the SAME points, the rows where the bottom
-      // series is drawn (gaps where it isn't), so each band's bottom edge is
-      // exactly the top edge of the band below (same points, same curve).
-      // Where a series above isn't drawn it adds nothing to the stack
-      // (stackValues), so its band is zero-thick there, and it is clipped to
-      // the runs where it is drawn: a gap, never a made-up total.
+      // Every band is built on the SAME points (every row), so each band's
+      // bottom edge is exactly the top edge of the band below (same points,
+      // same curve). A missing value adds nothing to the stack (stackValues),
+      // so that band is zero-thick there and the series above sit on what
+      // is there; each band is clipped to the runs where its series has a
+      // value, so a missing value is a gap in that series only.
       return stackedData.map((series) => {
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
         const drawn = points.map((_, i) => stackDrawn?.[i]?.[series.index] ?? true);
-        const { runs, dots } = stackedVisibility(drawn, xAt);
+        const { runs, dots } = stackedVisibility(drawn, xAt, variant === "step");
         points.forEach((point, i) => {
-          const onBase = stackDrawn?.[i]?.[0] ?? true;
           values[i * AREA_STRIDE] = xAt(i);
           values[i * AREA_STRIDE + 1] = yScale(point[0]);
-          values[i * AREA_STRIDE + 2] = onBase ? yScale(point[1]) : NaN;
+          values[i * AREA_STRIDE + 2] = yScale(point[1]);
           // Stroke the running total after this series.
-          values[i * AREA_STRIDE + 3] = onBase ? yScale(point[1]) : NaN;
+          values[i * AREA_STRIDE + 3] = yScale(point[1]);
         });
         return {
           key: series.key,
@@ -135,7 +146,7 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         linePath: buildAreaEdgeD(values, curve),
       };
     });
-  }, [data, dataKeys, xScale, yScale, stackedData, stackDrawn, categoryKey, curve]);
+  }, [data, dataKeys, xScale, yScale, stackedData, stackDrawn, categoryKey, curve, variant]);
 
   return (
     <g className={names.areas}>

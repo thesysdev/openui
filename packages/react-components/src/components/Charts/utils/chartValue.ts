@@ -31,54 +31,23 @@ export function stackInputRows(
   return data.map((row) => dataKeys.map((key) => toChartNumber(row[key])));
 }
 
-/**
- * For stacked series (one running total, in `dataKeys` order): whether the
- * series at `seriesIndex` has no known top in this row of `stackInputRows`.
- * That's the case when its own value or any value below it is missing, since
- * the running total there is unknown.
- */
-export function isStackedValueMissing(
-  values: ReadonlyArray<number | null>,
-  seriesIndex: number,
-): boolean {
-  for (let k = 0; k <= seriesIndex && k < values.length; k++) {
-    if (values[k] === null || values[k] === undefined) return true;
-  }
-  return false;
-}
-
-/**
- * How stacked series treat a missing value:
- * - `"zero"`: it stacks as 0 (bars).
- * - `"gap"`: area stacks. A series whose total is unknown at a row (its own
- *   value or one below it is missing) adds nothing there and isn't drawn
- *   there, so the chart shows a gap instead of a made-up total.
- */
-export type StackMissing = "zero" | "gap";
-
 export interface StackValues {
-  /** The value each series adds to the stack, per row (never NaN). */
+  /** The value each series adds to the stack, per row: a missing value adds
+   *  nothing (0), so the series above still sit on what is there. */
   values: number[][];
-  /** Whether each series' top is known (and drawn) at each row. */
+  /** Whether each series has a value (and is drawn) at each row. A missing
+   *  value leaves a gap in that series only. */
   drawn: boolean[][];
 }
 
-/** The stack input for `data`, one row per data row, one column per series. */
+/** The stack input for `data`: one row per data row, one column per series. */
 export function stackValues(
   data: ReadonlyArray<Record<string, unknown>>,
   dataKeys: readonly string[],
-  missing: StackMissing,
 ): StackValues {
   const rows = stackInputRows(data, dataKeys);
-  if (missing === "zero") {
-    return {
-      values: rows.map((row) => row.map((v) => v ?? 0)),
-      drawn: rows.map((row) => row.map((v) => v !== null)),
-    };
-  }
-  const drawn = rows.map((row) => row.map((_, k) => !isStackedValueMissing(row, k)));
   return {
-    values: rows.map((row, i) => row.map((v, k) => (drawn[i]![k] ? v! : 0))),
-    drawn,
+    values: rows.map((row) => row.map((v) => v ?? 0)),
+    drawn: rows.map((row) => row.map((v) => v !== null)),
   };
 }

@@ -135,15 +135,21 @@ describe("stackOffsetDivergingZeroPreserving (the rendered stack offset)", () =>
 });
 
 describe("computeYDomain: stacked areas with missing values", () => {
-  it("covers only the totals that are drawn (a total on an unknown base doesn't count)", () => {
-    // b's 1000 in Jan sits on a missing a, so it's a gap; the axis must not
-    // stretch to it.
+  it("a missing value adds nothing; the axis covers the drawn totals", () => {
+    // a is missing in Jan, so b sits on nothing there: its top is 1000.
     const data = [
       { m: "Jan", a: null, b: 1000 },
       { m: "Feb", a: 10, b: 20 },
-      { m: "Mar", a: 12, b: 22 },
     ];
-    expect(computeYDomain(data, ["a", "b"], true, "none", "gap")).toEqual([0, 34]);
+    expect(computeYDomain(data, ["a", "b"], true, "none")).toEqual([0, 1000]);
+  });
+
+  it("a series' own missing value doesn't count toward the axis", () => {
+    const data = [
+      { m: "Jan", a: 10, b: null },
+      { m: "Feb", a: 20, b: 5 },
+    ];
+    expect(computeYDomain(data, ["a", "b"], true, "none")).toEqual([0, 25]);
   });
 
   it("stacked bars still stack a missing value as 0", () => {

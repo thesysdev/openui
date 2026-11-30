@@ -17,7 +17,7 @@ import { AreaSeries } from "./parts/AreaSeries";
 import { GradientDefs } from "./parts/GradientDefs";
 
 import type { ChartRow } from "../types";
-import { stackValues, toChartNumber, type StackMissing } from "../utils/chartValue";
+import { stackValues, toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
 import type { AreaChartData, AreaChartProps } from "./types";
 
@@ -75,9 +75,6 @@ function AreaChartImpl<T extends AreaChartData>({
 }: AreaChartProps<T>) {
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
-  // Stacked missing values leave a gap for that series and every series above
-  // it (see StackMissing).
-  const stackMissing: StackMissing = "gap";
 
   const orch = useCartesianChartOrchestrator({
     layout: mode,
@@ -97,7 +94,6 @@ function AreaChartImpl<T extends AreaChartData>({
     density,
     stacked,
     stackOffset: AREA_STACK_OFFSET,
-    stackMissing,
     yTickCount,
   });
 
@@ -107,18 +103,12 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.chartAreaWidth,
     orch.dimensions.widthOfGroup,
   );
-  const stackedData = useStackedData(
-    data,
-    orch.data.dataKeys,
-    stacked,
-    AREA_STACK_OFFSET,
-    stackMissing,
-  );
-  // Which stacked series are drawn at which rows (the same rule the stack
-  // was built with); null when not stacked.
+  const stackedData = useStackedData(data, orch.data.dataKeys, stacked, AREA_STACK_OFFSET);
+  // Which stacked series are drawn at which rows (each one where it has a
+  // value); null when not stacked.
   const stackDrawn = useMemo(
-    () => (stacked ? stackValues(data, orch.data.dataKeys, stackMissing).drawn : null),
-    [data, orch.data.dataKeys, stacked, stackMissing],
+    () => (stacked ? stackValues(data, orch.data.dataKeys).drawn : null),
+    [data, orch.data.dataKeys, stacked],
   );
 
   // Unstacked series whose values are entirely <= 0 hang below the zero line —
@@ -140,7 +130,6 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.chartInnerHeight,
     stacked,
     AREA_STACK_OFFSET,
-    stackMissing,
   );
 
   const getYValue = useCallback(

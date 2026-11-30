@@ -2,7 +2,7 @@ import type { Series } from "d3-shape";
 import { stack, stackOffsetNone, stackOrderNone } from "d3-shape";
 import { useMemo } from "react";
 import type { ChartData, ChartRow } from "../../types";
-import { stackValues, type StackMissing } from "../../utils/chartValue";
+import { stackValues } from "../../utils/chartValue";
 import type { StackOffset } from "../../utils/yDomain";
 
 export type StackedData = Series<ChartRow, string>[];
@@ -51,15 +51,14 @@ export const useStackedData = (
   dataKeys: string[],
   stacked: boolean,
   stackOffset: StackOffset = "sign",
-  missing: StackMissing = "zero",
 ): StackedData | null => {
   return useMemo(() => {
     if (!stacked || dataKeys.length === 0) return null;
 
-    // How a missing value stacks (see StackMissing): bars stack it as 0; on
-    // areas a series whose total is unknown adds nothing (and AreaSeries
-    // leaves a gap). Never NaN, which would poison the running total.
-    const { values } = stackValues(data, dataKeys, missing);
+    // A missing value adds nothing to the stack (0), so the series above
+    // still sit on what is there; area charts leave a gap in the missing
+    // series only. Never NaN, which would poison the running total.
+    const { values } = stackValues(data, dataKeys);
     const column = new Map(dataKeys.map((key, k) => [key, k]));
     const stackGenerator = stack<ChartRow>()
       .keys(dataKeys)
@@ -68,5 +67,5 @@ export const useStackedData = (
       .offset(stackOffset === "none" ? stackOffsetNone : stackOffsetDivergingZeroPreserving);
 
     return stackGenerator(data as Iterable<{ [key: string]: number }>);
-  }, [data, dataKeys, stacked, stackOffset, missing]);
+  }, [data, dataKeys, stacked, stackOffset]);
 };
