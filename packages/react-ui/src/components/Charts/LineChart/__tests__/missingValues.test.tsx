@@ -129,7 +129,7 @@ describe("AreaSeries with missing values", () => {
     expect(visibleDots()).toEqual(["0,90"]);
   });
 
-  it("stacked: only the missing series breaks; the series above keeps stacking", () => {
+  it("stacked: a missing value breaks that series and every series above it", () => {
     const data: ChartRow[] = [
       { month: "Jan", a: 10, b: 5 },
       { month: "Feb", a: null, b: 5 },
@@ -140,7 +140,20 @@ describe("AreaSeries with missing values", () => {
     const paths = container.querySelectorAll("path");
     // [a fill, a edge, b fill, b edge]
     expect(paths[1]!.getAttribute("d")).toBe("M0,90ZM300,80Z");
-    // b sits on a, with a counted as 0 where it's missing: 15, 5, 5, 25.
-    expect(paths[3]!.getAttribute("d")).toBe("M0,85L100,95L200,95L300,75");
+    // b's total (a + b) is unknown where a is missing, so b breaks there too
+    // instead of dropping to 5: only Jan (15) and Apr (25) are drawn.
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85ZM300,75Z");
+  });
+
+  it("stacked: a missing value in the top series leaves the series below whole", () => {
+    const data: ChartRow[] = [
+      { month: "Jan", a: 10, b: 5 },
+      { month: "Feb", a: 20, b: null },
+      { month: "Mar", a: 30, b: 5 },
+    ];
+    renderSvg(<StackedArea data={data} />);
+    const paths = container.querySelectorAll("path");
+    expect(paths[1]!.getAttribute("d")).toBe("M0,90L100,80L200,70");
+    expect(paths[3]!.getAttribute("d")).toBe("M0,85ZM200,65Z");
   });
 });

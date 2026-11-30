@@ -19,3 +19,21 @@ export function toChartNumber(value: unknown): number | null {
 
 /** Tooltip text for a missing value. */
 export const MISSING_VALUE_LABEL = "No data";
+
+/**
+ * For stacked series (one running total, in `dataKeys` order): whether the
+ * series at `seriesIndex` has no known top at this row. That's the case when
+ * its own value or any value stacked below it is missing, since the running
+ * total there is unknown. Drawing it anyway would make the total look like it
+ * dropped.
+ */
+export function isStackedValueMissing(
+  row: Record<string, unknown>,
+  dataKeys: readonly string[],
+  seriesIndex: number,
+): boolean {
+  for (let k = 0; k <= seriesIndex && k < dataKeys.length; k++) {
+    if (toChartNumber(row[dataKeys[k]!]) === null) return true;
+  }
+  return false;
+}

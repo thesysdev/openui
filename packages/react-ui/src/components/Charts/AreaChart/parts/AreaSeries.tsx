@@ -11,7 +11,7 @@ import {
 } from "../../shared/cartesian/seriesGeometry";
 import { springPresets, useDataMorph, useIsomorphicLayoutEffect } from "../../shared/core/spring";
 import type { ChartRow } from "../../types";
-import { toChartNumber } from "../../utils/chartValue";
+import { isStackedValueMissing, toChartNumber } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { AreaChartVariant } from "../types";
 
@@ -54,9 +54,10 @@ export const AreaSeries: React.FC<AreaSeriesProps> = ({
         const points = series as unknown as [number, number][];
         const values = new Float64Array(points.length * AREA_STRIDE);
         points.forEach((point, i) => {
-          // Stacking counts a missing value as 0, so the series above still
-          // sit on the running total; only this series' band has the gap.
-          const missing = toChartNumber(data[i]![series.key]) === null;
+          // The running total is unknown where this series or one below it
+          // is missing, so the band breaks there instead of drawing a total
+          // that looks like it dropped.
+          const missing = isStackedValueMissing(data[i]!, dataKeys, series.index);
           values[i * AREA_STRIDE] = xScale(String(data[i]![categoryKey])) ?? 0;
           values[i * AREA_STRIDE + 1] = yScale(point[0]);
           values[i * AREA_STRIDE + 2] = missing ? NaN : yScale(point[1]);

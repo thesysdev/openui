@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toChartNumber } from "./chartValue";
+import { isStackedValueMissing, toChartNumber } from "./chartValue";
 
 describe("toChartNumber", () => {
   it("keeps real numbers, including a literal 0 and negatives", () => {
@@ -25,5 +25,21 @@ describe("toChartNumber", () => {
     ["an object", {}],
   ])("treats %s as missing", (_name, value) => {
     expect(toChartNumber(value)).toBeNull();
+  });
+});
+
+describe("isStackedValueMissing", () => {
+  const keys = ["a", "b", "c"];
+  it("is false when the series and everything below it have values", () => {
+    expect(isStackedValueMissing({ a: 1, b: 2, c: null }, keys, 1)).toBe(false);
+  });
+  it("is true when the series itself is missing", () => {
+    expect(isStackedValueMissing({ a: 1, b: null, c: 3 }, keys, 1)).toBe(true);
+  });
+  it("is true when a series below it is missing", () => {
+    expect(isStackedValueMissing({ b: 2, c: 3 }, keys, 2)).toBe(true);
+  });
+  it("a literal 0 below is a known value", () => {
+    expect(isStackedValueMissing({ a: 0, b: 2 }, keys, 1)).toBe(false);
   });
 });
