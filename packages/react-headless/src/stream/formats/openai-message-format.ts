@@ -25,6 +25,13 @@ function toOpenAIUserMessage(message: UserMessage): ChatCompletionUserMessagePar
         const url = part.url ?? `data:${part.mimeType};base64,${part.data ?? ""}`;
         return { type: "image_url" as const, image_url: { url } };
       }
+      if (part.type === "image") {
+        const url =
+          part.source.type === "url"
+            ? part.source.value
+            : `data:${part.source.mimeType};base64,${part.source.value}`;
+        return { type: "image_url" as const, image_url: { url } };
+      }
       return { type: "text" as const, text: "" };
     }) ?? [];
 

@@ -8,10 +8,16 @@ import type { MessageFormat } from "../../types/messageFormat";
  * Each message carries a `type` discriminator (`"human"`, `"ai"`, `"tool"`,
  * `"system"`) and uses snake_case field names.
  */
+interface LangChainContentPart {
+  type: string;
+  text?: string;
+  image_url?: { url: string; detail?: "auto" | "low" | "high" };
+}
+
 interface LangChainMessage {
   id?: string;
   type: "human" | "ai" | "tool" | "system" | "developer" | (string & {});
-  content: string | Array<{ type: string; text?: string }>;
+  content: string | Array<LangChainContentPart>;
   name?: string;
   tool_calls?: Array<{
     id: string;
@@ -23,10 +29,41 @@ interface LangChainMessage {
 
 // ── Outbound (AG-UI → LangGraph) ────────────────────────────────
 
+function toLangChainContent(message: UserMessage): LangChainMessage["content"] {
+  const content = message.content;
+  if (content === undefined || content === null) return "";
+  if (typeof content === "string") return content;
+
+  const parts: LangChainContentPart[] = [];
+  let sawMedia = false;
+  let textOnly = "";
+
+  for (const part of content) {
+    if (part.type === "text") {
+      parts.push({ type: "text", text: part.text });
+      textOnly += part.text;
+    } else if (part.type === "image") {
+      const url =
+        part.source.type === "url"
+          ? part.source.value
+          : `data:${part.source.mimeType};base64,${part.source.value}`;
+      parts.push({ type: "image_url", image_url: { url } });
+      sawMedia = true;
+    } else if (part.type === "binary") {
+      const url = part.url ?? `data:${part.mimeType};base64,${part.data ?? ""}`;
+      parts.push({ type: "image_url", image_url: { url } });
+      sawMedia = true;
+    }
+  }
+
+  if (!sawMedia) return textOnly;
+  return parts;
+}
+
 function toLangChainMessage(message: Message): LangChainMessage {
   switch (message.role) {
     case "user":
-      return { type: "human", content: message.content ?? "" };
+      return { type: "human", content: toLangChainContent(message) };
 
     case "assistant": {
       const result: LangChainMessage = { type: "ai", content: message.content ?? "" };
