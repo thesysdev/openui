@@ -53,6 +53,14 @@ describe("#1445: double-quoted strings decode JSON escapes even with raw control
 });
 
 describe("#1445: incomplete \\u escape while streaming", () => {
+  // A \u escape whose hex digits are still arriving is explicitly
+  // implementation-defined in 1.0 (spec/language.md, "Implementation-defined in
+  // 1.0, and untested: ... a partly received unicode escape under implicit
+  // closing"), so this suite pins the choice rather than deriving it: completed
+  // escapes decode immediately and the partial \u stays as written until its
+  // remaining digits arrive. The normative half of section 4 rule 2 — a buffer
+  // ending on a lone backslash gets that backslash, then the closing quote — is
+  // covered by streaming/006-truncated-string-escape.
   it("case 4a: chunk ending inside a \\u escape decodes the completed escapes around it", () => {
     // The string is still open (streaming); autoClose appended the closing quote.
     // Everything before the incomplete \u must decode normally.
