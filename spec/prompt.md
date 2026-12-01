@@ -238,7 +238,7 @@ The inline mode section teaches that openui-lang goes inside fences, with prose 
 ### 4.3 What the 1.0 prompt teaches
 
 - The entry statement `root`, written first.
-- Positional arguments only, with optional arguments left out from the end, and `null` for an argument typed `| null`.
+- Positional arguments only, with optional arguments left out from the end, and `null` for one that comes before a required argument.
 - One action needs no wrapper. Several go in `Action([...])`.
 - Restricted action slots and `$binding<type>` props, when the library has them.
 
@@ -432,5 +432,6 @@ Fixtures: none in `spec/fixtures/1.0/`.
 
 ## Appendix A. Changelog
 
+- **2026-12-01.** Required props SHOULD (was MUST) come before optional ones. An optional prop before a required one prints as `name: T | null` (section 5.1), the prompt tells the model to write null for it (section 4.3), and error hints show `|null` and no longer star a prop with a default (section 5.3).
 - **2026-10-12: 1.0.** The LibrarySpec is one document with `id`, `version`, `root`, the schema, signatures, `functions`, and `actions`. Libraries can be extended. Prompts are deterministic. Libraries follow backward-compatibility rules. The message protocol uses `content`, `context`, and `end` marker lines.
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history for their changes.

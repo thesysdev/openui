@@ -528,7 +528,7 @@ Errors cross the wire in one shape, ready to paste into a model conversation:
 }
 ```
 
-`hint` is a short signature from the JSON Schema (prop names only, required props starred), or the available names for an unknown name. Query and mutation errors add `toolName`. An error the page renders through, today only the non-fatal `no-root`, carries `"severity": "warning"`. Other errors have no `severity`.
+`hint` is a short signature from the JSON Schema (prop names only, required props without a default starred, and `|null` after an optional prop that comes before a starred one), or the available names for an unknown name. Query and mutation errors add `toolName`. An error the page renders through, today only the non-fatal `no-root`, carries `"severity": "warning"`. Other errors have no `severity`.
 
 - When a stream starts, the client clears its errors and emits an empty list if the last list was not empty.
 - At stream end, and after each later render, the client emits the error list if it changed.
@@ -655,5 +655,6 @@ An interaction is `{ "click": "<statementId>" }`, `{ "type": ["<statementId>", "
 
 ## Appendix C. Changelog
 
+- **2026-12-01**: Error hints no longer star a prop with a default, and show `|null` for an optional prop before a starred one (section 8.3).
 - **2026-10-12**: 1.0, released with `@openuidev/lang-core` and `@openuidev/react-lang` 1.0.0. The entry is the `root` statement, or the first value statement whose value calls the library's root component, with a real `no-root` code. Added custom functions, custom actions, one action without a wrapper, any-value `@ToAssistant` context, form state read when the action runs, the `unknown-function` code, and the fixture layout. Streaming must equal a batch parse, and edits merge with the parser's statement boundaries.
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history.
