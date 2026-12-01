@@ -387,18 +387,6 @@ export {
 
 export const openuiChatLibrary = createLibrary({
   root: "Card",
-  // Their order predates the rule and saved programs depend on it.
-  allowOptionalFirst: [
-    "Text",
-    "BoldText",
-    "IconText",
-    "ImageText",
-    "ImageTextLarge",
-    "SwitchItem",
-    "SnippetCardItem",
-    "OverviewCardItem",
-    "ContextCardItem",
-  ],
   componentGroups: openuiChatComponentGroups,
   components: [
     // Root

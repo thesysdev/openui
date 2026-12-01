@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent, tagSchemaId, type Library } from "../library";
 import { createParser } from "../parser";
@@ -294,36 +294,5 @@ describe("Library type", () => {
       toJSONSchema: () => createLibrary({ components: [] }).toJSONSchema(),
     };
     expect(mock.functions).toBeUndefined();
-  });
-});
-
-describe("createLibrary warns about an optional prop before a required one", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-  });
-  const make = (name: string) =>
-    defineComponent({
-      name,
-      props: z.object({ id: z.string().optional(), title: z.string() }),
-      description: "x",
-      component: Dummy,
-    });
-
-  it("warns once per component", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const Row = make("Row");
-    createLibrary({ components: [Row], root: "Row" });
-    createLibrary({ components: [Row], root: "Row" });
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain('"Row" has optional "id" before required "title"');
-  });
-
-  it("stays quiet for allowOptionalFirst and in production", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    createLibrary({ components: [make("Kept")], root: "Kept", allowOptionalFirst: ["Kept"] });
-    vi.stubEnv("NODE_ENV", "production");
-    createLibrary({ components: [make("Prod")], root: "Prod" });
-    expect(warn).not.toHaveBeenCalled();
   });
 });

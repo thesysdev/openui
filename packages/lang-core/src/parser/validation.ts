@@ -91,14 +91,10 @@ export function getTypeFromSchema(property: unknown): string | undefined {
  * can fix swapped args.
  */
 export function buildParamsSignature(component: string, params: ParamDef[]): string {
-  // A prop with a default can be left out, so it isn't starred.
-  const starred = params.map((p) => p.required && p.defaultValue === undefined);
-  const lastStarred = starred.lastIndexOf(true);
   const rendered = params
-    .map((p, i) => {
+    .map((p) => {
       const type = getTypeFromSchema(p.schema);
-      const marked = starred[i] ? `${p.name}*` : p.name;
-      if (!starred[i] && i < lastStarred) return `${marked}: ${type ?? "any"}|null`;
+      const marked = p.required ? `${p.name}*` : p.name;
       return type ? `${marked}: ${type}` : marked;
     })
     .join(", ");

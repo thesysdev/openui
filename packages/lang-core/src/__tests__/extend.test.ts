@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
 import { createLibrary, defineAction, defineComponent, defineFunction } from "../library";
 import { createParser } from "../parser";
@@ -133,39 +133,5 @@ describe("library.extend", () => {
     expect(lib.actions.Copy).toBe(copy);
     expect(lib.id).toBeUndefined();
     expect(() => lib.extend({ functions: { add: [percent] } })).toThrow('"Percent" collides');
-  });
-});
-
-describe("extend with allowOptionalFirst", () => {
-  afterEach(() => vi.restoreAllMocks());
-  const optionalFirst = (name: string) =>
-    comp(name, z.object({ id: z.string().optional(), title: z.string() }));
-
-  it("extend keeps the base list and adds its own", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const Base = optionalFirst("Base");
-    const Added = optionalFirst("Added");
-    const base = createLibrary({ components: [Base], root: "Base", allowOptionalFirst: ["Base"] });
-    const extended = base.extend({
-      components: { add: [Added] },
-      allowOptionalFirst: ["Added"],
-    });
-    expect(Object.keys(extended.components)).toEqual(["Base", "Added"]);
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it("doesn't warn again when extend rebuilds a component", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // extend clones ExtBox to add ExtNote to its slot
-    const Box = comp(
-      "ExtBox",
-      z.object({ id: z.string().optional(), children: z.array(z.union([Text.ref, Image.ref])) }),
-    );
-    const base = createLibrary({ components: [Text, Image, Box], root: "ExtBox" });
-    const extended = base.extend({
-      components: { add: [{ component: comp("ExtNote"), slots: ["ExtBox.children"] }] },
-    });
-    expect(extended.components.ExtBox?.props).not.toBe(Box.props);
-    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

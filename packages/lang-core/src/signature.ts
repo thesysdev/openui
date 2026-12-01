@@ -71,7 +71,7 @@ function getZodType(schema: unknown): string | undefined {
   return getZodDef(schema)?.type;
 }
 
-export function isOptionalType(schema: unknown): boolean {
+function isOptionalType(schema: unknown): boolean {
   const type = getZodType(schema);
   return type === "optional" || type === "default" || type === "nullable";
 }

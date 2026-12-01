@@ -283,7 +283,7 @@ A description SHOULD say what the type does not: units, ranges, and when to use 
 
 ### 5.3 Error hints
 
-Error `hint` fields do not reuse the signature line. They carry a shorter form: prop names only, with required props marked by a star ([language.md](./language.md), section 8.3). A prop with a default has no star. An optional prop before a starred one adds `|null`, as in the signature.
+Error `hint` fields do not reuse the signature line. They carry a shorter form: prop names only, with required props marked by a star ([language.md](./language.md), section 8.3).
 
 Fixtures: none in `spec/fixtures/1.0/`.
 
@@ -432,6 +432,6 @@ Fixtures: none in `spec/fixtures/1.0/`.
 
 ## Appendix A. Changelog
 
-- **2026-12-01.** Required props SHOULD (was MUST) come before optional ones. An optional prop before a required one prints as `name: T | null` (section 5.1), the prompt tells the model to write null for it (section 4.3), and error hints show `|null` and no longer star a prop with a default (section 5.3).
+- **2026-12-01.** Required props SHOULD (was MUST) come before optional ones. An optional prop before a required one prints as `name: T | null` (section 5.1), and the prompt tells the model to write null for it (section 4.3).
 - **2026-10-12: 1.0.** The LibrarySpec is one document with `id`, `version`, `root`, the schema, signatures, `functions`, and `actions`. Libraries can be extended. Prompts are deterministic. Libraries follow backward-compatibility rules. The message protocol uses `content`, `context`, and `end` marker lines.
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history for their changes.

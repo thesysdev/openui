@@ -33,7 +33,6 @@ export function extendDefinition<C>(
     componentGroups: withoutRemoved(base.componentGroups, changes.removed),
     functions: [...(base.functions ?? []), ...(ext.functions?.add ?? [])],
     actions: [...(base.actions ?? []), ...(ext.actions?.add ?? [])],
-    allowOptionalFirst: [...(base.allowOptionalFirst ?? []), ...(ext.allowOptionalFirst ?? [])],
   };
 }
 

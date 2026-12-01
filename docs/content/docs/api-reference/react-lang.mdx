@@ -66,7 +66,7 @@ const Metric = defineComponent({
 
 ## `createLibrary(input)`
 
-Creates a `Library` from an array of defined components. Outside production, it warns about a component with an optional prop before a required one, unless the component is in `allowOptionalFirst`.
+Creates a `Library` from an array of defined components.
 
 ```ts
 /** The result has functions, actions, and extend set (Required<Library>). */
@@ -86,8 +86,6 @@ interface LibraryDefinition {
   root?: string;
   /** Optional public id. `toSpec()` includes it. */
   id?: string;
-  /** Components that keep an optional prop before a required one. No warning for them. */
-  allowOptionalFirst?: string[];
 }
 
 interface ComponentGroup {
@@ -200,8 +198,6 @@ interface LibraryExtension {
   };
   functions?: { add?: DefinedFunction[] };
   actions?: { add?: DefinedAction[] };
-  /** Joins the base library's allowOptionalFirst. */
-  allowOptionalFirst?: string[];
 }
 ```
 
