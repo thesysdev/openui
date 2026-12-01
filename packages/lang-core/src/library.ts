@@ -14,6 +14,7 @@ import type {
 } from "./parser/types";
 import {
   assertV4Schema,
+  isOptionalType,
   jsonSchemaNames,
   schemaSignature,
   tagPromptName,
@@ -233,9 +234,32 @@ export interface LibraryDefinition<C = unknown, A extends AnyAction = AnyAction>
   actions?: A[];
   root?: string;
   id?: string;
+  /** Components that keep an optional prop before a required one; no warning for them. */
+  allowOptionalFirst?: string[];
 }
 
 let fallbackLibraryId = 0;
+
+const warnedOptionalFirst = new WeakSet<object>();
+
+// Spec 3.1: required props come first, or the prompt has to ask for null.
+function warnOptionalFirst(comp: DefinedComponent<any, any>): void {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
+  if (!env || env.NODE_ENV === "production" || warnedOptionalFirst.has(comp.props)) return;
+  warnedOptionalFirst.add(comp.props);
+  const shape = (comp.props as z.$ZodObject)._zod.def.shape;
+  let optional: string | undefined;
+  for (const [name, schema] of Object.entries(shape)) {
+    if (isOptionalType(schema)) optional ??= name;
+    else if (optional) {
+      console.warn(
+        `[createLibrary] "${comp.name}" has optional "${optional}" before required "${name}". Put required props first, or the model has to write null for "${optional}".`,
+      );
+      return;
+    }
+  }
+}
 
 function createLibraryId(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -259,6 +283,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
   for (const comp of input.components) {
     reg.add(comp.props as z.$ZodType, { id: comp.name });
     componentsRecord[comp.name] = comp;
+    if (!input.allowOptionalFirst?.includes(comp.name)) warnOptionalFirst(comp);
   }
 
   // Action slots are $refs like component slots; a component of the same name wins

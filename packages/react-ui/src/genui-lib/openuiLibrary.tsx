@@ -280,6 +280,19 @@ export { openuiAdditionalRules, openuiExamples, openuiPromptOptions } from "./pr
 
 export const openuiLibrary = createLibrary({
   root: "Stack",
+  // Their order predates the rule and saved programs depend on it.
+  allowOptionalFirst: [
+    "Text",
+    "BoldText",
+    "IconText",
+    "ImageText",
+    "ImageTextLarge",
+    "SwitchItem",
+    "SnippetCardItem",
+    "OverviewCardItem",
+    "ContextCardItem",
+    "Modal",
+  ],
   componentGroups: openuiComponentGroups,
   components: [
     // Content

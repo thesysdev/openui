@@ -238,7 +238,7 @@ The inline mode section teaches that openui-lang goes inside fences, with prose 
 ### 4.3 What the 1.0 prompt teaches
 
 - The entry statement `root`, written first.
-- Positional arguments only, with optional arguments left out from the end.
+- Positional arguments only, with optional arguments left out from the end, and `null` for an argument typed `| null`.
 - One action needs no wrapper. Several go in `Action([...])`.
 - Restricted action slots and `$binding<type>` props, when the library has them.
 
@@ -283,7 +283,7 @@ A description SHOULD say what the type does not: units, ranges, and when to use 
 
 ### 5.3 Error hints
 
-Error `hint` fields do not reuse the signature line. They carry a shorter form: prop names only, with required props marked by a star ([language.md](./language.md), section 8.3).
+Error `hint` fields do not reuse the signature line. They carry a shorter form: prop names only, with required props marked by a star ([language.md](./language.md), section 8.3). A prop with a default has no star. An optional prop before a starred one adds `|null`, as in the signature.
 
 Fixtures: none in `spec/fixtures/1.0/`.
 

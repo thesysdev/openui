@@ -6,9 +6,13 @@ function buildSignatureHint(
   schema: { properties?: Record<string, unknown>; required?: string[] } | undefined,
 ): string | undefined {
   if (!schema?.properties) return undefined;
+  const props = schema.properties as Record<string, { default?: unknown } | undefined>;
   const required = new Set(schema.required ?? []);
-  const params = Object.keys(schema.properties)
-    .map((k) => (required.has(k) ? `${k}*` : k))
+  const keys = Object.keys(props);
+  const starred = keys.map((k) => required.has(k) && props[k]?.default === undefined);
+  const lastStarred = starred.lastIndexOf(true);
+  const params = keys
+    .map((k, i) => (starred[i] ? `${k}*` : i < lastStarred ? `${k}|null` : k))
     .join(", ");
   return `Signature: ${componentName}(${params}) — * marks required`;
 }
