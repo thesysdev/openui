@@ -202,6 +202,8 @@ export interface LibraryExtension<C = unknown, A extends AnyAction = AnyAction> 
   };
   functions?: ExtensionVerbs<DefinedFunction<any, any>>;
   actions?: ExtensionVerbs<A>;
+  /** More components that keep an optional prop before a required one; joins the base list. */
+  allowOptionalFirst?: string[];
 }
 
 interface ExtensionVerbs<T> {

@@ -113,6 +113,19 @@ describe("createLibrary warns about an optional prop before a required one", () 
     expect(warn.mock.calls[0]?.[0]).toContain('"Row" has optional "id" before required "title"');
   });
 
+  it("extend keeps the base list and adds its own", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Base = make("Base");
+    const Added = make("Added");
+    const base = createLibrary({ components: [Base], root: "Base", allowOptionalFirst: ["Base"] });
+    const extended = base.extend({
+      components: { add: [Added] },
+      allowOptionalFirst: ["Added"],
+    });
+    expect(Object.keys(extended.components)).toEqual(["Base", "Added"]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("stays quiet for allowOptionalFirst and in production", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     createLibrary({ components: [make("Kept")], root: "Kept", allowOptionalFirst: ["Kept"] });
