@@ -6,18 +6,17 @@
 # generated artifacts carried in, no cache (--no-cache at build time).
 #
 # Build + run via `npm run demo` (scripts/demo.sh), or:
-#   docker build --no-cache --build-arg SITE_ORIGIN=http://127.0.0.1:3131 \
-#     -f Dockerfile.demo -t illustration-assistant:demo .
+#   docker build --no-cache -f Dockerfile.demo -t illustration-assistant:demo .
 #   docker run -p 127.0.0.1:3131:3131 --add-host=host.docker.internal:host-gateway \
 #     --env-file .env.local illustration-assistant:demo
 FROM node:22-alpine AS demo
 
 # The app bakes no secret in: the LLM endpoint is injected at runtime via env
-# (OPENAI_BASE_URL / OPENAI_API_KEY / OPENUI_MODEL). NEXT_PUBLIC_* is inlined
-# at client-build time, so it is a BUILD arg here — the mock image client's
-# origin must match the port the container publishes.
-ARG SITE_ORIGIN=http://127.0.0.1:3131
-ENV NEXT_PUBLIC_SITE_ORIGIN=${SITE_ORIGIN}
+# (OPENAI_BASE_URL / OPENAI_API_KEY / OPENUI_MODEL). The default image
+# provider is the procedural SVG, which needs no origin at all; when the
+# raster mock was the default the origin had to be a build arg — the
+# NEXT_PUBLIC_SITE_ORIGIN fallback in src/lib/text-to-image.ts covers any
+# remaining host-relative need at runtime.
 
 WORKDIR /app
 

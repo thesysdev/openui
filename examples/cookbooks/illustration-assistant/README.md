@@ -47,17 +47,18 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:3000>. Defaults to `https://api.openai.com/v1` and
-`openai/gpt-5.5`; point `OPENAI_BASE_URL` and `OPENUI_MODEL` at any
+`gpt-5.5`; point `OPENAI_BASE_URL` and `OPENUI_MODEL` at any
 OpenAI-compatible Chat Completions endpoint to use another provider.
 
 Try:
 
 - "What is a sheep? How do their numbers in New Zealand compare to people?"
-- "Draw me a sheep." The placeholder is deliberate: `illustrate` is a mock,
-  and it serves a picture of a box standing in a meadow where the sheep
-  would be — a stand-in for a real text-to-image backend, drawn once for
-  this example. Swap `mockIllustrate` for a real generator and the rest of
-  the app is unchanged.
+- "Draw me a sheep." By default `illustrate` runs the procedural SVG
+  generator — a labelled schematic, honestly not a generated picture, and a
+  stand-in for a real text-to-image backend. Set `ILLUSTRATE_PROVIDER=openai`
+  (with `OPENAI_API_KEY` and `OPENAI_IMAGE_MODEL`) to use the OpenAI Images
+  API instead, or swap in any generator you like: it's one function body in
+  `src/lib/tools.ts` and nothing downstream changes.
 - "Kangaroos against Australians, please." Same recipe, the other country.
 
 ## How it works
@@ -71,13 +72,12 @@ typed nodes — beside the `Title`, the `Text` and the `Caption`, inside the sam
 `Card` — rather than as an attachment bolted onto a chat message.
 
 1. `src/lib/tools.ts` — the two host functions, `illustrate` and
-   `animalPopulation`, with the JSON schemas the model sees. Both are mocks.
-   `illustrate` is a thin tool adapter over the mock text-to-image client in
-   `src/lib/text-to-image.ts` — the seam a real generator (DALL·E, SD-XL, an
-   internal service) swaps into, replacing one function body. Its artifact is
-   the placeholder picture `public/sheep-box.png` (a box where the requested
-   image would be, author-drawn for this example); `animalPopulation` returns
-   baked-in figures from Stats NZ and the Australian DCCEEW.
+   `animalPopulation`, with the JSON schemas the model sees. `illustrate`
+   dispatches on `ILLUSTRATE_PROVIDER`: `svg` (default) draws a procedural
+   labelled schematic; `openai` calls the OpenAI Images API; a selected
+   provider whose key is missing serves the "no image provider" fallback.
+   `animalPopulation` returns baked-in figures from Stats NZ and the
+   Australian DCCEEW. Swapping in any other generator is one function body.
 2. `src/lib/prompt.ts` — the system prompt. Most of it is the library's own
    prompt options; the rules below them are what make the answer a composed page
    (two cards — an illustration card that carries the `Image` from `illustrate`,
@@ -98,10 +98,11 @@ typed nodes — beside the `Title`, the `Text` and the `Caption`, inside the sam
 
 ## Notes
 
-- Illustration URLs must be absolute `http(s)`. `Image` runs its `src` through a
-  URL check that accepts nothing else, so a relative path renders the empty
-  placeholder rather than an error.
+- Illustration URLs may be absolute `http(s)` or `data:` URIs. `Image` runs
+  its `src` through `mediaUrl()`, which accepts exactly those (since #1766);
+  a relative path renders the empty placeholder rather than an error.
 - `Badge` colors are their own short list (`neutral`, `info`, `success`,
   `warning`, `danger`, `purple`, `pink`); the chart and text colors are not
   valid there.
-- `npm run verify` builds the app, which is the check this example passes in CI.
+- `npm run verify` runs the unit tests and builds the app, which are the
+  checks this example passes in CI.

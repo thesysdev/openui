@@ -79,7 +79,9 @@ export async function textToImage({ prompt }: { prompt: string }): Promise<Gener
 
   await sleep(GENERATION_MS);
 
-  const origin = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "http://127.0.0.1:3131";
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_ORIGIN ??
+    (typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:3000");
   return {
     id: artifactId(),
     model: "mock-text-to-image",

@@ -65,8 +65,12 @@ describe("textToImage", () => {
 
   it("binds the artifact to the request: the description carries the prompt", async () => {
     const { textToImage } = await import("../text-to-image");
-    const sheep = await runMocked(textToImage({ prompt: "a single sheep standing in a green meadow" }));
-    const kangaroo = await runMocked(textToImage({ prompt: "a red kangaroo standing in dry grassland" }));
+    const sheep = await runMocked(
+      textToImage({ prompt: "a single sheep standing in a green meadow" }),
+    );
+    const kangaroo = await runMocked(
+      textToImage({ prompt: "a red kangaroo standing in dry grassland" }),
+    );
 
     if (!sheep.ok || !kangaroo.ok) throw new Error("calls failed");
     expect(sheep.value.alt).toContain("sheep");
@@ -97,20 +101,21 @@ describe("textToImage", () => {
   });
 });
 
-describe("mockIllustrate (the tool adapter over the client)", () => {
+describe("illustrate (the tool adapter over the providers)", () => {
   it("returns exactly the tool contract: url and alt", async () => {
-    const { mockIllustrate } = await import("../tools");
-    const result = await runMocked(mockIllustrate({ prompt: PROMPT }));
+    const { illustrate } = await import("../tools");
+    const result = await runMocked(illustrate({ prompt: PROMPT }));
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw result.error;
     expect(Object.keys(result.value).sort()).toEqual(["alt", "url"]);
-    expect(result.value.url).toMatch(/^https?:\/\/.+\/sheep-box\.png$/);
+    // The default provider is procedural: a data: SVG that mediaUrl() accepts.
+    expect(result.value.url).toMatch(/^data:image\/svg\+xml/);
   });
 
-  it("propagates the client's validation error", async () => {
-    const { mockIllustrate } = await import("../tools");
-    const result = await runMocked(mockIllustrate({ prompt: "" }));
+  it("propagates the argument validation error", async () => {
+    const { illustrate } = await import("../tools");
+    const result = await runMocked(illustrate({ prompt: "" }));
     expect(result.ok).toBe(false);
   });
 });

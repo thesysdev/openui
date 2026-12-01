@@ -5,7 +5,7 @@ import { useThread } from "@openuidev/react-headless";
 import type { ActionEvent, Library } from "@openuidev/react-lang";
 import { buildMessage, BuiltinActionType, parseMessage, Renderer } from "@openuidev/react-lang";
 import { useCallback, useMemo } from "react";
-import { mockAnimalPopulation, mockIllustrate } from "../lib/tools";
+import { illustrate, mockAnimalPopulation } from "../lib/tools";
 import { library } from "../library";
 
 // ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ export function IllustrationAssistantMessage({
           onAction={handleAction}
           onStateUpdate={handleStateUpdate}
           initialState={initialState}
-          toolProvider={{ illustrate: mockIllustrate, animalPopulation: mockAnimalPopulation }}
+          toolProvider={{ illustrate, animalPopulation: mockAnimalPopulation }}
           onError={(errors) => {
             if (errors.length) console.error("[openui]", JSON.stringify(errors).slice(0, 800));
           }}

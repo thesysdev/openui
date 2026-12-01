@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const apiKey = process.env.OPENAI_API_KEY;
   const baseURL = process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
-  const model = process.env.OPENUI_MODEL ?? "openai/gpt-5.5";
+  const model = process.env.OPENUI_MODEL ?? "gpt-5.5";
   if (!apiKey) throw new Error("Set OPENAI_API_KEY in .env.local, then restart.");
 
   const client = new OpenAI({ apiKey, baseURL });

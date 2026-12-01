@@ -1,5 +1,4 @@
 import { z } from "zod/v4";
-import { textToImage } from "./text-to-image";
 
 // ---------------------------------------------------------------------------
 // The tools a generated program can call with Query(). Each is a host-side
@@ -47,19 +46,97 @@ export const illustrateToolSpec = {
 
 export type IllustrateResult = { url: string; alt: string };
 
-// The OpenUI tool adapter over the mock text-to-image client. The tool
-// contract the program sees is {url, alt} (the output schema above); the
-// client underneath is the seam a real backend swaps into — see
-// src/lib/text-to-image.ts.
+// Provider selection: ILLUSTRATE_PROVIDER selects which generator runs —
+// "svg" (default) or "openai" (OpenAI Images API, needs OPENAI_API_KEY).
+// Each provider declares its own prerequisite; a selected provider whose
+// prerequisite is missing returns the shared "no image provider" fallback
+// image, so every path is reachable and testable. An SVG generator needs
+// no key, which is why it is the default: the example runs out of the box.
+
+type IllustrateProvider = {
+  /** Which generator, surfaced in the alt text so the demo stays honest. */
+  name: string;
+  /** What this provider needs; if unset, it can always run. */
+  requiresEnv?: string;
+  /** The generation function once the prerequisite is satisfied. */
+  generate: (prompt: string) => Promise<{ url: string; alt: string }>;
+};
+
+const svgPlaceholder: IllustrateProvider = {
+  name: "svg-illustrator",
+  async generate(prompt) {
+    // A deterministic procedural illustration: labelled honestly as a
+    // schematic, not a generated picture. Swapping in a richer generator
+    // means replacing this one function.
+    const text = encodeURIComponent(prompt.slice(0, 60));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="340" viewBox="0 0 512 340">
+  <rect width="512" height="340" fill="#e7f0e4"/>
+  <ellipse cx="256" cy="290" rx="220" ry="42" fill="#b7d7b2"/>
+  <rect x="196" y="150" width="120" height="140" rx="6" fill="#f4f4f2" stroke="#9aa5a0" stroke-width="3"/>
+  <text x="256" y="230" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#4a4a46">schematic illustration</text>
+  <text x="256" y="256" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#6a6a66">${prompt.slice(0, 40)}</text>
+</svg>`;
+    return {
+      url: `data:image/svg+xml;charset=utf-8,${text === "" ? "" : encodeURIComponent(svg)}`,
+      alt: `A procedural SVG schematic standing in for a generated illustration of: ${prompt}.`,
+    };
+  },
+};
+
+const openAIImages: IllustrateProvider = {
+  name: "openai-images",
+  requiresEnv: "OPENAI_API_KEY",
+  async generate(prompt) {
+    const { default: OpenAI } = await import("openai");
+    const client = new OpenAI();
+    const result = await client.images.generate({
+      model: process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-1",
+      prompt,
+      size: "1024x1024",
+    });
+    const datum = result.data?.[0];
+    const url =
+      (datum?.url ?? (datum as { b64_json?: string } | undefined)?.b64_json)
+        ? `data:image/png;base64,${(datum as unknown as { b64_json: string }).b64_json}`
+        : (datum as unknown as { url: string }).url;
+    return { url: url!, alt: `An OpenAI-generated illustration of: ${prompt}.` };
+  },
+};
+
+const noProviderFallback = {
+  url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="340"><rect width="512" height="340" fill="#f0f0ee"/><text x="256" y="170" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#666">no image provider available</text></svg>`,
+  )}`,
+  alt: "No image provider is available for this deployment; configure ILLUSTRATE_PROVIDER.",
+};
+
+const providers: Record<string, IllustrateProvider> = {
+  svg: svgPlaceholder,
+  openai: openAIImages,
+};
+
+const providerName = () => {
+  const wanted = (process.env.ILLUSTRATE_PROVIDER ?? "svg").trim().toLowerCase();
+  return wanted in providers ? wanted : "svg";
+};
+
+// The tool adapter over the selected provider. The tool contract the program
+// sees is {url, alt} (the output schema above); the provider underneath is
+// the seam a different generator swaps into — see ILLUSTRATE_PROVIDER here
+// and src/lib/text-to-image.ts for the previous mock-only history.
 //
-// The URL is absolute on purpose: intelligent-ui's Photo runs src through
-// webUrl(), which accepts only absolute http(s). A relative path, or a data:
-// URI, silently renders the empty placeholder instead of the image.
-export async function mockIllustrate(args: Record<string, unknown>): Promise<IllustrateResult> {
+// The URL is http(s) or data: — intelligent-ui's Photo runs src through
+// mediaUrl(), which accepts both (since #1766). Relative paths stay rejected.
+export async function illustrate(args: Record<string, unknown>): Promise<IllustrateResult> {
   const parsed = illustrateArgsSchema.parse(args);
-  const image = await textToImage({ prompt: parsed.prompt });
-  return { url: image.url, alt: image.alt };
+  const provider = providers[providerName()]!;
+  const prerequisite = provider.requiresEnv;
+  if (prerequisite && !process.env[prerequisite]) return noProviderFallback;
+  return provider.generate(parsed.prompt);
 }
+
+/** @deprecated Kept for the existing tests and the one-release transition. */
+export const mockIllustrate = illustrate;
 
 // ── animalPopulation ────────────────────────────────────────────────────────
 

@@ -12,9 +12,17 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "preverify": "npm run generate && npm run generate:promptOptions",
-    "verify": "next build",
+    "verify": "vitest run && next build",
     "test": "vitest run",
     "demo": "scripts/demo.sh"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
   },
   "dependencies": {
     "@openuidev/intelligent-ui-library": "0.0.2",

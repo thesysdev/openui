@@ -10,8 +10,9 @@
 #                              asks the sheep question, prints the composed
 #                              program's heading and card lines.
 #
-# The container publishes 127.0.0.1:3131, which is also the origin baked
-# into the client bundle by default (NEXT_PUBLIC_SITE_ORIGIN build arg).
+# The container publishes 127.0.0.1:3131. The default image provider is the
+# procedural SVG (no origin needed); any host-relative URL falls back to
+# window.location.origin or 127.0.0.1:3000 — see src/lib/text-to-image.ts.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -29,7 +30,6 @@ case "${1:-dev}" in
       exit 1
     fi
     docker build --no-cache \
-      --build-arg SITE_ORIGIN="http://127.0.0.1:${PORT}" \
       -f Dockerfile.demo -t "$IMAGE" .
     # host.docker.internal lets the container reach an LLM endpoint that
     # listens on the host: rewrite 127.0.0.1 on the fly into a temporary
