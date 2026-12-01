@@ -233,16 +233,7 @@ function analyzeFields(shape: Record<string, z.$ZodType>, reg?: SchemaRegistry):
 }
 
 export function buildSignature(componentName: string, fields: FieldInfo[]): string {
-  let lastRequired = -1;
-  fields.forEach((f, i) => {
-    if (!f.isOptional) lastRequired = i;
-  });
-  const params = fields.map((f, i) => {
-    // An optional arg before a required one can't be left out, so it's written as null.
-    if (f.isOptional && i < lastRequired) {
-      const type = f.typeAnnotation ?? (f.isArray ? "any[]" : "any");
-      return `${f.name}: ${type} | null`;
-    }
+  const params = fields.map((f) => {
     if (f.typeAnnotation) {
       return f.isOptional ? `${f.name}?: ${f.typeAnnotation}` : `${f.name}: ${f.typeAnnotation}`;
     }

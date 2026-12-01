@@ -189,7 +189,7 @@ Fixtures: none. Checked on the library.
 
 - Component names MUST start with an uppercase letter and match the identifier rule.
 - Custom function and action names MUST start with an uppercase letter, like the built-ins (`@Percent`).
-- Required props SHOULD come before optional props in positional order. A required prop that has a `default` counts as optional here, so it may be added at the end. An optional prop before a required one cannot be left out, so its signature asks for `null` instead (section 5.1). Existing props keep their position (section 3.2).
+- Required props MUST come before optional props in positional order. A required prop that has a `default` counts as optional here, so it may be added at the end.
 - A library MUST NOT define components named `Query`, `Mutation`, or `Action`.
 - A library MUST NOT use a built-in name for a component, a function, or an action. New built-in names are reserved when added.
 - Custom functions MUST be pure and synchronous. They read their arguments and return a value. They do not touch state, the network, or the clock.
@@ -238,7 +238,7 @@ The inline mode section teaches that openui-lang goes inside fences, with prose 
 ### 4.3 What the 1.0 prompt teaches
 
 - The entry statement `root`, written first.
-- Positional arguments only, with optional arguments left out from the end, and `null` for one that comes before a required argument.
+- Positional arguments only, with optional arguments left out from the end.
 - One action needs no wrapper. Several go in `Action([...])`.
 - Restricted action slots and `$binding<type>` props, when the library has them.
 
@@ -272,7 +272,6 @@ The separator is a space, an em dash, and a space, followed here by `A clickable
 - Inline objects print as `{field: type}`.
 - Unions are joined by `|`.
 - An optional prop has `?` before the colon: `variant?: "primary"`.
-- An optional prop that comes before a required prop has no `?` and ends in `| null`: `variant: "text" | "number" | null`. The model writes `null` to skip it.
 - A prop that binds to state prints as `$binding<type>`.
 - A restricted action slot prints its actions with `@`: `share?: @CopyToClipboard | @OpenUrl`.
 - Names such as `ActionExpression` come from ids the library gives to shared schemas.
@@ -432,6 +431,5 @@ Fixtures: none in `spec/fixtures/1.0/`.
 
 ## Appendix A. Changelog
 
-- **2026-12-01.** Required props SHOULD (was MUST) come before optional ones. An optional prop before a required one prints as `name: T | null` (section 5.1), and the prompt tells the model to write null for it (section 4.3).
 - **2026-10-12: 1.0.** The LibrarySpec is one document with `id`, `version`, `root`, the schema, signatures, `functions`, and `actions`. Libraries can be extended. Prompts are deterministic. Libraries follow backward-compatibility rules. The message protocol uses `content`, `context`, and `end` marker lines.
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history for their changes.

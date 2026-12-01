@@ -284,7 +284,7 @@ Deeply nested object props burn tokens and increase error rates. Prefer multiple
 
 ### Order Zod keys deliberately
 
-Required props first, optional props last. An optional prop before a required one can't be left out, so its signature shows `| null` and the LLM has to write `null` for it. The most important or distinctive prop should be position 0, since the LLM sees it first during generation.
+Required props first, optional props last. The most important or distinctive prop should be position 0, since the LLM sees it first during generation.
 
 ### Use descriptive component names
 
