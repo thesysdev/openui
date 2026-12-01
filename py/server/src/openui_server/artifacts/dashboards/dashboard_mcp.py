@@ -21,7 +21,6 @@ from .dashboard_tools import (
     RESULT_REMINDER,
     SERVER_INSTRUCTIONS,
     ToolUser,
-    explain,
     mcp_tool_list,
     resolve_user,
     run_tool_async,
@@ -68,7 +67,7 @@ def dashboard_mcp_server(
                 raise invalid_input("No signed-in user for this request.")
             text = await run_tool_async(dashboard, name, args, context)
         except Exception as error:
-            message = types.TextContent(type="text", text=explain(error, name, args))
+            message = types.TextContent(type="text", text=str(error))
             return types.CallToolResult(content=[message], is_error=True)
         # The renderer reads content[0]; the reminder is a separate part after it.
         content: list[Any] = [types.TextContent(type="text", text=text)]

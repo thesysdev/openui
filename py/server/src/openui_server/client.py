@@ -18,6 +18,7 @@ from .conversations import (
     AsyncMessageConversations,
     Conversations,
     MessageConversations,
+    with_adapter,
 )
 from .conversations.types import LangGraphHistoryMessage
 from .core.cloud_config import PromptOptions
@@ -26,9 +27,9 @@ from .core.http import DEFAULT_TIMEOUT, AsyncHttp, Cloud, SyncHttp
 from .frontend_token import FrontendToken, frontend_token_call
 from .interpreter.mcp import McpServers, data_tool_loader, mcp_servers
 from .interpreter.types import DataTool
-from .langgraph.messages import LangGraphMessage, langgraph_converter
+from .langgraph.messages import LangGraphMessage, langgraph_adapter
 from .openai.autofix import AsyncChatAutofix, ChatAutofix, async_chat_autofix, chat_autofix
-from .openai.messages import chat_completions_converter
+from .openai.messages import chat_completions_adapter
 
 
 def _cloud(api_key: str | None, base_url: str | None, app_id: str | None) -> Cloud:
@@ -121,13 +122,8 @@ class OpenUIClient:
         self._http = SyncHttp(_cloud(api_key, base_url, app_id), http_client, timeout)
         self.artifacts = Artifacts(self._http)
         self.conversations = Conversations(self._http)
-        chat: MessageConversations[ChatCompletionMessageParam, ChatCompletionMessageParam] = (
-            self.conversations._with_messages(chat_completions_converter)
-        )
-        langgraph: MessageConversations[LangGraphMessage, LangGraphHistoryMessage] = (
-            self.conversations._with_messages(langgraph_converter)
-        )
-        self.chat, self.langgraph = Chat(chat, self._http), LangGraph(langgraph)
+        self.chat = Chat(with_adapter(self.conversations, chat_completions_adapter), self._http)
+        self.langgraph = LangGraph(with_adapter(self.conversations, langgraph_adapter))
 
     def create_frontend_token(
         self, *, user_id: str, group_ids: Sequence[str] | None = None
@@ -146,11 +142,14 @@ class OpenUIClient:
         reasoning_effort: ReasoningEffort | None = None,
         max_tool_rounds: int | None = None,
         prompt_options: PromptOptions | None = None,
+        instructions: str | None = None,
     ) -> Dashboard:
         """Defines live dashboards from your library and data tools; its `interpreter` runs
         them. `library` is the JSON `openui generate --spec` writes. `model` builds and edits
         dashboards, as `provider/model`. `max_tool_rounds`: rounds of tool calls before the
-        model must write the dashboard (OpenUI Cloud's default: 20). MCP tools need
+        model must write the dashboard (OpenUI Cloud's default: 20). `instructions`: your business
+        context (what it does, who reads the dashboards, your terms, calendar and units), the
+        same for every user and sent with every create and edit. MCP tools need
         `AsyncOpenUIClient`."""
         options = check_options(
             library=library,
@@ -159,6 +158,7 @@ class OpenUIClient:
             reasoning_effort=reasoning_effort,
             max_tool_rounds=max_tool_rounds,
             prompt_options=prompt_options,
+            instructions=instructions,
             app_id=self._http.cloud.app_id,
         )
         return Dashboard(self._http, options, dict(tools))
@@ -195,13 +195,9 @@ class AsyncOpenUIClient:
         self._http = AsyncHttp(_cloud(api_key, base_url, app_id), http_client, timeout)
         self.artifacts = AsyncArtifacts(self._http)
         self.conversations = AsyncConversations(self._http)
-        chat: AsyncMessageConversations[ChatCompletionMessageParam, ChatCompletionMessageParam] = (
-            self.conversations._with_messages(chat_completions_converter)
-        )
-        langgraph: AsyncMessageConversations[LangGraphMessage, LangGraphHistoryMessage] = (
-            self.conversations._with_messages(langgraph_converter)
-        )
-        self.chat, self.langgraph = AsyncChat(chat, self._http), LangGraph(langgraph)
+        chat = with_adapter(self.conversations, chat_completions_adapter)
+        self.chat = AsyncChat(chat, self._http)
+        self.langgraph = LangGraph(with_adapter(self.conversations, langgraph_adapter))
 
     async def create_frontend_token(
         self, *, user_id: str, group_ids: Sequence[str] | None = None
@@ -220,6 +216,7 @@ class AsyncOpenUIClient:
         reasoning_effort: ReasoningEffort | None = None,
         max_tool_rounds: int | None = None,
         prompt_options: PromptOptions | None = None,
+        instructions: str | None = None,
     ) -> AsyncDashboard:
         """`OpenUIClient.define_dashboard`, plus `mcp`: an MCP client such as
         `mcp.ClientSession`, `McpConfig(client=...)`, or a list of them. Their tools are listed
@@ -231,6 +228,7 @@ class AsyncOpenUIClient:
             reasoning_effort=reasoning_effort,
             max_tool_rounds=max_tool_rounds,
             prompt_options=prompt_options,
+            instructions=instructions,
             app_id=self._http.cloud.app_id,
         )
         return AsyncDashboard(self._http, options, data_tool_loader(tools, mcp))
