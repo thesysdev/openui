@@ -6,10 +6,8 @@ export type {
   DashboardTool,
   DashboardToolSchema,
   DashboardTools,
-  McpAuthInfo,
   McpClientTransport,
   McpFetch,
-  McpResolve,
 } from "./artifacts/dashboards/types";
 export type {
   ArtifactShareTarget,

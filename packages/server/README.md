@@ -178,17 +178,12 @@ Object.values(tools).map((t) =>
 ); // LangChain: one line
 ```
 
-Or over MCP, with `@modelcontextprotocol/server` installed (and `@modelcontextprotocol/client` for
-`transport()`):
+Or over MCP, for SDKs in your server that take MCP servers, with `@modelcontextprotocol/server`
+installed (and `@modelcontextprotocol/client` for `transport()`):
 
 ```ts
 const mcp = dashboards.mcpHandler({ userId });
-createMCPClient({ transport: await mcp.transport() }); // an MCP client in this process
-
-export const POST = dashboards.mcpHandler(async (request) => {
-  const session = await getSession(request);
-  return session ? { userId: session.user.id } : null; // null answers 401
-}).fetch; // a route, for agents elsewhere
+createMCPClient({ transport: await mcp.transport() }); // an MCP client, answered in memory
 
 const server = await dashboards.mcpServer({ userId }); // SDKs that take a server
 ```

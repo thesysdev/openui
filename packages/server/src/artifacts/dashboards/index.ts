@@ -287,6 +287,6 @@ export function defineDashboard<Context extends ExecutionContext>(
     interpreter,
     tools: (user) => dashboardTools(core, toolDefinitions, user),
     mcpServer: (context) => dashboardMcpServer(core, toolDefinitions, context),
-    mcpHandler: (user) => dashboardMcpHandler(core, toolDefinitions, user),
+    mcpHandler: (context) => dashboardMcpHandler(core, toolDefinitions, context),
   };
 }

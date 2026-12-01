@@ -1,8 +1,4 @@
-import {
-  Client,
-  InMemoryTransport,
-  StreamableHTTPClientTransport,
-} from "@modelcontextprotocol/client";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
 import { defineDashboard } from ".";
 import { caught, fakeFetch, json } from "../../__tests__/fake-fetch";
@@ -10,7 +6,7 @@ import { OpenUIApiError } from "../../core/errors";
 import { createCloudApi } from "../../core/http";
 import type { DataTool } from "../../interpreter/types";
 import type { ArtifactLibrary } from "../types";
-import type { DashboardMcpHandler, McpAuthInfo } from "./types";
+import type { DashboardMcpHandler } from "./types";
 
 // The config block is lang-core's; these tests are about the tools around it.
 vi.mock("./config", () => ({
@@ -183,57 +179,6 @@ describe("dashboard.mcpHandler(context)", () => {
     const result = await mcpClient.callTool({ name: "get_dashboard", arguments: { id: "art_9" } });
     expect(result.isError).toBe(true);
     expect(texts(result)).toEqual(["Refused"]);
-    await mcpClient.close();
-    await mcp.close();
-  });
-});
-
-describe("dashboard.mcpHandler(resolve)", () => {
-  const post = (handler: DashboardMcpHandler) =>
-    handler.fetch(
-      new Request(handler.url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-        },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-      }),
-    );
-
-  it("answers 401 when resolve finds no user", async () => {
-    const response = await post(setup().dashboard.mcpHandler(() => null));
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({ error: { code: -32001 } });
-  });
-
-  it("sends a Response that resolve throws as it is", async () => {
-    const denied = new Response("Forbidden", { status: 403 });
-    const mcp = setup().dashboard.mcpHandler(() => {
-      throw denied;
-    });
-    expect(await post(mcp)).toBe(denied);
-  });
-
-  it("acts as the user resolve finds from the request and the route's auth", async () => {
-    const { dashboard, requests } = setup();
-    const resolve = vi.fn((request: Request, authInfo?: McpAuthInfo) => ({
-      userId: `${request.headers.get("x-user")}@${authInfo?.clientId}`,
-    }));
-    const mcp = dashboard.mcpHandler(resolve);
-    // A route that already verified the caller passes its auth along.
-    const authInfo: McpAuthInfo = { token: "t", clientId: "app", scopes: [] };
-    const transport = new StreamableHTTPClientTransport(new URL(mcp.url), {
-      fetch: (url, init) => {
-        const request = new Request(url, init);
-        request.headers.set("x-user", "user_3");
-        return mcp.fetch(request, { authInfo });
-      },
-    });
-    const mcpClient = await connect(transport);
-    await mcpClient.callTool({ name: "edit_dashboard", arguments: { id: "art_1", prompt: "P" } });
-    expect(resolve).toHaveBeenCalledWith(expect.any(Request), authInfo);
-    expect(requests[0]!.body).toMatchObject({ user_id: "user_3@app" });
     await mcpClient.close();
     await mcp.close();
   });

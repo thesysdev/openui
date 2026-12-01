@@ -84,15 +84,6 @@ export type DashboardTools = Record<
   DashboardTool
 >;
 
-/** Auth your middleware already verified, as MCP SDK v2's `AuthInfo`. */
-export interface McpAuthInfo {
-  token: string;
-  clientId: string;
-  scopes: string[];
-  expiresAt?: number;
-  extra?: Record<string, unknown>;
-}
-
 /** An MCP SDK v2 `McpServer`. */
 export interface DashboardMcpServer {
   connect(transport: unknown): Promise<void>;
@@ -111,19 +102,13 @@ export interface McpClientTransport {
   setProtocolVersion?: (version: string) => void;
 }
 
-/** Serves one MCP request: `fetch(url, init)` from a client, or `fetch(request, { authInfo })` as a route. */
-export type McpFetch = (input: string | URL | Request, init?: object) => Promise<Response>;
-
-/** Finds a request's user. `null` answers 401; a thrown `Response` is sent as is. */
-export type McpResolve<Context extends ExecutionContext = ExecutionContext> = (
-  request: Request,
-  authInfo?: McpAuthInfo,
-) => Context | null | Promise<Context | null>;
+/** Answers an MCP client's HTTP request in memory, as `fetch(url, init)`. */
+export type McpFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 export interface DashboardMcpHandler {
   /** For MCP clients in this process; never contacted. */
   url: string;
-  /** Serve it as a route, or pass it to an MCP client in this process. */
+  /** Pass it to an MCP client in this process, with `url`. */
   fetch: McpFetch;
   /** A new client transport over `fetch`, one per client. */
   transport(): Promise<McpClientTransport>;
@@ -181,8 +166,8 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   /** The tools as an MCP server for one user. Needs `@modelcontextprotocol/server`. */
   mcpServer(context: Context): Promise<DashboardMcpServer>;
   /**
-   * The tools over Streamable HTTP, for a fixed user or one `resolve` finds per request. Needs
+   * The tools over Streamable HTTP for MCP clients in this process, as `context`'s user. Needs
    * `@modelcontextprotocol/server`, and `@modelcontextprotocol/client` for `transport()`.
    */
-  mcpHandler(context: Context | McpResolve<Context>): DashboardMcpHandler;
+  mcpHandler(context: Context): DashboardMcpHandler;
 }

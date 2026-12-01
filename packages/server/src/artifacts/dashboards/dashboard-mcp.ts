@@ -9,16 +9,12 @@ import type {
   Dashboard,
   DashboardMcpHandler,
   DashboardMcpServer,
-  McpAuthInfo,
   McpClientTransport,
   McpFetch,
-  McpResolve,
 } from "./types";
 
 /** Never contacted: `fetch` answers in memory. */
 const PLACEHOLDER_URL = "http://openui.invalid/mcp";
-/** Carries the user from `fetch` to the server factory. */
-const CONTEXT_KEY = "openui.context";
 /** Optional peers, loaded on first use. */
 const MCP_SERVER = "@modelcontextprotocol/server";
 const MCP_CLIENT = "@modelcontextprotocol/client";
@@ -39,8 +35,8 @@ interface ServerSdk {
       ): void;
     };
   };
-  createMcpHandler(factory: (ctx: { authInfo?: McpAuthInfo }) => Promise<DashboardMcpServer>): {
-    fetch(request: Request, options?: { authInfo?: McpAuthInfo }): Promise<Response>;
+  createMcpHandler(factory: () => Promise<DashboardMcpServer>): {
+    fetch(request: Request): Promise<Response>;
     close(): Promise<void>;
   };
 }
@@ -105,53 +101,23 @@ export async function dashboardMcpServer<Context extends ExecutionContext>(
   return server;
 }
 
-/** The tools over Streamable HTTP: a server per request, for a fixed or resolved user. */
+/** The tools over Streamable HTTP, answered in memory for MCP clients in this process. */
 export function dashboardMcpHandler<Context extends ExecutionContext>(
   dashboard: Core<Context>,
   data: () => Promise<ToolDefinition[]>,
-  user: Context | McpResolve<Context>,
+  context: Context,
 ): DashboardMcpHandler {
-  const resolve = typeof user === "function" ? user : undefined;
-  if (!resolve) assertUserIdRequired(user);
+  assertUserIdRequired(context);
 
   let inner: ReturnType<ServerSdk["createMcpHandler"]> | undefined;
   const handler = async () =>
-    (inner ??= (await load<ServerSdk>(MCP_SERVER, "createMcpHandler")).createMcpHandler((ctx) =>
-      dashboardMcpServer(dashboard, data, ctx.authInfo?.extra?.[CONTEXT_KEY] as Context),
+    (inner ??= (await load<ServerSdk>(MCP_SERVER, "createMcpHandler")).createMcpHandler(() =>
+      dashboardMcpServer(dashboard, data, context),
     ));
 
-  // Fits an MCP client's `fetch(url, init)` and a route's `(request, routeContext)`.
-  const fetch: McpFetch = async (input, init) => {
-    const request = input instanceof Request ? input : new Request(input, init as RequestInit);
-    const upstream =
-      input instanceof Request
-        ? (init as { authInfo?: McpAuthInfo } | undefined)?.authInfo
-        : undefined;
-
-    let context: Context | null = resolve ? null : (user as Context);
-    if (resolve) {
-      try {
-        context = await resolve(request, upstream);
-      } catch (thrown) {
-        if (thrown instanceof Response) return thrown;
-        throw thrown;
-      }
-      if (!context) {
-        return Response.json(
-          { jsonrpc: "2.0", error: { code: -32001, message: "Unauthorized" }, id: null },
-          { status: 401 },
-        );
-      }
-    }
-    const authInfo: McpAuthInfo = {
-      token: "",
-      clientId: "openui",
-      scopes: [],
-      ...upstream,
-      extra: { ...upstream?.extra, [CONTEXT_KEY]: context },
-    };
-    return (await handler()).fetch(request, { authInfo });
-  };
+  // An MCP client's `fetch(url, init)`: answered here, so `url` is never contacted.
+  const fetch: McpFetch = async (input, init) =>
+    (await handler()).fetch(input instanceof Request ? input : new Request(input, init));
 
   return {
     url: PLACEHOLDER_URL,

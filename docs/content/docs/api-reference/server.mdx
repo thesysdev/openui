@@ -367,38 +367,30 @@ See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and
 
 ### `dashboards.mcpServer()` and `dashboards.mcpHandler()`
 
-The same dashboard tools over MCP, for agents that connect to MCP servers.
+The same dashboard tools over MCP, for agent SDKs in your server that take MCP servers.
 
-```ts title="app/api/mcp/route.ts"
+```ts title="app/api/chat/route.ts"
+import { createMCPClient } from "@ai-sdk/mcp";
 import { dashboards } from "@/lib/openui";
-import { getSession } from "@/lib/auth"; // your session lookup
 
-const mcp = dashboards.mcpHandler(async (request) => {
-  const session = await getSession(request);
-  return session ? { userId: session.user.id } : null; // null answers 401
-});
-
-export const POST = mcp.fetch;
+const mcp = dashboards.mcpHandler({ userId: session.user.id });
+const client = await createMCPClient({ transport: await mcp.transport() });
+const tools = await client.tools();
 ```
 
 ```ts
 function mcpServer(context: Context): Promise<McpServer>;
 
-function mcpHandler(
-  context:
-    | Context
-    | ((request: Request, authInfo?: McpAuthInfo) => Context | null | Promise<Context | null>),
-): {
+function mcpHandler(context: Context): {
   url: string;
-  fetch(input: string | URL | Request, init?: object): Promise<Response>;
+  fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
   transport(): Promise<McpClientTransport>;
   close(): Promise<void>;
 };
 ```
 
-- `mcpServer` returns an MCP SDK v2 `McpServer` for one user, for SDKs that take a server. It also sends the model instructions on using the tools.
-- `mcpHandler` serves the tools over Streamable HTTP, for a fixed user or one your function finds per request. Return `null` to answer `401`; a thrown `Response` is sent as is. As a route, `fetch(request, { authInfo })` passes on auth your middleware already verified.
-- For an MCP client in the same process, pass it `await mcp.transport()`. `url` is a placeholder for it and is never contacted. `close()` stops builds in flight.
+- `mcpServer` returns an MCP SDK v2 `McpServer` for one user, for SDKs that take a server, such as the Claude Agent SDK. It also sends the model instructions on using the tools.
+- `mcpHandler` answers MCP over Streamable HTTP in memory, as one user. Pass an MCP client `await mcp.transport()`, or `url` and `fetch` when it takes those. `url` is a placeholder and is never contacted. `close()` stops builds in flight.
 - A failed call is an `isError` result holding OpenUI Cloud's error message as is.
 - Both need `@modelcontextprotocol/server`, and `transport()` also needs `@modelcontextprotocol/client`. Without them, the call throws `OpenUIApiError` with code `missing_dependency`.
 
@@ -688,6 +680,6 @@ Types:
 - **Client:** `OpenUIClientOptions`, `CloudList`.
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
-- **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardMcpServer`, `DashboardMcpHandler`, `McpResolve`, `McpAuthInfo`, `McpFetch`, `McpClientTransport`.
+- **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardMcpServer`, `DashboardMcpHandler`, `McpFetch`, `McpClientTransport`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.
