@@ -6,8 +6,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
-from ..conversations.converter import (
-    ConversationItemConverter,
+from ..conversations.adapter import (
+    ConversationItemAdapter,
     paired_call_ids,
     text_of,
     tool_output_text,
@@ -209,8 +209,8 @@ def items_to_chat_messages(items: Sequence[ConversationItem]) -> list[ChatComple
     return messages
 
 
-class ChatCompletionsConverter(
-    ConversationItemConverter["ChatCompletionMessageParam", "ChatCompletionMessageParam"]
+class ChatCompletionsAdapter(
+    ConversationItemAdapter["ChatCompletionMessageParam", "ChatCompletionMessageParam"]
 ):
     """Chat Completions messages to conversation items and back."""
 
@@ -227,6 +227,6 @@ class ChatCompletionsConverter(
         return items_to_chat_messages(items)
 
 
-chat_completions_converter = ChatCompletionsConverter()
+chat_completions_adapter = ChatCompletionsAdapter()
 """Chat Completions messages to conversation items and back: `openui.chat.conversations` uses
 it."""

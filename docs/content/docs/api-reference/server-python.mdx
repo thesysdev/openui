@@ -245,6 +245,7 @@ dashboards = openui.define_dashboard(
             execute=get_sales,
         )
     },
+    instructions="An online store. Revenue is in USD. Weeks start on Monday.",
 )
 ```
 
@@ -257,12 +258,14 @@ def define_dashboard(
     mcp: McpClient | McpConfig | Sequence[...] | None = None,  # async client only
     reasoning_effort: "minimal" | "low" | "medium" | "high" | None = None,
     max_tool_rounds: int | None = None,  # default 20
+    instructions: str | None = None,     # your business context
     prompt_options: PromptOptions | None = None,  # examples, preamble, additional_rules
 ) -> Dashboard
 ```
 
 - `DataTool.execute(args, context)` gets the call's arguments and your context dict as is, and returns JSON data. On the async client it may be an `async def`. A plain `def` runs in a worker thread there, so it doesn't block the event loop.
 - `max_tool_rounds`: rounds of direct tool calls before the model must write the dashboard. With `0`, the model still saves and runs its data scripts.
+- `instructions`: your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user, and sent with every create and edit.
 - An invalid library fails here, with code `invalid_library`.
 
 ### `create(*, title, prompt, context, stream=False)` and `edit(*, id, prompt, context, stream=False)`
@@ -346,7 +349,7 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
 
 - Pass the signed-in user's context, or a function that finds it from your framework's call context: `execute(input, call_context)` passes `call_context` to it. On the async client it may be `async`.
 - `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it. Pass the response to the renderer as is. `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON.
-- A failed call raises `ToolExecutionError` with a sentence the model can act on, such as "No dashboard with id art_1 that this user can open." The original error is its `__cause__`, and its `code` and `status` are kept.
+- A failed call raises OpenUI Cloud's `OpenUIApiError` as is.
 - `create_dashboard`'s description lists your data tools, so the agent knows what dashboards can show.
 
 ### `mcp_server(context)`
@@ -386,7 +389,7 @@ def mcp_server(
 ```
 
 - `context` is one user, or `resolve(request)`, which finds each call's user from the HTTP request (`None` in process). Returning `None` refuses the call. Reject unauthenticated requests in your auth middleware too.
-- Results match `tools()`: the response is the first text part and the reply reminder the second, so renderers read the first. Failures come back as `isError` results with the same sentences.
+- Results match `tools()`: the response is the first text part and the reply reminder the second, so renderers read the first. A failed call is an `isError` result holding OpenUI Cloud's error message as is.
 - The server's `instructions` repeat the rules, for MCP clients that read them.
 - Mounted inside another app, start its session manager in that app's lifespan, as above. Behind a real host name, pass `transport_security` to `streamable_http_app()`: the SDK's DNS rebinding protection only allows local hosts by default.
 - It returns at once, so you can build and mount it at import time. Your data tools are loaded when a client first lists the tools.

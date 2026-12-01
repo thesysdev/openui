@@ -54,6 +54,7 @@ def check_options(
     reasoning_effort: ReasoningEffort | None,
     max_tool_rounds: int | None,
     prompt_options: PromptOptions | None,
+    instructions: Any,
     app_id: str | None,
 ) -> Options:
     if not isinstance(model, str) or not model.strip():
@@ -64,10 +65,12 @@ def check_options(
         raise invalid_input(
             "library is required as a library spec: the JSON `openui generate --spec` writes"
         )
+    if instructions is not None and not isinstance(instructions, str):
+        raise invalid_input("instructions must be a string")
     if not has_tools:
         raise invalid_input("Dashboards need data tools: pass `tools`, `mcp`, or both")
     try:
-        config = artifact_config(library, prompt_options)
+        config = artifact_config(library, prompt_options, instructions)
     except ValueError as error:
         raise OpenUIApiError(str(error), "invalid_library") from None
     return Options(model, reasoning_effort, max_tool_rounds, config, app_id)

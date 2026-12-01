@@ -1,4 +1,4 @@
-"""Converters between one SDK's messages and conversation items (`conversations/converter.ts`)."""
+"""Adapters between one SDK's messages and conversation items (`conversations/adapter.ts`)."""
 
 from __future__ import annotations
 
@@ -13,10 +13,8 @@ In = TypeVar("In")
 Out = TypeVar("Out")
 
 
-class ConversationItemConverter(ABC, Generic[In, Out]):
-    """Turns one SDK's messages into conversation items, and stored items back into them.
-    Subclass it for another SDK; `chat_completions_converter` and `langgraph_converter` are the
-    built-in ones."""
+class ConversationItemAdapter(ABC, Generic[In, Out]):
+    """Turns one SDK's messages into conversation items, and stored items back into them."""
 
     @abstractmethod
     def to_items(self, messages: Sequence[In]) -> Sequence[ConversationItemInput]:

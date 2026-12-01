@@ -7,8 +7,8 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
-from ..conversations.converter import (
-    ConversationItemConverter,
+from ..conversations.adapter import (
+    ConversationItemAdapter,
     paired_call_ids,
     text_of,
     tool_output_text,
@@ -139,7 +139,7 @@ def _tool_calls_of(message: Mapping[str, Any]) -> list[ToolCall]:
     return [call for call in calls if call.get("id") and call.get("name")]
 
 
-class LangGraphConverter(ConversationItemConverter["LangGraphMessage", "LangGraphHistoryMessage"]):
+class LangGraphAdapter(ConversationItemAdapter["LangGraphMessage", "LangGraphHistoryMessage"]):
     """LangGraph's messages to conversation items, and back as plain messages `graph.invoke`
     takes."""
 
@@ -236,5 +236,5 @@ class LangGraphConverter(ConversationItemConverter["LangGraphMessage", "LangGrap
         return messages
 
 
-langgraph_converter = LangGraphConverter()
+langgraph_adapter = LangGraphAdapter()
 """LangGraph's messages to conversation items and back, for `openui.langgraph.conversations`."""

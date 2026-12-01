@@ -10,9 +10,9 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from ...core.errors import OpenUIApiError, invalid_input
+from ...core.errors import invalid_input
 from ...core.http import JsonObject, json_text
-from ...interpreter.types import ExecutionContext, ToolExecutionError
+from ...interpreter.types import ExecutionContext
 
 if TYPE_CHECKING:
     from ..types import Artifact
@@ -104,19 +104,21 @@ def tool_specs(data: Sequence[Mapping[str, Any]]) -> dict[str, JsonObject]:
             "description": "Create a new live dashboard for the user. Use it only when the user "
             "asks for a new dashboard; to change an existing one, call edit_dashboard. The "
             "dashboard loads its data live every time it opens, so describe what to show and never "
-            "include numbers. Returns once the dashboard starts building (usually 20-45 s). The "
-            "user watches it build, so then reply in ONE short sentence that names the dashboard "
-            "and offers one change. Don't list its sections or repeat the result." + data_list,
+            "include numbers or any data. The prompt is the dashboard model's whole brief, so it "
+            "has to stand on its own. The user watches it build, so then reply in ONE short "
+            "sentence that names the dashboard and offers one change. Don't list its sections or "
+            "repeat the result." + data_list,
             "properties": INPUTS[CREATE],
             "read_only": False,
         },
         EDIT: {
             "title": "Edit dashboard",
             "description": "Change an existing dashboard in place: add, remove or rework sections, "
-            'charts, tables or filters. "It" or "this" means the dashboard you created or changed '
+            "charts, tables or filters. 'It' or 'this' means the dashboard you created or changed "
             "last; use its id. Prefer this over create_dashboard unless the user asks for a new "
-            "dashboard. Make one change per call. Returns once the change starts; the user sees "
-            "the dashboard update, so then reply in ONE short sentence saying what changed.",
+            "dashboard. Make one change per call. Each edit should be one change, described "
+            "against what's there. Returns once the change starts; the user sees the dashboard "
+            "update, so then reply in ONE short sentence saying what changed.",
             "properties": INPUTS[EDIT],
             "read_only": False,
         },
@@ -126,8 +128,9 @@ def tool_specs(data: Sequence[Mapping[str, Any]]) -> dict[str, JsonObject]:
             "program (sections, charts, tables, and the data each uses) and whether the user can "
             "edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer "
             "questions about a dashboard, or before changing one from an earlier conversation. "
-            "Answer from it in plain words; don't paste the program. If isEditable is false, don't "
-            "call edit_dashboard: offer to create a new dashboard instead.",
+            "Answer from it in plain words; don't paste the program. If `isEditable` is false, the "
+            "user can only view it, so don't call edit_dashboard: offer to create a new dashboard "
+            "instead.",
             "properties": INPUTS[GET],
             "read_only": True,
         },
@@ -144,36 +147,6 @@ def json_schema(properties: Mapping[str, JsonObject]) -> JsonObject:
     }
 
 
-def explain(error: BaseException, tool: str, input: Mapping[str, Any]) -> str:
-    """A sentence the model can act on."""
-    known = error if isinstance(error, OpenUIApiError | ToolExecutionError) else None
-    if known is not None and known.code == "invalid_input":
-        return str(error)
-    failed = (
-        "The dashboard couldn't be read"
-        if tool == GET
-        else "The change couldn't be started"
-        if tool == EDIT
-        else "The dashboard couldn't be started"
-    )
-    status = known.status if known is not None else None
-    if status == 404:
-        return (
-            f"No dashboard with id {input.get('id')} that this user can open. Use the id from a "
-            "create_dashboard or edit_dashboard result."
-        )
-    if status == 403:
-        return "This user can't change that dashboard. Offer to create a new one instead."
-    if status == 409:
-        return (
-            "That dashboard is being changed right now. Wait for the change to finish, then try "
-            "again."
-        )
-    if status == 429:
-        return "Too many dashboard requests right now. Tell the user to try again in a minute."
-    return f"{failed}: {error}"
-
-
 def check_call(name: str, input: Mapping[str, Any]) -> None:
     if name not in INPUTS:
         raise invalid_input(
@@ -188,13 +161,6 @@ def get_text(artifact: Artifact) -> str:
     """What `get_dashboard` returns: the parts the model needs, as JSON."""
     found: JsonObject = {"content": artifact.content, "isEditable": artifact.is_editable}
     return json_text({"name": artifact.name, **found} if artifact.name is not None else found)
-
-
-def tool_error(error: Exception, tool: str, input: Mapping[str, Any]) -> ToolExecutionError:
-    """The error a tool raises: the sentence, with the cause's code and status."""
-    if isinstance(error, OpenUIApiError | ToolExecutionError):
-        return ToolExecutionError(explain(error, tool, input), error.code, error.status)
-    return ToolExecutionError(explain(error, tool, input), "tool_exec_error")
 
 
 def mcp_tool_list(data: Sequence[Mapping[str, Any]]) -> list[JsonObject]:
@@ -223,7 +189,7 @@ def mcp_tool_list(data: Sequence[Mapping[str, Any]]) -> list[JsonObject]:
 class DashboardTool:
     """A dashboard tool for agent frameworks. `execute(input, call_context=None)` returns OpenUI
     Cloud's response for create and edit (pass it to the renderer as is), or the dashboard as JSON
-    for get, and raises `ToolExecutionError` with a sentence for the model."""
+    for get. A failed call raises OpenUI Cloud's error as is."""
 
     name: str
     description: str
@@ -278,15 +244,12 @@ def dashboard_tools(
 
     def tool(name: str) -> DashboardTool:
         def execute(input: Mapping[str, Any], call_context: Any = None) -> str:
-            try:
-                context = user(call_context) if callable(user) else user
-                if inspect.isawaitable(context):
-                    if inspect.iscoroutine(context):
-                        context.close()
-                    raise invalid_input("An async user function needs AsyncOpenUIClient")
-                return _with_reminder(name, run_tool(dashboard, name, input, context))
-            except Exception as error:
-                raise tool_error(error, name, input) from error
+            context = user(call_context) if callable(user) else user
+            if inspect.isawaitable(context):
+                if inspect.iscoroutine(context):
+                    context.close()
+                raise invalid_input("An async user function needs AsyncOpenUIClient")
+            return _with_reminder(name, run_tool(dashboard, name, input, context))
 
         return DashboardTool(
             name=name,
@@ -310,11 +273,8 @@ def async_dashboard_tools(
 
     def tool(name: str) -> AsyncDashboardTool:
         async def execute(input: Mapping[str, Any], call_context: Any = None) -> str:
-            try:
-                context = await resolve_user(user, call_context)
-                return _with_reminder(name, await run_tool_async(dashboard, name, input, context))
-            except Exception as error:
-                raise tool_error(error, name, input) from error
+            context = await resolve_user(user, call_context)
+            return _with_reminder(name, await run_tool_async(dashboard, name, input, context))
 
         return AsyncDashboardTool(
             name=name,

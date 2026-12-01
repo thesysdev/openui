@@ -151,6 +151,20 @@ async def test_tool_rounds_run_tools_and_saved_scripts(
     ]
 
 
+async def test_instructions_follow_the_config_block_on_create_and_edit(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    cloud.on("POST", ROUTE, started())
+    board = dashboards(cloud, kind, library, instructions="Quarters start in April.")
+    context = {"user_id": "u1"}
+    await settle(board.create(title="Q3", prompt="Sales", context=context))
+    await settle(board.edit(id="art_1", prompt="More", context=context))
+    for sent in cloud.sent:
+        block, prose = sent.body["messages"][0]["content"].rsplit("\n", 1)
+        assert block.startswith("]]>openui:config\n{") and block.endswith("}")
+        assert prose == "Quarters start in April."
+
+
 async def test_edit_sends_groups_and_a_new_build_does_not(
     cloud: FakeCloud, kind: str, library: dict[str, Any]
 ) -> None:
@@ -226,6 +240,7 @@ async def test_a_build_needs_a_user(cloud: FakeCloud, kind: str, library: dict[s
         ({"model": ""}, "invalid_input"),
         ({"library": {"schema": {}}}, "invalid_input"),
         ({"tools": None}, "invalid_input"),
+        ({"instructions": 5}, "invalid_input"),
         ({"library": {"components": {}, "schema": {"$defs": {}}}}, "invalid_library"),
     ],
 )

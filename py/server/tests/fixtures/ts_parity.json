@@ -327,7 +327,7 @@
   "tools": {
    "create_dashboard": {
     "name": "create_dashboard",
-    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers. Returns once the dashboard starts building (usually 20-45 s). The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
+    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -349,7 +349,7 @@
    },
    "edit_dashboard": {
     "name": "edit_dashboard",
-    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. \"It\" or \"this\" means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
+    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -371,7 +371,7 @@
    },
    "get_dashboard": {
     "name": "get_dashboard",
-    "description": "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If isEditable is false, don't call edit_dashboard: offer to create a new dashboard instead.",
+    "description": "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If `isEditable` is false, the user can only view it, so don't call edit_dashboard: offer to create a new dashboard instead.",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -392,7 +392,7 @@
    {
     "name": "create_dashboard",
     "title": "Create dashboard",
-    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers. Returns once the dashboard starts building (usually 20-45 s). The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
+    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -421,7 +421,7 @@
    {
     "name": "edit_dashboard",
     "title": "Edit dashboard",
-    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. \"It\" or \"this\" means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
+    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -450,7 +450,7 @@
    {
     "name": "get_dashboard",
     "title": "Read dashboard",
-    "description": "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If isEditable is false, don't call edit_dashboard: offer to create a new dashboard instead.",
+    "description": "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If `isEditable` is false, the user can only view it, so don't call edit_dashboard: offer to create a new dashboard instead.",
     "inputSchema": {
      "type": "object",
      "properties": {

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Mapping, Sequence
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, overload
 from urllib.parse import quote
 
 from ..core.act_as import act_as
 from ..core.errors import invalid_input, invalid_response
 from ..core.http import AsyncHttp, Call, JsonObject, SyncHttp
 from ..core.resource import Order, Page, compact, id_path, query_number, timestamp, to_page
-from .converter import ConversationItemConverter
+from .adapter import ConversationItemAdapter
 from .types import Conversation, ConversationItem, ConversationItemInput, ConversationItemStatus
 
 In = TypeVar("In")
@@ -182,10 +182,10 @@ class ConversationItems:
 
 
 class MessageItems(Generic[In, Out]):
-    """A conversation's items as one SDK's messages, in and out, through its converter."""
+    """A conversation's items as one SDK's messages, in and out, through its adapter."""
 
-    def __init__(self, items: ConversationItems, converter: ConversationItemConverter[In, Out]):
-        self._items, self._converter = items, converter
+    def __init__(self, items: ConversationItems, adapter: ConversationItemAdapter[In, Out]):
+        self._items, self._adapter = items, adapter
 
     def create(self, id: str, messages: Sequence[In]) -> builtins.list[Out]:
         """Adds the new turn and returns it as stored, in the shape `list` returns: without
@@ -193,8 +193,8 @@ class MessageItems(Generic[In, Out]):
         earlier messages are already there."""
         if not isinstance(messages, list | tuple):
             raise invalid_input("messages must be a list")
-        stored = self._items.create(id, self._converter.to_items(messages))
-        return self._converter.from_items(stored)
+        stored = self._items.create(id, self._adapter.to_items(messages))
+        return self._adapter.from_items(stored)
 
     # Every page, since a reply's text and its tool calls can sit on either side of one.
     def list(self, id: str) -> builtins.list[Out]:
@@ -206,7 +206,7 @@ class MessageItems(Generic[In, Out]):
             thread += page.data
             after = page.last_id if page.has_more else None
             if not after:
-                return self._converter.from_items(thread)
+                return self._adapter.from_items(thread)
 
 
 class _BaseConversations(Generic[ItemsT]):
@@ -263,12 +263,6 @@ class Conversations(_BaseConversations[ConversationItems]):
         calls = ConversationCalls(http.cloud.app_id)
         super().__init__(http, calls, ConversationItems(http, calls))
 
-    def _with_messages(
-        self, converter: ConversationItemConverter[In, Out]
-    ) -> MessageConversations[In, Out]:
-        """The same conversations, with items taken and read back through `converter`."""
-        return MessageConversations(self._http, self._calls, MessageItems(self.items, converter))
-
 
 class MessageConversations(_BaseConversations[MessageItems[In, Out]]):
     """`conversations`, with items taken and read back as one SDK's messages."""
@@ -318,15 +312,15 @@ class AsyncMessageItems(Generic[In, Out]):
     """`MessageItems`, for `AsyncOpenUIClient`."""
 
     def __init__(
-        self, items: AsyncConversationItems, converter: ConversationItemConverter[In, Out]
+        self, items: AsyncConversationItems, adapter: ConversationItemAdapter[In, Out]
     ) -> None:
-        self._items, self._converter = items, converter
+        self._items, self._adapter = items, adapter
 
     async def create(self, id: str, messages: Sequence[In]) -> builtins.list[Out]:
         if not isinstance(messages, list | tuple):
             raise invalid_input("messages must be a list")
-        stored = await self._items.create(id, self._converter.to_items(messages))
-        return self._converter.from_items(stored)
+        stored = await self._items.create(id, self._adapter.to_items(messages))
+        return self._adapter.from_items(stored)
 
     async def list(self, id: str) -> builtins.list[Out]:
         thread: builtins.list[ConversationItem] = []
@@ -336,7 +330,7 @@ class AsyncMessageItems(Generic[In, Out]):
             thread += page.data
             after = page.last_id if page.has_more else None
             if not after:
-                return self._converter.from_items(thread)
+                return self._adapter.from_items(thread)
 
 
 class _AsyncBaseConversations(Generic[ItemsT]):
@@ -387,12 +381,25 @@ class AsyncConversations(_AsyncBaseConversations[AsyncConversationItems]):
         calls = ConversationCalls(http.cloud.app_id)
         super().__init__(http, calls, AsyncConversationItems(http, calls))
 
-    def _with_messages(
-        self, converter: ConversationItemConverter[In, Out]
-    ) -> AsyncMessageConversations[In, Out]:
-        items = AsyncMessageItems(self.items, converter)
-        return AsyncMessageConversations(self._http, self._calls, items)
-
 
 class AsyncMessageConversations(_AsyncBaseConversations[AsyncMessageItems[In, Out]]):
     """`MessageConversations`, for `AsyncOpenUIClient`."""
+
+
+@overload
+def with_adapter(
+    conversations: Conversations, adapter: ConversationItemAdapter[In, Out]
+) -> MessageConversations[In, Out]: ...
+@overload
+def with_adapter(
+    conversations: AsyncConversations, adapter: ConversationItemAdapter[In, Out]
+) -> AsyncMessageConversations[In, Out]: ...
+def with_adapter(
+    conversations: Conversations | AsyncConversations, adapter: ConversationItemAdapter[In, Out]
+) -> MessageConversations[In, Out] | AsyncMessageConversations[In, Out]:
+    """`conversations`, with items taken and returned as one SDK's messages, through `adapter`."""
+    if isinstance(conversations, AsyncConversations):
+        items = AsyncMessageItems(conversations.items, adapter)
+        return AsyncMessageConversations(conversations._http, conversations._calls, items)
+    sync_items = MessageItems(conversations.items, adapter)
+    return MessageConversations(conversations._http, conversations._calls, sync_items)

@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from support import GOLDEN, FakeCloud, settle
 
-from openui_server import DataTool, McpConfig, ToolExecutionError
+from openui_server import DataTool, McpConfig, OpenUIApiError, ToolExecutionError
 
 ROUTE = "/v1/dashboard/chat/completions"
 COPY = GOLDEN["dashboard_tools"]
@@ -23,7 +23,7 @@ def fake_cloud(cloud: FakeCloud) -> FakeCloud:
 
     def build(request: httpx.Request) -> httpx.Response:
         prompt = json.loads(request.content)["messages"][1]["content"]
-        for status in (403, 409, 429):
+        for status in (409, 429):
             if f"STATUS{status}" in prompt:
                 return httpx.Response(
                     status, json={"error": {"code": f"e{status}", "message": "No"}}
@@ -89,44 +89,24 @@ async def test_create_and_edit_return_the_response_and_a_reminder(
 
 
 @pytest.mark.parametrize(
-    ("name", "args", "sentence"),
+    ("name", "args", "failure"),
     [
-        ("create_dashboard", {"title": " ", "prompt": ""}, "title, prompt is required."),
-        (
-            "edit_dashboard",
-            {"id": "art_1", "prompt": "STATUS403"},
-            "This user can't change that dashboard. Offer to create a new one instead.",
-        ),
-        (
-            "edit_dashboard",
-            {"id": "art_1", "prompt": "STATUS409"},
-            "That dashboard is being changed right now. Wait for the change to finish, then try again.",
-        ),
-        (
-            "create_dashboard",
-            {"title": "x", "prompt": "STATUS429"},
-            "Too many dashboard requests right now. Tell the user to try again in a minute.",
-        ),
-        (
-            "get_dashboard",
-            {"id": "art_404"},
-            "No dashboard with id art_404 that this user can open. Use the id from a create_dashboard or edit_dashboard result.",
-        ),
+        ("create_dashboard", {"title": " ", "prompt": ""}, ("title, prompt is required.", None)),
+        ("edit_dashboard", {"id": "art_1", "prompt": "STATUS429"}, ("No", 429)),
     ],
 )
-async def test_failures_become_a_sentence_for_the_model(
+async def test_failures_raise_openui_clouds_error_as_is(
     cloud: FakeCloud,
     kind: str,
     library: dict[str, Any],
     name: str,
     args: dict[str, str],
-    sentence: str,
+    failure: tuple[str, int | None],
 ) -> None:
     tools = await settle(board(cloud, kind, library).tools({"user_id": "u1"}))
-    with pytest.raises(ToolExecutionError) as error:
+    with pytest.raises(OpenUIApiError) as error:
         await settle(tools[name].execute(args))
-    assert error.value.message == sentence
-    assert error.value.__cause__ is not None
+    assert (str(error.value), error.value.status) == failure
 
 
 async def test_a_resolver_finds_the_user_per_call(
@@ -156,6 +136,11 @@ async def test_mcp_server_matches_typescript(cloud: FakeCloud, library: dict[str
             missing.content[0].text
             == 'Unknown tool "delete_dashboard". Use create_dashboard, edit_dashboard or get_dashboard.'
         )
+
+        # A failed call's error result holds OpenUI Cloud's message.
+        refused = await client.call_tool("edit_dashboard", {"id": "art_1", "prompt": "STATUS409"})
+        assert refused.is_error
+        assert [part.text for part in refused.content] == ["No"]
 
 
 async def test_mcp_server_resolves_the_user_per_request(
