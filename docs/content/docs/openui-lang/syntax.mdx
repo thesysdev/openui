@@ -40,7 +40,7 @@ cancelBtn = Button("Cancel", @ToAssistant("Cancel sign up"), "secondary")
 - `root` is the entry point. Without it, the first statement that calls the root component is used.
 - For OpenUI library prompts, start with `root = Stack(...)`.
 - Arguments are positional, based on Zod key order.
-- Optional args can be omitted from the end.
+- Optional args can be omitted from the end. Write `null` to skip one in the middle.
 - Forward references are allowed.
 
 ## Common default-library signatures
