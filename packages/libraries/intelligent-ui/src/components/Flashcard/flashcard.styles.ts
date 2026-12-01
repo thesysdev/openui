@@ -14,6 +14,7 @@ export const names = {
   },
   word: "openui-intelligent-flashcard-word",
   hint: "openui-intelligent-flashcard-hint",
+  flipped: "flipped",
 } as const;
 
 export const flashcardStyles = {
@@ -88,5 +89,18 @@ export const flashcardStyles = {
     bottom: 10px;
     color: ${tokens.faint};
     font-size: 11px;
+  `,
+  // Explicitly hide the face that's rotated away.
+  // This fixes the "mirrored text" bug where backface-visibility
+  // doesn't work reliably with grid + 3D transforms in some browsers.
+  flippedFront: css`
+    .${names.flipped} & {
+      display: none;
+    }
+  `,
+  flippedBack: css`
+    :not(.${names.flipped}) & {
+      display: none;
+    }
   `,
 };
