@@ -33,8 +33,7 @@ struct OIUListItem: View {
         switch child.typeName {
         case "Badge", "Link", "Icon", "IconButton", "Label", "Checkbox", "Popover": false
         case "Button": child.isBlockButton
-        // TODO(SegmentedControl): read its `block` once ported.
-        case "SegmentedControl": false
+        case "SegmentedControl": child.component(OIUSegmentedControl.self)?.block == true
         case "Math": child.component(OIUMath.self)?.inline != true
         default: true
         }

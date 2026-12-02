@@ -232,8 +232,13 @@ extension OpenUIChild {
     var controlLabel: String? {
         switch typeName {
         case "Button": component(OIUButton.self)?.label
+        case "Checkbox": component(OIUCheckbox.self)?.label
         case "Input": component(OIUInput.self)?.label
         case "TextArea": component(OIUTextArea.self)?.label
+        case "Select": component(OIUSelect.self)?.label
+        case "Slider": component(OIUSlider.self)?.label
+        case "RadioGroup": component(OIURadioGroup.self)?.label
+        case "DatePicker": component(OIUDatePicker.self)?.label
         default: nil
         }
     }
