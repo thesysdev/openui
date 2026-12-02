@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
  * A field without a value prop (`rememberOpenUIField(name, rules, default)`, react-ui Chips and

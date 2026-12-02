@@ -4,7 +4,6 @@ import dev.openui.compose.runtime.ReadSet
 import dev.openui.lang.EvaluationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlin.reflect.typeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

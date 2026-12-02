@@ -10,7 +10,6 @@ import dev.openui.compose.LocalOpenUIRenderObserver
 import dev.openui.compose.InspectedNode
 import dev.openui.compose.OpenUIComponentContext
 import dev.openui.compose.OpenUISession
-import dev.openui.compose.OpenUIValue
 import dev.openui.compose.runtime.NodeHosting
 import androidx.compose.runtime.remember
 import dev.openui.compose.runtime.Node

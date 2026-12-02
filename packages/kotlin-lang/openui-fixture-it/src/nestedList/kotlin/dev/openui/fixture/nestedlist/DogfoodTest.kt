@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.openui.annotations.OpenUIComponent
 import dev.openui.annotations.OpenUIFunction
-import dev.openui.annotations.OpenUIName
 import dev.openui.compose.LocalOpenUITrigger
 import dev.openui.compose.OpenUIActionPlan
 import dev.openui.compose.OpenUIElement
