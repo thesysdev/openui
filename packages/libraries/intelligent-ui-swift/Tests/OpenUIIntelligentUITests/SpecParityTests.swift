@@ -1,6 +1,6 @@
 // The library's spec equals upstream's (Fixtures/expected-spec.json, written by Fixtures/reference.mjs
-// from packages/libraries/intelligent-ui): each component the Swift library has, its schema entry,
-// and the named types.
+// from packages/libraries/intelligent-ui): the whole spec, then each component, $defs entry, group
+// and function on its own so a failure names it.
 import Foundation
 import OpenUI
 import XCTest
@@ -42,18 +42,55 @@ final class SpecParityTests: XCTestCase {
         }
     }
 
-    /// The groups whose components are all ported (Layout, Text, Inputs): their components in
-    /// order and their notes, in upstream's order.
-    func testCompleteGroupsEqualUpstream() throws {
+    /// Every group: name, components in order and notes, in upstream's order.
+    func testAllGroupsEqualUpstream() throws {
         let spec = try json(Data(IntelligentUI.library.specJSON.utf8))
         let groups = try XCTUnwrap(spec["componentGroups"] as? [[String: Any]])
         let upstream = try XCTUnwrap(expected()["componentGroups"] as? [[String: Any]])
-        for name in ["Layout", "Text", "Inputs"] {
-            let mine = groups.first { $0["name"] as? String == name }
-            let theirs = upstream.first { $0["name"] as? String == name }
-            XCTAssertEqual(text(mine), text(theirs), name)
+        XCTAssertEqual(groups.compactMap { $0["name"] as? String },
+                       ["Layout", "Text", "Inputs", "Media and data", "Play", "Drawing"])
+        XCTAssertEqual(groups.count, upstream.count)
+        for (mine, theirs) in zip(groups, upstream) {
+            XCTAssertEqual(text(mine), text(theirs), theirs["name"] as? String ?? "?")
         }
-        XCTAssertEqual(groups.prefix(3).compactMap { $0["name"] as? String }, ["Layout", "Text", "Inputs"])
+    }
+
+    /// The whole spec equals upstream's: the same top-level members, root, the 52 components in
+    /// upstream's order, the groups, the functions and the schema (properties, required, $defs and
+    /// functions). Two documented differences are taken out first: each `$defs` entry's `id` (the
+    /// Swift spec writes it, the reference's zod does not; the prompt never reads it) and the
+    /// `returns` schema of the two `number | null` functions (`nullableResults`, a runtime gap).
+    func testWholeSpecEqualsUpstream() throws {
+        let specText = IntelligentUI.library.specJSON
+        var spec = try json(Data(specText.utf8))
+        var upstream = try expected()
+        XCTAssertEqual(Set(spec.keys), Set(upstream.keys))
+        XCTAssertEqual(spec["root"] as? String, "Col")
+        XCTAssertEqual(text(spec["root"]), text(upstream["root"]))
+
+        let order = try keyOrder(specText, "components")
+        XCTAssertEqual(order.count, 52)
+        XCTAssertEqual(order, try keyOrder(fixtureText(), "components"))
+        XCTAssertEqual(try keyOrder(specText, "functions"), try keyOrder(fixtureText(), "functions"))
+
+        // The two documented differences, then everything else as JSON values.
+        var schema = try XCTUnwrap(spec["schema"] as? [String: Any])
+        var defs = try XCTUnwrap(schema["$defs"] as? [String: Any])
+        for (name, def) in defs {
+            var def = try XCTUnwrap(def as? [String: Any])
+            def.removeValue(forKey: "id")
+            defs[name] = def
+        }
+        schema["$defs"] = defs
+        var upstreamSchema = try XCTUnwrap(upstream["schema"] as? [String: Any])
+        schema["functions"] = try withoutNullableReturns(schema["functions"])
+        upstreamSchema["functions"] = try withoutNullableReturns(upstreamSchema["functions"])
+        spec["schema"] = schema
+        upstream["schema"] = upstreamSchema
+        for key in upstream.keys.sorted() {
+            XCTAssertEqual(text(spec[key]), text(upstream[key]), key)
+        }
+        XCTAssertEqual(text(spec), text(upstream))
     }
 
     /// The 59 functions: each one's prompt entry (`functions`: signature and description) and
@@ -95,6 +132,18 @@ final class SpecParityTests: XCTestCase {
         "Sqrt": (swift: #"{"type":"number"}"#, upstream: #"{"anyOf":[{"type":"number"},{"type":"null"}]}"#),
         "Change": (swift: #"{"type":"number"}"#, upstream: #"{"anyOf":[{"type":"number"},{"type":"null"}]}"#),
     ]
+
+    /// `schema.functions` without the `returns` of the `nullableResults` functions
+    /// (testEachFunctionEqualsUpstream checks those).
+    func withoutNullableReturns(_ functions: Any?) throws -> [String: Any] {
+        var functions = try XCTUnwrap(functions as? [String: Any])
+        for name in Self.nullableResults.keys {
+            var entry = try XCTUnwrap(functions[name] as? [String: Any], name)
+            entry.removeValue(forKey: "returns")
+            functions[name] = entry
+        }
+        return functions
+    }
 
     func fixtureText() throws -> String {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/expected-spec", withExtension: "json"))
