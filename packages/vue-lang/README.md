@@ -314,9 +314,9 @@ errors back to the model.
 
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
-- Vue boundaries catch errors from a component's setup and render (Vue `ErrorCodes`
-  `SETUP_FUNCTION` and `RENDER_FUNCTION`); errors in event handlers and watchers go to Vue's
-  app error handler, as in any Vue app.
+- Vue boundaries catch errors from a component's setup, render and `onMounted` hook (Vue
+  `ErrorCodes` `SETUP_FUNCTION`, `RENDER_FUNCTION` and `MOUNTED_HOOK`); errors in event handlers,
+  watchers and other hooks go to Vue's app error handler, as in any Vue app.
 
 ## API Reference
 
