@@ -7,6 +7,7 @@ import "@angular/compiler";
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from "@angular/core";
 import { bootstrapApplication, type BootstrapContext } from "@angular/platform-browser";
 import { provideServerRendering, renderApplication } from "@angular/platform-server";
+import type { OpenUIError, ParseResult } from "@openuidev/lang-core";
 import { describe, expect, it } from "vitest";
 import { library } from "../testing/components";
 import { OpenUiRendererComponent } from "./renderer.component";
@@ -57,5 +58,44 @@ describe("server render", () => {
     expect(html).toContain("<p>Rows </p>");
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls).toEqual([]);
+  });
+
+  it("emits (parseResult) and (error) once, as 0.4 did from ngOnChanges", async () => {
+    const parseResults: Array<ParseResult | null> = [];
+    const errors: OpenUIError[][] = [];
+
+    @Component({
+      selector: "ssr-root",
+      imports: [OpenUiRendererComponent],
+      template: `<openui-renderer
+        [response]="program"
+        [isStreaming]="false"
+        [library]="library"
+        (parseResult)="parseResults.push($event)"
+        (error)="errors.push($event)"
+      />`,
+      changeDetection: ChangeDetectionStrategy.OnPush,
+    })
+    class ReportingRoot {
+      protected readonly library = library;
+      protected readonly program = 'root = Stack([Text("hi"), Nope("x")])';
+      protected readonly parseResults = parseResults;
+      protected readonly errors = errors;
+    }
+
+    const html = await renderApplication(
+      (context: BootstrapContext) =>
+        bootstrapApplication(
+          ReportingRoot,
+          { providers: [provideZonelessChangeDetection(), provideServerRendering()] },
+          context,
+        ),
+      { document: "<html><body><ssr-root></ssr-root></body></html>", url: "/" },
+    );
+    expect(html).toContain("hi");
+    expect(parseResults).toHaveLength(1);
+    expect(parseResults[0]?.root?.typeName).toBe("Stack");
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.map((e) => e.code)).toContain("unknown-component");
   });
 });
