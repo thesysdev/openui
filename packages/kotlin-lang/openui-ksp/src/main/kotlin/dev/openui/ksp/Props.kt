@@ -99,7 +99,12 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
         // An Int prop: a fraction is rounded (JavaScript Math.round) and reported as a warning.
         if (m is TypeModel.Scalar && (m.simple == "Int" || m.simple == "Long"))
             reads += "$CTX.number(\"$n\")?.let { __openui_x -> if (__openui_x != kotlin.math.floor(__openui_x)) $CTX.reportRounded(\"$n\") }"
-        reads += "val $k = $CTX.value(\"$n\").takeUnless { it.isNull }?.let { __openui_v -> ${codecs.read(m, "__openui_v")} }${missing(fallback, codecs.empty(m, false))}"
+        // A String prop given a number or boolean (a `$variable`, a query result) reads it as text, JavaScript
+        // String(x) (react draws `{props.title}` the same way): 42 -> "42", 1e21 -> "1e+21", true -> "true".
+        val read = if (m is TypeModel.Scalar && m.simple == "String")
+            "(__openui_v.stringOrNull() ?: if (__openui_v.numberOrNull() != null || __openui_v.boolOrNull() != null) __openui_v.toJsString() else null)"
+        else codecs.read(m, "__openui_v")
+        reads += "val $k = $CTX.value(\"$n\").takeUnless { it.isNull }?.let { __openui_v -> $read }${missing(fallback, codecs.empty(m, false))}"
         return Prop(kn, n, decl, reads, listOf("$k = $k"))
     }
     val read = slotRead(m, "$CTX.value(\"$n\")", SourceDefaults.literal(n), codecs)

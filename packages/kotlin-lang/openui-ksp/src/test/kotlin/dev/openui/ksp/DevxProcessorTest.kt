@@ -530,7 +530,7 @@ class DevxProcessorTest {
         assertTrue("val __openui_it = BarComponent.__openui_decoder.drawn(__openui_ctx) ?: run { __openui_ctx.drawsNothing(); return }" in bar, bar)
         // A required string without a value reads "" and holds the draw; one of a type without an empty value cannot be read.
         val label = run.generated.getValue("ButtonOpenUIComponent.kt")
-        assertTrue("?.let { __openui_v -> __openui_v.stringOrNull() } ?: run { __openui_ctx.markPending(); \"\" }" in label, label)
+        assertTrue("?.let { __openui_v -> (__openui_v.stringOrNull() ?: if (__openui_v.numberOrNull() != null || __openui_v.boolOrNull() != null) __openui_v.toJsString() else null) } ?: run { __openui_ctx.markPending(); \"\" }" in label, label)
     }
 
     private val kinds = """

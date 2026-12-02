@@ -114,7 +114,8 @@ cannot fill is a build error (read services in the body).
   `0`, `false`, first enum entry, empty list or map). A required object, union or single component has no empty
   value: that child is left out of its parent meanwhile.
 - Types are checked when the message is parsed (`type-mismatch`, as react-lang); a runtime value of the wrong type
-  (`$var`, query result) is not reported. A required prop then has no value, an optional one its default.
+  (`$var`, query result) is not reported. A required prop then has no value, an optional one its default; a number
+  or boolean given to a `String` prop is its text, JavaScript `String(x)` (`42` -> `"42"`, `true` -> `"true"`).
 - `XComponent` is the handle: props as typed fields, `invoke()` draws it, the companion is the definition. A child
   joins its parent once its required props arrived. Equal props give equal handles, so composables skip;
   recomposition is per node. Do not mutate a list after passing it. Previews and tests:
