@@ -8,6 +8,7 @@ extension Evaluator {
 
     /// lang-core evaluate-prop.ts: evaluatePropCore (a plan read from data loses forged custom steps).
     func evaluatePropCore(_ value: PropValue, reactive: Bool, depth: Int, _ recursion: Recursion) -> PropValue {
+        guard charge() else { return .null }
         // A plain array or object shared by several places (one statement used many times) gives the
         // same result each time it is met (when that reported nothing): evaluate it once.
         if let c = value.containerObject, isShared(c), value.isSharedData, extraScope.isEmpty {

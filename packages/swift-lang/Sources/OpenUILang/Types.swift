@@ -258,6 +258,8 @@ public struct ParseResult: Sendable {
     let program: [Statement]
     /// Values the program uses in several places (evaluation evaluates each once).
     let shared: Set<ObjectIdentifier>
+    /// The work budget the evaluations after the last `evaluateRoot` share (native).
+    let passBudget = PassBudget()
 }
 
 extension PropValue {

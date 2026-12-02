@@ -272,6 +272,8 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
     // extractStatements
     var state = ObjectBuilder()
     var queries: [QueryStatementInfo] = [], mutations: [MutationStatementInfo] = []
+    // All state defaults of one parse share one work budget (one size-limit error past it).
+    let defaultsBudget = EvaluationBudget()
     for s in statements {
         switch s.kind {
         case .state:
@@ -279,7 +281,10 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
             let value = m.materializeValue(s.expr, depth: 0)
             m.ownState = nil
             var memo: [ObjectIdentifier: (value: PropValue, depth: Int)] = [:]
-            state.set(s.id, stateDefault(value, state, library: library, materializer: m, depth: 0, memo: &memo))
+            state.set(s.id, stateDefault(value, state, library: library, materializer: m, budget: defaultsBudget, depth: 0, memo: &memo))
+            if let message = defaultsBudget.takeReport() {
+                m.errors.append(OpenUIError(source: .parser, code: .sizeLimit, message: message, statementId: s.id))
+            }
         case .query:
             let previous = m.currentStatementId
             m.currentStatementId = s.id
@@ -331,32 +336,36 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
 /// lang-core parser.ts: stateDefault. Evaluated once, in a fresh evaluation context that reads only the
 /// defaults declared above; query results read as null; a default calling anything but a
 /// built-in function is null. Object data, including AST-shaped literals, stays data (deviation 6).
-private func stateDefault(_ value: PropValue, _ declared: ObjectBuilder, library: Library, materializer m: Materializer, depth: Int,
+private func stateDefault(_ value: PropValue, _ declared: ObjectBuilder, library: Library, materializer m: Materializer,
+                          budget: EvaluationBudget, depth: Int,
                           memo: inout [ObjectIdentifier: (value: PropValue, depth: Int)]) -> PropValue {
     if depth >= nestingLimit { m.depthFailure(); return .null }
     // A container shared by several places (one statement used many times) is processed once.
     // (A result built deeper, with no cut, holds shallower.)
     if let id = value.containerIdentity, let done = memo[id], depth <= done.depth { return done.value }
     let cuts = m.depthHitCount
-    let out = stateDefaultOnce(value, declared, library: library, materializer: m, depth: depth, memo: &memo)
+    let out = stateDefaultOnce(value, declared, library: library, materializer: m, budget: budget, depth: depth, memo: &memo)
     if let id = value.containerIdentity, cuts == m.depthHitCount { memo[id] = (out, depth) }
     return out
 }
 
-private func stateDefaultOnce(_ value: PropValue, _ declared: ObjectBuilder, library: Library, materializer m: Materializer, depth: Int,
+private func stateDefaultOnce(_ value: PropValue, _ declared: ObjectBuilder, library: Library, materializer m: Materializer,
+                              budget: EvaluationBudget, depth: Int,
                               memo: inout [ObjectIdentifier: (value: PropValue, depth: Int)]) -> PropValue {
     switch value.storage {
     case .expression(let node):
         guard onlyBuiltinFunctions(node) else { return .null }
-        let ev = Evaluator(library: library, state: declared.build(), sink: nil)
+        let ev = Evaluator(library: library, state: declared.build(), sink: nil, budget: budget)
         ev.referencesAsNull = true
         let result = ev.evaluate(node, depth: depth)
         if ev.hitDepthLimit { m.depthFailure(); return .null }
+        // Past the work budget the default is null (the caller reports the limit once).
+        if ev.budgetCuts > 0 { return .null }
         return result.isUndefined ? .null : result
     case .array(let a):
         var items: [PropValue]? = nil
         for (i, item) in a.items.enumerated() {
-            var next = stateDefault(item, declared, library: library, materializer: m, depth: depth + 1, memo: &memo)
+            var next = stateDefault(item, declared, library: library, materializer: m, budget: budget, depth: depth + 1, memo: &memo)
             if next.isUndefined { next = .null }
             if items == nil && !sameValue(next, item) { items = Array(a.items[0..<i]) }
             items?.append(next)
@@ -366,7 +375,7 @@ private func stateDefaultOnce(_ value: PropValue, _ declared: ObjectBuilder, lib
         if elementOf(value) != nil { return value }
         var b: ObjectBuilder? = nil
         for (key, item) in o.pairs {
-            let next = stateDefault(item, declared, library: library, materializer: m, depth: depth + 1, memo: &memo)
+            let next = stateDefault(item, declared, library: library, materializer: m, budget: budget, depth: depth + 1, memo: &memo)
             if sameValue(next, item) { continue }
             if b == nil { b = o.builder() }
             b!.set(key, next)
