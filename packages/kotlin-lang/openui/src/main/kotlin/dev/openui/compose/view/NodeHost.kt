@@ -46,10 +46,10 @@ internal fun NodeHost(node: Node) {
             InspectedNode(node) { node.definition.content(ctx) }
             reads.replay()
             node.drawsNothing = run.drawsNothing
-            val limits = run.limits
+            val reports = run.reports
             // After the composition commits: the session republishes errors only when they changed.
-            SideEffect { session.setComponentLimits(node, limits) }
-            run.afterRun = { session.postComponentLimits(node, run.limits) }
+            SideEffect { session.setComponentReports(node, reports) }
+            run.afterRun = { session.postComponentReports(node, run.reports) }
         }
         NodeKind.Placeholder -> Box {}
         NodeKind.Part -> Unit
@@ -65,6 +65,6 @@ internal fun NodeHost(node: Node) {
     if (node.kind == NodeKind.View) {
         // Applied once the main loop is free: when the whole view leaves, the session is deactivated by
         // then and tells the app nothing (no `[]` on unmount, as react-lang).
-        DisposableEffect(node) { onDispose { session.postComponentLimits(node, null) } }
+        DisposableEffect(node) { onDispose { session.postComponentReports(node, null) } }
     }
 }

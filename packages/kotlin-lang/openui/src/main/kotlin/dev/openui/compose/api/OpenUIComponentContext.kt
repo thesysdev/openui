@@ -139,7 +139,7 @@ public class OpenUIComponentContext internal constructor(
     /** Adds [reports] (another read's type reports, by key) to this run's. */
     internal fun replay(reports: Map<String, OpenUIError>) {
         val r = run ?: return
-        val map = r.limits ?: LinkedHashMap<String, OpenUIError>(reports.size).also { r.limits = it }
+        val map = r.reports ?: LinkedHashMap<String, OpenUIError>(reports.size).also { r.reports = it }
         var changed = false
         for ((k, e) in reports) if (map[k] != e) { map[k] = e; changed = true }
         if (changed) r.changed()
@@ -243,7 +243,7 @@ public class OpenUIComponentContext internal constructor(
         val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
             "Component \"$typeName\": prop \"$prop\" expects an integer but got ${OpenUIValue.of(got).toJsString()}; it is rounded",
             el?.statementId, typeName, prop, hint = "Pass an integer for \"$prop\"", severity = ErrorSeverity.Warning)
-        val map = r.limits ?: LinkedHashMap<String, OpenUIError>(2).also { r.limits = it }
+        val map = r.reports ?: LinkedHashMap<String, OpenUIError>(2).also { r.reports = it }
         if (map[key] == error) return
         map[key] = error
         r.changed()
@@ -272,7 +272,7 @@ public class OpenUIComponentContext internal constructor(
         val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
             "Component \"$typeName\": prop \"$prop\" got $got, which fits none of its types", el?.statementId, typeName, prop,
             hint = "Pass one of the types the signature lists for \"$prop\"")
-        val map = r.limits ?: LinkedHashMap<String, OpenUIError>(2).also { r.limits = it }
+        val map = r.reports ?: LinkedHashMap<String, OpenUIError>(2).also { r.reports = it }
         if (map[key] == error) return
         map[key] = error
         r.changed()

@@ -86,7 +86,7 @@ class ComponentGroupsTest {
     }
 
     @Test
-    fun theStringFormOfTheBuilderLibrariesKeepsWorking() {
+    fun groupsByComponentNameWriteTheSpec() {
         val lib = OpenUILibrary(listOf(flight, hotel), componentGroups = listOf(OpenUIComponentGroup("Travel", listOf("FlightCard"), listOf("n"))))
         assertEquals("""[{"name":"Travel","components":["FlightCard"],"notes":["n"]}]""", groups(lib))
     }

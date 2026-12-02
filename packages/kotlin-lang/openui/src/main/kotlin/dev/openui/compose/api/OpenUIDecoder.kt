@@ -49,7 +49,7 @@ public class OpenUIDecoder<T : Any>(private val type: Class<T>, private val read
         val r = derivedStateOf(structuralEqualityPolicy()) {
             val run = NodeRun()
             val v = read(OpenUIComponentContext(node, node.content, session, ReadSet(), run = run))
-            TypedRead(v, !run.pending, run.limits?.let { LinkedHashMap(it) })
+            TypedRead(v, !run.pending, run.reports?.let { LinkedHashMap(it) })
         }
         val gate = derivedStateOf(structuralEqualityPolicy()) { r.value.let { TypedGate(it.value != null, it.reports) } }
         return TypedNode(this, r, gate).also { node.typed = it }

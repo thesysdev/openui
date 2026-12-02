@@ -28,12 +28,12 @@ internal class ReadSet {
 }
 
 /**
- * What one run of a component's entry declared through its context: size-limit reports
- * (rounding warnings, keyed by component instance and prop) and "draws nothing".
+ * What one run of a component's entry declared through its context: type-mismatch reports
+ * (rounding and union warnings, keyed by component instance and prop) and "draws nothing".
  * NodeHost hands it to the session after the run.
  */
 internal class NodeRun {
-    var limits: LinkedHashMap<String, dev.openui.compose.OpenUIError>? = null
+    var reports: LinkedHashMap<String, dev.openui.compose.OpenUIError>? = null
     var drawsNothing: Boolean = false
 
     /** A required prop of the component had no value (OpenUIComponentContext.markPending): it draws nothing this run. */

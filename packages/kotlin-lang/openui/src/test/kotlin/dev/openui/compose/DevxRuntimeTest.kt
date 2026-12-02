@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /** The developer API at runtime without the processor: definitions, the spec they write, handlers, plans, typed fields, state. */
 class DevxRuntimeTest {
-    // The parity fixture as the builder API spells it (openui-ksp generates the same).
+    // The parity fixture as definitions, the form openui-ksp generates.
     private val card = testComponent(
         name = "ParityCard",
         description = "A parity fixture card.",
@@ -60,7 +60,7 @@ class DevxRuntimeTest {
     }
 
     @Test
-    fun theBuilderParityLibraryWritesTheExpectedSpec() {
+    fun theParityLibraryWritesTheExpectedSpec() {
         val spec = OpenUIValue.fromJson(parity.specJson)
         assertEquals(canonical(resource("expected.json")).toJson(), canonical(spec).toJson())
         assertEquals(canonical(resource("lang-core.json")).toJson(), canonical(spec).toJson())

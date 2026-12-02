@@ -296,7 +296,7 @@ public class OpenUISession internal constructor(
             generation++
             flushScheduled = false
             forms.clearAll()
-            componentLimits.clear()
+            componentReports.clear()
             text.setLength(0)
             buffer.setLength(0)
             acceptedBytes = 0
@@ -508,7 +508,7 @@ public class OpenUISession internal constructor(
         list.addAll(tree.limitErrors)
         // A child's report also reaches the parents that read it (OpenUIDecoder): one entry per key.
         val keys = HashSet<String>()
-        for (m in componentLimits.values) for ((k, e) in m) if (keys.add(k)) list.add(e)
+        for (m in componentReports.values) for ((k, e) in m) if (keys.add(k)) list.add(e)
         if (byteLimitHit) list.add(OpenUIError(ErrorSource.Runtime, ErrorCode.SizeLimit,
             "The message is longer than ${limits.messageBytes} bytes; the rest is not parsed"))
         if (stateTooLarge) list.add(OpenUIError(ErrorSource.Runtime, ErrorCode.SizeLimit,
@@ -522,31 +522,31 @@ public class OpenUISession internal constructor(
         callbacks.add { onError(list) }
     }
 
-    /** The reports (rounding warnings) components made in their last run, by node. */
-    private val componentLimits = LinkedHashMap<Node, Map<String, OpenUIError>>()
+    /** The type-mismatch reports (rounding and union warnings) components made in their last run, by node. */
+    private val componentReports = LinkedHashMap<Node, Map<String, OpenUIError>>()
 
     /**
-     * The limits [node] reported in its last run (null or empty: none), called after the
+     * The type-mismatch reports [node] made in its last run (null or empty: none), called after the
      * composition commits. Errors are published again only when this changes the list.
      */
-    internal fun setComponentLimits(node: Node, limits: Map<String, OpenUIError>?) {
-        val old = componentLimits[node]
-        if (limits.isNullOrEmpty()) {
+    internal fun setComponentReports(node: Node, reports: Map<String, OpenUIError>?) {
+        val old = componentReports[node]
+        if (reports.isNullOrEmpty()) {
             if (old == null) return
-            componentLimits.remove(node)
+            componentReports.remove(node)
         } else {
-            if (old == limits) return
-            componentLimits[node] = LinkedHashMap(limits)
+            if (old == reports) return
+            componentReports[node] = LinkedHashMap(reports)
         }
         if (refreshing || depth > 0) { dirty = true; return }
         publishErrors()
         runCallbacks()
     }
 
-    /** [setComponentLimits] from a component's own rerun (inside a composition): applied once the main loop is free. */
-    internal fun postComponentLimits(node: Node, limits: Map<String, OpenUIError>?) {
-        val copy = limits?.let { LinkedHashMap(it) }
-        scope.launch { setComponentLimits(node, copy) }
+    /** [setComponentReports] from a component's own rerun (inside a composition): applied once the main loop is free. */
+    internal fun postComponentReports(node: Node, reports: Map<String, OpenUIError>?) {
+        val copy = reports?.let { LinkedHashMap(it) }
+        scope.launch { setComponentReports(node, copy) }
     }
 
     private fun runCallbacks() {
