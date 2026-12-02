@@ -50,7 +50,7 @@ const Stack = defineComponent({
   name: "Stack",
   description: "Vertical stack of children",
   props: z.object({ children: z.array(z.unknown()) }),
-  component: (p) => h("div", { class: "qs-stack" }, p.renderNode(p.props.children)),
+  component: (p) => h("div", { class: "qs-stack" }, [p.renderNode(p.props.children)]),
 });
 
 const TextContent = defineComponent({
@@ -274,8 +274,8 @@ silently (react-lang reports it as `parse-failed`).
 `@openuidev/react-lang` 1.3:
 
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
-- `RenderNodeResult` is `VNode | VNode[] | string | undefined`: `renderNode` returns `undefined`
-  for nothing, so its result is always a valid `h()` child.
+- `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
+  `renderNode` returns `null` for nothing, as in 0.4.
 - Components with a `props` option receive only the render props they declare (`props`,
   `renderNode`, `statementId`); a plain function component receives all three; a component
   without a `props` option receives `props` and `renderNode` as attrs, as in 0.4.

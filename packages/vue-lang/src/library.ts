@@ -32,10 +32,10 @@ export type {
 
 /**
  * What `renderNode` returns: a VNode for an element, one keyed Fragment per array item (arrays
- * stay nested, as React's `key={i}`), a string for a scalar, `undefined` for nothing. Every
- * member is a valid `h()` child, so `h("div", p.renderNode(p.props.children))` type-checks.
+ * stay nested, as React's `key={i}`), a string for a scalar, `null` for nothing, as in 0.4. Pass it
+ * to `h()` inside a children array: `h("div", [p.renderNode(p.props.children)])`.
  */
-export type RenderNodeResult = VNode | VNode[] | string | undefined;
+export type RenderNodeResult = VNode | VNode[] | string | null;
 
 /**
  * Props passed to every component renderer: `props`, `renderNode` and `statementId`. A

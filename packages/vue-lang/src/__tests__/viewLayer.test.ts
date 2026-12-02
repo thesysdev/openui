@@ -58,9 +58,10 @@ it("passes components only the render props they declare; function components ge
   expect(Object.keys(seen[0]!).sort()).toEqual(["props", "renderNode", "statementId"]);
 });
 
-it("renders nothing as undefined, scalars as strings and arrays as keyed fragments", () => {
-  expect(renderDeep(null)).toBeUndefined();
-  expect(renderDeep({ a: 1 })).toBeUndefined();
+it("renders nothing as null, scalars as strings and arrays as keyed fragments", () => {
+  expect(renderDeep(null)).toBeNull();
+  expect(renderDeep(undefined)).toBeNull();
+  expect(renderDeep({ a: 1 })).toBeNull();
   expect(renderDeep(3)).toBe("3");
   const nodes = renderDeep(["x", ["y"]]) as { key: unknown }[];
   expect(nodes.map((n) => n.key)).toEqual([0, 1]);
