@@ -377,6 +377,13 @@ struct ComponentModel {
             }
         }
         if failed || !PropReader.checkUniqueNames(props, context) { return nil }
+        // An inline object's type is written out in full wherever it is used, so one that holds
+        // itself would be infinite. A named model or a component is referred to by name instead.
+        if object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
+            context.diagnose(Diagnostic(node: own.node, message: OpenUIDiagnostic.error(
+                "an inline object cannot hold itself (`\(own.label): \(own.declaredType)`): drop `.inline` to make `\(s.name.text)` a named model, which is referred to by name")))
+            return nil
+        }
 
         let modifiers = s.modifiers.map(\.name.text)
         let access = modifiers.first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
@@ -417,6 +424,16 @@ struct ComponentModel {
         return lines.joined(separator: "\n    ")
     }
 
+    /// The name as a literal: a prop that refers to this type (`var replies: [Comment]`) reads it,
+    /// never `openUIComponent`, which may be the one being built.
+    var nameMember: DeclSyntax {
+        """
+        nonisolated \(raw: access)static var openUIComponentName: String {
+            \(literal: name)
+        }
+        """
+    }
+
     var componentMembers: [DeclSyntax] {
         [
             """
@@ -429,6 +446,7 @@ struct ComponentModel {
                 ]
             )
             """,
+            nameMember,
             """
             @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                 \(raw: make(owned: true))
@@ -453,6 +471,7 @@ struct ComponentModel {
                 ]
             )
             """,
+            nameMember,
             """
             @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                 \(raw: make(owned: false))
@@ -584,6 +603,13 @@ struct UnionModel {
                         "case `\(element.name.text)`: \(problem)")))
                     return nil
                 }
+                // A union's cases are written out in full wherever it is used: one that holds itself
+                // (other than through a component or named model) would be infinite.
+                if mentions(type.trimmedDescription, e.name.text) {
+                    context.diagnose(Diagnostic(node: only.type, message: OpenUIDiagnostic.error(
+                        "case `\(element.name.text)`: a union cannot hold itself; hold a component or a named model (@OpenUIModel struct) that holds it")))
+                    return nil
+                }
                 cases.append(Case(name: element.name.text, type: type.trimmedDescription))
             }
         }
@@ -697,4 +723,15 @@ extension StringLiteralExprSyntax {
         }
         return out
     }
+}
+
+/// Whether the type written as `type` names `own` (or `Self`): `[Tree]`, `Tree?`, `[String: Tree]`.
+func mentions(_ type: String, _ own: String) -> Bool {
+    var word = ""
+    for c in type + " " {
+        if c.isLetter || c.isNumber || c == "_" { word.append(c); continue }
+        if word == own || word == "Self" { return true }
+        word = ""
+    }
+    return false
 }

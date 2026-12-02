@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Makes a SwiftUI `View` struct a component (react-lang `defineComponent`): its stored
 /// properties are the props in order, its `///` comments the descriptions the model reads.
-@attached(member, names: named(openUIComponent), named(openUIMake), named(_openUIOwner))
+@attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(_openUIOwner))
 @attached(memberAttribute)
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, names: named(init(openUI:)))
 public macro OpenUIComponent() =
@@ -18,15 +18,15 @@ public macro _OpenUIBody() = #externalMacro(module: "OpenUIMacros", type: "OpenU
 
 /// A type the model writes as data: on a struct a named model (listed like a component, read by
 /// its parent), with `(.inline)` an inline object (`z.object`), on an enum a union (`z.union`).
-@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(_openUIDecode),
-          named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
+@attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(openUIPropType),
+          named(_openUIDecode), named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
           named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
 public macro OpenUIModel() = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
 
 /// `@OpenUIModel(.inline)`: an object type written inline (see `OpenUIModel()`).
-@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(_openUIDecode),
-          named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
+@attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(openUIPropType),
+          named(_openUIDecode), named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
           named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
 public macro OpenUIModel(_ kind: OpenUIModelKind) = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
@@ -46,6 +46,10 @@ public macro OpenUIName(_ name: String) = #externalMacro(module: "OpenUIMacros",
 public protocol OpenUIComponentType {
     /// The definition: register the type with `OpenUILibrary(root:components:)` or `extend(components:)`.
     static var openUIComponent: OpenUIComponentDefinition { get }
+    /// The component's name (the macros write it as a literal): read where a definition refers
+    /// to a component by name (a prop of the type, a group), so a component that holds itself
+    /// (`var replies: [Comment]`) never reads its own definition while that is being built.
+    static var openUIComponentName: String { get }
     /// The value for one element: nil when a required prop is missing or mistyped (the renderer
     /// then draws nothing for it).
     @MainActor init?(openUI context: OpenUIComponentContext)
@@ -53,13 +57,17 @@ public protocol OpenUIComponentType {
 
 /// A component type is a prop type: `var flights: [FlightCard]` takes FlightCard children only,
 /// each built from its element's props (draw them in order, `ForEach`).
+extension OpenUIComponentType {
+    public static var openUIComponentName: String { openUIComponent.name }
+}
+
 extension OpenUIPropValue where Self: OpenUIComponentType {
-    public static var openUIPropType: OpenUIPropType { .component([openUIComponent.name]) }
+    public static var openUIPropType: OpenUIPropType { .component([openUIComponentName]) }
     /// A component is an element the model wrote in this component's props, never a plain value.
     public init?(_openUIValue: OpenUIValue) { return nil }
     public var openUIValue: OpenUIValue { .null }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
-        guard case .element(let element) = value.kind, element.typeName == openUIComponent.name,
+        guard case .element(let element) = value.kind, element.typeName == openUIComponentName,
               let context = scope.context(of: element) else { return nil }
         return Self(openUI: context)
     }
@@ -245,7 +253,7 @@ public struct OpenUIGroup {
     }
 
     var group: OpenUIComponentGroup {
-        OpenUIComponentGroup(name: name, components: components.map { $0.openUIComponent.name }, notes: notes)
+        OpenUIComponentGroup(name: name, components: components.map { $0.openUIComponentName }, notes: notes)
     }
 }
 

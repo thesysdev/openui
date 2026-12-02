@@ -182,6 +182,10 @@ final class DevXExpansionTests: XCTestCase {
                     ]
                 )
 
+                nonisolated static var openUIComponentName: String {
+                    "SeatPicker"
+                }
+
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_name = openUIContext._read(String.self, "name") else {
                         return nil

@@ -148,6 +148,46 @@ struct RFCard: View {
     }
 }
 
+/// A comment with replies (a component that holds itself).
+@OpenUIName("Comment")
+@OpenUIComponent
+struct RFComment: View {
+    var text: String
+    var replies: [RFComment] = []
+    var body: some View {
+        VStack { Text(text); ForEach(replies.indices, id: \.self) { replies[$0] } }
+    }
+}
+
+/// A leaf block.
+@OpenUIName("Leaf")
+@OpenUIComponent
+struct RFLeaf: View {
+    var text: String
+    var body: some View { Text(text) }
+}
+
+/// A block: a leaf or a stack of blocks (a union that reaches itself through a component).
+@OpenUIModel
+enum RFBlock: View {
+    case leaf(RFLeaf)
+    case stack(RFBlockStack)
+    var body: some View {
+        switch self {
+        case .leaf(let v): v
+        case .stack(let v): v
+        }
+    }
+}
+
+/// A stack of blocks.
+@OpenUIName("BlockStack")
+@OpenUIComponent
+struct RFBlockStack: View {
+    var items: [RFBlock]
+    var body: some View { VStack { ForEach(items.indices, id: \.self) { items[$0] } } }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -190,7 +230,8 @@ final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
                                                                         RFNote.self, RFForm.self, RFExport.self, RFButton.self,
-                                                                        RFLazyForm.self, RFCard.self])
+                                                                        RFLazyForm.self, RFCard.self, RFComment.self,
+                                                                        RFLeaf.self, RFBlockStack.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -501,6 +542,22 @@ final class ReviewFixTests: XCTestCase {
     /// A `@ViewBuilder` computed property is not a prop: the component compiles with one prop.
     func testViewBuilderHelperIsNotAProp() {
         XCTAssertEqual(RFCard.openUIComponent.props.map(\.name), ["title"])
+    }
+
+    // MARK: B1
+
+    /// A component that holds itself, directly or through a union: its definition reads its own
+    /// name, not its own definition.
+    func testRecursiveComponentsHaveADefinition() {
+        XCTAssertEqual(RFComment.openUIComponent.name, "Comment")
+        XCTAssertEqual(RFBlockStack.openUIComponent.name, "BlockStack")
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Stack([Comment(\"a\", [Comment(\"b\")]), BlockStack([Leaf(\"x\"), BlockStack([Leaf(\"y\")])])])",
+                       isStreaming: false)
+        let w = host(session)
+        XCTAssertEqual(types(session), ["Comment", "BlockStack"])
+        XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
+        _ = w
     }
 }
 #endif

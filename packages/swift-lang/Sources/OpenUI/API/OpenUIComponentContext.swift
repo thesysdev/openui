@@ -148,7 +148,7 @@ public struct OpenUIChild: View {
     /// OIU Popover's rewrite of its children): `if let tab = child.component(TabItem.self) { tab.label }`.
     /// nil for another component, while a required prop is missing, and outside a message.
     public func component<T: OpenUIComponentType>(_ type: T.Type) -> T? {
-        guard let session, node.typeName == T.openUIComponent.name else { return nil }
+        guard let session, node.typeName == T.openUIComponentName else { return nil }
         return T(openUI: OpenUIComponentContext(node: node, session: session, collector: nil))
     }
 

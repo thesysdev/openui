@@ -45,6 +45,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                     ]
                 )
 
+                nonisolated static var openUIComponentName: String {
+                    "Series"
+                }
+
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_name = openUIContext._read(String.self, "name") else {
                         return nil
@@ -89,6 +93,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                         OpenUIProp._typed(OpenUIChildren.self, "content", required: true)
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "TabItem"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_label = openUIContext._read(String.self, "label") else {
@@ -167,6 +175,37 @@ final class ModelKindsExpansionTests: XCTestCase {
             """, macros: kindMacros)
     }
 
+    /// An inline object or a union is written out in full wherever it is used: one that holds itself
+    /// is reported (it would be infinite), not left to overflow the stack when its type is read.
+    func testSelfReferenceDiagnostics() {
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Tree {
+                var label: String
+                var children: [Tree] = []
+            }
+            """, """
+            struct Tree {
+                var label: String
+                var children: [Tree] = []
+            }
+            """, [DiagnosticSpec(message: "an inline object cannot hold itself (`children: [Tree]`): drop `.inline` to make `Tree` a named model, which is referred to by name",
+                                 line: 4, column: 9)])
+        diagnostics("""
+            @OpenUIModel
+            enum Node {
+                case leaf(String)
+                case list([Node])
+            }
+            """, """
+            enum Node {
+                case leaf(String)
+                case list([Node])
+            }
+            """, [DiagnosticSpec(message: "case `list`: a union cannot hold itself; hold a component or a named model (@OpenUIModel struct) that holds it",
+                                 line: 4, column: 15)])
+    }
+
     func testModelDiagnostics() {
         diagnostics("""
             @OpenUIModel(.inline)
@@ -233,6 +272,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                         OpenUIProp._typed(String.self, "body")
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "Note"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_title = openUIContext._read(String.self, "title") else {

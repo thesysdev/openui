@@ -97,6 +97,10 @@ final class ExpansionTests: XCTestCase {
                     ]
                 )
 
+                nonisolated static var openUIComponentName: String {
+                    "Rating"
+                }
+
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_value = openUIContext._read(Double.self, "value") else {
                         return nil
@@ -434,6 +438,10 @@ final class ExpansionTests: XCTestCase {
 
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "Rating"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     var openUIMade = Self()
