@@ -476,8 +476,9 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
 - A field's literal value is stored and submitted (react-ui Input only shows it); a form with
-  nothing stored submits `{}` (react-lang: the whole page state); a renamed form's old entry is
-  dropped (react-lang keeps it and submits it).
+  nothing stored submits `{}` (react-lang: the whole page state); a form renamed by an edit of the
+  message drops its old entry (react-lang keeps it and submits it); a program that shows one form
+  or another keeps both entries.
 - Plans and fetches stop when the message is replaced, and when its view disappears (`onDisappear`,
   as react-lang's unmount: a mutation in flight completes, the steps after it do not run); a view
   that appears again evaluates its queries again from the kept cache.

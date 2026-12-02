@@ -13,6 +13,8 @@ final class FormScope {
     var name: String = ""
     /// The `OpenUIForm` left the screen.
     var removed = false
+    /// The session's `edits` when the form last drew: a new name seen after an edit is a rename.
+    var edits = 0
 
     init(name: String) {
         Self.nextID += 1

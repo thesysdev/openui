@@ -10,7 +10,8 @@ import XCTest
     static var appears: [String: Int] = [:]
     static var disappears: [String: Int] = [:]
     static var counts: [String: OpenUIBinding<Double>] = [:]
-    static func reset() { appears = [:]; disappears = [:]; counts = [:] }
+    static var notes: [String: Binding<String?>] = [:]
+    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:] }
 }
 
 /// The screen.
@@ -53,6 +54,32 @@ struct RFCounter: View {
     }
 }
 
+/// An optional text field.
+@OpenUIName("Note")
+@OpenUIComponent
+struct RFNote: View {
+    var name: String
+    var rules: OpenUIRules?
+    @OpenUIBinding var value: String?
+    var body: some View {
+        OpenUIFormField(name, value: $value, rules: rules) { field in
+            let _ = RF.notes[name] = field.$value
+            Text(field.value ?? "")
+        }
+    }
+}
+
+/// A form.
+@OpenUIName("Form")
+@OpenUIComponent
+struct RFForm: View {
+    var name: String
+    var fields: OpenUIChildren
+    var body: some View {
+        OpenUIForm(name) { _ in VStack { fields } }
+    }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -72,7 +99,8 @@ struct RFAny: View {
 @MainActor
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
-                                                                        RFRec.self, RFAny.self, RFCounter.self])
+                                                                        RFRec.self, RFAny.self, RFCounter.self,
+                                                                        RFNote.self, RFForm.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -209,6 +237,32 @@ final class ReviewFixTests: XCTestCase {
         settle()
         XCTAssertEqual(session.state.json, #"{"$count":3}"#)
         XCTAssertEqual(RF.counts["c"]?.wrappedValue, 3)
+        _ = w
+    }
+
+    // MARK: A4
+
+    /// A program that shows one form or another in the same place keeps both forms' values (react-lang
+    /// keeps every entry); only an edit that renames a form drops the old name's values (verdict l).
+    func testSwitchingFormsKeepsTheirValues() {
+        let session = OpenUISession(library: Self.library)
+        let text = "$step = 1\nroot = Stack([$step == 1 ? Form(\"a\", [Note(\"x\")]) : Form(\"b\", [Note(\"y\")])])"
+        session.update(source: text, isStreaming: false)
+        let w = host(session)
+        RF.notes["x"]?.wrappedValue = "typed"
+        settle()
+        XCTAssertEqual(session.state.json, #"{"$step":1,"a":{"x":{"value":"typed"}}}"#)
+        session.transaction { session.writeState("$step", .number(2)) }
+        settle()
+        XCTAssertEqual(session.state.json, #"{"$step":2,"a":{"x":{"value":"typed"}}}"#)
+        session.transaction { session.writeState("$step", .number(1)) }
+        settle()
+        XCTAssertEqual(RF.notes["x"]?.wrappedValue, "typed")
+
+        // An edit renames the form: its old entry is dropped.
+        session.update(source: text.replacingOccurrences(of: "Form(\"a\"", with: "Form(\"c\""), isStreaming: false)
+        settle()
+        XCTAssertEqual(session.state.json, #"{"$step":1}"#)
         _ = w
     }
 }
