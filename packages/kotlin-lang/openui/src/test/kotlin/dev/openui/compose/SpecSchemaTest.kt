@@ -30,6 +30,24 @@ class SpecSchemaTest {
 
     private val contentUnion = OpenUIPropType.Component(listOf("TextContent", "Callout"))
 
+    /**
+     * `$defs` in the order zod's toJSONSchema meets each definition (react-lang toSpec): components in
+     * library order, each one's props depth-first, so ActionExpression follows the first component with
+     * an action prop and a child component is listed where a prop first refers to it.
+     */
+    @Test
+    fun defsAreInTheOrderZodMeetsThem() {
+        fun defsOf(vararg cs: OpenUIComponentDefinition): List<String> =
+            ((OpenUIValue.fromJson(OpenUILibrary(listOf(*cs), cs.last().name).specJson) as OpenUIObject)["schema"] as OpenUIObject)
+                .let { (it["\$defs"] as OpenUIObject).keys.toList() }
+        val text = testComponent("Text", props = listOf(OpenUIProp.string("text", required = true))) {}
+        val button = testComponent("Button", props = listOf(OpenUIProp.string("label", required = true), OpenUIProp.of("action", OpenUIPropType.Action))) {}
+        val stack = testComponent("Stack", props = listOf(OpenUIProp.of("children", OpenUIPropType.ArrayOf(OpenUIPropType.Component(listOf("Text", "Button"))), required = true))) {}
+        assertEquals(listOf("Text", "Button", "ActionExpression", "Stack"), defsOf(text, button, stack))
+        // A container listed first: its children follow it, where its prop refers to them.
+        assertEquals(listOf("Stack", "Text", "Button", "ActionExpression"), defsOf(stack, text, button))
+    }
+
     @Test
     fun arrayOfArrayOfUnionPrintsWithoutExtraParentheses() {
         val c = testComponent("Carousel", props = listOf(OpenUIProp.of("children", OpenUIPropType.ArrayOf(OpenUIPropType.ArrayOf(contentUnion)), required = true))) {}

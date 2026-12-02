@@ -47,18 +47,6 @@ private fun literalType(v: OpenUIValue): String = when {
     else -> "boolean"
 }
 
-/** Whether [type] takes an action plan, at any depth. */
-private fun usesAction(type: OpenUIPropType, depth: Int = 0): Boolean = depth <= 32 && when (type) {
-    OpenUIPropType.Action -> true
-    is OpenUIPropType.ArrayOf -> usesAction(type.item, depth + 1)
-    is OpenUIPropType.Record -> usesAction(type.value, depth + 1)
-    is OpenUIPropType.Union -> type.types.any { usesAction(it, depth + 1) }
-    is OpenUIPropType.ObjectOf -> type.fields.any { usesAction(it.type, depth + 1) }
-    is OpenUIPropType.Named -> usesAction(type.type, depth + 1)
-    is OpenUIPropType.Nullable -> usesAction(type.type, depth + 1)
-    else -> false
-}
-
 /** The named types in [type] (outermost first), each once by name, for `$defs`. */
 private fun namedTypes(type: OpenUIPropType, out: LinkedHashMap<String, OpenUIPropType>, depth: Int = 0) {
     if (depth > 32) return
@@ -214,20 +202,35 @@ internal fun buildSpec(
     actionDefs: List<OpenUIActionDefinition<*>>,
     toolDefs: List<OpenUIToolDefinition<*, *>>,
 ): BuiltSpec {
-    // react-lang toJSONSchema lists ActionExpression only when a prop takes an action.
-    val takesActions = components.any { c -> c.props.any { usesAction(it.type) } }
+    // react-lang toJSONSchema (zod): `$defs` in the order zod first meets each definition, walking the
+    // components in library order and each one's props depth-first (a component, ActionExpression or
+    // named type right where a prop first refers to it).
     val defs = LinkedHashMap<String, OpenUIValue>()
-    if (takesActions) defs["ActionExpression"] = actionExpressionDef()
-    // Named types (lang-core tagSchemaId): their schema under the name, with its `id`, right after the
-    // first component that uses them (zod-to-json-schema meets them there), else after the components.
-    val componentNames = components.mapTo(HashSet()) { it.name }
-    val named = LinkedHashMap<String, OpenUIPropType>()
-    for (c in components) {
-        defs[c.name] = objectSchema(c.props, c.name, c.description)
-        val used = LinkedHashMap<String, OpenUIPropType>()
-        for (p in c.props) namedTypes(p.type, used)
-        for ((name, type) in used) if (name !in defs && name !in componentNames) defs[name] = namedSchema(name, type)
+    val byName = components.associateBy { it.name }
+    fun visit(type: OpenUIPropType, depth: Int) {
+        if (depth > 32) return
+        when (type) {
+            OpenUIPropType.Action -> if ("ActionExpression" !in defs) defs["ActionExpression"] = actionExpressionDef()
+            is OpenUIPropType.Component -> for (n in type.names) {
+                val c = byName[n] ?: continue
+                if (c.name in defs) continue
+                defs[c.name] = objectSchema(c.props, c.name, c.description)
+                for (p in c.props) visit(p.type, depth + 1)
+            }
+            is OpenUIPropType.Named -> if (type.name !in defs && type.name !in byName) {
+                defs[type.name] = namedSchema(type.name, type.type)
+                visit(type.type, depth + 1)
+            }
+            is OpenUIPropType.ArrayOf -> visit(type.item, depth + 1)
+            is OpenUIPropType.Record -> visit(type.value, depth + 1)
+            is OpenUIPropType.Union -> type.types.forEach { visit(it, depth + 1) }
+            is OpenUIPropType.ObjectOf -> type.fields.forEach { visit(it.type, depth + 1) }
+            is OpenUIPropType.Nullable -> visit(type.type, depth + 1)
+            else -> Unit
+        }
     }
+    for (c in components) visit(OpenUIPropType.Component(listOf(c.name)), 0)
+    val named = LinkedHashMap<String, OpenUIPropType>()
     for (f in functionDefs) { for (p in f.params) namedTypes(p.type, named); f.returns?.let { namedTypes(it, named) } }
     for (a in actionDefs) for (p in a.params) namedTypes(p.type, named)
     for ((name, type) in named) if (name !in defs) defs[name] = namedSchema(name, type)
