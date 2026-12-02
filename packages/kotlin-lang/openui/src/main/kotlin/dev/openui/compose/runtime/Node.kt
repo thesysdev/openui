@@ -56,14 +56,15 @@ internal class Node(val id: Long, val typeName: String, val definition: OpenUICo
     var children: HashMap<String, Array<Node?>> = HashMap(0)
 
     /** [descendant]'s index, and the [children] it was built from (a reconcile that changes the subtree replaces them). */
-    private var descendants: java.util.IdentityHashMap<OpenUIElement, Node>? = null
+    private var descendants: java.util.IdentityHashMap<OpenUIElement, ArrayList<Node>>? = null
     private var descendantsOf: HashMap<String, Array<Node?>>? = null
 
     /**
-     * The node drawn for [element] under this one (the same element instance; the first one met when
-     * an element is shared), or null. The subtree is indexed once per change, not walked per call.
+     * The node drawn for the [occurrence]th place of [element] under this one (the same element
+     * instance: a statement listed twice, `[a, a]`, has a node per place, in the order its slot holds
+     * them), or null. The subtree is indexed once per change, not walked per call.
      */
-    fun descendant(element: OpenUIElement): Node? {
+    fun descendant(element: OpenUIElement, occurrence: Int = 0): Node? {
         var index = descendants
         if (index == null || descendantsOf !== children) {
             index = java.util.IdentityHashMap()
@@ -73,14 +74,14 @@ internal class Node(val id: Long, val typeName: String, val definition: OpenUICo
                 val n = stack.removeAt(stack.size - 1)
                 for (list in n.children.values) for (c in list) {
                     if (c == null) continue
-                    c.element?.let { index.putIfAbsent(it, c) }
+                    c.element?.let { index.getOrPut(it) { ArrayList(1) }.add(c) }
                     stack.add(c)
                 }
             }
             descendants = index
             descendantsOf = children
         }
-        return index[element]
+        return index[element]?.getOrNull(occurrence)
     }
     /**
      * Where this node's view is drawn, while it is (react-lang FormNameContext: a Form component's view
