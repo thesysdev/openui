@@ -337,6 +337,74 @@ final class FunctionParityTests: ParityCase {
     }
 }
 
+/// A column of any children (`Col(children: Node[])`, drawn with renderNode).
+@OpenUIName("Col")
+@OpenUIComponent
+struct PTCol: View {
+    var children: [PTNode]
+    var body: some View {
+        // What react's renderNode(props.children) puts in the DOM, as text.
+        let _ = PT.lines.append("Col " + children.map { node -> String in
+            switch node {
+            case .entry(.scalar(let v)): return v.displayString
+            case .entry(.child(let c)):
+                if let t = c.component(PTText.self) { return "[text \(t.text)]" }
+                if let t = c.component(PTTag.self) { return "[tag \(t.label)]" }
+                return "?"
+            }
+        }.joined())
+        VStack(alignment: .leading) {
+            ForEach(children.indices, id: \.self) { i in
+                switch children[i] { case .entry(let e): e }
+            }
+        }
+    }
+}
+
+/// A text.
+@OpenUIName("Text")
+@OpenUIComponent
+struct PTText: View {
+    var text: String
+    var body: some View {
+        let _ = PT.lines.append("Text \(text)")
+        Text("[text \(text)]")
+    }
+}
+
+/// A tag.
+@OpenUIName("Tag")
+@OpenUIComponent
+struct PTTag: View {
+    var label: String
+    var body: some View {
+        let _ = PT.lines.append("Tag \(label)")
+        Text("[tag \(label)]")
+    }
+}
+
+/// A list nested in a typed `Node[]` (lang-core `tagSchemaId(z.any(), "Node")`). react-lang 1.2
+/// with `Col` drawing `renderNode(props.children)` (Text and Tag drawing `[text a]`, `[tag c]`):
+/// `root = Col([Text("a"), ["b", Tag("c")], null])` draws "[text a]b[tag c]" (the nested list's
+/// items in place, null nothing) and calls onError once, with no errors.
+final class NestedListParityTests: ParityCase {
+    static let library = OpenUILibrary(root: PTCol.self, components: [PTCol.self, PTText.self, PTTag.self])
+
+    func testNestedListInTypedNodesDrawsAsReact() throws {
+        let spec = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(Self.library.specJSON.utf8)) as? [String: Any])
+        XCTAssertEqual(((spec["components"] as? [String: Any])?["Col"] as? [String: Any])?["signature"] as? String,
+                       "Col(children: Node[])")
+        var errors: [[OpenUIError]] = []
+        let session = OpenUISession(library: Self.library, onError: { errors.append($0) })
+        session.update(source: "root = Col([Text(\"a\"), [\"b\", Tag(\"c\")], null])\n", isStreaming: false)
+        let w = host(session)
+        XCTAssertEqual(PT.lines.filter { $0.hasPrefix("Col ") }.last, "Col [text a]b[tag c]", "\(PT.lines)")
+        XCTAssertTrue(PT.lines.contains("Text a") && PT.lines.contains("Tag c"), "\(PT.lines)")
+        XCTAssertEqual(errors, [[]])
+        _ = w
+    }
+}
+
 /// Item 7: onError, per scenario, against react-lang's calls (phase and list).
 final class OnErrorParityTests: ParityCase {
     static let library = OpenUILibrary(root: PTCard.self, components: [PTCard.self, PTTitle.self, PTButton.self], functions: [PTBoom.self])
