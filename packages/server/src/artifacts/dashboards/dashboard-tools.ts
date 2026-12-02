@@ -3,9 +3,12 @@ import type { ExecutionContext, ToolDefinition } from "../../interpreter/types";
 import type {
   CreateDashboardParams,
   Dashboard,
+  DashboardStreamTool,
+  DashboardStreamTools,
   DashboardTool,
   DashboardToolSchema,
   DashboardTools,
+  DashboardToolsOptions,
   EditDashboardParams,
   GetDashboardParams,
 } from "./types";
@@ -19,9 +22,11 @@ const TOOL_NAMES = {
 } as const;
 
 type ToolName = (typeof TOOL_NAMES)[keyof typeof TOOL_NAMES];
+/** The tools that build: create and edit. */
+type BuildName = typeof TOOL_NAMES.create | typeof TOOL_NAMES.edit;
 
 /** Models follow a reminder in the result more reliably than one in the description. */
-const RESULT_REMINDER: Partial<Record<ToolName, string>> = {
+const RESULT_REMINDER: Record<BuildName, string> = {
   [TOOL_NAMES.create]:
     "Reply to the user in ONE short sentence: name the dashboard and offer one change. Don't list its sections, charts or numbers; they're on screen.",
   [TOOL_NAMES.edit]:
@@ -49,13 +54,13 @@ const INPUTS = {
   [TOOL_NAMES.create]: {
     title: string('A short title the user will recognise, such as "Orders, last 30 days".'),
     prompt: string(
-      "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. No numbers.",
+      "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. If the request is vague, pick a sensible set and say so. No numbers.",
     ),
   },
   [TOOL_NAMES.edit]: {
     id: ID,
     prompt: string(
-      "The change, written to stand alone: what to add, remove or change, and which data it uses. No numbers.",
+      "The change, written to stand alone since the builder sees only this, not the chat: what to add, remove or change, and which data it uses. No numbers.",
     ),
   },
   [TOOL_NAMES.get]: { id: ID },
@@ -72,7 +77,7 @@ function descriptions(data: ToolDefinition[]): Record<ToolName, string> {
     ? `\n\nDashboards can show this data, and nothing else:\n${data.map(dataLine).join("\n")}`
     : "";
   return {
-    [TOOL_NAMES.create]: `Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.${dataList}`,
+    [TOOL_NAMES.create]: `Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change, such as "Your sales by region dashboard is on its way. Want a filter by quarter too?" Don't list its sections, charts or numbers, and don't repeat the result.${dataList}`,
     [TOOL_NAMES.edit]:
       "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
     [TOOL_NAMES.get]:
@@ -116,6 +121,12 @@ function dualSchema(
   return schema as DashboardToolSchema;
 }
 
+/** Throws for required keys `input` lacks, before any request. */
+function checkInput(name: ToolName, input: Record<string, unknown>) {
+  const keys = missing(input, Object.keys(INPUTS[name]));
+  if (keys.length) throw new OpenUIApiError(`${keys.join(", ")} is required.`, "invalid_input");
+}
+
 /** Runs one tool as `context`'s user. The reminder follows the reference line, which renderers ignore. */
 async function runTool<Context extends ExecutionContext>(
   dashboard: Pick<Dashboard<Context>, "create" | "edit" | "get">,
@@ -124,9 +135,7 @@ async function runTool<Context extends ExecutionContext>(
   context: Context,
   signal?: AbortSignal,
 ): Promise<string> {
-  const keys = missing(input, Object.keys(INPUTS[name]));
-  if (keys.length) throw new OpenUIApiError(`${keys.join(", ")} is required.`, "invalid_input");
-
+  checkInput(name, input);
   if (name === TOOL_NAMES.get) {
     const params = input as unknown as GetDashboardParams;
     const { name: title, content, isEditable } = await dashboard.get(params, context, { signal });
@@ -139,6 +148,33 @@ async function runTool<Context extends ExecutionContext>(
   return `${text}\n\n${RESULT_REMINDER[name]}`;
 }
 
+/** Streams a create or edit as `context`'s user: each message as it comes, the last with the reminder. */
+async function* streamTool<Context extends ExecutionContext>(
+  dashboard: Pick<Dashboard<Context>, "create" | "edit">,
+  name: BuildName,
+  input: Record<string, unknown>,
+  context: Context,
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
+  checkInput(name, input);
+  const options = { stream: true as const, signal };
+  const messages =
+    name === TOOL_NAMES.create
+      ? dashboard.create(input as unknown as CreateDashboardParams, context, options)
+      : dashboard.edit(input as unknown as EditDashboardParams, context, options);
+  let last: string | undefined;
+  let held = false;
+  for await (const message of messages) {
+    // The first goes out at once, so the renderer shows the build; later ones wait for the next,
+    // since only the last carries the reminder.
+    if (held) yield last!;
+    held = last !== undefined;
+    if (!held) yield message;
+    last = message;
+  }
+  if (last !== undefined) yield `${last}\n\n${RESULT_REMINDER[name]}`;
+}
+
 /** The framework's abort signal, whatever it calls it. */
 function signalOf(callContext: unknown): AbortSignal | undefined {
   if (typeof callContext !== "object" || callContext === null) return undefined;
@@ -147,25 +183,49 @@ function signalOf(callContext: unknown): AbortSignal | undefined {
   return found instanceof AbortSignal ? found : undefined;
 }
 
+/** Aborts when either signal does. */
+function either(a?: AbortSignal, b?: AbortSignal): AbortSignal | undefined {
+  if (!a || !b) return a ?? b;
+  const controller = new AbortController();
+  for (const signal of [a, b]) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
+
 /** The tools for agent frameworks. */
 export async function dashboardTools<Context extends ExecutionContext>(
   dashboard: Pick<Dashboard<Context>, "create" | "edit" | "get">,
   data: () => Promise<ToolDefinition[]>,
-  user: Context | ((callContext: unknown) => Context | Promise<Context>),
-): Promise<DashboardTools> {
+  context: Context,
+  options: DashboardToolsOptions = {},
+): Promise<DashboardTools | DashboardStreamTools> {
   const described = descriptions(await data());
-  const tool = (name: ToolName): DashboardTool => ({
+  const spec = (name: ToolName) => ({
     name,
     description: described[name],
     inputSchema: dualSchema(INPUTS[name]),
-    async execute(args, callContext) {
-      const context = typeof user === "function" ? await user(callContext) : user;
-      return runTool(dashboard, name, args, context, signalOf(callContext));
-    },
   });
-  return {
-    create_dashboard: tool(TOOL_NAMES.create),
-    edit_dashboard: tool(TOOL_NAMES.edit),
-    get_dashboard: tool(TOOL_NAMES.get),
-  };
+  const signal = (callContext: unknown) => either(options.signal, signalOf(callContext));
+  const tool = (name: ToolName): DashboardTool => ({
+    ...spec(name),
+    execute: (args, callContext) => runTool(dashboard, name, args, context, signal(callContext)),
+  });
+  const streamed = (name: BuildName): DashboardStreamTool => ({
+    ...spec(name),
+    execute: (args, callContext) => streamTool(dashboard, name, args, context, signal(callContext)),
+  });
+  const get_dashboard = tool(TOOL_NAMES.get);
+  return options.stream
+    ? {
+        create_dashboard: streamed(TOOL_NAMES.create),
+        edit_dashboard: streamed(TOOL_NAMES.edit),
+        get_dashboard,
+      }
+    : {
+        create_dashboard: tool(TOOL_NAMES.create),
+        edit_dashboard: tool(TOOL_NAMES.edit),
+        get_dashboard,
+      };
 }

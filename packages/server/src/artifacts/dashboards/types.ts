@@ -84,6 +84,25 @@ export type DashboardTools = Record<
   DashboardTool
 >;
 
+/** A create or edit tool with `{ stream: true }`: `execute` yields each message; the last is for the model. */
+export interface DashboardStreamTool extends Omit<DashboardTool, "execute"> {
+  execute(input: Record<string, unknown>, callContext?: unknown): AsyncIterable<string>;
+}
+
+/** The tools with `{ stream: true }`. A type, not an interface, so it fits `Record<string, Tool>`. */
+export type DashboardStreamTools = {
+  create_dashboard: DashboardStreamTool;
+  edit_dashboard: DashboardStreamTool;
+  get_dashboard: DashboardTool;
+};
+
+export interface DashboardToolsOptions {
+  /** Create and edit yield each message as it comes, for frameworks that stream tool output. */
+  stream?: boolean;
+  /** Cancels the tools' calls, as well as the framework's own signal. */
+  signal?: AbortSignal;
+}
+
 /**
  * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s), then,
  * once generation starts, resolves with the tool response: return it from your tool as is and
@@ -127,8 +146,17 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   ): Promise<CloudArtifact>;
   /** Runs this dashboard's data tools and generated scripts on your server. */
   readonly interpreter: Interpreter<Context>;
-  /** The tools for agent frameworks, as `context`'s user, or a function finding the user per call. */
+  /**
+   * The tools for agent frameworks, as `context`'s user. With `stream: true`, create and edit
+   * yield each message as it comes: the first once the dashboard has an id, the last once it's
+   * saved or failed.
+   */
   tools(
-    context: Context | ((callContext: unknown) => Context | Promise<Context>),
+    context: Context,
+    options?: DashboardToolsOptions & { stream?: false },
   ): Promise<DashboardTools>;
+  tools(
+    context: Context,
+    options: DashboardToolsOptions & { stream: true },
+  ): Promise<DashboardStreamTools>;
 }

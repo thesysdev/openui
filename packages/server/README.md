@@ -167,15 +167,17 @@ directly; it still saves and runs its data scripts, which call them.
 ## Dashboard tools for your agent
 
 `create_dashboard`, `edit_dashboard` and `get_dashboard`, with tuned descriptions, ready for your
-agent. Pass the signed-in user, or a function that finds them per call.
+agent, as the signed-in user.
 
 ```ts
-const tools = await dashboards.tools({ userId });
+// AI SDK: as is. `stream: true` shows the build at once; `signal` cancels it with the request.
+const tools = await dashboards.tools({ userId }, { stream: true, signal: request.signal });
+streamText({ model, messages, tools });
 
-streamText({ model, messages, tools }); // AI SDK: as is
-Object.values(tools).map((t) =>
+// LangChain: one line each
+Object.values(await dashboards.tools({ userId })).map((t) =>
   tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
-); // LangChain: one line
+);
 ```
 
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.

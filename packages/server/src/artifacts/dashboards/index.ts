@@ -284,6 +284,8 @@ export function defineDashboard<Context extends ExecutionContext>(
   return {
     ...core,
     interpreter,
-    tools: (user) => dashboardTools(core, toolDefinitions, user),
+    tools(context, options) {
+      return dashboardTools(core, toolDefinitions, context, options) as never;
+    },
   };
 }

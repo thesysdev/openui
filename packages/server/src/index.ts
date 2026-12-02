@@ -1,9 +1,12 @@
 export type {
   Dashboard,
   DashboardOptions,
+  DashboardStreamTool,
+  DashboardStreamTools,
   DashboardTool,
   DashboardToolSchema,
   DashboardTools,
+  DashboardToolsOptions,
 } from "./artifacts/dashboards/types";
 export type {
   ArtifactShareTarget,

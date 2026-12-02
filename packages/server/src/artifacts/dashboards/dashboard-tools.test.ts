@@ -15,6 +15,7 @@ type Context = { userId: string };
 const context: Context = { userId: "user_1" };
 
 const CLOUD_REPLY = "Sales is building.\n]]>openui:content?artifact_id=art_1&type=dashboard";
+const STARTED = "Started Sales.\n]]>openui:content?artifact_id=art_1&type=dashboard";
 const REMINDER = /^Reply to the user in ONE short sentence/;
 const DASHBOARD = { name: "Sales", content: 'root = Stack([], "column")', isEditable: true };
 
@@ -24,10 +25,22 @@ const sales: DataTool<Context> = {
   execute: async () => [],
 };
 
+/** OpenUI Cloud's streamed build: each message, then the end. */
+function sse(...messages: string[]) {
+  const chunk = (delta: unknown, finish: string | null = null) => ({
+    artifact_id: "art_1",
+    choices: [{ index: 0, delta, finish_reason: finish }],
+  });
+  const chunks = [...messages.map((content) => chunk({ content })), chunk({}, "stop")];
+  const body = chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n";
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
+
 /** A dashboard on a fake OpenUI Cloud that starts every build and serves art_1, or answers `status`. */
 function setup(status = 200) {
-  const { fetch, requests } = fakeFetch(({ method }) => {
+  const { fetch, requests } = fakeFetch(({ method, headers }) => {
     if (status !== 200) return json({ error: { message: "Refused" } }, status);
+    if (headers["Accept"] === "text/event-stream") return sse(STARTED, CLOUD_REPLY);
     if (method === "GET") {
       const { name, content } = DASHBOARD;
       return json({ id: "art_1", kind: "dashboard", name, content, is_editable: true });
@@ -98,15 +111,33 @@ describe("dashboard.tools()", () => {
     expect(requests[0]!.url.searchParams.get("user_id")).toBe("user_1");
   });
 
-  it("finds the user per call from the framework's call context", async () => {
+  it("with stream, yields the started message at once and the last with the reminder", async () => {
+    const tools = await setup().dashboard.tools(context, { stream: true });
+    const messages: string[] = [];
+    const build = tools.create_dashboard.execute({ title: "Sales", prompt: "By region" });
+    for await (const message of build) messages.push(message);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toBe(STARTED);
+    const [response, reminder] = messages[1]!.split("\n\n");
+    expect(response).toBe(CLOUD_REPLY);
+    expect(reminder).toMatch(REMINDER);
+  });
+
+  it("cancels a call with the options' signal, as well as the framework's", async () => {
     const { dashboard, requests } = setup();
-    const resolve = vi.fn((callContext: unknown) => ({
-      userId: (callContext as { user: string }).user,
-    }));
-    const tools = await dashboard.tools(resolve);
-    await tools.edit_dashboard.execute({ id: "art_1", prompt: "Add a filter" }, { user: "user_2" });
-    expect(resolve).toHaveBeenCalledWith({ user: "user_2" });
-    expect(requests[0]!.body).toMatchObject({ user_id: "user_2" });
+    const options = new AbortController();
+    const call = new AbortController();
+    const tools = await dashboard.tools(context, { signal: options.signal });
+    await tools.get_dashboard.execute({ id: "art_1" }, { abortSignal: call.signal });
+    await tools.get_dashboard.execute(
+      { id: "art_1" },
+      { abortSignal: new AbortController().signal },
+    );
+    const aborted = () => requests.map((request) => request.signal?.aborted);
+    call.abort();
+    expect(aborted()).toEqual([true, false]);
+    options.abort();
+    expect(aborted()).toEqual([true, true]);
   });
 
   it("rejects missing input before calling OpenUI Cloud", async () => {
