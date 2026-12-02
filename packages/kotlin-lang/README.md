@@ -294,10 +294,17 @@ val (top-level or in a top-level object); `-Popenui.specFile=...` sets the path,
 `openui { variant = ... }`) the Android variant. Run alone without a library it fails; across all modules it skips
 those. In CI, export and `git diff --exit-code` the file. In your own code the same JSON is `library.specJson`.
 
-The file is lang-core's LibrarySpec plus `tools`; the app never sends it.
-On the backend, build the system prompt with lang-core:
-`generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools } })` (merge your own
-tools into `tools`). `promptOptions.tools` replaces `spec.tools`, so pass the spec's tools there.
+The file is lang-core's LibrarySpec plus `tools`; the app never sends it. On the backend, build the system
+prompt with lang-core:
+
+```ts
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools ?? [] } });
+```
+
+`promptOptions.tools` replaces the spec's `tools`: add server tools as `[...(spec.tools ?? []), ...serverTools]`.
+The spec has no `tools` key when the library declares none.
+
 The backend gets the history (assistant turns as their OpenUI Lang, a press's `formState`),
 streams SSE `data:` frames `{"delta": ...}`, `{"done": true}`, `{"error": ...}` (`: keep-alive` while running its
 own tools), holds back a model call's text until the call ends without a tool call, and keeps the API keys.
