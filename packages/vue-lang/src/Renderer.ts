@@ -158,7 +158,11 @@ export const RendererRoot = defineComponent({
       loader: () => h(props.queryLoader ?? Spinner),
     });
 
-    return () => slots["default"]?.();
+    // A single child is returned as is, so the component keeps a single element root.
+    return () => {
+      const children = slots["default"]?.();
+      return children?.length === 1 ? children[0] : children;
+    };
   },
 });
 
@@ -255,11 +259,12 @@ const DefaultRenderer: typeof RendererRoot = defineComponent({
   inheritAttrs: false,
   props: rendererProps,
   setup(props, { slots, attrs }) {
-    return () => [
+    // One vnode, not an array: a single root chain down to the div carries scoped-style ids,
+    // directives (v-show) and $el, as in 0.4.
+    return () =>
       h(RendererRoot, props, {
         default: () => (slots["default"] ? slots["default"]() : h(RendererDefaultContent, attrs)),
-      }),
-    ];
+      });
   },
 });
 
