@@ -81,19 +81,7 @@ public class OpenUIActionPlan internal constructor(
         other.label == label
     override fun hashCode(): Int = System.identityHashCode(running) * 31 + label.hashCode()
 
-    /**
-     * Action plans built in code, for tests and previews of components that take an
-     * [OpenUIActionPlanValue] (the model builds them in its program; these give the same values):
-     * `OpenUIActionPlan.toAssistant("Tell me more", context = "order 42")`.
-     */
     public companion object {
-        /** `Action([@ToAssistant(message, context)])`: a continue-conversation step. */
-        public fun toAssistant(message: String, context: String? = null): OpenUIActionPlanValue =
-            planOf(if (context == null) "@ToAssistant(${langString(message)})" else "@ToAssistant(${langString(message)}, ${langString(context)})")
-
-        /** `Action([@OpenUrl(url)])`: an open-URL step (http and https open; see [OpenUIView]). */
-        public fun openUrl(url: String): OpenUIActionPlanValue = planOf("@OpenUrl(${langString(url)})")
-
         /**
          * An action prop for a `@Preview` or a test: calling it runs [run]; [isRunning] is fixed.
          * `Panel("Title", onPress = OpenUIActionPlan.preview(isRunning = true) { })`.

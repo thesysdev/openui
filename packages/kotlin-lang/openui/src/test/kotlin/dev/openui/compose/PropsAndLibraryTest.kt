@@ -157,20 +157,6 @@ class PropsAndLibraryTest {
         }
     }
 
-    // ---- actions built in code ----
-
-    @Test
-    fun actionsBuiltInCodeRunLikeTheModelsOwn() {
-        val r = Run(lib, "root = Stack([Gauge(1)])")
-        r.s.actions.press(r.ctx(0).node, "Ask", OpenUIActionPlan.toAssistant("Tell me \"more\"", context = "id 4"), false, true)
-        val e = r.actions.single() as OpenUIActionEvent.ContinueConversation
-        assertEquals("Tell me \"more\"", e.message)
-        assertEquals("id 4", e.context?.stringOrNull())
-        r.s.actions.press(r.ctx(0).node, "Open", OpenUIActionPlan.openUrl("https://example.com/a?b=1"), false, true)
-        assertEquals("https://example.com/a?b=1", (r.actions[1] as OpenUIActionEvent.OpenUrl).url)
-        assertEquals(OpenUIActionPlan.toAssistant("x"), OpenUIActionPlan.toAssistant("x"), "plans compare by value")
-    }
-
     // ---- library.extend(listOf(component)) ----
 
     @Test

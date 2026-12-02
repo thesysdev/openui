@@ -120,7 +120,7 @@ cannot fill is a build error (read services in the body).
   joins its parent once its required props arrived. Equal props give equal handles, so composables skip;
   recomposition is per node. Do not mutate a list after passing it. Previews and tests:
   `RatingComponent.preview(4.0, label = "Food")`, `OpenUIBinding.preview(3)`, `OpenUIActionPlan.preview { }`,
-  `OpenUIChildren.preview({ ... })`, `OpenUIActionPlan.toAssistant(...)`, `.openUrl(url)`.
+  `OpenUIChildren.preview({ ... })`.
 
 **`@OpenUIName("x")`** (argument required): on a component, model, action, function or tool its name; on a parameter
 the prop name (or write `` `in`: String ``); on an enum entry its value; on an enum, union or plain data class the
