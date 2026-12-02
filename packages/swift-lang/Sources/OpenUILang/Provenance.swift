@@ -51,3 +51,6 @@
 //     lang-core's without its exponential work; expressions that build containers are not memoized.
 // 18. `meta.unresolved` lists each name once (lang-core repeats a name per occurrence, which grows
 //     exponentially on a shared chain; the verifier compares it as a set).
+// 19. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; a
+//     number or boolean that fits none becomes its JavaScript text when a case is `string`; any
+//     other misfit is `type-mismatch` and invalid (not while streaming).

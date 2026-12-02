@@ -251,7 +251,9 @@ props as a typed component, `child.component(TabItem.self)?.label` (react's `chi
 `child.props`). An exact type (`[FlightCard]`) takes those only.
 
 On an enum, `@OpenUIModel` makes a union, one case per type, printed as `A | B` in case order; a
-value decodes as the first case that fits. Draw the case with `switch`; a component case holds the
+value decodes as the first case that fits. A number or boolean that fits no case becomes its text
+when a case is `string`; any other value that fits no case is a `type-mismatch` and dropped
+(react-lang passes it through unchecked). Draw the case with `switch`; a component case holds the
 component's struct, still its own element:
 `@OpenUIModel enum Leading { case text(String); case image(ImageRef); case flightCard(FlightCard) }`.
 
