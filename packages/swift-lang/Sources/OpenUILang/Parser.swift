@@ -163,7 +163,7 @@ private func containsStateName(_ source: [UInt16], _ name: [UInt16]) -> Bool {
 func emptyResult(_ library: Library, incomplete: Bool) -> ParseResult {
     ParseResult(root: nil, rootExpression: nil,
                 meta: .init(incomplete: incomplete, unresolved: [], orphaned: [], statementCount: 0, errors: []),
-                stateDeclarations: .empty, queryStatements: [], mutationStatements: [], library: library, program: [], shared: [])
+                stateDeclarations: .empty, queryStatements: [], mutationStatements: [], library: library, shared: [])
 }
 
 /// lang-core parser.ts: isComponentCall (a library component: not `@`, built-in, Query or Mutation).
@@ -330,7 +330,7 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
                        meta: .init(incomplete: incomplete, unresolved: m.unres, orphaned: orphaned, statementCount: statementCount,
                                    errors: m.errors.map { enrichError($0, library) }),
                        stateDeclarations: state.build(), queryStatements: queries, mutationStatements: mutations,
-                       library: library, program: table.statements, shared: m.shared)
+                       library: library, shared: m.shared)
 }
 
 /// lang-core parser.ts: stateDefault. Evaluated once, in a fresh evaluation context that reads only the

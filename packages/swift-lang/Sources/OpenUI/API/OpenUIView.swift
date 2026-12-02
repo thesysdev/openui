@@ -111,17 +111,6 @@ extension OpenUIView where Content == OpenUIDefaultContent {
         self.init(source, isStreaming: isStreaming, state: state) { $0.defaultContent }
     }
 
-    /// Every input given here, shown with the default content.
-    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
-         initialState: OpenUIState? = nil, limits: OpenUILimits = .default,
-         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
-         onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
-         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
-        self.init(source: source, isStreaming: isStreaming, library: library, toolProvider: toolProvider,
-                  initialState: initialState, limits: limits, onAction: onAction, onError: onError,
-                  onStateUpdate: onStateUpdate, content: { $0.defaultContent })
-    }
-
     /// A message whose session the caller owns, shown with the default content (tests).
     init(session: OpenUISession) {
         self.init(session: session) { $0.defaultContent }

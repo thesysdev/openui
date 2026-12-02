@@ -27,34 +27,32 @@
 //     attributed to the state (lang-core attributes it to the entry statement).
 //  7. Merge reachability follows `$state` reads into their defaults (lang-core removes statements
 //     only a state default reads), and the source is read with comments and fences removed.
-//  8. `serialize()` prints the program's statements, not the evaluated tree (lang-core's
-//     serializer fails the property/roundtrip/* checks).
-//  9. `pattern` rules run on RegExpMatcher.swift: group nesting deeper than 32 is rejected, and an
+//  8. `pattern` rules run on RegExpMatcher.swift: group nesting deeper than 32 is rejected, and an
 //     exhausted work budget (bounded by the input length) passes the rule.
-// 10. `url` rules approximate WHATWG `new URL` with Foundation `URL`.
-// 11. Messages that are ours: `@Name: no implementation registered` (a library function the host did
+//  9. `url` rules approximate WHATWG `new URL` with Foundation `URL`.
+// 10. Messages that are ours: `@Name: no implementation registered` (a library function the host did
 //     not register is a runtime error at call time), the `depth-limit` messages, `unknown-action-step`.
-// 12. Data plans (`{steps: [...]}` built by the program) become typed `ActionPlan`s: known steps are
+// 11. Data plans (`{steps: [...]}` built by the program) become typed `ActionPlan`s: known steps are
 //     typed, others `ActionStep.unknown`; forged `custom_action` data steps are dropped (lang-core
 //     ownSteps). Program-built `{__reactive: "assign", ...}` data is a binding, as in lang-core.
-// 13. Renderer API additions: `OpenUIError.Code.sizeLimit`, `PropValue.isAbsent`/`toJSString()`, public
+// 12. Renderer API additions: `OpenUIError.Code.sizeLimit`, `PropValue.isAbsent`/`toJSString()`, public
 //     host-data initializers, `QueryNode.cacheKey` (lang-core buildCacheKey), public `nestingLimit`.
-// 14. Object keys are Swift `String`s: two keys that differ only in unpaired surrogates (`"\uD800"`
+// 13. Object keys are Swift `String`s: two keys that differ only in unpaired surrogates (`"\uD800"`
 //     vs `"\uD801"`) both become U+FFFD and collide (string values keep exact UTF-16).
-// 15. Plans and bindings compare by identity in the language's `==`, as JavaScript objects do; Swift
+// 14. Plans and bindings compare by identity in the language's `==`, as JavaScript objects do; Swift
 //     `==` on `PropValue` is structural.
-// 16. A `+` result longer than 16,777,216 code units ends the prop's evaluation as V8's RangeError does
+// 15. A `+` result longer than 16,777,216 code units ends the prop's evaluation as V8's RangeError does
 //     past its own limit of 536,870,888 (`Evaluating prop … failed: Invalid string length`, the raw prop
 //     kept): a doubling chain cannot allocate gigabytes on a phone.
-// 17. Shared subtrees are walked once where a walk only collects; conversions, state defaults and the
+// 16. Shared subtrees are walked once where a walk only collects; conversions, state defaults and the
 //     evaluation of shared values and elements memoize shared parts (depth-aware). Output equals
 //     lang-core's without its exponential work; expressions that build containers are not memoized.
-// 18. `meta.unresolved` lists each name once (lang-core repeats a name per occurrence, which grows
+// 17. `meta.unresolved` lists each name once (lang-core repeats a name per occurrence, which grows
 //     exponentially on a shared chain; the verifier compares it as a set).
-// 19. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; in a
+// 18. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; in a
 //     component prop, a number or boolean that fits none becomes its JavaScript text when a case is
 //     `string` (never in a function's or action's arguments); any other misfit is `type-mismatch` and
 //     invalid (not while streaming). A call's literal argument is checked when the call runs, a
 //     runtime-error then, as react's function throws on it.
-// 20. `mergeStatements` skips a patch statement left incomplete (an unclosed string or bracket);
+// 19. `mergeStatements` skips a patch statement left incomplete (an unclosed string or bracket);
 //     lang-core merges it as written.

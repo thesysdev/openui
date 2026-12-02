@@ -220,7 +220,7 @@ final class DogfoodTests: XCTestCase {
 
     /// react calls `Size(17)`, whose `v.map` throws: Card "A", one runtime-error "... @Size threw: v.map is not a
     /// function". A typed function cannot be called with 17 for `number[] | boolean`: the argument is checked (unions
-    /// are, Provenance 19) and reported as the same runtime-error, never a silent null.
+    /// are, Provenance 18) and reported as the same runtime-error, never a silent null.
     func testAnArgumentThatFitsNoneOfItsTypesIsARuntimeError() {
         var errors: [OpenUIError] = []
         let (_, w) = render("$a = 17\nroot = Col([Card(\"A\", \"\" + @Size($a))])", onError: { errors = $0 })

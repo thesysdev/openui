@@ -154,13 +154,10 @@ final class Statement: Sendable {
     /// The `$state` names the expression reads, in first-read order (for auto-declaration).
     let stateReads: [String]
 
-    /// The streaming parser has not parsed it yet (nothing reads it); `raw` holds its text.
-    let deferred: Bool
-
     init(id: String, kind: Kind, expr: ASTNode, exceeded: Bool, pending: Bool, needsClosing: Bool, raw: [UInt16],
-         stateReads: [String], deferred: Bool = false) {
+         stateReads: [String]) {
         self.id = id; self.kind = kind; self.expr = expr; self.exceeded = exceeded; self.pending = pending
-        self.needsClosing = needsClosing; self.raw = raw; self.deferred = deferred
+        self.needsClosing = needsClosing; self.raw = raw
         self.stateReads = stateReads
     }
 }

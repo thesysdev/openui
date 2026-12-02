@@ -3,13 +3,13 @@
 // runs on the main actor.
 import Observation
 
-/// One message's runtime, owned by its `OpenUIView`. Fed with `update` (or `append`/`finish`).
+/// One message's runtime, owned by its `OpenUIView`. Fed with `update`.
 @MainActor
 @Observable
 final class OpenUISession {
     // MARK: Observed by views
 
-    /// True until `finish()` (or an update with `isStreaming: false`). Buttons and inputs are disabled.
+    /// True until an update with `isStreaming: false`. Buttons and inputs are disabled.
     private(set) var isStreaming = true
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
     private(set) var errors: [OpenUIError] = []
@@ -36,8 +36,6 @@ final class OpenUISession {
     @ObservationIgnored var resultVersion = 0
     /// The text accepted so far (at most `limits.messageBytes` UTF-8 bytes).
     @ObservationIgnored var text = ""
-    @ObservationIgnored var pendingText = ""
-    @ObservationIgnored var flushScheduled = false
     /// `$` keys of a restored state: passed to every store initialization (they win over defaults).
     @ObservationIgnored var persisted: LangObject = .empty
     @ObservationIgnored var lastDeclarations: LangObject?
@@ -91,27 +89,9 @@ final class OpenUISession {
 
     // MARK: Text
 
-    /// Appends streamed text. Deltas that arrive in one main-queue turn are parsed once.
-    func append(_ delta: String) {
-        pendingText += delta
-        guard !flushScheduled else { return }
-        flushScheduled = true
-        Task { @MainActor [weak self] in self?.flushText() }
-    }
-
-    /// Ends the stream: the final program renders, buttons enable, queries run.
-    func finish() {
-        transaction {
-            takePendingText()
-            isStreaming = false
-            refreshNeeded = true
-        }
-    }
-
     /// Sets the whole text so far: text that extends the previous text is appended, anything else
     /// replaces the message (`replace`).
     func update(source: String, isStreaming streaming: Bool) {
-        takePendingText()
         if source.utf8.count >= text.utf8.count, source.utf8.starts(with: text.utf8) {
             transaction {
                 let delta = String(source.utf8.dropFirst(text.utf8.count)) ?? ""
@@ -129,7 +109,6 @@ final class OpenUISession {
     /// the new text no longer has are dropped when the new text is evaluated.
     func replace(_ source: String, isStreaming streaming: Bool = false) {
         transaction {
-            pendingText = ""
             lastQueryInputs = nil
             forms.clearAll()
             textLimitError = nil
@@ -166,9 +145,6 @@ final class OpenUISession {
 
     /// The current state (what `onStateUpdate` delivers).
     var state: OpenUIState { OpenUIState(values.snapshot) }
-
-    /// The root component, for tests and observers.
-    var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
 
     /// Runs failed queries again (react-lang `retryQueries`); nothing while the message streams or
     /// when no query failed (react-lang's `invalidate([])` would refetch every query).

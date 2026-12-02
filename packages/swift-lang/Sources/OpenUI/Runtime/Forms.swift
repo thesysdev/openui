@@ -19,8 +19,6 @@ final class FormScope {
         id = Self.nextID; self.name = name
     }
 
-    var detached: Bool { removed }
-
     /// The form's name; nil when empty.
     var currentName: String? { name.isEmpty ? nil : name }
 }
@@ -46,7 +44,7 @@ final class Forms {
     /// Typed fields registered with `scope`, in registration order (a later one with the same name
     /// wins, as in react-lang's map).
     func typedFields(in scope: FormScope) -> [TypedRegistration] {
-        typed.keys.sorted().compactMap { typed[$0] }.filter { $0.scope === scope && !$0.scope.detached }
+        typed.keys.sorted().compactMap { typed[$0] }.filter { $0.scope === scope && !$0.scope.removed }
     }
 
     // MARK: Errors

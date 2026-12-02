@@ -69,13 +69,7 @@ extension View {
 /// The arguments of a call as `T`; throws when they do not fit.
 private func openUIToolArguments<T: OpenUIToolType>(_ type: T.Type, _ arguments: OpenUIValue) throws -> T {
     guard let args = T(openUIParams: arguments) else {
-        throw OpenUIToolArgumentsError(tool: T.openUITool.name, type: "\(T.self)", underlying: OpenUIToolArgumentsMismatch())
+        throw OpenUIToolArgumentsError(tool: T.openUITool.name, type: "\(T.self)")
     }
     return args
-}
-
-/// The arguments of a call do not fit the tool's type (a required one missing, or of another type).
-/// The text never holds the arguments: the program reads a failed mutation's error (`m.error`).
-struct OpenUIToolArgumentsMismatch: Error, CustomStringConvertible {
-    var description: String { "the arguments do not fit" }
 }

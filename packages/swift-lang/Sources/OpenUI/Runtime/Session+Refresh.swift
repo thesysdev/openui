@@ -24,19 +24,6 @@ extension OpenUISession {
 
     // MARK: Text
 
-    func flushText() {
-        flushScheduled = false
-        transaction { takePendingText() }
-    }
-
-    /// Parses buffered deltas now (before ending the stream, an update or a replace).
-    func takePendingText() {
-        guard !pendingText.isEmpty else { return }
-        let delta = pendingText
-        pendingText = ""
-        transaction { accept(delta) }
-    }
-
     /// Appends text to the parse, up to `limits.messageBytes`.
     func accept(_ delta: String) {
         var delta = delta

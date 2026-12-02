@@ -35,12 +35,12 @@ extension View {
     }
 }
 
-/// A tool's arguments could not be decoded into its `Args` type.
+/// A tool's arguments do not fit `T` (a required one missing, or of another type). The text never
+/// holds the arguments: the program reads a failed mutation's error (`m.error`).
 struct OpenUIToolArgumentsError: LocalizedError, CustomStringConvertible {
     let tool: String
     let type: String
-    let underlying: any Error
-    var description: String { "the arguments of \(tool) do not decode as \(type): \(underlying)" }
+    var description: String { "the arguments of \(tool) do not decode as \(type): the arguments do not fit" }
     var errorDescription: String? { description }
 }
 
