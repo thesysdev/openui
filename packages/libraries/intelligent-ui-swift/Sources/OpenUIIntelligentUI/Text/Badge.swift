@@ -32,18 +32,24 @@ struct OIUBadge: View {
 
     var body: some View {
         let tone = tone
-        HStack(spacing: 5) {
+        let label = StyledWords(words: AttributedString(text),
+                                metrics: TextMetrics(13, 18 / 13, weight: 560, tracking: -0.13), color: tone.ink)
+            .lineLimit(1)
+        // No clip to the capsule: the label is one padded, truncated line inside it, and a clip
+        // (with its compositing group) on every badge costs each chunk of a long answer.
+        Group {
             if let glyph = LucideDrawing(name: icon, tint: tone.ink.color) {
-                glyph.frame(width: 14, height: 14).padding(.leading, -2)
+                HStack(spacing: 5) {
+                    glyph.frame(width: 14, height: 14).padding(.leading, -2)
+                    label
+                }
+            } else {
+                label
             }
-            StyledWords(words: AttributedString(text),
-                        metrics: TextMetrics(13, 18 / 13, weight: 560, tracking: -0.13), color: tone.ink)
-                .lineLimit(1)
         }
         .intelligentForegroundStyle(tone.ink)
-        .padding(.horizontal, 10).padding(.vertical, 3)
+        .padding(EdgeInsets(top: 3, leading: 10, bottom: 3, trailing: 10))
         .frame(minHeight: 26)
         .background(tone.fill.color, in: Capsule())
-        .clipContainer(to: Capsule())
     }
 }
