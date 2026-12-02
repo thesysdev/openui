@@ -1,22 +1,13 @@
-import {
-  builtInValidators,
-  parseRules,
-  parseStructuredRules,
-  validate,
-  type ParsedRule,
-  type ValidatorFn,
-} from "@openuidev/lang-core";
+import type { ParsedRule } from "@openuidev/lang-core";
+import { createFieldValidator, type FieldErrors } from "@openuidev/lang-core/runtime";
 import { getContext, setContext } from "svelte";
-
-// ─── Re-exports from lang-core ───
-
-export { builtInValidators, parseRules, parseStructuredRules, validate };
-export type { ParsedRule, ValidatorFn };
 
 // ─── Form validation context ───
 
 export interface FormValidationContextValue {
-  errors: Record<string, string | undefined>;
+  /** The current field errors by name; reading it tracks every change. */
+  readonly errors: FieldErrors;
+  getFieldError: (name: string) => string | undefined;
   validateField: (name: string, value: unknown, rules: ParsedRule[]) => boolean;
   registerField: (name: string, rules: ParsedRule[], getValue: () => unknown) => void;
   unregisterField: (name: string) => void;
@@ -27,61 +18,26 @@ export interface FormValidationContextValue {
 const FORM_VALIDATION_CONTEXT_KEY = Symbol("openui-form-validation");
 
 /**
- * Create a form validation instance backed by Svelte 5 $state.
+ * Create a form validation instance: lang-core's field validator, with its errors kept in a
+ * Svelte `$state.raw` cell so readers re-run when they change.
  *
  * Call this in the Form component's `<script>` block and then
  * provide the result via `setFormValidationContext()`.
  */
 export function createFormValidation(): FormValidationContextValue {
-  let errors = $state<Record<string, string | undefined>>({});
-  const fields: Record<string, { rules: ParsedRule[]; getValue: () => unknown }> = {};
-
-  function validateField(name: string, value: unknown, rules: ParsedRule[]): boolean {
-    const error = validate(value, rules);
-    if (errors[name] !== error) {
-      errors[name] = error;
-    }
-    return !error;
-  }
-
-  function registerField(name: string, rules: ParsedRule[], getValue: () => unknown): void {
-    fields[name] = { rules, getValue };
-  }
-
-  function unregisterField(name: string): void {
-    delete fields[name];
-  }
-
-  function validateForm(): boolean {
-    let allValid = true;
-    const newErrors: Record<string, string | undefined> = {};
-
-    for (const [name, reg] of Object.entries(fields)) {
-      const value = reg.getValue();
-      const error = validate(value, reg.rules);
-      newErrors[name] = error;
-      if (error) allValid = false;
-    }
-
-    errors = newErrors;
-    return allValid;
-  }
-
-  function clearFieldError(name: string): void {
-    if (errors[name] !== undefined) {
-      errors[name] = undefined;
-    }
-  }
+  let errors = $state.raw<FieldErrors>({});
+  const validator = createFieldValidator({
+    get: () => errors,
+    update: (next) => {
+      errors = typeof next === "function" ? next(errors) : next;
+    },
+  });
 
   return {
     get errors() {
       return errors;
     },
-    validateField,
-    registerField,
-    unregisterField,
-    validateForm,
-    clearFieldError,
+    ...validator,
   };
 }
 

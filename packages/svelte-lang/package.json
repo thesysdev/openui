@@ -13,9 +13,9 @@
 	],
 	"exports": {
 		".": {
+			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js",
-			"import": "./dist/index.js",
-			"types": "./dist/index.d.ts"
+			"import": "./dist/index.js"
 		}
 	},
 	"scripts": {
@@ -58,21 +58,23 @@
 	},
 	"author": "engineering@thesys.dev",
 	"dependencies": {
-		"@openuidev/lang-core": "^0.4.1"
+		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"svelte": ">=5.0.0",
+		"svelte": ">=5.3.0",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@sveltejs/package": "^2.3.0",
 		"@sveltejs/vite-plugin-svelte": "^5.0.0",
 		"@testing-library/svelte": "^5.2.0",
+		"@types/node": "catalog:",
 		"jsdom": "catalog:",
-		"svelte": "^5.0.0",
+		"svelte": "^5.3.0",
 		"svelte-check": "^4.0.0",
 		"typescript": "catalog:",
 		"vite": "^6.0.0",
-		"vitest": "^4.1.0"
+		"vitest": "^4.1.0",
+		"zod": "catalog:"
 	}
 }

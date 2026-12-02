@@ -1,0 +1,40 @@
+<script lang="ts" generics="L extends Library">
+  import { createOpenUIContext, setOpenUIContext } from "./context.svelte.js";
+  import type { RendererProps } from "./index.js";
+  import type { Library } from "./library.js";
+  import { setRendererContext } from "./renderer-context.js";
+  import { createMessageState, setMessageState } from "./runtime.svelte.js";
+
+  let props: RendererProps<L> = $props();
+
+  // One message runtime per Renderer. The props object itself is passed: its fields are read
+  // live. LibraryActionEvent<L> is the runtime's ActionEvent, narrowed.
+  // svelte-ignore state_referenced_locally
+  const message = createMessageState(props as RendererProps);
+  setMessageState(message);
+  setOpenUIContext(createOpenUIContext(message, () => props.library));
+
+  const query = {
+    get isLoading() {
+      return message.tree.isQueryLoading;
+    },
+    get errors() {
+      return message.tree.queryErrors;
+    },
+    retry: () => message.view.retryQueries(),
+    get isRetrying() {
+      return message.tree.queryErrors.length > 0 && message.tree.isQueryLoading;
+    },
+  };
+  setRendererContext({
+    get root() {
+      return message.tree.root;
+    },
+    query,
+    get queryLoader() {
+      return props.queryLoader;
+    },
+  });
+</script>
+
+{@render props.children?.()}

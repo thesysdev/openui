@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  builtInValidators,
-  parseRules,
-  parseStructuredRules,
-  validate,
-} from "../lib/validation.svelte.js";
+import { builtInValidators, parseRules, parseStructuredRules, validate } from "../lib/index.js";
 
 // ─── builtInValidators ──────────────────────────────────────────────────────
 
