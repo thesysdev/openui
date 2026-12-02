@@ -137,7 +137,6 @@ private fun componentClassSource(c: ComponentClassInput): String {
         |        @dev.openui.compose.OpenUIInternalApi
         |        public fun of(parent: dev.openui.compose.OpenUIComponentContext, child: dev.openui.compose.OpenUIChild): $cls? =
         |            __openui_decoder.handle(parent, child) { __openui_live, __openui_now -> $cls(child, __openui_live${params.joinToString("") { ", __openui_now." + stored(it.name) }}) }
-       
         |
         |        /** The [child] of [parent] as a $cls (`OpenUIChild.component`). For generated code. */
         |        @dev.openui.compose.OpenUIInternalApi
