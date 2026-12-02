@@ -155,7 +155,7 @@ public struct _OpenUIComponentBody<Content: View>: View {
 
     public var body: some View {
         if let owner, owner.node.kind == .view, hosted != ObjectIdentifier(owner.node) {
-            NodeHost(node: owner.node).id(owner.node.id)
+            NodeHost(node: owner.node, session: owner.session).id(owner.node.id)
         } else {
             let trigger = drawn()
             content()

@@ -11,7 +11,8 @@ import XCTest
     static var disappears: [String: Int] = [:]
     static var counts: [String: OpenUIBinding<Double>] = [:]
     static var notes: [String: Binding<String?>] = [:]
-    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:] }
+    static var exported: OpenUIChildren?
+    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:]; exported = nil }
 }
 
 /// The screen.
@@ -80,6 +81,17 @@ struct RFForm: View {
     }
 }
 
+/// Keeps its children for an export drawn outside the message's views.
+@OpenUIName("Export")
+@OpenUIComponent
+struct RFExport: View {
+    var children: OpenUIChildren
+    var body: some View {
+        let _ = RF.exported = children
+        VStack { children }
+    }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -100,7 +112,7 @@ struct RFAny: View {
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
-                                                                        RFNote.self, RFForm.self])
+                                                                        RFNote.self, RFForm.self, RFExport.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -296,6 +308,20 @@ final class ReviewFixTests: XCTestCase {
         settle()
         XCTAssertEqual(session.root?.children.count, OpenUILimits.nodes)
         XCTAssertEqual(errors.filter { $0.code == .sizeLimit }.count, 1, "\(errors)")
+    }
+
+    // MARK: A8
+
+    /// A child drawn where the message's environment does not reach (`ImageRenderer`, a hosting
+    /// view a component makes) draws instead of stopping the app.
+    func testChildDrawsOutsideTheMessageHierarchy() throws {
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Stack([Export([Text(\"hello\")])])", isStreaming: false)
+        let w = host(session)
+        let children = try XCTUnwrap(RF.exported)
+        let image = ImageRenderer(content: VStack { children }.frame(width: 100, height: 40)).cgImage
+        XCTAssertNotNil(image)
+        _ = w
     }
 }
 #endif

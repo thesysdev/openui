@@ -62,7 +62,7 @@ public struct OpenUIContent: View {
         if let root = session.root {
             let query = session.query
             let failed = !query.errors.isEmpty
-            NodeHost(node: root).id(root.id)
+            NodeHost(node: root, session: session).id(root.id)
                 .opacity(query.isLoading ? 0.6 : 1)
                 .accessibilityAddTraits(query.isLoading ? .updatesFrequently : [])
                 // react-lang `hidden` while a query has failed: still mounted, takes no space, not drawn.
@@ -84,7 +84,7 @@ public struct OpenUIDefaultContent: View {
         // Always a view (an empty one has no lifecycle, so its onChange would never fire).
         ZStack(alignment: .topLeading) {
             if let root = session.root {
-                NodeHost(node: root).id(root.id)
+                NodeHost(node: root, session: session).id(root.id)
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }

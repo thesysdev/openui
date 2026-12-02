@@ -156,7 +156,9 @@ public struct OpenUIChild: View {
     var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
 
     /// Keyed by the node, so a different node in the same place is a different view (mount/unmount).
-    public var body: some View { NodeHost(node: node).id(node.id) }
+    public var body: some View {
+        if let session { NodeHost(node: node, session: session).id(node.id) }
+    }
 }
 
 /// A control's press (react-lang `triggerAction` bound to one control).
