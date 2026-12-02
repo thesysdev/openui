@@ -31,6 +31,10 @@ class NamedTypesTest {
         val defs = (expected["schema"] as OpenUIObject)["\$defs"] as OpenUIObject
         val mine = (spec["schema"] as OpenUIObject)["\$defs"] as OpenUIObject
         for (name in defs.keys) assertEquals(oracle.canonical(defs[name]), oracle.canonical(mine[name]), "schema.\$defs.$name")
+        // A function's result schema; a nullable result (`Double?`, zod `.nullable()`) admits null.
+        val fns = (expected["schema"] as OpenUIObject)["functions"] as OpenUIObject
+        val myFns = (spec["schema"] as OpenUIObject)["functions"] as OpenUIObject
+        for (name in fns.keys) assertEquals(oracle.canonical((fns[name] as OpenUIObject)["returns"]), oracle.canonical((myFns[name] as OpenUIObject)["returns"]), "schema.functions.$name.returns")
         // The tool's arguments carry their KDoc descriptions (spec only; the prompt does not print them).
         assertTrue("What to look for." in NamedTypesLibrary.specJson)
     }

@@ -145,7 +145,9 @@ internal fun OpenUIProcessor.generateFunction(f: KSFunctionDeclaration) {
     body.append("$vis val $value: OpenUIFunctionDefinition = OpenUIFunctionDefinition(\n")
     body.append("    name = ${SourceDefaults.literal(name)},\n    description = ${SourceDefaults.literal(d.summary)},\n")
     body.append("    params = listOf(\n").append(fields.joinToString("") { "        ${it.decl()},\n" }).append("    ),\n")
-    body.append("    returns = ${ret.propType},\n    implementation = OpenUIFunctionImpl { __openui_args -> $call(__openui_args) },\n)\n\n")
+    // A nullable result (`String?`) admits null in the spec's schema, as zod `.nullable()` (the signature prints the type alone).
+    val returns = if (rt.isMarkedNullable) "OpenUIPropType.Nullable(${ret.propType})" else ret.propType
+    body.append("    returns = $returns,\n    implementation = OpenUIFunctionImpl { __openui_args -> $call(__openui_args) },\n)\n\n")
     body.append("private fun $call(__openui_args: OpenUIObject): OpenUIValue {\n")
     for (p in fields) {
         val raw = Codecs.local(p.kotlinName) + "_raw"
