@@ -34,11 +34,24 @@ public enum IntelligentUI {
         OIUFlashcard.self, OIUCelebration.self,
     ] }
 
+    /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order) and
+    /// lib/HtmlView.
+    static var drawing: [any OpenUIComponentType.Type] { [
+        OIUSvg.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self, OIUPolyline.self,
+        OIUPolygon.self, OIUSvgText.self, OIUG.self,
+    ] }
+
+    /// The Drawing group lists G right after Svg (upstream's lib/library.ts).
+    static var drawingGroup: [any OpenUIComponentType.Type] { [
+        OIUSvg.self, OIUG.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self,
+        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self,
+    ] }
+
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with
     /// your own components.
     public static let library = OpenUILibrary(
         root: OIUCol.self,
-        components: layout + text + inputs + mediaAndData + play,
+        components: layout + text + inputs + mediaAndData + play + drawing,
         componentGroups: [
             OpenUIGroup("Layout", layout, notes: [
                 #"- gap and padding count 4px steps. Length is px or a CSS length like "50%". Radius is "sm", "md", "lg", "xl", "full" or px."#,
@@ -52,6 +65,7 @@ public enum IntelligentUI {
             ]),
             OpenUIGroup("Media and data", mediaAndData),
             OpenUIGroup("Play", play),
+            OpenUIGroup("Drawing", drawingGroup),
         ],
         functions: functions)
 }
