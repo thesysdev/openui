@@ -37,6 +37,14 @@ final class StateStore {
         return true
     }
 
+    /// Removes a key (a renamed form's entry). Returns whether it was there.
+    @discardableResult
+    func remove(_ key: String) -> Bool {
+        guard store.remove(key) else { return false }
+        changed([key])
+        return true
+    }
+
     /// lang-core `store.initialize`: declared defaults and persisted (`$`) values. No user change.
     func initialize(defaults: LangObject, persisted: LangObject) {
         let keys = defaults.keys + persisted.keys

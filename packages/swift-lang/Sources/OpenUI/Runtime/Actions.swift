@@ -97,11 +97,15 @@ extension OpenUISession {
         inputs.onAction(event)
     }
 
-    /// react-lang `getFormPayload`: `{formName: entry}` when the form has an entry, else the whole
-    /// state, read when the step runs.
+    /// react-lang `getFormPayload`: `{formName: entry}` when the form has an entry; a form with no
+    /// entry yet (untouched) sends only its own empty values, never the whole page state (react-lang
+    /// sends the whole state; owner verdict g). Outside a form, the whole state. Read when the step runs.
     func formPayload(_ formName: String?) -> OpenUIState {
-        if let formName, let entry = values.get(formName), case .object = entry.kind {
-            return OpenUIState(LangObject([(formName, entry)]))
+        if let formName {
+            if let entry = values.get(formName), case .object = entry.kind {
+                return OpenUIState(LangObject([(formName, entry)]))
+            }
+            return OpenUIState(.empty)
         }
         return OpenUIState(values.snapshot)
     }

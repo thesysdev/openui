@@ -222,8 +222,9 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
   `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input).
 - The value follows lang-core `resolveStateField`: the bound `$variable`, else the value stored
   under `name` in the enclosing form's entry (outside a form, at page level), else the literal.
-  An initial value is stored once the message is done, while nothing else is stored, and again
-  when the value is cleared (react-ui).
+  The value the field shows first (the model's literal, else the initial value) is stored once the
+  message is done, while nothing else is stored, and again when the value is cleared, so an
+  untouched field submits what it shows.
 - A field with no value prop (react-lang `useStateField(name)`, as react-ui Chips) leaves out
   `value`: `OpenUIFormField(name, rules: rules, default: "a") { (field: OpenUIField<String?>) in ... }`
   reads only what is stored under `name`; `default` is stored once the message is done.
@@ -235,7 +236,9 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 FormNameContext): fields and presses inside belong to it, and `form.submit(label, action)`
 validates the fields on screen before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
-and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn.
+and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
+form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
+drops its old entry.
 
 ## Children and unions
 
@@ -448,6 +451,9 @@ Model output is untrusted; what does not fit is cut and reported: nesting deeper
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
+- A field's literal value is stored and submitted (react-ui Input only shows it); a form with
+  nothing stored submits `{}` (react-lang: the whole page state); a renamed form's old entry is
+  dropped (react-lang keeps it and submits it).
 - Plans and fetches stop when the message is replaced, and when its view disappears (`onDisappear`,
   as react-lang's unmount: a mutation in flight completes, the steps after it do not run); a view
   that appears again evaluates its queries again from the kept cache.

@@ -83,13 +83,20 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
         return declared?.openUIValue ?? .null
     }
 
-    /// react-ui `useHydrateDefaultFieldValue`: the initial value is stored under `key` when the
-    /// model gave no other literal and no `$variable`, so an untouched field submits it. (The
-    /// element carries the spec default for an absent prop, so a prop equal to it counts as absent.)
+    /// react-ui `useHydrateDefaultFieldValue`: the value the field shows first is stored under `key`
+    /// when no `$variable` is bound, so an untouched field submits it: the model's literal (react-ui
+    /// Input does not store it; owner verdict h: a shown value is submitted), else the initial value.
     @MainActor func writeDefault(key: String, scope: FormScope?) {
-        guard let declared else { return }
-        let value = declared.openUIValue
-        if let written = node.written(prop), !written.isNull, written != value { return }
+        let written = node.written(prop)
+        if case .binding? = written?.kind { return }
+        let value: OpenUIValue
+        if let written, !written.isNull, Value(openUIValue: written) != nil {
+            value = written
+        } else if let declared {
+            value = declared.openUIValue
+        } else {
+            return
+        }
         session.writeFieldDefault(node, name: key, scope: scope, value)
     }
 
