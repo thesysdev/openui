@@ -12,7 +12,6 @@ library: your own `@OpenUIComponent`s, or a component library package.
 | --- | --- |
 | `OpenUI` | the SwiftUI runtime and the macros (apps link this) |
 | `OpenUILang` | the OpenUI Lang parser and headless runtime, no dependencies |
-| `OpenUIExportSpec` | the `openui-export-spec` command plugin, which writes a library's spec JSON |
 
 The developer API matches the Android SDK's: one attribute per concept, and a library that exports
 the same spec, so a component produces the same prompt on both.
@@ -1283,23 +1282,6 @@ An iOS app's tests run on a simulator (name one you have installed):
 xcodebuild test -scheme MyApp -only-testing:MyAppTests/SpecTests/testExportSpec \
     -destination 'platform=iOS Simulator,name=iPhone 16' && git diff --exit-code openui-spec.json
 ```
-
-SwiftPM packages can also use the command plugin of this package:
-
-```sh
-swift package --disable-sandbox openui-export-spec \
-    --target TravelComponents --library travelLibrary --output openui-spec.json
-```
-
-- `--target`: the module that defines the library (a target of one of your library products).
-- `--library`: the name of your library: a global `let` (`travelLibrary`), a static member
-  (`AppLibrary.library`, `Module.AppLibrary.library`), or any Swift expression of type
-  `OpenUILibrary`; add `--import <Module>` for other modules it names.
-- `--disable-sandbox`: the plugin builds and runs a three-line program that imports your module
-  (the spec exists only at run time), which a sandboxed plugin cannot do.
-- That program runs on your Mac, so the package must declare macOS beside iOS:
-  `platforms: [.iOS(.v17), .macOS(.v14)]`. With iOS alone the export fails and says so.
-- Add `&& git diff --exit-code openui-spec.json` in CI to fail when the committed spec is stale.
 
 ### Verification
 

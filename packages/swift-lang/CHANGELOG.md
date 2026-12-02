@@ -136,6 +136,3 @@ The first release of OpenUI for Swift, as two packages:
   - `OpenUI`: the SwiftUI runtime (`OpenUIView`, `OpenUISession`, the setup modifiers, tools,
     actions, forms, state persistence, theme, limits) with the `@OpenUIComponent`, `@OpenUIModel`,
     `@OpenUIField`, `@OpenUIAction` and `@OpenUIFunction` macros (0.0.1 names).
-  - `OpenUIRuntime`: the same runtime without the macro plugin, for component libraries.
-  - The `openui-export-spec` command plugin, which writes a library's spec JSON for the backend's
-    prompt.

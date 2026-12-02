@@ -206,8 +206,7 @@ extension OpenUIPropType {
 }
 
 /// Writes `library`'s spec (`specJSON`, plus a newline) to a file: the input of the backend's
-/// prompt build (README "Export the spec"). What `swift package openui-export-spec` runs; call it
-/// from a unit test or a build step in an Xcode project: `try OpenUI.exportSpec(AppLibrary.library, to: url)`.
+/// prompt build. Call it from a unit test: `try OpenUI.exportSpec(AppLibrary.library, to: url)`.
 public func exportSpec(_ library: OpenUILibrary, to url: URL) throws {
     try Data((library.specJSON + "\n").utf8).write(to: url, options: .atomic)
 }

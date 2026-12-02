@@ -19,7 +19,6 @@ let package = Package(
         // packages/swift-lang
         .library(name: "OpenUILang", targets: ["OpenUILang"]),
         .library(name: "OpenUI", targets: ["OpenUI"]),
-        .plugin(name: "OpenUIExportSpec", targets: ["OpenUIExportSpec"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0"..<"700.0.0"),
@@ -34,13 +33,5 @@ let package = Package(
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ], path: "\(lang)/Sources/OpenUIMacros"),
         .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI"),
-        .plugin(
-            name: "OpenUIExportSpec",
-            capability: .command(
-                intent: .custom(verb: "openui-export-spec", description: "Write an OpenUI library's spec JSON (the input of the backend's prompt build)"),
-                permissions: [.writeToPackageDirectory(reason: "Writes the spec JSON file named by --output")]
-            ),
-            path: "\(lang)/Plugins/OpenUIExportSpec"
-        ),
     ]
 )
