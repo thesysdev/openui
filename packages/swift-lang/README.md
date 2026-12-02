@@ -150,6 +150,7 @@ mutation or is a library action (react-ui's primary Button). The event carries t
 and state. For an item of a list, `trigger(label, action, itemContext: .record([("itemIndex", .number(i))]))`
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
 their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
+`@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`, refetches aside) is true while a query fetches its first result: show a placeholder then.
 
 A library action (react-lang `defineAction`) is a struct whose properties are its params:
 `/// Copy a text.` `@OpenUIAction struct CopyToClipboard { var text: String }` lists

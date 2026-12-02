@@ -10,6 +10,18 @@ import XCTest
 
 @MainActor enum RV {
     static var lines: [String] = []
+    static var loading: [Bool] = []
+}
+
+/// A value and whether a query is fetching its first result, as a typed component reads it.
+@OpenUIComponent
+struct LoadingProbe: View {
+    var value: OpenUIValue
+    @Environment(\.openUIQueryLoading) private var loading
+    var body: some View {
+        let _ = RV.loading.append(loading)
+        Text(value.jsonString)
+    }
 }
 
 /// A label.
@@ -70,9 +82,9 @@ struct HolderList: View {
 
 @MainActor
 final class RenderValueTests: XCTestCase {
-    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self, Holder.self, HolderList.self])
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self, Holder.self, HolderList.self, LoadingProbe.self])
 
-    override func setUp() { MainActor.assumeIsolated { RV.lines = [] } }
+    override func setUp() { MainActor.assumeIsolated { RV.lines = []; RV.loading = [] } }
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
@@ -164,5 +176,36 @@ final class RenderValueTests: XCTestCase {
         XCTAssertEqual(text, ["after"], "\(text)")
         _ = w
     }
+
+    /// `openUIQueryLoading` (react-lang `useIsQueryLoading`, refetches aside): true while the query
+    /// fetches its first result, false once it has one; a refetch of the query with data does not
+    /// turn it on (the renderer's own loading state does count it).
+    func testQueryLoadingIsTheFirstFetch() {
+        let observer = RVObserver()
+        let calls = Counter()
+        let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["count": { _ in
+            try await Task.sleep(for: .milliseconds(400))
+            return .number(Double(await calls.next()))
+        }]))
+        session.update(source: "root = Screen([p])\nq = Query(\"count\", {}, 0)\np = LoadingProbe(q)\n", isStreaming: false)
+        let w = host(session, observer)
+        XCTAssertEqual(RV.loading.last, true, "the first fetch: \(RV.loading)")
+        settle(0.8)
+        XCTAssertEqual(RV.loading.last, false, "a result arrived: \(RV.loading)")
+        RV.loading = []
+        session.queries.invalidate()
+        settle(0.1)
+        XCTAssertTrue(session.query.isLoading, "the refetch runs")
+        XCTAssertFalse(session.query.isFirstLoading)
+        settle(0.8)
+        XCTAssertFalse(session.query.isLoading)
+        XCTAssertFalse(RV.loading.contains(true), "a refetch is not a first load: \(RV.loading)")
+        _ = w
+    }
+}
+
+actor Counter {
+    private var n = 0
+    func next() -> Int { n += 1; return n }
 }
 #endif

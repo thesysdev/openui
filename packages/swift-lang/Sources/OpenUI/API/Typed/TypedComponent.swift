@@ -207,6 +207,9 @@ extension EnvironmentValues {
     @Entry public var openUITrigger = OpenUITrigger()
     /// react-lang `useIsStreaming`: the message is still arriving (controls are disabled).
     @Entry public var openUIIsStreaming = false
+    /// react-lang `useIsQueryLoading`, refetches aside: a query is fetching its first result (show a
+    /// placeholder while there is no data yet). A refresh or invalidate of a query with data does not count.
+    @Entry public var openUIQueryLoading = false
     /// The statement the component's element was written in (react-lang's `statementId` render
     /// prop: `input = Input("Email")` gives `"input"`); nil for an element written inline and
     /// outside a message. A key for state of a component with no name prop:
