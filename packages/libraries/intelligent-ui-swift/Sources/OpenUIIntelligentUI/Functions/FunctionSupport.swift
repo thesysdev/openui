@@ -147,8 +147,18 @@ extension OIUFn {
         return array.items
     }
 
-    /// A string value from code units.
-    static func value(_ units: [UInt16]) -> OpenUIValue { .text(LangText(utf16: units)) }
+    /// A string value from code units. The runtime builds text values from a Swift `String`, which
+    /// cannot hold an unpaired surrogate, so units with one go through its JSON reader (`"\ud83d"`),
+    /// which keeps them.
+    static func value(_ units: [UInt16]) -> OpenUIValue {
+        let text = string(units)
+        if text.utf16.elementsEqual(units) { return .string(text) }
+        let escaped = units.map { unit in
+            let digits = String(unit, radix: 16)
+            return "\\u" + String(repeating: "0", count: 4 - digits.count) + digits
+        }.joined()
+        return (try? OpenUIValue(json: "\"" + escaped + "\"")) ?? .string(text)
+    }
 
     /// `String(item)`. Arrays join their items with "," (null as ""); an object is
     /// "[object Object]", or the TypeError Bun throws when its own `toString` is not a function.

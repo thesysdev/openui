@@ -133,22 +133,23 @@ final class FunctionReplayTests: XCTestCase {
     }
 
     /// Why a recorded pair can differ here. Each is a boundary of the runtime's typed functions,
-    /// not of a function body; the test pins how many evaluations each explains.
+    /// not of a function body; the test pins how many evaluations each explains. (The runtime
+    /// reports a throw as lang-core does, `@Name threw: <message>`, so a throw is no difference.)
     enum Gap: String, CaseIterable {
-        /// A throw gives null, as upstream's, but the runtime does not report
-        /// `@Name threw: <message>` (OpenUIFunctionDefinition's `try?`).
-        case throwNotReported = "throw not reported"
         /// A `String` param or result is a Swift String: a lone surrogate becomes U+FFFD, and a
         /// string sliced or split inside a surrogate pair is repaired the same way.
         case loneSurrogate = "lone surrogate"
         /// A `Double` param takes finite numbers only: Infinity or NaN makes a required param's
-        /// call null and an optional param missing (upstream computes with them).
+        /// call null and an optional param missing, with no report (upstream computes with them,
+        /// or its body throws and the throw is reported).
         case nonFiniteNumber = "non-finite number"
         /// A `[Double]` param leaves out null and non-finite items, so Allocate never sees the
         /// weight it would reject.
         case numberListItem = "number list item"
-        /// A `string | number` param decodes only those cases; upstream passes a boolean, a list
-        /// or an object through (`new Date(true)`, `String([1])`).
+        /// A `string | number` or `any[] | string` param decodes only those cases: the call is null
+        /// and the runtime reports the argument (`@Pad: field "/value" expects string | number but
+        /// got boolean`). Upstream passes a boolean, a list or an object through (`new Date(true)`,
+        /// `String([1])`), or its body throws on it (`list.some is not a function`).
         case outsideUnion = "value outside the union"
         /// A choice param decodes only its words; upstream passes another value through
         /// (`STYLES[["short"]]` reads "short"). An optional one then reads as missing here, a
@@ -160,8 +161,8 @@ final class FunctionReplayTests: XCTestCase {
 
     /// Evaluations (pairs times the zones each runs in) that differ, by reason.
     static let knownGaps: [Gap: Int] = [
-        .throwNotReported: 1083, .loneSurrogate: 84, .nonFiniteNumber: 100, .numberListItem: 4,
-        .outsideUnion: 252, .outsideChoice: 16, .excessArgsPath: 4,
+        .loneSurrogate: 96, .nonFiniteNumber: 220, .numberListItem: 4,
+        .outsideUnion: 412, .outsideChoice: 16, .excessArgsPath: 4,
     ]
 
     func testEveryRecordedPairReplays() throws {
@@ -209,7 +210,7 @@ final class FunctionReplayTests: XCTestCase {
         }
         XCTAssertEqual(unexplained, [])
         XCTAssertEqual(gaps, Self.knownGaps)
-        XCTAssertEqual(matched, 8161)
+        XCTAssertEqual(matched, 8952)
         print("Function replay: \(matched) evaluations equal upstream's; differences: "
               + Gap.allCases.map { "\($0.rawValue) \(gaps[$0] ?? 0)" }.joined(separator: ", "))
     }
@@ -217,12 +218,6 @@ final class FunctionReplayTests: XCTestCase {
     /// The gap that explains a difference, or nil.
     static func gap(_ pair: Pair, valueDiffers: Bool, errors: OpenUIValue, parseErrors: OpenUIValue) -> Gap? {
         let argumentTags = tags(pair.args)
-        // Only the throw report is missing: the value and every other error are upstream's.
-        let reported = (pair.errors.arrayValue ?? []).filter { !threw($0) }
-        if !valueDiffers, parseErrors.jsonString == pair.parseErrors.jsonString,
-           errors.jsonString == OpenUIValue.list(reported).jsonString, reported.count < (pair.errors.arrayValue?.count ?? 0) {
-            return .throwNotReported
-        }
         if argumentTags.contains("$utf16") || tags(pair.value).contains("$utf16") { return .loneSurrogate }
         if argumentTags.contains("$num") { return .nonFiniteNumber }
         let arguments = pair.args.arrayValue ?? []
@@ -233,6 +228,9 @@ final class FunctionReplayTests: XCTestCase {
         let unionArguments = pair.function == "Pad" ? Array(arguments.prefix(1))
             : dateFunctions.contains(pair.function) ? Array(arguments.prefix(pair.function.hasSuffix("Between") ? 2 : 1)) : []
         if unionArguments.contains(where: { $0.stringValue == nil && $0.numberValue == nil }) { return .outsideUnion }
+        // Includes' and Slice's `list: any[] | string`.
+        if ["Includes", "Slice"].contains(pair.function), let list = arguments.first,
+           list.stringValue == nil, list.arrayValue == nil { return .outsideUnion }
         for (position, words) in choices[pair.function] ?? [:] where arguments.count > position {
             let argument = arguments[position]
             if !argument.isNull, !words.contains(argument.stringValue ?? "") { return .outsideChoice }
@@ -255,15 +253,6 @@ final class FunctionReplayTests: XCTestCase {
         "Top": [3: ["desc", "asc"]],
         "Bucket": [2: ["day", "week", "month"], 4: ["sum", "avg", "count", "min", "max"]],
     ]
-
-    /// Whether a recorded error is a function's throw report.
-    static func threw(_ error: OpenUIValue) -> Bool {
-        guard let message = error[key: "message"] else { return false }
-        if let text = message.stringValue { return text.contains(" threw: ") }
-        // A message holding a lone surrogate is tagged as its code units.
-        let units = message[key: "$utf16"]?.arrayValue?.compactMap { $0.numberValue.map { UInt16($0) } } ?? []
-        return String(decoding: units, as: UTF16.self).contains(" threw: ")
-    }
 
     /// The tags (`$num` other than -0, `$utf16`, `$undefined`) inside a recorded value.
     static func tags(_ value: OpenUIValue) -> Set<String> {
