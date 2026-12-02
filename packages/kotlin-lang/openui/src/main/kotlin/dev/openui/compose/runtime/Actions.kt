@@ -74,7 +74,8 @@ internal class Actions(private val session: OpenUISession) {
         when (step) {
             is StepRun -> session.queries.invalidate(listOf(step.statementId))
             is StepContinue -> emit(OpenUIActionEvent.ContinueConversation(step.message, withItemContext(step.context, suffix), formName, payload(formName)))
-            is StepOpenUrl -> emit(OpenUIActionEvent.OpenUrl(step.url, formName, payload(formName)))
+            // http and https only (as the iOS renderer): any other link is skipped silently and the plan goes on.
+            is StepOpenUrl -> if (isWebUrl(step.url)) emit(OpenUIActionEvent.OpenUrl(step.url, formName, payload(formName)))
             is StepCustom -> emit(OpenUIActionEvent.Custom(step.name, step.params, formName, payload(formName)))
             is StepSet -> session.writeState(step.target, session.evaluate(step.valueAst))
             is StepReset -> for (t in step.targets) session.writeState(t, session.declaredDefault(t), pristine = true)
@@ -99,6 +100,16 @@ internal class Actions(private val session: OpenUISession) {
     }
 
     companion object {
+        /**
+         * An http or https URL (the scheme compared ignoring case), parsed as written by java.net.URI: the
+         * only links `@OpenUrl` hands to the app. `javascript:`, `data:`, `mailto:`, a relative link, a
+         * %-encoded scheme or one with leading spaces or control characters is not.
+         */
+        fun isWebUrl(url: String): Boolean {
+            val scheme = try { java.net.URI(url).scheme } catch (e: java.net.URISyntaxException) { null } ?: return false
+            return scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
+        }
+
         /** react-ui cardActionUtils formatItemContext: `Selected item: <JSON>`; null for no context or an empty object. */
         fun itemContextSuffix(itemContext: OpenUIValue?): String? {
             if (itemContext == null || itemContext.isNull) return null
