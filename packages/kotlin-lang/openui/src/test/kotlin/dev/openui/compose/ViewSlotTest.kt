@@ -1,0 +1,41 @@
+package dev.openui.compose
+
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** OpenUIView's `content` slot: react-lang Renderer's slots, `useRendererQuery()` and `Renderer.Retry`. */
+class ViewSlotTest {
+    @Test
+    fun theSlotSeesQueryFailuresAndRetries() {
+        if (!skiaAvailable) return
+        var calls = 0
+        var down = true
+        val tools = OpenUIToolProvider { _, _ -> calls++; if (down) throw RuntimeException("down") else OpenUIValue.of("up") }
+        var seen: OpenUIQueryState? = null
+        val scene = ImageComposeScene(300, 300, Density(1f)) {
+            OpenUIView("root = Stack([TextContent(\"v \" + q)])\nq = Query(\"t\", {}, \"\")", false, basicLibrary(), tools = tools) {
+                seen = query
+                Content()
+            }
+        }
+        try {
+            var t = 0L
+            fun frames() = repeat(3) { t += 16_000_000; scene.render(t) }
+            frames()
+            val failed = seen!!
+            assertEquals(1, calls)
+            assertTrue(failed.errors.isNotEmpty(), "the failed query is in query.errors")
+            assertFalse(failed.isLoading)
+            down = false
+            failed.retry()
+            frames()
+            assertEquals(2, calls, "retry fetches the failed query again")
+            assertTrue(seen!!.errors.isEmpty())
+            assertFalse(seen!!.isRetrying)
+        } finally { scene.close() }
+    }
+}

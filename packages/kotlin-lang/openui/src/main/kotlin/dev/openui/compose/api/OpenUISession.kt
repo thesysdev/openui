@@ -1,0 +1,622 @@
+package dev.openui.compose
+
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
+import dev.openui.compose.runtime.Actions
+import dev.openui.compose.runtime.Fields
+import dev.openui.compose.runtime.Forms
+import dev.openui.compose.runtime.Node
+import dev.openui.compose.runtime.NodeTree
+import dev.openui.compose.runtime.StateStore
+import dev.openui.compose.runtime.queries.QueryHost
+import dev.openui.compose.runtime.queries.QueryManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * One message's runtime (react-lang useOpenUIState + Renderer): its text, parse, state, queries,
+ * actions and errors. [OpenUIView] owns one. Harness only (OpenUI's own tests feed text imperatively
+ * with [append] and [finish] and show it with `OpenUIView(session)`): not public API.
+ *
+ * Main thread only; callbacks run on the main thread, after the state they report is written.
+ * How a chunk becomes views: [append] buffers it; once per main-loop turn the buffer is parsed
+ * (one streaming parse), and one refresh evaluates the root against the state, rebuilds the node
+ * tree (unchanged subtrees are kept by identity), evaluates queries once the stream has ended,
+ * and publishes errors. Compose redraws only the nodes whose content changed.
+ */
+@Stable
+@OpenUIInternalApi
+public class OpenUISession(
+    public val library: OpenUILibrary,
+    tools: OpenUIToolProvider? = null,
+    initialState: OpenUIState? = null,
+    public val limits: OpenUILimits = OpenUILimits.Default,
+    onAction: (OpenUIActionEvent) -> Unit = {},
+    onError: (List<OpenUIError>) -> Unit = {},
+    onStateUpdate: (OpenUIState) -> Unit = {},
+    /** Where fetches, plans and timers run (default the main dispatcher). */
+    coroutineContext: CoroutineContext = Dispatchers.Main,
+) {
+    // ---- Callbacks: the latest ones, read when they fire (React's propsRef). ----
+    private var provider: OpenUIToolProvider? = tools
+    internal var onAction: (OpenUIActionEvent) -> Unit = onAction
+    internal var onError: (List<OpenUIError>) -> Unit = onError
+    internal var onStateUpdate: (OpenUIState) -> Unit = onStateUpdate
+
+    internal val scope: CoroutineScope = CoroutineScope(SupervisorJob() + coroutineContext)
+
+    /** Mutation tool calls: a scope that is never cancelled (see QueryHost.mutationScope). */
+    private val mutationScope: CoroutineScope = CoroutineScope(SupervisorJob() + coroutineContext)
+
+    /** Moves when the message is replaced or the session is deactivated: older plans stop. */
+    internal var generation: Int = 0
+        private set
+    private var active = true
+
+    /** False after [deactivate] until [activate]. */
+    internal val isActive: Boolean get() = active
+
+    internal val store = StateStore()
+    internal val tree = NodeTree(library, limits, store)
+    internal val forms = Forms()
+    internal val actions = Actions(this)
+    internal val queries = QueryManager(object : QueryHost {
+        override val provider: OpenUIToolProvider? get() = this@OpenUISession.provider
+        override val scope: CoroutineScope get() = this@OpenUISession.scope
+        override val mutationScope: CoroutineScope get() = this@OpenUISession.mutationScope
+        override val minRefreshSeconds: Double get() = limits.minRefreshSeconds
+        override fun queriesChanged() = requestRefresh()
+    })
+
+    // ---- Observed by the views ----
+    private val rootState: MutableState<Node?> = mutableStateOf(null, referentialEqualityPolicy())
+    private val streamingState = mutableStateOf(true)
+    private val queryState = mutableStateOf(OpenUIQueryState.Idle)
+    private val firstQueryLoadingState = mutableStateOf(false)
+    private val errorsState = mutableStateOf(emptyList<OpenUIError>(), referentialEqualityPolicy())
+
+    internal val rootNode: Node? get() = rootState.value
+
+    /** The root component now, for the harness (an observer walks the tree from it); null before the first statement. */
+    @OpenUIInternalApi
+    public val rootInfo: OpenUINodeInfo? get() = rootState.value?.info
+    internal val streamingSignal: State<Boolean> get() = streamingState
+    internal val querySignal: State<OpenUIQueryState> get() = queryState
+
+    /** True while the message is still streaming (react-lang `isStreaming`); snapshot-observable. */
+    public val isStreaming: Boolean get() = streamingState.value
+
+    /** Query loading and failures (react-lang Renderer RendererQueryState); snapshot-observable. */
+    public val query: OpenUIQueryState get() = queryState.value
+
+    /** A query is fetching its first result (what [LocalOpenUIQueryLoading] provides); snapshot-observable. */
+    internal val isFirstQueryLoading: Boolean get() = firstQueryLoadingState.value
+
+    /** The last list passed to onError; snapshot-observable. */
+    public val errors: List<OpenUIError> get() = errorsState.value
+
+    /** The current state (react-lang store snapshot), to persist and pass back as `initialState`. */
+    public val state: OpenUIState get() = OpenUIState(store.snapshot)
+
+    /**
+     * The tool provider. Setting it (an app switching accounts) drops every cached result and
+     * refetches from the new one; a provider rebuilt on every recomposition of [OpenUIView] does not.
+     */
+    public var tools: OpenUIToolProvider?
+        get() = provider
+        set(value) {
+            provider = value
+            queries.reset()
+            requestRefresh()
+        }
+
+    // ---- Text ----
+    private val text = StringBuilder()
+    private val buffer = StringBuilder()
+    private var flushScheduled = false
+    private var ended = false
+    private var acceptedBytes = 0
+    private var byteLimitHit = false
+    private var stream: LangStreamParser? = null
+    internal var result: LangParseResult? = null
+        private set
+    private var lastSource: String? = null
+    private var lastStreaming = true
+
+    // ---- State restore (react-lang: $ keys are bindings, the rest is form state) ----
+    private var persisted: OpenUIObject = EMPTY_OBJECT
+    private var lastDeclarations: OpenUIObject? = null
+
+    init {
+        if (initialState != null) restore(initialState)
+    }
+
+    private fun restore(initial: OpenUIState) {
+        val bindings = ArrayList<Pair<String, OpenUIValue>>()
+        for (key in initial.keys) {
+            val v = initial[key] ?: continue
+            if (key.startsWith("$")) bindings.add(key to v) else store.set(key, v)
+        }
+        persisted = objectValue(bindings)
+        lastDeclarations = null
+    }
+
+    /** Appends a chunk of the streamed message. Parsed once per main-loop turn, with any other chunks. */
+    public fun append(delta: String) {
+        lastSource = null
+        appendText(delta)
+    }
+
+    private fun appendText(delta: String) {
+        val accepted = accept(delta)
+        if (accepted.isEmpty()) return
+        ended = false
+        if (!streamingState.value) streamingState.value = true
+        buffer.append(accepted)
+        scheduleFlush()
+    }
+
+    private fun scheduleFlush() {
+        if (flushScheduled || !active) return
+        flushScheduled = true
+        scope.launch { flush() }
+    }
+
+    private fun flush() {
+        flushScheduled = false
+        if (buffer.isEmpty()) return
+        transaction {
+            val delta = buffer.toString()
+            buffer.setLength(0)
+            text.append(delta)
+            val s = stream
+            result = if (s != null) s.push(delta) else library.built.lang.stream().also { stream = it }.set(text.toString())
+            dirty = true
+        }
+    }
+
+    /** True while callbacks and fetches wait for the composition that created the session to commit. */
+    private var holding = false
+
+    /**
+     * Parses [source] at once, while the view that owns the session composes for the first time,
+     * so the first frame shows the message. Callbacks and fetches wait for [release].
+     */
+    internal fun prime(source: String, isStreaming: Boolean) {
+        holding = true
+        replace(source, isStreaming)
+    }
+
+    /** The owning composition committed: queued callbacks run and fetches start. */
+    internal fun release() {
+        if (!holding) return
+        holding = false
+        runCallbacks()
+        queries.startPending()
+    }
+
+    /** Ends the stream: buffered text is parsed first, queries start, errors are reported. */
+    public fun finish() {
+        if (ended && buffer.isEmpty()) return
+        ended = true
+        transaction {
+            val delta = buffer.toString()
+            buffer.setLength(0)
+            text.append(delta)
+            val s = stream
+            // A message that never streamed (a stored one) goes through the stream parser too (react-lang sp.set).
+            result = if (s != null) {
+                if (delta.isNotEmpty()) s.push(delta)
+                s.finish()
+            } else library.built.lang.stream().set(text.toString(), complete = true)
+            stream = null
+            streamingState.value = false
+            dirty = true
+        }
+    }
+
+    /**
+     * The message as a whole: appends when [source] extends the text so far, otherwise replaces
+     * it. A call with the same text and flag does nothing. [OpenUIView] calls this on every change.
+     */
+    public fun update(source: String, isStreaming: Boolean) {
+        if (source === lastSource && isStreaming == lastStreaming) return
+        val last = lastSource
+        // The new text against the last one passed (String.startsWith, a vectorised compare); only after
+        // [append] against the text itself.
+        val have = last?.length ?: (text.length + buffer.length)
+        val extends = if (last != null) source.startsWith(last) else source.length >= have && extendsText(source)
+        lastSource = source
+        lastStreaming = isStreaming
+        if (extends) {
+            if (source.length > have) appendText(source.substring(have))
+            if (!isStreaming) finish()
+        } else replace(source, isStreaming)
+    }
+
+    private fun extendsText(source: String): Boolean {
+        for (i in 0 until text.length) if (source[i] != text[i]) return false
+        val off = text.length
+        for (i in 0 until buffer.length) if (source[off + i] != buffer[i]) return false
+        return true
+    }
+
+    /**
+     * The message was regenerated: [source] replaces the text. Plans and fetches of the old text
+     * stop, query results and validation errors are dropped; the state is kept.
+     */
+    public fun replace(source: String, isStreaming: Boolean = false) {
+        lastSource = source
+        lastStreaming = isStreaming
+        generation++
+        scope.coroutineContext.cancelChildren()
+        flushScheduled = false
+        queries.reset()
+        forms.clearAll()
+        componentLimits.clear()
+        text.setLength(0)
+        buffer.setLength(0)
+        acceptedBytes = 0
+        byteLimitHit = false
+        text.append(accept(source))
+        ended = !isStreaming
+        transaction {
+            val s = library.built.lang.stream()
+            stream = if (isStreaming) s else null
+            result = s.set(text.toString(), complete = !isStreaming)
+            streamingState.value = isStreaming
+            dirty = true
+        }
+    }
+
+    /** The part of [s] within [OpenUILimits.messageBytes] (UTF-8); past it the message is cut and `size-limit` reported. */
+    private fun accept(s: String): String {
+        if (byteLimitHit || s.isEmpty()) return ""
+        val max = limits.messageBytes
+        var bytes = acceptedBytes
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            val pair = Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1])
+            val n = when {
+                c.code < 0x80 -> 1
+                c.code < 0x800 -> 2
+                pair -> 4
+                else -> 3
+            }
+            if (bytes + n > max) {
+                byteLimitHit = true
+                break
+            }
+            bytes += n
+            i += if (pair) 2 else 1
+        }
+        acceptedBytes = bytes
+        return if (i == s.length) s else s.substring(0, i)
+    }
+
+    // ---- Lifecycle ----
+
+    /** Stops fetches, plans and timers (the message left the screen); the state and cached results are kept. */
+    public fun deactivate() {
+        if (!active) return
+        active = false
+        generation++
+        flushScheduled = false
+        scope.coroutineContext.cancelChildren()
+        queries.dispose()
+    }
+
+    /** Resumes after [deactivate]: buffered text is parsed and queries are evaluated again. */
+    public fun activate() {
+        if (active) return
+        active = true
+        queries.activate()
+        if (buffer.isNotEmpty()) scheduleFlush()
+        requestRefresh()
+    }
+
+    /** Fetches the failed queries again (react-lang retryQueries). */
+    public fun retryQueries() {
+        if (blocked) return
+        transaction { queries.invalidate(queries.failedQueryIds().ifEmpty { return@transaction }) }
+    }
+
+    /** The provider last passed by the view, to tell a new one from an imperative [tools] set. */
+    private var passedProvider: OpenUIToolProvider? = tools
+
+    /**
+     * The latest callbacks and provider from the view. A new provider object is
+     * swapped in without a reset (React's stable provider ref) unless it goes to or from null.
+     */
+    internal fun setLatest(tools: OpenUIToolProvider?, onAction: (OpenUIActionEvent) -> Unit, onError: (List<OpenUIError>) -> Unit, onStateUpdate: (OpenUIState) -> Unit) {
+        this.onAction = onAction
+        this.onError = onError
+        this.onStateUpdate = onStateUpdate
+        // The same provider object (OpenUIView's, which calls the latest tools): nothing to do.
+        if (tools === passedProvider) return
+        passedProvider = tools
+        val wasNull = provider == null
+        provider = tools
+        if (wasNull != (tools == null) && result != null) {
+            // react-lang recreates its query manager only here.
+            queries.reset()
+            requestRefresh()
+        }
+    }
+
+    // ---- The one refresh path ----
+
+    /** True while the message streams: queries wait, nothing is reported, inputs are disabled. */
+    internal val blocked: Boolean get() = streamingState.value
+
+    private var depth = 0
+    private var refreshing = false
+    private var dirty = false
+    private val callbacks = ArrayList<() -> Unit>()
+    private var evaluationErrors: List<OpenUIError> = emptyList()
+    private var reported: List<OpenUIError>? = null
+
+    /** Runs [block]; the outermost transaction ends with one refresh if anything changed, then the callbacks. */
+    internal fun transaction(block: () -> Unit) {
+        depth++
+        try {
+            block()
+        } finally {
+            depth--
+            if (depth == 0) endTransaction()
+        }
+    }
+
+    private fun endTransaction() {
+        if (dirty && !refreshing) refresh() else runCallbacks()
+    }
+
+    /** Something evaluation reads changed: refresh now, or at the end of the current transaction. */
+    internal fun requestRefresh() {
+        if (refreshing) return
+        dirty = true
+        if (depth == 0) refresh()
+    }
+
+    private fun refresh() {
+        refreshing = true
+        try {
+            var rounds = 0
+            val bound = 2 + (result?.queryStatements?.size ?: 0)
+            while (dirty && rounds++ < bound) {
+                dirty = false
+                pass()
+            }
+            dirty = false
+            publishErrors()
+        } finally {
+            refreshing = false
+        }
+        runCallbacks()
+        if (!holding) queries.startPending()
+    }
+
+    private fun pass() {
+        val r = result
+        if (r != null) {
+            val declarations = r.stateDeclarations
+            if (declarations !== lastDeclarations && declarations != lastDeclarations) store.initialize(declarations, persisted)
+            lastDeclarations = declarations
+        }
+        val errors = ArrayList<OpenUIError>()
+        val used = queries.results()
+        val usedMutations = queries.mutationResults()
+        val el = if (r != null && r.hasRoot) r.evaluateRoot(context(errors)) else null
+        val node = tree.reconcile(el)
+        if (rootState.value !== node) rootState.value = node
+        evaluationErrors = errors
+        if (!blocked && active) {
+            queries.evaluateStatements(r?.queryStatements ?: emptyList(), r) { context(null) }
+            val mutationNodes = r?.mutationStatements?.map { it.statementId to r.toMutationNode(it, context(null)).toolName } ?: emptyList()
+            queries.registerMutations(mutationNodes)
+            if (queries.results() != used || queries.mutationResults() != usedMutations) dirty = true
+        }
+        val q = OpenUIQueryState(queries.isLoading(), queries.errors().filter { it.source == ErrorSource.Query }, ::retryQueries)
+        if (q != queryState.value) queryState.value = q
+        val first = queries.isFirstLoading()
+        if (first != firstQueryLoadingState.value) firstQueryLoadingState.value = first
+    }
+
+    /** A fresh evaluation context over the current state and results; errors go to [sink] (or nowhere). */
+    internal fun context(sink: ArrayList<OpenUIError>?): LangContext =
+        newContext(store.evaluationState(), queries.results(), queries.mutationResults()) { sink?.add(it) }
+
+    /** react-lang useOpenUIErrors: nothing while streaming (one `[]` if errors were shown), else every error when the list changes. */
+    private fun publishErrors() {
+        if (streamingState.value) {
+            if (!reported.isNullOrEmpty()) {
+                reported = null
+                errorsState.value = emptyList()
+                callbacks.add { onError(emptyList()) }
+            }
+            return
+        }
+        val list = ArrayList<OpenUIError>()
+        val r = result
+        if (text.isNotEmpty() && (r == null || r.meta.statementCount == 0)) {
+            list.add(OpenUIError(ErrorSource.Parser, ErrorCode.ParseFailed, "Response could not be parsed as valid openui-lang",
+                hint = "The entire response must be valid openui-lang code starting with root = ${library.root}(...)"))
+        }
+        if (r != null) list.addAll(r.meta.errors)
+        list.addAll(evaluationErrors)
+        list.addAll(tree.limitErrors)
+        // A child's report also reaches the parents that read it (OpenUIDecoder): one entry per key.
+        val keys = HashSet<String>()
+        for (m in componentLimits.values) for ((k, e) in m) if (keys.add(k)) list.add(e)
+        if (byteLimitHit) list.add(OpenUIError(ErrorSource.Runtime, ErrorCode.SizeLimit,
+            "The message is longer than ${limits.messageBytes} bytes; the rest is not parsed"))
+        if (stateTooLarge) list.add(OpenUIError(ErrorSource.Runtime, ErrorCode.SizeLimit,
+            "The message's state is longer than ${OpenUIStateHolder.MAX_SAVED_CHARS} characters of JSON: rememberOpenUIState no longer saves it for a configuration change",
+            hint = "Persist the state yourself (onStateUpdate, or the holder's toJson()) and pass it back as rememberOpenUIState(saved)",
+            severity = ErrorSeverity.Warning))
+        list.addAll(queries.errors())
+        if (list == reported) return
+        reported = list
+        errorsState.value = list
+        callbacks.add { onError(list) }
+    }
+
+    /** The reports (rounding warnings) components made in their last run, by node. */
+    private val componentLimits = LinkedHashMap<Node, Map<String, OpenUIError>>()
+
+    /**
+     * The limits [node] reported in its last run (null or empty: none), called after the
+     * composition commits. Errors are published again only when this changes the list.
+     */
+    internal fun setComponentLimits(node: Node, limits: Map<String, OpenUIError>?) {
+        val old = componentLimits[node]
+        if (limits.isNullOrEmpty()) {
+            if (old == null) return
+            componentLimits.remove(node)
+        } else {
+            if (old == limits) return
+            componentLimits[node] = LinkedHashMap(limits)
+        }
+        if (refreshing || depth > 0) { dirty = true; return }
+        publishErrors()
+        runCallbacks()
+    }
+
+    /** [setComponentLimits] from a component's own rerun (inside a composition): applied once the main loop is free. */
+    internal fun postComponentLimits(node: Node, limits: Map<String, OpenUIError>?) {
+        val copy = limits?.let { LinkedHashMap(it) }
+        scope.launch { setComponentLimits(node, copy) }
+    }
+
+    private fun runCallbacks() {
+        if (callbacks.isEmpty() || holding) return
+        // A message that left the screen tells the app nothing more.
+        if (!active) {
+            callbacks.clear()
+            return
+        }
+        val run = ArrayList(callbacks)
+        callbacks.clear()
+        for (c in run) c()
+    }
+
+    // ---- Writes and reads used by components, fields and actions ----
+
+    /** A user or action write (react-lang store.set): one onStateUpdate when it changed the state. */
+    internal fun writeState(key: String, value: OpenUIValue, pristine: Boolean = false) {
+        transaction {
+            if (store.set(key, value, pristine)) stateChanged()
+        }
+    }
+
+    internal fun stateChanged() {
+        dirty = true
+        userEdited = true
+        val snapshot = store.snapshot
+        // The holder's Bundle copy stops past its cap: say so rather than drop the state silently.
+        stateTooLarge = stateHolder != null && OpenUIState(snapshot).toJson().length > OpenUIStateHolder.MAX_SAVED_CHARS
+        callbacks.add {
+            val s = OpenUIState(snapshot)
+            stateHolder?.update(s)
+            onStateUpdate(s)
+        }
+    }
+
+    /** The holder [OpenUIView] keeps the state in (`rememberOpenUIState`), updated with every reported change. */
+    internal var stateHolder: OpenUIStateHolder? = null
+
+    /** The state is past [OpenUIStateHolder.MAX_SAVED_CHARS]: the holder's Bundle copy no longer follows it. */
+    private var stateTooLarge = false
+
+    /** Whether a user edit or an action has changed the state of this message (one onStateUpdate or more). */
+    private var userEdited = false
+
+    /**
+     * A saved state that arrived after the session started (a new [OpenUIStateHolder], for example
+     * `rememberOpenUIState(saved)` once the app has loaded `saved`): loaded as the initial state was,
+     * unless the state has already been edited (then the edits win). True when it was loaded.
+     */
+    internal fun loadSavedState(saved: OpenUIState): Boolean {
+        if (userEdited || saved.keys.isEmpty()) return false
+        transaction {
+            restore(saved)
+            dirty = true
+        }
+        return true
+    }
+
+    /**
+     * Typed custom-action handlers (`openUIActions { ... }`), the latest passed to [OpenUIView] (held
+     * with rememberUpdatedState, read when an action fires); a handled action does not reach onAction.
+     */
+    internal var actionHandlersState: androidx.compose.runtime.State<OpenUIActionHandlers?>? = null
+    internal val actionHandlers: OpenUIActionHandlers? get() = actionHandlersState?.value
+
+    internal fun queueAction(event: OpenUIActionEvent) {
+        callbacks.add {
+            if (event is OpenUIActionEvent.Custom && actionHandlers?.handle(library, event) == true) return@add
+            onAction(event)
+        }
+    }
+
+    /** Evaluates an action's value expression against the current state (lang-core evaluate). */
+    internal fun evaluate(ast: LangAst): OpenUIValue = result?.evaluate(ast, context(null)) ?: OpenUIValue.NULL
+
+    internal fun declaredDefault(name: String): OpenUIValue = result?.stateDeclarations?.get(name) ?: OpenUIValue.NULL
+
+    /** A mutation's arguments with the current state; null when the statement is gone. */
+    internal fun mutationArgs(statementId: String): OpenUIValue? {
+        val r = result ?: return null
+        val m = r.mutationStatements.firstOrNull { it.statementId == statementId } ?: return null
+        return r.toMutationNode(m, context(null)).args
+    }
+
+    /**
+     * A typed field's default (react-ui useHydrateDefaultFieldValue): stored under [name] in [form]
+     * when nothing is stored there yet; not a user edit, so nothing is reported.
+     */
+    internal fun writeNamedDefault(form: String?, name: String, value: OpenUIValue) {
+        if (blocked || !active || value.isNull) return
+        val stored = Fields.readNamed(store, form?.takeIf { it.isNotEmpty() }, name, null)
+        if (stored != null && !stored.isNull) return
+        transaction { if (storeNamed(form, name, value)) dirty = true }
+    }
+
+    /** react-lang setFieldValue: `{value}` under [name] in form [form] (page level when null or empty); true when the state changed. */
+    private fun storeNamed(form0: String?, name: String, value: OpenUIValue): Boolean {
+        val form = form0?.takeIf { it.isNotEmpty() }
+        val wrapped = OpenUIObject.of("value" to value)
+        if (form == null) return store.set(name, wrapped)
+        val old = store.get(form) as? OpenUIObject
+        val entries = ArrayList<Pair<String, OpenUIValue>>()
+        var replaced = false
+        if (old != null) for (k in old.keys) {
+            if (k == name) { entries.add(k to wrapped); replaced = true } else entries.add(k to old[k]!!)
+        }
+        if (!replaced) entries.add(name to wrapped)
+        return store.setField(form, name, objectValue(entries))
+    }
+
+    /**
+     * A component's write of a named field (react-lang setFieldValue / useStateField without a
+     * binding): a user edit, one onStateUpdate when it changed the state. Ignored while streaming.
+     */
+    internal fun writeNamedField(form: String?, name: String, value: OpenUIValue) {
+        if (blocked || !active) return
+        transaction { if (storeNamed(form, name, value)) stateChanged() }
+    }
+
+    /** lang-core setValue through a binding (react-lang useStateField with `$binding`). */
+    internal fun writeBinding(binding: LangBinding, value: OpenUIValue) {
+        val r = result ?: return
+        writeState(binding.target, r.setValue(binding, value, context(null)))
+    }
+}

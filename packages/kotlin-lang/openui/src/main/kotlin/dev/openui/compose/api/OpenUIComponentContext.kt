@@ -1,0 +1,259 @@
+package dev.openui.compose
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import dev.openui.compose.runtime.Node
+import dev.openui.compose.runtime.NodeContent
+import dev.openui.compose.runtime.NodeKind
+import dev.openui.compose.runtime.NodeRun
+import dev.openui.compose.runtime.ReadSet
+
+/** One item of a slot prop (a component or an array): a string, number or boolean, or a child component. What [OpenUINodeInfo.slots] lists. */
+@OpenUIInternalApi
+public sealed interface OpenUIEntry {
+    /** The position of the prop's top-level item this entry comes from. */
+    public val index: Int
+
+    /** A string, number or boolean inside an array prop (drawn as its JavaScript `String(x)`). */
+    public class Scalar(public val value: OpenUIValue, override val index: Int) : OpenUIEntry {
+        override fun equals(other: Any?): Boolean = other is Scalar && other.index == index && other.value == value
+        override fun hashCode(): Int = value.hashCode() * 31 + index
+        override fun toString(): String = "Scalar(${value.toJsString()})"
+    }
+
+    /** A child component. */
+    public class Child internal constructor(internal val node: Node, override val index: Int) : OpenUIEntry {
+        public val typeName: String get() = node.typeName
+
+        /** The child as the render observer sees it. */
+        public val info: OpenUINodeInfo get() = node.info
+
+        override fun equals(other: Any?): Boolean = other is Child && other.node === node && other.index == index
+        override fun hashCode(): Int = System.identityHashCode(node) * 31 + index
+        override fun toString(): String = "Child(${node.typeName})"
+    }
+}
+
+/**
+ * What the code openui-ksp generates reads a component instance through (react-lang
+ * ComponentRenderProps plus useIsStreaming and useTriggerAction): its evaluated props, its children
+ * and its handlers. Not for app or library code: components take typed parameters. Every accessor is
+ * total: a half-streamed prop of the wrong type reads as null, never throws.
+ */
+@Stable
+@OpenUIInternalApi
+public class OpenUIComponentContext internal constructor(
+    internal val node: Node,
+    internal val content: NodeContent,
+    internal val session: OpenUISession,
+    internal val reads: ReadSet,
+    /** What this run of the component's entry declared (reports, no box); shared with its parts. */
+    internal val run: NodeRun? = null,
+) {
+    /** A prop as reconciled; null when absent. */
+    private fun raw(prop: String): OpenUIValue? = content.prop(prop)
+
+    private val typeName: String get() = node.typeName
+
+    /**
+     * Whether the prop was written at all, including as an explicit `null` (react-ui `"id" in props`
+     * versus `props.id === undefined`). [value] reads NULL for both.
+     */
+    public fun has(prop: String): Boolean {
+        if (content.overrides?.containsKey(prop) == true) return true
+        val el = node.element ?: content.element ?: return false
+        val v = el.props[prop] ?: return false
+        // lang-core's internal `undefined` (an absent value) reads "undefined"; an explicit null reads "null".
+        return !(v.isNull && v.toJsString() == "undefined")
+    }
+
+    /**
+     * A prop as evaluated (a `$binding` reads its variable). When the model left the prop out (absent,
+     * or JavaScript `undefined`), the prop's declared [OpenUIProp.default], else NULL; an explicit
+     * `null` reads NULL. Slot props read the latest element: a change inside a child component
+     * reruns only that child, so read the children you draw from through [parts] to rerun with them.
+     */
+    public fun value(prop: String): OpenUIValue {
+        val v = content.overrides?.get(prop) ?: (node.element ?: content.element)?.props?.get(prop)
+            ?: return declaredDefault(prop)
+        if (v is LangBinding) return session.store.read(v.target, reads) ?: OpenUIValue.NULL
+        // lang-core's internal `undefined` (an absent value) reads "undefined"; an explicit null reads "null".
+        if (v.isNull && v.toJsString() == "undefined") return declaredDefault(prop)
+        return v
+    }
+
+    /** The declared default of [prop] (iOS parity: an absent prop reads its default), or NULL. */
+    private fun declaredDefault(prop: String): OpenUIValue = node.definition.prop(prop)?.default ?: OpenUIValue.NULL
+
+    /** Any value as displayed text: JavaScript `String(x)`, at most [OpenUILimits.textCharacters]. */
+    internal fun textOf(value: OpenUIValue): String = value.toJsString(session.limits.textCharacters)
+
+    /** A finite number prop; null otherwise. */
+    public fun number(prop: String): Double? = value(prop).numberOrNull()?.takeIf { it.isFinite() }
+
+    /** An action plan prop; null when absent. */
+    internal fun action(prop: String): OpenUIActionPlanValue? = raw(prop) as? OpenUIActionPlanValue
+
+    /**
+     * The items of a slot prop as [OpenUIChild] values: child components, and strings and numbers as
+     * body text. Equal items compare equal, so a composable taking the list can skip.
+     */
+    public fun childrenOf(prop: String): List<OpenUIChild> {
+        val list = content.slot(prop) ?: return emptyList()
+        val out = ArrayList<OpenUIChild>(list.size)
+        for (e in list) out.add(OpenUIChild(e, if (e is OpenUIEntry.Scalar) textOf(e.value) else null))
+        return out
+    }
+
+    /**
+     * The context of [child] (a child component or model of this one), for reading its props: what the
+     * generated `<Name>Component.of` and `<Name>Model.of` read with. A change to the child reruns this
+     * component. Null for a string or number item and for a placeholder.
+     */
+    @OpenUIInternalApi
+    public fun contextOf(child: OpenUIChild): OpenUIComponentContext? {
+        val e = child.entry as? OpenUIEntry.Child ?: return null
+        val n = e.node
+        return when (n.kind) {
+            NodeKind.Part -> partContext(n)
+            NodeKind.Placeholder -> null
+            NodeKind.View -> {
+                reads.add(n.contentState)
+                // Its own reports (rounding) are made when it draws, not here.
+                OpenUIComponentContext(n, n.content, session, reads)
+            }
+        }
+    }
+
+    /**
+     * A required prop has no value yet (lang-core keeps a component whose required prop is a `$variable`
+     * or a query result still loading; only a prop missing or `null` in the program drops it): the
+     * component draws nothing this run, and its parent still holds it, reading the type's empty value.
+     * Generated readers call it. Nothing for a model (its parent reads the empty value).
+     */
+    @OpenUIInternalApi
+    public fun markPending() {
+        if (node.kind == NodeKind.View) run?.pending = true
+    }
+
+    /** Adds [reports] (another read's type reports, by key) to this run's. */
+    internal fun replay(reports: Map<String, OpenUIError>) {
+        val r = run ?: return
+        val map = r.limits ?: LinkedHashMap<String, OpenUIError>(reports.size).also { r.limits = it }
+        var changed = false
+        for ((k, e) in reports) if (map[k] != e) { map[k] = e; changed = true }
+        if (changed) r.changed()
+    }
+
+    /** The one component of a component prop (`OpenUIProp.component`), or null while it is absent. */
+    public fun childOf(prop: String): OpenUIChild? =
+        (content.slot(prop)?.firstOrNull { it is OpenUIEntry.Child })?.let { OpenUIChild(it, null) }
+
+    /**
+     * Declares that this run draws nothing (react-ui returns null: a closed Modal, empty Tabs):
+     * emit no layout node and call this. Compose layouts (Stack, Card, Buttons) have no box for a
+     * component that emits nothing, so they add no gap for it; the render observer reads the
+     * declaration as [OpenUINodeInfo.drawsNothing]. Placeholders keep their box.
+     */
+    public fun drawsNothing() {
+        run?.drawsNothing = true
+    }
+
+    private fun partContext(n: Node): OpenUIComponentContext {
+        // A change to the part reruns this component.
+        reads.add(n.contentState)
+        return OpenUIComponentContext(n, n.content, session, reads, run = run)
+    }
+
+    /**
+     * The binding prop [prop] of a typed component (what openui-ksp generates for an `OpenUIBinding<T>`
+     * parameter): the variable when the model passed `$var`, else the value stored under [prop] in
+     * the message's state (in the enclosing form's entry inside a Form), else the literal. [decode] reads a stored value as a `T` (null when it is not one), [encode]
+     * writes one; [empty] is the value while there is none.
+     */
+    @OpenUIInternalApi
+    public fun <T> binding(prop: String, empty: T, decode: (OpenUIValue) -> T?, encode: (T) -> OpenUIValue): OpenUIBinding<T> {
+        val r = raw(prop)
+        val target = r as? LangBinding
+        val literal = if (target != null) OpenUIValue.NULL else value(prop)
+        return OpenUIBinding(OpenUIBinding.Stored(session, node, prop, target, literal, empty, decode, encode))
+    }
+
+    /**
+     * The action prop [prop] as an [OpenUIActionPlan] (what generated `OpenUIActionPlan?` parameters
+     * get): calling it runs the plan with the label [pressLabel] chooses; [OpenUIActionPlan.isRunning]
+     * is true while the plan runs. Null when the model wrote no action, and while the message streams.
+     * Equal for the same prop, plan and label, so a component taking it skips when nothing changed.
+     */
+    public fun actionPlan(prop: String): OpenUIActionPlan? {
+        // Streaming first: there is no plan while the message streams, whatever the model wrote.
+        if (isStreaming) return null
+        val action = action(prop) ?: return null
+        val running = node.running.getOrPut(prop) { mutableStateOf(false) }
+        val n = node
+        return OpenUIActionPlan(action, pressLabel(action), running) { label, validate, form, itemContext ->
+            val job = session.actions.press(n, label, action, validate, true, itemContext, form = form)
+            if (job != null && job.isActive) {
+                running.value = true
+                job.invokeOnCompletion { running.value = false }
+            }
+        }
+    }
+
+    /**
+     * This component's [OpenUITrigger] (what generated components provide as [LocalOpenUITrigger]):
+     * react-lang triggerAction bound to this component's form.
+     */
+    @OpenUIInternalApi
+    public val trigger: OpenUITrigger get() = NodeTrigger(session, node)
+
+    /** This component instance, for [OpenUIForm] (what generated components provide around their body). */
+    @OpenUIInternalApi
+    public val owner: OpenUIOwner get() = OpenUIOwner(session, node)
+
+    /** A component prop's children of any type as [OpenUIChildren] (what generated `OpenUIChildren` parameters get). */
+    public fun anyChildren(prop: String): OpenUIChildren = OpenUIChildren(childrenOf(prop).map { c ->
+        (c.entry as? OpenUIEntry.Child)?.let { e -> c.withComponent(e.node.definition.handleOf(this, c)) } ?: c
+    })
+
+    /**
+     * Reports that the number in [prop] was not an integer and was rounded for an Int prop: a
+     * `type-mismatch` warning (the rest renders), once per component and prop, after the stream (a run
+     * that does not report it withdraws it). Components generated by `openui-ksp` call it.
+     */
+    public fun reportRounded(prop: String) {
+        val r = run ?: return
+        val got = value(prop).numberOrNull() ?: return
+        val key = "${node.id}:round:$prop"
+        val el = node.element ?: content.element
+        val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
+            "Component \"$typeName\": prop \"$prop\" expects an integer but got ${OpenUIValue.of(got).toJsString()}; it is rounded",
+            el?.statementId, typeName, prop, hint = "Pass an integer for \"$prop\"", severity = ErrorSeverity.Warning)
+        val map = r.limits ?: LinkedHashMap<String, OpenUIError>(2).also { r.limits = it }
+        if (map[key] == error) return
+        map[key] = error
+        r.changed()
+    }
+
+    /** The label an action plan runs with: its first non-empty `@ToAssistant` message, else the component's name. */
+    internal fun pressLabel(action: OpenUIActionPlanValue?): String = action?.let(::toAssistantMessage) ?: node.typeName
+
+    /** True while the message streams (react-lang useIsStreaming). */
+    internal val isStreaming: Boolean
+        get() {
+            reads.add(session.streamingSignal)
+            return session.streamingSignal.value
+        }
+}
+
+/** A component's [OpenUITrigger]: equal for the same component instance, so providing it again changes nothing. */
+private class NodeTrigger(private val session: OpenUISession, private val node: Node) : OpenUITrigger {
+    override fun invoke(label: String, action: OpenUIActionPlan?, validateForm: Boolean, itemContext: OpenUIValue?) {
+        val validate = validateForm && dev.openui.compose.runtime.Actions.validates(null, action?.plan)
+        if (action != null) action.run(label, validate, itemContext = itemContext)
+        else session.actions.press(node, label, null, validate, true, itemContext)
+    }
+
+    override fun equals(other: Any?): Boolean = other is NodeTrigger && other.node === node && other.session === session
+    override fun hashCode(): Int = System.identityHashCode(node)
+}
