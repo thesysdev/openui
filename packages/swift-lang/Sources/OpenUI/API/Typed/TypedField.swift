@@ -1,29 +1,8 @@
-// Two-way values and form fields of typed components (react-lang `reactive()` props, `useStateField`
-// and `useFormValidation` as react-ui Input uses them). `@OpenUIBinding var value: T` is a prop the
-// model may bind to a `$variable` or give a literal; `OpenUIFormField(name, value: $value, rules:)`
-// makes it a form field: lang-core `resolveStateField` picks the value, the enclosing form validates
-// it on submit while the field is on screen.
+// Two-way props and form fields (react-lang `reactive()`, `useStateField`, `useFormValidation`).
 import SwiftUI
 
-/// A two-way prop (`$binding<T>` in the prompt): the model passes a `$variable` (read and written
-/// two-way) or a literal (the first value). Optional for the model when the type is optional or
-/// the property has an initial value, as every prop.
-///
-/// ```swift
-/// @OpenUIComponent
-/// struct PassengerCount: View {
-///     @OpenUIBinding var count: Int                // count: $binding<number>
-///     var body: some View { Stepper("\(count)", value: $count.binding) }
-/// }
-/// ```
-///
-/// - `count` reads and writes the value; `$count.binding` is a SwiftUI `Binding` for controls;
-///   `$count` is what `OpenUIFormField(name, value: $count)` takes.
-/// - Bound to a `$variable`: that variable. Otherwise the value the user set, kept in the message
-///   state under the prop's name (in the enclosing form's entry, or at page level), else the
-///   model's literal, else the initial value (or the type's empty value: "", 0, false, nil, []).
-/// - Writes are user changes (`onStateUpdate`); ignored while the message streams.
-/// - Outside a message (a `#Preview`) it keeps local state.
+/// A two-way prop (`$binding<T>`): a `$variable` read and written, or a literal first value.
+/// `$x.binding` is a SwiftUI `Binding`; `$x` goes to `OpenUIFormField`. Writes are user changes.
 @propertyWrapper
 public struct OpenUIBinding<Value: OpenUIBindable>: DynamicProperty {
     @State private var local: Value
@@ -130,39 +109,9 @@ extension OpenUIComponentContext {
     }
 }
 
-/// A form field of a typed component (react-lang `useStateField(name, value)` with
-/// `useFormValidation`, as react-ui Input uses them). It gives `content` the field: its value,
-/// validation message, whether it is enabled, and the focus handler.
-///
-/// ```swift
-/// /// Pick a seat.
-/// @OpenUIComponent
-/// struct SeatPicker: View {
-///     var name: String
-///     var seats: [String]
-///     var rules: OpenUIRules?
-///     @OpenUIBinding var value: String?
-///     var body: some View {
-///         OpenUIFormField(name, value: $value, rules: rules) { field in
-///             Picker("Seat", selection: field.$value) { ... }.disabled(!field.enabled)
-///             Text(field.value ?? "–")
-///         }
-///     }
-/// }
-/// ```
-///
-/// - Read and write the value only through `field` (`field.value`, `field.$value`). The
-///   `@OpenUIBinding` property is the raw input, as react's `props.value` next to
-///   `useStateField(props.name, props.value)`: inside a form it is not the field's value.
-/// - The value (lang-core `resolveStateField`): the `$variable` when the model bound one; else the
-///   value stored under `name` in the enclosing form's entry (outside a form: in the message
-///   state, saved and restored with it); else the model's literal; else the initial value.
-/// - While the field is on screen and the message is not streaming, it registers its rules with
-///   the enclosing form, which validates it on submit. A field that is not shown is not validated.
-/// - `focusChanged(true)` clears the error, `focusChanged(false)` validates the value; a change
-///   clears the error.
-/// - Several fields in one component: one `OpenUIFormField` per name and value prop.
-/// - Outside a message (a `#Preview`) the value is local and there is no error.
+/// A form field (react-lang `useStateField(name, value)` + `useFormValidation`). Read the value
+/// only through `field`: the bound `$variable`, else the value stored under `name` in the form's
+/// entry (or page state), else the literal. Registers its rules with the form while on screen.
 public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
     private let name: String
     private let value: OpenUIBinding<Value>

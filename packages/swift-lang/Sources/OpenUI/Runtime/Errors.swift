@@ -40,8 +40,8 @@ extension OpenUISession: QueryHost {
     }
 }
 
-/// The `size-limit` errors one component view reported while it rendered
-/// (`OpenUIComponentContext.reportLimit`), once per component and prop.
+/// The errors one component view reported while it rendered (the Int rounding warning), once per
+/// component and prop.
 @MainActor
 final class LimitReports {
     private(set) var errors: [OpenUIError] = []

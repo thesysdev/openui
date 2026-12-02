@@ -1,4 +1,4 @@
-// The README quick start (Sources/OpenUILang/Readme.swift), run against a two-component library
+// The README's OpenUILang quick start, run against a two-component library
 // (Stack and Input from the OpenUI conformance library).
 import OpenUILang
 import Testing

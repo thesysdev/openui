@@ -1,36 +1,8 @@
-// A form drawn by a typed component: react-ui genui-lib/Form (FormNameContext and
-// FormValidationContext providers from react-lang's useCreateFormValidation) around the fields,
-// and its primary Button's `triggerAction(label, formName, action)` after validation.
+// react-ui Form (react-lang FormNameContext + useCreateFormValidation) for typed components.
 import SwiftUI
 
-/// Opens a form around `content`, as react-ui's Form does: the fields drawn inside (built-in
-/// inputs, your `OpenUIFormField`s, child components) store their values in the form's entry
-/// under `name` and register with its validation; `form.submit(label, action)` validates them
-/// and then runs the action.
-///
-/// ```swift
-/// /// Book a seat.
-/// @OpenUIComponent
-/// struct BookingForm: View {
-///     var name: String
-///     var fields: [SeatPicker]
-///     var onSubmit: OpenUIActionPlan?
-///     var body: some View {
-///         OpenUIForm(name) { form in
-///             ForEach(fields.indices, id: \.self) { fields[$0] }
-///             Button("Book") { form.submit("Book", onSubmit) }
-///         }
-///     }
-/// }
-/// ```
-///
-/// - The form is what `content` draws, nothing else: a field drawn outside the block is not in it,
-///   and several `OpenUIForm`s in one component are separate forms. Presses inside (`form.submit`,
-///   `@Environment(\.openUITrigger)`, built-in Buttons) carry the form's name and state.
-/// - A form inside another form is its own form (react: the nearest provider wins).
-/// - When the form leaves the screen, its validation messages go.
-/// - Outside a message (a `#Preview`) it draws `content`, and `submit` runs the action's preview
-///   handler (`OpenUIActionPlan { ... }`).
+/// A form around `content` (react-ui Form): fields and presses drawn inside belong to it;
+/// `form.submit(label, action)` validates the fields on screen, then runs the action.
 public struct OpenUIForm<Content: View>: View {
     private let name: String
     private let content: (OpenUIFormScope) -> Content

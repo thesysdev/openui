@@ -3,8 +3,7 @@
 // runs on the main actor.
 import Observation
 
-/// One message's runtime. Feed text with `append`/`finish` (or `update`), show it with
-/// `OpenUIView(session:)`.
+/// One message's runtime, owned by its `OpenUIView`. Fed with `update` (or `append`/`finish`).
 @MainActor
 @Observable
 final class OpenUISession {
@@ -53,7 +52,7 @@ final class OpenUISession {
     @ObservationIgnored var limitErrors: [OpenUIError] = []
     @ObservationIgnored var actionErrors: [OpenUIError] = []
     @ObservationIgnored var textLimitError: OpenUIError?
-    /// `reportLimit` errors by node id (Runtime/Errors.swift).
+    /// Errors component views reported, by node id (Runtime/Errors.swift).
     @ObservationIgnored var componentReports: [Int: ComponentReport] = [:]
     @ObservationIgnored var reportPublishScheduled = false
     /// nil until something was published (react's empty error key).

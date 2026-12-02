@@ -1,25 +1,9 @@
-// Typed tools (lang-core `ToolSpec`): a struct whose stored properties are the arguments the model's
-// `Query("name", {...})` / `Mutation("name", {...})` passes, declared once with `@OpenUITool`,
-// registered with `OpenUILibrary(tools:)` (exported in the spec's `tools`, which the backend gives the
-// prompt) and answered with `.openUITool(T.self) { ... }`. The macro expands to the declarations
-// below, which can be written by hand.
+// Typed tools (lang-core `ToolSpec`): `@OpenUITool` and the declarations it expands to.
 import SwiftUI
 
-/// Makes a struct a tool the model may call (lang-core `ToolSpec`): its stored properties are the
-/// arguments (optional when optional or with an initial value), the `///` comment the description,
-/// and its name in snake_case the tool's name (`SearchFlights` → `search_flights`,
-/// `GetURLPreview` → `get_url_preview`).
-///
-/// ```swift
-/// /// Search flights between two airports.
-/// @OpenUITool(returns: [Flight].self)
-/// struct SearchFlights { var from: String; var to: String; var date: String? }
-/// ```
-///
-/// `@OpenUIName("find_flights")` on the struct gives the tool another name.
-///
-/// - `returns`: the result type, any prop type (`[Flight]`, an `@OpenUIModel` struct, `String`,
-///   `OpenUIValue`); leave it out for a tool with no result (`OpenUINoResult`).
+/// A tool the model may call (lang-core `ToolSpec`): the stored properties are the arguments, the
+/// `///` comment the description, the snake_case type name the tool name. `returns`: the result
+/// type; leave it out for no result.
 @attached(member, names: named(OpenUIResult), named(openUITool), named(openUIMake))
 @attached(extension, conformances: OpenUIToolType, names: named(init(openUIParams:)))
 public macro OpenUITool(returns: Any.Type = OpenUINoResult.self) =

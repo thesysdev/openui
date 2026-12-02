@@ -3,15 +3,8 @@
 // null and plain objects as nothing.
 import SwiftUI
 
-/// Draws any value as react-lang's `renderNode(value)` does: a component the model wrote draws as
-/// that component (a child node with its own identity, error reports and streaming, as any child);
-/// a string, number or boolean draws as body text (`3`, `true`); an array draws each item in order
-/// (nested arrays in place); null and plain objects draw nothing. Put it in a layout: each item is
-/// one subview.
-///
-/// Only components the model wrote in this component's props are drawn. Data shaped like one (a
-/// tool result `{type: "element", typeName: ...}`, a value built by the app) stays data and draws
-/// nothing.
+/// Draws any value as react-lang's `renderNode(value)`: a component the model wrote in this
+/// component's props as itself, scalars as text, arrays item by item, null and objects as nothing.
 @MainActor
 public struct OpenUIRender: View {
     let value: OpenUIValue

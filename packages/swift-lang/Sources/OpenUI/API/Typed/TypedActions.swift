@@ -89,14 +89,8 @@ public struct OpenUIActionDefinition: Sendable {
     }
 }
 
-/// Makes a struct a library action (react-lang `defineAction`): its stored properties are the
-/// params, in order; the `///` comment is the description. Register it with
-/// `OpenUILibrary(components:actions:)` or `.extend(actions:)`.
-///
-/// ```swift
-/// /// Copy text to the clipboard.
-/// @OpenUIAction struct CopyToClipboard { var text: String }
-/// ```
+/// A library action (react-lang `defineAction`): the stored properties are the params, the `///`
+/// comment the description.
 @attached(member, names: named(openUIAction), named(openUIMake))
 @attached(extension, conformances: OpenUIActionType, names: named(init(openUIParams:)))
 public macro OpenUIAction() = #externalMacro(module: "OpenUIMacros", type: "OpenUIActionMacro")

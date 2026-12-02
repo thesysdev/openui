@@ -1,35 +1,9 @@
-// Typed components: a SwiftUI view struct with one attribute. `@OpenUIComponent` reads the struct's
-// stored properties (order, type, initial value, `///` comment) and expands to
-// `OpenUIComponentDefinition._typedComponent`, `OpenUIProp._typed` and the typed reads of
-// `OpenUIComponentContext`. Swift types map to prop types through `OpenUIPropValue`
-// (Typed/PropValues.swift), an ordinary protocol. Types the model writes as data take
-// `@OpenUIModel`: on a struct a named model (react-lang `defineComponent` whose component its parent
-// reads, as react-ui's chart Series), with `(.inline)` an object type (`z.object`), on an enum a
-// union (`z.union`).
+// Typed components (react-lang `defineComponent`): `@OpenUIComponent` and `@OpenUIModel` read a
+// struct's stored properties and expand to `_typedComponent` / `_typedModel` and typed reads.
 import SwiftUI
 
-/// Makes a SwiftUI `View` struct a component the model can use (react-lang `defineComponent`).
-/// Types the model writes as data (object types, unions) take `@OpenUIModel`; on any other type
-/// this attribute is a compile error.
-///
-/// ```swift
-/// /// Stars out of max.                       ← the description the model reads
-/// @OpenUIComponent
-/// struct Rating: View {
-///     var value: Double                       // required: the model must write it
-///     var max: Int = 5                        // optional; 5 when the model leaves it out
-///     var label: String?                      // optional
-///     var body: some View { ... }
-/// }
-/// ```
-///
-/// Stored properties are the props, in declaration order (the order the model writes arguments
-/// in: add new ones at the end). A `///` comment on the struct or a property is sent to the model.
-/// `@State`, `@Environment` and other wrapped properties, `private` and computed properties, and
-/// `let` constants with a value are not props. `@OpenUIBinding var x: T` is a two-way prop
-/// (`$binding<T>`); `OpenUIFormField` makes it a form field.
-///
-/// The component's name is the type's name; `@OpenUIName("Text")` gives another.
+/// Makes a SwiftUI `View` struct a component (react-lang `defineComponent`): its stored
+/// properties are the props in order, its `///` comments the descriptions the model reads.
 @attached(member, names: named(openUIComponent), named(openUIMake), named(_openUIOwner))
 @attached(memberAttribute)
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, names: named(init(openUI:)))
@@ -42,25 +16,8 @@ public macro OpenUIComponent() =
 @attached(body)
 public macro _OpenUIBody() = #externalMacro(module: "OpenUIMacros", type: "OpenUIBodyMacro")
 
-/// Makes a type the model writes as data, not a drawn view, usable as a prop type.
-///
-/// - On a struct: a named model (react-lang `defineComponent` whose parent reads its props, as
-///   react-ui's chart `Series`): `@OpenUIModel struct Series { var name: String; var values: [Double] }`
-///   is listed in the prompt like a component, `Series(name: string, values: number[])`, and the
-///   model writes `Series("Sales", [1, 2])`. A prop `var series: [Series]` gets the structs: read
-///   their fields (`series[0].values`). It may hold `OpenUIChildren` and component types (a
-///   `TabItem` with its `content`); it draws nothing itself. Register it in the library with the
-///   components.
-/// - `@OpenUIModel(.inline)` on a struct: an object type (`z.object`), written inline:
-///   `@OpenUIModel(.inline) struct ImageRef { var src: String; var alt: String? }` prints
-///   `{src: string, alt?: string}`. Not registered. Tool and action data are inline objects.
-/// - On an enum: a union (`z.union`), one case per type, in case order:
-///   `@OpenUIModel enum TripItem { case flight(FlightCard); case hotel(HotelCard) }` prints
-///   `FlightCard | HotelCard`. A case may hold another union: its cases join this one in the
-///   prompt. Draw the case you get with `switch`.
-///
-/// The stored properties are the fields, read as a component's props are (order, optional,
-/// defaults, `///` comments).
+/// A type the model writes as data: on a struct a named model (listed like a component, read by
+/// its parent), with `(.inline)` an inline object (`z.object`), on an enum a union (`z.union`).
 @attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(openUIDecode),
           named(init(openUIValue:)), named(openUIValue), named(openUITypeName))
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
@@ -80,20 +37,8 @@ public enum OpenUIModelKind: Sendable {
     case inline
 }
 
-/// The name the model sees, always given (a letter or _, then letters, digits or _):
-/// - on a component or a named model: its name (`@OpenUIName("Text") @OpenUIComponent struct OIUText`);
-/// - on an action or function: the name the model calls (`@OpenUIName("Range") @OpenUIFunction struct
-///   RangeOf` is `@Range(...)`); on a tool its name instead of the snake_case one
-///   (`@OpenUIName("find_flights") @OpenUITool struct SearchFlights`; letters, digits, `_`, `.`, `-`);
-/// - on a prop, or a param of an action, function or tool: its name (`@OpenUIName("body") var
-///   bodyText: String?`, a name Swift cannot use; the model writes it by position as usual);
-/// - on an inline object, a union or a choice enum: the prompt prints the type by this name
-///   instead of inline (lang-core `tagSchemaId`: `background?: Color`, `children: Node[]`), and the
-///   spec holds it once in `$defs`. Without it a type prints inline.
-/// A choice's wire values are its cases' raw values.
-/// A named choice enum also takes `@OpenUIModel` (`@OpenUIName("Color") @OpenUIModel enum Color:
-/// String, OpenUIChoice`), which writes the name into the type: an attribute that may go on a
-/// property cannot add members to a type in Swift.
+/// The name the model sees (lang-core `tagSchemaId` on a type): on a component, model, action,
+/// function, tool, prop or param, or an inline object, union or choice enum (printed by name).
 @attached(peer)
 public macro OpenUIName(_ name: String) = #externalMacro(module: "OpenUIMacros", type: "OpenUINameMacro")
 
@@ -187,16 +132,9 @@ public struct _OpenUIComponentBody<Content: View>: View {
     }
 }
 
-/// Runs an action from a control you draw yourself, as react-ui Button does
-/// (`triggerAction(label, formName, action)`): `@Environment(\.openUITrigger) private var trigger`,
-/// then `trigger(title, onPress)`.
-/// - With no action (the model wrote none) the press continues the conversation with `label`.
-/// - `validateForm` (default true): validate the enclosing form first and stop when a field fails,
-///   when the action talks to the assistant, runs a mutation or is a library action, or when there
-///   is no action (react-ui's primary Button). Pass false for a secondary control.
-/// - The press carries the enclosing form's name and state (the `OpenUIForm` around the control, else
-///   the form the component is drawn in). Ignored while the message streams.
-/// - Outside a message (a `#Preview`) it runs the action's preview handler (`OpenUIActionPlan { ... }`).
+/// Runs an action from your own control, as react-ui Button's `triggerAction(label, formName,
+/// action)`: with no action it continues with `label`; `validateForm` validates the enclosing form
+/// first for a primary press. Ignored while streaming.
 public struct OpenUITrigger: Sendable {
     let owner: _OpenUIOwner?
     /// The form presses belong to.

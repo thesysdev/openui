@@ -2,16 +2,7 @@
 // initialState, onAction, onError, onStateUpdate). One view per message.
 import SwiftUI
 
-/// Renders one OpenUI message.
-///
-/// ```swift
-/// List(messages) { message in
-///     OpenUIView(message.text, isStreaming: message.isStreaming)
-///         .openUILibrary(library)
-///         .openUITool(GetWeather.self) { args in WeatherResult(summary: "Sunny") }
-///         .onOpenUIAction { event in send(event.humanFriendlyMessage) }
-/// }
-/// ```
+/// Renders one OpenUI message (react-lang `Renderer`); set it up with the `.openUI...` modifiers.
 public struct OpenUIView: View {
     /// The owned session, created on first draw (not per init: a parent redraw rebuilds this struct).
     @State private var holder = SessionHolder()

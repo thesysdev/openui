@@ -1,20 +1,9 @@
 // lang-core parser/parser.ts: createStreamParser (push, set, getResult; addStmt, scanNewCompleted,
 // currentResult).
 
-/// lang-core `StreamParser`: one streaming session. A value type: it holds the text received so far,
-/// scan state, and immutable parsed statements; it shares no mutable state.
-///
-/// Semantics (lang-core's, with the spec answer where lang-core's own statement scan diverges): a
-/// finished stream equals the batch parse of the same text, except that a trailing redefinition whose
-/// own text still needs closing keeps the earlier definition; while streaming, a trailing `$name`
-/// that may still be growing is not auto-declared. `finish()` is per call, like lang-core's
-/// `getResult(true)`: it does not seal the session, and truncated text stays `incomplete`.
-///
-/// One parse path: completed statements are parsed once, by the batch statement parser,
-/// when a newline ends them at bracket depth 0. The incremental bookkeeping leaves itself for good
-/// (every later result is a batch parse of the whole buffer) on anything it does not model exactly:
-/// a fence or comment character, a quote before a statement's `=`, a depth-0 `?` or `:`, a `?` line
-/// continuation, or a closer that does not match its opener.
+/// lang-core `StreamParser`: one streaming session (a value type). A finished stream equals the batch
+/// parse of the same text (deviation 5). Completed statements are parsed once, when a newline ends
+/// them at depth 0; anything the incremental scan does not model exactly falls back to batch parses.
 public struct StreamParser: Sendable {
     let library: Library
     private var buffer: [UInt16] = []
