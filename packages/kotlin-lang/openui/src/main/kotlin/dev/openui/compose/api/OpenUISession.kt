@@ -205,8 +205,7 @@ public class OpenUISession internal constructor(
     internal fun release() {
         if (!holding) return
         holding = false
-        runCallbacks()
-        if (!waitingForFrame) queries.startPending()
+        settle()
     }
 
     /** Ends the stream: buffered text is parsed first, queries start, errors are reported. */
@@ -254,7 +253,8 @@ public class OpenUISession internal constructor(
     internal fun frameDrawn() {
         if (!waitingForFrame) return
         waitingForFrame = false
-        if (!holding) queries.startPending()
+        if (holding) return
+        settle()
     }
 
     /**
@@ -433,6 +433,8 @@ public class OpenUISession internal constructor(
     private var refreshing = false
     private var dirty = false
     private val callbacks = ArrayList<() -> Unit>()
+    /** Queued onError calls: they run after the fetches a refresh starts (react-lang's effect order). */
+    private val errorCallbacks = ArrayList<() -> Unit>()
     private var evaluationErrors: List<OpenUIError> = emptyList()
     private var reported: List<OpenUIError>? = null
 
@@ -472,8 +474,23 @@ public class OpenUISession internal constructor(
         } finally {
             refreshing = false
         }
+        settle()
+    }
+
+    /**
+     * After a refresh, in react-lang's order: onAction and onStateUpdate (called where they happen), then
+     * the fetches the pass asks for start (an instant answer lands), then onError (an effect after that
+     * render). What an answer changes is evaluated after that, so a query waiting on it starts after the
+     * onError of the render before.
+     */
+    private fun settle() {
+        runCallbacks(errors = false)
+        if (!holding && !waitingForFrame && active) {
+            depth++
+            try { queries.startPending() } finally { depth-- }
+        }
         runCallbacks()
-        if (!holding && !waitingForFrame) queries.startPending()
+        if (dirty && depth == 0 && !refreshing) refresh()
     }
 
     private fun pass() {
@@ -529,7 +546,7 @@ public class OpenUISession internal constructor(
             if (reported != null) {
                 reported = null
                 errorsState.value = emptyList()
-                callbacks.add { onError(emptyList()) }
+                errorCallbacks.add { onError(emptyList()) }
             }
             return
         }
@@ -556,7 +573,7 @@ public class OpenUISession internal constructor(
         if (list == reported) return
         reported = list
         errorsState.value = list
-        callbacks.add { onError(list) }
+        errorCallbacks.add { onError(list) }
     }
 
     /** The type-mismatch reports (rounding and union warnings) components made in their last run, by node. */
@@ -586,15 +603,24 @@ public class OpenUISession internal constructor(
         scope.launch { setComponentReports(node, copy) }
     }
 
-    private fun runCallbacks() {
-        if (callbacks.isEmpty() || holding) return
+    /** Runs the queued onAction and onStateUpdate calls, then (with [errors]) the queued onError calls. */
+    private fun runCallbacks(errors: Boolean = true) {
+        if (holding) return
         // A message that left the screen tells the app nothing more.
         if (!active) {
             callbacks.clear()
+            errorCallbacks.clear()
             return
         }
-        val run = ArrayList(callbacks)
-        callbacks.clear()
+        if (callbacks.isNotEmpty()) {
+            val run = ArrayList(callbacks)
+            callbacks.clear()
+            for (c in run) c()
+        }
+        // While fetches wait for a view's frame, onError waits with them (react runs both as effects after that render).
+        if (!errors || waitingForFrame || errorCallbacks.isEmpty()) return
+        val run = ArrayList(errorCallbacks)
+        errorCallbacks.clear()
         for (c in run) c()
     }
 
