@@ -33,8 +33,6 @@ export interface UseOpenUIStateOptions {
 export interface OpenUIState {
   /** Evaluated result (props resolved to concrete values). Used by Renderer. */
   result: ParseResult | null;
-  /** Raw parse result (AST nodes in props). Used by onParseResult callback. */
-  parseResult: ParseResult | null;
   contextValue: OpenUIContextValue;
   /** Whether any Query is currently fetching data. */
   isQueryLoading: boolean;
@@ -139,8 +137,6 @@ export function useOpenUIState(
   );
 
   const view = ph.view({
-    response: raw,
-    bundle,
     program: bundle.program,
     result,
     parseError,
@@ -148,7 +144,6 @@ export function useOpenUIState(
     streaming: isStreaming,
     bundleBlocked,
     library,
-    schema,
     initialState,
     store,
     queryManager,
@@ -255,7 +250,6 @@ export function useOpenUIState(
 
   return {
     result: tree.result,
-    parseResult: result,
     contextValue,
     isQueryLoading,
     queryErrors,

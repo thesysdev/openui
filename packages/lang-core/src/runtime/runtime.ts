@@ -2,7 +2,6 @@
 
 // ── Message runtime ──
 export type { ActionConfig, TriggerAction } from "./message/actions";
-export type { ErrorReport } from "./message/errors";
 export { createMessageRuntime } from "./message/runtime";
 export type {
   MessageCallbacks,

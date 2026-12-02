@@ -3,7 +3,7 @@ import { isElementNode } from "../parser/types";
 
 /**
  * True when two values render the same: equal plain data, with elements compared on what a
- * renderer reads (typeName, statementId, props). `partial` is skipped: the parser sets it on
+ * renderer reads (typeName, statementId, componentId, props). `partial` is skipped: the parser sets it on
  * every element of a pass, so it flips for finished elements while later ones stream.
  */
 export function rendersSame(a: unknown, b: unknown, depth = 0): boolean {

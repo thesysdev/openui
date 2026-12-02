@@ -1,6 +1,6 @@
 /**
- * A framework-free driver for one message: the reference for ports (PORTING.md) and a way to
- * evaluate a response without a view layer (tests, servers, tools).
+ * A framework-free driver for one message: the reference for ports (PORTING.md). Test-only, not
+ * exported.
  */
 import {
   createMessageRuntime,

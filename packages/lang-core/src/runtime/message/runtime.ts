@@ -78,8 +78,6 @@ export interface SettledScripts {
 
 /** Everything a view reads for one message, derived from its inputs. */
 export interface MessageView {
-  readonly response: string | null;
-  readonly bundle: ResponseBundle;
   /** The program: the response without protocol markers. */
   readonly program: string;
   readonly result: ParseResult | null;
@@ -90,7 +88,6 @@ export interface MessageView {
   readonly streaming: boolean;
   readonly bundleBlocked: boolean;
   readonly library: Library<any, any>;
-  readonly schema: LibraryJSONSchema;
   readonly initialState: Record<string, any> | undefined;
   readonly store: Store;
   readonly queryManager: QueryManager;
@@ -527,8 +524,6 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       phases.applyDefault(blocked, fields.setFieldValue),
     );
     const parts = {
-      response,
-      bundle,
       program: bundle.program,
       result: parsed.result,
       parseError: parsed.parseError,
@@ -536,7 +531,6 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       streaming: isStreaming,
       bundleBlocked,
       library,
-      schema,
       initialState,
       store,
       queryManager,
