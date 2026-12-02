@@ -117,7 +117,7 @@ struct MaybeForm: View {
 
 @MainActor
 final class FormScopeTests: XCTestCase {
-    static let library = OpenUILibrary(root: FormCard.self, components: [FormCard.self, BookingForm.self, SeatField.self, Flag.self])
+    static let library = try! OpenUILibrary(root: FormCard.self, components: [FormCard.self, BookingForm.self, SeatField.self, Flag.self])
 
     override func setUp() { MainActor.assumeIsolated { FS.reset() } }
 
@@ -186,7 +186,7 @@ final class FormScopeTests: XCTestCase {
     /// Two OpenUIForms in one component validate and submit independently.
     func testTwoFormsInOneComponent() {
         var events: [String] = []
-        let library = OpenUILibrary(root: TwoForms.self, components: [TwoForms.self])
+        let library = try! OpenUILibrary(root: TwoForms.self, components: [TwoForms.self])
         let (session, w) = render(library, "root = TwoForms({required: true})",
                                   events: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")") })
         FS.values["y"]?.wrappedValue = "filled"
@@ -206,7 +206,7 @@ final class FormScopeTests: XCTestCase {
 
     /// A form that leaves the screen takes its validation messages with it.
     func testRemovingTheFormRemovesItsScope() {
-        let library = OpenUILibrary(root: MaybeForm.self, components: [MaybeForm.self, SeatField.self])
+        let library = try! OpenUILibrary(root: MaybeForm.self, components: [MaybeForm.self, SeatField.self])
         let (session, w) = render(library, "root = MaybeForm(true, [SeatField(\"m1\", {required: true})])")
         FS.forms["maybe"]?.submit("Go", nil)
         settle()

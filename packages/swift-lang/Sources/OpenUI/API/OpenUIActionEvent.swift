@@ -26,7 +26,6 @@ public enum OpenUIActionEvent: Sendable {
     public var params: OpenUIValue {
         switch self {
         case .continueConversation(_, let context, let c):
-            if let params = c.legacyParams { return params }
             return context.map { .record([("context", $0)]) } ?? .record([])
         case .openURL(_, let c): return .record([("url", .string(c.writtenURL ?? ""))])
         case .custom(_, let params, _): return params
@@ -61,14 +60,10 @@ public struct OpenUIActionContext: Sendable {
     public let formState: OpenUIState?
     /// For open-URL events: the URL exactly as written.
     let writtenURL: String?
-    /// The params of a press with an item context and no action (react-lang's legacy
-    /// `{type: "continue_conversation", params}` path, which react-ui `withItemContext` builds).
-    let legacyParams: OpenUIValue?
 
-    init(humanFriendlyMessage: String, formName: String?, formState: OpenUIState?, writtenURL: String? = nil,
-         legacyParams: OpenUIValue? = nil) {
+    init(humanFriendlyMessage: String, formName: String?, formState: OpenUIState?, writtenURL: String? = nil) {
         self.humanFriendlyMessage = humanFriendlyMessage; self.formName = formName; self.formState = formState
-        self.writtenURL = writtenURL; self.legacyParams = legacyParams
+        self.writtenURL = writtenURL
     }
 }
 

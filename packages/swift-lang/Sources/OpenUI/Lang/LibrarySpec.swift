@@ -169,14 +169,13 @@ enum LibrarySpec {
         return .record(pairs)
     }
 
-    /// One prop's schema; a default comes first, then an array's `minItems`, as zod writes them;
+    /// One prop's schema; a default comes first, as zod writes it;
     /// a description (zod `.describe()`) last.
     static func schema(_ p: OpenUIProp) -> PropValue {
         let body = schema(p.type)
-        guard p.defaultValue != nil || p.minItems != nil || p.description != nil, case .object(let o) = body.kind else { return body }
+        guard p.defaultValue != nil || p.description != nil, case .object(let o) = body.kind else { return body }
         var head: [(String, PropValue)] = []
         if let value = p.defaultValue { head.append(("default", value)) }
-        if let n = p.minItems, case .array = p.type { head.append(("minItems", .number(Double(n)))) }
         var tail: [(String, PropValue)] = []
         if let text = p.description { tail.append(("description", .string(text))) }
         return .record(head + o.entries.map { ($0.key, $0.value) } + tail)

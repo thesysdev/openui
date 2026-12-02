@@ -401,7 +401,7 @@ extension OpenUIProp {
     @_documentation(visibility: internal)
     public static func _typed<T: OpenUIPropValue>(_ type: T.Type, _ name: String, required: Bool = false, default value: T? = nil,
                                                  bindable: Bool = false, of types: [String]? = nil,
-                                                 limit: OpenUIPropLimit? = nil, description: String? = nil) -> OpenUIProp {
+                                                 description: String? = nil) -> OpenUIProp {
         var propType = T.openUIPropType
         if let types {
             switch propType {
@@ -411,18 +411,16 @@ extension OpenUIProp {
         }
         let defaultValue = value.map(\.openUIValue).flatMap { $0.isNull ? nil : $0 }
         return OpenUIProp(name, propType, required: required && defaultValue == nil, default: defaultValue, bindable: bindable,
-                          limit: limit, description: description)
+                          description: description)
     }
 }
 
 extension OpenUIComponentContext {
-    /// A typed prop: nil when the model has not written it (or wrote null). A value of another
-    /// type is reported as `type-mismatch` (after the stream ends) and read as nil.
+    /// A typed prop: nil when the model has not written it, wrote null, or wrote a value of
+    /// another type (the parser reports mistyped literals).
     @_documentation(visibility: internal)
     public func _read<T: OpenUIPropValue>(_ type: T.Type, _ prop: String) -> T? {
-        if let v = T.openUIRead(self, prop) { return v }
-        if !value(prop).isNull { reportTypeMismatch(prop: prop, expected: OpenUITyped.typeText(T.openUIPropType)) }
-        return nil
+        T.openUIRead(self, prop)
     }
 
     /// The label of an action plan's press: the first non-empty `@ToAssistant` message of `plan`,

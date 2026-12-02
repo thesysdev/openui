@@ -161,7 +161,7 @@ struct Twin: View {
 
 @MainActor
 final class OpenUINameTests: XCTestCase {
-    static let library = OpenUILibrary(root: OIUText.self, components: [OIUText.self, OIUIcon.self],
+    static let library = try! OpenUILibrary(root: OIUText.self, components: [OIUText.self, OIUIcon.self],
                                        functions: [F.self, G.self, H.self, RangeOf.self], actions: [ToggleSetting.self],
                                        tools: [GetOrders.self, ListOrders.self])
 
@@ -214,10 +214,10 @@ final class OpenUINameTests: XCTestCase {
     /// A type name is unique: two different types with one name, or a type named like a component,
     /// stop the library.
     func testNamesAreUnique() {
-        XCTAssertThrowsError(try OpenUILibrary.validated(root: OIUText.self, components: [OIUText.self, OIUIcon.self, Clash.self])) {
+        XCTAssertThrowsError(try OpenUILibrary(root: OIUText.self, components: [OIUText.self, OIUIcon.self, Clash.self])) {
             XCTAssertEqual("\($0)", "Type name \"Color\" (@OpenUIName) is also a component's name; give one of them another name")
         }
-        XCTAssertThrowsError(try OpenUILibrary.validated(root: OIUText.self, components: [OIUText.self, OIUIcon.self, Twin.self])) {
+        XCTAssertThrowsError(try OpenUILibrary(root: OIUText.self, components: [OIUText.self, OIUIcon.self, Twin.self])) {
             XCTAssertEqual("\($0)", "Two different types are named \"Img\" (@OpenUIName); give one of them another name")
         }
     }

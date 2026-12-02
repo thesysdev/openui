@@ -155,8 +155,7 @@ public struct _OpenUIOwner: Sendable, Equatable {
     @MainActor
     func trigger(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool, form: FormScope?) {
         let validates = validateForm && (action.map { $0.action.needsFormValidation } ?? true)
-        session.press(node, label: label, action: action?.action, validatesForm: validates, includesForm: true,
-                      form: form, runKey: action?.runKey)
+        session.press(node, label: label, action: action?.action, validatesForm: validates, form: form)
     }
 }
 
@@ -261,72 +260,34 @@ extension OpenUILibrary {
     /// - `tools`: the tools the model may call with `Query` and `Mutation` (`@OpenUITool`),
     ///   exported in the spec's `tools`; answer each with `.openUITool(T.self) { ... }`.
     ///
-    /// A wrong definition is a programming mistake and stops the app with
-    /// `OpenUILibrary: <reason>`: two components with one name, a group naming a component the
+    /// Throws for a wrong definition: two components with one name, a group naming a component the
     /// library does not have, a function or action name that clashes, a tool taking or returning a
     /// component or an action.
     public init(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
                 componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
-                actions: [any OpenUIActionType.Type] = [], tools: [any OpenUIToolType.Type] = []) {
-        self = Self.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in
-            try Self.validated(root: root, components: components, componentGroups: componentGroups,
-                               functions: functions, actions: actions, tools: tools)
-        }
-    }
-
-    /// `OpenUILibrary(root:components:...)` that throws the reason instead of stopping the app.
-    static func validated(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
-                                 componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
-                                 actions: [any OpenUIActionType.Type] = [],
-                                 tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
+                actions: [any OpenUIActionType.Type] = [], tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) {
         if root.openUIComponent.view == nil {
             throw OpenUILibraryError("The root \"\(root.openUIComponent.name)\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
         }
-        return try OpenUILibrary(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
-                          typedFunctions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
-                          tools: tools.map { $0.openUITool }, componentGroups: OpenUIComponentGroup.merging(componentGroups.map(\.group)))
+        try self.init(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
+                      typedFunctions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
+                      tools: tools.map { $0.openUITool }, componentGroups: OpenUIComponentGroup.merging(componentGroups.map(\.group)))
     }
 
     /// react-lang `library.extend({components: {add}, ...})`: this library plus your components,
     /// groups, functions, actions and tools, with the same parameters as `init`. A group with a
-    /// name the library already has (a component library's "Forms") adds its components and notes to that
-    /// group; other groups follow the library's. The root stays. Each call builds a new library:
-    /// build it once (`static let library = componentLibrary.extend(components: [FlightCard.self])`),
-    /// not in a view's `body`.
-    /// The model may use your components where a prop takes any component (Stack's children,
-    /// `OpenUIChildren` props); containers with a fixed list of child types (react-ui's Card,
-    /// FormControl's input) keep their list.
-    ///
-    /// A component name the library already has (react-lang `add`), or any mistake `init` rejects,
-    /// stops the app with `OpenUILibrary: <reason>`.
+    /// name the library already has adds its components and notes to that group. The root stays.
+    /// Throws for a component name the library already has (react-lang `add`) or any mistake `init`
+    /// rejects.
     public func extend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
                        functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
-                       tools: [any OpenUIToolType.Type] = []) -> OpenUILibrary {
-        Self.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in
-            try validatedExtend(components: components, componentGroups: componentGroups, functions: functions,
-                                actions: actions, tools: tools)
-        }
-    }
-
-    /// `extend(...)` that throws the reason instead of stopping the app.
-    func validatedExtend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
-                                functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
-                                tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
-        let groups = componentGroups.map(\.group)
+                       tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
         let definitions = components.map { $0.openUIComponent }
         var seen = Set(storage.registered.map(\.name))
         for c in definitions where !seen.insert(c.name).inserted {
             throw OpenUILibraryError("Component \"\(c.name)\" is already in the library; give it another name")
         }
         return try adding(definitions, functions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
-                          tools: tools.map { $0.openUITool }, groups: groups)
-    }
-
-    /// The message a rejected definition stops the app with.
-    static func stopMessage(_ error: OpenUILibraryError) -> String { "OpenUILibrary: \(error.description)" }
-
-    /// Builds with `build`; a rejected definition stops the app with `stopMessage`.
-    static func orStop(_ build: () throws(OpenUILibraryError) -> OpenUILibrary) -> OpenUILibrary {
-        do { return try build() } catch { preconditionFailure(stopMessage(error)) }
+                          tools: tools.map { $0.openUITool }, groups: componentGroups.map(\.group))
     }
 }

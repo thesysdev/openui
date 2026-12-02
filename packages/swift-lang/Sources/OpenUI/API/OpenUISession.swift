@@ -51,8 +51,6 @@ final class OpenUISession {
     @ObservationIgnored var lastQueryInputs: [Int]?
     @ObservationIgnored var evaluationErrors: [OpenUIError] = []
     @ObservationIgnored var limitErrors: [OpenUIError] = []
-    /// Action plans waiting on a mutation, by press key (`OpenUIActionPlan.isRunning`).
-    var runningPlans: [String: Int] = [:]
     @ObservationIgnored var actionErrors: [OpenUIError] = []
     @ObservationIgnored var textLimitError: OpenUIError?
     /// `reportLimit` errors by node id (Runtime/Errors.swift).
@@ -128,10 +126,7 @@ final class OpenUISession {
     func replace(_ source: String, isStreaming streaming: Bool = false) {
         transaction {
             pendingText = ""
-            moveGeneration()
-            queries.dispose()
-            queries = QueryManager(host: self)
-            lastQueryInputs = nil
+            resetQueries()
             forms.clearAll()
             actionErrors = []
             textLimitError = nil
@@ -159,11 +154,8 @@ final class OpenUISession {
         get { inputs.provider }
         set {
             inputs.provider = newValue
-                transaction {
-                moveGeneration()
-                queries.dispose()
-                queries = QueryManager(host: self)
-                lastQueryInputs = nil
+            transaction {
+                resetQueries()
                 refreshNeeded = true
             }
         }
@@ -203,20 +195,18 @@ final class OpenUISession {
 
     // MARK: Internals shared by the runtime files
 
+    /// Stops plans and fetches and starts a fresh query manager (the cache is dropped).
+    private func resetQueries() {
+        moveGeneration()
+        queries.dispose()
+        queries = QueryManager(host: self)
+        lastQueryInputs = nil
+    }
+
     func moveGeneration() {
         generation += 1
         for task in planTasks.values { task.cancel() }
         planTasks = [:]
-        if !runningPlans.isEmpty { runningPlans = [:] }
-    }
-
-    /// A plan pressed with `key` started (`OpenUIActionPlan.isRunning`).
-    func planStarted(_ key: String) { runningPlans[key, default: 0] += 1 }
-
-    /// A plan pressed with `key` ended (all its steps ran, or it stopped).
-    func planEnded(_ key: String) {
-        guard let n = runningPlans[key] else { return }
-        runningPlans[key] = n > 1 ? n - 1 : nil
     }
 
     /// Replaces the provider and callbacks without any reset (OpenUIView redraws).

@@ -13,25 +13,15 @@ public struct OpenUIProp: Sendable {
     let defaultValue: OpenUIValue?
     /// Accepts a `$variable` as a two-way binding (react-lang `reactive()`).
     let isBindable: Bool
-    /// A cap the renderer applies before the view sees the value (a `size-limit` error reports it).
-    /// A field of an object prop (or of an array's objects) may declare one too: it is applied to
-    /// that field wherever it occurs.
-    let limit: OpenUIPropLimit?
-    /// zod `.min(n)` on an array: `"minItems": n` in the schema. The schema states it for the
-    /// model; the runtime keeps shorter arrays (lang-core does not check it either).
-    let minItems: Int?
     /// What the model is told about this prop (zod `.describe()`): JSON Schema `description` in
     /// the library spec. Keep it short: it is sent with every prompt.
     let description: String?
-    /// A limit is declared somewhere inside this prop's type (fields of objects, array items).
-    let hasNestedLimits: Bool
 
     init(_ name: String, _ type: OpenUIPropType, required: Bool = false, default defaultValue: OpenUIValue? = nil,
-                bindable: Bool = false, limit: OpenUIPropLimit? = nil, minItems: Int? = nil, description: String? = nil) {
+                bindable: Bool = false, description: String? = nil) {
         self.name = name; self.type = type; self.isRequired = required; self.defaultValue = defaultValue
-        self.isBindable = bindable; self.limit = limit; self.minItems = minItems
+        self.isBindable = bindable
         self.description = description.flatMap { $0.isEmpty ? nil : $0 }
-        hasNestedLimits = type.declaresLimits
     }
 
     /// Optional for the model (`name?:` in the signature): not required, or with a default (zod
@@ -89,31 +79,4 @@ public indirect enum OpenUIPropType: Sendable {
         default: return false
         }
     }
-
-    /// A field somewhere inside declares a limit.
-    var declaresLimits: Bool {
-        switch self {
-        case .string, .number, .bool, .action, .any, .choice, .component, .literal: return false
-        case .array(let item), .record(let item): return item.declaresLimits
-        case .union(let types): return types.contains { $0.declaresLimits }
-        case .object(let fields): return fields.contains { $0.limit != nil || $0.hasNestedLimits }
-        case .named(_, let inner): return inner.declaresLimits
-        }
-    }
-}
-
-/// A cap on a prop's value, applied before the view sees it (react-ui has none; native only).
-public enum OpenUIPropLimit: Sendable, Equatable {
-    /// At most `OpenUILimits.tableRows` items.
-    case tableRows
-    /// At most `OpenUILimits.chartPoints` items.
-    case chartPoints
-    /// A number clamped to `0...OpenUILimits.chartHeight`.
-    case chartHeight
-    /// A string cut to `OpenUILimits.markdownCharacters`.
-    case markdown
-    /// A custom component's own caps.
-    case items(Int)
-    case range(ClosedRange<Double>)
-    case characters(Int)
 }

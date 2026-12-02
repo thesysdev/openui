@@ -58,10 +58,7 @@ final class NodeTree {
                 continue
             }
             let declared = node.definition?.props.first { $0.name == name }
-            var value = pass.apply(declared?.limit, to: raw, component: node.typeName, prop: name)
-            if let declared, declared.hasNestedLimits {
-                value = pass.applyNested(declared, to: value, component: node.typeName)
-            }
+            let value = raw
             values[name] = value
             switch value.kind {
             case .element, .array:

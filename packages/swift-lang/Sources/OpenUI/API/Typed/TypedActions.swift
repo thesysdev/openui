@@ -9,34 +9,24 @@ import SwiftUI
 
 /// An action prop (react-lang `action()`, `ActionExpression` in the prompt): the action the model
 /// wrote, run as a press of your control. `var onBook: OpenUIActionPlan?` is nil when the model wrote
-/// no action; call it (`onBook?()`) from a button. `isRunning` is true while the plan waits on a
-/// mutation (disable the control, show progress).
+/// no action; call it (`onBook?()`) from a button.
 public struct OpenUIActionPlan {
     /// The steps the model wrote.
     public let action: OpenUIActionPlanValue
     let run: @MainActor () -> Void
-    let running: @MainActor () -> Bool
-    /// The key the plan counts as running under (nil for a plan made with `init(_:perform:)`).
-    let runKey: String?
 
     /// A plan that runs `perform` (previews and tests; the renderer builds plans from the program).
     public init(_ action: OpenUIActionPlanValue? = nil, perform: @escaping @MainActor () -> Void) {
         self.action = action ?? .noSteps
         run = perform
-        running = { false }
-        runKey = nil
     }
 
-    init(action: OpenUIActionPlanValue, runKey: String, run: @escaping @MainActor () -> Void,
-         running: @escaping @MainActor () -> Bool) {
-        self.action = action; self.runKey = runKey; self.run = run; self.running = running
+    init(action: OpenUIActionPlanValue, run: @escaping @MainActor () -> Void) {
+        self.action = action; self.run = run
     }
 
     /// Runs the plan (on the main actor, as a SwiftUI action does). Ignored while the message streams.
     @MainActor public func callAsFunction() { run() }
-
-    /// The plan waits on a mutation (`@Run(mutation)`) before its remaining steps.
-    @MainActor public var isRunning: Bool { running() }
 }
 
 extension OpenUIActionPlan: OpenUIPropValue {
@@ -52,21 +42,19 @@ extension OpenUIActionPlan: OpenUIPropValue {
 
 extension OpenUIComponentContext {
     /// The plan in `prop` as an `OpenUIActionPlan` (nil when the model wrote no action).
-    public func actionPlan(_ prop: String) -> OpenUIActionPlan? {
+    func actionPlan(_ prop: String) -> OpenUIActionPlan? {
         action(prop).flatMap { actionPlan($0, key: prop) }
     }
 
-    /// `plan` run as a press of this component, counted as running under `key` (the prop path).
+    /// `plan` run as a press of this component (`key`: the prop path).
     func actionPlan(_ plan: OpenUIActionPlanValue, key: String) -> OpenUIActionPlan {
         let node = self.node, session = self.session
         let label = pressLabel(plan)
-        let runKey = "\(node.id)/\(key)"
         let press = OpenUIPress(label: label) {
-            session.press(node, label: label, action: plan, validatesForm: false, includesForm: true, form: node.drawnFormScope,
-                          runKey: runKey)
+            session.press(node, label: label, action: plan, validatesForm: false, form: node.drawnFormScope)
         }
         collector?.presses.append(press)
-        return OpenUIActionPlan(action: plan, runKey: runKey, run: { press() }, running: { session.runningPlans[runKey] != nil })
+        return OpenUIActionPlan(action: plan, run: { press() })
     }
 
     /// The context of the child component made from `element` (a component this prop holds).

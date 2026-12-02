@@ -5,48 +5,26 @@
 import Foundation
 
 extension OpenUISession {
-    /// A press of a button or a pressable row (`OpenUIPress`): the same call for a finger and a
-    /// script. `includesForm: false` sends no form name and the page state (react-ui ListBlock).
-    /// `form`: the form the press is made in (validated, and its name and state sent).
-    /// `formName`: the form to send instead of `form`. `itemContext`: react-ui
-    /// `withItemContext` (an object): appended to the plan's `@ToAssistant` contexts, or, with no
-    /// action, the params of a `continue_conversation` (react-lang's legacy action path).
-    /// `runKey`: the plan counts as running under this key until its last step ran
-    /// (`OpenUIActionPlan.isRunning`).
-    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, includesForm: Bool,
-               form: FormScope? = nil, formName override: String? = nil, itemContext: OpenUIValue? = nil, runKey: String? = nil) {
+    /// A press of a control (react-lang `triggerAction(label, formName, action)`). `form`: the form
+    /// the press is made in (validated when `validatesForm`, and its name and state sent).
+    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, form: FormScope?) {
         // Controls are disabled while streaming (react-ui); a scripted or custom press is too.
         guard !isStreaming, !node.detached, currentResult != nil else { return }
-        let scope = includesForm ? form : nil
-        if validatesForm, let scope, !validateForm(scope) { return }
-        let formName = override ?? formName(scope)
+        if validatesForm, let form, !validateForm(form) { return }
+        let formName = formName(form)
         transaction {
             if !actionErrors.isEmpty { actionErrors = []; refreshNeeded = true }
             guard let action else {
-                if let itemContext {
-                    let params = OpenUIActionPlanValue.definedEntries(itemContext)
-                    emit(.continueConversation(message: label, context: nil,
-                                               context(label, formName, params: .record(params))))
-                } else {
-                    emit(.continueConversation(message: label, context: nil, context(label, formName)))
-                }
+                emit(.continueConversation(message: label, context: nil, context(label, formName)))
                 return
             }
-            let plan = itemContext.map { action.withContext($0) } ?? action
-            var done: (@MainActor () -> Void)?
-            if let runKey {
-                planStarted(runKey)
-                done = { [weak self] in self?.planEnded(runKey) }
-            }
-            run(plan.steps[...], formName: formName, generation: generation, done: done)
+            run(action.steps[...], formName: formName, generation: generation)
         }
     }
 
-    /// Runs steps in order; each reads the store as the previous steps left it. `done` runs once,
-    /// when the last step ran or the plan stopped.
-    private func run(_ steps: ArraySlice<LangStep>, formName: String?, generation started: Int,
-                     done: (@MainActor () -> Void)? = nil) {
-        guard started == generation, let parsed = currentResult else { done?(); return }
+    /// Runs steps in order; each reads the store as the previous steps left it.
+    private func run(_ steps: ArraySlice<LangStep>, formName: String?, generation started: Int) {
+        guard started == generation, let parsed = currentResult else { return }
         var rest = steps
         while let step = rest.popFirst() {
             switch step {
@@ -65,8 +43,8 @@ extension OpenUISession {
                         let ok = await manager.fireMutation(id, args: args)
                         guard let self else { return }
                         self.planTasks[key] = nil
-                        guard ok, started == self.generation else { done?(); return }
-                        self.transaction { self.run(remaining, formName: formName, generation: started, done: done) }
+                        guard ok, started == self.generation else { return }
+                        self.transaction { self.run(remaining, formName: formName, generation: started) }
                     }
                     return
                 case .query:
@@ -91,17 +69,10 @@ extension OpenUISession {
                 refreshNeeded = true
             }
         }
-        done?()
     }
 
     private func emitOpenURL(_ written: String, formName: String?) {
-        guard let url = URL(string: written) else {
-            actionErrors.append(OpenUIError(source: .runtime, code: .runtimeError,
-                                            message: "@OpenUrl(\"\(written)\") is not a URL; nothing was opened",
-                                            hint: "Pass a full URL such as https://example.com"))
-            refreshNeeded = true
-            return
-        }
+        guard let url = URL(string: written) else { return }
         emit(.openURL(url, OpenUIActionContext(humanFriendlyMessage: "", formName: formName,
                                                formState: formPayload(formName), writtenURL: written)))
     }
@@ -115,9 +86,8 @@ extension OpenUISession {
                                                writtenURL: url.absoluteString)))
     }
 
-    private func context(_ message: String, _ formName: String?, params: OpenUIValue? = nil) -> OpenUIActionContext {
-        OpenUIActionContext(humanFriendlyMessage: message, formName: formName, formState: formPayload(formName),
-                            legacyParams: params)
+    private func context(_ message: String, _ formName: String?) -> OpenUIActionContext {
+        OpenUIActionContext(humanFriendlyMessage: message, formName: formName, formState: formPayload(formName))
     }
 
     private func emit(_ event: OpenUIActionEvent) {

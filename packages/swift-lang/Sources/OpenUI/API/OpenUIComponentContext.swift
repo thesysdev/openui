@@ -61,8 +61,6 @@ public struct OpenUIComponentContext {
         return slot.map { group in group.compactMap { OpenUIEntry($0, session: session) } }
     }
 
-    // MARK: Errors
-
     /// The first component in a prop.
     func child(_ prop: String) -> OpenUIChild? {
         for case .child(let c) in entries(prop) { return c }
@@ -76,31 +74,6 @@ public struct OpenUIComponentContext {
         _ = node.content
         let session = self.session
         return OpenUIChildren((node.content.objectSlot(path) ?? []).compactMap { OpenUIEntry($0, session: session) })
-    }
-
-    /// Reports that the prop holds a value of the wrong type for this view (`expected`: what it
-    /// needed, as the signature writes it): a `type-mismatch` error through `onError`, so a value
-    /// the view cannot use is not dropped silently. Use it for values the parser cannot check
-    /// (state, query results); the parser already reports mistyped literals. Same rules as
-    /// `reportLimit`: once per component and prop per render, withdrawn by a render that no longer
-    /// reports it, published after the stream ends. `@OpenUIComponent` views report through it.
-    func reportTypeMismatch(prop: String, expected: String) {
-        let actual = Self.typeName(value(prop))
-        reports?.add(OpenUIError(source: .runtime, code: .typeMismatch,
-                                 message: "\(node.typeName).\(prop) expects \(expected) but got \(actual); it is not used",
-                                 component: node.typeName, path: prop,
-                                 hint: "Pass \(expected) to \(node.typeName).\(prop)"))
-    }
-
-    /// The language's name for a value's type (lang-core `jsType`).
-    static func typeName(_ value: OpenUIValue) -> String {
-        if value.isNull { return "null" }
-        if value.stringValue != nil { return "string" }
-        if value.numberValue != nil { return "number" }
-        if value.boolValue != nil { return "boolean" }
-        if value.arrayValue != nil { return "array" }
-        if case .action = value.kind { return "action" }
-        return "object"
     }
 
     // MARK: Runtime state

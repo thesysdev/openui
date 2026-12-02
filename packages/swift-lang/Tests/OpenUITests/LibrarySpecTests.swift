@@ -152,7 +152,7 @@ struct MakeLeg {
 
     /// Typed groups keep the list's order and print lang-core's shape (`{name, components, notes?}`).
     @Test func typedGroupsInOrder() throws {
-        let library = OpenUILibrary(root: Leg.self, components: [Leg.self, Hop.self],
+        let library = try! OpenUILibrary(root: Leg.self, components: [Leg.self, Hop.self],
                                     componentGroups: [OpenUIGroup("Trips", [Hop.self, Leg.self]),
                                                       OpenUIGroup("Hops", [Hop.self], notes: ["One hop per line."])])
         #expect(try Self.groups(library)
@@ -162,48 +162,28 @@ struct MakeLeg {
 
     /// `extend` adds to a group of the same name and appends new ones.
     @Test func extendAddsToGroups() throws {
-        let base = OpenUILibrary(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("Trips", [Leg.self], notes: ["a"])])
-        let library = base.extend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self]),
+        let base = try! OpenUILibrary(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("Trips", [Leg.self], notes: ["a"])])
+        let library = try! base.extend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self]),
                                                                              OpenUIGroup("Trips", [Hop.self], notes: ["b"])])
         #expect(try Self.groups(library)
                 == #"[{"name":"Trips","components":["Leg","Hop"],"notes":["a","b"]},{"name":"New","components":["Hop"]}]"#)
         // Extending with groups gives another spec than extending without them.
-        #expect(try Self.groups(base.validatedExtend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self])]))
-                != Self.groups(base.validatedExtend(components: [Hop.self])))
-        #expect(try base.validatedExtend(components: [Hop.self]).specJSON == base.validatedExtend(components: [Hop.self]).specJSON)
+        #expect(try Self.groups(base.extend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self])]))
+                != Self.groups(base.extend(components: [Hop.self])))
+        #expect(try base.extend(components: [Hop.self]).specJSON == base.extend(components: [Hop.self]).specJSON)
     }
 
-    /// react-lang `add`: `validatedExtend` throws on a component name the library already has (it never
+    /// react-lang `add`: `extend` throws on a component name the library already has (it never
     /// replaces one silently).
     @Test func extendRejectsANameAlreadyPresent() throws {
-        let base = try OpenUILibrary.validated(root: Leg.self, components: [Leg.self])
+        let base = try OpenUILibrary(root: Leg.self, components: [Leg.self])
         #expect {
-            try base.validatedExtend(components: [Leg.self])
+            try base.extend(components: [Leg.self])
         } throws: { error in
             (error as? OpenUILibraryError)?.description == "Component \"Leg\" is already in the library; give it another name"
         }
-        #expect(throws: OpenUILibraryError.self) { try base.validatedExtend(components: [Hop.self, Hop.self]) }
-        #expect(throws: OpenUILibraryError.self) { try OpenUILibrary.validated(root: Leg.self, components: [Leg.self, Leg.self]) }
-    }
-
-    /// `OpenUILibrary(root:components:...)` and `extend(...)` run the same validation as
-    /// `validated(...)` and `validatedExtend(...)`: a valid library is the same library, and a
-    /// rejected one stops the app with `OpenUILibrary: ` and the reason `validated` throws.
-    @Test func stoppingAndValidatedShareTheValidation() throws {
-        #expect(OpenUILibrary(root: Leg.self, components: [Leg.self, Hop.self]).specJSON
-                == (try OpenUILibrary.validated(root: Leg.self, components: [Leg.self, Hop.self])).specJSON)
-        let base = OpenUILibrary(root: Leg.self, components: [Leg.self])
-        #expect(base.extend(components: [Hop.self]).specJSON == (try base.validatedExtend(components: [Hop.self])).specJSON)
-        #expect(OpenUILibrary.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in try OpenUILibrary.validated(root: Leg.self, components: [Leg.self]) }.componentNames == ["Leg"])
-        func stop(_ make: () throws(OpenUILibraryError) -> OpenUILibrary) -> String? {
-            do { _ = try make(); return nil } catch { return OpenUILibrary.stopMessage(error) }
-        }
-        #expect(stop { () throws(OpenUILibraryError) -> OpenUILibrary in try OpenUILibrary.validated(root: Leg.self, components: [Leg.self, Leg.self]) }
-                == "OpenUILibrary: Component \"Leg\" is registered twice")
-        #expect(stop { () throws(OpenUILibraryError) -> OpenUILibrary in try base.validatedExtend(components: [Leg.self]) }
-                == "OpenUILibrary: Component \"Leg\" is already in the library; give it another name")
-        #expect(stop { () throws(OpenUILibraryError) -> OpenUILibrary in try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("G", [Hop.self])]) }
-                == "OpenUILibrary: Component group \"G\" references unknown component \"Hop\".")
+        #expect(throws: OpenUILibraryError.self) { try base.extend(components: [Hop.self, Hop.self]) }
+        #expect(throws: OpenUILibraryError.self) { try OpenUILibrary(root: Leg.self, components: [Leg.self, Leg.self]) }
     }
 
     /// lang-core validateChatLibrary: a group naming a component the library does not have is an error.
@@ -215,12 +195,12 @@ struct MakeLeg {
             (error as? OpenUILibraryError)?.description == "Component group \"G\" references unknown component \"Nope\"."
         }
         #expect {
-            try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("Trips", [Leg.self, Hop.self])])
+            try OpenUILibrary(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("Trips", [Leg.self, Hop.self])])
         } throws: { error in
             (error as? OpenUILibraryError)?.description == "Component group \"Trips\" references unknown component \"Hop\"."
         }
         #expect(throws: OpenUILibraryError.self) {
-            try OpenUILibrary.validated(root: Leg.self, components: [Leg.self]).validatedExtend(componentGroups: [OpenUIGroup("X", [Hop.self])])
+            try OpenUILibrary(root: Leg.self, components: [Leg.self]).extend(componentGroups: [OpenUIGroup("X", [Hop.self])])
         }
     }
 
@@ -229,7 +209,7 @@ struct MakeLeg {
     /// A union case holding a union adds its cases in its place, in the prompt and the schema.
     @Test func unionOfUnionsIsFlat() throws {
         #expect(LibrarySpec.typeText(Waypoint.openUIPropType) == "{city: string, days?: number} | string | Leg | number")
-        let spec = try Self.spec(try OpenUILibrary.validated(root: Route.self, components: [Route.self, Leg.self]))
+        let spec = try Self.spec(try OpenUILibrary(root: Route.self, components: [Route.self, Leg.self]))
         #expect(spec[key: "components"]?[key: "Route"]?[key: "signature"]?.stringValue
                 == "Route(stops: ({city: string, days?: number} | string | Leg | number)[])")
         let items = spec[key: "schema"]?[key: "$defs"]?[key: "Route"]?[key: "properties"]?[key: "stops"]?[key: "items"]
@@ -244,7 +224,7 @@ struct MakeLeg {
     /// description, inline schemas (no `$ref`), optional arguments absent from `required`, `{}` for
     /// no result, no `additionalProperties` (MCP tool schemas).
     @Test func toolsExportAsToolSpecs() throws {
-        let library = try OpenUILibrary.validated(root: Leg.self, components: [Leg.self],
+        let library = try OpenUILibrary(root: Leg.self, components: [Leg.self],
                                         tools: [SearchFlights.self, GetURLPreview.self, ClearCart.self])
         let tools = try Self.tools(library)
         #expect(tools.map { $0.jsonString } == [
@@ -254,22 +234,22 @@ struct MakeLeg {
         ])
         #expect(!library.specJSON.contains("\"$ref\":\"#/$defs/Flight"))
         // A library without tools has no `tools` key (the standard spec stays react-ui's).
-        #expect(try Self.spec(try OpenUILibrary.validated(root: Leg.self, components: [Leg.self]))[key: "tools"] == nil)
+        #expect(try Self.spec(try OpenUILibrary(root: Leg.self, components: [Leg.self]))[key: "tools"] == nil)
         // `extend` adds tools after the library's.
-        let extended = try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], tools: [ClearCart.self]).validatedExtend(tools: [GetURLPreview.self])
+        let extended = try OpenUILibrary(root: Leg.self, components: [Leg.self], tools: [ClearCart.self]).extend(tools: [GetURLPreview.self])
         #expect(try Self.tools(extended).map { $0[key: "name"]?.stringValue } == ["empty_cart", "get_url_preview"])
     }
 
     /// A tool takes and returns data: a component argument, or one name twice, stops the library.
     @Test func toolErrors() {
         #expect {
-            try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], tools: [BookLeg.self])
+            try OpenUILibrary(root: Leg.self, components: [Leg.self], tools: [BookLeg.self])
         } throws: { error in
             (error as? OpenUILibraryError)?.description
                 == "Tool \"book_leg\": param \"leg\" is Leg; a tool takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))"
         }
         #expect(throws: OpenUILibraryError.self) {
-            try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], tools: [ClearCart.self, ClearCart.self])
+            try OpenUILibrary(root: Leg.self, components: [Leg.self], tools: [ClearCart.self, ClearCart.self])
         }
     }
 
@@ -278,13 +258,13 @@ struct MakeLeg {
         func message(_ make: () throws -> OpenUILibrary) -> String? {
             do { _ = try make(); return nil } catch { return (error as? OpenUILibraryError)?.description }
         }
-        #expect(message { try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], actions: [ShareLeg.self]) }
+        #expect(message { try OpenUILibrary(root: Leg.self, components: [Leg.self], actions: [ShareLeg.self]) }
             == "Action \"ShareLeg\": param \"leg\" is Leg; an action takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-        #expect(message { try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], actions: [RunLater.self]) }
+        #expect(message { try OpenUILibrary(root: Leg.self, components: [Leg.self], actions: [RunLater.self]) }
             == "Action \"RunLater\": param \"then\" is ActionExpression; an action takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-        #expect(message { try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], functions: [LegTitle.self]) }
+        #expect(message { try OpenUILibrary(root: Leg.self, components: [Leg.self], functions: [LegTitle.self]) }
             == "Function \"LegTitle\": param \"leg\" is Leg; a function takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-        #expect(message { try OpenUILibrary.validated(root: Leg.self, components: [Leg.self], functions: [MakeLeg.self]) }
+        #expect(message { try OpenUILibrary(root: Leg.self, components: [Leg.self], functions: [MakeLeg.self]) }
             == "Function \"MakeLeg\": its result is Leg; a function returns data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
     }
 
