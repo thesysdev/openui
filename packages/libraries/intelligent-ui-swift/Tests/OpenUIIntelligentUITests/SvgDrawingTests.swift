@@ -297,8 +297,7 @@ final class SvgDrawingTests: XCTestCase {
             return groups?.first { $0["name"] as? String == "Drawing" }?["components"] as? [String]
         }
         let upstream = try XCTUnwrap(drawing(expected))
-        // HtmlView joins the group in its own commit.
-        XCTAssertEqual(drawing(spec), upstream.filter { $0 != "HtmlView" })
+        XCTAssertEqual(drawing(spec), upstream)
     }
 }
 #endif

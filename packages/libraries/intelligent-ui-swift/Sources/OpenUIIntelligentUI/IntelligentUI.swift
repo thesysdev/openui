@@ -38,13 +38,13 @@ public enum IntelligentUI {
     /// lib/HtmlView.
     static var drawing: [any OpenUIComponentType.Type] { [
         OIUSvg.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self, OIUPolyline.self,
-        OIUPolygon.self, OIUSvgText.self, OIUG.self,
+        OIUPolygon.self, OIUSvgText.self, OIUG.self, OIUHtmlView.self,
     ] }
 
     /// The Drawing group lists G right after Svg (upstream's lib/library.ts).
     static var drawingGroup: [any OpenUIComponentType.Type] { [
         OIUSvg.self, OIUG.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self,
-        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self,
+        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self, OIUHtmlView.self,
     ] }
 
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with
