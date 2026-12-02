@@ -90,9 +90,3 @@ internal fun InspectedNode(node: Node, content: @Composable () -> Unit) {
 @Composable
 public fun openUILayoutPart(name: String): Modifier =
     if (!LocalOpenUILayoutInspection.current) Modifier else Modifier.semantics { this[OpenUISemantics.LayoutPart] = name }
-
-/**
- * The label the enclosing form control shows for its input (react-ui FormControl's label). A
- * component library's FormControl provides it around its input slot, for its inputs' accessibility names.
- */
-public val LocalOpenUIFieldLabel: ProvidableCompositionLocal<String?> = staticCompositionLocalOf { null }

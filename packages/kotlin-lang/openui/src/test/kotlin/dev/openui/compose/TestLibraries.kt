@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.disabled
@@ -115,7 +114,7 @@ private val FormTest = testComponent(
     ),
 ) { ctx -> OpenUIComponentBody(ctx) { OpenUIForm(ctx.text("name") ?: "") { Flex(false) { ctx.Children("fields"); ctx.Children("buttons") } } } }
 
-/** The label, then the input, which reads the label as its field label. */
+/** The label, then the input. */
 private val FormControlTest = testComponent(
     name = "FormControl",
     description = "Field with label, input component, and optional hint text",
@@ -128,7 +127,7 @@ private val FormControlTest = testComponent(
     val label = ctx.text("label") ?: ""
     Column {
         BasicText(label)
-        CompositionLocalProvider(LocalOpenUIFieldLabel provides label) { ctx.Children("input") }
+        ctx.Children("input")
     }
 }
 
