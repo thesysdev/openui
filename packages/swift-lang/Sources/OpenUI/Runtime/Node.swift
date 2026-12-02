@@ -75,6 +75,12 @@ final class Node {
         return v
     }
 
+    /// A prop's value as written, a slot's (an array literal) included; nil when absent.
+    func written(_ prop: String) -> OpenUIValue? {
+        guard has(prop) else { return nil }
+        return values[prop]
+    }
+
     /// A slot prop's entries, grouped by top-level item; nil when the prop is not a slot.
     func slot(_ prop: String) -> [[SlotEntry]]? {
         guard let i = content.names.firstIndex(of: prop), case .slot(let items) = content.props[i] else { return nil }

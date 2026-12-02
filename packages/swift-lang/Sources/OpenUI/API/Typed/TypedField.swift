@@ -55,7 +55,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
     /// literal; else the fallback. A value of another type reads as the next source.
     @MainActor func read(key: String?, scope: FormScope?, tracked: Bool) -> Value {
         _ = node.content
-        let written = node.data(prop)
+        let written = node.written(prop)
         if case .binding(let b)? = written?.kind {
             let current = tracked ? session.values.read(b.target) : session.values.get(b.target)
             return current.flatMap { Value(openUIValue: $0) } ?? fallback
@@ -73,7 +73,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
     /// else the value stored under `key` (of any type); else the literal; else the initial value;
     /// else null. An untouched `Int` field with `{required: true}` is therefore empty, not 0.
     @MainActor func raw(key: String?, scope: FormScope?) -> OpenUIValue {
-        let written = node.data(prop)
+        let written = node.written(prop)
         if case .binding(let b)? = written?.kind { return session.values.get(b.target) ?? .null }
         let name = key ?? prop
         if !name.isEmpty, let stored = session.storedValue(name: name, form: session.formName(scope), tracked: false) {
@@ -89,7 +89,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
     @MainActor func writeDefault(key: String, scope: FormScope?) {
         guard let declared else { return }
         let value = declared.openUIValue
-        if let written = node.data(prop), !written.isNull, written != value { return }
+        if let written = node.written(prop), !written.isNull, written != value { return }
         session.writeFieldDefault(node, name: key, scope: scope, value)
     }
 
