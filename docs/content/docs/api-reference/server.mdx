@@ -261,7 +261,7 @@ export const openui = new OpenUIClient();
 
 export const dashboards = openui.defineDashboard({
   library: spec,
-  model: "anthropic/claude-sonnet-5.5",
+  model: "google/gemini-4-neon-free",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD. Weeks start on Monday.",
 });
