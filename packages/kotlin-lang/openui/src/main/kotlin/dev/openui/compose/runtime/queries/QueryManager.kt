@@ -34,6 +34,8 @@ internal interface QueryHost {
     val mutationScope: CoroutineScope
     /** The shortest polling interval in seconds (OpenUILimits.minRefreshSeconds). */
     val minRefreshSeconds: Double
+    /** The most queries that poll (OpenUILimits.pollingQueries). */
+    val pollingQueries: Int
     fun queriesChanged()
 }
 
@@ -75,6 +77,8 @@ internal class QueryManager(private val host: QueryHost) {
     private val queries = LinkedHashMap<String, Entry>()
     /** Queries whose cache key could not be built (arguments past the parser's string limit). */
     private val keyErrors = LinkedHashMap<String, OpenUIError>()
+    /** More queries ask to poll than [QueryHost.pollingQueries]: one `size-limit` error for the message. */
+    private var pollingLimit: OpenUIError? = null
     private val mutations = LinkedHashMap<String, MutationEntry>()
     private val cache = HashMap<String, CacheEntry>()
     private var disposed = false
@@ -136,6 +140,7 @@ internal class QueryManager(private val host: QueryHost) {
         val out = ArrayList<OpenUIError>()
         for (q in queries.values) q.error?.let(out::add)
         out.addAll(keyErrors.values)
+        pollingLimit?.let(out::add)
         for (m in mutations.values) m.error?.let(out::add)
         return out
     }
@@ -189,6 +194,8 @@ internal class QueryManager(private val host: QueryHost) {
             cleanupCacheEntry(q.cacheKey)
             q.prevCacheKey?.let(::cleanupCacheEntry)
         }
+        var polling = 0
+        pollingLimit = null
         for (node in queryNodes) {
             if (!node.complete) continue
             val cacheKey = try {
@@ -216,7 +223,13 @@ internal class QueryManager(private val host: QueryHost) {
             if (host.provider != null && !settled && entry?.inFlight != true) executeFetch(cacheKey, node.statementId)
             // A non-finite or non-positive interval does not poll; a shorter one than the floor uses the floor.
             val requested = node.refreshInterval ?: 0.0
-            val interval = if (!requested.isFinite() || requested <= 0) 0.0 else maxOf(requested, host.minRefreshSeconds.coerceAtLeast(0.001))
+            var interval = if (!requested.isFinite() || requested <= 0) 0.0 else maxOf(requested, host.minRefreshSeconds.coerceAtLeast(0.001))
+            // Past the polling cap a query is fetched as usual but does not poll.
+            if (interval > 0 && ++polling > host.pollingQueries) {
+                interval = 0.0
+                if (pollingLimit == null) pollingLimit = OpenUIError(ErrorSource.Runtime, ErrorCode.SizeLimit,
+                    "More than ${host.pollingQueries} queries poll (refreshInterval); the rest do not poll", node.statementId, "Query")
+            }
             if (interval != q.refreshInterval) {
                 q.timer?.cancel()
                 q.timer = null

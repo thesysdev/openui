@@ -17,6 +17,8 @@ internal data class OpenUILimits(
     val textCharacters: Int = 65_536,
     /** The shortest `refreshInterval` a query may poll at, in seconds; shorter ones use this. */
     val minRefreshSeconds: Double = 1.0,
+    /** Queries of one message that poll (`refreshInterval`), in statement order; later ones are fetched without polling. */
+    val pollingQueries: Int = 20,
 ) {
     companion object {
         /** The one nesting budget shared with the parser: levels of components and arrays. */

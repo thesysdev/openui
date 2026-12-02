@@ -281,7 +281,7 @@ library's component, copy its source and `extend`. Each library owns its look.
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore.
 - Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 nodes, 65,536 characters of one text, a query
-  polling at most once a second, nesting 128 deep, and per evaluation 1,000,000 steps and
+  polling at most once a second and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and
   4,194,304 UTF-16 units of built strings. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
   never crashes.
 - `content` (react Renderer slots) runs on `OpenUIViewScope`: `query` (`isLoading`, `errors`, `isRetrying`,

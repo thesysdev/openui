@@ -121,4 +121,23 @@ class LimitsTest {
         assertTrue(ms < 200, "took $ms ms")
         assertTrue(s.rootInfo != null)
     }
+
+    @Test
+    fun pollingQueriesAreCapped() {
+        var calls = 0
+        var errors: List<OpenUIError> = emptyList()
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
+        val s = OpenUISession(lib, OpenUIToolProvider { _, _ -> calls++; OpenUIValue.of(1) }, onError = { errors = it }, coroutineContext = dispatcher)
+        val queries = (1..30).joinToString("\n") { "q$it = Query(\"t\", {n: $it}, 0, 1)" }
+        s.replace("root = Stack([TextContent(\"x\" + q1)])\n$queries")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(30, calls)
+        calls = 0
+        dispatcher.scheduler.advanceTimeBy(1_500)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(20, calls)
+        val limit = errors.single { it.code.wire == "size-limit" }
+        assertEquals("q21", limit.statementId)
+        s.deactivate()
+    }
 }

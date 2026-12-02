@@ -82,6 +82,7 @@ public class OpenUISession internal constructor(
         override val scope: CoroutineScope get() = this@OpenUISession.scope
         override val mutationScope: CoroutineScope get() = this@OpenUISession.mutationScope
         override val minRefreshSeconds: Double get() = limits.minRefreshSeconds
+        override val pollingQueries: Int get() = limits.pollingQueries
         override fun queriesChanged() = requestRefresh()
     })
 
