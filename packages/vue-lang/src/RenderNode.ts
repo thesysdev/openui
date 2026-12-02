@@ -28,16 +28,19 @@ import type { RenderNodeResult } from "./library.js";
 export const BOUNDARY_ERRORS: InjectionKey<(boundary: object, error: OpenUIError | null) => void> =
   Symbol("openui-boundary-errors");
 
-// The phases a boundary catches: a component's setup and render. Vue passes `info` as the
-// phase name in development and as an error-reference link in production. The numbers are
-// Vue's ErrorCodes, pinned to their 3.5.0 values should a later Vue stop exporting the enum.
+// The phases a boundary catches: a component's setup, render and mounted hook (0.4 caught an
+// error in onMounted too). Vue passes `info` as the phase name in development and as an
+// error-reference link in production. The numbers are Vue's ErrorCodes, pinned to their 3.5.0
+// values should a later Vue stop exporting the enum; "m" is the mounted hook's code.
 const SETUP_FUNCTION = ErrorCodes?.SETUP_FUNCTION ?? 0;
 const RENDER_FUNCTION = ErrorCodes?.RENDER_FUNCTION ?? 1;
 export const RENDER_PHASES: ReadonlySet<string> = new Set([
   "setup function",
   "render function",
+  "mounted hook",
   `https://vuejs.org/error-reference/#runtime-${SETUP_FUNCTION}`,
   `https://vuejs.org/error-reference/#runtime-${RENDER_FUNCTION}`,
+  "https://vuejs.org/error-reference/#runtime-m",
 ]);
 
 // ─── Render props: only the ones a component declares ───
