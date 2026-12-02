@@ -1,6 +1,6 @@
 // React's reconciliation, for evaluated element trees (react-lang Renderer's renderNode with
 // `Fragment key={i}`; a slot holds the components of a prop, not plain objects). Each pass turns the evaluated
-// root into long-lived nodes: a node is reused while its prop, index in that prop and type stay; its
+// root into long-lived nodes: a node is reused while its prop, position path in that prop and type stay; its
 // content is assigned only when it differs, so SwiftUI reruns only the views that changed.
 
 @MainActor
@@ -63,12 +63,12 @@ final class NodeTree {
             switch value.kind {
             case .element, .array:
                 var items: [[SlotEntry]] = []
-                var index = 0
-                let tops = value.arrayValue ?? [value]
-                for top in tops {
+                // A single component has the empty path, an array item its index (react-lang keys).
+                let tops = value.arrayValue.map { Array($0.enumerated()) } ?? [(-1, value)]
+                for (i, top) in tops {
                     if pass.exhausted { break }
                     var entries: [SlotEntry] = []
-                    walk(top, into: &entries, parent: node, prop: name, index: &index, depth: depth + 1,
+                    walk(top, into: &entries, parent: node, prop: name, path: i < 0 ? [] : [i], depth: depth + 1,
                          children: &children, pass: pass)
                     items.append(entries)
                 }
@@ -124,8 +124,7 @@ final class NodeTree {
                 continue
             }
             var entries: [SlotEntry] = []
-            var index = 0
-            walk(v, into: &entries, parent: parent, prop: fieldPath, index: &index, depth: depth + 1,
+            walk(v, into: &entries, parent: parent, prop: fieldPath, path: [], depth: depth + 1,
                  children: &children, pass: pass)
             slots.append(ObjectSlot(path: fieldPath, entries: entries))
         }
@@ -144,7 +143,7 @@ final class NodeTree {
         switch value.kind {
         case .element(let element):
             guard inObject, pass.charge(component: parent.typeName) else { return }
-            let key = ChildKey(prop: path, index: 0, type: element.typeName)
+            let key = ChildKey(prop: path, path: [], type: element.typeName)
             children[key] = update(parent.children[key], element, depth: depth + 1, pass: pass)
         case .array(let items):
             for (i, item) in items.items.enumerated() {
@@ -164,8 +163,8 @@ final class NodeTree {
     }
 
     /// Rule 4: a component is a child, a scalar is text, a nested array is walked in place, anything
-    /// else is kept but not drawn.
-    private func walk(_ value: OpenUIValue, into entries: inout [SlotEntry], parent: Node, prop: String, index: inout Int,
+    /// else is kept but not drawn. `path` is the value's position in the prop (react-lang's keys).
+    private func walk(_ value: OpenUIValue, into entries: inout [SlotEntry], parent: Node, prop: String, path: [Int],
                       depth: Int, children: inout [ChildKey: Node], pass: LimitPass) {
         guard depth < OpenUILimits.nestingLimit else {
             pass.depthExceeded(component: parent.typeName, prop: prop)
@@ -175,19 +174,17 @@ final class NodeTree {
         guard pass.charge(component: parent.typeName) else { return }
         switch value.kind {
         case .element(let element):
-            let key = ChildKey(prop: prop, index: index, type: element.typeName)
-            index += 1
+            let key = ChildKey(prop: prop, path: path, type: element.typeName)
             let child = update(parent.children[key], element, depth: depth + 1, pass: pass)
             children[key] = child
             entries.append(.child(child))
         case .array(let items):
-            for item in items.items {
+            for (i, item) in items.items.enumerated() {
                 if pass.exhausted { return }
-                walk(item, into: &entries, parent: parent, prop: prop, index: &index, depth: depth + 1,
+                walk(item, into: &entries, parent: parent, prop: prop, path: path + [i], depth: depth + 1,
                      children: &children, pass: pass)
             }
         case .string, .number, .bool:
-            index += 1
             entries.append(.scalar(value))
         case .null, .object, .action, .binding:
             entries.append(.other(value))

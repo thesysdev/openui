@@ -1,5 +1,5 @@
 // One component instance in the runtime tree (the React fiber of one element). Long-lived: the tree
-// reuses it while its position (prop, index in that prop, type) stays, so SwiftUI keeps its view.
+// reuses it while its position (prop, position path in that prop, type) stays, so SwiftUI keeps its view.
 import Observation
 
 /// What kind of view a node gets.
@@ -63,7 +63,7 @@ final class Node {
     /// prop and position order, preferring the children of the prop `prop`; nil when none.
     func child(of element: OpenUIElement, prop: String? = nil, occurrence: Int = 0) -> Node? {
         let all = children.filter { $0.value.element === element }
-            .sorted { ($0.key.prop, $0.key.index) < ($1.key.prop, $1.key.index) }
+            .sorted { $0.key.precedes($1.key) }
         let inProp = prop.map { p in all.filter { ChildKey.root($0.key.prop) == p } } ?? []
         let matches = inProp.isEmpty ? all : inProp
         return matches.isEmpty ? nil : matches[min(occurrence, matches.count - 1)].value
@@ -95,12 +95,19 @@ final class Node {
     }
 }
 
-/// A child's place in its parent: the prop, its index among that prop's entries, and its type.
-/// A slot that appears late in one prop never shifts the children of another.
+/// A child's place in its parent: the prop, its position path in that prop as written, and its type.
+/// The path is react-lang's keys (`Fragment key={i}` per array item, null included, nested for a
+/// nested array): an earlier item appearing, disappearing or growing never shifts a later one. A
+/// slot that appears late in one prop never shifts the children of another.
 struct ChildKey: Hashable {
     let prop: String
-    let index: Int
+    let path: [Int]
     let type: String
+
+    /// Prop, then position, order.
+    func precedes(_ other: ChildKey) -> Bool {
+        prop != other.prop ? prop < other.prop : path.lexicographicallyPrecedes(other.path)
+    }
 
     /// The prop a path starts with (`footer` of `footer.button`, `value` of `value[3].label`).
     static func root(_ path: String) -> String {
