@@ -11,19 +11,77 @@ import SwiftUI
 @OpenUIComponent
 struct OIUMarkdown: View {
     var text: String
-    @Environment(\.intelligentTheme) private var theme
+    @State private var parser = MarkdownParser()
 
     var body: some View {
-        let blocks = MarkdownBlock.parse(text)
+        // A streamed answer only grows at its end: the parser re-reads the last block and keeps
+        // the others with their versions, and each block is an equatable view compared by its
+        // version, so a chunk redraws the one block that changed.
+        let blocks = parser.blocks(of: text)
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(zip(blocks.indices, blocks)), id: \.0) { index, block in
-                draw(block).padding(.top, block.gap(after: blocks.prefix(index).last))
+            ForEach(blocks.indices, id: \.self) { index in
+                MarkdownBlockView(parsed: blocks[index], gap: blocks[index].block.gap(after: index > 0 ? blocks[index - 1].block : nil))
+                    .equatable()
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .clipContainer()
-        // The source's exact bytes, so SwiftUI sees an equivalent respelling as a change.
-        .id(ExactText(text: text))
+    }
+}
+
+/// A parsed block and its version: a number that changes whenever the block is read again.
+struct ParsedMarkdownBlock {
+    let block: MarkdownBlock
+    let start: Int
+    let version: Int
+}
+
+/// The blocks of the text last parsed, so the next prefix re-reads only from the last block on.
+/// The source is compared by its UTF-8 bytes, so an equivalent respelling still parses again
+/// (and redraws) where `String` equality would call it unchanged.
+final class MarkdownParser {
+    private var source = ""
+    private var normalized = ""
+    private var parsed: [ParsedMarkdownBlock] = []
+    private var version = 0
+
+    func blocks(of text: String) -> [ParsedMarkdownBlock] {
+        if text.utf8.count == source.utf8.count, text.utf8.elementsEqual(source.utf8) { return parsed }
+        let next = MarkdownBlock.normalize(text)
+        // Re-read from the last block's line when the new text extends the old (a CR at the
+        // old end may join a following LF, so the old text must end on something else).
+        var kept = parsed
+        var from = 0
+        if let last = parsed.last, source.utf8.last != 13,
+           next.utf8.count >= normalized.utf8.count, next.utf8.starts(with: normalized.utf8) {
+            kept.removeLast()
+            from = last.start
+        } else {
+            kept = []
+        }
+        version += 1
+        let version = version
+        parsed = kept + MarkdownBlock.parseLocated(next, from: from).map {
+            ParsedMarkdownBlock(block: $0.block, start: $0.start, version: version)
+        }
+        source = text
+        normalized = next
+        return parsed
+    }
+}
+
+/// One block and the space above it. A block with the same version keeps its drawn views.
+private struct MarkdownBlockView: View, Equatable {
+    let parsed: ParsedMarkdownBlock
+    let gap: CGFloat
+    @Environment(\.intelligentTheme) private var theme
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.gap == rhs.gap && lhs.parsed.version == rhs.parsed.version && lhs.parsed.start == rhs.parsed.start
+    }
+
+    var body: some View {
+        draw(parsed.block).padding(.top, gap)
     }
 
     @ViewBuilder private func draw(_ block: MarkdownBlock) -> some View {
@@ -96,7 +154,7 @@ struct OIUMarkdown: View {
     }
 }
 
-private extension MarkdownBlock {
+extension MarkdownBlock {
     func gap(after previous: Self?) -> CGFloat {
         if case .heading = previous { return 8 }
         if case .rule = self { return 20 }

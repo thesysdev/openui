@@ -109,6 +109,7 @@ struct FlexLayout: Layout {
 
     private struct Item {
         let view: LayoutSubview
+        let index: Int
         let basis: CGFloat
         let minimum: CGFloat
         var hypothetical: CGFloat { max(basis, minimum) }
@@ -118,6 +119,9 @@ struct FlexLayout: Layout {
         let margin: CGFloat
         let stretches: Bool
         let align: FlexAlign
+        /// The size measured for the basis (at no main size), when the basis is that size's main
+        /// extent: a line that neither grows nor shrinks it reuses it instead of measuring again.
+        let ideal: CGSize?
     }
 
     private struct Line {
@@ -175,11 +179,41 @@ struct FlexLayout: Layout {
 
     private typealias MeasuredLine = (items: [(Item, CGFloat, CGFloat)], main: CGFloat, cross: CGFloat)
 
+    /// A plan: the container's size, each child's frame and the proposal to place it with.
+    struct Plan {
+        var size: CGSize
+        var placements: [(index: Int, rect: CGRect, proposal: ProposedViewSize)]
+        var contentHeight: CGFloat
+    }
+
+    /// The plans already made for each proposal. SwiftUI asks a container for its size, its
+    /// alignment and its placement with the same proposal, and makes a new cache whenever the
+    /// container or its subviews change.
+    struct Cache {
+        var plans: [ProposalKey: Plan] = [:]
+    }
+
+    struct ProposalKey: Hashable {
+        var width: CGFloat?
+        var height: CGFloat?
+        init(_ proposal: ProposedViewSize) { (width, height) = (proposal.width, proposal.height) }
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    private func cachedPlan(_ proposal: ProposedViewSize, _ views: Subviews, _ cache: inout Cache) -> Plan {
+        let key = ProposalKey(proposal)
+        if let plan = cache.plans[key] { return plan }
+        let plan = plan(proposal, views)
+        cache.plans[key] = plan
+        return plan
+    }
+
     private func lines(_ views: Subviews, width: CGFloat?, height: CGFloat?, viewport port: CGSize) -> [Line] {
         let main = row ? width : height, cross = row ? height : width
         var lines: [Line] = []
         var line = Line()
-        for view in views where !view[FlexItem.self].outOfFlow {
+        for (index, view) in views.enumerated() where !view[FlexItem.self].outOfFlow {
             let item = view[FlexItem.self]
             let media = row && (item.photo || item.photoBox)
             let w = media ? min(200, max(120, (width ?? 0) * 0.33))
@@ -208,6 +242,7 @@ struct FlexLayout: Layout {
                 minimum = max(minimum, min(layoutPoints(content), h ?? layoutMax))
             }
             let basis: CGFloat
+            var measured: CGSize?
             if item.grow != nil, main != nil, row || definiteHeight, !media {
                 basis = 0
             } else if !row, item.grow != nil {
@@ -219,6 +254,7 @@ struct FlexLayout: Layout {
             } else {
                 let maximum = item.maxWidth?.points(relativeTo: width, viewport: port, em: em)
                 basis = layoutPoints(row ? min(ideal.width, maximum ?? ideal.width) : ideal.height)
+                if basis == layoutPoints(row ? ideal.width : ideal.height) { measured = ideal }
             }
             let needed = max(minimum, basis) + item.margin
             if wrap, let main {
@@ -237,9 +273,10 @@ struct FlexLayout: Layout {
             if !line.items.isEmpty { line.used += gap }
             line.used += needed
             let shrinkWeight = media || item.fixed ? 0 : max(0, basis - item.minimum)
-            line.items.append(Item(view: view, basis: basis, minimum: minimum, shrinkWeight: shrinkWeight,
+            line.items.append(Item(view: view, index: index, basis: basis, minimum: minimum, shrinkWeight: shrinkWeight,
                                    cross: explicitCross, grow: media ? 0 : item.grow ?? 0,
-                                   margin: item.margin, stretches: stretches, align: alignment))
+                                   margin: item.margin, stretches: stretches, align: alignment,
+                                   ideal: measured))
         }
         if !line.items.isEmpty { lines.append(line) }
         return lines
@@ -252,6 +289,8 @@ struct FlexLayout: Layout {
             let measuredCross: CGFloat
             if let definite = item.cross {
                 measuredCross = definite
+            } else if let ideal = item.ideal, allocated == item.basis, item.minimum <= item.basis {
+                measuredCross = max(item.view[FlexItem.self].minimum, layoutPoints(row ? ideal.height : ideal.width))
             } else {
                 let stretch = item.stretches && !wrap
                 let ideal = item.view.sizeThatFits(proposal(main: allocated, cross: stretch ? cross : nil))
@@ -265,7 +304,7 @@ struct FlexLayout: Layout {
         return (measured, used, breadth)
     }
 
-    private func plan(_ proposed: ProposedViewSize, _ views: Subviews) -> (size: CGSize, placements: [(LayoutSubview, CGRect)], contentHeight: CGFloat) {
+    private func plan(_ proposed: ProposedViewSize, _ views: Subviews) -> Plan {
         let port = viewport ?? proposed.replacingUnspecifiedDimensions(by: .zero)
         let compact = port.width > 0 && port.width <= 640
         let padding = layoutPoints(compact ? narrowInset ?? inset : inset)
@@ -284,7 +323,7 @@ struct FlexLayout: Layout {
         let intrinsicCross = measured.reduce(0) { $0 + $1.cross } + CGFloat(max(0, measured.count - 1)) * gap
         let extraCross = max(0, (cross ?? intrinsicCross) - intrinsicCross) / CGFloat(max(1, measured.count))
         var crossOrigin = padding
-        var placements: [(LayoutSubview, CGRect)] = []
+        var placements: [(index: Int, rect: CGRect, proposal: ProposedViewSize)] = []
         for line in measured {
             let breadth = !wrap ? cross ?? line.cross : line.cross + extraCross
             let spare = layoutPosition((main ?? line.main) - line.main)
@@ -295,35 +334,40 @@ struct FlexLayout: Layout {
                 let span = item.stretches && item.cross == nil ? breadth : natural
                 let offset = item.align == .end ? breadth - span : item.align == .center ? (breadth - span) / 2 : 0
                 let origin = size(main: cursor, cross: layoutPosition(crossOrigin + offset))
-                placements.append((item.view, CGRect(origin: CGPoint(x: origin.width, y: origin.height),
-                                                     size: size(main: extent, cross: span))))
+                let rect = CGRect(origin: CGPoint(x: origin.width, y: origin.height), size: size(main: extent, cross: span))
+                // A column child placed at the height it measured to at no height is proposed no
+                // height: a definite one would make a stack inside it share that height out among
+                // its own children, measuring each of them again.
+                let keepsIdeal = !row && item.ideal != nil && extent == item.basis
+                placements.append((item.index, rect,
+                                   keepsIdeal ? ProposedViewSize(width: rect.width, height: nil) : ProposedViewSize(rect.size)))
                 cursor = layoutPosition(cursor + extent + gap + between)
             }
             crossOrigin = layoutPosition(crossOrigin + breadth + gap)
         }
         let intrinsicMain = measured.map(\.main).max() ?? 0
         let result = size(main: main ?? intrinsicMain, cross: cross ?? intrinsicCross)
-        return (CGSize(width: layoutPoints(result.width + 2 * padding), height: layoutPoints(result.height + 2 * padding)),
-                placements, layoutPoints((row ? intrinsicCross : intrinsicMain) + 2 * padding))
+        return Plan(size: CGSize(width: layoutPoints(result.width + 2 * padding), height: layoutPoints(result.height + 2 * padding)),
+                    placements: placements, contentHeight: layoutPoints((row ? intrinsicCross : intrinsicMain) + 2 * padding))
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        plan(proposal, subviews).size
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        cachedPlan(proposal, subviews, &cache).size
     }
 
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
-                           subviews: Subviews, cache: inout ()) -> CGFloat? {
+                           subviews: Subviews, cache: inout Cache) -> CGFloat? {
         guard guide == .flexContentHeight else { return nil }
-        return wrap && !row ? plan(proposal, subviews).contentHeight : bounds.height
+        return wrap && !row ? cachedPlan(proposal, subviews, &cache).contentHeight : bounds.height
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
         for view in subviews where view[FlexItem.self].outOfFlow {
             view.place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
         }
-        for (view, rect) in plan(proposal, subviews).placements {
-            view.place(at: CGPoint(x: bounds.minX + rect.minX, y: bounds.minY + rect.minY),
-                       anchor: .topLeading, proposal: ProposedViewSize(rect.size))
+        for (index, rect, placement) in cachedPlan(proposal, subviews, &cache).placements {
+            subviews[index].place(at: CGPoint(x: bounds.minX + rect.minX, y: bounds.minY + rect.minY),
+                                  anchor: .topLeading, proposal: placement)
         }
     }
 }

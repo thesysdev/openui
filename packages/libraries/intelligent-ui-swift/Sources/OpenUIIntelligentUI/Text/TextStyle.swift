@@ -46,6 +46,39 @@ struct TextMetrics: Equatable, Sendable {
 func textPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool = false, mono: Bool = false,
                       tabular: Bool = false) -> CTFont {
     let size = size.isFinite && size > 0 ? size : 16
+    return FontCache.shared.font(FontCache.Key(size: size, weight: weight, italic: italic, mono: mono, tabular: tabular)) {
+        makeTextPlatformFont(size: size, weight: weight, italic: italic, mono: mono, tabular: tabular)
+    }
+}
+
+/// Fonts by their parameters: a CTFont with a variation axis is costly to make, and every
+/// text view asks for its font on each update.
+final class FontCache: @unchecked Sendable {
+    static let shared = FontCache()
+    struct Key: Hashable {
+        var size: CGFloat
+        var weight: CGFloat
+        var italic = false
+        var mono = false
+        var tabular = false
+        var layout = false
+    }
+    private let lock = NSLock()
+    private var fonts: [Key: CTFont] = [:]
+
+    func font(_ key: Key, make: () -> CTFont) -> CTFont {
+        lock.lock()
+        if let font = fonts[key] { lock.unlock(); return font }
+        lock.unlock()
+        let font = make()
+        lock.lock()
+        fonts[key] = font
+        lock.unlock()
+        return font
+    }
+}
+
+private func makeTextPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool, mono: Bool, tabular: Bool) -> CTFont {
     var descriptor: CTFontDescriptor
     if mono {
         descriptor = CTFontCopyFontDescriptor(monospacedSystemFont(size: size, weight: weight))
@@ -84,49 +117,17 @@ func naturalLineHeight(of font: CTFont) -> CGFloat {
 }
 
 extension View {
-    /// CSS `line-height` for this text in `font`: each line is `points`
-    /// tall, its glyphs centred in it (half the space above, half below),
-    /// so the text is as tall as CSS's line boxes. nil keeps the inherited
-    /// line spacing.
+    /// CSS `line-height` for this text in `font`: each line is `points` tall, its glyphs
+    /// centred in it. SwiftUI's line spacing puts the extra space between lines; half of it
+    /// above the first line and half below the last make CSS's line boxes. nil keeps the
+    /// inherited line spacing.
     @ViewBuilder func textLineHeight(_ points: CGFloat?, font: CTFont) -> some View {
         if let points, points.isFinite, points > 0 {
             let spacing = max(0, points - naturalLineHeight(of: font))
-            CSSLineBox(lineHeight: points, spacing: spacing) {
-                lineSpacing(spacing)
-                // A line of the font as SwiftUI sets it (its own rounding).
-                SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize().hidden().accessibilityHidden(true)
-            }
+            lineSpacing(spacing).padding(.vertical, spacing / 2)
         } else {
             self
         }
-    }
-}
-
-/// Lays out a text (the first subview) as CSS line boxes: it counts the
-/// text's lines from its height and the height of one line of the font (the
-/// second subview, never drawn), and reports `lineHeight` per line.
-private struct CSSLineBox: Layout {
-    let lineHeight: CGFloat
-    let spacing: CGFloat
-
-    private func measure(_ proposal: ProposedViewSize, _ subviews: Subviews) -> (text: CGSize, line: CGFloat, lines: Int) {
-        guard let text = subviews.first, let probe = subviews.dropFirst().first else { return (.zero, 0, 0) }
-        let size = text.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        let line = max(1, probe.sizeThatFits(.unspecified).height)
-        guard size.height > 0.5 else { return (size, line, 0) }
-        return (size, line, max(1, Int(((size.height + spacing) / (line + spacing)).rounded())))
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let (text, _, lines) = measure(proposal, subviews)
-        return CGSize(width: text.width, height: CGFloat(lines) * lineHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (text, line, _) = measure(ProposedViewSize(width: bounds.width, height: nil), subviews)
-        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + (lineHeight - line) / 2), anchor: .topLeading,
-                              proposal: ProposedViewSize(width: bounds.width, height: text.height))
-        subviews.dropFirst().first?.place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
     }
 }
 

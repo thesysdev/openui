@@ -226,8 +226,7 @@ extension EnvironmentValues {
 extension View {
     /// Apply after sizing the container, before adding any outer chrome.
     func clipContainer<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        // Keep the clipped subtree in its own bounded compositing group.
-        clipShape(bounds).contentShape(.interaction, bounds).compositingGroup()
+        clipShape(bounds)
     }
 }
 
@@ -248,6 +247,12 @@ func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
 }
 
 func layoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
+    FontCache.shared.font(FontCache.Key(size: size, weight: weight, layout: true)) {
+        makeLayoutPlatformFont(size: size, weight: weight)
+    }
+}
+
+private func makeLayoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
     let system = CTFontCreateUIFontForLanguage(.system, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
     let descriptor = CTFontDescriptorCreateCopyWithVariation(
         CTFontCopyFontDescriptor(system), 0x77676874 as CFNumber, weight

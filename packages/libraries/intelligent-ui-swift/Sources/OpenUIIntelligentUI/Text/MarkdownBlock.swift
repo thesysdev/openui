@@ -14,26 +14,43 @@ enum MarkdownBlock: Equatable {
     case table(head: [String], rows: [[String]])
 
     static func parse(_ source: String) -> [Self] {
-        // Split on scalars so punctuation followed by a combining mark
-        // still counts as punctuation, and handle CRLF as one newline.
-        let normalized = source.replacingOccurrences(of: "\r\n", with: "\n", options: .literal)
+        parseLocated(normalize(source)).map(\.block)
+    }
+
+    /// CRLF and lone CR as one newline.
+    static func normalize(_ source: String) -> String {
+        guard source.utf8.contains(13) else { return source }
+        return source.replacingOccurrences(of: "\r\n", with: "\n", options: .literal)
             .replacingOccurrences(of: "\r", with: "\n", options: .literal)
-        var lines = normalized.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).dropFirst(0)
-        var blocks: [Self] = []
+    }
+
+    /// The blocks of normalized text, each with the UTF-8 offset of the line it starts on.
+    /// A block depends only on its own lines and the line after it, so parsing from any
+    /// block's start gives the same blocks from there on (`MarkdownParser` relies on it).
+    static func parseLocated(_ normalized: String, from offset: Int = 0) -> [(block: Self, start: Int)] {
+        // Split on scalars so punctuation followed by a combining mark
+        // still counts as punctuation.
+        let scalars = normalized.unicodeScalars
+        let utf8 = normalized.utf8
+        let begin = utf8.index(utf8.startIndex, offsetBy: offset)
+        var lines = scalars[begin...].split(separator: "\n", omittingEmptySubsequences: false).dropFirst(0)
+        var blocks: [(block: Self, start: Int)] = []
         while let line = lines.popFirst() {
             let trimmed = line.drop(while: JSWhitespace.isWhitespace)
             if trimmed.isEmpty { continue }
+            let lineStart = utf8.distance(from: utf8.startIndex, to: line.startIndex)
+            func emit(_ block: Self) { blocks.append((block, lineStart)) }
             if trimmed.starts(with: "```".unicodeScalars) {
                 var body: [String] = []
                 while let raw = lines.popFirst() {
                     if raw.drop(while: JSWhitespace.isWhitespace).starts(with: "```".unicodeScalars) { break }
                     body.append(String(raw))
                 }
-                blocks.append(.code(body.joined(separator: "\n")))
+                emit(.code(body.joined(separator: "\n")))
             } else if let heading = heading(line) {
-                blocks.append(heading)
+                emit(heading)
             } else if isRule(trimmed) {
-                blocks.append(.rule)
+                emit(.rule)
             } else if line.contains("|"), let next = lines.first, isTableSeparator(next) {
                 _ = lines.popFirst()
                 var rows: [[String]] = []
@@ -41,14 +58,14 @@ enum MarkdownBlock: Equatable {
                     rows.append(cells(row))
                     _ = lines.popFirst()
                 }
-                blocks.append(.table(head: cells(line), rows: rows))
+                emit(.table(head: cells(line), rows: rows))
             } else if trimmed.first == ">" {
                 var body = [quoteLine(trimmed)]
                 while let next = lines.first?.drop(while: JSWhitespace.isWhitespace), next.first == ">" {
                     body.append(quoteLine(next))
                     _ = lines.popFirst()
                 }
-                blocks.append(.quote(body.joined(separator: " ")))
+                emit(.quote(body.joined(separator: " ")))
             } else if let item = listItem(line) {
                 var items: [String] = []
                 var current = [item.text]
@@ -70,7 +87,7 @@ enum MarkdownBlock: Equatable {
                     guard let value = Int(digits), value <= 9_007_199_254_740_991 else { return 1 }
                     return value
                 }
-                blocks.append(.list(start: start, items: items))
+                emit(.list(start: start, items: items))
             } else {
                 // Rules and tables only open at a block boundary upstream.
                 var body = [JSWhitespace.trim(String(trimmed))]
@@ -82,7 +99,7 @@ enum MarkdownBlock: Equatable {
                     body.append(JSWhitespace.trim(String(leading)))
                     _ = lines.popFirst()
                 }
-                blocks.append(.paragraph(body.joined(separator: " ")))
+                emit(.paragraph(body.joined(separator: " ")))
             }
         }
         return blocks
