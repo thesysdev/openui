@@ -133,11 +133,31 @@ export function createMessageState(props: RendererProps): MessageState {
     };
   });
 
+  // A new initialState (another message in the same Renderer) replaces the form state, as
+  // svelte-lang 0.4 did: forms it does not restore are cleared, without saving.
+  let initialState = untrack(() => props.initialState);
+  function replaceForms(next: Record<string, unknown> | undefined) {
+    holdSave = true;
+    try {
+      for (const key of Object.keys(store.getSnapshot())) {
+        if (!key.startsWith("$") && !(next && Object.hasOwn(next, key))) store.set(key, undefined);
+      }
+    } finally {
+      holdSave = false;
+    }
+  }
+
   // After every render whose view or epoch changed. Keyed inside: re-running is a no-op.
   $effect(() => {
     const current = view;
     void tree;
-    untrack(() => runtime.commit(current));
+    untrack(() => {
+      if (current.initialState !== initialState) {
+        initialState = current.initialState;
+        replaceForms(initialState);
+      }
+      runtime.commit(current);
+    });
   });
 
   return {
