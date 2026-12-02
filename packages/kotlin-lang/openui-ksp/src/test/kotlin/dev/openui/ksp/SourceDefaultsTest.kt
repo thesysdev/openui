@@ -101,6 +101,12 @@ class SourceDefaultsTest {
         assertEquals("Loud", entry("Tone.Loud"))
         assertEquals("Loud", entry("Loud"))
         assertEquals("Loud", entry("t.Tone.Loud"))
+        // A nested enum written through its outer class (any trailing part of the qualified name).
+        fun nested(expr: String) = SourceDefaults.enumEntry(constant(expr) as Constant.Name, "Tone", "t.Outer.Tone", entries)
+        assertEquals("Loud", nested("Outer.Tone.Loud"))
+        assertEquals("Loud", nested("t.Outer.Tone.Loud"))
+        assertNull(nested("Other.Tone.Loud"))
+        assertNull(nested("uter.Tone.Loud"))
         assertNull(entry("Other.Loud"))
         assertNull(entry("Tone.Missing"))
         assertNull(entry("MAX"))

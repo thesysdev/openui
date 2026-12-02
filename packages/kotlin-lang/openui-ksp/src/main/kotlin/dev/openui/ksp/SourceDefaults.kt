@@ -261,12 +261,15 @@ public object SourceDefaults {
         return if (d == Math.floor(d) && kotlin.math.abs(d) < 1e15) d.toLong().toString() else d.toString()
     }
 
-    /** The enum entry a name names when [entries] has it (`Tone.Neutral`, `Neutral`, `a.b.Tone.Neutral`), or null. */
+    /**
+     * The enum entry a name names when [entries] has it (`Tone.Neutral`, `Neutral`, `a.b.Tone.Neutral`, and for an
+     * enum nested in a class `Outer.Tone.Neutral`: any trailing part of the qualified name), or null.
+     */
     public fun enumEntry(name: Constant.Name, enumName: String, enumQualifiedName: String, entries: Collection<String>): String? {
         val last = name.segments.last()
         if (last !in entries) return null
         val prefix = name.segments.dropLast(1).joinToString(".")
-        return if (prefix.isEmpty() || prefix == enumName || prefix == enumQualifiedName) last else null
+        return if (prefix.isEmpty() || prefix == enumName || enumQualifiedName == prefix || enumQualifiedName.endsWith(".$prefix")) last else null
     }
 
     /** A Kotlin string literal for [s]. */

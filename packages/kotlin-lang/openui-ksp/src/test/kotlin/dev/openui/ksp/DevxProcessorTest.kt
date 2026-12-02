@@ -841,4 +841,21 @@ class DevxProcessorTest {
         has("a required union binding shows its first case holding a string, number, boolean or list while the variable has none, and `Sized` has no such case")
         has("@OpenUIName on typealias `Label`: a typealias is named only for `OpenUIRules`")
     }
+
+    @Test
+    fun aNestedEnumDefaultMayBeWrittenThroughItsOuterClass() {
+        val run = process("""
+            package f
+
+            import androidx.compose.runtime.Composable
+            import dev.openui.annotations.OpenUIComponent
+            import dev.openui.annotations.OpenUIFunction
+
+            class Outer { enum class Mode { on, off } }
+            @OpenUIComponent @Composable fun P(mode: Outer.Mode = Outer.Mode.off) {}
+            @OpenUIFunction fun pick(mode: Outer.Mode = f.Outer.Mode.on): String = mode.name
+        """)
+        assertEquals(emptyList(), run.errors.map { it.second })
+        assertTrue("\"off\"" in run.generated.getValue("POpenUIComponent.kt"), run.generated.getValue("POpenUIComponent.kt"))
+    }
 }
