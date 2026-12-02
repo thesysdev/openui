@@ -271,7 +271,7 @@ silently (react-lang reports it as `parse-failed`).
 ### From 0.4 to 0.5
 
 0.5 runs on `@openuidev/lang-core` `~1.3.0` and its message runtime, and follows
-`@openuidev/react-lang` 1.3:
+`@openuidev/react-lang` 1.2:
 
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
 - `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
@@ -315,8 +315,9 @@ errors back to the model.
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
 - Vue boundaries catch errors from a component's setup, render and `onMounted` hook (Vue
-  `ErrorCodes` `SETUP_FUNCTION`, `RENDER_FUNCTION` and `MOUNTED_HOOK`); errors in event handlers,
-  watchers and other hooks go to Vue's app error handler, as in any Vue app.
+  `ErrorCodes.SETUP_FUNCTION`, `ErrorCodes.RENDER_FUNCTION` and the lifecycle hook `"m"`, which
+  Vue reports as "mounted hook"); errors in event handlers, watchers and other hooks go to Vue's
+  app error handler, as in any Vue app.
 
 ## API Reference
 
@@ -342,18 +343,18 @@ errors back to the model.
 
 **`RendererProps`:**
 
-| Prop            | Type                                                | Description                                                          |
-| :-------------- | :-------------------------------------------------- | :------------------------------------------------------------------- |
-| `response`      | `string \| null`                                    | Raw OpenUI Lang text from the model                                  |
-| `library`       | `Library`                                           | Component library from `createLibrary()`                             |
-| `isStreaming`   | `boolean`                                           | Whether the model is still streaming (disables form interactions)    |
-| `onAction`      | `(event: ActionEvent) => void`                      | Callback when a component triggers an action                         |
-| `onStateUpdate` | `(state: Record<string, any>) => void`              | Callback when form field values change                               |
-| `initialState`  | `Record<string, any>`                               | Initial form state for hydration                                     |
-| `onParseResult` | `(result: ParseResult \| null) => void`             | Callback when the parse result changes                               |
-| `toolProvider`  | `Record<string, Function> \| McpClientLike \| null` | Tool provider for executing `Query()` and `Mutation()` tool calls    |
-| `queryLoader`   | `Component \| VNode \| null`                        | Custom loading spinner / loader component shown during query loading |
-| `onError`       | `(errors: OpenUIError[]) => void`                   | Callback triggered with structured, LLM-friendly errors              |
+| Prop            | Type                                                | Description                                                                     |
+| :-------------- | :-------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `response`      | `string \| null`                                    | Raw OpenUI Lang text from the model                                             |
+| `library`       | `Library`                                           | Component library from `createLibrary()`                                        |
+| `isStreaming`   | `boolean`                                           | Whether the model is still streaming (disables form interactions)               |
+| `onAction`      | `(event: ActionEvent) => void`                      | Callback when a component triggers an action                                    |
+| `onStateUpdate` | `(state: Record<string, unknown>) => void`          | Called whenever the state changes; declared defaults do not call it             |
+| `initialState`  | `Record<string, any>`                               | State to restore: `$`-prefixed keys are bindings, everything else is form state |
+| `onParseResult` | `(result: ParseResult \| null) => void`             | Callback when the parse result changes                                          |
+| `toolProvider`  | `Record<string, Function> \| McpClientLike \| null` | Tool provider for executing `Query()` and `Mutation()` tool calls               |
+| `queryLoader`   | `Component \| VNode \| null`                        | Custom loading spinner / loader component shown during query loading            |
+| `onError`       | `(errors: OpenUIError[]) => void`                   | Callback triggered with structured, LLM-friendly errors                         |
 
 #### Errors and the parser
 

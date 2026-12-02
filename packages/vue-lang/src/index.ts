@@ -55,7 +55,7 @@ export type { ActionConfig, OpenUIContextValue } from "./context.js";
 
 export { isReactiveAssign } from "@openuidev/lang-core";
 export type { ReactiveAssign, StateField } from "@openuidev/lang-core";
-export { reactive } from "./reactiveSchema.js";
+export { reactive } from "@openuidev/lang-core/runtime";
 export { useStateField } from "./useStateField.js";
 
 // ─── Form validation ───

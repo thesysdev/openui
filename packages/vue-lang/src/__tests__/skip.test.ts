@@ -1,4 +1,4 @@
-// Renderer.tsx:171-236: an element a chunk leaves unchanged is not rendered again.
+// react-lang Renderer.tsx RenderNode memo(…, rendersSame): an element a chunk leaves unchanged is not rendered again.
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it } from "vitest";
 import { h, isProxy } from "vue";

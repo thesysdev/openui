@@ -1,4 +1,4 @@
-// useOpenUIState.ts:124-183: sp.set(program, !isStreaming), pristine defaults, initialState split.
+// lang-core message runtime (state defaults): streaming defaults, pristine defaults, initialState split.
 import { flushPromises } from "@vue/test-utils";
 import { expect, it } from "vitest";
 import { render } from "./fixtures.js";

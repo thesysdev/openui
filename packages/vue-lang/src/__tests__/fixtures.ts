@@ -1,5 +1,6 @@
 // A small component library and mount helper shared by the Renderer tests.
 import { action, type ActionPlan } from "@openuidev/lang-core";
+import { reactive } from "@openuidev/lang-core/runtime";
 import { flushPromises, mount } from "@vue/test-utils";
 import { h, onBeforeUpdate } from "vue";
 import { z } from "zod/v4";
@@ -10,7 +11,6 @@ import {
   defineRenderer,
   type ComponentRenderer,
 } from "../library.js";
-import { reactive } from "../reactiveSchema.js";
 import { Renderer, type RendererProps } from "../Renderer.js";
 import { useStateField } from "../useStateField.js";
 

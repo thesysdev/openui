@@ -1,9 +1,9 @@
 // A component renderer written as an SFC with defineProps<ComponentRenderProps<...>>().
+import { reactive } from "@openuidev/lang-core/runtime";
 import { flushPromises } from "@vue/test-utils";
 import { expect, it } from "vitest";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "../library.js";
-import { reactive } from "../reactiveSchema.js";
 import CustomInput from "./CustomInput.vue";
 import { render, Stack, Text } from "./fixtures.js";
 
