@@ -177,36 +177,28 @@ private struct LayoutPanel: View {
                                 ownHeight: flexChild ? nil : ownHeight)
         let shape = RoundedRectangle(cornerRadius: layoutPoints(radius ?? 0), style: .circular)
         let fill = card ? CSSPaint.color(soft ? theme.surface : theme.canvas) : background.flatMap(theme.paint)
-        let content = layout {
-            ForEach(children) { entry in
-                switch entry.content {
-                case .text:
-                    entry.draw()
-                case let .child(child):
-                    let previous = entry.previous
-                    let openingTitle = child.smallTitle && (card && previous == nil || inOpeningRow)
-                    let subtitle = (child.typeName == "Text" || child.typeName == "Caption")
-                        && previous?.smallTitle == true && (card && entry.id == second || inOpeningRow)
-                    let item = item(child, previous: previous, last: entry.id == last)
-                    // The post-flex main size is definite in a definite column.
-                    // A stretched auto cross size is definite for its descendants.
-                    let childHeight = item.height?.isDefinite(in: definiteHeight) == true
-                    let stretches = row && item.stretches(inRow: true, align: align)
-                    let definite = childHeight || (!row && definiteHeight) || stretches || row && item.photo
-                    let typography = CardTypography(child: child, direct: cardSizedType, opener: openingTitle,
-                                                    subtitle: subtitle)
-                    entry.draw()
-                        .modifier(CardText(typography: typography))
-                        .environment(\.cardTypography, typography)
-                        .padding(.top, subtitle && !flow ? 2 : 0)
-                        .environment(\.inOpeningRow, inOpeningRow || card && previous == nil && child.isRow)
-                        .environment(\.layoutSlot, LayoutSlot.flexItem(child, definiteHeight: definite))
-                        .environment(\.photoBox, row && item.photoBox)
-                        .environment(\.usesMediaPhotoRatio, (row && item.photo) || item.boxedPhoto)
-                        .layoutValue(key: FlexItem.self, value: item)
-                }
-            }
+        let entries: [PanelEntry] = children.map { entry in
+            guard let child = entry.child else { return PanelEntry(entry: entry, item: FlexItem(), view: nil) }
+            let item = item(child, previous: entry.previous, last: entry.id == last)
+            let previous = entry.previous
+            let openingTitle = child.smallTitle && (card && previous == nil || inOpeningRow)
+            let subtitle = (child.typeName == "Text" || child.typeName == "Caption")
+                && previous?.smallTitle == true && (card && entry.id == second || inOpeningRow)
+            // The post-flex main size is definite in a definite column.
+            // A stretched auto cross size is definite for its descendants.
+            let childHeight = item.height?.isDefinite(in: definiteHeight) == true
+            let stretches = row && item.stretches(inRow: true, align: align)
+            let definite = childHeight || (!row && definiteHeight) || stretches || row && item.photo
+            let typography = CardTypography(child: child, direct: cardSizedType, opener: openingTitle, subtitle: subtitle)
+            let view = FlexChild(child: child, typography: typography,
+                                 subtitlePadding: subtitle && !flow ? 2 : 0,
+                                 openingRow: inOpeningRow || card && previous == nil && child.isRow,
+                                 slot: LayoutSlot.flexItem(child, definiteHeight: definite),
+                                 photoBox: row && item.photoBox,
+                                 mediaRatio: (row && item.photo) || item.boxedPhoto)
+            return PanelEntry(entry: entry, item: item, view: view)
         }
+        let content = PanelStack(entries: entries, layout: layout)
         .environment(\.insideFlow, flow || nestedFlow)
         .environment(\.insideCard, card || nestedCard)
         .multilineTextAlignment(!row && align == .end ? .trailing :
@@ -234,5 +226,64 @@ private struct LayoutPanel: View {
     private func insetOf(nestedCard: Bool, compact: Bool) -> CGFloat {
         let standard: CGFloat = card ? (nestedCard || compact ? 16 : 20) : 0
         return layoutPoints(Spacing.points(props.padding) ?? standard) + (props.border || card ? 1 : 0)
+    }
+}
+
+/// A child of a container and its flex item; `view` is nil for a run of text.
+struct PanelEntry: Identifiable {
+    let entry: LayoutChild
+    let item: FlexItem
+    let view: FlexChild?
+    var id: Int { entry.id }
+}
+
+/// A container's children in its flex layout. (A SwiftUI VStack for plain columns measured
+/// slower: it probes each child's flexibility, where the flex layout caches one plan per
+/// proposal.)
+private struct PanelStack: View {
+    let entries: [PanelEntry]
+    let layout: FlexLayout
+
+    var body: some View {
+        layout {
+            ForEach(entries) { entry in
+                Group {
+                    if let view = entry.view { view.equatable() } else { entry.entry.draw() }
+                }
+                .layoutValue(key: FlexItem.self, value: entry.item)
+            }
+        }
+    }
+}
+
+/// One component in a container, with what the container tells it. Equal when it is the same
+/// node told the same things: a node redraws itself when its own content changes, so a
+/// container's update (a streamed chunk that adds a sibling) skips the children it did not touch.
+struct FlexChild: View, Equatable {
+    let child: OpenUIChild
+    let typography: CardTypography?
+    let subtitlePadding: CGFloat
+    let openingRow: Bool
+    let slot: LayoutSlot?
+    let photoBox: Bool
+    let mediaRatio: Bool
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        MainActor.assumeIsolated {
+            lhs.child.nodeID == rhs.child.nodeID && lhs.typography == rhs.typography
+                && lhs.subtitlePadding == rhs.subtitlePadding && lhs.openingRow == rhs.openingRow
+                && lhs.slot == rhs.slot && lhs.photoBox == rhs.photoBox && lhs.mediaRatio == rhs.mediaRatio
+        }
+    }
+
+    var body: some View {
+        LayoutChild(id: 0, content: .child(child), previous: nil).draw()
+            .modifier(CardText(typography: typography))
+            .environment(\.cardTypography, typography)
+            .padding(.top, subtitlePadding)
+            .environment(\.inOpeningRow, openingRow)
+            .environment(\.layoutSlot, slot)
+            .environment(\.photoBox, photoBox)
+            .environment(\.usesMediaPhotoRatio, mediaRatio)
     }
 }

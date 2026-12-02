@@ -83,7 +83,7 @@ private struct FlashcardFace: View {
         .padding(.bottom, 30)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .background((back ? theme.surface : theme.canvas).color, in: shape)
-        .clipContainer(to: shape)
+        .clipControl(to: shape)
         .overlay {
             shape.strokeBorder(border.color, lineWidth: 1).allowsHitTesting(false)
         }

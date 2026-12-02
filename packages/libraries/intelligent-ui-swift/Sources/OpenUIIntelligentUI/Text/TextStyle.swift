@@ -112,8 +112,36 @@ private func monospacedSystemFont(size: CGFloat, weight: CGFloat) -> CTFont {
 }
 
 /// The font's own line height: ascent, descent and leading.
+/// The height TextKit (and so SwiftUI's Text) gives one line of the font, cached by font.
 func naturalLineHeight(of font: CTFont) -> CGFloat {
-    CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+    LineHeightCache.shared.height(of: font)
+}
+
+final class LineHeightCache: @unchecked Sendable {
+    static let shared = LineHeightCache()
+    private let lock = NSLock()
+    private var heights: [ObjectIdentifier: (CTFont, CGFloat)] = [:]
+
+    func height(of font: CTFont) -> CGFloat {
+        let key = ObjectIdentifier(font)
+        lock.lock()
+        if let (_, height) = heights[key] { lock.unlock(); return height }
+        lock.unlock()
+        // One line of the font as SwiftUI's Text sets it (its own leading and rounding).
+        nonisolated(unsafe) let font = font
+        let height = MainActor.assumeIsolated {
+            #if canImport(UIKit)
+            UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
+                .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+            #else
+            NSHostingView(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize()).fittingSize.height
+            #endif
+        }
+        lock.lock()
+        heights[key] = (font, height)
+        lock.unlock()
+        return height
+    }
 }
 
 extension View {
@@ -123,8 +151,10 @@ extension View {
     /// inherited line spacing.
     @ViewBuilder func textLineHeight(_ points: CGFloat?, font: CTFont) -> some View {
         if let points, points.isFinite, points > 0 {
-            let spacing = max(0, points - naturalLineHeight(of: font))
-            lineSpacing(spacing).padding(.vertical, spacing / 2)
+            let extra = points - naturalLineHeight(of: font)
+            // A line height under the font's own (a tight title) trims half the difference
+            // above and below; between lines SwiftUI keeps the font's own spacing.
+            lineSpacing(max(0, extra)).padding(.vertical, extra / 2)
         } else {
             self
         }

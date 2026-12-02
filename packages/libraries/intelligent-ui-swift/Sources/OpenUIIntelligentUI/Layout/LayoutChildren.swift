@@ -83,20 +83,36 @@ extension LayoutChild {
             case let .child(child): child
             }
         }
-        .transformAnchorPreference(key: CarouselBounds.self, value: .bounds) { bounds, anchor in
-            // CSS contains scroll overflow at nested scrollports and at Boxes
-            // with explicit radius. Their own bounds still reach the track.
-            if let child, child.typeName == "Carousel" || child.box?.radius != nil {
-                bounds.removeAll()
-            }
-            bounds.append(anchor)
-        }
+        .modifier(CarouselBoundsReporter(child: child))
     }
 
     /// A Grid or Carousel cell: the child, told it is a cell (a Card or Box in
     /// a cell sizes its type as a card does, and stretches when `stretches`).
     @MainActor func drawCell(stretches: Bool) -> some View {
         draw().environment(\.layoutSlot, child.flatMap { LayoutSlot.cell(of: $0, stretches: stretches) })
+    }
+}
+
+/// Reports the child's bounds to an enclosing Carousel, which sizes its track to them. Only
+/// inside a Carousel: an anchor preference is recomputed across the whole tree on every
+/// layout change, so reporting it everywhere made every streamed chunk cost every view.
+private struct CarouselBoundsReporter: ViewModifier {
+    let child: OpenUIChild?
+    @Environment(\.insideCarousel) private var insideCarousel
+
+    func body(content: Content) -> some View {
+        if insideCarousel {
+            content.transformAnchorPreference(key: CarouselBounds.self, value: .bounds) { bounds, anchor in
+                // CSS contains scroll overflow at nested scrollports and at Boxes
+                // with explicit radius. Their own bounds still reach the track.
+                if let child, child.typeName == "Carousel" || child.box?.radius != nil {
+                    bounds.removeAll()
+                }
+                bounds.append(anchor)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -221,12 +237,19 @@ extension EnvironmentValues {
     @Entry var inOpeningRow = false
     @Entry var photoBox = false
     @Entry var usesMediaPhotoRatio = false
+    /// Set by Carousel on its track: its descendants report their bounds to it.
+    @Entry var insideCarousel = false
 }
 
 extension View {
     /// Apply after sizing the container, before adding any outer chrome.
     func clipContainer<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        clipShape(bounds)
+        clipShape(bounds).compositingGroup()
+    }
+
+    /// `clipContainer` for a control: the whole clipped shape takes presses.
+    func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
+        clipShape(bounds).contentShape(.interaction, bounds).compositingGroup()
     }
 }
 
@@ -278,7 +301,7 @@ extension View {
 /// A Card's direct text: a leading Row also opens a Card, and direct
 /// default/md Text keeps the card-sized 15/22 body metrics even when it is a
 /// muted subtitle.
-struct CardTypography: Sendable {
+struct CardTypography: Sendable, Equatable {
     private static let openingFont = layoutFont(size: 14, weight: 560)
     private static let largeFont = layoutFont(size: 18, weight: 640)
 

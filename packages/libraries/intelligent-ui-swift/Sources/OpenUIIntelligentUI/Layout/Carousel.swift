@@ -50,6 +50,7 @@ struct OIUCarousel: View {
                         .id(item.id)
                     }
                 }
+                .environment(\.insideCarousel, true)
                 .scrollTargetLayout()
                 .backgroundPreferenceValue(CarouselBounds.self) { bounds in
                     GeometryReader { track in
@@ -184,7 +185,7 @@ private struct CarouselArrow: View {
                 // The overlay proposes the track's size. Give the button itself
                 // only the visible slice.
                 .frame(minWidth: 0, maxWidth: 34, minHeight: 0, maxHeight: 34)
-                .clipContainer(to: ArrowHitShape())
+                .clipControl(to: ArrowHitShape())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }

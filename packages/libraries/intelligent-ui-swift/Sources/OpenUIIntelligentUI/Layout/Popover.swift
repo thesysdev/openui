@@ -30,7 +30,7 @@ struct OIUPopover: View {
                 slot.allowsHitTesting(false)
             }
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .leading)
-            .clipContainer()
+            .clipControl()
         }
         .buttonStyle(.plain)
         .focused($triggerFocused)

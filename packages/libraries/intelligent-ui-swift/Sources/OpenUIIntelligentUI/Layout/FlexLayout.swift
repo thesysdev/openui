@@ -49,7 +49,7 @@ extension Length {
 enum FlexAlign: String { case start, center, end, stretch }
 enum FlexJustify: String { case start, center, end, between }
 
-struct FlexItem: LayoutValueKey {
+struct FlexItem: LayoutValueKey, Equatable {
     static let defaultValue = FlexItem()
     var width: Length?
     var height: Length?
