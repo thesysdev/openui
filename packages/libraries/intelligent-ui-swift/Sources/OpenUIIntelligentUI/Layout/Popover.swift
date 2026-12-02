@@ -61,8 +61,7 @@ struct PopoverSlot: View {
             children = []
         case let .nodes(nodes):
             inlineItems = nil
-            let items = LayoutChild.items(nodes)
-            children = plain ? items.filter { $0.child.map(Self.keepsInTrigger) ?? true } : items
+            children = LayoutChild.items(plain ? nodes.compactMap(Self.plainTrigger) : nodes)
         }
     }
 
@@ -74,22 +73,28 @@ struct PopoverSlot: View {
         "HtmlView", "YouTube",
     ]
 
-    /// Whether a trigger child draws as itself. Each interactive one shows
-    /// what it says instead: a Button its label, a Link its text, an
-    /// IconButton its icon, a Pressable its contents, any other control its
-    /// label, or nothing. Carousel and Popover have no label: nothing.
+    /// A trigger child as upstream's `plainTrigger` draws it: as itself, or
+    /// for an interactive one, what it says instead: a Link its text, a
+    /// Button its label, an IconButton its icon, a Pressable its contents,
+    /// any other control its label, or nothing (nil). Carousel and Popover
+    /// have no label: nothing.
     ///
     /// Only the trigger's own children are rewritten: the runtime gives a
     /// component no way to replace a grandchild (a Button in a Row in the
     /// trigger), which upstream's walk also rewrites.
-    @MainActor private static func keepsInTrigger(_ child: OpenUIChild) -> Bool {
-        guard interactive.contains(child.typeName) else { return true }
-        // TODO(IconButton, Icon): upstream draws an IconButton as
+    @MainActor private static func plainTrigger(_ node: OIUNode) -> OIUNode? {
+        guard case let .child(child) = node.entry, interactive.contains(child.typeName) else { return node }
+        switch child.typeName {
+        case "Link":
+            return child.component(OIULink.self).map { .entry(.scalar(.string($0.text))) }
+        // TODO(IconButton): upstream draws an IconButton as
         // `Icon(name: its icon, size: "sm")`: draw `OIUIcon` from
-        // `child.component(OIUIconButton.self)?.icon` once both are ported.
-        // TODO(Link): draw its `text`. TODO(Pressable): draw its children.
+        // `child.component(OIUIconButton.self)?.icon` once IconButton is ported.
+        // TODO(Pressable): draw its children.
         // TODO(Button and the fields): draw their `label` string.
-        return false
+        default:
+            return nil
+        }
     }
 
     /// The text the trigger shows, for its accessibility label.
@@ -100,9 +105,10 @@ struct PopoverSlot: View {
         while let next = pending.popLast() {
             switch next.content {
             case let .text(text): parts.append(text)
-            // The containers' text; other components' text props are read
-            // once their types are ported (TODO: Text, Title, Badge, ...).
-            case let .child(child): pending.append(contentsOf: child.layoutChildren.reversed())
+            case let .child(child):
+                if let words = child.words { parts.append(words) }
+                // The containers' text.
+                pending.append(contentsOf: child.layoutChildren.reversed())
             }
         }
         return parts.joined(separator: " ")

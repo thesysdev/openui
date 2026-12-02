@@ -168,9 +168,8 @@ extension OpenUIChild {
 
     /// A Title at size sm or md (md is its default).
     var smallTitle: Bool {
-        // TODO(Title): read Title's `size` once Title is ported:
-        // `["sm", "md"].contains(component(OIUTitle.self)?.size ?? "md")`.
-        typeName == "Title"
+        guard typeName == "Title", let title = component(OIUTitle.self) else { return false }
+        return [.sm, .md].contains(title.size ?? .md)
     }
 
     /// A Button with `block: true`.
@@ -184,10 +183,28 @@ extension OpenUIChild {
         typeName == "Icon" ? component(OIUIcon.self).map { OIUIcon.side($0.size) } : nil
     }
 
+    /// The words a text component shows (Title, Text, Caption, Label, Badge,
+    /// Link, Quote), for a label that names it; nil for other components.
+    var words: String? {
+        switch typeName {
+        case "Title": component(OIUTitle.self)?.text
+        case "Text": component(OIUText.self)?.words
+        case "Caption": component(OIUCaption.self)?.text
+        case "Label": component(OIULabel.self)?.text
+        case "Badge": component(OIUBadge.self)?.text
+        case "Link": component(OIULink.self)?.text
+        case "Quote": component(OIUQuote.self)?.text
+        default: nil
+        }
+    }
+
     /// A Text's or Title's `size` word.
     var textSize: String? {
-        // TODO(Text, Title): read `size` once Text and Title are ported.
-        nil
+        switch typeName {
+        case "Text": component(OIUText.self)?.size?.rawValue
+        case "Title": component(OIUTitle.self)?.size?.rawValue
+        default: nil
+        }
     }
 }
 

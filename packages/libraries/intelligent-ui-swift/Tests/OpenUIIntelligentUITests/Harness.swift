@@ -60,7 +60,15 @@ final class Drawn {
             .coordinateSpace(.named(OpenUILayoutReport.coordinateSpace))
             .background(colorScheme == .dark ? SwiftUI.Color.black : SwiftUI.Color.white)
             .environment(\.colorScheme, colorScheme)
-            .environment(\.reduceMotionOverride, reduceMotion))
+            .environment(\.reduceMotionOverride, reduceMotion)
+            .environment(\.openURL, OpenURLAction { url in
+                box.urls.append(url)
+                return .handled
+            })
+            .environment(\.codePasteboard, CodePasteboard { text in
+                box.copied.append(text)
+                return box.pasteboardWorks
+            }))
         window.makeKeyAndOrderFront(nil)
         eventBox = box
         settle()
@@ -70,6 +78,17 @@ final class Drawn {
 
     /// The action events so far.
     var actions: [OpenUIActionEvent] { eventBox.events }
+
+    /// The URLs the views opened (SwiftUI's `openURL`), in order.
+    var openedURLs: [URL] { eventBox.urls }
+
+    /// The texts Code's Copy wrote, in order; `pasteboardWorks` false makes
+    /// each write fail.
+    var copied: [String] { eventBox.copied }
+    var pasteboardWorks: Bool {
+        get { eventBox.pasteboardWorks }
+        set { eventBox.pasteboardWorks = newValue }
+    }
 
     func settle(_ seconds: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
@@ -93,6 +112,81 @@ final class Drawn {
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// The native text view (selectable text) that shows exactly `text`,
+    /// else the first whose text contains it.
+    func textView(_ text: String) throws -> NSView {
+        let root = try XCTUnwrap(window.contentView)
+        root.layoutSubtreeIfNeeded()
+        var views: [NSView] = []
+        var pending = [root]
+        while let view = pending.popLast() {
+            if let value = view.accessibilityValue() as? String, value.contains(text) { views.append(view) }
+            pending.append(contentsOf: view.subviews.reversed())
+        }
+        if let exact = views.first(where: { $0.accessibilityValue() as? String == text }) { return exact }
+        if let first = views.first { return first }
+        throw LookupError(description: "no text view shows \(text)")
+    }
+
+    /// The attributed text of the native text view that shows `text`: its
+    /// links, fonts and colours.
+    func accessibleText(_ text: String) throws -> NSAttributedString {
+        let view = try textView(text)
+        let value = view.accessibilityValue() as? String ?? text
+        return try XCTUnwrap(view.accessibilityAttributedString(for: NSRange(location: 0, length: value.utf16.count)))
+    }
+
+    /// The box of the native text view that shows `text`, in the window's content (top left).
+    func textFrame(_ text: String) throws -> CGRect {
+        let view = try textView(text)
+        let rect = view.convert(view.bounds, to: nil)
+        return CGRect(x: rect.minX, y: window.frame.height - rect.maxY, width: rect.width, height: rect.height)
+    }
+
+    /// The scroll views on screen, in view-tree order.
+    func scrollViews() throws -> [NSScrollView] {
+        let root = try XCTUnwrap(window.contentView)
+        root.layoutSubtreeIfNeeded()
+        var found: [NSScrollView] = []
+        var pending = [root]
+        while let view = pending.popLast() {
+            if let scroll = view as? NSScrollView { found.append(scroll) }
+            pending.append(contentsOf: view.subviews.reversed())
+        }
+        return found
+    }
+
+    /// The links of the native text view that shows `text`.
+    func links(in text: String) throws -> [URL] {
+        let attributed = try accessibleText(text)
+        var links: [URL] = []
+        attributed.enumerateAttribute(.link, in: NSRange(location: 0, length: attributed.length)) { value, _, _ in
+            if let url = value as? URL { links.append(url) } else if let s = value as? String, let url = URL(string: s) { links.append(url) }
+        }
+        return links
+    }
+
+    /// The box of the first OCR'd occurrence of `word`, in the window's content (top left).
+    func textBox(_ word: String) throws -> CGRect {
+        let view = try XCTUnwrap(window.contentView)
+        view.layoutSubtreeIfNeeded()
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
+        let size = view.bounds.size
+        for observation in request.results ?? [] {
+            guard let candidate = observation.topCandidates(1).first,
+                  let range = candidate.string.range(of: word),
+                  let box = try candidate.boundingBox(for: range)?.boundingBox else { continue }
+            return CGRect(x: box.minX * size.width, y: (1 - box.maxY) * size.height,
+                          width: box.width * size.width, height: box.height * size.height)
+        }
+        throw LookupError(description: "no \(word) in \(try visibleText())")
     }
 
     /// The window's pixels.
@@ -147,6 +241,30 @@ final class Drawn {
 
     // MARK: Pixels and input
 
+    /// Whether anything darker than the light page is drawn in a rectangle
+    /// of the window's content (top left).
+    func hasInk(_ rect: CGRect) throws -> Bool {
+        let rep = try bitmap()
+        let scale = CGFloat(rep.pixelsWide) / window.frame.width
+        let pixels = rect.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        let rows = max(0, Int(pixels.minY))..<max(0, min(rep.pixelsHigh, Int(pixels.maxY)))
+        let columns = max(0, Int(pixels.minX))..<max(0, min(rep.pixelsWide, Int(pixels.maxX)))
+        guard !rows.isEmpty, !columns.isEmpty else { return false }
+        return rows.contains { y in
+            columns.contains { x in
+                (rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)?.redComponent ?? 1) < 0.8
+            }
+        }
+    }
+
+    /// Whether `word`'s line starts its ink at `x`: none in the 4 points
+    /// before it, some in the 4 points after.
+    func word(_ word: String, startsAt x: CGFloat) throws -> Bool {
+        let box = try textBox(word).insetBy(dx: 0, dy: 2)
+        return try !hasInk(CGRect(x: x - 4.5, y: box.minY, width: 4, height: max(1, box.height)))
+            && hasInk(CGRect(x: x, y: box.minY, width: 4, height: max(1, box.height)))
+    }
+
     /// The colour at a point of the window's content (top left), as 8-bit sRGB components.
     func pixel(_ x: CGFloat, _ y: CGFloat) throws -> Pixel { try pixelOf(window, x, y) }
 
@@ -154,7 +272,8 @@ final class Drawn {
     func click(_ x: CGFloat, _ y: CGFloat) {
         let location = NSPoint(x: x, y: window.frame.height - y)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            if let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: 0,
+            if let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                                              timestamp: ProcessInfo.processInfo.systemUptime,
                                               windowNumber: window.windowNumber, context: nil, eventNumber: 0,
                                               clickCount: 1, pressure: 1) {
                 window.sendEvent(event)
@@ -218,6 +337,10 @@ func swatch(_ color: ThemeColor, over background: SwiftUI.Color) throws -> Pixel
     return try pixelOf(window, 10, 10)
 }
 
+struct LookupError: Error, CustomStringConvertible {
+    let description: String
+}
+
 struct LayoutLookupError: Error, CustomStringConvertible {
     let path: [Int]
     var description: String { "no laid-out component at \(path)" }
@@ -240,5 +363,8 @@ func recognizedText(in window: NSWindow) throws -> [String] {
 @MainActor
 private final class EventBox {
     var events: [OpenUIActionEvent] = []
+    var urls: [URL] = []
+    var copied: [String] = []
+    var pasteboardWorks = true
 }
 #endif
