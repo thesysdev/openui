@@ -1,5 +1,5 @@
-// LibrarySpec generation and merge (react-lang library.ts: toJSONSchema / toSpec / prompt), and
-// the parser library built from it (lang Library.fromSpec).
+// LibrarySpec generation (react-lang library.ts: toJSONSchema / toSpec / prompt), and the parser
+// library built from it (lang Library.fromSpec).
 package dev.openui.compose
 
 import dev.openui.lang.Library
@@ -16,24 +16,7 @@ private fun obj(vararg entries: Pair<String, OpenUIValue>): OpenUIObject = PropO
 private fun obj(entries: List<Pair<String, OpenUIValue>>): OpenUIObject = PropObject(entries)
 private fun arr(items: List<OpenUIValue>): OpenUIArray = PropArray(items)
 
-/** [o] with [key] set to [value] (kept in place when present, appended otherwise). */
-private fun with(o: OpenUIObject, key: String, value: OpenUIValue): OpenUIObject {
-    val entries = o.keys.map { it to o[it]!! }.toMutableList()
-    val i = entries.indexOfFirst { it.first == key }
-    if (i >= 0) entries[i] = key to value else entries.add(key to value)
-    return obj(entries)
-}
-
 private fun ref(name: String): OpenUIValue = obj("\$ref" to str("#/\$defs/$name"))
-
-/** [o] with [key] set to [value]: in place when present, else inserted before [before] (appended when that is absent). */
-private fun withBefore(o: OpenUIObject, key: String, value: OpenUIValue, before: String): OpenUIObject {
-    if (o[key] != null) return with(o, key, value)
-    val entries = o.keys.map { it to o[it]!! }.toMutableList()
-    val i = entries.indexOfFirst { it.first == before }
-    if (i >= 0) entries.add(i, key to value) else entries.add(key to value)
-    return obj(entries)
-}
 
 /** The JSON schema of one prop type (zod-to-json-schema as react-lang emits it). */
 internal fun schemaOf(type: OpenUIPropType): OpenUIObject = when (type) {
@@ -230,73 +213,60 @@ internal fun buildSpec(
 ): BuiltSpec {
     // react-lang toJSONSchema lists ActionExpression only when a prop takes an action.
     val takesActions = components.any { c -> c.props.any { usesAction(it.type) } }
-    var spec: OpenUIObject = run {
-        val head = ArrayList<Pair<String, OpenUIValue>>()
-        head.add("root" to str(root))
-        head.add("components" to obj())
-        // react-lang toSpec: componentGroups after components, each {name, components, notes?}.
-        if (groups.isNotEmpty()) head.add("componentGroups" to arr(groups.map { g ->
-            obj(listOf("name" to str(g.name), "components" to arr(g.components.map(::str))) +
-                (if (g.notes.isEmpty()) emptyList() else listOf("notes" to arr(g.notes.map(::str)))))
-        }))
-        obj(head + listOf("schema" to obj(
-            "\$schema" to str("https://json-schema.org/draft/2020-12/schema"), "type" to str("object"),
-            "properties" to obj(), "required" to arr(emptyList()), "additionalProperties" to PropValue.of(false),
-            "\$defs" to if (takesActions) obj("ActionExpression" to actionExpressionDef()) else obj(),
-        )))
-    }
-    var specComponents = spec["components"] as? PropObject ?: obj()
-    var schema = spec["schema"] as? PropObject ?: obj()
-    var defs = schema["\$defs"] as? PropObject ?: obj()
-    var properties = schema["properties"] as? PropObject ?: obj()
-    for (c in components) {
-        defs = with(defs, c.name, objectSchema(c.props, c.name, c.description))
-        val signature = signatureOf(c)
-        // react-lang toSpec: {signature, description} for every component, "" included.
-        val entry = obj("signature" to str(signature), "description" to str(c.description))
-        specComponents = with(specComponents, c.name, entry)
-        properties = with(properties, c.name, ref(c.name))
-        // zod z.object of every component: each one is a required property.
-        val req = (schema["required"] as? PropArray)?.items.orEmpty()
-        if (req.none { (it as? PropValue.Str)?.value == c.name }) schema = with(schema, "required", arr(req + str(c.name)))
-    }
+    val defs = LinkedHashMap<String, OpenUIValue>()
+    if (takesActions) defs["ActionExpression"] = actionExpressionDef()
+    for (c in components) defs[c.name] = objectSchema(c.props, c.name, c.description)
     // Named types (lang-core tagSchemaId): their schema under the name, with its `id`.
     val named = LinkedHashMap<String, OpenUIPropType>()
     for (c in components) for (p in c.props) namedTypes(p.type, named)
     for (f in functionDefs) { for (p in f.params) namedTypes(p.type, named); f.returns?.let { namedTypes(it, named) } }
     for (a in actionDefs) for (p in a.params) namedTypes(p.type, named)
-    for ((name, type) in named) if (defs[name] == null) defs = with(defs, name, with(schemaOf(type), "id", str(name)))
-    if (defs["ActionExpression"] == null && takesActions) defs = with(defs, "ActionExpression", actionExpressionDef())
-    schema = with(with(schema, "properties", properties), "\$defs", defs)
-    // react-lang toSpec: `functions` and `actions` ({signature, description}) before `schema`, and their
-    // JSON schemas ({description, params, returns?}) after the schema's `$defs`.
+    for ((name, type) in named) if (name !in defs) defs[name] = schemaOf(type).let { s -> obj(s.keys.map { it to s[it]!! } + ("id" to str(name))) }
+    // zod z.object of every component: each one is a required property, a $ref to its definition.
+    val schema = ArrayList<Pair<String, OpenUIValue>>()
+    schema.add("\$schema" to str("https://json-schema.org/draft/2020-12/schema"))
+    schema.add("type" to str("object"))
+    schema.add("properties" to obj(components.map { it.name to ref(it.name) }))
+    schema.add("required" to arr(components.map { str(it.name) }))
+    schema.add("additionalProperties" to PropValue.of(false))
+    schema.add("\$defs" to obj(defs.toList()))
+    // react-lang toSpec: root, components ({signature, description}, "" included), componentGroups
+    // ({name, components, notes?}), then `functions` and `actions` ({signature, description}) before
+    // `schema`, their JSON schemas ({description, params, returns?}) after the schema's `$defs`.
+    val spec = ArrayList<Pair<String, OpenUIValue>>()
+    spec.add("root" to str(root))
+    spec.add("components" to obj(components.map { c -> c.name to obj("signature" to str(signatureOf(c)), "description" to str(c.description)) }))
+    if (groups.isNotEmpty()) spec.add("componentGroups" to arr(groups.map { g ->
+        obj(listOf("name" to str(g.name), "components" to arr(g.components.map(::str))) +
+            (if (g.notes.isEmpty()) emptyList() else listOf("notes" to arr(g.notes.map(::str)))))
+    }))
     if (functionDefs.isNotEmpty()) {
-        if (spec["functions"] == null) spec = withBefore(spec, "functions", obj(functionDefs.map { f ->
+        spec.add("functions" to obj(functionDefs.map { f ->
             f.name to obj("signature" to str(signatureOf(f.name, f.params) + (f.returns?.let { " → " + signatureType(it) } ?: "")), "description" to str(f.description))
-        }), "schema")
-        if (schema["functions"] == null) schema = with(schema, "functions", obj(functionDefs.map { f ->
+        }))
+        schema.add("functions" to obj(functionDefs.map { f ->
             f.name to obj(listOf("description" to str(f.description), "params" to objectSchema(f.params, null, null)) +
                 (f.returns?.let { listOf("returns" to schemaOf(it)) } ?: emptyList()))
         }))
     }
     if (actionDefs.isNotEmpty()) {
-        if (spec["actions"] == null) spec = withBefore(spec, "actions", obj(actionDefs.map { a ->
+        spec.add("actions" to obj(actionDefs.map { a ->
             a.name to obj("signature" to str(signatureOf(a.name, a.params)), "description" to str(a.description))
-        }), "schema")
-        if (schema["actions"] == null) schema = with(schema, "actions", obj(actionDefs.map { a ->
+        }))
+        schema.add("actions" to obj(actionDefs.map { a ->
             a.name to obj("description" to str(a.description), "params" to objectSchema(a.params, null, null))
         }))
     }
-    spec = with(with(spec, "components", specComponents), "schema", schema)
-    if (spec["root"] == null) spec = with(spec, "root", str(root))
+    spec.add("schema" to obj(schema))
     // lang-core ToolSpec list (promptOptions.tools), after the schema.
-    if (toolDefs.isNotEmpty() && spec["tools"] == null) spec = with(spec, "tools", arr(toolDefs.map(::toolSpec)))
+    if (toolDefs.isNotEmpty()) spec.add("tools" to arr(toolDefs.map(::toolSpec)))
+    val built = obj(spec)
     val impls = HashMap<String, OpenUIFunctionImpl>()
     for (f in functionDefs) impls[f.name] = f.implementation
     val lang = try {
-        Library.fromSpec(spec, impls)
+        Library.fromSpec(built, impls)
     } catch (e: OpenUIException) {
         throw OpenUILibraryException("Library spec rejected: ${e.error.message}")
     }
-    return BuiltSpec(spec, lang, components.associate { c -> c.name to c.props.map { it.name } })
+    return BuiltSpec(built, lang, components.associate { c -> c.name to c.props.map { it.name } })
 }
