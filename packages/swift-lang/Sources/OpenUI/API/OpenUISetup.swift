@@ -86,14 +86,12 @@ extension EnvironmentValues {
     @Entry var openUISetupTools = OpenUISetupTools()
     @Entry var openUISetupAction: OpenUISetupHandler<OpenUIActionEvent>? = nil
     @Entry var openUISetupErrors: OpenUISetupHandler<[OpenUIError]>? = nil
-    /// `.openUITheme` was set: the theme's accent wins over `.tint`.
-    @Entry var openUIThemeIsSet = false
 }
 
 // MARK: The message view of the environment path
 
 /// `OpenUIView(text, isStreaming:)`: the full-initializer view with its inputs from the environment, links
-/// through `openURL`, and the accent from `.tint` unless an `OpenUITheme` was set.
+/// through `openURL`.
 struct SetupMessageView: View {
     let source: String
     let isStreaming: Bool
@@ -128,7 +126,6 @@ struct SetupMessageView: View {
                        tracker.lastEmitted = next
                        state?.wrappedValue = next
                    })
-            .modifier(TintAccent())
         } else {
             // A setup mistake, shown where the message would be (OpenUI has no default components).
             Text("OpenUIView: no library. Add .openUILibrary(library) above this view.")
@@ -148,25 +145,5 @@ private final class StateTracker {
     func initial(for value: OpenUIState) -> OpenUIState {
         if current == nil || (value != lastEmitted && value != current) { current = value }
         return current ?? value
-    }
-}
-
-/// The theme's accent follows the platform tint (`.tint(_:)`, else the app's accent colour), unless
-/// the app set a full `OpenUITheme`. SwiftUI does not expose the tint as a colour, so the built-in
-/// components draw the accent with `colors.accentStyle` (the `.tint` shape style).
-private struct TintAccent: ViewModifier {
-    @Environment(\.openUITheme) private var theme
-    @Environment(\.openUIThemeIsSet) private var themeIsSet
-
-    func body(content: Content) -> some View {
-        content.environment(\.openUITheme, tinted)
-    }
-
-    private var tinted: OpenUITheme {
-        var theme = self.theme
-        guard !themeIsSet else { return theme }
-        theme.light.accentIsTint = true
-        theme.dark.accentIsTint = true
-        return theme
     }
 }

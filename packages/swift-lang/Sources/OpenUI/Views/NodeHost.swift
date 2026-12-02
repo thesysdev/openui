@@ -10,8 +10,6 @@ struct NodeHost: View {
     @Environment(OpenUISession.self) private var session
     @Environment(\.openUIFieldLabel) private var fieldLabel
     @Environment(\.openUIRenderObserver) private var observer
-    @Environment(\.openUITheme) private var theme
-    @Environment(\.openUIColors) private var colors
     @Environment(\.openUIFormScope) private var formScope
 
     var body: some View {
@@ -35,7 +33,7 @@ struct NodeHost: View {
             node.drawnFormScope = formScope
             let collector = observer == nil ? nil : RenderCollector()
             let reports = LimitReports()
-            let context = OpenUIComponentContext(node: node, session: session, collector: collector, theme: theme, colors: colors,
+            let context = OpenUIComponentContext(node: node, session: session, collector: collector,
                                                  overrides: overrides, reports: reports, fieldLabel: fieldLabel)
             var view = node.definition?.view?(context) ?? AnyView(EmptyView())
             // A library Form: the views it draws are in its form (react-ui Form's providers).

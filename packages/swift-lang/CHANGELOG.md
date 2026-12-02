@@ -1,5 +1,12 @@
 # Changelog
 
+- Removed: `OpenUITheme` (colours, fonts, spacing, radii), `.openUITheme`, `openUIColors`, the
+  `theme`/`colors` members of the component context and the tint/theme accent wiring, together
+  with the flex layout helpers (`OpenUIFlowLayout`, `OpenUIColumnLayout`, `OpenUIFlexBox`, ...),
+  `OpenUIMarkdownText`, `openUIStretchesToWidth` and `OpenUIChildren(_:stretch:)`. They are
+  react-ui's look, not react-lang's renderer: a component library owns them. The renderer's own
+  text (a scalar child) uses SwiftUI defaults.
+
 ## Unreleased: @OpenUIName, and gaps from porting open-intelligent-ui (breaking)
 
 - Changed: `@OpenUIName("x")` replaces `@OpenUIProp("x")` and `@OpenUIComponent("x")`. One

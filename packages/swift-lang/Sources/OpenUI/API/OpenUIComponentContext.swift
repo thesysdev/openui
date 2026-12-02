@@ -18,20 +18,16 @@ public struct OpenUIComponentContext {
     let reports: LimitReports?
     /// The label of the enclosing FormControl (react-ui passes it to the input for accessibility).
     let fieldLabel: String?
-    /// The theme's colours for the current appearance.
-    public let colors: OpenUITheme.Colors
-    /// The whole theme (typography, spacing, radii).
-    public let theme: OpenUITheme
 
-    init(node: Node, session: OpenUISession, collector: RenderCollector?, theme: OpenUITheme, colors: OpenUITheme.Colors,
+    init(node: Node, session: OpenUISession, collector: RenderCollector?,
          overrides: [String: OpenUIValue] = [:], reports: LimitReports? = nil, fieldLabel: String? = nil) {
-        self.node = node; self.session = session; self.collector = collector; self.theme = theme; self.colors = colors
+        self.node = node; self.session = session; self.collector = collector
         self.overrides = overrides; self.reports = reports; self.fieldLabel = fieldLabel
     }
 
     /// A context for another node of this render (a part, a child read for its props).
     private func sharing(_ node: Node) -> OpenUIComponentContext {
-        OpenUIComponentContext(node: node, session: session, collector: collector, theme: theme, colors: colors,
+        OpenUIComponentContext(node: node, session: session, collector: collector,
                                reports: reports)
     }
 
@@ -126,7 +122,7 @@ public struct OpenUIComponentContext {
 
     /// The context of a child component, to read the props of a part this view draws.
     public func context(of child: OpenUIChild) -> OpenUIComponentContext {
-        OpenUIComponentContext(node: child.node, session: session, collector: collector, theme: theme, colors: colors,
+        OpenUIComponentContext(node: child.node, session: session, collector: collector,
                                overrides: child.overrides, reports: reports)
     }
 

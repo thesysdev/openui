@@ -73,7 +73,7 @@ extension OpenUIComponentContext {
     func childContext(of element: OpenUIElement) -> OpenUIComponentContext? {
         _ = node.content
         guard let child = node.children.values.first(where: { $0.element === element }) else { return nil }
-        return OpenUIComponentContext(node: child, session: session, collector: collector, theme: theme, colors: colors,
+        return OpenUIComponentContext(node: child, session: session, collector: collector,
                                       reports: reports)
     }
 }

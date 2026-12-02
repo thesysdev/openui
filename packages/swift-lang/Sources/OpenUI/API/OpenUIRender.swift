@@ -24,7 +24,6 @@ public struct OpenUIRender: View {
         collect(value, into: &entries, depth: 0)
         return ForEach(OpenUIEntry.keyed(entries), id: \.key) { item in
             ChildEntryView(entry: item.entry)
-                .environment(\.openUIStretchesToWidth, false)
         }
     }
 
