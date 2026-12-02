@@ -69,6 +69,12 @@ public struct OpenUILibrary: Sendable {
     /// Every component name the model may use, in spec order.
     public var componentNames: [String] { storage.names }
 
+    /// What the library knows about the component `name`, or nil (react-lang `library.components[name]`).
+    public func component(named name: String) -> OpenUIComponentInfo? {
+        guard let definition = storage.components[name] else { return nil }
+        return OpenUIComponentInfo(name: definition.name, props: storage.propNames[name] ?? [])
+    }
+
     /// react-lang `toSpec()`: the LibrarySpec JSON to send to the server that prompts the model.
     public var specJSON: String { storage.spec.jsonString }
 
@@ -154,6 +160,13 @@ public struct OpenUILibrary: Sendable {
                        registered: components, groups: groups,
                        typedFunctions: typedFunctions, actions: actions, tools: tools)
     }
+}
+
+/// What a library knows about one component (`OpenUILibrary.component(named:)`).
+public struct OpenUIComponentInfo: Sendable, Equatable {
+    public let name: String
+    /// The props in schema order (the order the model writes them).
+    public let props: [String]
 }
 
 /// react-lang `componentGroups` as the spec writes them (`{name, components, notes?}`); apps write

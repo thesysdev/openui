@@ -339,6 +339,8 @@ enum AppLibrary {
 
 ## Spec export and backend
 
+`library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
+
 `library.specJSON` is what the backend builds the prompt from. Export it from a unit test and
 commit it beside the backend:
 

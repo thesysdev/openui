@@ -21,6 +21,14 @@ import Testing
 /// An object type (an @OpenUIModel(.inline) struct).
 @OpenUIModel(.inline) struct Stop { var city: String; var days: Int = 1 }
 
+/// A component with props in a set order.
+@OpenUIComponent struct Fare: View {
+    var route: String
+    var price: Double
+    var note: String?
+    var body: some View { Text(route) }
+}
+
 /// A union holding a union: printed as one.
 @OpenUIModel enum Place { case stop(Stop); case name(String) }
 @OpenUIModel enum Waypoint { case place(Place); case leg(Leg); case code(Int) }
@@ -303,5 +311,14 @@ struct MakeLeg {
         let library = try OpenUILibrary(components: [Self.box, Self.label], root: "Box",
                                         componentGroups: [OpenUIComponentGroup(name: "Text", components: ["Label"], notes: ["n"])])
         #expect(try Self.groups(library) == #"[{"name":"Text","components":["Label"],"notes":["n"]}]"#)
+    }
+
+    /// react-lang `library.components[name]` (Kotlin `OpenUILibrary.component(name)`): the name and
+    /// the props in schema order; nil for a name the library does not register.
+    @Test func componentNamedGivesNameAndProps() {
+        let library = OpenUILibrary(root: Leg.self, components: [Leg.self, Fare.self])
+        #expect(library.component(named: "Fare") == OpenUIComponentInfo(name: "Fare", props: ["route", "price", "note"]))
+        #expect(library.component(named: "Leg")?.props == ["from"])
+        #expect(library.component(named: "Hop") == nil)
     }
 }
