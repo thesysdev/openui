@@ -117,12 +117,13 @@ export const REPO_EXAMPLES: RepoExample[] = catalog.examples.flatMap((example) =
 /** Integrations listed on the integrations page that have no example in this repo. */
 const EXTERNAL_INTEGRATIONS: RepoExample[] = [
   {
-    name: "openui-channels",
-    title: "Slack, Teams, Telegram & WhatsApp",
+    name: "channels",
+    title: "Slack, Teams, Discord, Telegram & WhatsApp",
     description:
-      "Compiles OpenUI Lang into native chat-platform messages such as Slack Block Kit cards, with buttons that update the card in place and charts rendered as images.",
+      "@openuidev/channels compiles OpenUI Lang into native chat-platform messages such as Slack Block Kit cards, with buttons that update the card in place and charts rendered as images.",
     category: "app-frameworks",
-    sourceUrl: "https://github.com/rabisg/openui-channels",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/channels",
+    guideUrl: "/docs/channels",
     logo: "https://github.com/slackapi.png",
     logoIsDark: false,
     runnable: false,
