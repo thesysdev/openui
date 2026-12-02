@@ -76,6 +76,29 @@ describe("OpenUiRendererComponent", () => {
     expect(fixture.nativeElement.textContent).toContain("Hello Angular");
   });
 
+  it("renders nothing while [library] is null (lib$ | async), then the response once it arrives", async () => {
+    const Title = defineComponent({
+      name: "Title",
+      description: "Simple title text",
+      props: z.object({ text: z.string() }),
+      component: TestTitleComponent,
+    });
+    const library = createLibrary({ components: [Title], root: "Title" });
+
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", null);
+    fixture.componentRef.setInput("response", 'root = Title("Hello Angular")');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent.trim()).toBe("");
+
+    fixture.componentRef.setInput("library", library);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("Hello Angular");
+  });
+
   it("renders nested component references through openui-render-node", async () => {
     const Title = defineComponent({
       name: "Title",

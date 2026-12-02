@@ -19,10 +19,10 @@
     }
   },
   "scripts": {
-    "build": "ng-packagr -p ng-package.json",
-    "watch": "ng-packagr -p ng-package.json -w",
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "watch": "ng-packagr -p ng-package.json -c tsconfig.lib.json -w",
     "typecheck": "tsc --project tsconfig.lib.json --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests && vitest run -c vitest.ssr.config.ts",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
     "format:fix": "prettier --write ./src",
@@ -57,7 +57,7 @@
   },
   "author": "engineering@thesys.dev",
   "dependencies": {
-    "@openuidev/lang-core": "^0.4.1",
+    "@openuidev/lang-core": "workspace:~",
     "tslib": "catalog:"
   },
   "peerDependencies": {
@@ -72,6 +72,7 @@
     "@angular/compiler-cli": "catalog:",
     "@angular/core": "catalog:",
     "@angular/platform-browser": "catalog:",
+    "@angular/platform-server": "22.1.7",
     "jsdom": "catalog:",
     "ng-packagr": "catalog:",
     "rxjs": "catalog:",

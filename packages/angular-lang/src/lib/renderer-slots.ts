@@ -1,0 +1,161 @@
+import { NgComponentOutlet } from "@angular/common";
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  InjectionToken,
+  Input,
+  ViewEncapsulation,
+  type Signal,
+  type Type,
+} from "@angular/core";
+import type { ElementNode, OpenUIError } from "@openuidev/lang-core";
+import { OpenUiRenderNodeComponent } from "./render-node.component";
+
+/** Query state of the nearest Renderer (react-lang RendererQueryState). */
+export interface RendererQueryState {
+  /** Whether any query is waiting for generation or fetching data. */
+  isLoading: boolean;
+  errors: OpenUIError[];
+  retry: () => void;
+  isRetrying: boolean;
+}
+
+/** What the Renderer shares with its slots. */
+export interface RendererSlotContext {
+  root: Signal<ElementNode | null>;
+  query: Signal<RendererQueryState>;
+  queryLoader: Signal<Type<unknown> | null>;
+}
+
+export const OPENUI_RENDERER = new InjectionToken<RendererSlotContext>("OPENUI_RENDERER");
+
+/** Query loading, failures and retry of the nearest Renderer (react-lang useRendererQuery). */
+export function injectRendererQuery(): Signal<RendererQueryState> {
+  return inject(OPENUI_RENDERER).query;
+}
+
+/** Default query loader: a small spinner pinned to the top-right corner. */
+@Component({
+  selector: "div[openuiRendererSpinner]",
+  template: "",
+  host: {
+    role: "status",
+    "aria-label": "Loading data",
+    style:
+      "position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border: 2px solid #e5e7eb; border-top-color: #3b82f6; border-radius: 50%; animation: openui-spin 0.6s linear infinite; z-index: 10;",
+  },
+  // Unscoped: the inline animation refers to the keyframes by their global name
+  encapsulation: ViewEncapsulation.None,
+  styles: [
+    "@keyframes openui-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }",
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererSpinner {}
+
+/** The library's query loader, or the spinner. */
+@Component({
+  selector: "openui-renderer-loader",
+  imports: [NgComponentOutlet, OpenUiRendererSpinner],
+  template: `@if (renderer.queryLoader(); as loader) {
+      <ng-container *ngComponentOutlet="loader" />
+    } @else {
+      <div openuiRendererSpinner></div>
+    }`,
+  styles: [":host { display: contents; }"],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererLoader {
+  protected readonly renderer = inject(OPENUI_RENDERER);
+}
+
+/** Generated content, kept mounted while queries load; hidden while queries fail. */
+@Component({
+  selector: "openui-renderer-content",
+  imports: [OpenUiRenderNodeComponent],
+  template: `@if (renderer.root(); as root) {
+    <div
+      [attr.aria-busy]="renderer.query().isLoading"
+      [hidden]="hidden || renderer.query().errors.length > 0"
+      [style.opacity]="renderer.query().isLoading ? 0.7 : 1"
+      style="transition: opacity 0.2s ease"
+    >
+      <openui-render-node [value]="root" />
+    </div>
+  }`,
+  styles: [":host { display: contents; }"],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererContent {
+  @Input({ transform: booleanAttribute }) hidden = false;
+  protected readonly renderer = inject(OPENUI_RENDERER);
+}
+
+/** What the Renderer shows without projected content. */
+@Component({
+  selector: "openui-renderer-default-content",
+  imports: [OpenUiRenderNodeComponent, OpenUiRendererLoader],
+  template: `@if (renderer.root(); as root) {
+    <div [attr.aria-busy]="renderer.query().isLoading" style="position: relative">
+      @if (renderer.query().isLoading) {
+        <openui-renderer-loader />
+      }
+      <div
+        [style.opacity]="renderer.query().isLoading ? 0.7 : 1"
+        style="transition: opacity 0.2s ease"
+      >
+        <openui-render-node [value]="root" />
+      </div>
+    </div>
+  }`,
+  styles: [":host { display: contents; }"],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererDefaultContent {
+  protected readonly renderer = inject(OPENUI_RENDERER);
+}
+
+/** Query loading feedback (projected content, or the loader), except while a failure shows. */
+@Component({
+  selector: "openui-renderer-query-loading",
+  imports: [OpenUiRendererLoader],
+  template: `@if (renderer.query().isLoading && renderer.query().errors.length === 0) {
+    <ng-content><openui-renderer-loader /></ng-content>
+  }`,
+  styles: [":host { display: contents; }"],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererQueryLoading {
+  protected readonly renderer = inject(OPENUI_RENDERER);
+}
+
+/** Shows its projected content when queries fail. */
+@Component({
+  selector: "openui-renderer-query-error",
+  template: `@if (renderer.query().errors.length > 0) {
+    <ng-content />
+  }`,
+  styles: [":host { display: contents; }"],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererQueryError {
+  protected readonly renderer = inject(OPENUI_RENDERER);
+}
+
+/** Retries failed queries; disabled while loading or when nothing failed. */
+@Component({
+  selector: "button[openuiRendererRetry]",
+  template: "<ng-content />",
+  host: {
+    type: "button",
+    "[disabled]": "disabled || query().isLoading || query().errors.length === 0",
+    "(click)": "$event.defaultPrevented || query().retry()",
+  },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OpenUiRendererRetry {
+  @Input({ transform: booleanAttribute }) disabled = false;
+  protected readonly query = injectRendererQuery();
+}
