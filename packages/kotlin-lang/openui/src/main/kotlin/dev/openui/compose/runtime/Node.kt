@@ -52,8 +52,10 @@ internal class Node(val id: Long, val typeName: String, val definition: OpenUICo
     // Reconcile bookkeeping, never observed.
     /** The element last reconciled into this node (the identity skip compares it). */
     var element: OpenUIElement? = null
-    /** Child nodes by prop name, then flat index within the prop. */
+    /** Child nodes by prop name, in order within the prop. */
     var children: HashMap<String, Array<Node?>> = HashMap(0)
+    /** Each child's position path in its prop (react-lang's keys: `2`, `2.0` for a nested array), parallel to [children]. */
+    var childPaths: HashMap<String, Array<String>> = HashMap(0)
 
     /** [descendant]'s index, and the [children] it was built from (a reconcile that changes the subtree replaces them). */
     private var descendants: java.util.IdentityHashMap<OpenUIElement, ArrayList<Node>>? = null

@@ -20,10 +20,12 @@ class LimitsTest {
     @Test
     fun nodeBudgetHolds() {
         val items = (1..200).joinToString(",") { "\"t$it\"" }
-        val (s, errors) = run("root = Stack([TagBlock([$items])])", OpenUILimits(nodes = 50))
+        // Scalars drawn as children count (a Stack's `any[]`); a typed list a component reads itself does not.
+        val (s, errors) = run("root = Stack([$items])", OpenUILimits(nodes = 50))
         assertTrue(errors.any { it.code.wire == "size-limit" }, errors.toString())
-        val tags = s.rootInfo!!.slots[0].second.single() as OpenUISlotItem.Child
-        assertTrue(tags.info.slots[0].second.size < 50)
+        assertEquals(50, s.rootInfo!!.slots[0].second.size)
+        val (_, dataErrors) = run("root = Stack([TagBlock([$items])])", OpenUILimits(nodes = 50))
+        assertTrue(dataErrors.none { it.code.wire == "size-limit" }, dataErrors.toString())
     }
 
     @Test

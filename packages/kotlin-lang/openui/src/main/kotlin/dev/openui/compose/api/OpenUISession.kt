@@ -630,7 +630,12 @@ public class OpenUISession internal constructor(
     /** A user or action write (react-lang store.set): one onStateUpdate when it changed the state. */
     internal fun writeState(key: String, value: OpenUIValue, pristine: Boolean = false) {
         transaction {
-            if (store.set(key, value, pristine)) stateChanged()
+            if (store.set(key, value, pristine)) {
+                // The user's value wins from now on: a later re-initialization (an edit of the message)
+                // no longer restores the saved one over it.
+                if (persisted[key] != null) persisted = OpenUIObject(persisted.keys.filter { it != key }.map { it to persisted[it]!! })
+                stateChanged()
+            }
         }
     }
 

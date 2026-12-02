@@ -300,7 +300,8 @@ components; `library.component(name)` gives one's `name` and positional `props`,
 - Values: `OpenUIValue.of(String | Double | Boolean)`, `OpenUIValue.from(x)` for a Kotlin value (null, String,
   Boolean, Number, Map, List or an `OpenUIValue`), and `openUIDisplayText(value, maxCharacters)`, JavaScript
   `String(value)` cut to a bound (chart labels).
-- Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 nodes, 65,536 characters of one text, a query
+- Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 components and values drawn as children (data a
+  component reads itself does not count; at most 200,000 values searched for components), 65,536 characters of one text, a query
   polling at most once a second and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and
   4,194,304 UTF-16 units of built strings. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
   never crashes.
