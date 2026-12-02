@@ -45,7 +45,8 @@ class LifecycleTest {
     }
 
     @Test
-    fun pressesWaitForTheStreamToEnd() {
+    fun pressesRunWhileStreaming() {
+        // react-lang triggerAction runs while a plain message streams; only a control's `enabled` stops a tap.
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(lib, coroutineContext = Dispatchers.Unconfined, onAction = { events.add(it) })
         s.append("root = Stack([ListBlock([ListItem(\"Row\", null, null, \"Go\", @ToAssistant(\"hi\"))])])")
@@ -53,10 +54,10 @@ class LifecycleTest {
         val row = (list.slots[0].second[0] as OpenUIEntry.Child).info
         val action = row.props.first { it.first == "action" }.second as OpenUIActionPlanValue
         s.actions.press(row.node, "Row", action, false, false)
-        assertEquals(0, events.size)
+        assertEquals(1, events.size)
         s.finish()
         s.actions.press(row.node, "Row", action, false, false)
-        assertEquals(1, events.size)
+        assertEquals(2, events.size)
     }
 
     @Test
@@ -100,9 +101,6 @@ class LifecycleTest {
         }
         val button = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
         val action = button.props.first { it.first == "action" }.second as OpenUIActionPlanValue
-        // While streaming a press does nothing (react-ui disables the button).
-        s.actions.press(button.node, "Say hi", action, false, true)
-        assertEquals(0, events.size)
         s.update(text, false)
         s.actions.press(button.node, "Say hi", action, false, true)
         assertEquals(1, events.size)

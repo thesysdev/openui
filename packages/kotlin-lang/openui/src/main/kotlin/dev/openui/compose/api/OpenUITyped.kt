@@ -27,7 +27,16 @@ public class OpenUIChild internal constructor(
      * IconComponent -> c.name ... }`. Null for a string or number item and a preview child.
      */
     public val component: Any? = null,
+    /** A nested array item of an `any[]` prop: its components and strings, drawn in place. */
+    private val nested: List<OpenUIChild>? = null,
 ) {
+    /**
+     * The item as written when it is not a component (react-lang hands an `any[]` prop over as
+     * written): a string, number or boolean, null, a plain object, or a nested array. Null for a
+     * component and a preview child.
+     */
+    public val value: OpenUIValue? get() = if (previewContent != null || entry !is OpenUIEntry.Scalar) null else entry.value
+
     /** The child component's name; null for a string or number item. */
     public val typeName: String? get() = previewType ?: (entry as? OpenUIEntry.Child)?.typeName
 
@@ -44,20 +53,28 @@ public class OpenUIChild internal constructor(
     @Composable
     private fun Draw(e: OpenUIEntry) {
         previewContent?.let { it(); return }
+        // A nested array draws its items flat; null and a plain object draw nothing (react-lang renderNode).
+        nested?.let { for (c in it) key(c.key) { c.Content() }; return }
         when (e) {
             is OpenUIEntry.Child -> key(e.node.id) { NodeHost(e.node) }
-            is OpenUIEntry.Scalar -> BasicText(shown(text ?: ""), style = LocalOpenUITextStyle.current)
+            is OpenUIEntry.Scalar -> if (text != null) BasicText(shown(text), style = LocalOpenUITextStyle.current)
         }
     }
 
     override fun equals(other: Any?): Boolean =
-        other is OpenUIChild && other.entry == entry && other.text == text && other.previewType == previewType && other.previewContent === previewContent
+        other is OpenUIChild && other.entry == entry && other.text == text && other.previewType == previewType && other.previewContent === previewContent &&
+            other.nested == nested
     override fun hashCode(): Int = entry.hashCode() * 31 + (text?.hashCode() ?: 0) + System.identityHashCode(previewContent)
-    override fun toString(): String = "OpenUIChild(${typeName ?: text})"
+    override fun toString(): String = "OpenUIChild(${typeName ?: text ?: value?.toJson()})"
 
-    internal fun withComponent(c: Any?): OpenUIChild = if (c == null) this else OpenUIChild(entry, text, previewType, previewContent, c)
+    internal fun withComponent(c: Any?): OpenUIChild = if (c == null) this else OpenUIChild(entry, text, previewType, previewContent, c, nested)
+
 
     public companion object {
+        /** An `any[]` item that is not drawn as text: null, a plain object, or a nested array ([items] drawn in place). */
+        internal fun raw(value: OpenUIValue, index: Int, items: List<OpenUIChild>? = null): OpenUIChild =
+            OpenUIChild(OpenUIEntry.Scalar(value, index), null, nested = items)
+
         /**
          * A child of component [typeName] that draws [content], for previews and tests of a component
          * that takes components. The generated `<Name>Component` classes wrap it: `CardComponent.preview { Card("Title") }`.

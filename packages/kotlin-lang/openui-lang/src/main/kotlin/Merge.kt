@@ -4,7 +4,9 @@ package dev.openui.lang
  * lang-core parser/merge.ts: mergeStatements. Patch statements override existing ones by name, a
  * patch `name = null` deletes, and statements unreachable from the root are removed. Source and
  * patch are split separately, and each kept statement's raw text is closed with autoClose before
- * the statements are joined, so an unterminated statement never swallows the next one.
+ * the statements are joined, so an unterminated statement never swallows the next one. A patch
+ * statement that is incomplete (an unclosed string or bracket: a cut-off edit) is skipped, not
+ * merged (lang-core merges it as written; differs on purpose).
  *
  * Reachability (independent requirement, spec §7) follows references from the root, including into
  * the default of a state the reached statements read; writing a state (`@Set($s, ...)`) does not read it.
@@ -63,7 +65,7 @@ internal object Merge {
 
     fun merge(existing: String, patch: String, rootId: String): String {
         val existingStmts = parseStatements(existing)
-        val patchStmts = parseStatements(ParserPreprocess.stripFences(patch))
+        val patchStmts = parseStatements(ParserPreprocess.stripFences(patch)).filter { !Statements.autoClose(it.raw).wasIncomplete }
         if (existingStmts.isEmpty()) return patchStmts.joinToString("\n") { closed(it.raw) }
         if (patchStmts.isEmpty()) return existing
         val merged = HashMap<String, String>()

@@ -202,6 +202,9 @@ private fun toolSchemaOf(type: OpenUIPropType): OpenUIObject = when (type) {
     else -> schemaOf(type)
 }
 
+/** A named type's definition: its schema with its `id`. */
+private fun namedSchema(name: String, type: OpenUIPropType): OpenUIValue = schemaOf(type).let { s -> obj(s.keys.map { it to s[it]!! } + ("id" to str(name))) }
+
 /** Builds the library spec from [components] (react-lang library.toSpec). */
 internal fun buildSpec(
     components: List<OpenUIComponentDefinition>,
@@ -215,13 +218,19 @@ internal fun buildSpec(
     val takesActions = components.any { c -> c.props.any { usesAction(it.type) } }
     val defs = LinkedHashMap<String, OpenUIValue>()
     if (takesActions) defs["ActionExpression"] = actionExpressionDef()
-    for (c in components) defs[c.name] = objectSchema(c.props, c.name, c.description)
-    // Named types (lang-core tagSchemaId): their schema under the name, with its `id`.
+    // Named types (lang-core tagSchemaId): their schema under the name, with its `id`, right after the
+    // first component that uses them (zod-to-json-schema meets them there), else after the components.
+    val componentNames = components.mapTo(HashSet()) { it.name }
     val named = LinkedHashMap<String, OpenUIPropType>()
-    for (c in components) for (p in c.props) namedTypes(p.type, named)
+    for (c in components) {
+        defs[c.name] = objectSchema(c.props, c.name, c.description)
+        val used = LinkedHashMap<String, OpenUIPropType>()
+        for (p in c.props) namedTypes(p.type, used)
+        for ((name, type) in used) if (name !in defs && name !in componentNames) defs[name] = namedSchema(name, type)
+    }
     for (f in functionDefs) { for (p in f.params) namedTypes(p.type, named); f.returns?.let { namedTypes(it, named) } }
     for (a in actionDefs) for (p in a.params) namedTypes(p.type, named)
-    for ((name, type) in named) if (name !in defs) defs[name] = schemaOf(type).let { s -> obj(s.keys.map { it to s[it]!! } + ("id" to str(name))) }
+    for ((name, type) in named) if (name !in defs) defs[name] = namedSchema(name, type)
     // zod z.object of every component: each one is a required property, a $ref to its definition.
     val schema = ArrayList<Pair<String, OpenUIValue>>()
     schema.add("\$schema" to str("https://json-schema.org/draft/2020-12/schema"))

@@ -153,6 +153,16 @@ public fun OpenUIView(session: OpenUISession, modifier: Modifier = Modifier) {
 @Composable
 private fun SessionView(session: OpenUISession, modifier: Modifier, content: (@Composable OpenUIViewScope.() -> Unit)?) {
     val scope = remember(session) { ViewScope(session) }
+    DisposableEffect(session) {
+        session.views++
+        onDispose {
+            // No view is left to draw the frame the fetches wait for.
+            if (--session.views == 0) session.frameDrawn()
+        }
+    }
+    // Read so that fetches held for the next frame (the stream ended) start once it is drawn.
+    session.frameSignal.value
+    SideEffect { session.frameDrawn() }
     CompositionLocalProvider(
         LocalSession provides session,
         LocalOpenUIIsStreaming provides session.isStreaming, LocalOpenUIQueryLoading provides session.query.isLoading,

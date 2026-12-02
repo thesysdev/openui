@@ -26,9 +26,18 @@ public sealed interface OpenUIActionEvent {
         public val context: OpenUIValue?,
         override val formName: String?,
         override val formState: OpenUIState?,
+        /**
+         * A list row pressed without an action: its item (`{itemIndex, itemTitle}`, react-ui
+         * withItemContext), sent as the params. Null otherwise.
+         */
+        public val item: OpenUIValue? = null,
     ) : OpenUIActionEvent {
         override val type: String get() = "continue_conversation"
-        override val params: OpenUIValue get() = if (context == null) OpenUIObject.EMPTY else OpenUIObject.of("context" to context)
+        override val params: OpenUIValue get() = when {
+            context != null -> OpenUIObject.of("context" to context)
+            item is OpenUIObject -> item
+            else -> OpenUIObject.EMPTY
+        }
         override val humanFriendlyMessage: String get() = message
         override fun toString(): String = "ContinueConversation($message)"
     }

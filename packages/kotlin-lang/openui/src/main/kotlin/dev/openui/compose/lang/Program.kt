@@ -13,13 +13,14 @@ import dev.openui.lang.validateRules
 
 internal fun newStore(): LangStore = Store()
 
-/** lang-core EvaluationContext: state, fetched query results, mutation statuses, the error sink. */
+/** lang-core EvaluationContext: state, fetched query results, mutation statuses, the error sink, the registered queries. */
 internal fun newContext(
     state: OpenUIObject,
     queryResults: Map<String, OpenUIValue>,
     mutationResults: Map<String, LangMutationResult>,
+    registeredQueries: Set<String>?,
     report: (OpenUIError) -> Unit,
-): LangContext = EvaluationContext(state, queryResults, mutationResults, report)
+): LangContext = EvaluationContext(state, queryResults, mutationResults, report, registeredQueries)
 
 internal fun mutationResult(status: LangMutationStatus, data: OpenUIValue = PropValue.NULL, error: OpenUIValue = PropValue.NULL): LangMutationResult =
     MutationResult(status, data, error)

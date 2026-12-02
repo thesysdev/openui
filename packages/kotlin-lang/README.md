@@ -161,7 +161,7 @@ inside a form, else page level); two components with that prop name in one scope
   `OpenUIValue.NULL`. `T` is a scalar, enum, list, map, `OpenUIValue` or union of values.
 - A required union reads its first case holding a scalar or list, with that empty value (react: `undefined`); a
   union without one is a build error: use `OpenUIBinding<Value?>`. Optional exactly when `T` is nullable;
-  `OpenUIBinding<T>?` and a default are build errors; writes are ignored while streaming.
+  `OpenUIBinding<T>?` and a default are build errors; a write while streaming lands (react; controls are disabled).
 
 ## Forms
 
@@ -182,7 +182,8 @@ fun SeatField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Str
   after each pick; text fields validate on blur), all snapshot state. Pass every focus event; the initial "not
   focused" is not a blur. One call per field.
 - Its value: the model's `$var` if passed, else the value under `name` in the enclosing form (the literal is the
-  initial value), else page state; always saved with the message state.
+  initial value, stored once streaming ends so a submit sends what is shown), else page state; always saved with
+  the message state. A press in a form sends `{form: entry}`, or `{}` while the form has no entry.
 - No value prop (react-ui Chips): `rememberOpenUIField<OpenUIValue>(name, rules = rules)`, NULL when empty.
   `default` shows while streaming and is stored once at the end if nothing is; a cleared value stays cleared.
 - After streaming, a field with rules registers with its form while shown; submit validates registered raw values
@@ -210,7 +211,9 @@ A union is a sealed interface; the first fitting case wins (zod) and `when` is e
 
 When every case holds a component, `<Union>.invoke()` is generated (`tiles.forEach { it() }`; import it from the
 union's package). `OpenUIChild.component` is a child's handle (`when (val c = child.component) { is IconComponent ->
-... }`), null for a string or preview child. Data class props may hold components and lists nest
+... }`), null for a string or preview child. In `OpenUIChildren` every item of the `any[]` prop is there as written:
+`child.value` is a string, number or boolean, null, a plain object or a nested array (drawn flat; null and objects
+draw nothing). Data class props may hold components and lists nest
 (`List<List<ButtonComponent>>`); components cannot go in an object inside a list, a map, or an action, tool or
 function param.
 
@@ -247,7 +250,9 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
   answered names), only when called. `tool("name") { ... }` answers by name (not in
   the spec); `OpenUIToolProvider { name, args -> ... }` plugs in any source (MCP).
 - A failed query reads its defaults. A query refetches when its args change, at most once per burst; a stale answer
-  never overwrites a newer one; fetches stop when the message is replaced or leaves.
+  never overwrites a newer one; fetches stop when the message leaves. New text (an edit, a regenerated message)
+  keeps the query results and mutation results: an unchanged query is not fetched again. While streaming a
+  query has not run: `q.x` reads null (react).
 - A mutation step awaits its tool; a failure halts the plan (`mutation/tool-error`). The call itself is not
   cancelled when the view leaves; the rest of the plan stops.
 
@@ -266,8 +271,9 @@ library's component, copy its source and `extend`. Each library owns its look.
 `OpenUIView(source, isStreaming, library, modifier, state, tools, actions, onAction, onError, onStateUpdate, content)`
 
 - Pass the whole text so far on each chunk, `isStreaming = false` at the end. Appends parse incrementally, once per
-  frame; text that does not extend the previous is a regenerated message. A stored message goes through the same
-  stream parser. While streaming, controls are disabled, presses ignored, queries wait and no errors are reported.
+  frame; text that does not extend the previous replaces it. A stored message goes through the same
+  stream parser. While streaming, controls are disabled (a press or write still lands, as react), queries wait
+  and no errors are reported.
 - `state = rememberOpenUIState(saved)` survives recomposition, rotation and process death. Persist `state.toJson()`
   (from `onStateUpdate`) and pass it back; a `saved` arriving later loads while the user has not edited. A state
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
@@ -327,6 +333,11 @@ own tools), holds back a model call's text until the call ends without a tool ca
 - A typed field cannot go inside a react-ui-style `Form` or `FormControl` whose signature lists only the built-in
   inputs: it stands alone or in your `OpenUIForm`, and the model reads it through a `$variable`.
 - `onStateUpdate` fires once per change (react-lang 1.2: twice for a form-field edit).
+- Union props are checked: a number or boolean given to a union with a `String` case is its text; any other value
+  fitting no case is `type-mismatch` and dropped (react-lang 1.2 passes it unchecked).
+- A form without an entry sends `formState {}` (react-lang 1.2: the whole page state); a form field's shown literal
+  is submitted (react-lang 1.2: not stored).
+- `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
 - A plan stops when its message is replaced (React: on unmount); `tools` going to or from null drops cached results.
 - No `prompt()`: the backend builds the prompt from the exported spec.
 - Own keys only: `constructor` and `__proto__` are ordinary names (`@constructor(...)` is `unknown-function`; a rule

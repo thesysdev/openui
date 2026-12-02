@@ -61,6 +61,8 @@ internal class QueryManager(private val host: QueryHost) {
         /** null = no data yet (JS undefined); a JSON null result is OpenUIValue.NULL. */
         var data: OpenUIValue? = null
         var inFlight = false
+        /** The tool call of the fetch in flight has started (it waits for the refresh that asked for it to end). */
+        var started = false
         var failed = false
         var job: Job? = null
     }
@@ -86,11 +88,13 @@ internal class QueryManager(private val host: QueryHost) {
     private val pending = ArrayList<() -> Unit>()
 
     private var resultsCache: Map<String, OpenUIValue>? = null
+    private var registeredCache: Set<String>? = null
     private var mutationResultsCache: Map<String, LangMutationResult>? = null
 
     /** Something a view or evaluation reads may have changed: the session refreshes (once per burst). */
     private fun changed() {
         resultsCache = null
+        registeredCache = null
         mutationResultsCache = null
         host.queriesChanged()
     }
@@ -104,6 +108,16 @@ internal class QueryManager(private val host: QueryHost) {
         for (sid in queries.keys) getData(sid)?.let { out[sid] = it }
         resultsCache = out
         return out
+    }
+
+    /**
+     * The queries this manager holds (lang-core getResult: a query it does not hold reads undefined, not
+     * its defaults; one that is not evaluated yet while the message streams, for example).
+     */
+    fun registered(): Set<String> {
+        registeredCache?.let { return it }
+        // A query whose key could not be built is held too: it reads its defaults.
+        return HashSet(queries.keys).apply { addAll(keyErrors.keys) }.also { registeredCache = it }
     }
 
     fun mutationResults(): Map<String, LangMutationResult> {
@@ -231,12 +245,21 @@ internal class QueryManager(private val host: QueryHost) {
         val q = queries[sid] ?: return
         val entry = cache.getOrPut(cacheKey) { CacheEntry() }
         entry.inFlight = true
-        q.loading = true
+        entry.started = false
         val tool = q.toolName
         val args = q.args
         val at = epoch
-        pending.add { entry.job = host.scope.launch(start = CoroutineStart.UNDISPATCHED) { fetch(cacheKey, tool, args, entry, at) } }
+        // Loading from when the call starts (lang-core executeFetch runs in an effect, after the render
+        // that asked for it): the first frame of a new query shows loading false.
+        pending.add {
+            if (at == epoch && entry.inFlight) {
+                entry.started = true
+                q.loading = true
+            }
+            entry.job = host.scope.launch(start = CoroutineStart.UNDISPATCHED) { fetch(cacheKey, tool, args, entry, at) }
+        }
     }
+
 
     /** Starts the fetches the last refresh asked for, in order. */
     fun startPending() {
@@ -244,6 +267,8 @@ internal class QueryManager(private val host: QueryHost) {
         val starts = ArrayList(pending)
         pending.clear()
         for (s in starts) s()
+        // A call that is still running now shows as loading.
+        if (queries.values.any { it.loading }) changed()
     }
 
     private suspend fun fetch(fetchKey: String, tool: String, args: OpenUIValue, entry: CacheEntry, at: Int) {
@@ -260,6 +285,8 @@ internal class QueryManager(private val host: QueryHost) {
             }
             entry.data = data
             entry.failed = false
+            // Readers evaluated below (a query waiting on this one) see the new data.
+            resultsCache = null
             for (q in queries.values) {
                 if (q.cacheKey != fetchKey) continue
                 q.error = null
@@ -270,8 +297,9 @@ internal class QueryManager(private val host: QueryHost) {
                 }
             }
         } catch (e: CancellationException) {
-            // The session was deactivated or replaced, or the key went away: not a failure.
+            // The session was deactivated, or the key went away: not a failure.
             entry.inFlight = false
+            entry.started = false
             throw e
         } catch (e: Exception) {
             // A tool failure is reported (query/tool-error or tool-not-found), as lang-core does.
@@ -284,6 +312,7 @@ internal class QueryManager(private val host: QueryHost) {
             }
         }
         entry.inFlight = false
+        entry.started = false
         // Every query on this key is settled; one refetch serves all that asked for one while it ran.
         var refetch: String? = null
         for ((qid, q) in queries) {
@@ -319,7 +348,7 @@ internal class QueryManager(private val host: QueryHost) {
     private fun isPending(sid: String, visited: HashSet<String>): Boolean {
         val q = queries[sid] ?: return false
         if (!visited.add(sid)) return false
-        return q.loading || cache[q.cacheKey]?.inFlight == true || (q.waiting && (q.waitFor ?: emptyList()).any { isPending(it, visited) })
+        return q.loading || cache[q.cacheKey]?.let { it.inFlight && it.started } == true || (q.waiting && (q.waitFor ?: emptyList()).any { isPending(it, visited) })
     }
 
     /** lang-core invalidate: fetch these queries (all when [ids] is empty) again. */
@@ -405,6 +434,7 @@ internal class QueryManager(private val host: QueryHost) {
         for (c in cache.values) {
             c.job?.cancel()
             c.inFlight = false
+            c.started = false
         }
         mutations.clear()
         pending.clear()

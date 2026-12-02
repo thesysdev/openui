@@ -68,7 +68,7 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
         fun read(v: OpenUIValue): T = if (v.isNull) empty else decode(v) ?: empty
 
         override fun set(v: T) {
-            if (session.blocked || !session.isActive) return
+            if (!session.isActive) return
             val encoded = encode(v)
             if (target != null) session.writeBinding(target, encoded) else session.writeNamedField(node.formName, prop, encoded)
         }
@@ -85,7 +85,7 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
         override fun set(v: T) { state.value = v }
     }
 
-    /** The current value; a write is a user edit (ignored while the message streams). */
+    /** The current value; a write is a user edit (it lands also while the message streams, as in react-lang). */
     public var value: T
         get() = source.get()
         set(v) = source.set(v)
@@ -184,6 +184,16 @@ public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null
         OpenUIBinding(OpenUIBinding.Stored(owner.session, owner.node, name, null, OpenUIValue.NULL, OpenUIValue.NULL as T, { it as T }, { it as OpenUIValue }))
     }
     val field = rememberFieldOf(name, binding, rules)
+    if (default == null && field is StoredField<T>) {
+        // A literal starting value shown in a form field is stored once the message has finished, so a
+        // submit sends what the field shows (react-lang 1.2 sends nothing for it; differs on purpose).
+        val enabled = field.enabled
+        LaunchedEffect(field, enabled) {
+            val s = field.source
+            val form = field.form
+            if (enabled && s.target == null && !s.literal.isNull && form != null) s.session.writeNamedDefault(form.name, name, s.literal)
+        }
+    }
     if (default == null || field !is StoredField<T>) return field
     val hydrating = remember(field) { HydratingField(field) }
     hydrating.default = default
@@ -277,7 +287,7 @@ private class StoredField<T>(var source: OpenUIBinding.Stored<T>, private val na
         get() = source.read(stored())
         set(v) {
             val s = source
-            if (session.blocked || !session.isActive) return
+            if (!session.isActive) return
             val encoded = s.encode(v)
             session.transaction {
                 if (s.target != null) session.writeBinding(s.target, encoded)

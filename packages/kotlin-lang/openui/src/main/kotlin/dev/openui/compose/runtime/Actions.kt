@@ -30,15 +30,17 @@ internal class Actions(private val session: OpenUISession) {
         node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Boolean, includesForm: Boolean,
         itemContext: OpenUIValue? = null, formNameOverride: String? = null, form: FormRef? = null,
     ) {
-        // Nothing runs while the message streams or after it left (react-lang triggerAction returns while blocked).
-        if (session.blocked || !session.isActive) return
+        // Nothing runs after the message left. While it streams a press still runs (react-lang triggerAction
+        // blocks only a Cloud bundle); a component's `enabled` is what stops a real tap then.
+        if (!session.isActive) return
         // An explicit form name (react-ui EditableTable's own) replaces the enclosing form; no form is validated.
         // [form]: the press comes from inside that form (OpenUIFormScope.submit), not the node's own.
         val scope = if (includesForm && formNameOverride == null) (form?.key ?: node.formScope) else null
         val formName = formNameOverride ?: if (includesForm) (form?.name ?: node.formName) else null
         if (validatesForm && scope != null && !session.forms.validate(scope)) return
         if (action == null) {
-            session.transaction { emit(OpenUIActionEvent.ContinueConversation(label, null, formName, payload(formName))) }
+            // A list row's item goes as the params (react-ui withItemContext: triggerAction(label, form, {params: item})).
+            session.transaction { emit(OpenUIActionEvent.ContinueConversation(label, null, formName, payload(formName), itemContext?.takeUnless { it.isNull })) }
             return
         }
         val generation = session.generation
@@ -82,12 +84,16 @@ internal class Actions(private val session: OpenUISession) {
 
     private fun emit(event: OpenUIActionEvent) = session.queueAction(event)
 
-    /** react-lang getFormPayload: `{form: entry}` once the form has an entry, else the whole state. */
+    /**
+     * react-lang getFormPayload: `{form: entry}` inside a form, else the whole state. A form without an
+     * entry yet (untouched, or renamed by an edit) sends `{}`: only its own values, never the page
+     * state or another form's entry (react-lang 1.2 sends the whole state; differs on purpose).
+     */
     private fun payload(formName: String?): OpenUIState {
         val snapshot = session.store.snapshot
         if (!formName.isNullOrEmpty()) {
             val entry = snapshot[formName]
-            if (entry is OpenUIObject) return OpenUIState(OpenUIObject.of(formName to entry))
+            return OpenUIState(if (entry is OpenUIObject) OpenUIObject.of(formName to entry) else OpenUIObject.EMPTY)
         }
         return OpenUIState(snapshot)
     }

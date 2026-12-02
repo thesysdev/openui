@@ -219,7 +219,10 @@ internal class Codecs {
     fun unionValueCases(u: TypeModel.Union, v: String): String = u.cases.filter { !it.type.holdsComponents }.joinToString("") { c ->
         if (c.property == null) "    ${read(c.type, v)}?.let { return it }\n"
         else "    ${read(c.type, v)}?.let { return ${c.kotlin}(it) }\n"
-    }
+    } + u.cases.firstOrNull { c -> c.property != null && (c.type as? TypeModel.Scalar)?.simple == "String" }?.let { c ->
+        // No case fits a number or boolean: the String case reads it as text (JavaScript String(x)).
+        "    if ($v.numberOrNull() != null || $v.boolOrNull() != null) return ${c.kotlin}($v.toJsString())\n"
+    }.orEmpty()
 
     /**
      * A reader of an object from its fields (also an action's or tool's params): absent or null fields

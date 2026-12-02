@@ -205,7 +205,7 @@ public class OpenUISession internal constructor(
         if (!holding) return
         holding = false
         runCallbacks()
-        queries.startPending()
+        if (!waitingForFrame) queries.startPending()
     }
 
     /** Ends the stream: buffered text is parsed first, queries start, errors are reported. */
@@ -224,8 +224,34 @@ public class OpenUISession internal constructor(
             } else library.built.lang.stream().set(text.toString(), complete = true)
             stream = null
             streamingState.value = false
+            holdFetchesForFrame()
             dirty = true
         }
+    }
+
+    /** Views showing this session ([SessionView]); while one is, fetches can wait for its next frame. */
+    internal var views = 0
+
+    /** Moves when the fetches wait for a view's next frame: the view recomposes and calls [frameDrawn]. */
+    internal val frameSignal = mutableStateOf(0)
+    private var waitingForFrame = false
+
+    /**
+     * The stream ended: the fetches it asks for start after a view has drawn the ended message
+     * (react-lang evaluates queries in an effect, after that render), so that frame shows the
+     * queries not loading yet.
+     */
+    private fun holdFetchesForFrame() {
+        if (views == 0 || waitingForFrame) return
+        waitingForFrame = true
+        frameSignal.value++
+    }
+
+    /** A view committed a frame: held fetches start. */
+    internal fun frameDrawn() {
+        if (!waitingForFrame) return
+        waitingForFrame = false
+        if (!holding) queries.startPending()
     }
 
     /**
@@ -255,19 +281,19 @@ public class OpenUISession internal constructor(
     }
 
     /**
-     * The message was regenerated: [source] replaces the text. Plans and fetches of the old text
-     * stop, query results and validation errors are dropped; the state is kept.
+     * [source] replaces the text (an edit, or a regenerated message). As in react-lang, the query
+     * manager carries over: a query whose tool and arguments did not change keeps its result and is
+     * not fetched again, mutation results stay, and while the new text streams the views read the
+     * results so far. Plans of the old text stop at their next step; validation errors are dropped;
+     * the state is kept.
      */
     public fun replace(source: String, isStreaming: Boolean = false) {
         lastSource = source
         lastStreaming = isStreaming
-        // One transaction: the refresh the reset asks for runs on the new text, so the old text's
-        // queries are not fetched again and its errors are not reported.
+        // One transaction: one refresh, on the new text.
         transaction {
             generation++
-            scope.coroutineContext.cancelChildren()
             flushScheduled = false
-            queries.reset()
             forms.clearAll()
             componentLimits.clear()
             text.setLength(0)
@@ -279,6 +305,7 @@ public class OpenUISession internal constructor(
             val s = library.built.lang.stream()
             stream = if (isStreaming) s else null
             result = s.set(text.toString(), complete = !isStreaming)
+            if (streamingState.value && !isStreaming) holdFetchesForFrame()
             streamingState.value = isStreaming
             dirty = true
         }
@@ -318,6 +345,7 @@ public class OpenUISession internal constructor(
         active = false
         generation++
         flushScheduled = false
+        waitingForFrame = false
         scope.coroutineContext.cancelChildren()
         queries.dispose()
     }
@@ -409,7 +437,7 @@ public class OpenUISession internal constructor(
             refreshing = false
         }
         runCallbacks()
-        if (!holding) queries.startPending()
+        if (!holding && !waitingForFrame) queries.startPending()
     }
 
     private fun pass() {
@@ -422,6 +450,7 @@ public class OpenUISession internal constructor(
         val errors = ArrayList<OpenUIError>()
         val used = queries.results()
         val usedMutations = queries.mutationResults()
+        val usedRegistered = queries.registered()
         val el = if (r != null && r.hasRoot) r.evaluateRoot(context(errors)) else null
         val node = tree.reconcile(el)
         if (rootState.value !== node) rootState.value = node
@@ -430,7 +459,7 @@ public class OpenUISession internal constructor(
             queries.evaluateStatements(r?.queryStatements ?: emptyList(), r) { context(null) }
             val mutationNodes = r?.mutationStatements?.map { it.statementId to r.toMutationNode(it, context(null)).toolName } ?: emptyList()
             queries.registerMutations(mutationNodes)
-            if (queries.results() != used || queries.mutationResults() != usedMutations) dirty = true
+            if (queries.results() != used || queries.mutationResults() != usedMutations || queries.registered() != usedRegistered) dirty = true
         }
         val q = OpenUIQueryState(queries.isLoading(), queries.errors().filter { it.source == ErrorSource.Query }, ::retryQueries)
         if (q != queryState.value) queryState.value = q
@@ -438,7 +467,7 @@ public class OpenUISession internal constructor(
 
     /** A fresh evaluation context over the current state and results; errors go to [sink] (or nowhere). */
     internal fun context(sink: ArrayList<OpenUIError>?): LangContext =
-        newContext(store.evaluationState(), queries.results(), queries.mutationResults()) { sink?.add(it) }
+        newContext(store.evaluationState(), queries.results(), queries.mutationResults(), queries.registered()) { sink?.add(it) }
 
     /**
      * react-lang useOpenUIErrors: nothing while streaming (one `[]` when a list, even an empty one, was
@@ -616,10 +645,10 @@ public class OpenUISession internal constructor(
 
     /**
      * A component's write of a named field (react-lang setFieldValue / useStateField without a
-     * binding): a user edit, one onStateUpdate when it changed the state. Ignored while streaming.
+     * binding): a user edit, one onStateUpdate when it changed the state, also while streaming (react-lang).
      */
     internal fun writeNamedField(form: String?, name: String, value: OpenUIValue) {
-        if (blocked || !active) return
+        if (!active) return
         transaction { if (storeNamed(form, name, value)) stateChanged() }
     }
 

@@ -60,12 +60,13 @@ class TypedApiRuntimeTest {
     }
 
     @Test
-    fun writesAreIgnoredWhileStreaming() {
+    fun writesLandWhileStreaming() {
+        // react-lang: a write during streaming is accepted (controls are disabled; a programmatic write still lands).
         val s = session("\$n = 2\nroot = Stack([Counter(\$n), Counter(1)])", streaming = true)
         count(s).value = 9
-        count(s, 1).value = 9
-        assertEquals(2, count(s).value)
-        assertEquals(1, count(s, 1).value)
+        count(s, 1).value = 7
+        assertEquals(9, count(s).value)
+        assertEquals(7, count(s, 1).value)
     }
 
     @Test

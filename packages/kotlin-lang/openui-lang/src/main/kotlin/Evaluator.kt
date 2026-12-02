@@ -4,13 +4,16 @@ package dev.openui.lang
  * lang-core runtime/evaluator.ts: EvaluationContext, the injected request-scoped values. `state`
  * holds `$name` values (lang-core getState), `queryResults` the results the host fetched, and
  * `mutationResults` mutation statuses (lang-core resolveRef); functions and actions come from the
- * [Library]. Every runtime diagnostic goes to `reportError`.
+ * [Library]. Every runtime diagnostic goes to `reportError`. `registeredQueries`: the queries the
+ * host's query manager holds; a query outside it reads null, not its defaults (lang-core getResult
+ * of a query it never registered, as while the message streams). Null: every query reads its defaults.
  */
 public class EvaluationContext(
     public val state: PropObject = PropObject.EMPTY,
     public val queryResults: Map<String, PropValue> = emptyMap(),
     public val mutationResults: Map<String, MutationResult> = emptyMap(),
     public val reportError: (OpenUIError) -> Unit = {},
+    public val registeredQueries: Set<String>? = null,
 )
 
 /** A query's defaults read themselves through other queries (lang-core overflows its stack here). */
@@ -259,6 +262,7 @@ internal class EvalScratch(
         val query = p.queryById[name]
         if (query != null) {
             c.queryResults[name]?.let { return it.lw() }
+            if (c.registeredQueries != null && name !in c.registeredQueries) return Lowered.NULL
             val defaults = query.defaultsAst ?: return Lowered.NULL
             val clean = queryDefaults[name]
             val hit = if (clean != null && fits(depth, clean.height)) clean else queryDefaultsLimited["$name@$depth"]

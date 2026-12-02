@@ -51,7 +51,7 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
     fun missing(fallback: String?, empty: String? = null): String = missingRead(nullable, fallback, empty)
     when (qn) {
         "$PKG.OpenUIActionPlan" -> {
-            if (!nullable) { log.error("OpenUI: $what: an action is optional (null when the model wrote none, and while the message streams); declare it `$n: OpenUIActionPlan? = null`.", p); return null }
+            if (!nullable) { log.error("OpenUI: $what: an action is optional (null when the model wrote none); declare it `$n: OpenUIActionPlan? = null`.", p); return null }
             if (!nullDefault(p)) return null
             return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.Action$desc)", listOf("val $k = $CTX.actionPlan(\"$n\")"), listOf("$k = $k"))
         }
@@ -104,7 +104,7 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
         val read = if (m is TypeModel.Scalar && m.simple == "String")
             "(__openui_v.stringOrNull() ?: if (__openui_v.numberOrNull() != null || __openui_v.boolOrNull() != null) __openui_v.toJsString() else null)"
         else codecs.read(m, "__openui_v")
-        reads += "val $k = $CTX.value(\"$n\").takeUnless { it.isNull }?.let { __openui_v -> $read }${missing(fallback, codecs.empty(m, false))}"
+        reads += "val $k = $CTX.value(\"$n\").takeUnless { it.isNull }?.let { __openui_v -> $read }${unionMismatch(m, n)}${missing(fallback, codecs.empty(m, false))}"
         return Prop(kn, n, decl, reads, listOf("$k = $k"))
     }
     val read = slotRead(m, "$CTX.value(\"$n\")", SourceDefaults.literal(n), codecs)
@@ -113,9 +113,16 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
         if (nullable) listOf("val $k = if ($CTX.value(\"$n\").isNull) null else $read")
         else if (fallback != null) listOf("val $k = if ($CTX.value(\"$n\").isNull) $fallback else $read ?: $fallback")
         else listOf("if ($CTX.value(\"$n\").isNull) { $PENDING }", "val $k = $read ?: ${m.wrap("emptyList()")}")
-    } else listOf("val $k = $read${missing(null)}")
+    } else listOf("val $k = $read${unionMismatch(m, n)}${missing(null)}")
     return Prop(kn, n, decl, reads, listOf("$k = $k"))
 }
+
+/**
+ * For a union prop: a value that fits none of its cases (a component aside) is reported as
+ * `type-mismatch`, then read as missing (an optional prop is null, a required one drops the component).
+ */
+private fun unionMismatch(m: TypeModel, n: String): String =
+    if (m !is TypeModel.Union) "" else " ?: run { $CTX.reportMismatch(\"$n\"); null }"
 
 /**
  * The default of a list of components or models: `emptyList()` only (absent, the list is empty; the
