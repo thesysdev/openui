@@ -148,7 +148,7 @@ unknown step is skipped and the plan continues.
 
 `onAction` gets a closed `OpenUIActionEvent`: `ContinueConversation(message, context)`, `OpenUrl(url)`,
 `Custom(name, params)`, each with `humanFriendlyMessage`, `formName` (null outside a form), `formState` (`{form:
-{field: {value}}}`, else the page state) and `fieldValue(name)`. The renderer opens no link: `@OpenUrl` reaches the
+{field: {value}}}`, else the page state). The renderer opens no link: `@OpenUrl` reaches the
 app only as `OpenUrl(url)`, as written. Markdown links in a library go to the app's `LocalUriHandler`.
 
 ## Two-way (bindings)

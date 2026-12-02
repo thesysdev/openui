@@ -20,14 +20,6 @@ public sealed interface OpenUIActionEvent {
     /** `{form: {field: {value}}}` inside a form, else the whole page state, read when the step ran. */
     public val formState: OpenUIState?
 
-    /** The value of field [name] in this event's form (or at page level), unwrapped from `{value}`. */
-    public fun fieldValue(name: String): OpenUIValue? {
-        val state = formState ?: return null
-        val scope = formName?.let { state[it] } ?: state.value
-        val entry = scope[name] ?: return null
-        return entry["value"] ?: entry
-    }
-
     /** `@ToAssistant(message, context)` or a button without an action: send [message] as the next user turn. */
     public class ContinueConversation(
         public val message: String,
