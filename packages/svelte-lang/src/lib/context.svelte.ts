@@ -1,58 +1,82 @@
-import { getContext, setContext } from "svelte";
+import type {
+  ActionPlan,
+  EvaluationContext,
+  ParseResult,
+  QueryManager,
+  QuerySnapshot,
+  Store,
+} from "@openuidev/lang-core";
+import type { ActionConfig } from "@openuidev/lang-core/runtime";
+import { getContext, setContext, untrack } from "svelte";
 import type { Library } from "./library.js";
+import { getMessageState, type MessageState } from "./runtime.svelte.js";
 
-// ─── Action config ───
-
-export interface ActionConfig {
-  type?: string;
-  params?: Record<string, any>;
-}
+export type { ActionConfig };
 
 // ─── OpenUI context ───
 
 /**
  * Shared context provided by <Renderer /> to all rendered components.
+ * Properties are live getters: read them where you need them (in markup, `$derived` or
+ * `$effect`) rather than copying them at init.
  *
  * Note: `renderNode` is passed as a snippet prop, NOT via context.
- * This avoids the stale-closure problem and matches Svelte's snippet model.
  */
 export interface OpenUIContextValue {
   /** The active component library (schema + renderers). */
-  library: Library;
+  readonly library: Library;
 
   /**
-   * Trigger an action. Components call this to fire structured ActionEvents.
-   *
-   * @param userMessage  Human-readable label ("Submit Application")
-   * @param formName  Optional form name — if provided, form state for this form is included
-   * @param action  Optional custom action config { type, params }
+   * Trigger an action. Accepts either:
+   * - ActionPlan (v0.5): runs steps sequentially (Run, Set, Reset, ToAssistant, OpenUrl, custom)
+   * - Legacy action config (v0.1): `{ type?, params? }`
+   * - Nothing: fires ContinueConversation with the label
    */
-  triggerAction: (userMessage: string, formName?: string, action?: ActionConfig) => void;
+  triggerAction: (
+    userMessage: string,
+    formName?: string,
+    action?: ActionPlan | ActionConfig,
+  ) => void | Promise<void>;
 
-  /** Whether the LLM is currently streaming content. */
-  isStreaming: boolean;
+  /** Whether the LLM is currently streaming content (or a framed response is incomplete). */
+  readonly isStreaming: boolean;
 
-  /** Get a form field value. Returns undefined if not set. */
+  /** Whether any Query is currently fetching data. */
+  readonly isQueryLoading: boolean;
+
+  /** Get a field value. Top-level for $bindings, nested under formName for form fields. */
   getFieldValue: (formName: string | undefined, name: string) => any;
 
   /**
-   * Set a form field value.
+   * Set a form field value, stored as `{ value, componentType }`.
    *
-   * @param formName  The form's name prop
-   * @param componentType  The component type (e.g. "Input", "Select", "RadioGroup")
-   * @param name  The field's name prop
-   * @param value  The new value
-   * @param shouldTriggerSaveCallback  When true, persists the updated state via updateMessage.
-   *   Text inputs should pass `false` on change and `true` on blur.
-   *   Discrete inputs (Select, RadioGroup, etc.) should always pass `true`.
+   * @param shouldTriggerSaveCallback  When true (default), also calls onStateUpdate.
    */
   setFieldValue: (
     formName: string | undefined,
     componentType: string | undefined,
     name: string,
-    value: any,
+    value: unknown,
     shouldTriggerSaveCallback?: boolean,
   ) => void;
+
+  /** Binding store for $variables and form data. Not reactive: read `storeSnapshot` to track it. */
+  readonly store: Store;
+
+  /** The store's current snapshot; reading it tracks every store change. */
+  readonly storeSnapshot: Record<string, unknown>;
+
+  /** The query manager's current snapshot; reading it tracks every query or mutation result. */
+  readonly querySnapshot: QuerySnapshot;
+
+  /** AST evaluation context used by runtime expression evaluation. */
+  readonly evaluationContext: EvaluationContext;
+
+  /** The current parse result. */
+  getParseResult: () => ParseResult | null;
+
+  /** The query manager running this program's queries. */
+  readonly queryManager: QueryManager;
 }
 
 const OPENUI_CONTEXT_KEY = Symbol("openui-context");
@@ -64,8 +88,14 @@ export function setOpenUIContext(value: OpenUIContextValue): void {
   setContext(OPENUI_CONTEXT_KEY, value);
 }
 
-export function setFormNameContext(formName: string | undefined): void {
-  setContext(FORM_NAME_CONTEXT_KEY, formName);
+/**
+ * Give child components a form name. Pass a getter (`() => props.name`) so children
+ * see the current name when the prop changes; a plain string is fixed.
+ */
+export function setFormNameContext(
+  formName: string | undefined | (() => string | undefined),
+): void {
+  setContext(FORM_NAME_CONTEXT_KEY, typeof formName === "function" ? formName : () => formName);
 }
 
 // ─── Context getters ───
@@ -98,6 +128,15 @@ export function getIsStreaming(): () => boolean {
 }
 
 /**
+ * Returns a getter for whether any Query is fetching data.
+ * Use as: `const isQueryLoading = getIsQueryLoading(); ... {#if isQueryLoading()}`
+ */
+export function getIsQueryLoading(): () => boolean {
+  const ctx = getOpenUIContext();
+  return () => ctx.isQueryLoading;
+}
+
+/**
  * Get a form field value from the form state context.
  */
 export function getGetFieldValue() {
@@ -112,22 +151,30 @@ export function getSetFieldValue() {
 }
 
 /**
- * Get the current form name (set by the nearest parent Form component).
- * Returns undefined if not inside a Form.
+ * Returns a getter for the current form name (set by the nearest parent Form component).
+ * The getter returns undefined outside a Form.
  */
-export function getFormName(): string | undefined {
-  return getContext<string | undefined>(FORM_NAME_CONTEXT_KEY);
+export function getFormName(): () => string | undefined {
+  return (
+    getContext<(() => string | undefined) | undefined>(FORM_NAME_CONTEXT_KEY) ?? (() => undefined)
+  );
 }
 
 // ─── Default value helper ───
+
+/** A value, or a getter for it (pass getters for props so the latest value is read). */
+export type MaybeGetter<T> = T | (() => T);
+
+/** Reads a value given as a plain value or a getter. */
+export function read<T>(value: MaybeGetter<T>): T {
+  return typeof value === "function" ? (value as () => T)() : value;
+}
 
 /**
  * Persists a component's default/initial value into form state once streaming
  * finishes — but only if the user hasn't already set a value.
  *
- * Reads the current field value directly from form state inside the effect
- * so that Svelte tracks it as a reactive dependency (unlike a snapshot
- * parameter that would be captured once at call time).
+ * Pass getters for props (`name: () => props.name`) so values that stream in later are used.
  */
 export function useSetDefaultValue({
   formName,
@@ -136,18 +183,81 @@ export function useSetDefaultValue({
   defaultValue,
   shouldTriggerSaveCallback = false,
 }: {
-  formName?: string;
-  componentType: string;
-  name: string;
-  defaultValue: any;
+  formName?: MaybeGetter<string | undefined>;
+  componentType?: string;
+  name: MaybeGetter<string>;
+  defaultValue: MaybeGetter<unknown>;
   shouldTriggerSaveCallback?: boolean;
 }): void {
   const ctx = getOpenUIContext();
+  const message = getMessageState();
 
+  // The runtime decides whether to write (never while streaming, only over undefined); this
+  // effect re-runs when any input changes, as react-lang's useEffect dependencies do.
   $effect(() => {
-    const existing = ctx.getFieldValue(formName, name);
-    if (!ctx.isStreaming && existing === undefined && defaultValue !== undefined) {
-      ctx.setFieldValue(formName, componentType, name, defaultValue, shouldTriggerSaveCallback);
-    }
+    const form = read(formName);
+    const field = read(name);
+    message.parts.applyDefault({
+      formName: form,
+      componentType,
+      name: field,
+      existingValue: ctx.getFieldValue(form, field),
+      defaultValue: read(defaultValue),
+      shouldTriggerSaveCallback,
+    });
   });
+}
+
+// ─── The context a Renderer provides ───
+
+/**
+ * The context value over one message runtime; every field reads the current view. A form name
+ * may also be the getter `getFormName()` returns (0.4 code passed its result on as the name).
+ */
+export function createOpenUIContext(
+  message: MessageState,
+  library: () => Library,
+): OpenUIContextValue {
+  return {
+    get library() {
+      return library();
+    },
+    triggerAction: (userMessage, formName, action) =>
+      message.parts.triggerAction(userMessage, read(formName), action),
+    get isStreaming() {
+      return message.parts.isStreaming;
+    },
+    get isQueryLoading() {
+      return message.tree.isQueryLoading;
+    },
+    getFieldValue: (formName, name) => {
+      // Track store changes: the runtime's store is not reactive
+      void message.storeSnapshot;
+      return message.parts.getFieldValue(read(formName), name);
+    },
+    setFieldValue: (formName, componentType, name, value, shouldTriggerSaveCallback) =>
+      message.parts.setFieldValue(
+        read(formName),
+        componentType,
+        name,
+        value,
+        shouldTriggerSaveCallback,
+      ),
+    get store() {
+      return message.parts.store;
+    },
+    get storeSnapshot() {
+      return message.storeSnapshot;
+    },
+    get querySnapshot() {
+      return message.querySnapshot;
+    },
+    get evaluationContext() {
+      return message.parts.evaluationContext;
+    },
+    getParseResult: () => untrack(() => message.view).getParseResult(),
+    get queryManager() {
+      return message.parts.queryManager;
+    },
+  };
 }
