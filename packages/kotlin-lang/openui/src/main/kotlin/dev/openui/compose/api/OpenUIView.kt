@@ -61,7 +61,7 @@ public fun OpenUIView(
     onStateUpdate: (OpenUIState) -> Unit = {},
     content: (@Composable OpenUIViewScope.() -> Unit)? = null,
 ) {
-    val session = rememberSession(library, tools, OpenUILimits.Default, onAction, onError, onStateUpdate, source, isStreaming, state, actions)
+    val session = rememberSession(library, tools, onAction, onError, onStateUpdate, source, isStreaming, state, actions)
     SideEffect { session.update(source, isStreaming) }
     SessionView(session, modifier, content)
 }
@@ -93,16 +93,14 @@ internal fun rememberOpenUISession(
     actions: OpenUIActionHandlers? = null,
     onAction: (OpenUIActionEvent) -> Unit = {},
     onError: (List<OpenUIError>) -> Unit = {},
-    limits: OpenUILimits = OpenUILimits.Default,
     onStateUpdate: (OpenUIState) -> Unit = {},
-): OpenUISession = rememberSession(library, tools, limits, onAction, onError, onStateUpdate, null, true, state, actions)
+): OpenUISession = rememberSession(library, tools, onAction, onError, onStateUpdate, null, true, state, actions)
 
 /** [rememberOpenUISession], parsing [source] (when given) at creation so the first frame shows it. */
 @Composable
 private fun rememberSession(
     library: OpenUILibrary,
     tools: OpenUIToolProvider?,
-    limits: OpenUILimits,
     onAction: (OpenUIActionEvent) -> Unit,
     onError: (List<OpenUIError>) -> Unit,
     onStateUpdate: (OpenUIState) -> Unit,
@@ -120,7 +118,7 @@ private fun rememberSession(
     val passedTools = if (tools == null) null else stableTools
     val session = remember(library) {
         val initial = state?.state?.takeIf { it.keys.isNotEmpty() }
-        OpenUISession(library, passedTools, initial, limits, onAction, onError, onStateUpdate, dispatcher)
+        OpenUISession(library, passedTools, initial, OpenUILimits.Default, onAction, onError, onStateUpdate, dispatcher)
             .also {
                 it.stateHolder = state
                 it.actionHandlersState = latestActions
