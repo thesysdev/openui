@@ -3,7 +3,7 @@
 // outside the block, a form that leaves the screen, and `submit` outside a message.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 

@@ -1,22 +1,21 @@
 // react-lang hooks/useOpenUIState.ts as one object: the streaming parser, the state store, the
-// query manager, action plans, forms and errors of one message. OpenUIView(source:) owns one; an app
-// that feeds text itself (or keeps sessions in its message model) owns them and shows each with
-// OpenUIView(session:). Everything runs on the main actor; no thread hop bounds anything.
+// query manager, action plans, forms and errors of one message. Each OpenUIView owns one. Everything
+// runs on the main actor.
 import Observation
 
 /// One message's runtime. Feed text with `append`/`finish` (or `update`), show it with
 /// `OpenUIView(session:)`.
 @MainActor
 @Observable
-public final class OpenUISession {
+final class OpenUISession {
     // MARK: Observed by views
 
     /// True until `finish()` (or an update with `isStreaming: false`). Buttons and inputs are disabled.
-    public private(set) var isStreaming = true
+    private(set) var isStreaming = true
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
-    public private(set) var errors: [OpenUIError] = []
+    private(set) var errors: [OpenUIError] = []
     /// Query loading and query errors (react-lang `RendererQueryState`).
-    public private(set) var query = OpenUIQueryState(isLoading: false, errors: [])
+    private(set) var query = OpenUIQueryState(isLoading: false, errors: [])
     /// The root of the runtime tree, nil until a root statement renders.
     var root: Node?
 
@@ -69,7 +68,7 @@ public final class OpenUISession {
     /// - `toolProvider`: answers Query and Mutation calls (react-lang `toolProvider`).
     /// - `initialState`: a state saved from `onStateUpdate`, to restore (react-lang `initialState`).
     /// - `onAction`, `onError`, `onStateUpdate`: react-lang's callbacks, on the main actor.
-    public init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
+    init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
                 limits: OpenUILimits = .default,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
@@ -93,7 +92,7 @@ public final class OpenUISession {
     // MARK: Text
 
     /// Appends streamed text. Deltas that arrive in one main-queue turn are parsed once.
-    public func append(_ delta: String) {
+    func append(_ delta: String) {
         pendingText += delta
         guard !flushScheduled else { return }
         flushScheduled = true
@@ -101,7 +100,7 @@ public final class OpenUISession {
     }
 
     /// Ends the stream: the final program renders, buttons enable, queries run.
-    public func finish() {
+    func finish() {
         transaction {
             takePendingText()
             isStreaming = false
@@ -111,7 +110,7 @@ public final class OpenUISession {
 
     /// Sets the whole text so far: text that extends the previous text is appended, anything else
     /// replaces the message (`replace`).
-    public func update(source: String, isStreaming streaming: Bool) {
+    func update(source: String, isStreaming streaming: Bool) {
         takePendingText()
         if source.utf8.count >= text.utf8.count, source.utf8.starts(with: text.utf8) {
             transaction {
@@ -126,7 +125,7 @@ public final class OpenUISession {
 
     /// The message was regenerated: plans and fetches of the old text stop, cached results and form
     /// errors are dropped, and `source` is parsed afresh. State is kept (react-lang keeps the store).
-    public func replace(_ source: String, isStreaming streaming: Bool = false) {
+    func replace(_ source: String, isStreaming streaming: Bool = false) {
         transaction {
             pendingText = ""
             moveGeneration()
@@ -156,7 +155,7 @@ public final class OpenUISession {
     /// The tool provider. Setting it drops every cached result and refetches from the new one
     /// (a swapped provider is a new data source). A new provider value given to
     /// `OpenUIView` on a redraw does not do this; only this setter does.
-    public var toolProvider: (any OpenUIToolProvider)? {
+    var toolProvider: (any OpenUIToolProvider)? {
         get { inputs.provider }
         set {
             inputs.provider = newValue
@@ -171,20 +170,20 @@ public final class OpenUISession {
     }
 
     /// The current state (what `onStateUpdate` delivers).
-    public var state: OpenUIState { OpenUIState(values.snapshot) }
+    var state: OpenUIState { OpenUIState(values.snapshot) }
 
     /// The root component, for tests and observers.
     var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
 
     /// Runs failed queries again (react-lang `retryQueries`).
-    public func retryQueries() {
+    func retryQueries() {
         guard !isStreaming else { return }
         transaction { queries.invalidate(queries.failedQueryIds) }
     }
 
     /// The message left the screen for good: pending plans stop, fetches and timers stop. The cache
     /// is kept, so `activate()` shows it again without refetching (react-lang `dispose`).
-    public func deactivate() {
+    func deactivate() {
         guard isActive else { return }
         isActive = false
         moveGeneration()
@@ -192,7 +191,7 @@ public final class OpenUISession {
     }
 
     /// Shows a deactivated message again: queries are evaluated again (react-lang `activate`).
-    public func activate() {
+    func activate() {
         guard !isActive else { return }
         isActive = true
         queries.activate()
@@ -244,11 +243,11 @@ public final class OpenUISession {
 }
 
 /// Query loading and errors for views (react-lang `useIsQueryLoading`, `RendererQueryState`).
-public struct OpenUIQueryState: Sendable, Equatable {
+struct OpenUIQueryState: Sendable, Equatable {
     /// A query is fetching (the default content shows a spinner over dimmed content).
-    public let isLoading: Bool
+    let isLoading: Bool
     /// Failed queries: their fallback values are not current data.
-    public let errors: [OpenUIError]
+    let errors: [OpenUIError]
 }
 
 /// The latest provider and callbacks, read at call time.

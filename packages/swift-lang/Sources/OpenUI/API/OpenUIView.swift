@@ -32,36 +32,21 @@ public struct OpenUIView: View {
         let onStateUpdate: @MainActor (OpenUIState) -> Void
     }
 
-    /// A message from its text so far (the model's reply as it streams in). Library, tools and
-    /// handlers come from the environment: `.openUILibrary`, `.openUITool`, `.onOpenUIAction`,
-    /// `.onOpenUIError`; links open through `openURL`; the accent is the `.tint`.
+    /// A message from its text so far (react-lang `response`; the model's reply as it streams in).
+    /// Library, tools and handlers come from the modifiers: `.openUILibrary`, `.openUITool`,
+    /// `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`; links open through `openURL`.
     /// - `isStreaming`: the model is still writing; controls are disabled and errors held back.
-    public init(_ source: String, isStreaming: Bool) {
-        external = nil
-        inputs = nil
-        message = (source, isStreaming, nil)
-    }
-
-    /// A message from its text so far whose state the app keeps (react-lang `initialState` and
-    /// `onStateUpdate` as one binding): every user change (an edit, `@Set`, `@Reset`) writes `state`;
-    /// setting `state` from outside (a saved state) restores it. Save `state.json` to persist it.
-    public init(_ source: String, isStreaming: Bool, state: Binding<OpenUIState>) {
+    /// - `state`: the message's state, kept by the app (react-lang `initialState` and
+    ///   `onStateUpdate` as one binding): every user change (an edit, `@Set`, `@Reset`) writes it;
+    ///   setting it from outside (a saved state) restores it. Save `state.json` to persist it.
+    public init(_ source: String, isStreaming: Bool, state: Binding<OpenUIState>? = nil) {
         external = nil
         inputs = nil
         message = (source, isStreaming, state)
     }
 
-    /// A message from its text so far, with every input given here (the environment modifiers
-    /// are not read; links reach `onAction` as `.openURL`).
-    /// - `source`: the response text (react-lang `response`).
-    /// - `isStreaming`: the model is still writing; controls are disabled and errors held back.
-    /// - `library`: built once and shared (`static let library = OpenUILibrary(...)`); fixed for the
-    ///   view's lifetime (give the view a new `.id` to switch).
-    /// - `toolProvider`: answers Query and Mutation calls; may be built inline (a new value on a
-    ///   redraw changes nothing; cached results are kept).
-    /// - `initialState`: a state saved from `onStateUpdate`, to restore.
-    /// - `limits`: resource limits for untrusted output.
-    public init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
+    /// Every input given here (what the modifiers fill in).
+    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
                 initialState: OpenUIState? = nil, limits: OpenUILimits = .default,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
@@ -73,9 +58,8 @@ public struct OpenUIView: View {
         message = nil
     }
 
-    /// A message whose session the app owns (feed it with `append`/`finish`; call `deactivate()`
-    /// when the message leaves for good).
-    public init(session: OpenUISession) {
+    /// A message whose session the caller owns (tests).
+    init(session: OpenUISession) {
         external = session
         inputs = nil
         message = nil

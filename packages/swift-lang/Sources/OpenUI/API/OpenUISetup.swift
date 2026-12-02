@@ -1,7 +1,6 @@
 // The setup of a chat's OpenUI messages as SwiftUI environment modifiers (like `.refreshable` or
-// `.tint`): write them on each `OpenUIView(text, isStreaming:)`; as environment values they also
-// reach the messages inside any container they are written on. Each modifier fills one input of the full initializer (`library`, `toolProvider`,
-// `onAction`, `onError`); that initializer keeps working and ignores these.
+// `.tint`): react-lang Renderer's `library`, `toolProvider`, `onAction` and `onError` props. As
+// environment values they also reach the messages inside any container they are written on.
 import SwiftUI
 
 extension View {
