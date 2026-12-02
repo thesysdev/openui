@@ -1,9 +1,10 @@
-// Draws an OpenUI Lang program with the Intelligent UI library through the public API
-// (OpenUISession + OpenUIView), as an app does, and reads back what it drew: the components that
-// mounted, their presses and fields, the text on screen, the state and the action events.
+// Draws an OpenUI Lang program with the Intelligent UI library (OpenUISession + OpenUIView) and
+// reads back what it drew: the components that mounted, their presses and fields, the text on
+// screen, the state and the action events. The session and the render observer are the runtime's
+// internals, so this file imports OpenUI with `@testable`.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import Vision
 import XCTest
@@ -449,5 +450,13 @@ private final class EventBox {
     var urls: [URL] = []
     var copied: [String] = []
     var pasteboardWorks = true
+}
+extension OpenUIActionContext {
+    /// The value of the field `name` of this event's form, unwrapped from `{value: ...}` (nil when
+    /// the form has no such field).
+    func fieldValue(_ name: String) -> OpenUIValue? {
+        guard let formName, let form = formState?[formName], let entry = form[key: name] else { return nil }
+        return entry[key: "value"] ?? entry
+    }
 }
 #endif

@@ -188,9 +188,10 @@ final class TextDrawingTests: XCTestCase {
 
     // MARK: Lists
 
-    // A List draws its ListItems from its `items` union, inline: the render
-    // observer sees no node for them (their children are nodes), so these
-    // tests read the rows' text boxes and the children's frames.
+    // A List draws its ListItems from its `items` union. The runtime draws a
+    // typed component a parent draws as the element's own node, so each
+    // ListItem mounts under its List; these tests read the rows' text boxes
+    // and the children's frames.
 
     func testListsAllocateMarkerLanesAndKeepChildren() throws {
         let item = #"ListItem("Start","detail",null,[Divider()])"#
@@ -203,7 +204,7 @@ final class TextDrawingTests: XCTestCase {
             c = ListItem("Morning",null,"08:30",[Divider()])
             """, height: 300)
             XCTAssertEqual(drawn.mounted["List"], 1)
-            XCTAssertNil(drawn.mounted["ListItem"], "drawn by the List")
+            XCTAssertEqual(drawn.mounted["ListItem"], 2, "each item is its own node")
             XCTAssertEqual(drawn.mounted["Divider"], 1)
             let child = try drawn.frame(0, 0, 0)
             XCTAssertEqual(child.minX, x, list)

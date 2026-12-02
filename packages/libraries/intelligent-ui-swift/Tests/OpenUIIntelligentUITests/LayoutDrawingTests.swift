@@ -1,11 +1,10 @@
-// Col, Row, Box, Card, Divider and Spacer drawn from OpenUI Lang programs
-// through the public API, with the frames SwiftUI laid out (the observer's
-// layout reports) and the pixels it drew. Ported from openui-rs's
+// Col, Row, Box, Card, Divider and Spacer drawn from OpenUI Lang programs,
+// with the frames SwiftUI laid out (the runtime's render observer, read with
+// `@testable import`) and the pixels it drew. Ported from openui-rs's
 // LayoutDrawingTests and LayoutReviewTests; the expected frames are theirs.
-// Programs give each placement its own statement: a statement referenced
-// twice in one list resolves to one node in a typed `[Node]` (a runtime gap).
+// Programs give each placement its own statement.
 #if os(macOS)
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI

@@ -5,7 +5,7 @@
 // --filter PerformanceTests` prints the numbers this package's README quotes.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI
