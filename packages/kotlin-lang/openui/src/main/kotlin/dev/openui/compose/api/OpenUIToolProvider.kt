@@ -3,8 +3,8 @@ package dev.openui.compose
 /**
  * Runs the tools `Query(...)` and `Mutation(...)` call (lang-core queryManager.ts ToolProvider).
  * Called on the main thread; suspend for I/O. Throw [OpenUIToolNotFound] for an unknown tool
- * (reported as `tool-not-found`); any other exception is reported as `tool-error` with its
- * message. Cancellation (the message was replaced or left the screen) is not an error.
+ * (reported as `tool-not-found`); any other exception is reported as `tool-error`, naming the tool
+ * but not the exception text (the program can read a mutation's error). Cancellation (the message was replaced or left the screen) is not an error.
  */
 public fun interface OpenUIToolProvider {
     public suspend fun call(name: String, arguments: OpenUIValue): OpenUIValue

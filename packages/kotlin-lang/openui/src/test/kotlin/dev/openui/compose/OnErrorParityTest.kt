@@ -41,9 +41,16 @@ class OnErrorParityTest {
         e.hint?.let { "hint" to OpenUIValue.of(it) }, e.severity?.let { "severity" to OpenUIValue.of(it.wire) },
     ).toTypedArray()).toJson()
 
-    /** react's error as the same JSON (keys in the same order; react's `undefined` fields are absent). */
+    /**
+     * react's error as the same JSON (keys in the same order; react's `undefined` fields are absent). The one
+     * intended difference: a `tool-error` message ends at `"<tool>" failed`, without react's `: <exception text>`
+     * (security review #15: that text may hold the tool's arguments or results).
+     */
     private fun json(e: OpenUIObject): String = OpenUIObject.of(*listOf("source", "code", "message", "statementId", "component", "path", "toolName", "hint", "severity")
-        .mapNotNull { k -> e[k]?.takeUnless { it.isNull }?.let { k to it } }.toTypedArray()).toJson()
+        .mapNotNull { k -> e[k]?.takeUnless { it.isNull }?.let { v ->
+            val m = v.stringOrNull()
+            k to if (k == "message" && e["code"]?.stringOrNull() == "tool-error" && m != null && "\" failed: " in m) OpenUIValue.of(m.substringBefore("\" failed: ") + "\" failed") else v
+        } }.toTypedArray()).toJson()
 
     private fun calls(name: String): List<String> {
         val calls = ArrayList<String>()

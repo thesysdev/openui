@@ -140,4 +140,19 @@ class LimitsTest {
         assertEquals("q21", limit.statementId)
         s.deactivate()
     }
+
+    @Test
+    fun toolErrorsDoNotCarryExceptionText() {
+        var errors: List<OpenUIError> = emptyList()
+        val s = OpenUISession(lib, OpenUIToolProvider { name, args -> throw IllegalStateException("secret $name ${args.toJson()}") },
+            onError = { errors = it }, coroutineContext = Dispatchers.Unconfined)
+        s.update("root = Stack([TextContent(\"err=\" + m.error), save])\nq = Query(\"load\", {token: \"abc\"}, 0)\n" +
+            "m = Mutation(\"save\", {token: \"abc\"})\nsave = Button(\"Save\", Action([@Run(m)]))", false)
+        val button = (s.rootInfo!!.slots[0].second[1] as OpenUIEntry.Child).info
+        s.actions.press(button.node, "Save", button.props.first { it.first == "action" }.second as OpenUIActionPlanValue, false, true)
+        assertEquals(listOf("Query \"load\" failed", "Mutation \"save\" failed"), errors.map { it.message })
+        assertEquals(listOf("load", "save"), errors.map { it.toolName })
+        val text = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.props.first { it.first == "text" }.second.stringOrNull()
+        assertEquals("err=Mutation \"save\" failed", text)
+    }
 }

@@ -42,7 +42,8 @@ public class OpenUIToolDefinition<A : Any, R> @OpenUIInternalApi constructor(
  * ```
  *
  * A call of a name nothing answers is reported as `tool-not-found` (with the answered names as the
- * hint); an exception a handler throws is a `tool-error` with its message. Handlers run on the main
+ * hint); an exception a handler throws is a `tool-error` (its message names the tool, never the
+ * exception text, arguments or results). Handlers run on the main
  * thread; suspend for I/O. For an MCP server or another source of tools, implement
  * [OpenUIToolProvider] instead.
  */
@@ -59,7 +60,7 @@ public class OpenUIToolsBuilder internal constructor() {
      */
     public fun <A : Any, R> on(tool: OpenUIToolDefinition<A, R>, handler: suspend (A) -> R) {
         tools[tool.name] = { args ->
-            val decoded = tool.decodeArguments(args) ?: throw IllegalArgumentException("Arguments do not fit ${tool.name}: ${args.toJson()}")
+            val decoded = tool.decodeArguments(args) ?: throw IllegalArgumentException("Arguments do not fit ${tool.name}")
             tool.encodeResult(handler(decoded))
         }
     }
