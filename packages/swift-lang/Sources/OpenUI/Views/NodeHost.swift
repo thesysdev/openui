@@ -40,7 +40,7 @@ struct NodeHost: View {
         // Before the view reads its fields or presses: they belong to the form it is drawn in.
         node.drawnFormScope = formScope
         let collector = observer == nil ? nil : RenderCollector()
-        let reports = LimitReports()
+        let reports = ComponentReports()
         let context = OpenUIComponentContext(node: node, session: session, collector: collector, reports: reports)
         let view = node.definition?.view?(context) ?? AnyView(EmptyView())
         session.componentReported(node, reports.errors)

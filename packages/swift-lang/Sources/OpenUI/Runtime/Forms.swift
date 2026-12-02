@@ -26,7 +26,7 @@ final class FormScope {
 @MainActor
 final class Forms {
     /// Fields by registration id (creation order).
-    private var typed: [Int: TypedRegistration] = [:]
+    private var fields: [Int: FieldRegistrationEntry] = [:]
     /// Validation messages by form scope id, then field name.
     private var errors: [Int: [String: String]] = [:]
     private var cells: [Int: [String: VersionCell]] = [:]
@@ -35,16 +35,16 @@ final class Forms {
 
     /// react-lang `registerField(name, rules, getValue)` for the form scope `scope`.
     func register(_ id: Int, scope: FormScope, name: String, rules: OpenUIValue, value: @escaping @MainActor () -> OpenUIValue) {
-        typed[id] = TypedRegistration(scope: scope, name: name, rules: rules, value: value)
+        fields[id] = FieldRegistrationEntry(scope: scope, name: name, rules: rules, value: value)
     }
 
     /// react-lang `unregisterField`.
-    func unregister(_ id: Int) { typed[id] = nil }
+    func unregister(_ id: Int) { fields[id] = nil }
 
-    /// Typed fields registered with `scope`, in registration order (a later one with the same name
+    /// Fields registered with `scope`, in registration order (a later one with the same name
     /// wins, as in react-lang's map).
-    func typedFields(in scope: FormScope) -> [TypedRegistration] {
-        typed.keys.sorted().compactMap { typed[$0] }.filter { $0.scope === scope && !$0.scope.removed }
+    func fields(in scope: FormScope) -> [FieldRegistrationEntry] {
+        fields.keys.sorted().compactMap { fields[$0] }.filter { $0.scope === scope && !$0.scope.removed }
     }
 
     // MARK: Errors
@@ -90,9 +90,9 @@ final class Forms {
     }
 }
 
-/// A typed field's registration: its form scope, name, rules and how to read its value now.
+/// A field's registration: its form scope, name, rules and how to read its value now.
 @MainActor
-struct TypedRegistration {
+struct FieldRegistrationEntry {
     let scope: FormScope
     let name: String
     let rules: OpenUIValue

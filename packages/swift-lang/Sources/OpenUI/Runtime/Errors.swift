@@ -30,7 +30,7 @@ extension OpenUISession: QueryHost {
         if let parsed { list.append(contentsOf: parsed.meta.errors) }
         list.append(contentsOf: evaluationErrors)
         list.append(contentsOf: limitErrors)
-        list.append(contentsOf: componentLimitErrors)
+        list.append(contentsOf: componentReportErrors)
         list.append(contentsOf: queries.snapshot.errors)
         guard list != lastPublished else { return }
         lastPublished = list
@@ -42,7 +42,7 @@ extension OpenUISession: QueryHost {
 /// The errors one component view reported while it rendered (the Int rounding warning), once per
 /// component and prop.
 @MainActor
-final class LimitReports {
+final class ComponentReports {
     private(set) var errors: [OpenUIError] = []
 
     func add(_ error: OpenUIError) {
@@ -68,7 +68,7 @@ extension OpenUISession {
     }
 
     /// Component reports of nodes still in the tree, in node order.
-    var componentLimitErrors: [OpenUIError] {
+    var componentReportErrors: [OpenUIError] {
         for (id, report) in componentReports where report.node?.detached ?? true { componentReports[id] = nil }
         return componentReports.keys.sorted().flatMap { componentReports[$0]?.errors ?? [] }
     }

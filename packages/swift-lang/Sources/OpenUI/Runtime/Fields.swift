@@ -67,7 +67,7 @@ extension OpenUISession {
     /// True when all pass.
     func validateForm(_ scope: FormScope) -> Bool {
         var next: [String: String] = [:]
-        for field in forms.typedFields(in: scope) {
+        for field in forms.fields(in: scope) {
             if let message = langValidate(field.value(), rules: field.rules) {
                 next[field.name] = message
             } else {

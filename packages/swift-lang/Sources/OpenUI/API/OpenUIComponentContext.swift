@@ -10,10 +10,10 @@ public struct OpenUIComponentContext {
     let node: Node
     let session: OpenUISession
     let collector: RenderCollector?
-    /// The size-limit reports of the view being rendered (shared with its parts' contexts).
-    let reports: LimitReports?
+    /// The warnings the view reported while rendering (shared with its parts' contexts).
+    let reports: ComponentReports?
 
-    init(node: Node, session: OpenUISession, collector: RenderCollector?, reports: LimitReports? = nil) {
+    init(node: Node, session: OpenUISession, collector: RenderCollector?, reports: ComponentReports? = nil) {
         self.node = node; self.session = session; self.collector = collector; self.reports = reports
     }
 
