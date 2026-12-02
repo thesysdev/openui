@@ -1,5 +1,5 @@
-// Golden tests of the macros: one full expansion (what a component turns into: builder calls
-// only), and every diagnostic the macro gives instead of a confusing compiler error.
+// Golden tests of the macros: one full expansion (what a component turns into), and every
+// diagnostic the macro gives instead of a confusing compiler error.
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import XCTest
@@ -9,6 +9,15 @@ let testMacros: [String: Macro.Type] = [
     "OpenUIComponent": OpenUIComponentMacro.self,
     "OpenUIModel": OpenUIModelMacro.self,
 ]
+
+/// The source without the macro attributes (what an expansion that failed leaves).
+func strippingMacroAttributes(_ source: String) -> String {
+    source.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
+        let t = line.trimmingCharacters(in: .whitespaces)
+        return !(t.hasPrefix("@OpenUIComponent") || t.hasPrefix("@OpenUIModel") || t == "@OpenUIAction" || t == "@OpenUIFunction"
+                 || t.hasPrefix("@OpenUITool") || t.hasPrefix("@OpenUIName("))
+    }.joined(separator: "\n")
+}
 
 final class ExpansionTests: XCTestCase {
     /// `@_OpenUIBody` (which `@OpenUIComponent` puts on `body`): the statements run inside
@@ -43,7 +52,7 @@ final class ExpansionTests: XCTestCase {
             macros: ["_OpenUIBody": OpenUIBodyMacro.self])
     }
 
-    func testRatingExpandsToBuilderCalls() {
+    func testRatingFullExpansion() {
         assertMacroExpansion(
             """
             /// Stars out of max.
@@ -195,18 +204,8 @@ final class ExpansionTests: XCTestCase {
 
     /// The diagnostics a struct produces: "line:column message".
     func diagnostics(_ source: String, _ expected: [DiagnosticSpec], file: StaticString = #filePath, line: UInt = #line) {
-        assertMacroExpansion(source, expandedSource: Self.stripped(source), diagnostics: expected, macros: testMacros,
+        assertMacroExpansion(source, expandedSource: strippingMacroAttributes(source), diagnostics: expected, macros: testMacros,
                              file: file, line: line)
-    }
-
-    /// The source without the macro attributes (what an expansion that failed leaves).
-    static func stripped(_ source: String) -> String {
-        source.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { line in
-                let t = line.trimmingCharacters(in: .whitespaces)
-                return !(t.hasPrefix("@OpenUIComponent") || t.hasPrefix("@OpenUIModel"))
-            }
-            .joined(separator: "\n")
     }
 
     let supported = "OpenUI props support String, Bool, Int, Double, Float, CGFloat, String and Int enums (OpenUIChoice), OpenUIValue, optionals, arrays and [String: T] records of these, @OpenUIComponent views, @OpenUIModel types (named models, inline objects and unions), OpenUIChildren, OpenUIChild, OpenUIActionPlan? and @OpenUIBinding"

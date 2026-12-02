@@ -404,12 +404,7 @@ final class DevXExpansionTests: XCTestCase {
 
     /// The diagnostics a declaration produces; the expansion leaves the source without the macro.
     func diagnostics(_ source: String, _ expected: [DiagnosticSpec], file: StaticString = #filePath, line: UInt = #line) {
-        let stripped = source.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
-            let t = line.trimmingCharacters(in: .whitespaces)
-            return !(t.hasPrefix("@OpenUIComponent") || t.hasPrefix("@OpenUIModel") || t == "@OpenUIAction" || t == "@OpenUIFunction"
-                     || t.hasPrefix("@OpenUITool") || t.hasPrefix("@OpenUIName("))
-        }.joined(separator: "\n")
-        assertMacroExpansion(source, expandedSource: stripped, diagnostics: expected, macros: devxMacros, file: file, line: line)
+        assertMacroExpansion(source, expandedSource: strippingMacroAttributes(source), diagnostics: expected, macros: devxMacros, file: file, line: line)
     }
 
     /// A binding is optional for the model only when its type is optional: an initial value on a
@@ -446,7 +441,7 @@ final class DevXExpansionTests: XCTestCase {
         }
     }
 
-    func testObjectTypesHoldValuesOnly() {
+    func testModelRejectsSwiftUIBinding() {
         diagnostics("""
             @OpenUIModel
             struct Place {
