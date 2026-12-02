@@ -440,7 +440,9 @@ Model output is untrusted; what does not fit is cut and reported: nesting deeper
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
-- Plans and fetches stop when the message is replaced or leaves, not only on unmount.
+- Plans and fetches stop when the message is replaced, and when its view disappears (`onDisappear`,
+  as react-lang's unmount: a mutation in flight completes, the steps after it do not run); a view
+  that appears again evaluates its queries again from the kept cache.
 - Names are own keys (`constructor`, `__proto__` are ordinary); no `render-error` (views cannot
   throw); fields not on screen are not validated; no `prompt()` (the backend builds it); the
   resource limits are native; `mcp-error` is never reported.

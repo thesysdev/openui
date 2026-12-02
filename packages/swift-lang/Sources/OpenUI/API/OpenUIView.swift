@@ -83,8 +83,16 @@ public struct OpenUIView<Content: View>: View {
             // (the last text with isStreaming false) would leave the message streaming for good.
             let _ = holder.receive(source: inputs.source, isStreaming: inputs.isStreaming)
             SessionView(session: session, content: content)
-                // The first text is drawn in the first frame.
-                .onAppear { holder.apply() }
+                // The first text is drawn in the first frame; a view shown again evaluates its
+                // queries again (react-lang `activate`).
+                .onAppear {
+                    session.activate()
+                    holder.apply()
+                }
+                // The view left the screen: pending plans stop (a mutation in flight completes, the
+                // steps after it do not run), fetches and timers stop; the cache is kept
+                // (react-lang `dispose` on unmount, Kotlin's DisposableEffect).
+                .onDisappear { session.deactivate() }
                 // react-lang recreates its query manager only when the provider goes to or from null.
                 .onChange(of: inputs.toolProvider == nil) {
                     session.toolProvider = inputs.toolProvider
@@ -121,8 +129,8 @@ extension OpenUIView where Content == OpenUIDefaultContent {
 }
 
 /// Holds the owned session. Not observed: creating the session in `body` invalidates nothing.
-/// The session is released with the view's state, which ends its plans, fetches and timers
-/// (teardown follows ownership, not appear/disappear: the same view may be drawn twice).
+/// The session is deactivated when the view disappears (plans, fetches and timers stop) and
+/// activated again when it reappears; it is released with the view's state.
 @MainActor
 private final class SessionHolder {
     private var session: OpenUISession?
