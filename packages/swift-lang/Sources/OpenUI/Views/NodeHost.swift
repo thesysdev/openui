@@ -21,24 +21,31 @@ struct NodeHost: View {
             }
     }
 
-    private var content: AnyView {
+    /// The component's view, type-erased once (each node keeps one definition, so the erased type
+    /// never changes and SwiftUI diffs inside it).
+    @ViewBuilder
+    private var content: some View {
         switch node.kind {
         case .view:
-            // Before the view reads its fields or presses: they belong to the form it is drawn in.
-            node.drawnFormScope = formScope
-            let collector = observer == nil ? nil : RenderCollector()
-            let reports = LimitReports()
-            let context = OpenUIComponentContext(node: node, session: session, collector: collector, reports: reports)
-            var view = node.definition?.view?(context) ?? AnyView(EmptyView())
-            // OpenUIRender in the view finds the components of a value among this node's children.
-            view = AnyView(view.environment(\.openUIRenderParent, RenderParent(node: node, session: session)))
-            session.componentReported(node, reports.errors)
-            if let observer, let collector {
-                observer.didRender(OpenUIRenderedNode(info: OpenUINodeInfo(node), presses: collector.presses))
-            }
-            return view
+            render()
+                // OpenUIRender in the view finds the components of a value among this node's children.
+                .environment(\.openUIRenderParent, RenderParent(node: node, session: session))
         case .part:
-            return AnyView(Color.clear.frame(width: 0, height: 0))
+            Color.clear.frame(width: 0, height: 0)
         }
+    }
+
+    private func render() -> AnyView {
+        // Before the view reads its fields or presses: they belong to the form it is drawn in.
+        node.drawnFormScope = formScope
+        let collector = observer == nil ? nil : RenderCollector()
+        let reports = LimitReports()
+        let context = OpenUIComponentContext(node: node, session: session, collector: collector, reports: reports)
+        let view = node.definition?.view?(context) ?? AnyView(EmptyView())
+        session.componentReported(node, reports.errors)
+        if let observer, let collector {
+            observer.didRender(OpenUIRenderedNode(info: OpenUINodeInfo(node), presses: collector.presses))
+        }
+        return view
     }
 }
