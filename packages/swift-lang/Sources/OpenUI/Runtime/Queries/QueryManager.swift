@@ -1,17 +1,13 @@
 // lang-core runtime/queryManager.ts `createQueryManager`, ported function by function onto Swift
 // tasks: evaluateStatements, reevaluateReaders, applyNodes, executeFetch (with the stale-response
 // guard), getData, getResult, isPending, invalidate, registerMutations, fireMutation, dispose.
-// Differences: one session generation (moved by replace, deactivate and a provider swap) also
-// discards a fetch that resolves after it moved; a swapped provider gets a fresh manager (the
-// cache is dropped).
+// Difference: a swapped provider gets a fresh manager (the cache is dropped).
 
 /// What the query manager needs from its session.
 @MainActor
 protocol QueryHost: AnyObject {
     /// The provider to call now (the latest one the app passed).
     var provider: (any OpenUIToolProvider)? { get }
-    /// Moves when results from earlier calls must be ignored.
-    var generation: Int { get }
     /// The query snapshot changed (lang-core `notify`).
     func queriesChanged()
 }
@@ -37,7 +33,6 @@ final class QueryManager {
         var cacheKey: String
         var prevCacheKey: String?
         var loading = false
-        var everFetched = false
         var refreshInterval = 0.0
         var timer: Task<Void, Never>?
         var needsRefetch = false
@@ -69,6 +64,8 @@ final class QueryManager {
     private var fetches: [Int: Task<Void, Never>] = [:]
     private var nextFetch = 0
     private var disposed = false
+    /// Moved by `dispose`: results of calls started before it are ignored.
+    private var generation = 0
     private(set) var snapshot = QuerySnapshot()
 
     private var statements: [LangQueryInfo] = []
@@ -127,7 +124,7 @@ final class QueryManager {
         queries[sid]?.loading = true
         rebuildSnapshot()
         notify()
-        let generation = host.generation
+        let generation = self.generation
         fetches[token] = Task { @MainActor [weak self] in
             let outcome: Result<OpenUIValue, any Error>
             do { outcome = .success(try await provider.call(toolName, arguments: args)) } catch { outcome = .failure(error) }
@@ -139,23 +136,17 @@ final class QueryManager {
                              token: Int, generation: Int) {
         fetches[token] = nil
         defer { if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil } }
-        // The message was replaced, deactivated or got a new provider since this call started.
-        guard !disposed, generation == host?.generation else { return }
+        guard !disposed, generation == self.generation else { return }
         switch outcome {
         case .success(let data):
-            // Stale-response guard: kept only while some query still uses this key (lang-core
-            // checks only the query that started the fetch; any query sharing the key may use it).
-            let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey }
-            if !users.isEmpty {
+            // Stale-response guard: dropped once the query that started it uses another key.
+            if queries[sid]?.cacheKey == cacheKey {
                 cache[cacheKey, default: CacheEntry()].data = data
                 cache[cacheKey]?.failed = false
-                for id in users {
-                    queries[id]?.everFetched = true
-                    queries[id]?.error = nil
-                    if let prev = queries[id]?.prevCacheKey, prev != cacheKey {
-                        queries[id]?.prevCacheKey = nil
-                        cleanupCacheEntry(prev)
-                    }
+                queries[sid]?.error = nil
+                if let prev = queries[sid]?.prevCacheKey, prev != cacheKey {
+                    queries[sid]?.prevCacheKey = nil
+                    cleanupCacheEntry(prev)
                 }
             }
         case .failure(let error):
@@ -292,7 +283,7 @@ final class QueryManager {
     /// Loading, or waiting on a pending query.
     private func isPending(_ sid: String, _ visited: inout Set<String>) -> Bool {
         guard let q = queries[sid], visited.insert(sid).inserted else { return false }
-        if q.loading || cache[q.cacheKey]?.inFlight != nil { return true }
+        if q.loading { return true }
         guard q.waiting else { return false }
         for dep in q.waitFor ?? [] where isPending(dep, &visited) { return true }
         return false
@@ -352,7 +343,8 @@ final class QueryManager {
 
     /// lang-core `fireMutation`: false when it cannot run, failed, or the session moved on.
     func fireMutation(_ sid: String, args: OpenUIValue) async -> Bool {
-        guard !disposed, let provider = host?.provider, let generation = host?.generation, let m = mutations[sid] else { return false }
+        guard !disposed, let provider = host?.provider, let m = mutations[sid] else { return false }
+        let generation = self.generation
         if m.result.status == .loading { return false } // no double submit
         mutations[sid]?.result = LangMutationResult(status: .loading)
         rebuildSnapshot()
@@ -363,7 +355,7 @@ final class QueryManager {
         // own task, so the plan's task being cancelled (the message went away) does not reach it.
         let call = Task { try await provider.call(toolName, arguments: args) }
         do { outcome = .success(try await call.value) } catch { outcome = .failure(error) }
-        guard !disposed, generation == self.host?.generation else { return false }
+        guard !disposed, generation == self.generation else { return false }
         var success = false
         switch outcome {
         case .success(let data):
@@ -384,6 +376,7 @@ final class QueryManager {
     /// lang-core `dispose`: stops timers and drops in-flight work; keeps the cache.
     func dispose() {
         disposed = true
+        generation += 1
         for sid in queryOrder {
             queries[sid]?.timer?.cancel()
             queries[sid]?.timer = nil

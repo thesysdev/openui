@@ -84,11 +84,6 @@ public struct OpenUIError: Error, Sendable, Hashable, LocalizedError, CustomStri
         self.source = source; self.code = code; self.message = message; self.statementId = statementId
         self.component = component; self.path = path; self.toolName = toolName; self.hint = hint; self.severity = severity
     }
-    public static func == (a: OpenUIError, b: OpenUIError) -> Bool {
-        a.source == b.source && a.code == b.code && a.message == b.message && a.statementId == b.statementId
-            && a.component == b.component && a.path == b.path && a.toolName == b.toolName && a.hint == b.hint && a.severity == b.severity
-    }
-    public func hash(into hasher: inout Hasher) { hasher.combine(code); hasher.combine(message); hasher.combine(statementId) }
 
     /// `LocalizedError`: the humanized message (so `localizedDescription` reads it).
     public var errorDescription: String? { message }

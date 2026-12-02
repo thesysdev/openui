@@ -7,9 +7,8 @@ private struct MergeStatement { let id: String; let ast: ASTNode; let raw: [UInt
 private func parseStatements(_ input: [UInt16]) -> [MergeStatement] {
     let prepared = preprocess(input)
     return split(tokenize(prepared)).map { raw in
-        let end = min(raw.end, prepared.count), start = min(raw.start, end)
         return MergeStatement(id: raw.id, ast: parseExpression(raw.tokens, statementId: nil).node,
-                              raw: Array(trimEndJS(prepared[start..<end])))
+                              raw: Array(trimEndJS(prepared[raw.start..<raw.end])))
     }
 }
 

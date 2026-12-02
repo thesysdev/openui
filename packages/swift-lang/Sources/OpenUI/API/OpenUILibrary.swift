@@ -119,45 +119,28 @@ public struct OpenUILibrary: Sendable {
                 throw OpenUILibraryError("\(kind) \"\(name)\" collides with a built-in, component, function, or action of the same name. Rename it.")
             }
         }
-        // Tools: one per name, data in and out (a component or an action cannot cross a tool call).
+        // Tools, actions and functions take and return data only (a component or an action would never decode).
+        func checkData(_ kind: String, _ name: String, _ params: [OpenUIProp], _ returns: OpenUIPropType?) throws(OpenUILibraryError) {
+            let what = "\(kind.prefix(1).lowercased() == "a" ? "an" : "a") \(kind.lowercased())"
+            let rule = "(no components, models or actions; data structs are @OpenUIModel(.inline))"
+            for p in params where !p.type.isData {
+                throw OpenUILibraryError("\(kind) \"\(name)\": param \"\(p.name)\" is \(LibrarySpec.typeText(p.type)); \(what) takes data only \(rule)")
+            }
+            if let returns, !returns.isData {
+                throw OpenUILibraryError("\(kind) \"\(name)\": its result is \(LibrarySpec.typeText(returns)); \(what) returns data only \(rule)")
+            }
+        }
         var toolNames = Set<String>()
         for tool in tools {
             guard toolNames.insert(tool.name).inserted else { throw OpenUILibraryError("Tool \"\(tool.name)\" is registered twice") }
-            for p in tool.params where !p.type.isData {
-                throw OpenUILibraryError("Tool \"\(tool.name)\": param \"\(p.name)\" is \(LibrarySpec.typeText(p.type)); a tool takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-            }
-            if let returns = tool.returns, !returns.isData {
-                throw OpenUILibraryError("Tool \"\(tool.name)\": its result is \(LibrarySpec.typeText(returns)); a tool returns data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-            }
+            try checkData("Tool", tool.name, tool.params, tool.returns)
         }
-        // Actions and functions: data in (and out); a component or an action in a param would never
-        // decode (the model's value is a call or an element, not data).
-        for action in actions {
-            for p in action.params where !p.type.isData {
-                throw OpenUILibraryError("Action \"\(action.name)\": param \"\(p.name)\" is \(LibrarySpec.typeText(p.type)); an action takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-            }
-        }
-        for function in typedFunctions {
-            for p in function.params where !p.type.isData {
-                throw OpenUILibraryError("Function \"\(function.name)\": param \"\(p.name)\" is \(LibrarySpec.typeText(p.type)); a function takes data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-            }
-            if let returns = function.returns, !returns.isData {
-                throw OpenUILibraryError("Function \"\(function.name)\": its result is \(LibrarySpec.typeText(returns)); a function returns data only (no components, models or actions; data structs are @OpenUIModel(.inline))")
-            }
-        }
+        for action in actions { try checkData("Action", action.name, action.params, nil) }
+        for function in typedFunctions { try checkData("Function", function.name, function.params, function.returns) }
         var byName: [String: OpenUIComponentDefinition] = [:]
         for c in components {
             guard byName[c.name] == nil else { throw OpenUILibraryError("Component \"\(c.name)\" is registered twice") }
             byName[c.name] = c
-            if c.role != .part && c.view == nil { throw OpenUILibraryError("Component \"\(c.name)\" has a schema but no view") }
-            if case .formField(let nameProp, let valueProp, let rulesProp) = c.role {
-                for p in [nameProp] + [valueProp, rulesProp].compactMap({ $0 }) where !c.props.contains(where: { $0.name == p }) {
-                    throw OpenUILibraryError("Component \"\(c.name)\": role names prop \"\(p)\", which it does not declare")
-                }
-            }
-            if case .formScope(let nameProp) = c.role, !c.props.contains(where: { $0.name == nameProp }) {
-                throw OpenUILibraryError("Component \"\(c.name)\": role names prop \"\(nameProp)\", which it does not declare")
-            }
         }
         // `@OpenUIName` types: one type per name, and no component of that name (they share `$defs`).
         var namedTypes: [String: String] = [:]

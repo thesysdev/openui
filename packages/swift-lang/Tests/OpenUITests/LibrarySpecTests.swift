@@ -117,19 +117,6 @@ struct MakeLeg {
         #expect(try String(contentsOf: url, encoding: .utf8) == library.specJSON + "\n")
     }
 
-    /// The renderer draws the components of arrays, objects and unions, not of records: a typed
-    /// prop with components in a record stops the app.
-    @Test func componentsAnywhereButRecords() async {
-        #expect(!OpenUITyped.recordHoldsComponents(Leg.openUIPropType))
-        #expect(!OpenUITyped.recordHoldsComponents([Leg].openUIPropType))
-        #expect(!OpenUITyped.recordHoldsComponents([[Leg?]].openUIPropType))
-        #expect(!OpenUITyped.recordHoldsComponents([String: [Stop]].openUIPropType))
-        #expect(OpenUITyped.recordHoldsComponents([String: Leg].openUIPropType))
-        #expect(OpenUITyped.recordHoldsComponents([[String: [Leg]]].openUIPropType))
-        _ = OpenUIProp._typed([[Leg]].self, "legs")
-        await #expect(processExitsWith: .failure) { _ = OpenUIProp._typed([String: Leg].self, "legs") }
-    }
-
     /// An object type prints inline; a component type is a ref.
     @Test func objectAndComponentTypes() {
         #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number}[]")

@@ -432,22 +432,4 @@ extension OpenUIComponentContext {
 
     /// This component instance's identity (layout instrumentation, `ForEach` ids).
     public var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
-
-    /// Components under this node's parts that are not parts themselves (a Button the parser let
-    /// into a chart's series): views React never renders. A component that draws its parts itself
-    /// (a chart) mounts these out of sight, so the view layer has every component the tree has.
-    /// Reading the parts makes this view depend on them.
-    public func strayViews() -> [OpenUIChild] {
-        var out: [OpenUIChild] = []
-        var stack: [(Node, Int)] = [(node, 0)]
-        while let (n, depth) = stack.popLast() {
-            guard depth < OpenUILimits.nestingLimit else { continue }
-            for case .slot(let items) in n.content.props {
-                for case .child(let c) in items.joined() {
-                    if c.kind == .part { stack.append((c, depth + 1)) } else { out.append(OpenUIChild(node: c, session: session)) }
-                }
-            }
-        }
-        return out
-    }
 }

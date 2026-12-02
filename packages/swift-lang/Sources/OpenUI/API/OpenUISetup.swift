@@ -100,11 +100,7 @@ private struct SetupToolProvider: OpenUIToolProvider, OpenUIToolNameListing {
 
     func call(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue {
         if let tool = named[name] { return try await tool(arguments) }
-        if let provider {
-            do { return try await provider.call(name, arguments: arguments) } catch let missing as OpenUIToolNotFound {
-                throw OpenUIToolNotFound(name: name, available: Array(Set(named.keys).union(missing.available)).sorted())
-            }
-        }
+        if let provider { return try await provider.call(name, arguments: arguments) }
         throw OpenUIToolNotFound(name: name, available: named.keys.sorted())
     }
 }

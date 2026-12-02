@@ -57,8 +57,6 @@ final class Evaluator {
     /// The element whose prop is being evaluated (for the depth-limit attribution).
     var depthElement: ElementNode?
     private var queryStack = Set<String>()
-    private var queryCycleHits = 0
-    private var queryDefaultMemo: [String: (value: PropValue, depth: Int)] = [:]
     var currentStatementId: String?
 
     init(library: Library, state: PropObject, sink: ((OpenUIError) -> Void)?) {
@@ -106,22 +104,16 @@ final class Evaluator {
             guard let defaults = q.defaultsAST else { return .null }
             if queryStack.contains(name) {
                 // lang-core recurses until the JavaScript stack overflows; the RangeError ends the prop.
-                queryCycleHits += 1
                 aborted = "Maximum call stack size exceeded"
                 reportCount += 1
                 return .null
             }
-            // A scalar default that met no cycle and reported nothing reads the same everywhere (a
-            // doubling chain of query defaults stays linear); objects stay fresh per read, as in lang-core.
-            if let hit = queryDefaultMemo[name], depth <= hit.depth { return hit.value }
             queryStack.insert(name)
             let saved = extraScope
             extraScope = [:]
-            let marks = marksNow, cycles = queryCycleHits
             let v = evaluate(defaults, depth: depth + 1)
             extraScope = saved
             queryStack.remove(name)
-            if marks == marksNow && cycles == queryCycleHits && v.isScalar { queryDefaultMemo[name] = (v, depth) }
             return v
         }
         if mutations.contains(name) { return (mutationResults[name] ?? .idle).value }

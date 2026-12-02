@@ -64,8 +64,7 @@ private func compileParams(_ def: PropValue, _ defs: [String: PropValue]) throws
     let required = Set(d.get("required")?.arrayValue?.items.compactMap { $0.stringValue?.string } ?? [])
     var out: [ParamDef] = []
     for (key, raw) in properties.pairs {
-        var memo: [String: (value: PropValue, depth: Int)] = [:]
-        let schema = defs.isEmpty ? raw : try inlineDataRefs(raw, defs, [], depth: 0, memo: &memo)
+        let schema = defs.isEmpty ? raw : try inlineDataRefs(raw, defs, [], depth: 0)
         out.append(ParamDef(name: key, required: required.contains(key), defaultValue: schemaDefaultValue(schema), schema: schema))
     }
     return out
@@ -73,14 +72,13 @@ private func compileParams(_ def: PropValue, _ defs: [String: PropValue]) throws
 
 /// lang-core parser.ts: inlineDataRefs. `{$ref: "#/$defs/Format", default: "x"}` becomes the data
 /// def's body plus the keys beside the `$ref`; a def already being inlined on this path stays a `$ref`.
-private func inlineDataRefs(_ node: PropValue, _ defs: [String: PropValue], _ inlining: Set<String>, depth: Int,
-                            memo: inout [String: (value: PropValue, depth: Int)]) throws(OpenUIError) -> PropValue {
+private func inlineDataRefs(_ node: PropValue, _ defs: [String: PropValue], _ inlining: Set<String>, depth: Int) throws(OpenUIError) -> PropValue {
     if depth >= nestingLimit { throw OpenUIError.depthLimit(.parser, statementId: nil, component: "library") }
     if let a = node.arrayValue {
         var changed = false
         var items: [PropValue] = []
         for item in a.items {
-            let next = try inlineDataRefs(item, defs, inlining, depth: depth + 1, memo: &memo)
+            let next = try inlineDataRefs(item, defs, inlining, depth: depth + 1)
             if !sameValue(next, item) { changed = true }
             items.append(next)
         }
@@ -91,13 +89,7 @@ private func inlineDataRefs(_ node: PropValue, _ defs: [String: PropValue], _ in
         guard let body = defs[ref], !inlining.contains(ref) else { return node }
         var next = inlining
         next.insert(ref)
-        // A def reached again with the same open defs inlines the same way (diamond $refs stay linear).
-        let key = ref + "\u{1}" + next.sorted().joined(separator: "\u{0}")
-        let inlined: PropValue
-        if let done = memo[key], depth <= done.depth { inlined = done.value } else {
-            inlined = try inlineDataRefs(body, defs, next, depth: depth + 1, memo: &memo)
-            memo[key] = (inlined, depth)
-        }
+        let inlined = try inlineDataRefs(body, defs, next, depth: depth + 1)
         var b = ObjectBuilder()
         if let bo = inlined.objectValue { for (k, v) in bo.pairs { b.set(k, v) } }
         else if let ba = inlined.arrayValue { for (i, v) in ba.items.enumerated() { b.set(String(i), v) } }
@@ -107,7 +99,7 @@ private func inlineDataRefs(_ node: PropValue, _ defs: [String: PropValue], _ in
     var changed = false
     var b = o.builder()
     for (k, v) in o.pairs {
-        let next = try inlineDataRefs(v, defs, inlining, depth: depth + 1, memo: &memo)
+        let next = try inlineDataRefs(v, defs, inlining, depth: depth + 1)
         if !sameValue(next, v) { changed = true; b.set(k, next) }
     }
     return changed ? .object(b.build(o.origin)) : node

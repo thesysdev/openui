@@ -12,23 +12,15 @@ extension PropValue {
     /// Encodes the value as `JSON.stringify` does: `undefined` object keys are dropped, a non-finite
     /// number is `null`. Elements, plans, bindings and expressions encode as lang-core's objects.
     public func json() -> LangText {
-        // A container met again (a shared subtree) is copied from its first encoding.
-        enum Piece { case value(PropValue), unit(UInt16), units([UInt16]), done(AnyObject, Int) }
+        enum Piece { case value(PropValue), unit(UInt16), units([UInt16]) }
         var out: [UInt16] = []
-        // Keyed by identity, holding the object so its address cannot be reused by a temporary one.
-        var encoded: [ObjectIdentifier: (object: AnyObject, range: Range<Int>)] = [:]
         var work: [Piece] = [.value(self)]
         while let piece = work.popLast() {
             let v: PropValue
             switch piece {
             case .unit(let u): out.append(u); continue
             case .units(let t): out.append(contentsOf: t); continue
-            case .done(let object, let start): encoded[ObjectIdentifier(object)] = (object, start..<out.count); continue
             case .value(let x): v = x
-            }
-            if let object = v.containerObject {
-                if let hit = encoded[ObjectIdentifier(object)] { let copy = Array(out[hit.range]); out.append(contentsOf: copy); continue }
-                work.append(.done(object, out.count))
             }
             switch v.storage {
             case .undefined, .null: out.append(contentsOf: jsonNull)

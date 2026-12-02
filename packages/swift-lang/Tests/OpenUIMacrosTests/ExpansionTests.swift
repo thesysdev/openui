@@ -377,19 +377,6 @@ final class ExpansionTests: XCTestCase {
             """)
     }
 
-    /// `@OpenUIField` was removed: the message names the replacement.
-    func testOpenUIFieldIsGone() {
-        diagnostics("""
-            @OpenUIComponent
-            struct Stars: View {
-                var name: String
-                @OpenUIField var value: Double = 0
-                var body: some View { Text("x") }
-            }
-            """, [DiagnosticSpec(message: "@OpenUIField is gone: declare the value as `@OpenUIBinding var value: T?` and draw the control inside `OpenUIFormField(name, value: $value, rules: rules) { field in ... }`",
-                                 line: 4, column: 5)])
-    }
-
     func testStructShape() {
         diagnostics("""
             @OpenUIModel

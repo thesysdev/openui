@@ -317,13 +317,7 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
     }
     var orphaned: [String] = []
     if let entry {
-        orphaned = table.valueIds
-        if m.reached.count < 64 {
-            // Few reached statements: remove them by search instead of hashing every id.
-            for id in m.reached.union([entry.id]) { if let i = orphaned.firstIndex(of: id) { orphaned.remove(at: i) } }
-        } else {
-            orphaned = orphaned.filter { $0 != entry.id && !m.reached.contains($0) }
-        }
+        orphaned = table.valueIds.filter { $0 != entry.id && !m.reached.contains($0) }
     }
     return ParseResult(root: root, rootExpression: rootExpression,
                        meta: .init(incomplete: incomplete, unresolved: m.unres, orphaned: orphaned, statementCount: statementCount,

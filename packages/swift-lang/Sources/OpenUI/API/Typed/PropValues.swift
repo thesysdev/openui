@@ -238,16 +238,11 @@ extension Optional: OpenUIBindable where Wrapped: OpenUIPropValue {
     public static var openUIEmpty: Self { .none }
 }
 
-/// An array (`z.array`). Items of another type are left out (and reported as a type mismatch).
+/// An array (`z.array`). Items of another type are left out.
 extension Array: OpenUIPropValue where Element: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .array(Element.openUIPropType) }
     @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> [Element]? {
-        guard let items = Element.openUIReadArray(context, prop) else { return nil }
-        if let raw = context.value(prop).arrayValue, raw.count != items.count, context.isRawValueArray(prop),
-           !raw.contains(where: { if case .element = $0.kind { return true }; return false }) {
-            context.reportTypeMismatch(prop: prop, expected: OpenUITyped.typeText(openUIPropType))
-        }
-        return items
+        Element.openUIReadArray(context, prop)
     }
     @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [Element]? {
         guard let items = value.arrayValue else { return nil }
@@ -406,10 +401,6 @@ extension OpenUIProp {
                                                  bindable: Bool = false, of types: [String]? = nil,
                                                  limit: OpenUIPropLimit? = nil, description: String? = nil) -> OpenUIProp {
         var propType = T.openUIPropType
-        if OpenUITyped.recordHoldsComponents(propType) {
-            preconditionFailure("OpenUIProp._typed: `\(name)` (\(OpenUITyped.typeText(propType))): components cannot be "
-                                + "record values; use an array")
-        }
         if let types {
             switch propType {
             case .array: propType = .array(.component(types))
@@ -438,9 +429,6 @@ extension OpenUIComponentContext {
         for case .continueConversation(let message, _) in plan.steps where !message.string.isEmpty { return message.string }
         return typeName
     }
-
-    /// The raw value is an array (so an item count can be compared).
-    func isRawValueArray(_ prop: String) -> Bool { value(prop).arrayValue != nil }
 
     /// Reports an Int prop written with a fraction: a `type-mismatch` warning (the value is rounded).
     func reportRounded(prop: String, value: Double, rounded: Int) {
@@ -503,17 +491,4 @@ public struct OpenUIObjectValues: Sendable {
 enum OpenUITyped {
     /// The signature text of a type (`number`, `"a" | "b"`, `Series[]`).
     static func typeText(_ type: OpenUIPropType) -> String { LibrarySpec.typeText(type) }
-
-    /// Components inside a record (`[String: FlightCard]`): the renderer draws the components of
-    /// arrays, objects and unions only, so these would always read as nothing.
-    static func recordHoldsComponents(_ type: OpenUIPropType) -> Bool {
-        switch type {
-        case .record(let value): return value.holdsComponents
-        case .array(let item): return recordHoldsComponents(item)
-        case .union(let types): return types.contains(where: recordHoldsComponents)
-        case .object(let fields): return fields.contains { recordHoldsComponents($0.type) }
-        case .named(_, let inner): return recordHoldsComponents(inner)
-        default: return false
-        }
-    }
 }
