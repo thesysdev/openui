@@ -58,6 +58,17 @@ final class Node {
         }
     }
 
+    /// The child made from `element` (by identity): its `occurrence`-th one when the element is
+    /// listed more than once (`items = [a, a]` is two children, by position as react's keys), in
+    /// prop and position order, preferring the children of the prop `prop`; nil when none.
+    func child(of element: OpenUIElement, prop: String? = nil, occurrence: Int = 0) -> Node? {
+        let all = children.filter { $0.value.element === element }
+            .sorted { ($0.key.prop, $0.key.index) < ($1.key.prop, $1.key.index) }
+        let inProp = prop.map { p in all.filter { ChildKey.root($0.key.prop) == p } } ?? []
+        let matches = inProp.isEmpty ? all : inProp
+        return matches.isEmpty ? nil : matches[min(occurrence, matches.count - 1)].value
+    }
+
     /// A data prop's value as stored (limits applied); nil when absent or a slot.
     func data(_ prop: String) -> OpenUIValue? {
         guard let i = content.names.firstIndex(of: prop), case .data(let v) = content.props[i] else { return nil }
@@ -84,6 +95,11 @@ struct ChildKey: Hashable {
     let prop: String
     let index: Int
     let type: String
+
+    /// The prop a path starts with (`footer` of `footer.button`, `value` of `value[3].label`).
+    static func root(_ path: String) -> String {
+        String(path.prefix { $0 != "." && $0 != "[" })
+    }
 }
 
 /// What a node's view draws, per prop in schema order. Equal contents draw the same.

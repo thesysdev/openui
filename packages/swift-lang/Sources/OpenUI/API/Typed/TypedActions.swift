@@ -57,10 +57,11 @@ extension OpenUIComponentContext {
         return OpenUIActionPlan(action: plan, run: { press() })
     }
 
-    /// The context of the child component made from `element` (a component this prop holds).
-    func childContext(of element: OpenUIElement) -> OpenUIComponentContext? {
+    /// The context of the child component made from `element` (a component the prop `prop` holds;
+    /// its `occurrence`-th one when the element is listed more than once).
+    func childContext(of element: OpenUIElement, prop: String? = nil, occurrence: Int = 0) -> OpenUIComponentContext? {
         _ = node.content
-        guard let child = node.children.values.first(where: { $0.element === element }) else { return nil }
+        guard let child = node.child(of: element, prop: prop, occurrence: occurrence) else { return nil }
         // A component draws through its own node, which records its presses; a part's are this one's.
         return OpenUIComponentContext(node: child, session: session, collector: child.kind == .part ? collector : nil,
                                       reports: reports)
@@ -100,7 +101,8 @@ public macro OpenUIAction() = #externalMacro(module: "OpenUIMacros", type: "Open
 
 /// A library function (react-lang `defineFunction`): `@OpenUIFunction struct Percent { var part:
 /// Double; var total: Double; func callAsFunction() -> Double }`. The model calls it as
-/// `@Percent(3, 4)`; bad arguments, a throw or a result of another type give null.
+/// `@Percent(3, 4)`; bad arguments or a result of another type give null; a throw gives null and is
+/// reported as lang-core reports it (`runtime-error`, `@Percent threw: <message>`).
 public protocol OpenUIFunctionType {
     static var openUIFunction: OpenUIFunctionDefinition { get }
 }
@@ -112,20 +114,27 @@ public struct OpenUIFunctionDefinition: Sendable {
     public let description: String
     public let params: [OpenUIProp]
     public let returns: OpenUIPropType?
-    let call: @Sendable (OpenUIValue) -> OpenUIValue
+    /// The result is optional (`Double?`): zod's `.nullable()`, a null result is valid.
+    let returnsNullable: Bool
+    let call: @Sendable (OpenUIValue) throws -> OpenUIValue
 
-    /// - `call`: builds the result from the arguments object; nil (or a throw) gives null.
+    /// - `call`: builds the result from the arguments object; nil gives null, a throw is reported.
     public init<R: OpenUIPropValue>(name: String, description: String = "", params: [OpenUIProp], returns: R.Type,
                                     call: @escaping @Sendable (OpenUIObjectValues) throws -> R?) {
         self.name = name; self.description = description; self.params = params; self.returns = R.openUIPropType
+        returnsNullable = R.self is any OpenUIOptionalType.Type
         // The result as an existential, so the stored closure does not capture `R`.
         let erased: @Sendable (OpenUIObjectValues) throws -> (any OpenUIPropValue)? = call
-        self.call = { args in ((try? erased(OpenUIObjectValues(value: args))) ?? nil)?.openUIValue ?? .null }
+        self.call = { args in try erased(OpenUIObjectValues(value: args))?.openUIValue ?? .null }
     }
 
     /// The parser's implementation.
-    var implementation: OpenUIFunctionImplementation { OpenUIFunctionImplementation { args in self.call(OpenUIValue(.object(args))) } }
+    var implementation: OpenUIFunctionImplementation { OpenUIFunctionImplementation { args in try self.call(OpenUIValue(.object(args))) } }
 }
+
+/// `Optional`, to tell an optional result type.
+protocol OpenUIOptionalType {}
+extension Optional: OpenUIOptionalType {}
 
 /// Makes a struct a library function (react-lang `defineFunction`): its stored properties are the
 /// params, in order; `callAsFunction()` computes the result; the type's name is the name the model

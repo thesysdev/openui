@@ -121,7 +121,15 @@ public struct OpenUIChild: View {
     }
 
     /// The component's name.
-    var typeName: String { node.typeName }
+    public var typeName: String { node.typeName }
+
+    /// The child as the typed component `T` when it is one (react's `child.props` read by type, an
+    /// OIU Popover's rewrite of its children): `if let tab = child.component(TabItem.self) { tab.label }`.
+    /// nil for another component, while a required prop is missing, and outside a message.
+    public func component<T: OpenUIComponentType>(_ type: T.Type) -> T? {
+        guard let session, node.typeName == T.openUIComponent.name else { return nil }
+        return T(openUI: OpenUIComponentContext(node: node, session: session, collector: nil))
+    }
 
     /// The component instance's identity (stable while the message streams).
     var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }

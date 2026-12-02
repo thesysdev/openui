@@ -97,7 +97,7 @@ extension OpenUISession {
                 evaluateTree(parsed)
             }
         }
-        setQueryState(OpenUIQueryState(isLoading: queries.isAnyPending, isFirstLoading: queries.isFirstPending,
+        setQueryState(OpenUIQueryState(isLoading: queries.isAnyPending,
                                        errors: queries.snapshot.errors.filter { $0.source == .query }))
         publishErrors(parsed)
     }

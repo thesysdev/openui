@@ -88,6 +88,8 @@ enum LibrarySpec {
         let description: String
         let params: [OpenUIProp]
         let returns: OpenUIPropType?
+        /// A function's result may be null (zod `.nullable()`): the signature prints the type alone.
+        var nullable = false
     }
 
     /// The `components`-style entry of a function or action: `{signature, description}`
@@ -146,7 +148,10 @@ enum LibrarySpec {
         guard !calls.isEmpty else { return [] }
         return [(key, .record(calls.map { c in
             var pairs: [(String, PropValue)] = [("description", .string(c.description)), ("params", schema(.object(c.params)))]
-            if let returns = c.returns { pairs.append(("returns", schema(returns))) }
+            if let returns = c.returns {
+                let type = schema(returns)
+                pairs.append(("returns", c.nullable ? .record([("anyOf", .list([type, .record([("type", .string("null"))])]))]) : type))
+            }
             return (c.name, .record(pairs))
         }))]
     }

@@ -14,7 +14,7 @@ final class OpenUISession {
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
     private(set) var errors: [OpenUIError] = []
     /// Query loading and query errors (react-lang `RendererQueryState`).
-    private(set) var query = OpenUIQueryState(isLoading: false, isFirstLoading: false, errors: [])
+    private(set) var query = OpenUIQueryState(isLoading: false, errors: [])
     /// The root of the runtime tree, nil until a root statement renders.
     var root: Node?
 
@@ -50,7 +50,6 @@ final class OpenUISession {
     @ObservationIgnored var lastQueryInputs: [Int]?
     @ObservationIgnored var evaluationErrors: [OpenUIError] = []
     @ObservationIgnored var limitErrors: [OpenUIError] = []
-    @ObservationIgnored var actionErrors: [OpenUIError] = []
     @ObservationIgnored var textLimitError: OpenUIError?
     /// Errors component views reported, by node id (Runtime/Errors.swift).
     @ObservationIgnored var componentReports: [Int: ComponentReport] = [:]
@@ -127,7 +126,6 @@ final class OpenUISession {
             pendingText = ""
             resetQueries()
             forms.clearAll()
-            actionErrors = []
             textLimitError = nil
             text = ""
             parser = library.parser.stream()
@@ -233,10 +231,9 @@ final class OpenUISession {
 
 /// Query loading and errors for views (react-lang `useIsQueryLoading`, `RendererQueryState`).
 struct OpenUIQueryState: Sendable, Equatable {
-    /// A query is fetching (the default content shows a spinner over dimmed content).
+    /// A query is fetching, a refetch included (`openUIQueryLoading`; the default content shows a
+    /// spinner over dimmed content).
     let isLoading: Bool
-    /// A query is fetching its first result (`openUIQueryLoading`); refetches of a query with data aside.
-    let isFirstLoading: Bool
     /// Failed queries: their fallback values are not current data.
     let errors: [OpenUIError]
 }

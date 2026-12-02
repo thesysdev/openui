@@ -13,7 +13,7 @@ import XCTest
     static var loading: [Bool] = []
 }
 
-/// A value and whether a query is fetching its first result, as a typed component reads it.
+/// A value and whether a query is fetching, as a typed component reads it.
 @OpenUIComponent
 struct LoadingProbe: View {
     var value: OpenUIValue
@@ -177,10 +177,10 @@ final class RenderValueTests: XCTestCase {
         _ = w
     }
 
-    /// `openUIQueryLoading` (react-lang `useIsQueryLoading`, refetches aside): true while the query
-    /// fetches its first result, false once it has one; a refetch of the query with data does not
-    /// turn it on (the renderer's own loading state does count it).
-    func testQueryLoadingIsTheFirstFetch() {
+    /// `openUIQueryLoading` is react-lang `useIsQueryLoading` (lang-core `__openui_loading`): true while
+    /// the query fetches its first result, false once it has one, and true again while a refetch of
+    /// the query with data runs.
+    func testQueryLoadingCountsRefetches() {
         let observer = RVObserver()
         let calls = Counter()
         let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["count": { _ in
@@ -196,10 +196,10 @@ final class RenderValueTests: XCTestCase {
         session.queries.invalidate()
         settle(0.1)
         XCTAssertTrue(session.query.isLoading, "the refetch runs")
-        XCTAssertFalse(session.query.isFirstLoading)
+        XCTAssertEqual(RV.loading.last, true, "a refetch counts: \(RV.loading)")
         settle(0.8)
         XCTAssertFalse(session.query.isLoading)
-        XCTAssertFalse(RV.loading.contains(true), "a refetch is not a first load: \(RV.loading)")
+        XCTAssertEqual(RV.loading.last, false, "the refetch settled: \(RV.loading)")
         _ = w
     }
 }

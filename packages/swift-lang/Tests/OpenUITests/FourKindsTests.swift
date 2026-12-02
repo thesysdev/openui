@@ -288,8 +288,8 @@ final class FourKindsTests: XCTestCase {
         }
     }
 
-    /// An unknown step in a plan is reported and skipped; the steps after it still run (react-lang
-    /// triggerAction ignores step types it does not know).
+    /// An unknown step in a plan is skipped silently; the steps after it still run (react-lang
+    /// triggerAction ignores step types it does not know and reports nothing).
     func testUnknownActionStepIsSkipped() {
         var events: [String] = []
         var errors: [OpenUIError] = []
@@ -300,7 +300,7 @@ final class FourKindsTests: XCTestCase {
         FK.actions["Go"]?()
         settle()
         XCTAssertEqual(events, ["first", "second"])
-        XCTAssertEqual(errors.map(\.code), [.unknownActionStep])
+        XCTAssertEqual(errors.map(\.code), [])
         _ = w
     }
 

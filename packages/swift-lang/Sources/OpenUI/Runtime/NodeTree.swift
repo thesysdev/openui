@@ -74,9 +74,18 @@ final class NodeTree {
                 }
                 // A single component is one item; an array is one item per element.
                 props.append(.slot(items))
+                // The objects of an array of objects that hold components (a union case in a field).
+                if let declared, case .array(let item) = declared.type.unnamed, case .object(let fields) = item.unnamed,
+                   item.holdsComponents, let list = value.arrayValue {
+                    for (i, element) in list.enumerated() where !pass.exhausted {
+                        guard case .object = element.kind else { continue }
+                        objectChildren(element, fields: fields, path: "\(name)[\(i)]", parent: node, depth: depth + 1,
+                                       children: &children, slots: &objectSlots, pass: pass)
+                    }
+                }
             default:
                 props.append(.data(value))
-                if let declared, case .object(let fields) = declared.type, case .object = value.kind {
+                if let declared, case .object(let fields) = declared.type.unnamed, case .object = value.kind {
                     objectChildren(value, fields: fields, path: name, parent: node, depth: depth + 1,
                                    children: &children, slots: &objectSlots, pass: pass)
                 }

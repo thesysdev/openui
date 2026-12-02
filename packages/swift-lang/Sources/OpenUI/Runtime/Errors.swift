@@ -31,7 +31,6 @@ extension OpenUISession: QueryHost {
         list.append(contentsOf: evaluationErrors)
         list.append(contentsOf: limitErrors)
         list.append(contentsOf: componentLimitErrors)
-        list.append(contentsOf: actionErrors)
         list.append(contentsOf: queries.snapshot.errors)
         guard list != lastPublished else { return }
         lastPublished = list

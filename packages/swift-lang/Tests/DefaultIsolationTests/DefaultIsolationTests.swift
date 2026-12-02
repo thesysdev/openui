@@ -42,6 +42,19 @@ struct IsoNote: View {
     var body: some View { Text(text) }
 }
 
+/// Reads its children's types and props through the public `OpenUIChild` API (an OIU Popover).
+@OpenUIComponent
+struct IsoPopover: View {
+    var children: OpenUIChildren
+    var body: some View {
+        let names = children.compactMap { entry -> String? in
+            guard case .child(let child) = entry else { return nil }
+            return child.component(IsoCard.self)?.title ?? child.typeName
+        }
+        Text(names.joined(separator: ","))
+    }
+}
+
 /// A union of components, drawn with `switch`.
 @OpenUIModel
 enum IsoItem: View {

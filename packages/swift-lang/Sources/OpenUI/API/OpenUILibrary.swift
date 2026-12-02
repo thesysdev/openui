@@ -132,7 +132,8 @@ public struct OpenUILibrary: Sendable {
         }
         let spec = LibrarySpec.spec(components, root: root, groups: groups,
                                     functions: typedFunctions.map { LibrarySpec.CallSpec(name: $0.name, description: $0.description,
-                                                                                         params: $0.params, returns: $0.returns) },
+                                                                                         params: $0.params, returns: $0.returns,
+                                                                                         nullable: $0.returnsNullable) },
                                     actions: actions.map { LibrarySpec.CallSpec(name: $0.name, description: $0.description,
                                                                                 params: $0.params, returns: nil) },
                                     tools: tools.map { LibrarySpec.CallSpec(name: $0.name, description: $0.description,

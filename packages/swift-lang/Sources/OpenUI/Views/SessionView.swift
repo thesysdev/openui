@@ -23,7 +23,7 @@ struct SessionView: View {
         .accessibilityAddTraits(loading ? .updatesFrequently : [])
         .environment(session)
         .environment(\.openUIIsStreaming, session.isStreaming)
-        .environment(\.openUIQueryLoading, session.query.isFirstLoading)
+        .environment(\.openUIQueryLoading, session.query.isLoading)
         .environment(\.openURL, OpenURLAction { url in
             if isWebURL(url) { session.openLink(url) }
             return .handled

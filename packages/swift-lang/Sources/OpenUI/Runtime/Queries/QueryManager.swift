@@ -33,8 +33,6 @@ final class QueryManager {
         var cacheKey: String
         var prevCacheKey: String?
         var loading = false
-        /// A fetch for this query has returned a result (lang-core `everFetched`).
-        var everFetched = false
         var refreshInterval = 0.0
         var timer: Task<Void, Never>?
         var needsRefetch = false
@@ -89,10 +87,6 @@ final class QueryManager {
     }
 
     var isAnyPending: Bool { !snapshot.loading.isEmpty }
-
-    /// A pending query that has never returned a result: `__openui_loading` minus
-    /// `__openui_refetching` (a refresh, an invalidate or a changed argument of a query with data).
-    var isFirstPending: Bool { snapshot.loading.contains { queries[$0]?.everFetched == false } }
 
     @discardableResult
     private func rebuildSnapshot() -> Bool {
@@ -149,7 +143,6 @@ final class QueryManager {
             if queries[sid]?.cacheKey == cacheKey {
                 cache[cacheKey, default: CacheEntry()].data = data
                 cache[cacheKey]?.failed = false
-                queries[sid]?.everFetched = true
                 queries[sid]?.error = nil
                 if let prev = queries[sid]?.prevCacheKey, prev != cacheKey {
                     queries[sid]?.prevCacheKey = nil

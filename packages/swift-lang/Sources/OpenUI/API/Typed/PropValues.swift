@@ -28,7 +28,22 @@ extension OpenUIPropValue {
     }
     @MainActor public static func openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]? {
         let scope = OpenUIValueScope(context: context, path: prop)
-        return context.value(prop).arrayValue.map { $0.compactMap { openUIDecode($0, in: scope) } }
+        return context.value(prop).arrayValue.map { decodeItems($0, in: scope) }
+    }
+
+    /// The items of an array as this type, components listed twice each their own child. A children
+    /// list (`[OpenUIEntry]`, a union of one, any element type but `OpenUIValue`) is react-lang's
+    /// renderNode: a nested array is its items in place; null and objects are not entries.
+    @MainActor static func decodeItems(_ values: [OpenUIValue], in scope: OpenUIValueScope) -> [Self] {
+        var items = values
+        if Self.self != OpenUIValue.self, openUIPropType.isAny {
+            items = []
+            func add(_ v: OpenUIValue, _ depth: Int) {
+                if let inner = v.arrayValue, depth < OpenUILimits.nestingLimit { inner.forEach { add($0, depth + 1) } } else { items.append(v) }
+            }
+            values.forEach { add($0, 0) }
+        }
+        return zip(items, scope.items(items)).compactMap { openUIDecode($0, in: $1) }
     }
     @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
         Self(openUIValue: value)
@@ -43,6 +58,8 @@ public struct OpenUIValueScope {
     let context: OpenUIComponentContext?
     /// The prop and the path inside it, for reports (`stops[].days`).
     public let path: String
+    /// Which listing of a component the value is, when its array lists the element more than once.
+    var occurrence = 0
 
     init(context: OpenUIComponentContext?, path: String) { self.context = context; self.path = path }
 
@@ -58,7 +75,20 @@ public struct OpenUIValueScope {
     /// The context of the child component `element` (a component the prop holds), nil when it is
     /// not one of this component's children (a value from state or a tool is data).
     public func context(of element: OpenUIElement) -> OpenUIComponentContext? {
-        context?.childContext(of: element)
+        context?.childContext(of: element, prop: ChildKey.root(path), occurrence: occurrence)
+    }
+
+    /// The scopes of an array's items: a component listed again is its next listing (`[a, a]`).
+    func items(_ values: [OpenUIValue]) -> [OpenUIValueScope] {
+        var seen: [ObjectIdentifier: Int] = [:]
+        return values.map { value in
+            var scope = item
+            if case .element(let e) = value.kind {
+                scope.occurrence = seen[ObjectIdentifier(e), default: 0]
+                seen[ObjectIdentifier(e)] = scope.occurrence + 1
+            }
+            return scope
+        }
     }
 
     /// Reports a whole number written with a fraction (`2.6` for an Int prop, read as 3).
@@ -82,6 +112,15 @@ public protocol OpenUIBindable: OpenUIPropValue {
 
 extension String: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .string }
+    /// A number or boolean the model gave a String prop reads as JavaScript `String(x)` (42 -> "42",
+    /// 1e21 -> "1e+21", true -> "true"), as react draws it; the parser reports the mismatch.
+    @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> String? {
+        let v = context.value(prop)
+        switch v.kind {
+        case .number, .bool: return v.displayString
+        default: return String(openUIValue: v)
+        }
+    }
     public init?(openUIValue v: OpenUIValue) {
         guard let s = v.stringValue else { return nil }
         self = s
@@ -246,8 +285,7 @@ extension Array: OpenUIPropValue where Element: OpenUIPropValue {
     }
     @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [Element]? {
         guard let items = value.arrayValue else { return nil }
-        let inner = scope.item
-        return items.compactMap { Element.openUIDecode($0, in: inner) }
+        return Element.decodeItems(items, in: scope)
     }
     public init?(openUIValue v: OpenUIValue) {
         guard let items = v.arrayValue else { return nil }

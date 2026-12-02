@@ -142,15 +142,15 @@ with one name, or a type named like a component, are a wrong definition (see the
 
 An action prop is `OpenUIActionPlan?` (react-lang `ActionExpression`: `@ToAssistant`, `@OpenUrl`,
 `@Set`, `@Reset`, `@Run`, a library action, or `Action([...])`). Call it from your control
-(`onBook?()`, on the main actor). Steps run in order; a step the runtime does not know is reported
-(`unknown-action-step`) and skipped. Your own button can press as react-ui's Button does, with `@Environment(\.openUITrigger)` and
+(`onBook?()`, on the main actor). Steps run in order; a step the runtime does not know is skipped, as react-lang
+skips it. Your own button can press as react-ui's Button does, with `@Environment(\.openUITrigger)` and
 `@Environment(\.openUIIsStreaming)`: `trigger(label, action, validateForm: true)`; with no action it continues the conversation with
 `label`; it first validates the enclosing form when the action talks to the assistant, runs a
 mutation or is a library action (react-ui's primary Button). The event carries the form's name
 and state. For an item of a list, `trigger(label, action, itemContext: .record([("itemIndex", .number(i))]))`
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
 their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
-`@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`, refetches aside) is true while a query fetches its first result: show a placeholder then.
+`@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`) is true while any query fetches, refetches included: for a placeholder, check it and that there is no data yet (react-ui Table: loading and no rows).
 
 A library action (react-lang `defineAction`) is a struct whose properties are its params:
 `/// Copy a text.` `@OpenUIAction struct CopyToClipboard { var text: String }` lists
@@ -236,7 +236,9 @@ and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with th
 ## Children and unions
 
 `var content: OpenUIChildren` takes any components; draw it in your layout or iterate it
-(`OpenUIEntry` is `.child(_)` or `.scalar(_)`). An exact type (`[FlightCard]`) takes those only.
+(`OpenUIEntry` is `.child(_)` or `.scalar(_)`). A child tells its type, `child.typeName`, and its
+props as a typed component, `child.component(TabItem.self)?.label` (react's `child.typeName`,
+`child.props`). An exact type (`[FlightCard]`) takes those only.
 
 On an enum, `@OpenUIModel` makes a union, one case per type, printed as `A | B` in case order; a
 value decodes as the first case that fits. Draw the case with `switch`; a component case holds the
@@ -278,7 +280,7 @@ struct FormatPrice {                  // @FormatPrice(amount: number, currency: 
 ```
 
 The model writes `@FormatPrice(6120, "INR")`. Params and results take the prop types; wrong
-arguments or a throw give null; a name clashing with a built-in is a compile error. Functions run
+arguments give null; a throw gives null and is reported as `runtime-error` (`@FormatPrice threw: <message>`); a name clashing with a built-in is a compile error. Functions run
 while the program is evaluated, outside the main actor, so `callAsFunction` is `nonisolated`.
 
 ## Tools
@@ -381,7 +383,7 @@ lang-core are listed in `Sources/OpenUILang/Provenance.swift`. `Tests/OpenUILang
 `component`, `path`, `toolName`), published when the list changes and after the stream ends; an
 empty list clears it. Send the list to the model to repair its reply, or log it. Codes include
 `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`,
-`tool-error`, `unknown-action-step`, `depth-limit` and `size-limit`.
+`tool-error`, `depth-limit` and `size-limit`.
 
 Model output is untrusted; what does not fit is cut and reported: nesting deeper than 128 levels
 (`depth-limit`), text beyond 1 MiB, more than 10,000 components and values per message

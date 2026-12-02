@@ -50,8 +50,3 @@ func langValidate(_ value: OpenUIValue, rules: OpenUIValue) -> String? {
 func langHasRules(_ rules: OpenUIValue) -> Bool {
     !parseStructuredRules(rules).isEmpty
 }
-
-/// The parser's own error for a step no host can run.
-func langUnknownStepError(_ step: OpenUIValue, statementId: String?) -> OpenUIError {
-    OpenUIError.unknownActionStep(step, statementId: statementId)
-}

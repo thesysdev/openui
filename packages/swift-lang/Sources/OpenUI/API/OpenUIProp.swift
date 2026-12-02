@@ -71,6 +71,12 @@ public indirect enum OpenUIPropType: Sendable {
         }
     }
 
+    /// The type a name stands for (the type itself when it has no name).
+    var unnamed: OpenUIPropType {
+        if case .named(_, let inner) = self { return inner.unnamed }
+        return self
+    }
+
     /// `any` (`OpenUIValue`), named or not.
     var isAny: Bool {
         switch self {

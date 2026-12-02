@@ -15,7 +15,6 @@ extension OpenUISession {
         if validatesForm, let form, !validateForm(form) { return }
         let formName = formName(form)
         transaction {
-            if !actionErrors.isEmpty { actionErrors = []; refreshNeeded = true }
             guard let action else {
                 emit(.continueConversation(message: label, context: itemParams?[key: "context"],
                                            context(label, formName, itemParams: itemParams)))
@@ -66,10 +65,9 @@ extension OpenUISession {
                 for target in targets {
                     writeState(target, parsed.stateDeclarations[target] ?? .null, pristine: true)
                 }
-            case .unknown(let value):
-                // Reported and skipped; react-lang triggerAction ignores step types it does not know.
-                actionErrors.append(langUnknownStepError(value, statementId: nil))
-                refreshNeeded = true
+            case .unknown:
+                // Skipped silently, as react-lang triggerAction skips step types it does not know.
+                continue
             }
         }
     }
