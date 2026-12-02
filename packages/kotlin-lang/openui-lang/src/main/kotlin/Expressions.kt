@@ -168,7 +168,11 @@ internal class ExpressionParser private constructor(private val tokens: TokenLis
         eat(TokenKind.LParen)
         val args = ArrayList<AstNode>()
         while (cur() != TokenKind.RParen && cur() != TokenKind.EOF) {
+            val before = pos
             args.add(parseExpr(0, depth + 1))
+            // At the limit `cut` stops at a foreign closer without consuming it; skip it, as lang-core's
+            // parsePrefix does (`default: pos++`), or the loop never ends.
+            if (pos == before) pos++
             if (cur() == TokenKind.Comma) pos++
         }
         eat(TokenKind.RParen)
@@ -179,7 +183,9 @@ internal class ExpressionParser private constructor(private val tokens: TokenLis
         pos++
         val els = ArrayList<AstNode>()
         while (cur() != TokenKind.RBrack && cur() != TokenKind.EOF) {
+            val before = pos
             els.add(parseExpr(0, depth + 1))
+            if (pos == before) pos++ // as in parseComp
             if (cur() == TokenKind.Comma) pos++
         }
         eat(TokenKind.RBrack)
