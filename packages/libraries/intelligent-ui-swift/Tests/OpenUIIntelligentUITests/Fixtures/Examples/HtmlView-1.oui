@@ -1,0 +1,3 @@
+// title: A canvas page with inline script
+// note: The page runs in an isolated web view and loads nothing from the network. Click the canvas to add a dot.
+root = Col([HtmlView("<canvas id=c width=400 height=180 style='width:100%;border-radius:8px;background:#f4f1ea'></canvas><p id=n style='font:14px sans-serif'>Click to add dots</p><script>const c=document.getElementById('c'),x=c.getContext('2d');let k=0;c.onclick=e=>{const r=c.getBoundingClientRect();x.fillStyle='hsl('+(k*47%360)+',70%,50%)';x.beginPath();x.arc((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height,10,0,7);x.fill();k++;document.getElementById('n').textContent=k+' dots';};</script>", null, "Dots on a canvas")])

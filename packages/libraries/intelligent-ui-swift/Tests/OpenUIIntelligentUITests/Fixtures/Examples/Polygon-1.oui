@@ -1,0 +1,2 @@
+// title: A star and an outlined hexagon
+root = Svg([Polygon("50,5 61,35 95,35 68,55 78,88 50,68 22,88 32,55 5,35 39,35", "warning"), Polygon("140,10 180,10 200,45 180,80 140,80 120,45", "none", "ink", 2)], "0 0 220 90", "A star and a hexagon")

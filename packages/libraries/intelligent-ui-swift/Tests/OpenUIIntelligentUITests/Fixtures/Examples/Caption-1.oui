@@ -1,0 +1,2 @@
+// title: Secondary text under a heading
+root = Col([Title("Readers per day", "md"), Caption("Last five weekdays, all platforms"), Caption("Updated an hour ago", "faint"), Caption("Two sources are lagging", "warning")], 1)

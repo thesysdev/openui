@@ -1,0 +1,4 @@
+// title: A video from its YouTube address
+// note: The player loads only youtube-nocookie.com, once it comes into view. Watch on YouTube opens in your browser.
+// network: Loads a video from youtube-nocookie.com.
+root = Col([Title("Big Buck Bunny", "md"), YouTube("https://www.youtube.com/watch?v=aqz-KE-bpKQ", "Big Buck Bunny"), Caption("An open movie by the Blender Foundation.")], 3)

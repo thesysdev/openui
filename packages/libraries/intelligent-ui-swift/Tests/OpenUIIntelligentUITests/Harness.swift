@@ -103,6 +103,9 @@ final class Drawn {
     /// How many of each component are on screen.
     var mounted: [String: Int] { recorder.mounts.filter { $0.value > 0 } }
 
+    /// Every component type that mounted at some point, including those unmounted since.
+    var everMounted: Set<String> { Set(recorder.nodes.values.map(\.typeName)) }
+
     /// The window's text, by OCR.
     func visibleText() throws -> [String] {
         let view = try XCTUnwrap(window.contentView)
