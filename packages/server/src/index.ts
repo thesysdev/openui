@@ -1,13 +1,9 @@
 export type {
   Dashboard,
-  DashboardMcpHandler,
-  DashboardMcpServer,
   DashboardOptions,
   DashboardTool,
   DashboardToolSchema,
   DashboardTools,
-  McpClientTransport,
-  McpFetch,
 } from "./artifacts/dashboards/types";
 export type {
   ArtifactShareTarget,

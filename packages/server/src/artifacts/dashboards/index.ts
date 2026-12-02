@@ -12,7 +12,6 @@ import {
   type ExecutionContext,
 } from "../../interpreter/types";
 import { artifactConfig } from "./config";
-import { dashboardMcpHandler, dashboardMcpServer } from "./dashboard-mcp";
 import { dashboardTools } from "./dashboard-tools";
 import { runToolRound, type ModelToolCall, type ToolMessage } from "./tool-round";
 import type { Dashboard, DashboardOptions } from "./types";
@@ -281,12 +280,10 @@ export function defineDashboard<Context extends ExecutionContext>(
     },
   };
 
-  // The same tools, for agent frameworks or over MCP.
+  // The same calls, as tools for agent frameworks.
   return {
     ...core,
     interpreter,
     tools: (user) => dashboardTools(core, toolDefinitions, user),
-    mcpServer: (context) => dashboardMcpServer(core, toolDefinitions, context),
-    mcpHandler: (context) => dashboardMcpHandler(core, toolDefinitions, context),
   };
 }

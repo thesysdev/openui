@@ -31,14 +31,12 @@ npm install @openuidev/server
 
 Some parts use an optional peer. Install it only if you use that part:
 
-| Peer                           | Used by                                                |
-| :----------------------------- | :----------------------------------------------------- |
-| `openai`                       | `openui.chat`, for its Chat Completions types          |
-| `ai`                           | `openui.ai`, for its Vercel AI SDK types               |
-| `@langchain/core`              | `openui.langgraph`                                     |
-| `@modelcontextprotocol/sdk`    | An MCP `Client` to pass as `mcp` to `defineDashboard`  |
-| `@modelcontextprotocol/server` | `dashboards.mcpServer()` and `dashboards.mcpHandler()` |
-| `@modelcontextprotocol/client` | `dashboards.mcpHandler().transport()`                  |
+| Peer                        | Used by                                               |
+| :-------------------------- | :---------------------------------------------------- |
+| `openai`                    | `openui.chat`, for its Chat Completions types         |
+| `ai`                        | `openui.ai`, for its Vercel AI SDK types              |
+| `@langchain/core`           | `openui.langgraph`                                    |
+| `@modelcontextprotocol/sdk` | An MCP `Client` to pass as `mcp` to `defineDashboard` |
 
 ## Client
 
@@ -365,35 +363,6 @@ interface ExecutionContext {
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
-### `dashboards.mcpServer()` and `dashboards.mcpHandler()`
-
-The same dashboard tools over MCP, for agent SDKs in your server that take MCP servers.
-
-```ts title="app/api/chat/route.ts"
-import { createMCPClient } from "@ai-sdk/mcp";
-import { dashboards } from "@/lib/openui";
-
-const mcp = dashboards.mcpHandler({ userId: session.user.id });
-const client = await createMCPClient({ transport: await mcp.transport() });
-const tools = await client.tools();
-```
-
-```ts
-function mcpServer(context: Context): Promise<McpServer>;
-
-function mcpHandler(context: Context): {
-  url: string;
-  fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
-  transport(): Promise<McpClientTransport>;
-  close(): Promise<void>;
-};
-```
-
-- `mcpServer` returns an MCP SDK v2 `McpServer` for one user, for SDKs that take a server, such as the Claude Agent SDK. It also sends the model instructions on using the tools.
-- `mcpHandler` answers MCP over Streamable HTTP in memory, as one user. Pass an MCP client `await mcp.transport()`, or `url` and `fetch` when it takes those. `url` is a placeholder and is never contacted. `close()` stops builds in flight.
-- A failed call is an `isError` result holding OpenUI Cloud's error message as is.
-- Both need `@modelcontextprotocol/server`, and `transport()` also needs `@modelcontextprotocol/client`. Without them, the call throws `OpenUIApiError` with code `missing_dependency`.
-
 ## SDK integrations
 
 The client has a namespace for each SDK it works with. Each takes and returns that SDK's own types.
@@ -643,14 +612,13 @@ Every error has a `code` string, and `status` when there's an HTTP status to rep
 | `ToolExecutionError` | `interpreter.execute`, and a bad `context` on any dashboard call               |
 | `AutofixError`       | Autofix; see [Autofix errors](#autofix-errors)                                 |
 
-| `code`               | `status`      | When                                                                                     |
-| :------------------- | :------------ | :--------------------------------------------------------------------------------------- |
-| `missing_api_key`    | none          | No API key: pass `apiKey` or set `THESYS_API_KEY`                                        |
-| `invalid_input`      | none or `400` | A bad argument, caught before any request                                                |
-| `invalid_library`    | none          | `defineDashboard` couldn't build a prompt from `library`                                 |
-| `missing_dependency` | none          | An optional peer the call needs isn't installed                                          |
-| `invalid_response`   | `502`         | The Gateway's response couldn't be read                                                  |
-| the Gateway's        | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |
+| `code`             | `status`      | When                                                                                     |
+| :----------------- | :------------ | :--------------------------------------------------------------------------------------- |
+| `missing_api_key`  | none          | No API key: pass `apiKey` or set `THESYS_API_KEY`                                        |
+| `invalid_input`    | none or `400` | A bad argument, caught before any request                                                |
+| `invalid_library`  | none          | `defineDashboard` couldn't build a prompt from `library`                                 |
+| `invalid_response` | `502`         | The Gateway's response couldn't be read                                                  |
+| the Gateway's      | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |
 
 Return the `code` and `status` from your routes:
 
@@ -680,6 +648,6 @@ Types:
 - **Client:** `OpenUIClientOptions`, `CloudList`.
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
-- **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardMcpServer`, `DashboardMcpHandler`, `McpFetch`, `McpClientTransport`.
+- **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

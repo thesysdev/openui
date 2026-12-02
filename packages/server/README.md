@@ -178,14 +178,4 @@ Object.values(tools).map((t) =>
 ); // LangChain: one line
 ```
 
-Or over MCP, for SDKs in your server that take MCP servers, with `@modelcontextprotocol/server`
-installed (and `@modelcontextprotocol/client` for `transport()`):
-
-```ts
-const mcp = dashboards.mcpHandler({ userId });
-createMCPClient({ transport: await mcp.transport() }); // an MCP client, answered in memory
-
-const server = await dashboards.mcpServer({ userId }); // SDKs that take a server
-```
-
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.

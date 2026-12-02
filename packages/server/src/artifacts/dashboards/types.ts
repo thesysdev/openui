@@ -84,38 +84,6 @@ export type DashboardTools = Record<
   DashboardTool
 >;
 
-/** An MCP SDK v2 `McpServer`. */
-export interface DashboardMcpServer {
-  connect(transport: unknown): Promise<void>;
-  close(): Promise<void>;
-}
-
-/** An MCP SDK v2 client transport. */
-export interface McpClientTransport {
-  start(): Promise<void>;
-  send(message: unknown, options?: unknown): Promise<void>;
-  close(): Promise<void>;
-  onclose?: () => void;
-  onerror?: (error: Error) => void;
-  onmessage?: (message: unknown, extra?: unknown) => void;
-  sessionId?: string;
-  setProtocolVersion?: (version: string) => void;
-}
-
-/** Answers an MCP client's HTTP request in memory, as `fetch(url, init)`. */
-export type McpFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
-
-export interface DashboardMcpHandler {
-  /** For MCP clients in this process; never contacted. */
-  url: string;
-  /** Pass it to an MCP client in this process, with `url`. */
-  fetch: McpFetch;
-  /** A new client transport over `fetch`, one per client. */
-  transport(): Promise<McpClientTransport>;
-  /** Stops builds in flight. */
-  close(): Promise<void>;
-}
-
 /**
  * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s), then,
  * once generation starts, resolves with the tool response: return it from your tool as is and
@@ -163,11 +131,4 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   tools(
     context: Context | ((callContext: unknown) => Context | Promise<Context>),
   ): Promise<DashboardTools>;
-  /** The tools as an MCP server for one user. Needs `@modelcontextprotocol/server`. */
-  mcpServer(context: Context): Promise<DashboardMcpServer>;
-  /**
-   * The tools over Streamable HTTP for MCP clients in this process, as `context`'s user. Needs
-   * `@modelcontextprotocol/server`, and `@modelcontextprotocol/client` for `transport()`.
-   */
-  mcpHandler(context: Context): DashboardMcpHandler;
 }

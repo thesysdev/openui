@@ -1,4 +1,3 @@
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
 import { defineDashboard } from ".";
 import { caught, fakeFetch, json } from "../../__tests__/fake-fetch";
@@ -6,7 +5,6 @@ import { OpenUIApiError } from "../../core/errors";
 import { createCloudApi } from "../../core/http";
 import type { DataTool } from "../../interpreter/types";
 import type { ArtifactLibrary } from "../types";
-import type { DashboardMcpHandler } from "./types";
 
 // The config block is lang-core's; these tests are about the tools around it.
 vi.mock("./config", () => ({
@@ -47,15 +45,6 @@ function setup(status = 200) {
   });
   return { dashboard, requests };
 }
-
-async function connect(transport: unknown) {
-  const client = new Client({ name: "test", version: "1.0.0" });
-  await client.connect(transport as Parameters<Client["connect"]>[0]);
-  return client;
-}
-
-const texts = (result: { content?: unknown }) =>
-  (result.content as Array<{ type: string; text: string }>).map(({ text }) => text);
 
 describe("dashboard.tools()", () => {
   it("returns the three tools, and create lists the data dashboards can show", async () => {
@@ -134,65 +123,5 @@ describe("dashboard.tools()", () => {
     const error = await caught(() => tools.edit_dashboard.execute({ id: "art_9", prompt: "P" }));
     expect(error).toBeInstanceOf(OpenUIApiError);
     expect(error).toMatchObject({ message: "Refused", status: 429 });
-  });
-});
-
-describe("dashboard.mcpHandler(context)", () => {
-  async function client(handler: DashboardMcpHandler) {
-    return connect(await handler.transport());
-  }
-
-  it("lists the tools with plain schemas and hints", async () => {
-    const mcp = setup().dashboard.mcpHandler(context);
-    const mcpClient = await client(mcp);
-    const { tools } = await mcpClient.listTools();
-    expect(tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([
-      ["create_dashboard", false],
-      ["edit_dashboard", false],
-      ["get_dashboard", true],
-    ]);
-    expect(tools[0]!.inputSchema).toMatchObject({ required: ["title", "prompt"] });
-    await mcpClient.close();
-    await mcp.close();
-  });
-
-  it("puts OpenUI Cloud's response first and the reminder second", async () => {
-    const { dashboard, requests } = setup();
-    const mcp = dashboard.mcpHandler(context);
-    const mcpClient = await client(mcp);
-    const result = await mcpClient.callTool({
-      name: "create_dashboard",
-      arguments: { title: "Sales", prompt: "By region" },
-    });
-    expect(result.isError).toBeFalsy();
-    const [response, reminder] = texts(result);
-    expect(response).toBe(CLOUD_REPLY);
-    expect(reminder).toMatch(REMINDER);
-    expect(requests[0]!.body).toMatchObject({ user_id: "user_1" });
-    await mcpClient.close();
-    await mcp.close();
-  });
-
-  it("answers a failed call with an error result holding OpenUI Cloud's message", async () => {
-    const mcp = setup(404).dashboard.mcpHandler(context);
-    const mcpClient = await client(mcp);
-    const result = await mcpClient.callTool({ name: "get_dashboard", arguments: { id: "art_9" } });
-    expect(result.isError).toBe(true);
-    expect(texts(result)).toEqual(["Refused"]);
-    await mcpClient.close();
-    await mcp.close();
-  });
-});
-
-describe("dashboard.mcpServer(context)", () => {
-  it("serves the same tools to an SDK that connects the server itself", async () => {
-    const server = await setup().dashboard.mcpServer(context);
-    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverSide);
-    const mcpClient = await connect(clientSide);
-    const result = await mcpClient.callTool({ name: "get_dashboard", arguments: { id: "art_1" } });
-    expect(JSON.parse(texts(result)[0]!)).toEqual(DASHBOARD);
-    await mcpClient.close();
-    await server.close();
   });
 });
