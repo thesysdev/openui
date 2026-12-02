@@ -31,6 +31,10 @@ struct CodeBody: View {
     /// The rows as a `<pre>` draws them: carriage returns removed, tabs
     /// expanded to the next eight-column stop, no row after a final newline.
     static func display(_ source: String) -> String {
+        // Most source has no tab or carriage return: then only a final newline goes.
+        if !source.utf8.contains(where: { $0 == 9 || $0 == 13 }) {
+            return source.utf8.last == 10 ? String(source.dropLast()) : source
+        }
         var out = ""
         var column = 0
         for character in source {
@@ -52,27 +56,61 @@ struct CodeBody: View {
         return out
     }
 
+    /// Rows per drawn block. A streamed answer changes only its last block, so the blocks
+    /// before it keep their laid out, selectable text instead of laying out the whole source
+    /// again on every chunk.
+    static let blockRows = 16
+
+    /// `display` cut into blocks of `blockRows` rows (the last may be shorter or empty).
+    static func blocks(_ display: String) -> [Substring] {
+        var result: [Substring] = []
+        let utf8 = display.utf8
+        var start = utf8.startIndex
+        var rows = 0
+        var index = utf8.startIndex
+        while index < utf8.endIndex {
+            if utf8[index] == 10 {
+                rows += 1
+                if rows == blockRows {
+                    result.append(display[start..<index])
+                    start = utf8.index(after: index)
+                    rows = 0
+                }
+            }
+            index = utf8.index(after: index)
+        }
+        result.append(display[start..<utf8.endIndex])
+        return result
+    }
+
     var body: some View {
         let size = metrics.fontSize.isFinite && metrics.fontSize > 0 ? metrics.fontSize : 13
         let font = textPlatformFont(size: size, weight: 400, mono: true)
         let lineHeight = metrics.lineHeight.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             ?? naturalLineHeight(of: font).rounded(.up)
         let display = Self.display(source)
+        let blocks = display.isEmpty ? [] : Self.blocks(display)
         ScrollView(.horizontal) {
             Group {
-                if display.isEmpty {
+                if blocks.isEmpty {
                     Color.clear.frame(width: 0, height: 0)
                 } else {
-                    SwiftUI.Text(verbatim: display)
-                        .font(Font(font))
-                        .foregroundStyle(ink.color)
-                        .textCase(nil)
-                        .textLineHeight(lineHeight, font: font)
-                        .fixedSize()
-                        .textSelection(.enabled)
-                        // Recreate the native text view when the bytes change, even to
-                        // an equivalent spelling.
-                        .id(ExactText(text: source))
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(blocks.indices, id: \.self) { index in
+                            // An empty last block is the empty row after a newline.
+                            let text = blocks[index].isEmpty ? " " : String(blocks[index])
+                            SwiftUI.Text(verbatim: text)
+                                .font(Font(font))
+                                .foregroundStyle(ink.color)
+                                .textCase(nil)
+                                .textLineHeight(lineHeight, font: font)
+                                .fixedSize()
+                                .textSelection(.enabled)
+                                // Recreate the native text view when the bytes change, even to
+                                // an equivalent spelling.
+                                .id(ExactText(text: text))
+                        }
+                    }
                 }
             }
             .padding(.horizontal, metrics.inset.x)
@@ -81,7 +119,10 @@ struct CodeBody: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            // Only a centred viewport reads its width.
+            if metrics.centered { viewport = width }
+        }
     }
 }
 
