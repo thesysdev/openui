@@ -288,7 +288,8 @@ internal class QueryManager(private val host: QueryHost) {
         try {
             val provider = host.provider ?: throw IllegalStateException("[openui] toolProvider is null")
             val data = provider.call(tool, args)
-            if (at != epoch) return
+            // A call whose key was dropped meanwhile (cleanupCacheEntry) only finishes; its answer is not used.
+            if (at != epoch || cache[fetchKey] !== entry) return
             // Stale: no query uses this key any more (lang-core checks only the starting query; any
             // query sharing the key settles with it here).
             if (queries.values.none { it.cacheKey == fetchKey }) {
@@ -316,7 +317,7 @@ internal class QueryManager(private val host: QueryHost) {
             throw e
         } catch (e: Exception) {
             // A tool failure is reported (query/tool-error or tool-not-found), as lang-core does.
-            if (at != epoch) return
+            if (at != epoch || cache[fetchKey] !== entry) return
             val failure = queryError(tool, e)
             for ((qid, q) in queries) {
                 if (q.cacheKey != fetchKey) continue
@@ -348,7 +349,8 @@ internal class QueryManager(private val host: QueryHost) {
 
     private fun cleanupCacheEntry(cacheKey: String) {
         for (q in queries.values) if (q.cacheKey == cacheKey || q.prevCacheKey == cacheKey) return
-        cache.remove(cacheKey)?.job?.cancel()
+        // A call still running is not cancelled (lang-core: the promise keeps running); its answer is discarded as stale.
+        cache.remove(cacheKey)
     }
 
     private fun getData(sid: String): OpenUIValue? {

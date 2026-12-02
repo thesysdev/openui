@@ -445,7 +445,21 @@ public class OpenUISession internal constructor(
         val r = result
         if (r != null) {
             val declarations = r.stateDeclarations
-            if (declarations !== lastDeclarations && declarations != lastDeclarations) store.initialize(declarations, persisted)
+            if (declarations !== lastDeclarations && declarations != lastDeclarations) {
+                if (!blocked && active) {
+                    // react-lang initializes the store in an effect after the render: that render (state not
+                    // yet declared) is evaluated and its errors published first, so a function that reads `$n`
+                    // runs, and reports, once the store holds `$n` (`[]`, then the error).
+                    val early = ArrayList<OpenUIError>()
+                    if (r.hasRoot) r.evaluateRoot(context(early))
+                    val before = store.snapshot
+                    store.initialize(declarations, persisted)
+                    if (store.snapshot != before) {
+                        evaluationErrors = early
+                        publishErrors()
+                    }
+                } else store.initialize(declarations, persisted)
+            }
             lastDeclarations = declarations
         }
         val errors = ArrayList<OpenUIError>()

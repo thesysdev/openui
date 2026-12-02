@@ -63,6 +63,8 @@ internal fun NodeHost(node: Node) {
         }
     }
     if (node.kind == NodeKind.View) {
-        DisposableEffect(node) { onDispose { session.setComponentLimits(node, null) } }
+        // Applied once the main loop is free: when the whole view leaves, the session is deactivated by
+        // then and tells the app nothing (no `[]` on unmount, as react-lang).
+        DisposableEffect(node) { onDispose { session.postComponentLimits(node, null) } }
     }
 }
