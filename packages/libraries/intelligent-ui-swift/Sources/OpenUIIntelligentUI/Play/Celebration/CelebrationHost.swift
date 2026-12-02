@@ -19,16 +19,21 @@ extension EnvironmentValues {
 }
 
 /// The person's presses in the program, as upstream's capture-phase
-/// `pointerdown` and `keydown` listeners on the document count them.
+/// `pointerdown` and `keydown` listeners on the document count them, and the
+/// bursts its Celebrations report.
 @MainActor @Observable final class CelebrationActivity {
     var presses = 0
-}
+    /// The bursts on screen: one id per Celebration that is bursting, in the order they began.
+    /// Celebrations report here rather than through a preference: a preference read at the root
+    /// is collected from every view of the program on every update, so it cost each streamed
+    /// chunk time in proportion to the whole answer.
+    private(set) var bursts: [UUID] = []
 
-/// The bursts on screen: one id per Celebration that is bursting.
-struct CelebrationBursts: PreferenceKey {
-    static let defaultValue: [UUID] = []
-    static func reduce(value: inout [UUID], nextValue: () -> [UUID]) {
-        value += nextValue()
+    /// A Celebration's burst changed from `old` to `new` (nil: not bursting).
+    func replace(_ old: UUID?, with new: UUID?) {
+        guard old != new else { return }
+        if let old { bursts.removeAll { $0 == old } }
+        if let new, !bursts.contains(new) { bursts.append(new) }
     }
 }
 
@@ -43,7 +48,6 @@ struct CelebrationHost: ViewModifier {
 
     func body(content: Content) -> some View {
         if active {
-            let colors = [theme.chart1, theme.chart2, theme.chart3, theme.chart4, theme.chart5, theme.chart6].map(\.color)
             content
                 .environment(\.celebrationActivity, activity)
                 .simultaneousGesture(SpatialTapGesture().onEnded { _ in activity.presses += 1 })
@@ -51,22 +55,34 @@ struct CelebrationHost: ViewModifier {
                     activity.presses += 1
                     return .ignored
                 }
-                .onPreferenceChange(CelebrationBursts.self) { bursts in
-                    MainActor.assumeIsolated { burstsChanged?(bursts) }
-                }
-                .overlayPreferenceValue(CelebrationBursts.self, alignment: .topLeading) { bursts in
-                    ZStack(alignment: .topLeading) {
-                        ForEach(bursts, id: \.self) { _ in
-                            ConfettiView(pieces: Confetti.pieces, colors: colors)
-                        }
-                    }
-                    .frame(width: viewport?.width, height: viewport?.height, alignment: .topLeading)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                .overlay(alignment: .topLeading) {
+                    CelebrationOverlay(activity: activity, viewport: viewport, theme: theme, changed: burstsChanged)
                 }
         } else {
             content
         }
+    }
+}
+
+/// The bursts' confetti. Only this view reads the bursts, so a burst redraws the overlay, not the program.
+private struct CelebrationOverlay: View {
+    let activity: CelebrationActivity
+    let viewport: CGSize?
+    let theme: IntelligentTheme
+    let changed: (@MainActor @Sendable ([UUID]) -> Void)?
+
+    var body: some View {
+        let bursts = activity.bursts
+        let colors = [theme.chart1, theme.chart2, theme.chart3, theme.chart4, theme.chart5, theme.chart6].map(\.color)
+        ZStack(alignment: .topLeading) {
+            ForEach(bursts, id: \.self) { _ in
+                ConfettiView(pieces: Confetti.pieces, colors: colors)
+            }
+        }
+        .frame(width: viewport?.width, height: viewport?.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: bursts) { _, bursts in changed?(bursts) }
     }
 }
 

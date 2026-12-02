@@ -14,7 +14,11 @@ struct OIUCarousel: View {
     var itemWidth: Double?
     var gap: Double?
     @State private var contentExtent: CGFloat = 0
+    /// The edges the body draws (fades and arrows), set only when one changes.
     @State private var viewport = CarouselViewport()
+    /// The scroll offset, read by the arrows when pressed. Not state: the track reports it on
+    /// every scrolled frame, and the body does not draw it.
+    @State private var scroll = CarouselScrollPosition()
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
 
@@ -65,15 +69,15 @@ struct OIUCarousel: View {
                 .onGeometryChange(for: CarouselScroll.self) { geometry in
                     CarouselScroll(offset: -geometry.frame(in: .named(CarouselScroll.space)).minX,
                                    content: geometry.size.width)
-                } action: { scroll in
-                    viewport.offset = scroll.offset
-                    viewport.content = scroll.content
+                } action: { position in
+                    scroll.offset = position.offset
+                    update(content: position.content)
                 }
             }
             .coordinateSpace(.named(CarouselScroll.space))
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport.width = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { update(width: $0) }
             .frame(maxWidth: naturalTrackWidth(items.count), alignment: .leading)
             .clipContainer()
             .mask {
@@ -96,6 +100,16 @@ struct OIUCarousel: View {
         }
     }
 
+    /// Recomputes the edges from the scroll position and writes them only when they change, so
+    /// scrolling redraws the carousel when a fade or an arrow comes or goes, not every frame.
+    private func update(width: CGFloat? = nil, content: CGFloat? = nil) {
+        if let width { scroll.width = width }
+        if let content { scroll.content = content }
+        let edges = CarouselViewport(width: scroll.width, previous: scroll.offset > 0,
+                                     next: ceil(scroll.offset) + scroll.width < scroll.content)
+        if edges != viewport { viewport = edges }
+    }
+
     private func naturalTrackWidth(_ count: Int) -> CGFloat {
         layoutPoints(CGFloat(count) * itemPoints + CGFloat(max(0, count - 1)) * gapPoints)
     }
@@ -116,9 +130,9 @@ struct OIUCarousel: View {
         guard stride > 0, count > 0 else { return nil }
         // The scroll view rounds a settled item edge to a device pixel.
         // Between edges, upstream starts at the first fully visible item.
-        let index = viewport.offset / stride
+        let index = scroll.offset / stride
         let nearest = index.rounded()
-        let firstVisible = abs(viewport.offset - nearest * stride) <= 1 / displayScale ? nearest : ceil(index)
+        let firstVisible = abs(scroll.offset - nearest * stride) <= 1 / displayScale ? nearest : ceil(index)
         // Overflow can scroll every item origin past the leading edge.
         let last = CGFloat(count - 1)
         let current = min(last, max(0, firstVisible))
@@ -159,12 +173,19 @@ private struct CarouselScroll: Equatable {
     var content: CGFloat
 }
 
+/// What the carousel draws from its scroll position: the track's width and whether items lie
+/// behind either edge.
 struct CarouselViewport: Equatable {
+    var width: CGFloat = 0
+    var previous = false
+    var next = false
+}
+
+/// The track's latest scroll position, kept by reference outside SwiftUI's state.
+final class CarouselScrollPosition {
     var width: CGFloat = 0
     var content: CGFloat = 0
     var offset: CGFloat = 0
-    var previous: Bool { offset > 0 }
-    var next: Bool { ceil(offset) + width < content }
 }
 
 #if os(macOS)

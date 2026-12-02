@@ -36,11 +36,11 @@ struct OIUIcon: View {
 
     var body: some View {
         let side = Self.side(size)
+        // LucideDrawing is hidden from accessibility and takes no hits; a blank name keeps the
+        // empty square.
         ZStack {
             LucideDrawing(name: name, tint: tint.color)
         }
         .frame(width: side, height: side)
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
     }
 }

@@ -1,6 +1,8 @@
 // Badge: upstream's lib/Badge over components/Badge: a pill (13/18 at weight
 // 560, 3 by 10 padding, at least 26 tall) in a tone's ink and soft fill,
-// with an optional leading Lucide glyph. Its label stays on one line.
+// with an optional leading Lucide glyph. Its label stays on one line and,
+// unlike upstream's, is not selectable (a selectable text view per badge costs
+// every streamed chunk).
 import OpenUI
 import SwiftUI
 
@@ -32,18 +34,33 @@ struct OIUBadge: View {
 
     var body: some View {
         let tone = tone
-        HStack(spacing: 5) {
+        // Plain, unselectable text: a selectable text view costs every later streamed chunk
+        // (about 9 µs per label on an M-series Mac), and a tag's words are not worth selecting.
+        let font = textPlatformFont(size: 13, weight: 560)
+        let words = String(InlineText.whitespace(AttributedString(text), preserveLines: false).characters)
+        let label = SwiftUI.Text(verbatim: words)
+            .font(Font(font))
+            .tracking(-0.13)
+            .foregroundStyle(tone.ink.color)
+            .lineLimit(1)
+            .textLineHeight(18, font: font)
+            .id(ExactText(text: words))
+            .frame(height: words.isEmpty ? 0 : nil)
+        // No clip to the capsule: the label is one padded, truncated line inside it, and a clip
+        // (with its compositing group) on every badge costs each chunk of a long answer.
+        Group {
             if let glyph = LucideDrawing(name: icon, tint: tone.ink.color) {
-                glyph.frame(width: 14, height: 14).padding(.leading, -2)
+                HStack(spacing: 5) {
+                    glyph.frame(width: 14, height: 14).padding(.leading, -2)
+                    label
+                }
+            } else {
+                label
             }
-            StyledWords(words: AttributedString(text),
-                        metrics: TextMetrics(13, 18 / 13, weight: 560, tracking: -0.13), color: tone.ink)
-                .lineLimit(1)
         }
         .intelligentForegroundStyle(tone.ink)
-        .padding(.horizontal, 10).padding(.vertical, 3)
+        .padding(EdgeInsets(top: 3, leading: 10, bottom: 3, trailing: 10))
         .frame(minHeight: 26)
         .background(tone.fill.color, in: Capsule())
-        .clipContainer(to: Capsule())
     }
 }

@@ -31,15 +31,21 @@ struct OIUCelebration: View {
         let paused: Bool
     }
 
+    /// The burst the host draws: nil when not bursting or under Reduce Motion.
+    private var shown: UUID? { burst > 0 && !reducesMotion ? burstID : nil }
+
     var body: some View {
         // Upstream's `props.when === true`; paused is `useIsStreaming()`.
         let input = Input(when: when, paused: isStreaming)
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            .preference(key: CelebrationBursts.self, value: burst > 0 && !reducesMotion ? [burstID] : [])
+            .onChange(of: shown, initial: true) { old, new in activity?.replace(old, with: new) }
             .onAppear { pressesAtAppear = activity?.presses }
-            .onDisappear { burst = 0 }
+            .onDisappear {
+                activity?.replace(shown, with: nil)
+                burst = 0
+            }
             .onChange(of: input, initial: true) { _, input in
                 let acted = (activity?.presses ?? 0) > (pressesAtAppear ?? activity?.presses ?? 0)
                 if trigger.update(when: input.when, paused: input.paused, acted: acted) {

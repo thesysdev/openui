@@ -71,12 +71,14 @@ enum LucideGlyph {
     }()
     private static let longestName = catalog?.names.keys.map { $0.utf8.count }.max() ?? 0
 
-    private final class Artwork {
+    fileprivate final class Artwork {
         let shapes: [LucideShape]
         init(_ shapes: [LucideShape]) { self.shapes = shapes }
     }
 
     @MainActor private static let artworks = NSCache<NSString, Artwork>()
+    /// Artwork by the name as written (NSString compares code units, so only the same bytes hit).
+    @MainActor private static let artworksByName = NSCache<NSString, Artwork>()
 
     /// Every wire name in the catalog (for tests).
     static var wireNames: [String] { catalog.map { Array($0.names.keys) } ?? [] }
@@ -84,30 +86,60 @@ enum LucideGlyph {
     /// The canonical icon a name draws: nil for a blank name.
     static func canonicalName(_ name: String) -> String? { catalog?.resolve(name, longest: longestName) }
 
-    @MainActor static func shapes(named name: String) -> [LucideShape]? {
+    @MainActor static func shapes(named name: String) -> [LucideShape]? { artwork(named: name)?.shapes }
+
+    /// The parsed artwork a name draws, shared by every icon that draws it (so views compare it by identity).
+    @MainActor fileprivate static func artwork(named name: String) -> Artwork? {
+        // A name drawn before skips the lookup (an unknown one runs several regular expressions).
+        if let cached = artworksByName.object(forKey: name as NSString) { return cached }
         guard let catalog, let key = catalog.resolve(name, longest: longestName) else { return nil }
-        if let cached = artworks.object(forKey: key as NSString) { return cached.shapes }
+        if let cached = artworks.object(forKey: key as NSString) {
+            artworksByName.setObject(cached, forKey: name as NSString)
+            return cached
+        }
         guard let markup = catalog.artwork[key], let shapes = LucideShape.read(markup) else { return nil }
-        artworks.setObject(Artwork(shapes), forKey: key as NSString)
-        return shapes
+        let artwork = Artwork(shapes)
+        artworks.setObject(artwork, forKey: key as NSString)
+        artworksByName.setObject(artwork, forKey: name as NSString)
+        return artwork
     }
 }
 
 /// A Lucide icon stroked in a square, at upstream's 1.8 stroke in 24-unit
 /// artwork coordinates. nil for a blank name.
 struct LucideDrawing: View {
-    private let shapes: [LucideShape]
+    private let artwork: LucideGlyph.Artwork
     private let tint: Color
     private let lineWidth: CGFloat
 
     @MainActor init?(name: String?, tint: Color, lineWidth: CGFloat = 1.8) {
-        guard let name, let shapes = LucideGlyph.shapes(named: name) else { return nil }
-        self.shapes = shapes
+        guard let name, let artwork = LucideGlyph.artwork(named: name) else { return nil }
+        self.artwork = artwork
         self.tint = tint
         self.lineWidth = lineWidth
     }
 
     var body: some View {
+        LucideCanvas(artwork: artwork, tint: tint, lineWidth: lineWidth)
+            .equatable()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The strokes, redrawn only when the artwork, tint or width changes (a Canvas closure cannot
+/// be compared, so without this every update of the icon's parent redraws it).
+private struct LucideCanvas: View, Equatable {
+    let artwork: LucideGlyph.Artwork
+    let tint: Color
+    let lineWidth: CGFloat
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.artwork === rhs.artwork && lhs.tint == rhs.tint && lhs.lineWidth == rhs.lineWidth
+    }
+
+    var body: some View {
+        let shapes = artwork.shapes
         Canvas { context, size in
             let scale = min(size.width, size.height) / 24
             context.translateBy(x: (size.width - 24 * scale) / 2, y: (size.height - 24 * scale) / 2)
@@ -118,7 +150,5 @@ struct LucideDrawing: View {
                 context.stroke(shape.path, with: .color(tint), style: stroke)
             }
         }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
     }
 }

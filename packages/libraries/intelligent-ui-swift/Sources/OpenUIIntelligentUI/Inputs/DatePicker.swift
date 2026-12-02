@@ -135,13 +135,21 @@ enum CivilDay {
     /// date-fns `format(date, "MMM d, yyyy")`, as react-components' trigger and upstream's
     /// `toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})` write it.
     static func display(_ date: Date) -> String {
+        displayLock.lock()
+        defer { displayLock.unlock() }
+        displayFormatter.timeZone = .current
+        return displayFormatter.string(from: date)
+    }
+
+    /// One formatter (making one per draw costs more than formatting); the lock serialises it.
+    nonisolated(unsafe) private static let displayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = .current
         formatter.dateFormat = "MMM d, yyyy"
-        return formatter.string(from: date)
-    }
+        return formatter
+    }()
+    private static let displayLock = NSLock()
 
     /// upstream's `outOfRange`: why a picked date falls outside min..max ("YYYY-MM-DD" strings
     /// compare in date order), or nil.

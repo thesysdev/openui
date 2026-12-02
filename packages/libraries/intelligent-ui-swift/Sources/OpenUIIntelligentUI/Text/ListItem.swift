@@ -63,8 +63,8 @@ struct OIUListItem: View {
                 .padding(.top, 8)
             }
         }
+        // No clip of its own: its words wrap within the width, and its children's layout clips.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .clipContainer()
     }
 }
 
@@ -92,7 +92,8 @@ private struct ListChildrenLayout: Layout {
             let ideal = view.sizeThatFits(.unspecified)
             if block || x > 0 && x + ideal.width > (width ?? .infinity) { finishLine() }
             let w = block ? width : min(ideal.width, width ?? ideal.width)
-            let size = view.sizeThatFits(ProposedViewSize(width: w, height: nil))
+            // An inline child that fits keeps its ideal size: no second measure.
+            let size = !block && w == ideal.width ? ideal : view.sizeThatFits(ProposedViewSize(width: w, height: nil))
             line.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
             x += size.width
             lineHeight = max(lineHeight, size.height)
@@ -102,12 +103,27 @@ private struct ListChildrenLayout: Layout {
         return (CGSize(width: width ?? widest, height: y), frames)
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        plan(width: proposal.width.flatMap { $0.isFinite ? layoutPoints($0) : nil }, views: subviews).size
+    /// Plans by width: SwiftUI asks for the same widths several times a pass, and makes a new
+    /// cache when the children change.
+    struct Cache {
+        var plans: [CGFloat?: (size: CGSize, frames: [CGRect])] = [:]
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, frame) in zip(subviews, plan(width: bounds.width, views: subviews).frames) {
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    private func cachedPlan(width: CGFloat?, views: Subviews, cache: inout Cache) -> (size: CGSize, frames: [CGRect]) {
+        if let plan = cache.plans[width] { return plan }
+        let plan = plan(width: width, views: views)
+        cache.plans[width] = plan
+        return plan
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        cachedPlan(width: proposal.width.flatMap { $0.isFinite ? layoutPoints($0) : nil }, views: subviews, cache: &cache).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        for (view, frame) in zip(subviews, cachedPlan(width: bounds.width, views: subviews, cache: &cache).frames) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                        anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
