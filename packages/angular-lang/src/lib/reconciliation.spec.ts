@@ -247,4 +247,19 @@ describe("Angular node reconciliation", () => {
     expect(IdentityInput.destroyed).toBe(1);
     expect(fixture.nativeElement.querySelector(".edits").textContent).toBe("0");
   });
+
+  it("places a long list in linear time", () => {
+    const time = (n: number) => {
+      const items = Array.from({ length: n }, (_, i) => node(`s${i}`, String(i)));
+      const { fixture } = directRenderer(items);
+      const t0 = performance.now();
+      fixture.componentRef.setInput("value", [node("new", "new"), ...items]);
+      fixture.detectChanges();
+      return performance.now() - t0;
+    };
+    time(500);
+    const small = time(1000);
+    const large = time(4000);
+    expect(large / small).toBeLessThan(8);
+  });
 });

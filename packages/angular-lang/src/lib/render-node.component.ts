@@ -160,6 +160,8 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   private readonly formNameInput = signal<string | undefined>(undefined);
   private formNameBound = false;
   private entries: Entry[] = [];
+  /** While ngOnChanges places the entries: the container index of the entry being placed. */
+  private placing: number | null = null;
 
   constructor() {
     // React re-renders every element on a context change; here every entry not yet rendered
@@ -197,7 +199,10 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
 
     const next: Entry[] = [];
     this.entries = next;
+    // The views placed so far: each entry is placed right after them, with no scan per entry
+    let placed = 0;
     for (const { key, item, type, reuse } of plan) {
+      this.placing = placed;
       let entry: Entry;
       if (typeof item === "string") {
         entry = reuse ?? { key };
@@ -216,8 +221,9 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
           this.render(entry, ctx!);
         }
       }
-      this.place(entry);
+      if (this.place(entry)) placed++;
     }
+    this.placing = null;
   }
 
   ngOnDestroy(): void {
@@ -366,6 +372,10 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
 
   /** Where `entry` belongs in the container: after the views of the entries before it. */
   private slotIndex(entry: Entry): number {
+    // In ngOnChanges the entry being placed is the last one, after `placing` views
+    if (this.placing !== null && entry === this.entries[this.entries.length - 1]) {
+      return this.placing;
+    }
     let index = 0;
     for (const other of this.entries) {
       if (other === entry) break;
@@ -380,12 +390,16 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     return view ? this.slot.indexOf(view) : this.slotIndex(entry);
   }
 
-  /** Keep the container in entry order (kept views only move if something went out of order). */
-  private place(entry: Entry): void {
+  /**
+   * Keep the container in entry order (kept views only move if something went out of order).
+   * Returns whether the entry has a view in the container.
+   */
+  private place(entry: Entry): boolean {
     const view = this.viewOf(entry);
-    if (!view) return;
+    if (!view) return false;
     const index = this.slotIndex(entry);
-    if (this.slot.indexOf(view) !== index) this.slot.move(view, index);
+    if (this.slot.get(index) !== view) this.slot.move(view, index);
+    return true;
   }
 
   /**
