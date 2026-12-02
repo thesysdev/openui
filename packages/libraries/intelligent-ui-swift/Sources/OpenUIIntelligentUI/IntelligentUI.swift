@@ -34,7 +34,8 @@ public enum IntelligentUI {
             ]),
             OpenUIGroup("Text", text),
             OpenUIGroup("Media and data", mediaAndData),
-        ])
+        ],
+        functions: functions)
 }
 
 /// One child entry: a component the model wrote, or text.

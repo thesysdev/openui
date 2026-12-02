@@ -50,7 +50,7 @@ let package = Package(
             path: "\(lang)/Plugins/OpenUIExportSpec"
         ),
         // packages/libraries/intelligent-ui-swift
-        .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUIMacroSupport"],
+        .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUIMacroSupport", "OpenUILang"],
                 path: "\(intelligentUI)/Sources/OpenUIIntelligentUI",
                 resources: [.copy("Lucide")]),
     ]

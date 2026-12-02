@@ -22,10 +22,12 @@ let package = Package(
         .package(path: "../../swift-lang"),
     ],
     targets: [
-        .target(name: "OpenUIIntelligentUI", dependencies: [.product(name: "OpenUI", package: "swift-lang")],
+        .target(name: "OpenUIIntelligentUI", dependencies: [.product(name: "OpenUI", package: "swift-lang"),
+                                                          .product(name: "OpenUILang", package: "swift-lang")],
                 // The Lucide icon catalog Icon and Badge draw (THIRD_PARTY.md).
                 resources: [.copy("Lucide")]),
-        .testTarget(name: "OpenUIIntelligentUITests", dependencies: ["OpenUIIntelligentUI", .product(name: "OpenUI", package: "swift-lang")],
+        .testTarget(name: "OpenUIIntelligentUITests", dependencies: ["OpenUIIntelligentUI", .product(name: "OpenUI", package: "swift-lang"),
+                                                                 .product(name: "OpenUILang", package: "swift-lang")],
                     resources: [.copy("Fixtures")]),
     ]
 )

@@ -2,6 +2,7 @@
 // from packages/libraries/intelligent-ui): each component the Swift library has, its schema entry,
 // and the named types.
 import Foundation
+import OpenUI
 import XCTest
 @testable import OpenUIIntelligentUI
 
@@ -39,5 +40,57 @@ final class SpecParityTests: XCTestCase {
             def.removeValue(forKey: "id")
             XCTAssertEqual(text(def), text(upstreamDefs[name]), name)
         }
+    }
+
+    /// The 59 functions: each one's prompt entry (`functions`: signature and description) and
+    /// schema (`schema.functions`: description, params and returns), in upstream's order.
+    func testEachFunctionEqualsUpstream() throws {
+        let specText = IntelligentUI.library.specJSON
+        let spec = try json(Data(specText.utf8))
+        let expected = try expected()
+        let functions = try XCTUnwrap(spec["functions"] as? [String: Any])
+        let upstream = try XCTUnwrap(expected["functions"] as? [String: Any])
+        XCTAssertEqual(functions.count, 59)
+        XCTAssertEqual(Set(functions.keys), Set(upstream.keys))
+        for (name, entry) in upstream {
+            XCTAssertEqual(text(functions[name]), text(entry), name)
+        }
+        let schema = try XCTUnwrap((spec["schema"] as? [String: Any])?["functions"] as? [String: Any])
+        let upstreamSchema = try XCTUnwrap((expected["schema"] as? [String: Any])?["functions"] as? [String: Any])
+        XCTAssertEqual(Set(schema.keys), Set(upstreamSchema.keys))
+        for (name, entry) in upstreamSchema {
+            guard let nullable = Self.nullableResults[name] else {
+                XCTAssertEqual(text(schema[name]), text(entry), name)
+                continue
+            }
+            // Runtime gap: a `Double?` result writes `returns` without upstream's `| null`.
+            var mine = try XCTUnwrap(schema[name] as? [String: Any])
+            var theirs = try XCTUnwrap(entry as? [String: Any])
+            XCTAssertEqual(text(mine.removeValue(forKey: "returns")), nullable.swift, name)
+            XCTAssertEqual(text(theirs.removeValue(forKey: "returns")), nullable.upstream, name)
+            XCTAssertEqual(text(mine), text(theirs), name)
+        }
+        // The order the prompt lists them in.
+        XCTAssertEqual(try keyOrder(specText, "functions"), try keyOrder(fixtureText(), "functions"))
+    }
+
+    /// The functions whose result is `number | null` upstream (`z.number().nullable()`). The runtime
+    /// writes an optional result's schema as the wrapped type's, so `schema.functions.<name>.returns`
+    /// is `{"type":"number"}` here; the prompt signature (`→ number`) is the same as upstream's.
+    static let nullableResults = [
+        "Sqrt": (swift: #"{"type":"number"}"#, upstream: #"{"anyOf":[{"type":"number"},{"type":"null"}]}"#),
+        "Change": (swift: #"{"type":"number"}"#, upstream: #"{"anyOf":[{"type":"number"},{"type":"null"}]}"#),
+    ]
+
+    func fixtureText() throws -> String {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/expected-spec", withExtension: "json"))
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// The keys of a top-level object member in document order (JSONSerialization drops order).
+    func keyOrder(_ json: String, _ member: String) throws -> [String] {
+        guard case .object(let root) = try OpenUIValue(json: json).kind, case .object(let object)? = root[member]?.kind
+        else { return [] }
+        return object.keys
     }
 }
