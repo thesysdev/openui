@@ -55,7 +55,7 @@ export type LibraryExtension<A extends AnyAction = AnyAction> = CoreLibraryExten
  */
 export type PropsOf<I> = I extends { props: InputSignal<infer P> }
   ? P
-  : I extends { props: infer P }
+  : I extends { props?: infer P }
     ? P
     : "props" extends keyof I
       ? never
