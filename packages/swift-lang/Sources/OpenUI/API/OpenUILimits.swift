@@ -9,4 +9,8 @@ enum OpenUILimits {
     static let messageBytes = 1_048_576
     /// Slot entries (components and array scalars) rendered per message, in total.
     static let nodes = 10_000
+    /// Values the tree walks visit per message to find components (data included). A statement
+    /// used twice is one shared value, so a few lines can stand for exponentially many values;
+    /// every walk of a value is charged here or bounded by `nodes`.
+    static let walkSteps = 200_000
 }

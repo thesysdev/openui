@@ -32,6 +32,7 @@ final class Node {
     /// Slot entries charged in this node's subtree in the pass that built it, and the limit errors
     /// that pass reported there: replayed when the identity skip reuses the subtree.
     @ObservationIgnored var subtreeCount = 0
+    @ObservationIgnored var subtreeSteps = 0
     @ObservationIgnored var subtreeLimitErrors: [OpenUIError] = []
     /// Every prop's value as evaluated in the latest pass, limits applied (what views read).
     @ObservationIgnored var values: [String: OpenUIValue] = [:]

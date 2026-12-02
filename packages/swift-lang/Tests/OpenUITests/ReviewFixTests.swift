@@ -40,9 +40,26 @@ struct RFInput: View {
     }
 }
 
+/// A typed record of number lists.
+@OpenUIName("Rec")
+@OpenUIComponent
+struct RFRec: View {
+    var data: [String: [Double]]?
+    var body: some View { Text("rec") }
+}
+
+/// Any value.
+@OpenUIName("Any")
+@OpenUIComponent
+struct RFAny: View {
+    var data: OpenUIValue?
+    var body: some View { Text("any") }
+}
+
 @MainActor
 final class ReviewFixTests: XCTestCase {
-    static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self])
+    static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
+                                                                        RFRec.self, RFAny.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -59,6 +76,17 @@ final class ReviewFixTests: XCTestCase {
     /// The node id of the root's first child of `type`.
     func child(_ session: OpenUISession, _ type: String) -> Int? {
         session.root?.children.values.first(where: { $0.typeName == type })?.id
+    }
+
+    /// `s0 = <leaf>`, `s1 = [s0, s0]`, ... `s<depth> = [...]`: 2^depth values in `depth` short lines.
+    func chain(_ depth: Int, leaf: String) -> String {
+        "s0 = [\(leaf)]\n" + (1...depth).map { "s\($0) = [s\($0 - 1), s\($0 - 1)]" }.joined(separator: "\n")
+    }
+
+    func seconds(_ body: () -> Void) -> Double {
+        let t0 = Date()
+        body()
+        return Date().timeIntervalSince(t0)
     }
 
     // MARK: A1
@@ -89,6 +117,45 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertTrue(child(each, "Input") == input, "the input keeps its node when the list grows")
         XCTAssertEqual(RF.appears["m"], 1)
         _ = (w, w2)
+    }
+
+    // MARK: A2
+
+    /// A shared value in a typed prop: every reconcile compared it structurally, value by value.
+    func testSharedValueInATypedPropDoesNotHangTheReconcile() {
+        let session = OpenUISession(library: Self.library)
+        let t = seconds {
+            session.update(source: "$x = 1\nroot = Stack([Rec({a: s22}), Text(\"\" + $x)])\n" + chain(22, leaf: "$x"), isStreaming: false)
+            settle(0.1)
+            session.transaction { session.writeState("$x", .number(2)) }
+            settle(0.1)
+            session.transaction { session.writeState("$x", .number(3)) }
+            settle(0.1)
+        }
+        XCTAssertLessThan(t, 1.5, "the reconcile compares each shared pair once")
+    }
+
+    /// A shared value in an `any` prop: the search for components in it is charged.
+    func testSharedValueInAnAnyPropIsWalkedWithinTheBudget() {
+        var errors: [OpenUIError] = []
+        let session = OpenUISession(library: Self.library, onError: { errors = $0 })
+        let t = seconds {
+            session.update(source: "root = Stack([Any({a: s22})])\n" + chain(22, leaf: "1"), isStreaming: false)
+            settle(0.1)
+        }
+        XCTAssertLessThan(t, 1.5)
+        XCTAssertTrue(errors.contains { $0.code == .sizeLimit }, "\(errors)")
+        XCTAssertNotNil(child(session, "Any"))
+    }
+
+    /// A shared value in a children list: drawing it visits at most the node cap.
+    func testSharedValueInAChildrenListDrawsWithinTheCap() {
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Stack([s15])\n" + chain(15, leaf: "\"x\""), isStreaming: false)
+        var w: NSWindow?
+        let t = seconds { w = host(session) }
+        XCTAssertLessThan(t, 3)
+        _ = w
     }
 }
 #endif

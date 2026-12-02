@@ -15,19 +15,24 @@ public struct OpenUIRender: View {
     public var body: some View {
         var entries: [OpenUIEntry] = []
         var seen: [ObjectIdentifier: Int] = [:]
-        collect(value, into: &entries, seen: &seen, depth: 0)
+        var budget = OpenUILimits.nodes
+        collect(value, into: &entries, seen: &seen, budget: &budget, depth: 0)
         return ForEach(OpenUIEntry.keyed(entries), id: \.key) { item in
             ChildEntryView(entry: item.entry)
         }
     }
 
-    private func collect(_ value: OpenUIValue, into entries: inout [OpenUIEntry], seen: inout [ObjectIdentifier: Int], depth: Int) {
-        guard depth < OpenUILimits.nestingLimit else { return }
+    /// At most `OpenUILimits.nodes` values are visited: a value shared many times (`s1 = [s0, s0]`)
+    /// can stand for exponentially many (the tree's walk of the same prop reported the cut).
+    private func collect(_ value: OpenUIValue, into entries: inout [OpenUIEntry], seen: inout [ObjectIdentifier: Int],
+                         budget: inout Int, depth: Int) {
+        guard depth < OpenUILimits.nestingLimit, budget > 0 else { return }
+        budget -= 1
         switch value.kind {
         case .string, .number, .bool:
             entries.append(.scalar(value))
         case .array(let items):
-            for item in items.items { collect(item, into: &entries, seen: &seen, depth: depth + 1) }
+            for item in items.items where budget > 0 { collect(item, into: &entries, seen: &seen, budget: &budget, depth: depth + 1) }
         case .element(let element):
             // A component listed again (`[a, a]`) is its next child, by position as react's keys.
             let occurrence = seen[ObjectIdentifier(element), default: 0]

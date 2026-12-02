@@ -62,31 +62,35 @@ extension ParseResult {
 }
 
 /// lang-core queryManager.ts: stableStringify (keys sorted by UTF-16 code units, as JavaScript sorts, at every level; undefined, NaN and
-/// infinities spelled out so they do not collide).
+/// infinities spelled out so they do not collide). Cut as `json()` is: past `maxJSONUnits` UTF-16
+/// units every value not yet written is `null`, so a shared value's exponential size stays bounded.
 func stableStringify(_ value: PropValue) -> String {
     enum Piece { case value(PropValue), text(String) }
     var out = ""
+    var units = 0
     var work: [Piece] = [.value(value)]
+    func write(_ t: String) { out += t; units += t.utf16.count }
     while let piece = work.popLast() {
-        guard case .value(let v) = piece else { if case .text(let t) = piece { out += t }; continue }
+        guard case .value(let v) = piece else { if case .text(let t) = piece { write(t) }; continue }
+        if units >= maxJSONUnits { write("null"); continue }
         switch v.storage {
-        case .undefined: out += "\"__undefined__\""
-        case .number(let n) where n.isNaN: out += "\"__NaN__\""
-        case .number(let n) where n == .infinity: out += "\"__Inf__\""
-        case .number(let n) where n == -.infinity: out += "\"__-Inf__\""
+        case .undefined: write("\"__undefined__\"")
+        case .number(let n) where n.isNaN: write("\"__NaN__\"")
+        case .number(let n) where n == .infinity: write("\"__Inf__\"")
+        case .number(let n) where n == -.infinity: write("\"__-Inf__\"")
         case .array(let a):
-            out += "["
+            write("[")
             work.append(.text("]"))
             for (i, item) in a.items.enumerated().reversed() { work.append(.value(item)); if i > 0 { work.append(.text(",")) } }
         case .object(let o):
-            out += "{"
+            write("{")
             work.append(.text("}"))
             for (i, key) in o.keys.sorted(by: { $0.utf16.lexicographicallyPrecedes($1.utf16) }).enumerated().reversed() {
                 work.append(.value(o.get(key)!))
                 work.append(.text((i > 0 ? "," : "") + jsonQuoted(key) + ":"))
             }
         case .element, .plan, .binding, .expression: work.append(.value(v.asData()))
-        default: out += v.json().string
+        default: write(v.json().string)
         }
     }
     return out

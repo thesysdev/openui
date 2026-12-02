@@ -38,14 +38,16 @@ final class NodeTree {
         // Identity skip (lang-core returns a static element as the same instance): the subtree is
         // unchanged, so reuse it and replay what it charged, unless that would pass the node cap.
         if let node = existing, node.element === element,
-           pass.entries + node.subtreeCount <= OpenUILimits.nodes {
+           pass.entries + node.subtreeCount <= OpenUILimits.nodes,
+           pass.steps + node.subtreeSteps <= OpenUILimits.walkSteps {
             pass.entries += node.subtreeCount
+            pass.steps += node.subtreeSteps
             pass.replay(node.subtreeLimitErrors)
             return node
         }
         let node = existing ?? makeNode(element)
         node.element = element
-        let startEntries = pass.entries, startErrors = pass.errors.count
+        let startEntries = pass.entries, startSteps = pass.steps, startErrors = pass.errors.count
         var children: [ChildKey: Node] = [:]
         let names = library.propNames[node.typeName] ?? []
         var props: [PropContent] = []
@@ -98,6 +100,7 @@ final class NodeTree {
         node.children = children
         node.values = values
         node.subtreeCount = pass.entries - startEntries
+        node.subtreeSteps = pass.steps - startSteps
         node.subtreeLimitErrors = Array(pass.errors[startErrors...])
         let content = NodeContent(names: names, props: props, objectSlots: objectSlots)
         if node.content != content { node.content = content }
@@ -133,13 +136,15 @@ final class NodeTree {
     /// Components inside the objects of an `any` prop (`OpenUIValue`): children keyed by their path
     /// (`value[3].label`), so `OpenUIRender(value[3][key: "label"])` draws a node like any child
     /// (react-lang renderNode draws any element it is given). The slot walk already made the
-    /// components reached through arrays alone; these are not drawn unless a view draws them.
+    /// components reached through arrays alone; these are not drawn unless a view draws them. Every
+    /// visited value is charged (`walkSteps`): a shared value is walked once per place it is used.
     private func anyChildren(_ value: OpenUIValue, path: String, inObject: Bool, parent: Node, depth: Int,
                              children: inout [ChildKey: Node], pass: LimitPass) {
         guard depth < OpenUILimits.nestingLimit else {
             pass.depthExceeded(component: parent.typeName, prop: path)
             return
         }
+        guard pass.step(component: parent.typeName, prop: ChildKey.root(path)) else { return }
         switch value.kind {
         case .element(let element):
             guard inObject, pass.charge(component: parent.typeName) else { return }
@@ -147,13 +152,13 @@ final class NodeTree {
             children[key] = update(parent.children[key], element, depth: depth + 1, pass: pass)
         case .array(let items):
             for (i, item) in items.items.enumerated() {
-                if pass.exhausted { return }
+                if pass.exhausted || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
                 anyChildren(item, path: "\(path)[\(i)]", inObject: inObject, parent: parent, depth: depth + 1,
                             children: &children, pass: pass)
             }
         case .object(let object):
             for (key, item) in object.entries {
-                if pass.exhausted { return }
+                if pass.exhausted || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
                 anyChildren(item, path: path + "." + key, inObject: true, parent: parent, depth: depth + 1,
                             children: &children, pass: pass)
             }

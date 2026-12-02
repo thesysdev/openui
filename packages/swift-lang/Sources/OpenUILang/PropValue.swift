@@ -299,25 +299,35 @@ func isArrayIndexKey(_ key: String) -> Bool {
 
 extension PropValue {
     /// Structural equality, iterative (values a host built can be deep). Containers compare by
-    /// identity first. Expressions compare by identity.
+    /// identity first. Expressions compare by identity. A statement used twice is one shared value,
+    /// so `s1 = [s0, s0]`, `s2 = [s1, s1]`, ... is 2^n values in n lines: each pair of containers is
+    /// compared once (a pair met again is already being compared), and past `maxEvaluationSteps`
+    /// steps the values count as different (a caller then redraws or stores again; nothing is lost).
     static func structurallyEqual(_ a: PropValue, _ b: PropValue) -> Bool {
         var work: [(PropValue, PropValue)] = [(a, b)]
+        var seen = Set<ContainerPair>()
+        var steps = 0
+        func firstVisit(_ p: AnyObject, _ q: AnyObject) -> Bool {
+            seen.insert(ContainerPair(a: ObjectIdentifier(p), b: ObjectIdentifier(q))).inserted
+        }
         while let (x, y) = work.popLast() {
+            steps += 1
+            if steps > maxEvaluationSteps { return false }
             switch (x.storage, y.storage) {
             case (.undefined, .undefined), (.null, .null): continue
             case (.bool(let p), .bool(let q)): if p != q { return false }
             case (.number(let p), .number(let q)): if !(p == q || (p.isNaN && q.isNaN)) { return false }
             case (.string(let p), .string(let q)): if p != q { return false }
             case (.array(let p), .array(let q)):
-                if p === q { continue }
+                if p === q || !firstVisit(p, q) { continue }
                 if p.items.count != q.items.count { return false }
                 for i in 0..<p.items.count { work.append((p.items[i], q.items[i])) }
             case (.object(let p), .object(let q)):
-                if p === q { continue }
+                if p === q || !firstVisit(p, q) { continue }
                 if p.keys != q.keys { return false }
                 for i in 0..<p.values.count { work.append((p.values[i], q.values[i])) }
             case (.element(let p), .element(let q)):
-                if p === q { continue }
+                if p === q || !firstVisit(p, q) { continue }
                 if p.typeName != q.typeName || p.statementId != q.statementId || p.componentId != q.componentId
                     || p.partial != q.partial || p.hasDynamicProps != q.hasDynamicProps { return false }
                 work.append((PropValue(storage: .object(p.props)), PropValue(storage: .object(q.props))))
@@ -334,6 +344,9 @@ extension PropValue {
         }
         return true
     }
+
+    /// Two containers compared with each other.
+    private struct ContainerPair: Hashable { let a: ObjectIdentifier; let b: ObjectIdentifier }
 
     func shallowHash(into hasher: inout Hasher) {
         switch storage {
