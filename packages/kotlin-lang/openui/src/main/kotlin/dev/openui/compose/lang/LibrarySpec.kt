@@ -209,10 +209,10 @@ private fun namedSchema(name: String, type: OpenUIPropType): OpenUIValue = schem
 internal fun buildSpec(
     components: List<OpenUIComponentDefinition>,
     root: String,
-    groups: List<OpenUIComponentGroup> = emptyList(),
-    functionDefs: List<OpenUIFunctionDefinition> = emptyList(),
-    actionDefs: List<OpenUIActionDefinition<*>> = emptyList(),
-    toolDefs: List<OpenUIToolDefinition<*, *>> = emptyList(),
+    groups: List<OpenUIComponentGroup>,
+    functionDefs: List<OpenUIFunctionDefinition>,
+    actionDefs: List<OpenUIActionDefinition<*>>,
+    toolDefs: List<OpenUIToolDefinition<*, *>>,
 ): BuiltSpec {
     // react-lang toJSONSchema lists ActionExpression only when a prop takes an action.
     val takesActions = components.any { c -> c.props.any { usesAction(it.type) } }

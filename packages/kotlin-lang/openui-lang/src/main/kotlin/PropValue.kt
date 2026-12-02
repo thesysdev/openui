@@ -163,7 +163,7 @@ public class PropObject private constructor(frozen: ObjectBuilder.Frozen) : Prop
     /** Copies `entries`; host-built. */
     public constructor(entries: List<Pair<String, PropValue>>) : this(ObjectBuilder.fromPairs(entries, true))
 
-    override val height: Int = heightOf(valueArray)
+    override val height: Int = PropArray.heightOf(valueArray)
     @Volatile private var hash = 0
     /** lang-core isASTNode: a program object whose own `k` names an AST kind (host data never is). */
     internal val isAstNode: Boolean = !isHost && (get("k") as? Str)?.let { AstData.isAstKind(it.value) } == true
@@ -199,12 +199,6 @@ public class PropObject private constructor(frozen: ObjectBuilder.Frozen) : Prop
         public val EMPTY: PropObject = PropObject(emptyArray(), emptyArray(), false)
 
         public fun of(vararg pairs: Pair<String, PropValue>): PropObject = PropObject(pairs.asList())
-
-        private fun heightOf(values: Array<PropValue>): Int {
-            var h = 0
-            for (v in values) if (v.height > h) h = v.height
-            return h + 1
-        }
     }
 }
 

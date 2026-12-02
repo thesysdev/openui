@@ -98,6 +98,7 @@ public class OpenUISession internal constructor(
     @OpenUIInternalApi
     public val rootInfo: OpenUINodeInfo? get() = rootState.value?.info
     internal val streamingSignal: State<Boolean> get() = streamingState
+    /** The query state as a snapshot state a run can depend on. A test hook (RenderCountTest). */
     internal val querySignal: State<OpenUIQueryState> get() = queryState
 
     /** True while the message is still streaming (react-lang `isStreaming`); snapshot-observable. */

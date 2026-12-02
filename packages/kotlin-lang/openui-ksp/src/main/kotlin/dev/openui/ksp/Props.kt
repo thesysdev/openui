@@ -48,38 +48,8 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
         else log.error("OpenUI: $what: a lambda is not a prop (plain lambdas are never actions); take an action as `$n: OpenUIActionPlan? = null`, or read the value from a CompositionLocal or a view model in the body.", p)
         return null
     }
+    if (qn in SPECIAL_PROP_TYPES) return specialProp(p, t, qn, kn, n, k, desc, what, owner, codecs)
     fun missing(fallback: String?, empty: String? = null): String = missingRead(nullable, fallback, empty)
-    when (qn) {
-        "$PKG.OpenUIActionPlan" -> {
-            if (!nullable) { log.error("OpenUI: $what: an action is optional (null when the model wrote none); declare it `$n: OpenUIActionPlan? = null`.", p); return null }
-            if (!nullDefault(p)) return null
-            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.Action$desc)", listOf("val $k = $CTX.actionPlan(\"$n\")"), listOf("$k = $k"))
-        }
-        "dev.openui.lang.ActionPlan" -> {
-            log.error("OpenUI: $what: take an action as `$n: OpenUIActionPlan? = null` (call it, or pass it to LocalOpenUITrigger).", p); return null
-        }
-        "$PKG.OpenUIBinding" -> return bindingProp(p, t, owner, desc, codecs)
-        "$PKG.OpenUIChildren" -> {
-            if (!nullDefault(p)) return null
-            val reads = if (nullable) listOf("val $k = if ($CTX.value(\"$n\").isNull) null else $CTX.anyChildren(\"$n\")")
-                else listOf("if (!$CTX.has(\"$n\")) { $PENDING }", "val $k = $CTX.anyChildren(\"$n\")")
-            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.ArrayOf(OpenUIPropType.AnyValue)${if (!nullable) ", required = true" else ""}$desc)", reads, listOf("$k = $k"))
-        }
-        "$PKG.OpenUIChild" -> {
-            // One child of any component type (`any`); a typed child is its `<Name>Component`.
-            if (!nullDefault(p)) return null
-            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.AnyValue${if (!nullable) ", required = true" else ""}$desc)",
-                listOf("val $k = $CTX.childOf(\"$n\")${missing(null)}"), listOf("$k = $k"))
-        }
-        "$PKG.OpenUIRules" -> {
-            if (!nullDefault(p)) return null
-            val (alias, ok) = aliasName(t, what)
-            if (!ok) return null
-            val type = alias?.let { "OpenUIPropType.Named(${SourceDefaults.literal(it)}, OpenUIRules.type)" } ?: "OpenUIRules.type"
-            return Prop(kn, n, "OpenUIProp.of(\"$n\", $type${if (!nullable) ", required = true" else ""}$desc)",
-                listOf("val $k = OpenUIRules.of($CTX.value(\"$n\"))${missing(null, "OpenUIRules()")}"), listOf("$k = $k"))
-        }
-    }
     val m = model(t.makeNotNullable(), p, what, Where.Slot) ?: return null
     val def = when {
         !p.hasDefault -> null
@@ -115,6 +85,50 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
         else listOf("if ($CTX.value(\"$n\").isNull) { $PENDING }", "val $k = $read ?: ${m.wrap("emptyList()")}")
     } else listOf("val $k = $read${unionMismatch(m, n)}${missing(null)}")
     return Prop(kn, n, decl, reads, listOf("$k = $k"))
+}
+
+/** The types [specialProp] reads: actions, bindings, children, one child, rules. */
+private val SPECIAL_PROP_TYPES = setOf(
+    "$PKG.OpenUIActionPlan", "dev.openui.lang.ActionPlan", "$PKG.OpenUIBinding", "$PKG.OpenUIChildren", "$PKG.OpenUIChild", "$PKG.OpenUIRules",
+)
+
+/** The prop of [p] whose type [qn] is one of [SPECIAL_PROP_TYPES], or null with an error reported at [p]. */
+private fun OpenUIProcessor.specialProp(
+    p: KSValueParameter, t: KSType, qn: String?, kn: String, n: String, k: String, desc: String, what: String, owner: String, codecs: Codecs,
+): Prop? {
+    val nullable = t.isMarkedNullable
+    when (qn) {
+        "$PKG.OpenUIActionPlan" -> {
+            if (!nullable) { log.error("OpenUI: $what: an action is optional (null when the model wrote none); declare it `$n: OpenUIActionPlan? = null`.", p); return null }
+            if (!nullDefault(p)) return null
+            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.Action$desc)", listOf("val $k = $CTX.actionPlan(\"$n\")"), listOf("$k = $k"))
+        }
+        "dev.openui.lang.ActionPlan" -> {
+            log.error("OpenUI: $what: take an action as `$n: OpenUIActionPlan? = null` (call it, or pass it to LocalOpenUITrigger).", p); return null
+        }
+        "$PKG.OpenUIBinding" -> return bindingProp(p, t, owner, desc, codecs)
+        "$PKG.OpenUIChildren" -> {
+            if (!nullDefault(p)) return null
+            val reads = if (nullable) listOf("val $k = if ($CTX.value(\"$n\").isNull) null else $CTX.anyChildren(\"$n\")")
+                else listOf("if (!$CTX.has(\"$n\")) { $PENDING }", "val $k = $CTX.anyChildren(\"$n\")")
+            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.ArrayOf(OpenUIPropType.AnyValue)${if (!nullable) ", required = true" else ""}$desc)", reads, listOf("$k = $k"))
+        }
+        "$PKG.OpenUIChild" -> {
+            // One child of any component type (`any`); a typed child is its `<Name>Component`.
+            if (!nullDefault(p)) return null
+            return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.AnyValue${if (!nullable) ", required = true" else ""}$desc)",
+                listOf("val $k = $CTX.childOf(\"$n\")${missingRead(nullable, null, null)}"), listOf("$k = $k"))
+        }
+        "$PKG.OpenUIRules" -> {
+            if (!nullDefault(p)) return null
+            val (alias, ok) = aliasName(t, what)
+            if (!ok) return null
+            val type = alias?.let { "OpenUIPropType.Named(${SourceDefaults.literal(it)}, OpenUIRules.type)" } ?: "OpenUIRules.type"
+            return Prop(kn, n, "OpenUIProp.of(\"$n\", $type${if (!nullable) ", required = true" else ""}$desc)",
+                listOf("val $k = OpenUIRules.of($CTX.value(\"$n\"))${missingRead(nullable, null, "OpenUIRules()")}"), listOf("$k = $k"))
+        }
+        else -> return null
+    }
 }
 
 /**

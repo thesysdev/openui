@@ -62,8 +62,7 @@ public class OpenUIComponentContext internal constructor(
         if (content.overrides?.containsKey(prop) == true) return true
         val el = node.element ?: content.element ?: return false
         val v = el.props[prop] ?: return false
-        // lang-core's internal `undefined` (an absent value) reads "undefined"; an explicit null reads "null".
-        return !(v.isNull && v.toJsString() == "undefined")
+        return !isUndefined(v)
     }
 
     /**
@@ -76,11 +75,13 @@ public class OpenUIComponentContext internal constructor(
         val v = content.overrides?.get(prop) ?: (node.element ?: content.element)?.props?.get(prop)
             ?: return declaredDefault(prop)
         if (v is LangBinding) return session.store.read(v.target, reads) ?: OpenUIValue.NULL
-        // lang-core's internal `undefined` (an absent value) reads "undefined"; an explicit null reads "null".
-        if (v.isNull && v.toJsString() == "undefined") return declaredDefault(prop)
+        if (isUndefined(v)) return declaredDefault(prop)
         content.slot(prop)?.let { for (e in it) if (e is OpenUIEntry.Child) { reads.add(e.node.contentState); e.node.contentState.value } }
         return v
     }
+
+    /** lang-core's internal `undefined` (an absent value), which reads "undefined"; an explicit null reads "null". */
+    private fun isUndefined(v: OpenUIValue): Boolean = v.isNull && v.toJsString() == "undefined"
 
     /** The declared default of [prop] (iOS parity: an absent prop reads its default), or NULL. */
     private fun declaredDefault(prop: String): OpenUIValue = node.definition.prop(prop)?.default ?: OpenUIValue.NULL
@@ -243,10 +244,7 @@ public class OpenUIComponentContext internal constructor(
         val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
             "Component \"$typeName\": prop \"$prop\" expects an integer but got ${OpenUIValue.of(got).toJsString()}; it is rounded",
             el?.statementId, typeName, prop, hint = "Pass an integer for \"$prop\"", severity = ErrorSeverity.Warning)
-        val map = r.reports ?: LinkedHashMap<String, OpenUIError>(2).also { r.reports = it }
-        if (map[key] == error) return
-        map[key] = error
-        r.changed()
+        report(r, key, error)
     }
 
     /**
@@ -272,6 +270,11 @@ public class OpenUIComponentContext internal constructor(
         val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
             "Component \"$typeName\": prop \"$prop\" got $got, which fits none of its types", el?.statementId, typeName, prop,
             hint = "Pass one of the types the signature lists for \"$prop\"")
+        report(r, key, error)
+    }
+
+    /** Stores [error] under [key] in this run's reports, once: an unchanged report changes nothing. */
+    private fun report(r: NodeRun, key: String, error: OpenUIError) {
         val map = r.reports ?: LinkedHashMap<String, OpenUIError>(2).also { r.reports = it }
         if (map[key] == error) return
         map[key] = error
@@ -281,7 +284,7 @@ public class OpenUIComponentContext internal constructor(
     /** The label an action plan runs with: its first non-empty `@ToAssistant` message, else the component's name. */
     internal fun pressLabel(action: OpenUIActionPlanValue?): String = action?.let(::toAssistantMessage) ?: node.typeName
 
-    /** True while the message streams (react-lang useIsStreaming). */
+    /** True while the message streams (react-lang useIsStreaming), read as this run's dependency. A test hook (RenderCountTest, TestLibraries). */
     internal val isStreaming: Boolean
         get() {
             reads.add(session.streamingSignal)

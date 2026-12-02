@@ -84,17 +84,7 @@ internal object Lexer {
             }
             if (isDigit(c) || (c == '-' && i + 1 < n && isDigit(src[i + 1]))) {
                 val start = i
-                if (src[i] == '-') i++
-                while (i < n && isDigit(src[i])) i++
-                if (i < n && src[i] == '.' && i + 1 < n && isDigit(src[i + 1])) {
-                    i++
-                    while (i < n && isDigit(src[i])) i++
-                }
-                if (i < n && (src[i] == 'e' || src[i] == 'E')) {
-                    i++
-                    if (i < n && (src[i] == '+' || src[i] == '-')) i++
-                    while (i < n && isDigit(src[i])) i++
-                }
+                i = scanNumber(src, i)
                 tokens.add(TokenKind.Num, JsCoercion.stringToNumber(src.subSequence(start, i).toString()), -1)
                 continue
             }
@@ -131,6 +121,24 @@ internal object Lexer {
     }
 
     /** A double-quoted string: `JSON.parse` of the raw text (closed if needed), else the text without its quotes. */
+    /** The end of the number literal at [from] (a leading `-`, digits, an optional fraction and exponent). */
+    private fun scanNumber(src: CharSequence, from: Int): Int {
+        val n = src.length
+        var i = from
+        if (src[i] == '-') i++
+        while (i < n && isDigit(src[i])) i++
+        if (i < n && src[i] == '.' && i + 1 < n && isDigit(src[i + 1])) {
+            i++
+            while (i < n && isDigit(src[i])) i++
+        }
+        if (i < n && (src[i] == 'e' || src[i] == 'E')) {
+            i++
+            if (i < n && (src[i] == '+' || src[i] == '-')) i++
+            while (i < n && isDigit(src[i])) i++
+        }
+        return i
+    }
+
     private fun doubleQuoted(src: CharSequence, from: Int, tokens: TokenList): Int {
         var i = from + 1
         val n = src.length
