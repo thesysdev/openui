@@ -1,24 +1,33 @@
-// @vitest-environment jsdom
 // What react-lang's Renderer passes to onError for the scenarios of OnErrorParityTest (and the text it
-// draws). To capture it again: copy this file to packages/react-lang/src/, build react-lang's
-// dependencies, then `ORACLE_OUT=<this folder>/react.json pnpm vitest run src/reference.test.tsx`.
-import { action, defineFunction, type OpenUIError } from "@openuidev/lang-core";
-import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
-import { it } from "vitest";
-import { z } from "zod/v4";
+// draws), in jsdom. OnErrorParityTest runs it at test time:
+//   node reference.mjs [reactLangDir] [out.json]
+// reactLangDir (or OPENUI_REACT_LANG) is a folder whose package.json resolves @openuidev/react-lang, react,
+// react-dom, jsdom and zod; by default this repository's packages/react-lang after pnpm install and its
+// build. Without out.json it prints.
+import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
-import { useTriggerAction } from "./context";
-import { createLibrary, defineComponent } from "./library";
-import { Renderer } from "./Renderer";
+import { join } from "node:path";
 
-(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const reactLang = process.argv[2] || process.env.OPENUI_REACT_LANG || new URL("../../../../../../react-lang", import.meta.url).pathname;
+const require = createRequire(join(reactLang, "package.json"));
+
+const { JSDOM } = require("jsdom");
+const dom = new JSDOM("<!doctype html><html><body></body></html>");
+for (const k of ["window", "document", "navigator", "HTMLElement", "Node", "MouseEvent", "Event"]) {
+  Object.defineProperty(globalThis, k, { value: dom.window[k], configurable: true, writable: true });
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const { act, createElement } = require("react");
+const { createRoot } = require("react-dom/client");
+const { z } = require("zod/v4");
+const { action, defineFunction, createLibrary, defineComponent, Renderer, useTriggerAction } = require("@openuidev/react-lang");
 
 const Stack = defineComponent({
   name: "Stack",
   props: z.object({ children: z.array(z.any()) }),
   description: "Stack",
-  component: ({ props, renderNode }) => createElement("div", null, renderNode(props.children) as never),
+  component: ({ props, renderNode }) => createElement("div", null, renderNode(props.children)),
 });
 const Text = defineComponent({
   name: "Text",
@@ -38,7 +47,7 @@ const Button = defineComponent({
   description: "Button",
   component: ({ props }) => {
     const trigger = useTriggerAction();
-    return createElement("button", { onClick: () => trigger(props.label, undefined, props.action as never) }, props.label);
+    return createElement("button", { onClick: () => trigger(props.label, undefined, props.action) }, props.label);
   },
 });
 const Boom = defineFunction({
@@ -58,7 +67,7 @@ const toolProvider = {
   },
 };
 
-const scenarios: Record<string, { program: string; press?: boolean }> = {
+const scenarios = {
   functionThrows: { program: 'root = Stack([Text(@Boom(1))])\n' },
   twoThrows: { program: 'root = Stack([Text(@Boom(1)), t])\nt = Text(@Boom(2))\n' },
   unknownComponent: { program: 'root = Stack([Nope("x")])\n' },
@@ -82,30 +91,31 @@ const scenarios: Record<string, { program: string; press?: boolean }> = {
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
-it("captures", async () => {
-  const out: Record<string, unknown> = {};
-  for (const [name, s] of Object.entries(scenarios)) {
-    const calls: { phase: string; errors: OpenUIError[] }[] = [];
-    let phase = "";
-    const onError = (e: OpenUIError[]) => calls.push({ phase, errors: JSON.parse(JSON.stringify(e)) });
-    const container = document.createElement("div");
-    const root = createRoot(container);
-    const draw = (response: string, isStreaming: boolean) =>
-      act(async () => root.render(createElement(Renderer, { response, library, isStreaming, onError, toolProvider })));
-    const half = s.program.slice(0, Math.floor(s.program.length / 2));
-    phase = "streaming-half"; await draw(half, true); await flush();
-    phase = "streaming-full"; await draw(s.program, true); await flush();
-    phase = "settled"; await draw(s.program, false); await flush(); await flush();
-    phase = "rerender"; await draw(s.program, false); await flush();
-    if (s.press) {
-      phase = "press";
-      const b = container.querySelector("button")!;
-      await act(async () => b.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-      await flush(); await flush();
-    }
-    phase = "restream"; await draw(half, true); await flush();
-    out[name] = { program: s.program, press: s.press ?? false, calls, text: container.textContent };
-    await act(async () => root.unmount());
+const out = {};
+for (const [name, s] of Object.entries(scenarios)) {
+  const calls = [];
+  let phase = "";
+  const onError = (e) => calls.push({ phase, errors: JSON.parse(JSON.stringify(e)) });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const draw = (response, isStreaming) =>
+    act(async () => root.render(createElement(Renderer, { response, library, isStreaming, onError, toolProvider })));
+  const half = s.program.slice(0, Math.floor(s.program.length / 2));
+  phase = "streaming-half"; await draw(half, true); await flush();
+  phase = "streaming-full"; await draw(s.program, true); await flush();
+  phase = "settled"; await draw(s.program, false); await flush(); await flush();
+  phase = "rerender"; await draw(s.program, false); await flush();
+  if (s.press) {
+    phase = "press";
+    const b = container.querySelector("button");
+    await act(async () => b.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await flush(); await flush();
   }
-  writeFileSync(process.env.ORACLE_OUT ?? "/dev/stdout", JSON.stringify(out, null, 2) + "\n");
-});
+  phase = "restream"; await draw(half, true); await flush();
+  out[name] = { program: s.program, press: s.press ?? false, calls, text: container.textContent };
+  await act(async () => root.unmount());
+}
+const result = JSON.stringify(out, null, 2) + "\n";
+if (process.argv[3]) writeFileSync(process.argv[3], result);
+else process.stdout.write(result);
+dom.window.close();

@@ -7,14 +7,21 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The streaming parser against lang-core 1.2.0 (`lang-core/streaming.json`, written by
- * `lang-core/reference.mjs`): every prefix of every corpus program, hand-written streams, the
- * finished stream, and JS object key order.
+ * The streaming parser against lang-core 1.2.0, whose results `lang-core/reference.mjs` computes at test
+ * time from this repository's packages/lang-core and packages/react-ui (the library the programs use):
+ * every prefix of every program of `lang-core/programs.json`, hand-written streams, the finished stream,
+ * and JS object key order. Skipped when Node or the built packages are missing.
  */
 class StreamingParityTest {
-    private val fixture = PropValue.fromJson(javaClass.getResource("/lang-core/streaming.json")!!.readText()) as PropObject
-    private val library = Library.fromSpec(fixture["spec"] as PropObject)
-    private val step = (fixture["step"] as PropValue.Num).value.toInt()
+    private val fixture: PropObject get() = reference
+    private val library by lazy { Library.fromSpec(fixture["spec"] as PropObject) }
+    private val step by lazy { (fixture["step"] as PropValue.Num).value.toInt() }
+
+    private companion object {
+        val reference: PropObject by lazy {
+            PropValue.fromJson(NodeReference.run("/lang-core/reference.mjs", "openui.langCore", "openui.reactUi")) as PropObject
+        }
+    }
 
     @Test
     fun everyPrefixOfEveryCorpusProgramMatchesLangCore() {

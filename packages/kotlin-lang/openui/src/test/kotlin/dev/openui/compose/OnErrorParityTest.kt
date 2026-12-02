@@ -9,9 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * onError against react-lang (resources onerror-parity/: react.json is what react-lang's Renderer passed
- * to onError for the same library and programs, captured with reference.test.tsx): per scenario every
- * call, in order, with the phase it came in (streaming, settled, an equal rerender, a press, a regenerated message streaming) and each
+ * onError against react-lang (onerror-parity/reference.mjs runs react-lang's Renderer in jsdom at test
+ * time, from this repository's packages/react-lang, for the same library and programs; skipped when Node
+ * or the built package is missing): per scenario every call, in order, with the phase it came in (streaming, settled, an equal rerender, a press, a regenerated message streaming) and each
  * error's code, source, message, hint, statement, component, path and tool.
  */
 @OptIn(OpenUIInternalApi::class)
@@ -28,7 +28,11 @@ class OnErrorParityTest {
         tool("fail") { throw IllegalStateException("nope") }
     }
 
-    private val react = OpenUIValue.fromJson(checkNotNull(javaClass.getResource("/onerror-parity/react.json")).readText()) as OpenUIObject
+    private val react: OpenUIObject get() = reactLang
+
+    private companion object {
+        val reactLang: OpenUIObject by lazy { OpenUIValue.fromJson(NodeReference.run("/onerror-parity/reference.mjs", "openui.reactLang")) as OpenUIObject }
+    }
 
     private fun json(e: OpenUIError): String = OpenUIObject.of(*listOfNotNull(
         "source" to OpenUIValue.of(e.source.wire), "code" to OpenUIValue.of(e.code.wire), "message" to OpenUIValue.of(e.message),

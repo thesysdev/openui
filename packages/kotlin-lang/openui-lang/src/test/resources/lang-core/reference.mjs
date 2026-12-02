@@ -1,12 +1,15 @@
-// The lang-core 1.2.0 reference for StreamingParityTest. Rewrites streaming.json next to this file:
-//   node packages/kotlin-lang/openui-lang/src/test/resources/lang-core/reference.mjs [dir]
-// [dir] (or OPENUI_LANG_CORE) is a folder whose package.json resolves @openuidev/lang-core; by default
-// this repository's packages/lang-core, after pnpm install and its build.
+// The lang-core 1.2.0 reference for StreamingParityTest, which runs it at test time:
+//   node reference.mjs [langCoreDir] [reactUiDir] [out.json]
+// langCoreDir (or OPENUI_LANG_CORE) is a folder whose package.json resolves @openuidev/lang-core, by default
+// this repository's packages/lang-core; reactUiDir (or OPENUI_REACT_UI) one that resolves
+// @openuidev/react-ui, by default packages/react-ui; both after pnpm install and their build.
+// Without out.json the result goes to stdout.
 // (DUMP=<program> DUMP_TO=<file> also writes that program's projections, one per prefix, to compare
 // with the Kotlin frames when a window's hash differs.)
-// - programs: the programs and library spec already in streaming.json (a set of OpenUI Lang programs over
-//   react-ui's components) streamed one character at a time; the projection of every prefix's result,
-//   hashed in windows of `step` prefixes, and the full projection of the finished stream.
+// - spec: react-ui's library (openuiLibrary.toSpec()), the components the programs use.
+// - programs: the OpenUI Lang programs of programs.json streamed one character at a time; the
+//   projection of every prefix's result, hashed in windows of `step` prefixes, and the full projection
+//   of the finished stream.
 // - cases: hand-written streams (prose before the program, mismatched brackets, a redefined name) with
 //   every frame, the finished result and the one-shot parse of the same text, in full.
 // - keyOrder: JS key order of an object literal, as a state default and evaluated.
@@ -20,15 +23,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const langCore = process.argv[2] ?? process.env.OPENUI_LANG_CORE ?? new URL("../../../../../../lang-core", import.meta.url).pathname;
+const langCore = process.argv[2] || process.env.OPENUI_LANG_CORE || new URL("../../../../../../lang-core", import.meta.url).pathname;
+const reactUi = process.argv[3] || process.env.OPENUI_REACT_UI || new URL("../../../../../../react-ui", import.meta.url).pathname;
+const out = process.argv[4];
 const require = createRequire(join(langCore, "package.json"));
 const { createStreamingParser, createParser, evaluate, parseExpression, tokenize } = require("@openuidev/lang-core");
 const langCoreVersion = JSON.parse(readFileSync(join(dirname(require.resolve("@openuidev/lang-core")), "../package.json"), "utf8")).version;
 if (langCoreVersion !== "1.2.0") throw new Error(`lang-core 1.2.0 expected, found ${langCoreVersion}`);
 
 const here = dirname(fileURLToPath(import.meta.url));
-const previous = JSON.parse(readFileSync(join(here, "streaming.json"), "utf8"));
-const spec = previous.spec;
+const { openuiLibrary } = createRequire(join(reactUi, "package.json"))("@openuidev/react-ui/genui-lib");
+const spec = openuiLibrary.toSpec();
 const STEP = 64;
 
 /** JSON with sorted keys; elements always carry hasDynamicProps (undefined means true). */
@@ -59,7 +64,7 @@ function project(r) {
 
 const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
-const programs = previous.programs.map(({ name, source }) => {
+const programs = JSON.parse(readFileSync(join(here, "programs.json"), "utf8")).map(({ name, source }) => {
   const p = createStreamingParser(spec.schema, spec.root);
   const frames = [];
   for (const c of source) for (let i = 0; i < c.length; i++) frames.push(project(p.push(c[i])));
@@ -94,5 +99,6 @@ const expression = "{b: $x, \"2\": 2, a: 3, \"10\": 4}";
 const evaluated = evaluate(parseExpression(tokenize(expression)), { getState: (n) => (n === "$x" ? 1 : undefined), resolveRef: () => undefined });
 const keyOrder = { source: keySource, stateKeys: Object.keys(keyResult.stateDeclarations.$s), expression, evaluatedKeys: Object.keys(evaluated) };
 
-writeFileSync(join(here, "streaming.json"), JSON.stringify({ langCore: "1.2.0", step: STEP, spec, programs, cases, keyOrder }, null, 1) + "\n");
-console.log(`programs ${programs.length}, prefixes ${programs.reduce((n, p) => n + p.source.length, 0)}, cases ${cases.length}`);
+const result = JSON.stringify({ langCore: langCoreVersion, step: STEP, spec, programs, cases, keyOrder }) + "\n";
+if (out) writeFileSync(out, result);
+else process.stdout.write(result);

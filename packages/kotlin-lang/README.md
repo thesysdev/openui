@@ -350,6 +350,10 @@ openui-ksp/src/test/incremental/check.sh          # KSP incremental processing k
 ./gradlew publishAllToLocalRepository -Popenui.localRepo=/tmp/openui-repo
 ```
 
-The shared fixture's prompt tests run lang-core's `generateSystemPrompt` in Node through this repository's
-`packages/react-lang` (`pnpm install`, then `pnpm --filter @openuidev/react-lang... build`); without it they are
-skipped. `-Popenui.reactLang=<dir>` or `OPENUI_REACT_LANG` points them at another install.
+The parity tests compute their references in Node at test time from this repository's packages: the shared
+fixture's prompt (lang-core's `generateSystemPrompt`) and onError through `packages/react-lang`, the streaming
+parser's per-prefix results through `packages/lang-core`, and react-ui's library spec through `packages/react-ui`
+(`pnpm install`, then `pnpm --filter "@openuidev/react-ui..." build`, which builds all three). Without Node or a
+built package those tests are skipped. `-Popenui.reactLang=<dir>` / `OPENUI_REACT_LANG`,
+`-Popenui.langCore=<dir>` / `OPENUI_LANG_CORE` and `-Popenui.reactUi=<dir>` / `OPENUI_REACT_UI` point them at
+another install.

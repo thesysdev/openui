@@ -1,15 +1,14 @@
 package dev.openui.compose
 
-import kotlinx.coroutines.Dispatchers
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
  * Library spec schema: signatures as lang-core's signature writer prints them, and the
- * Record prop type. Expected strings are copied from
- * react-ui's library spec (src/test/resources/react-ui/library.json, react-ui 0.20.1
- * openuiLibrary.toSpec()), which is also compared in place below.
+ * Record prop type. Expected strings are copied from react-ui's library spec
+ * (openuiLibrary.toSpec()), which the tests marked so also compare in place: react-ui/library.mjs
+ * computes it at test time from this repository's packages/react-ui (skipped when Node or the built
+ * package is missing).
  */
 class SpecSchemaTest {
     private fun spec(vararg components: OpenUIComponentDefinition): OpenUIObject =
@@ -20,12 +19,14 @@ class SpecSchemaTest {
     private fun propSchema(c: OpenUIComponentDefinition, prop: String): String =
         ((((spec(c)["schema"] as OpenUIObject)["\$defs"] as OpenUIObject)[c.name] as OpenUIObject)["properties"] as OpenUIObject)[prop]!!.toJson()
 
-    /** react-ui's library spec (react-ui 0.20.1 openuiLibrary.toSpec()). */
-    private val reference: OpenUIObject by lazy {
-        OpenUIValue.fromJson(File("src/test/resources/react-ui/library.json").readText()) as OpenUIObject
+    /** react-ui's library spec (openuiLibrary.toSpec()), from react-ui/library.mjs. */
+    private val reference: OpenUIObject get() = reactUi
+
+    private companion object {
+        val reactUi: OpenUIObject by lazy { OpenUIValue.fromJson(NodeReference.run("/react-ui/library.mjs", "openui.reactUi")) as OpenUIObject }
     }
 
-    private fun refSignature(name: String): String? = ((reference["components"] as? OpenUIObject)?.get(name) as? OpenUIObject)?.get("signature")?.stringOrNull()
+    private fun refSignature(name: String): String = (((reference["components"] as OpenUIObject)[name] as OpenUIObject)["signature"])!!.stringOrNull()!!
 
     private val contentUnion = OpenUIPropType.Component(listOf("TextContent", "Callout"))
 
@@ -53,8 +54,8 @@ class SpecSchemaTest {
     }
 
     @Test
-    fun matchesLibraryJsonForEditableTableEntityListAndCarousel() {
-        val sigEditable = refSignature("EditableTable") ?: return
+    fun matchesReactUiForEditableTable() {
+        val sigEditable = refSignature("EditableTable")
         val option = OpenUIPropType.ObjectOf(listOf(OpenUIProp.string("value", required = true), OpenUIProp.string("label", required = true)))
         val column = OpenUIPropType.ObjectOf(listOf(
             OpenUIProp.choice("type", listOf("text", "number", "date-single", "select", "url"), required = true),
@@ -83,7 +84,15 @@ class SpecSchemaTest {
         )) {}
         assertEquals("Group(name: string, value?: \$binding<Record<string, boolean>>)", signature(c))
         assertEquals("""{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}}""", propSchema(c, "value"))
-        val ref = (((reference["schema"] as? OpenUIObject)?.get("\$defs") as? OpenUIObject)?.get("CheckBoxGroup") as? OpenUIObject)
-        if (ref != null) assertEquals(((ref["properties"] as OpenUIObject)["value"])!!.toJson(), propSchema(c, "value"))
+    }
+
+    @Test
+    fun recordSchemaMatchesReactUiCheckBoxGroup() {
+        val c = testComponent("Group", props = listOf(
+            OpenUIProp.string("name", required = true),
+            OpenUIProp.record("value", OpenUIPropType.Bool, bindable = true),
+        )) {}
+        val ref = ((reference["schema"] as OpenUIObject)["\$defs"] as OpenUIObject)["CheckBoxGroup"] as OpenUIObject
+        assertEquals(((ref["properties"] as OpenUIObject)["value"])!!.toJson(), propSchema(c, "value"))
     }
 }
