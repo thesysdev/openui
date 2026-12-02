@@ -79,7 +79,6 @@ public class OpenUISession(
     private val rootState: MutableState<Node?> = mutableStateOf(null, referentialEqualityPolicy())
     private val streamingState = mutableStateOf(true)
     private val queryState = mutableStateOf(OpenUIQueryState.Idle)
-    private val firstQueryLoadingState = mutableStateOf(false)
     private val errorsState = mutableStateOf(emptyList<OpenUIError>(), referentialEqualityPolicy())
 
     internal val rootNode: Node? get() = rootState.value
@@ -95,9 +94,6 @@ public class OpenUISession(
 
     /** Query loading and failures (react-lang Renderer RendererQueryState); snapshot-observable. */
     public val query: OpenUIQueryState get() = queryState.value
-
-    /** A query is fetching its first result (what [LocalOpenUIQueryLoading] provides); snapshot-observable. */
-    internal val isFirstQueryLoading: Boolean get() = firstQueryLoadingState.value
 
     /** The last list passed to onError; snapshot-observable. */
     public val errors: List<OpenUIError> get() = errorsState.value
@@ -428,8 +424,6 @@ public class OpenUISession(
         }
         val q = OpenUIQueryState(queries.isLoading(), queries.errors().filter { it.source == ErrorSource.Query }, ::retryQueries)
         if (q != queryState.value) queryState.value = q
-        val first = queries.isFirstLoading()
-        if (first != firstQueryLoadingState.value) firstQueryLoadingState.value = first
     }
 
     /** A fresh evaluation context over the current state and results; errors go to [sink] (or nowhere). */

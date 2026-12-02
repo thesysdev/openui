@@ -156,7 +156,7 @@ private fun SessionView(session: OpenUISession, modifier: Modifier, content: (@C
     val scope = remember(session) { ViewScope(session) }
     CompositionLocalProvider(
         LocalSession provides session,
-        LocalOpenUIIsStreaming provides session.isStreaming, LocalOpenUIQueryLoading provides session.isFirstQueryLoading,
+        LocalOpenUIIsStreaming provides session.isStreaming, LocalOpenUIQueryLoading provides session.query.isLoading,
     ) {
         if (content == null) scope.DefaultContent(modifier)
         else Box(modifier) { scope.content() }

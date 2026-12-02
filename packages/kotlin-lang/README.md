@@ -140,8 +140,8 @@ unknown step is skipped and the plan continues.
   `validateForm = true` the enclosing form is validated first unless the plan only does `@Set`/`@Reset`/`@OpenUrl`
   (a failing field stops it); without a plan it sends `label` as the next message. `itemContext` adds `Selected
   item: <JSON>` to each `@ToAssistant` step (react-ui `withItemContext`). `LocalOpenUIIsStreaming.current` (react
-  `useIsStreaming`); `LocalOpenUIQueryLoading.current`: a query fetches its first result (react
-  `useIsQueryLoading`).
+  `useIsStreaming`); `LocalOpenUIQueryLoading.current`: a query is fetching, a refetch
+  included (react `useIsQueryLoading`).
 - `actions = openUIActions { on(CopyToClipboardAction) { copy(it.text) } }`: a handled custom action skips
   `onAction`, an unhandled one arrives as `OpenUIActionEvent.Custom`. `tools` and `actions` may be built inline.
 

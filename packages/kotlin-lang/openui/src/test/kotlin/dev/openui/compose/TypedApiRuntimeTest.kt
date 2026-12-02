@@ -194,7 +194,7 @@ class TypedApiRuntimeTest {
     }
 
     @Test
-    fun theQueryLoadingLocalIsTheFirstFetch() {
+    fun theQueryLoadingLocalIsReactLangsUseIsQueryLoading() {
         if (!skiaAvailable) return
         val seen = ArrayList<Boolean>()
         val probe = testComponent("Probe", props = emptyList()) { _ -> seen.add(LocalOpenUIQueryLoading.current) }
@@ -210,13 +210,15 @@ class TypedApiRuntimeTest {
             answer.complete(OpenUIObject.of("n" to OpenUIValue.of(1.0)))
             scene.render(32_000_000)
             assertEquals(false, seen.last(), "the first result arrived")
-            // A changed argument refetches a query that has data: loading, but not its first fetch (react's refresh).
+            // A changed argument refetches a query that has data: loading too (react-lang useIsQueryLoading).
             answer = CompletableDeferred()
             s.writeState("\$v", OpenUIValue.of("b"))
             scene.render(48_000_000)
             assertTrue(s.query.isLoading)
-            assertEquals(false, seen.last(), "a refetch is not the first fetch")
+            assertEquals(true, seen.last(), "a refetch is loading")
             answer.complete(OpenUIObject.EMPTY)
+            scene.render(64_000_000)
+            assertEquals(false, seen.last(), "the refetch arrived")
         } finally { scene.close(); s.deactivate() }
     }
 

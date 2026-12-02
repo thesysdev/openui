@@ -140,9 +140,10 @@ public val LocalOpenUITrigger: ProvidableCompositionLocal<OpenUITrigger> =
 public val LocalOpenUIIsStreaming: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
- * True while a query of the message fetches its first result (react-lang `useIsQueryLoading`, less
- * a refetch: a refresh or a changed argument of a query that already has data); false outside an
- * OpenUI message. A value worked out from query results is not real yet: show a placeholder.
+ * True while a query of the message is fetching (react-lang `useIsQueryLoading`): its first fetch, and
+ * a refetch too (a refresh, a changed argument), while the last result is still shown; false outside
+ * an OpenUI message. To show a placeholder only until the first result, check that there is no data
+ * yet as well (the react dashboard library's `useFirstFetch`).
  */
 public val LocalOpenUIQueryLoading: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 

@@ -49,7 +49,6 @@ internal class QueryManager(private val host: QueryHost) {
     private class Entry(var toolName: String, var args: OpenUIValue, var cacheKey: String) {
         var prevCacheKey: String? = null
         var loading = false
-        var everFetched = false
         var refreshInterval = 0.0
         var timer: Job? = null
         var needsRefetch = false
@@ -117,12 +116,6 @@ internal class QueryManager(private val host: QueryHost) {
 
     /** Some query is loading, or waiting on one that is (react-lang isQueryLoading). */
     fun isLoading(): Boolean = queries.keys.any { isPending(it, HashSet()) }
-
-    /**
-     * Some query is fetching its first result (loading, or waiting on one that is, before it ever
-     * fetched): [isLoading] minus refetches, a refresh or a changed argument of a query that has data.
-     */
-    fun isFirstLoading(): Boolean = queries.entries.any { (sid, q) -> !q.everFetched && isPending(sid, HashSet()) }
 
     /** Query errors, then mutation errors, in statement order (lang-core snapshot __openui_errors). */
     fun errors(): List<OpenUIError> {
@@ -269,7 +262,6 @@ internal class QueryManager(private val host: QueryHost) {
             entry.failed = false
             for (q in queries.values) {
                 if (q.cacheKey != fetchKey) continue
-                q.everFetched = true
                 q.error = null
                 val prev = q.prevCacheKey
                 if (prev != null && prev != fetchKey) {
