@@ -54,13 +54,13 @@ public class OpenUINodeInfo internal constructor(internal val node: Node) {
         }
 
     /** Slot props (components and arrays) in schema order, with their items. Components held in plain object props are in [objectSlots]. */
-    public val slots: List<Pair<String, List<OpenUIEntry>>> get() = node.content.slots
+    public val slots: List<Pair<String, List<OpenUISlotItem>>> get() = node.content.slots
 
     /**
      * Components held in plain object props, by dotted path (`footer.button`), in prop order. They
      * are mounted and observed like children but are not tree children (plain objects are data).
      */
-    public val objectSlots: List<Pair<String, List<OpenUIEntry>>> get() = node.content.objectSlots
+    public val objectSlots: List<Pair<String, List<OpenUISlotItem>>> get() = node.content.objectSlots
 
     /** The component's last run declared that it draws nothing (react-ui returns null). */
     public val drawsNothing: Boolean get() = node.drawsNothing

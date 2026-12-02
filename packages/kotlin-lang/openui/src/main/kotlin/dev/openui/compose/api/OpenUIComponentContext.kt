@@ -7,21 +7,24 @@ import dev.openui.compose.runtime.NodeKind
 import dev.openui.compose.runtime.NodeRun
 import dev.openui.compose.runtime.ReadSet
 
-/** One item of a slot prop (a component or an array): a string, number or boolean, or a child component. What [OpenUINodeInfo.slots] lists. */
+/**
+ * One item of a slot prop (a component or an array): a string, number or boolean, or a child component. What
+ * [OpenUINodeInfo.slots] lists, for the harness. A component reads its children as [OpenUIChild] (Swift `OpenUIEntry`).
+ */
 @OpenUIInternalApi
-public sealed interface OpenUIEntry {
-    /** The position of the prop's top-level item this entry comes from. */
+public sealed interface OpenUISlotItem {
+    /** The position of the prop's top-level item this item comes from. */
     public val index: Int
 
     /** A string, number or boolean inside an array prop (drawn as its JavaScript `String(x)`). */
-    public class Scalar(public val value: OpenUIValue, override val index: Int) : OpenUIEntry {
+    public class Scalar(public val value: OpenUIValue, override val index: Int) : OpenUISlotItem {
         override fun equals(other: Any?): Boolean = other is Scalar && other.index == index && other.value == value
         override fun hashCode(): Int = value.hashCode() * 31 + index
         override fun toString(): String = "Scalar(${value.toJsString()})"
     }
 
     /** A child component. */
-    public class Child internal constructor(internal val node: Node, override val index: Int) : OpenUIEntry {
+    public class Child internal constructor(internal val node: Node, override val index: Int) : OpenUISlotItem {
         public val typeName: String get() = node.typeName
 
         /** The child as the render observer sees it. */
@@ -76,7 +79,7 @@ public class OpenUIComponentContext internal constructor(
             ?: return declaredDefault(prop)
         if (v is LangBinding) return session.store.read(v.target, reads) ?: OpenUIValue.NULL
         if (isUndefined(v)) return declaredDefault(prop)
-        content.slot(prop)?.let { for (e in it) if (e is OpenUIEntry.Child) { reads.add(e.node.contentState); e.node.contentState.value } }
+        content.slot(prop)?.let { for (e in it) if (e is OpenUISlotItem.Child) { reads.add(e.node.contentState); e.node.contentState.value } }
         return v
     }
 
@@ -102,7 +105,7 @@ public class OpenUIComponentContext internal constructor(
     public fun childrenOf(prop: String): List<OpenUIChild> {
         val list = content.slot(prop) ?: return emptyList()
         val out = ArrayList<OpenUIChild>(list.size)
-        for (e in list) out.add(OpenUIChild(e, if (e is OpenUIEntry.Scalar) textOf(e.value) else null))
+        for (e in list) out.add(OpenUIChild(e, if (e is OpenUISlotItem.Scalar) textOf(e.value) else null))
         return out
     }
 
@@ -113,7 +116,7 @@ public class OpenUIComponentContext internal constructor(
      */
     @OpenUIInternalApi
     public fun contextOf(child: OpenUIChild): OpenUIComponentContext? {
-        val e = child.entry as? OpenUIEntry.Child ?: return null
+        val e = child.entry as? OpenUISlotItem.Child ?: return null
         val n = e.node
         return when (n.kind) {
             NodeKind.Part -> partContext(n)
@@ -148,7 +151,7 @@ public class OpenUIComponentContext internal constructor(
 
     /** The one component of a component prop (`OpenUIPropType.Component`), or null while it is absent. */
     public fun childOf(prop: String): OpenUIChild? =
-        (content.slot(prop)?.firstOrNull { it is OpenUIEntry.Child })?.let { OpenUIChild(it, null) }
+        (content.slot(prop)?.firstOrNull { it is OpenUISlotItem.Child })?.let { OpenUIChild(it, null) }
 
     /**
      * Declares that this run draws nothing (react-ui returns null: a closed Modal, empty Tabs):
@@ -214,7 +217,7 @@ public class OpenUIComponentContext internal constructor(
      */
     public fun anyChildren(prop: String): OpenUIChildren {
         val flat = childrenOf(prop).map { c ->
-            (c.entry as? OpenUIEntry.Child)?.let { e -> c.withComponent(e.node.definition.handleOf(this, c)) } ?: c
+            (c.entry as? OpenUISlotItem.Child)?.let { e -> c.withComponent(e.node.definition.handleOf(this, c)) } ?: c
         }
         val raw = value(prop) as? OpenUIArray ?: return OpenUIChildren(flat)
         val byIndex = flat.groupBy { it.entry.index }

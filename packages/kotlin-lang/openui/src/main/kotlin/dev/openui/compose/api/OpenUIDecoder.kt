@@ -74,7 +74,7 @@ public class OpenUIDecoder<T : Any>(private val type: Class<T>, private val read
      * reported too.
      */
     public fun <H> handle(parent: OpenUIComponentContext, child: OpenUIChild, make: (OpenUILive<T>, T) -> H): H? {
-        val n = (child.entry as? OpenUIEntry.Child)?.node ?: return null
+        val n = (child.entry as? OpenUISlotItem.Child)?.node ?: return null
         if (n.kind != NodeKind.View) return null
         val t = typed(n, parent.session)
         parent.reads.add(t.gate)

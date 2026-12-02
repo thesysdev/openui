@@ -13,7 +13,7 @@ class PressLabelTest {
         s.append("root = Stack([a, b])\na = Button(\"Book\", Action([@ToAssistant(\"Book the 9:40 train\")]))\nb = Button(\"Run\", Action([@Run(m)]))\nm = Mutation(\"noop\", {})")
         s.finish()
         fun ctx(i: Int): OpenUIComponentContext {
-            val node = (s.rootInfo!!.slots[0].second[i] as OpenUIEntry.Child).info.node
+            val node = (s.rootInfo!!.slots[0].second[i] as OpenUISlotItem.Child).info.node
             return OpenUIComponentContext(node, node.content, s, ReadSet())
         }
         assertEquals("Book the 9:40 train", ctx(0).pressLabel(ctx(0).action("action")))

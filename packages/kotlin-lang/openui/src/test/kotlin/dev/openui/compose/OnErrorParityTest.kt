@@ -60,7 +60,7 @@ class OnErrorParityTest {
             phase = "rerender"; s.update(program, false); frame()
             if ((react[name] as OpenUIObject)["press"]?.boolOrNull() == true) {
                 phase = "press"
-                val b = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
+                val b = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
                 s.actions.press(b.node, "Go", b.props.first { it.first == "action" }.second as OpenUIActionPlanValue, false, true)
                 frame()
             }

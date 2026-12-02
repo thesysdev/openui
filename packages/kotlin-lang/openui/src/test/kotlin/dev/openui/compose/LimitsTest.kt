@@ -22,7 +22,7 @@ class LimitsTest {
         val items = (1..200).joinToString(",") { "\"t$it\"" }
         val (s, errors) = run("root = Stack([TagBlock([$items])])", OpenUILimits(nodes = 50))
         assertTrue(errors.any { it.code.wire == "size-limit" }, errors.toString())
-        val tags = s.rootInfo!!.slots[0].second.single() as OpenUIEntry.Child
+        val tags = s.rootInfo!!.slots[0].second.single() as OpenUISlotItem.Child
         assertTrue(tags.info.slots[0].second.size < 50)
     }
 
@@ -55,8 +55,8 @@ class LimitsTest {
         assertTrue(ms < 2000, "DAG took $ms ms")
         assertTrue(errors.any { it.code.wire == "size-limit" }, errors.toString())
         // The text of a DAG array is bounded too, and never throws.
-        val table = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
-        val col = (table.slots[0].second[0] as OpenUIEntry.Child).info
+        val table = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
+        val col = (table.slots[0].second[0] as OpenUISlotItem.Child).info
         val data = col.node.element!!.props["data"]!!
         val t1 = System.nanoTime()
         val shown = data.toJsString(OpenUILimits.Default.textCharacters)
@@ -77,7 +77,7 @@ class LimitsTest {
         val emoji = "\uD83D\uDE00"
         val (s, errors) = run("root = Stack([Label(\"" + "a" + emoji.repeat(40) + "\")])", OpenUILimits(textCharacters = 10))
         assertTrue(errors.any { it.code.wire == "size-limit" && it.path == "text" }, errors.toString())
-        val label = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.props.first { it.first == "text" }.second.stringOrNull()!!
+        val label = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.props.first { it.first == "text" }.second.stringOrNull()!!
         assertEquals(9, label.length)
         assertTrue(!Character.isHighSurrogate(label.last()))
     }
@@ -148,12 +148,12 @@ class LimitsTest {
             onError = { errors = it }, coroutineContext = Dispatchers.Unconfined)
         s.update("root = Stack([TextContent(\"err=\" + m.error), save])\nq = Query(\"load\", {token: \"abc\"}, 0)\n" +
             "m = Mutation(\"save\", {token: \"abc\"})\nsave = Button(\"Save\", Action([@Run(m)]))", false)
-        val button = (s.rootInfo!!.slots[0].second[1] as OpenUIEntry.Child).info
+        val button = (s.rootInfo!!.slots[0].second[1] as OpenUISlotItem.Child).info
         s.actions.press(button.node, "Save", button.props.first { it.first == "action" }.second as OpenUIActionPlanValue, false, true)
         // lang-core's format: `<Query|Mutation> "<tool>" failed: <err.message>`; m.error is the handler's text.
         assertEquals(listOf("Query \"load\" failed: connection refused", "Mutation \"save\" failed: connection refused"), errors.map { it.message })
         assertEquals(listOf("load", "save"), errors.map { it.toolName })
-        val text = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.props.first { it.first == "text" }.second.stringOrNull()
+        val text = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.props.first { it.first == "text" }.second.stringOrNull()
         assertEquals("err=connection refused", text)
     }
 }

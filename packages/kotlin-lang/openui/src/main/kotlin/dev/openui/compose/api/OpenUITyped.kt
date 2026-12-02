@@ -17,7 +17,7 @@ import dev.openui.compose.view.shown
  */
 @Immutable
 public class OpenUIChild internal constructor(
-    internal val entry: OpenUIEntry,
+    internal val entry: OpenUISlotItem,
     private val text: String?,
     private val previewType: String? = null,
     private val previewContent: (@Composable () -> Unit)? = null,
@@ -31,7 +31,7 @@ public class OpenUIChild internal constructor(
      * written): a string, number or boolean, null, a plain object, or a nested array. Null for a
      * component and a preview child.
      */
-    public val value: OpenUIValue? get() = if (previewContent != null || entry !is OpenUIEntry.Scalar) null else entry.value
+    public val value: OpenUIValue? get() = if (previewContent != null || entry !is OpenUISlotItem.Scalar) null else entry.value
 
     /**
      * The child as [definition]'s generated handle (its props as fields), so a component taking children
@@ -44,10 +44,10 @@ public class OpenUIChild internal constructor(
     }
 
     /** The child component's name; null for a string or number item. */
-    public val typeName: String? get() = previewType ?: (entry as? OpenUIEntry.Child)?.typeName
+    public val typeName: String? get() = previewType ?: (entry as? OpenUISlotItem.Child)?.typeName
 
     /** A key that stays the same while this item is the same component instance (for `key(child.key)`). */
-    public val key: Any get() = previewContent ?: (entry as? OpenUIEntry.Child)?.node?.id ?: (-entry.index - 1L)
+    public val key: Any get() = previewContent ?: (entry as? OpenUISlotItem.Child)?.node?.id ?: (-entry.index - 1L)
 
     /** Draws the item: the child component with its own view and state, or the text. */
     @Composable
@@ -57,13 +57,13 @@ public class OpenUIChild internal constructor(
     }
 
     @Composable
-    private fun Draw(e: OpenUIEntry) {
+    private fun Draw(e: OpenUISlotItem) {
         previewContent?.let { it(); return }
         // A nested array draws its items flat; null and a plain object draw nothing (react-lang renderNode).
         nested?.let { for (c in it) key(c.key) { c.Content() }; return }
         when (e) {
-            is OpenUIEntry.Child -> key(e.node.id) { NodeHost(e.node) }
-            is OpenUIEntry.Scalar -> if (text != null) BasicText(shown(text), style = LocalOpenUITextStyle.current)
+            is OpenUISlotItem.Child -> key(e.node.id) { NodeHost(e.node) }
+            is OpenUISlotItem.Scalar -> if (text != null) BasicText(shown(text), style = LocalOpenUITextStyle.current)
         }
     }
 
@@ -79,14 +79,14 @@ public class OpenUIChild internal constructor(
     public companion object {
         /** An `any[]` item that is not drawn as text: null, a plain object, or a nested array ([items] drawn in place). */
         internal fun raw(value: OpenUIValue, index: Int, items: List<OpenUIChild>? = null): OpenUIChild =
-            OpenUIChild(OpenUIEntry.Scalar(value, index), null, nested = items)
+            OpenUIChild(OpenUISlotItem.Scalar(value, index), null, nested = items)
 
         /**
          * A child of component [typeName] that draws [content], for previews and tests of a component
          * that takes components. The generated `<Name>Component` classes wrap it: `CardComponent.preview { Card("Title") }`.
          */
         public fun preview(typeName: String, content: @Composable () -> Unit): OpenUIChild =
-            OpenUIChild(OpenUIEntry.Scalar(OpenUIValue.NULL, -1), null, typeName, content)
+            OpenUIChild(OpenUISlotItem.Scalar(OpenUIValue.NULL, -1), null, typeName, content)
     }
 }
 

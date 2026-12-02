@@ -9,7 +9,7 @@ import androidx.compose.runtime.referentialEqualityPolicy
 import dev.openui.compose.OpenUIArray
 import dev.openui.compose.OpenUIComponentDefinition
 import dev.openui.compose.OpenUIElement
-import dev.openui.compose.OpenUIEntry
+import dev.openui.compose.OpenUISlotItem
 import dev.openui.compose.OpenUIError
 import dev.openui.compose.OpenUILimits
 import dev.openui.compose.OpenUINodeInfo
@@ -126,7 +126,7 @@ internal class Node(val id: Long, val typeName: String, val definition: OpenUICo
 internal class NodeContent(
     val element: OpenUIElement?,
     /** Slot props in prop order: name and entries. */
-    val slots: List<Pair<String, List<OpenUIEntry>>>,
+    val slots: List<Pair<String, List<OpenUISlotItem>>>,
     /** Props replaced by a limit (a cut array, a clamped number). */
     val overrides: Map<String, OpenUIValue>?,
     /**
@@ -134,12 +134,12 @@ internal class NodeContent(
      * are children like slot entries, but not tree children (CONTRACT section 3 rule 4: plain
      * objects are not walked), so they are kept apart from [slots].
      */
-    val objectSlots: List<Pair<String, List<OpenUIEntry>>> = emptyList(),
+    val objectSlots: List<Pair<String, List<OpenUISlotItem>>> = emptyList(),
 ) {
     /** A prop as reconciled (after limits); null when absent. */
     fun prop(name: String): OpenUIValue? = overrides?.get(name) ?: element?.props?.get(name)
 
-    fun slot(name: String): List<OpenUIEntry>? {
+    fun slot(name: String): List<OpenUISlotItem>? {
         for (s in slots) if (s.first == name) return s.second
         for (s in objectSlots) if (s.first == name) return s.second
         return null

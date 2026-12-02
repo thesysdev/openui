@@ -86,7 +86,7 @@ class OpenUrlAllowListTest {
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(basicLibrary(), coroutineContext = kotlinx.coroutines.Dispatchers.Unconfined, onAction = { events.add(it) })
         s.update("root = Stack([b])\nb = Button(\"Go\", Action([@OpenUrl(\"https://example.com/a b\")]))", false)
-        val node = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
+        val node = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
         s.actions.press(node.node, "Go", node.props.first { it.first == "action" }.second as OpenUIActionPlanValue, false, false)
         assertEquals("https://example.com/a%20b", (events.single() as OpenUIActionEvent.OpenUrl).url)
     }
@@ -96,7 +96,7 @@ class OpenUrlAllowListTest {
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(basicLibrary(), coroutineContext = kotlinx.coroutines.Dispatchers.Unconfined, onAction = { events.add(it) })
         s.update("root = Stack([b])\nb = Button(\"Go\", Action([@OpenUrl(\"javascript:alert(1)\"), @OpenUrl(\"https://x.test\"), @ToAssistant(\"after\")]))", false)
-        val node = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
+        val node = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
         val action = node.props.first { it.first == "action" }.second as OpenUIActionPlanValue
         s.actions.press(node.node, "Go", action, false, false)
         assertEquals(listOf("open_url", "continue_conversation"), events.map { it.type })

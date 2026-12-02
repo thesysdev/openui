@@ -5,7 +5,7 @@ import dev.openui.compose.ErrorSource
 import dev.openui.compose.OpenUIArray
 import dev.openui.compose.OpenUIComponentDefinition
 import dev.openui.compose.OpenUIElement
-import dev.openui.compose.OpenUIEntry
+import dev.openui.compose.OpenUISlotItem
 import dev.openui.compose.OpenUIError
 import dev.openui.compose.OpenUILibrary
 import dev.openui.compose.OpenUILimits
@@ -60,8 +60,8 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
         }
         val startCount = count
         val startErrors = limitErrors.size
-        val slots = ArrayList<Pair<String, List<OpenUIEntry>>>(2)
-        var objectSlots: ArrayList<Pair<String, List<OpenUIEntry>>>? = null
+        val slots = ArrayList<Pair<String, List<OpenUISlotItem>>>(2)
+        var objectSlots: ArrayList<Pair<String, List<OpenUISlotItem>>>? = null
         var overrides: HashMap<String, OpenUIValue>? = null
         val children = HashMap<String, Array<Node?>>(2)
         for (key in el.props.keys) {
@@ -81,11 +81,11 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
                 // Components inside the objects of an `any` prop (`[{label: Tag("x")}]`) are children too,
                 // by path (`items[0].label`), so OpenUIRender(value[0]["label"]) draws them (react-lang renderNode).
                 if (v is OpenUIArray && declared != null && isAny(declared.type)) {
-                    val out = objectSlots ?: ArrayList<Pair<String, List<OpenUIEntry>>>(2).also { objectSlots = it }
+                    val out = objectSlots ?: ArrayList<Pair<String, List<OpenUISlotItem>>>(2).also { objectSlots = it }
                     anyObjects(n, v, key, depth + 1, children, out, el)
                 }
             } else if (v is OpenUIObject && holdsElement(v, 0, intArrayOf(limits.nodes))) {
-                val out = objectSlots ?: ArrayList<Pair<String, List<OpenUIEntry>>>(2).also { objectSlots = it }
+                val out = objectSlots ?: ArrayList<Pair<String, List<OpenUISlotItem>>>(2).also { objectSlots = it }
                 objectEntries(n, v, key, depth + 1, children, out, el)
             }
         }
@@ -106,8 +106,8 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
     private fun entries(
         old: Array<Node?>?, value: OpenUIValue, depth: Int,
         holder: ArrayList<Node?>, owner: OpenUIElement, prop: String,
-    ): List<OpenUIEntry> {
-        val out = ArrayList<OpenUIEntry>()
+    ): List<OpenUISlotItem> {
+        val out = ArrayList<OpenUISlotItem>()
         var top = 0
         /** False when the budget ran out: stop walking. */
         fun visit(item: OpenUIValue, d: Int): Boolean {
@@ -120,7 +120,7 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
                     val prev = old?.getOrNull(index)?.takeIf { it.typeName == item.typeName }
                     val child = node(prev, item, d)
                     holder[index] = child
-                    out.add(OpenUIEntry.Child(child, top))
+                    out.add(OpenUISlotItem.Child(child, top))
                 }
                 is OpenUIArray -> {
                     if (d >= OpenUILimits.NESTING_LIMIT) { depthError(owner, prop); return true }
@@ -128,7 +128,7 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
                 }
                 is ValueStr, is ValueNum, is ValueBool -> {
                     holder.add(null)
-                    out.add(OpenUIEntry.Scalar(cutText(item, owner, prop), top))
+                    out.add(OpenUISlotItem.Scalar(cutText(item, owner, prop), top))
                 }
                 // null, plain objects, actions and bindings are not entries (CONTRACT section 3 rule 4).
                 else -> holder.add(null)
@@ -170,7 +170,7 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
      */
     private fun objectEntries(
         n: Node, v: OpenUIObject, path: String, depth: Int,
-        children: HashMap<String, Array<Node?>>, out: ArrayList<Pair<String, List<OpenUIEntry>>>, owner: OpenUIElement,
+        children: HashMap<String, Array<Node?>>, out: ArrayList<Pair<String, List<OpenUISlotItem>>>, owner: OpenUIElement,
     ) {
         if (depth >= OpenUILimits.NESTING_LIMIT) { depthError(owner, path); return }
         for (k in v.keys) {
@@ -195,7 +195,7 @@ internal class NodeTree(private val library: OpenUILibrary, private val limits: 
      */
     private fun anyObjects(
         n: Node, v: OpenUIArray, path: String, depth: Int,
-        children: HashMap<String, Array<Node?>>, out: ArrayList<Pair<String, List<OpenUIEntry>>>, owner: OpenUIElement,
+        children: HashMap<String, Array<Node?>>, out: ArrayList<Pair<String, List<OpenUISlotItem>>>, owner: OpenUIElement,
     ) {
         if (depth >= OpenUILimits.NESTING_LIMIT) return
         for (i in 0 until v.size) {

@@ -22,7 +22,7 @@ class NestedBindingsTest {
     private fun session(program: String): OpenUISession =
         OpenUISession(lib, coroutineContext = Dispatchers.Unconfined).also { it.append(program); it.finish() }
 
-    private fun child(s: OpenUISession, i: Int): OpenUINodeInfo = (s.rootInfo!!.slots.first().second[i] as OpenUIEntry.Child).info
+    private fun child(s: OpenUISession, i: Int): OpenUINodeInfo = (s.rootInfo!!.slots.first().second[i] as OpenUISlotItem.Child).info
 
     private fun prop(info: OpenUINodeInfo, name: String): String = info.props.first { it.first == name }.second.toJson()
 

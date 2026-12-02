@@ -95,11 +95,11 @@ class CompositionTest {
         val (two, a) = height("root = Stack([TextContent(\"x\"), TextContent(\"y\")])")
         val (withNothing, b) = height("root = Stack([TextContent(\"x\"), Nothing(false), TextContent(\"y\")])")
         assertEquals(two, withNothing, "no box, no gap")
-        val info = (b.session.rootInfo!!.slots[0].second[1] as OpenUIEntry.Child).info
+        val info = (b.session.rootInfo!!.slots[0].second[1] as OpenUISlotItem.Child).info
         assertTrue(info.drawsNothing)
         val (withOpen, c) = height("root = Stack([TextContent(\"x\"), Nothing(true), TextContent(\"y\")])")
         assertTrue(withOpen > two)
-        assertFalse((c.session.rootInfo!!.slots[0].second[1] as OpenUIEntry.Child).info.drawsNothing)
+        assertFalse((c.session.rootInfo!!.slots[0].second[1] as OpenUISlotItem.Child).info.drawsNothing)
         listOf(a, b, c).forEach { it.close() }
     }
 

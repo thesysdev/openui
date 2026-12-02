@@ -34,7 +34,7 @@ class TypedApiRuntimeTest {
     private fun session(program: String, streaming: Boolean = false, tools: OpenUIToolProvider? = null): OpenUISession =
         OpenUISession(lib, tools, coroutineContext = Dispatchers.Unconfined).also { it.update(program, streaming) }
 
-    private fun node(s: OpenUISession, index: Int = 0) = (s.rootInfo!!.slots[0].second[index] as OpenUIEntry.Child).info.node
+    private fun node(s: OpenUISession, index: Int = 0) = (s.rootInfo!!.slots[0].second[index] as OpenUISlotItem.Child).info.node
 
     private fun count(s: OpenUISession, index: Int = 0): OpenUIBinding<Int> {
         val n = node(s, index)
@@ -109,8 +109,8 @@ class TypedApiRuntimeTest {
         val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
         try {
             scene.render(16_000_000)
-            val form = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
-            val go = ((form.slots.first { it.first == "buttons" }.second[0] as OpenUIEntry.Child).info.slots[0].second[0] as OpenUIEntry.Child).info.node
+            val form = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
+            val go = ((form.slots.first { it.first == "buttons" }.second[0] as OpenUISlotItem.Child).info.slots[0].second[0] as OpenUISlotItem.Child).info.node
             val ctx = OpenUIComponentContext(go, go.content, s, ReadSet())
             ctx.trigger("Go", null, true)
             assertTrue(events.isEmpty(), "the required field fails: nothing is sent")

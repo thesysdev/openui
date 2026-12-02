@@ -30,7 +30,7 @@ class ComponentContextTest {
 
         fun info(vararg path: Int): OpenUINodeInfo {
             var info = s.rootInfo!!
-            for (i in path) info = (info.slots.first().second[i] as OpenUIEntry.Child).info
+            for (i in path) info = (info.slots.first().second[i] as OpenUISlotItem.Child).info
             return info
         }
 
@@ -67,13 +67,13 @@ class ComponentContextTest {
     fun objectChildrenKeepTheirNodeWhileStreaming() {
         val s = OpenUISession(lib, coroutineContext = Dispatchers.Unconfined)
         s.append("root = Stack([Probe(\"a\", \"t\", {button: Button(\"Bu")
-        val first = OpenUIComponentContext((s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.node, (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.node.content, s, ReadSet()).childOf("footer.button")
+        val first = OpenUIComponentContext((s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.node, (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.node.content, s, ReadSet()).childOf("footer.button")
         s.append("y now\")})])")
         s.finish()
-        val node = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.node
+        val node = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.node
         val second = OpenUIComponentContext(node, node.content, s, ReadSet()).childOf("footer.button")
         assertEquals(first?.key, second?.key, "positional identity, no remount")
-        val info = (second!!.entry as OpenUIEntry.Child).info
+        val info = (second!!.entry as OpenUISlotItem.Child).info
         assertEquals("\"Buy now\"", info.props.first { it.first == "label" }.second.toJson())
     }
 

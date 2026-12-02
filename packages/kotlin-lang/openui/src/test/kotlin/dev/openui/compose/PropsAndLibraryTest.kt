@@ -64,7 +64,7 @@ class PropsAndLibraryTest {
         }
         fun ctx(vararg path: Int): OpenUIComponentContext {
             var info = s.rootInfo!!
-            for (i in path) info = (info.slots.first().second[i] as OpenUIEntry.Child).info
+            for (i in path) info = (info.slots.first().second[i] as OpenUISlotItem.Child).info
             return info.node.let { OpenUIComponentContext(it, it.content, s, ReadSet()) }
         }
     }

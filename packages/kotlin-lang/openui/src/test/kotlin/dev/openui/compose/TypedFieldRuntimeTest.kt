@@ -64,7 +64,7 @@ class TypedFieldRuntimeTest {
     private fun session(program: String, initial: OpenUIState? = null): OpenUISession =
         OpenUISession(lib, initialState = initial, coroutineContext = Dispatchers.Unconfined).also { it.update(program, false) }
 
-    private fun child(info: OpenUINodeInfo, index: Int = 0) = (info.slots[0].second[index] as OpenUIEntry.Child).info
+    private fun child(info: OpenUINodeInfo, index: Int = 0) = (info.slots[0].second[index] as OpenUISlotItem.Child).info
 
     private fun ctx(s: OpenUISession, info: OpenUINodeInfo) = OpenUIComponentContext(info.node, info.node.content, s, ReadSet())
 

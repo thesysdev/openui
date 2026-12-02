@@ -37,7 +37,7 @@ class LifecycleTest {
             OpenUIObject.of("plan" to OpenUIValue.of("free"))
         }, coroutineContext = Dispatchers.Unconfined, onAction = { events.add(it) })
         s.update(program, false)
-        val button = (s.rootInfo!!.slots[0].second[1] as OpenUIEntry.Child).info
+        val button = (s.rootInfo!!.slots[0].second[1] as OpenUISlotItem.Child).info
         s.actions.press(button.node, "Save", button.props.first { it.first == "action" }.second as OpenUIActionPlanValue, false, true)
         s.deactivate()
         held.complete(Unit)
@@ -50,8 +50,8 @@ class LifecycleTest {
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(lib, coroutineContext = Dispatchers.Unconfined, onAction = { events.add(it) })
         s.append("root = Stack([ListBlock([ListItem(\"Row\", null, null, \"Go\", @ToAssistant(\"hi\"))])])")
-        val list = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
-        val row = (list.slots[0].second[0] as OpenUIEntry.Child).info
+        val list = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
+        val row = (list.slots[0].second[0] as OpenUISlotItem.Child).info
         val action = row.props.first { it.first == "action" }.second as OpenUIActionPlanValue
         s.actions.press(row.node, "Row", action, false, false)
         assertEquals(1, events.size)
@@ -99,7 +99,7 @@ class LifecycleTest {
             text += chunk
             s.update(text, true)
         }
-        val button = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info
+        val button = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
         val action = button.props.first { it.first == "action" }.second as OpenUIActionPlanValue
         s.update(text, false)
         s.actions.press(button.node, "Say hi", action, false, true)

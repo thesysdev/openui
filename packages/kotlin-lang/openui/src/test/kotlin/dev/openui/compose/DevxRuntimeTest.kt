@@ -165,7 +165,7 @@ class DevxRuntimeTest {
         val s = OpenUISession(basicLibrary(), OpenUIToolProvider { _, _ -> held.await(); OpenUIObject.EMPTY },
             coroutineContext = Dispatchers.Unconfined, onAction = { events.add(it) })
         s.update("root = Stack([save])\nm = Mutation(\"save\", {})\nsave = Button(\"Save\", Action([@Run(m), @ToAssistant(\"Saved\")]))", false)
-        val button = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.node
+        val button = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info.node
         val plan = OpenUIComponentContext(button, button.content, s, ReadSet()).actionPlan("action")!!
         plan()
         plan()   // the mutation step still awaits its tool: this press does nothing (react-lang)
