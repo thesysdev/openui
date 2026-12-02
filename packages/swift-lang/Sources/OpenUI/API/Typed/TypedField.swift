@@ -231,6 +231,11 @@ public struct OpenUIField<Value> {
     /// Call when the control gains or loses focus: focus clears the error, leaving validates the
     /// value (react-ui Input `onFocus` / `onBlur`).
     public func focusChanged(_ focused: Bool) { focus(focused) }
+
+    /// Validates the value now (react-lang `validateField`, which react-ui's choice controls call
+    /// after each pick, where a text field validates on blur): shows the error, or clears it when the
+    /// value passes. Nothing outside a form or without rules.
+    public func validate() { focus(false) }
 }
 
 /// One `OpenUIFormField`'s registration with its form (react-lang `registerField` /

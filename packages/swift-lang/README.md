@@ -228,8 +228,10 @@ struct SeatPicker: View {
 Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url`, `numeric`,
 `min`/`max` (numbers), `minLength`/`maxLength` (characters or items), `pattern` (a regex).
 
-- `field` has `value`, `$value`, `error`, `enabled` (false while streaming) and
-  `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input).
+- `field` has `value`, `$value`, `error`, `enabled` (false while streaming),
+  `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input) and
+  `validate()` (react-lang `validateField`: a choice control validates after each pick, as
+  react-ui Select).
 - The value follows lang-core `resolveStateField`: the bound `$variable`, else the value stored
   under `name` in the enclosing form's entry (outside a form, at page level), else the literal.
   The value the field shows first (the model's literal, else the initial value) is stored once the
