@@ -225,13 +225,65 @@ struct RFRemovable<Content: View>: View {
     var events: [String] = []
 }
 
+/// A labelled group of children (a named object type).
+@OpenUIName("Group")
+@OpenUIModel(.inline)
+struct RF2Group {
+    var label: String
+    var items: [RFText]
+}
+
+/// A footer with a group inside (an inline object holding a named one).
+@OpenUIModel(.inline)
+struct RF2Footer {
+    var group: RF2Group
+}
+
+/// A panel whose footer holds components two objects deep.
+@OpenUIName("Panel")
+@OpenUIComponent
+struct RF2Panel: View {
+    var footer: RF2Footer
+    var body: some View { VStack { Text(footer.group.label); ForEach(footer.group.items.indices, id: \.self) { footer.group.items[$0] } } }
+}
+
+/// A point (a named type used only by a function).
+@OpenUIName("Point")
+@OpenUIModel(.inline)
+struct RF2Point {
+    var x: Double
+    var y: Double
+}
+
+/// The distance of a point from the origin.
+@OpenUIName("Dist")
+@OpenUIFunction
+struct RF2Dist {
+    var p: RF2Point
+    nonisolated func callAsFunction() -> Double { (p.x * p.x + p.y * p.y).squareRoot() }
+}
+
+/// The app's saved message state.
+@Observable final class RF2Box { var state = OpenUIState(["$count": .number(0)]) }
+
+/// A message bound to the app's saved state.
+struct RF2Host: View {
+    let box: RF2Box
+    var body: some View {
+        OpenUIView("$count = 0\nroot = Stack([Counter(\"c\", $count)])", isStreaming: false,
+                   state: Binding(get: { box.state }, set: { box.state = $0 }))
+            .openUILibrary(ReviewFixTests.library)
+            .frame(width: 358)
+    }
+}
+
 @MainActor
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
                                                                         RFNote.self, RFForm.self, RFExport.self, RFButton.self,
                                                                         RFLazyForm.self, RFCard.self, RFComment.self,
-                                                                        RFLeaf.self, RFBlockStack.self])
+                                                                        RFLeaf.self, RFBlockStack.self, RF2Panel.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -582,6 +634,75 @@ final class ReviewFixTests: XCTestCase {
         settle()
         XCTAssertEqual(Array(events.prefix(3)), ["call user", "call bad", "onError []"])
         XCTAssertEqual(Set(events.dropFirst(3)), ["onError [\"tool-error\"]", "call orders"])
+    }
+
+    /// A query that reads its own result is a query-cycle error (lang-core findQueryCycles), not a
+    /// silent failure.
+    func testSelfReadingQueryIsAQueryCycle() {
+        let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["t": { _ in .object(["v": .number(2)]) }]))
+        session.update(source: "q = Query(\"t\", {x: q.v}, {v: 1})\nroot = Stack([Text(\"\" + q.v)])", isStreaming: false)
+        settle()
+        XCTAssertEqual(session.errors.map(\.code), [.queryCycle], "\(session.errors)")
+    }
+
+    /// A successful fetch clears the error of every query on its cache key (lang-core executeFetch),
+    /// not only of the query that refetched.
+    func testRefetchClearsTheErrorOfEveryQueryOnTheKey() {
+        final class Calls: @unchecked Sendable { var n = 0 }
+        let calls = Calls()
+        let tools = OpenUITools(["t": { _ in
+            calls.n += 1
+            if calls.n == 1 { throw URLError(.badServerResponse) }
+            return .number(1)
+        }])
+        let session = OpenUISession(library: Self.library, toolProvider: tools)
+        session.update(source: "a = Query(\"t\", {}, 0)\nb = Query(\"t\", {}, 0)\nroot = Stack([Text(\"\" + a + b)])", isStreaming: false)
+        settle()
+        XCTAssertEqual(session.errors.map(\.statementId), ["a", "b"])
+        session.transaction { session.queries.invalidate(["a"]) }
+        settle()
+        XCTAssertEqual(session.errors, [])
+    }
+
+    /// The app sets its state binding back to the value it started with, after the user changed it:
+    /// the message shows that value again (react-lang re-initializes from a changed initialState).
+    func testAppResetsTheStateToItsStartingValue() {
+        let box = RF2Box()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: RF2Host(box: box))
+        window.orderFront(nil)
+        settle()
+        XCTAssertEqual(RF.counts["c"]?.wrappedValue, 0)
+        RF.counts["c"]?.wrappedValue = 3
+        settle()
+        XCTAssertEqual(box.state.json, #"{"$count":3}"#)
+        box.state = OpenUIState(["$count": .number(0)])
+        settle()
+        XCTAssertEqual(RF.counts["c"]?.wrappedValue, 0)
+        window.orderOut(nil)
+    }
+
+    /// Components inside a named object type that is itself a field of an object prop are drawn.
+    func testComponentsInsideANestedNamedObjectAreDrawn() {
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Stack([Panel({group: {label: \"g\", items: [Text(\"inside\")]}})])", isStreaming: false)
+        let w = host(session)
+        let panel = session.root?.children.values.first { $0.typeName == "Panel" }
+        XCTAssertEqual(panel?.children.values.map(\.typeName), ["Text"])
+        XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
+        _ = w
+    }
+
+    /// A named type used only by a function is written inline in the function's schema, as
+    /// lang-core writes call schemas (no $ref to a $defs entry that does not exist).
+    func testANamedTypeUsedOnlyByAFunctionIsInline() throws {
+        let library = try OpenUILibrary.validated(root: RFStack.self, components: [RFStack.self, RFText.self], functions: [RF2Dist.self])
+        XCTAssertFalse(library.specJSON.contains("#/$defs/Point"), library.specJSON)
+        let session = OpenUISession(library: library)
+        session.update(source: "root = Stack([Text(\"\" + @Dist({x: 3, y: 4}))])", isStreaming: false)
+        settle()
+        XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
+        XCTAssertEqual(session.root?.children.values.first?.element.props["text"]?.stringValue, "5")
     }
 }
 #endif

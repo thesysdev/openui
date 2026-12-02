@@ -122,7 +122,7 @@ final class NodeTree {
             if !pass.hasRoom(component: parent.typeName) { return }
             guard let v = value[key: field.name], !v.isAbsent else { continue }
             let fieldPath = path + "." + field.name
-            if case .object(let inner) = field.type {
+            if case .object(let inner) = field.type.unnamed {
                 if case .object = v.kind {
                     objectChildren(v, fields: inner, path: fieldPath, parent: parent, depth: depth + 1,
                                    children: &children, slots: &slots, pass: pass)

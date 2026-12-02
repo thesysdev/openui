@@ -96,8 +96,9 @@ public struct OpenUIView<Content: View>: View {
                 .onChange(of: inputs.toolProvider == nil) {
                     session.toolProvider = inputs.toolProvider
                 }
+                // A state the message itself reported (the app saving onStateUpdate) is not restored.
                 .onChange(of: inputs.initialState) { _, state in
-                    if let state { session.restoreState(state) }
+                    if let state, state != session.state { session.restoreState(state) }
                 }
         }
     }

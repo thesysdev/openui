@@ -151,7 +151,8 @@ final class QueryManager {
             if queries[sid]?.cacheKey == cacheKey {
                 cache[cacheKey, default: CacheEntry()].data = data
                 cache[cacheKey]?.failed = false
-                queries[sid]?.error = nil
+                // Every query on this key shared the failure; the answer is theirs too.
+                for id in queryOrder where queries[id]?.cacheKey == cacheKey { queries[id]?.error = nil }
                 if let prev = queries[sid]?.prevCacheKey, prev != cacheKey {
                     queries[sid]?.prevCacheKey = nil
                     cleanupCacheEntry(prev)

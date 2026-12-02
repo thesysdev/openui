@@ -105,14 +105,13 @@ struct SetupMessageView<Content: View>: View {
     @Environment(\.openUISetupTypedActions) private var typedActions
     @Environment(\.openUISetupErrors) private var onError: OpenUISetupHandler<[OpenUIError]>?
     @Environment(\.openURL) private var openURL
-    @State private var tracker = StateTracker()
 
     var body: some View {
         let onAction = self.onAction, openURL = self.openURL, onError = self.onError, typed = self.typedActions
-        let state = self.state, tracker = self.tracker
+        let state = self.state
         if let library {
         OpenUIView(source: source, isStreaming: isStreaming, library: library, toolProvider: tools.toolProvider,
-                   initialState: state.map { tracker.initial(for: $0.wrappedValue) },
+                   initialState: state?.wrappedValue,
                    onAction: { event in
                        if case .openURL = event {
                            // http and https only (allowedURL is nil for every other scheme).
@@ -124,29 +123,12 @@ struct SetupMessageView<Content: View>: View {
                        onAction?.run(event)
                    },
                    onError: { errors in onError?.run(errors) },
-                   onStateUpdate: { next in
-                       tracker.lastEmitted = next
-                       state?.wrappedValue = next
-                   },
+                   onStateUpdate: { next in state?.wrappedValue = next },
                    content: content)
         } else {
             // A setup mistake, shown where the message would be (OpenUI has no default components).
             Text("OpenUIView: no library. Add .openUILibrary(library) above this view.")
                 .font(.footnote).foregroundStyle(.red)
         }
-    }
-}
-
-/// Tells a state the app set (restore it) from the state the message itself reported (keep going).
-@MainActor
-private final class StateTracker {
-    var lastEmitted: OpenUIState?
-    private var current: OpenUIState?
-
-    /// The `initialState` to give the message for the binding's value: it changes only when the app
-    /// set a state the message did not report.
-    func initial(for value: OpenUIState) -> OpenUIState {
-        if current == nil || (value != lastEmitted && value != current) { current = value }
-        return current ?? value
     }
 }
