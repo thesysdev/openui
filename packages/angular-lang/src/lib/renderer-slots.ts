@@ -1,11 +1,13 @@
-import { NgComponentOutlet } from "@angular/common";
+import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  ContentChild,
   inject,
   InjectionToken,
   Input,
+  TemplateRef,
   ViewEncapsulation,
   type Signal,
   type Type,
@@ -117,30 +119,47 @@ export class OpenUiRendererDefaultContent {
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
-/** Query loading feedback (projected content, or the loader), except while a failure shows. */
+/**
+ * Query loading feedback (projected content, or the loader), except while a failure shows.
+ * Content inside an `<ng-template>` is created only while the slot shows.
+ */
 @Component({
   selector: "openui-renderer-query-loading",
-  imports: [OpenUiRendererLoader],
+  imports: [OpenUiRendererLoader, NgTemplateOutlet],
   template: `@if (renderer.query().isLoading && renderer.query().errors.length === 0) {
-    <ng-content><openui-renderer-loader /></ng-content>
+    @if (lazy) {
+      <ng-container [ngTemplateOutlet]="lazy" />
+    } @else {
+      <ng-content><openui-renderer-loader /></ng-content>
+    }
   }`,
   styles: [":host { display: contents; }"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererQueryLoading {
+  @ContentChild(TemplateRef) protected lazy?: TemplateRef<unknown>;
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
-/** Shows its projected content when queries fail. */
+/**
+ * Shows its projected content when queries fail. Content inside an `<ng-template>` is created
+ * only while the slot shows.
+ */
 @Component({
   selector: "openui-renderer-query-error",
+  imports: [NgTemplateOutlet],
   template: `@if (renderer.query().errors.length > 0) {
-    <ng-content />
+    @if (lazy) {
+      <ng-container [ngTemplateOutlet]="lazy" />
+    } @else {
+      <ng-content />
+    }
   }`,
   styles: [":host { display: contents; }"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererQueryError {
+  @ContentChild(TemplateRef) protected lazy?: TemplateRef<unknown>;
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
