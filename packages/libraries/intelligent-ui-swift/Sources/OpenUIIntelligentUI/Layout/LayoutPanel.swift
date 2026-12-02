@@ -190,7 +190,7 @@ private struct LayoutPanel: View {
             let stretches = row && item.stretches(inRow: true, align: align)
             let definite = childHeight || (!row && definiteHeight) || stretches || row && item.photo
             let typography = CardTypography(child: child, direct: cardSizedType, opener: openingTitle, subtitle: subtitle)
-            let view = FlexChild(child: child, typography: typography,
+            let view = FlexChild(id: entry.id, child: child, typography: typography,
                                  subtitlePadding: subtitle && !flow ? 2 : 0,
                                  openingRow: inOpeningRow || card && previous == nil && child.isRow,
                                  slot: LayoutSlot.flexItem(child, definiteHeight: definite),
@@ -260,6 +260,8 @@ private struct PanelStack: View {
 /// node told the same things: a node redraws itself when its own content changes, so a
 /// container's update (a streamed chunk that adds a sibling) skips the children it did not touch.
 struct FlexChild: View, Equatable {
+    /// The child's node identity (its `OpenUIEntry.keyed` key).
+    let id: Int
     let child: OpenUIChild
     let typography: CardTypography?
     let subtitlePadding: CGFloat
@@ -269,11 +271,9 @@ struct FlexChild: View, Equatable {
     let mediaRatio: Bool
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        MainActor.assumeIsolated {
-            lhs.child.nodeID == rhs.child.nodeID && lhs.typography == rhs.typography
-                && lhs.subtitlePadding == rhs.subtitlePadding && lhs.openingRow == rhs.openingRow
-                && lhs.slot == rhs.slot && lhs.photoBox == rhs.photoBox && lhs.mediaRatio == rhs.mediaRatio
-        }
+        lhs.id == rhs.id && lhs.typography == rhs.typography
+            && lhs.subtitlePadding == rhs.subtitlePadding && lhs.openingRow == rhs.openingRow
+            && lhs.slot == rhs.slot && lhs.photoBox == rhs.photoBox && lhs.mediaRatio == rhs.mediaRatio
     }
 
     var body: some View {
