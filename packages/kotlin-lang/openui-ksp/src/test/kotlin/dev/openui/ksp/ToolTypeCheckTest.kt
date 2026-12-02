@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
 /**
  * The generated `<Name>Tool` and `<Name>Action` values through the Kotlin compiler: the processor runs
  * on a small source (KSP2 in process), then the source and the generated files are compiled. A
- * handler returning the tool's result type compiles; one returning another type does not.
+ * handler returning the tool's result type compiles; one returning another type does not. Also the
+ * value-less `rememberOpenUIField` overload: its value is an `OpenUIValue`, never another type.
  */
 class ToolTypeCheckTest {
     private val declarations = """
@@ -90,6 +91,29 @@ class ToolTypeCheckTest {
     fun aHandlerTakingAnotherActionsParamsDoesNotCompile() {
         val (code, messages) = compile("""
             val Actions = openUIActions { on(CopyAction) { flight: Flight -> println(flight) } }
+        """)
+        assertEquals(ExitCode.COMPILATION_ERROR, code, messages)
+    }
+
+    @Test
+    fun aValueLessFieldIsAnOpenUIValueField() {
+        val (code, messages) = compile("""
+            @androidx.compose.runtime.Composable
+            fun Chips(name: String) {
+                val field: dev.openui.compose.OpenUIField<dev.openui.compose.OpenUIValue> = dev.openui.compose.rememberOpenUIField(name, rules = null)
+            }
+        """)
+        assertEquals(ExitCode.OK, code, messages)
+    }
+
+    @Test
+    fun aValueLessFieldOfAnotherTypeDoesNotCompile() {
+        // It compiled as a generic call and failed at run time with a ClassCastException.
+        val (code, messages) = compile("""
+            @androidx.compose.runtime.Composable
+            fun Chips(name: String) {
+                val field = dev.openui.compose.rememberOpenUIField<String?>(name, rules = null)
+            }
         """)
         assertEquals(ExitCode.COMPILATION_ERROR, code, messages)
     }

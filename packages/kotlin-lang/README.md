@@ -171,8 +171,8 @@ again); a form field's `field.value = null` does the same for a nullable field.
 
 ## Forms
 
-A field takes `name`, `rules: OpenUIRules? = null` and a value binding, and calls `rememberOpenUIField(name, value =
-null, rules = null, default = null)` (react `useStateField` + `useFormValidation`):
+A field takes `name`, `rules: OpenUIRules? = null` and a value binding, and calls `rememberOpenUIField(name, value,
+rules = null, default = null)` (react `useStateField` + `useFormValidation`):
 
 ```kotlin
 @OpenUIComponent @Composable
@@ -191,7 +191,7 @@ fun SeatField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Str
 - Its value: the model's `$var` if passed, else the value under `name` in the enclosing form (the literal is the
   initial value, stored once streaming ends so a submit sends what is shown), else page state; always saved with
   the message state. A press in a form sends `{form: entry}`, or `{}` while the form has no entry.
-- No value prop (react-ui Chips): `rememberOpenUIField<OpenUIValue>(name, rules = rules)`, NULL when empty.
+- No value prop (react-ui Chips): `rememberOpenUIField(name, rules = rules)`, an `OpenUIField<OpenUIValue>`, NULL when empty.
   `default` shows while streaming and is stored once at the end if nothing is; a cleared value stays cleared.
 - After streaming, a field with rules registers with its form while shown; submit validates registered raw values
   (`{required: true}` fails an untouched one; a hidden one is skipped). An edit or focus clears the error; blur

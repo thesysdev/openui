@@ -173,33 +173,20 @@ public interface OpenUIField<T> : MutableState<T> {
  * focused" one Compose sends when the control appears. Several fields in one component: call this
  * once per name / value pair.
  *
- * Without [value] (react-lang `useStateField(name)`; react-ui Chips, OptionCards, EditableTable) the
- * field's value is only what is stored under [name], as an [OpenUIValue] (`OpenUIValue.NULL` while
- * nothing is stored): `rememberOpenUIField<OpenUIValue>(name, rules = rules)`. `T` is then
- * [OpenUIValue].
+ * Without a value prop, call the overload without [value]: `rememberOpenUIField(name, rules = rules)`.
  *
  * [default] is react-ui's `useHydrateDefaultFieldValue`: while the message streams the field reads
  * [default] when nothing is stored; once it has finished, [default] is stored once if nothing is
  * stored yet (not a user edit: nothing is reported), and from then on the field reads only what is
  * stored (a cleared selection stays cleared). A field whose value is a `$variable` is not hydrated.
  *
- * A binding made with [OpenUIBinding.preview] (a `@Preview` or a test), and a field without [value]
- * outside an OpenUI message, keep the value in local state (starting at [default]). `T` is a binding
+ * A binding made with [OpenUIBinding.preview] (a `@Preview` or a test) keeps the value in local state. `T` is a binding
  * type: String, Boolean, Int, Long, Float, Double, an enum, a list, a map or `OpenUIValue`, nullable
  * for an optional value.
  */
 @Composable
-public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null, rules: OpenUIRules? = null, default: T? = null): OpenUIField<T> {
-    val owner = LocalOpenUIOwner.current
-    val binding: OpenUIBinding<T> = value ?: if (owner == null) {
-        @Suppress("UNCHECKED_CAST")
-        remember { OpenUIBinding.preview((default ?: OpenUIValue.NULL) as T) }
-    } else remember(owner, name) {
-        // No value prop: the value is only what is stored under the name (T is OpenUIValue).
-        @Suppress("UNCHECKED_CAST")
-        OpenUIBinding(OpenUIBinding.Stored(owner.session, owner.node, name, null, OpenUIValue.NULL, OpenUIValue.NULL as T, { it as T }, { it as OpenUIValue }))
-    }
-    val field = rememberFieldOf(name, binding, rules)
+public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>, rules: OpenUIRules? = null, default: T? = null): OpenUIField<T> {
+    val field = rememberFieldOf(name, value, rules)
     if (default == null && field is StoredField<T>) {
         // A literal starting value shown in a form field is stored once the message has finished, so a
         // submit sends what the field shows (react-lang 1.2 sends nothing for it; differs on purpose).
@@ -222,6 +209,23 @@ public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null
         }
     }
     return hydrating
+}
+
+/**
+ * A form field without a value prop (react-lang `useStateField(name)`; react-ui Chips, OptionCards,
+ * EditableTable): the field's value is only what is stored under [name], as an [OpenUIValue]
+ * (`OpenUIValue.NULL` while nothing is stored). [rules] and [default] are as in the overload with a
+ * value. Outside an OpenUI message the value is kept in local state, starting at [default].
+ */
+@Composable
+public fun rememberOpenUIField(name: String, rules: OpenUIRules? = null, default: OpenUIValue? = null): OpenUIField<OpenUIValue> {
+    val owner = LocalOpenUIOwner.current
+    val binding: OpenUIBinding<OpenUIValue> = if (owner == null) {
+        remember { OpenUIBinding.preview(default ?: OpenUIValue.NULL) }
+    } else remember(owner, name) {
+        OpenUIBinding(OpenUIBinding.Stored(owner.session, owner.node, name, null, OpenUIValue.NULL, OpenUIValue.NULL, { it }, { it }))
+    }
+    return rememberOpenUIField(name, binding, rules, default)
 }
 
 /** A field with a hydrated default ([rememberOpenUIField] with `default`). */

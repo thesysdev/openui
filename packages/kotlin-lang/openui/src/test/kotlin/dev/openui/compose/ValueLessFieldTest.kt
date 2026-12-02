@@ -23,7 +23,7 @@ class ValueLessFieldTest {
     )) { ctx ->
         OpenUIComponentBody(ctx) {
             val name = ctx.string("name") ?: ""
-            picks[name] = rememberOpenUIField<OpenUIValue>(name, rules = OpenUIRules.of(ctx.value("rules")), default = ctx.value("defaultValue").takeUnless { it.isNull })
+            picks[name] = rememberOpenUIField(name, rules = OpenUIRules.of(ctx.value("rules")), default = ctx.value("defaultValue").takeUnless { it.isNull })
         }
     }
 
