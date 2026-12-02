@@ -48,6 +48,7 @@ struct TableRowView: View, @MainActor Equatable {
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+        .textSelection(.enabled)
     }
 
     @ViewBuilder private func cell(_ cell: TableStore.Cell, column: Int, lineHeight: CGFloat) -> some View {
