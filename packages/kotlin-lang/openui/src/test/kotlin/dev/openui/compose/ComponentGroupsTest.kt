@@ -55,7 +55,21 @@ class ComponentGroupsTest {
     }
 
     @Test
-    fun extendAddsGroupsAfterTheBaseGroupsAndMergesASameNameGroup() {
+    fun sameNameGroupsAndARepeatedNameAreKeptAsReactLangKeepsThem() {
+        // react-lang createLibrary({componentGroups: [{name: "A", components: ["FlightCard", "HotelCard"]},
+        // {name: "A", components: ["HotelCard", "HotelCard"]}]}).toSpec().componentGroups is the same list.
+        val lib = OpenUILibrary(
+            root = flight,
+            components = listOf(flight, hotel),
+            componentGroups = listOf(OpenUIGroup("A", listOf(flight, hotel)), OpenUIGroup("A", listOf(hotel, hotel))),
+        )
+        val expected = """[{"name":"A","components":["FlightCard","HotelCard"]},{"name":"A","components":["HotelCard","HotelCard"]}]"""
+        assertEquals(expected, groups(lib))
+        assertEquals(expected, groups(lib.extend(components = listOf(extra))))
+    }
+
+    @Test
+    fun extendAddsGroupsAfterTheBaseGroupsAndKeepsASameNameGroupApart() {
         val base = OpenUILibrary(
             root = flight,
             components = listOf(flight, hotel, seat),
@@ -66,7 +80,7 @@ class ComponentGroupsTest {
             componentGroups = listOf(OpenUIGroup("More", listOf(extra), listOf("Note.")), OpenUIGroup("Travel", listOf(extra))),
         )
         assertEquals(
-            """[{"name":"Travel","components":["FlightCard","HotelCard","Extra"]},{"name":"Forms","components":["SeatPicker"]},{"name":"More","components":["Extra"],"notes":["Note."]}]""",
+            """[{"name":"Travel","components":["FlightCard","HotelCard"]},{"name":"Forms","components":["SeatPicker"]},{"name":"More","components":["Extra"],"notes":["Note."]},{"name":"Travel","components":["Extra"]}]""",
             groups(lib),
         )
     }

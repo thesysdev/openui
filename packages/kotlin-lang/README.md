@@ -256,7 +256,7 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
 `OpenUILibrary(root = TripCardComponent, components, componentGroups, functions, actions, tools)` (react
 `createLibrary`), `OpenUILibrary(AppOpenUI, root = ...)`, or `baseLibrary.extend(...)` /
 `extend(FlightsOpenUI, HotelsOpenUI)` (the root stays the base's). List order is prompt order. `OpenUIGroup(name,
-components, notes)` adds a heading after the base's; an existing name adds to it. A duplicate name (`extend` never
+components, notes)` adds a heading after the base's; groups are kept as given (react), one of the same name too. A duplicate name (`extend` never
 replaces) or a group naming an unknown component throws `OpenUILibraryException` when built. Build a library once
 and share it. No builder API: `OpenUIComponentDefinition` is for generated code (`@OpenUIInternalApi`); to change a
 library's component, copy its source and `extend`. Each library owns its look.

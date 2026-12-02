@@ -127,7 +127,8 @@ public class OpenUILibrary internal constructor(
     /**
      * This library plus [components], [componentGroups], [functions], [actions] and [tools]
      * (react-lang `library.extend`), each after this library's own. The root stays this library's root.
-     * A group with the name of an existing one adds its components and notes to that group.
+     * Groups are kept as given, a group with the name of an existing one too (react-lang passes
+     * `componentGroups` through as they are).
      *
      * @throws OpenUILibraryException when a component, function, action or tool has the name of one
      *   this library already has (react-lang `add`), or as the constructor does.
@@ -143,15 +144,8 @@ public class OpenUILibrary internal constructor(
         for (c in components) if (c.name in existing)
             throw OpenUILibraryException("Component \"${c.name}\" is already in the library; extend adds components, it does not replace them. Rename yours.")
         val all = registered + components
-        val merged = ArrayList(groups)
-        for (g in groupsOf(all, componentGroups)) {
-            val i = merged.indexOfFirst { it.name == g.name }
-            if (i < 0) { merged.add(g); continue }
-            val old = merged[i]
-            merged[i] = OpenUIComponentGroup(old.name, old.components + g.components.filter { it !in old.components }, old.notes + g.notes)
-        }
         for (t in tools) if (toolList.any { it.name == t.name }) throw OpenUILibraryException("Tool \"${t.name}\" is already in the library; do not list `${t.valueName}` again")
-        return OpenUILibrary(all, root, functionList + functions, merged, actionList + actions, toolList + tools)
+        return OpenUILibrary(all, root, functionList + functions, groups + groupsOf(all, componentGroups), actionList + actions, toolList + tools)
     }
 
     /**
@@ -172,12 +166,16 @@ public class OpenUILibrary internal constructor(
 
 }
 
-/** Typed groups as [OpenUIComponentGroup]s, in order; throws when a group names a component [registered] lacks. */
+/**
+ * Typed groups as [OpenUIComponentGroup]s, in order and as given (react-lang createLibrary keeps two
+ * groups of one name, and a name listed twice in a group); throws when a group names a component
+ * [registered] lacks.
+ */
 private fun groupsOf(registered: List<OpenUIComponentDefinition>, groups: List<OpenUIGroup>): List<OpenUIComponentGroup> {
     val names = registered.mapTo(HashSet()) { it.name }
     for (g in groups) for (c in g.components)
         if (c.name !in names) throw OpenUILibraryException("Component group \"${g.name}\" names \"${c.name}\", which the library does not register")
-    return groups.map { g -> OpenUIComponentGroup(g.name, g.components.map { it.name }.distinct(), g.notes) }
+    return groups.map { g -> OpenUIComponentGroup(g.name, g.components.map { it.name }, g.notes) }
 }
 
 /**
