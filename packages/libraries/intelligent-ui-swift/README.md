@@ -9,7 +9,8 @@ The model sees the same library less two components, YouTube and HtmlView (see
 (Layout, Text, Inputs, Media and data, Play, Drawing) with root `Col`, the same props in the same
 order, the same descriptions and notes, and the same 59 `@functions`. The tests check that the
 exported spec equals upstream's with those two taken out, and that lang-core's prompt for it equals
-upstream's, so adjusted, byte for byte.
+upstream's, so adjusted, byte for byte, except the three places the runtime's typed API prints
+another type or needs another example (see [Differences from upstream](#differences-from-upstream)).
 
 iOS 17 and macOS 14 or later.
 
@@ -45,7 +46,7 @@ actions or tools. The views follow the system's light or dark setting; force one
 The runtime writes no prompt; the backend builds it with lang-core, as for any OpenUI library.
 
 1. Export the spec: `IntelligentUI.library.specJSON` (or `OpenUI.exportSpec(IntelligentUI.library,
-   to:)`, or the swift-lang `openui-export-spec` plugin, see its README).
+   to:)`).
 2. Pass upstream's prompt options. `IntelligentUI.promptOptions` holds them as Swift data
    (`bindings: true`, the 19 `additionalRules`, the 3 `examples`), and
    `IntelligentUI.promptOptionsJSON` gives them in lang-core's `PromptOptions` shape:
@@ -101,15 +102,37 @@ What the model sees:
   that needs a loop." `reference.mjs` makes the same edit before writing `expected-prompt.txt`.
 - Each spec `$defs` entry carries an `id` (react-lang's zod 4 writes one; the reference does not).
   The prompt never reads it.
-- Runtime gap: the `returns` schema of `@Sqrt` and `@Change` is `number` where upstream's is
-  `number | null`, because the runtime writes an optional result as its wrapped type. Their prompt
-  signature (`→ number`) is the same.
+
+The runtime's typed API makes three more, each in the spec and in the prompt. The fixtures stay
+upstream's; `SpecParityTests` and `PromptTests` check each one exactly, on both sides
+(`UpstreamDifferences` in `SpecParityTests.swift`), and that nothing else differs:
+
+- Popover's description ends "...details behind an `[Icon("info", "sm")]`." where upstream's has
+  `Icon("info", "sm")`: a lone component is not a slot here (see below), so the example is a
+  one-item list. (`components.Popover.description`, `schema.$defs.Popover.description`.)
+- Chart's `data` is `any[]` where upstream's is `Record<string, string | number>[]`
+  (`components.Chart.signature`, `schema.$defs.Chart.properties.data`). The order of a row's keys
+  decides the default category and series; the runtime's record type is a Swift dictionary, which
+  loses it, and a prop type cannot be written by hand. Chart reads the rows as written.
+- `@Pivot` returns `any[]` where upstream's returns `Record<string, string | number>[]`
+  (`functions.Pivot.signature`, `schema.functions.Pivot.returns`), for the same reason: a row keeps
+  JavaScript's key order ("key", then the columns).
 
 What the app draws:
 
 - A slot (Text's `text`, Popover's `trigger` and `content`, Flashcard's faces, printed
-  `string | Node[]`) also takes a lone component or a number, as upstream's `renderSlot` draws them;
-  upstream's Text does not take a lone component.
+  `string | Node[]`) takes a text, a list, or a number or boolean (drawn as its text). A lone
+  component, `Popover(Icon("info", "sm"), "Details")`, which upstream's `renderSlot` draws, is a
+  `type-mismatch` here and the component draws nothing: write `[Icon("info", "sm")]`. The gallery's
+  Popover-1 has such a trigger and reports it.
+- An option of Select, SegmentedControl and RadioGroup is a text (or a number, read as its text) or
+  an object with a string `value` and `label`. Upstream's `toOption` also takes an object with only
+  a label, or with a number for its value; those options are dropped here.
+- A function's argument of the wrong type gives null, as upstream's mostly does, and the runtime
+  reports it in its own words (`@Pad: field "/value" expects string | number but got boolean`);
+  upstream passes some such values through (`@Pad(true, 6)` is "00true"). A number or boolean is
+  read as text only in a component's prop, not in a function's argument.
+  `FunctionReplayTests` counts these evaluations by reason.
 - Light or dark follows the system by default; upstream draws light when no mode is set.
 - The system font replaces Inter (its OFL licence is not approved here); monospaced text uses the
   system's monospaced font.

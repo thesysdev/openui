@@ -1,7 +1,8 @@
 // What the model sees: lang-core's system prompt, built from the Swift library's exported spec and
 // `IntelligentUI.promptOptionsJSON`, equals upstream's (Fixtures/expected-prompt.txt, which
 // Fixtures/reference.mjs writes from packages/libraries/intelligent-ui and its `promptOptions`,
-// less YouTube, HtmlView and the rule clause naming HtmlView) byte for byte. Runs
+// less YouTube, HtmlView and the rule clause naming HtmlView) byte for byte, once the three pieces
+// of a line in `UpstreamDifferences.prompt` (SpecParityTests.swift) are exchanged. Runs
 // Fixtures/prompt.mjs with node and this repository's react-lang, as swift-lang's
 // SharedFixtureTests does; skips when either is missing.
 import Foundation
@@ -28,7 +29,8 @@ final class PromptTests: XCTestCase {
     }
 
     /// lang-core's generateSystemPrompt (react-lang's, as reference.mjs runs it) on the exported spec
-    /// and the exported options prints upstream's prompt, byte for byte.
+    /// and the exported options prints upstream's prompt, byte for byte, with the three documented
+    /// pieces exchanged (`expectedPrompt`).
     func testPromptEqualsUpstream() throws {
         let env = ProcessInfo.processInfo.environment
         // This repository's packages/react-lang, once `pnpm install` and its build ran.
@@ -68,9 +70,31 @@ final class PromptTests: XCTestCase {
         let errors = err.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         XCTAssertEqual(process.terminationStatus, 0, String(decoding: errors, as: UTF8.self))
-        let expected = try Data(contentsOf: fixture("expected-prompt.txt"))
-        XCTAssertEqual(prompt, expected, firstDifference(String(decoding: prompt, as: UTF8.self),
-                                                         String(decoding: expected, as: UTF8.self)))
+        let expected = try expectedPrompt()
+        XCTAssertEqual(prompt, Data(expected.utf8), firstDifference(String(decoding: prompt, as: UTF8.self), expected))
+    }
+
+    /// The prompt this library must print: upstream's with each `UpstreamDifferences.prompt` piece
+    /// exchanged. Each piece occurs exactly once in upstream's prompt.
+    func expectedPrompt() throws -> String {
+        var prompt = try String(contentsOf: fixture("expected-prompt.txt"), encoding: .utf8)
+        XCTAssertEqual(UpstreamDifferences.prompt.count, 3)
+        for line in UpstreamDifferences.prompt {
+            XCTAssertEqual(prompt.components(separatedBy: line.upstream).count - 1, 1, "upstream's prompt has once: \(line.upstream)")
+            XCTAssertFalse(prompt.contains(line.swift), line.swift)
+            prompt = prompt.replacingOccurrences(of: line.upstream, with: line.swift)
+        }
+        return prompt
+    }
+
+    /// The differences from upstream's prompt are the documented ones and nothing else; this needs
+    /// no node (testPromptEqualsUpstream prints the prompt itself and compares all of it).
+    func testTheDocumentedPromptDifferencesAreInUpstreamsPrompt() throws {
+        let upstream = try String(contentsOf: fixture("expected-prompt.txt"), encoding: .utf8)
+        let expected = try expectedPrompt()
+        let changed = zip(upstream.components(separatedBy: "\n"), expected.components(separatedBy: "\n")).filter { $0 != $1 }
+        XCTAssertEqual(changed.count, 3)
+        XCTAssertEqual(changed.map { String($0.1.prefix(8)) }, ["Popover(", "Chart(ty", "@Pivot(r"])
     }
 
     /// The first line that differs, both ways, for the failure message.
