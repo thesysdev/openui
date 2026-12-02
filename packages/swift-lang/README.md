@@ -239,7 +239,10 @@ and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with th
 ## Children and unions
 
 `var content: OpenUIChildren` takes any components; draw it in your layout or iterate it
-(`OpenUIEntry` is `.child(_)` or `.scalar(_)`). A child tells its type, `child.typeName`, and its
+(`OpenUIEntry` is `.child(_)` or `.scalar(_)`; nulls and plain objects are left out and nested
+arrays walked in place, as react-lang `renderNode` draws them). `content.values` is what the model
+wrote (react's `props.children`): every item, nulls, objects and nested arrays included, a
+component as its element (draw one with `OpenUIRender`). A child tells its type, `child.typeName`, and its
 props as a typed component, `child.component(TabItem.self)?.label` (react's `child.typeName`,
 `child.props`). An exact type (`[FlightCard]`) takes those only.
 

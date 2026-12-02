@@ -210,9 +210,10 @@ func compareStep(_ i: Int, _ react: [String: Any], _ swift: NativeRun.Step, scn:
             if let t = ptypes[key] as? [String: Any], t["binding"] != nil { continue }
             if let d = rv as? [String: Any], d["$binding"] != nil { continue }
             if isNothing(rv) && isNothing(sv) { continue }
-            let isChildren = (ptypes[key] as? String) == "children"
-            let a: Any = isNothing(rv) ? NSNull() : (isChildren ? renderProjection(rv!) : norm(rv!))
-            let b: Any = isNothing(sv) ? NSNull() : (isChildren ? renderProjection(sv!) : norm(sv!))
+            // A children prop is compared as received (react `props.children`, natively
+            // OpenUIChildren.values): nulls, objects and nested arrays included.
+            let a: Any = isNothing(rv) ? NSNull() : norm(rv!)
+            let b: Any = isNothing(sv) ? NSNull() : norm(sv!)
             if !same(a, b) { c.add("props [\(label)] \(who).\(key)", a, b) }
         }
     }

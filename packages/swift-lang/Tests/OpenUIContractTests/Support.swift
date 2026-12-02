@@ -153,7 +153,8 @@ extension OpenUIEntry: CEncodable {
         }
     }
 }
-extension OpenUIChildren: CEncodable { @MainActor var cjson: Any { map { $0.cjson } } }
+/// The items the component received (react `props.children`), raw: nulls, objects and nested arrays kept.
+extension OpenUIChildren: CEncodable { @MainActor var cjson: Any { values.map(cvalue) } }
 
 /// react's `JSON.stringify(ser(value))` for a meta slot.
 @MainActor func cjsonText(_ v: Any) -> String { jsStringify(cenc(v)) }
@@ -308,6 +309,7 @@ struct CHandles {
         e["kind"] = kind
         e["step"] = stepLabel
         e["streaming"] = isStreaming
+        if ProcessInfo.processInfo.environment["OPENUI_CONTRACT_TRACE"] != nil { print("  EV \(Date().timeIntervalSince1970) \(kind) \(payload)") }
         events.append(e)
     }
 
@@ -375,6 +377,12 @@ func jsonValue(_ v: Any) -> OpenUIValue {
             case .child(let c): lines.append(c.typeName + jsStringify(c.cprops))
             case .scalar(let s): scalar(cvalue(s))
             }
+        case let v as OpenUIValue:
+            // A raw item (OpenUIChildren.values): a component as its element and evaluated props.
+            if case .element(let e) = v.kind {
+                lines.append(e.typeName + jsStringify(COrdered(pairs: e.props.entries.compactMap { p in
+                    p.value.isAbsent || p.value == OpenUIValue.null ? nil : (p.key, cvalue(p.value)) })))
+            } else { scalar(cvalue(v)) }
         case let enc as CEncodable:
             if let o = enc.cjson as? COrdered, let type = o.pairs.first(where: { $0.0 == "$component" })?.1 as? String,
                let props = o.pairs.first(where: { $0.0 == "props" })?.1 as? COrdered {
@@ -394,7 +402,8 @@ func jsonValue(_ v: Any) -> OpenUIValue {
         default: lines.append("object:" + jsStringify(j))
         }
     }
-    if let children = v as? OpenUIChildren { children.forEach { line($0) } }
+    // react's component receives the raw items (only drawing flattens): OpenUIChildren.values.
+    if let children = v as? OpenUIChildren { children.values.forEach { line($0) } }
     else if let items = v as? [Any] { items.forEach(line) }
     return lines.joined(separator: " | ")
 }

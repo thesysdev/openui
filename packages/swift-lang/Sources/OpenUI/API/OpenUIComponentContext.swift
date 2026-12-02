@@ -48,7 +48,13 @@ public struct OpenUIComponentContext {
     // MARK: Children
 
     /// react-lang `renderNode(props[prop])`: the prop's components and scalars, drawn in order.
-    func children(_ prop: String) -> OpenUIChildren { OpenUIChildren(entries(prop)) }
+    func children(_ prop: String) -> OpenUIChildren { OpenUIChildren(entries(prop), values: rawItems(value(prop))) }
+
+    /// A children prop's items as written: an array's elements, or the one value.
+    private func rawItems(_ v: OpenUIValue) -> [OpenUIValue] {
+        if v.isAbsent || v.isNull { return [] }
+        return v.arrayValue ?? [v]
+    }
 
     /// The prop's components and scalars in order (nested arrays flattened; null and objects left out).
     func entries(_ prop: String) -> [OpenUIEntry] { items(prop).flatMap { $0 } }
@@ -73,7 +79,10 @@ public struct OpenUIComponentContext {
         if !path.contains(".") { return children(path) }
         _ = node.content
         let session = self.session
-        return OpenUIChildren((node.content.objectSlot(path) ?? []).compactMap { OpenUIEntry($0, session: session) })
+        let parts = path.split(separator: ".").map(String.init)
+        let raw = parts.dropFirst().reduce(value(parts[0])) { $0[key: $1] ?? .null }
+        return OpenUIChildren((node.content.objectSlot(path) ?? []).compactMap { OpenUIEntry($0, session: session) },
+                              values: rawItems(raw))
     }
 
     // MARK: Runtime state

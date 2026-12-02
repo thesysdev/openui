@@ -6,8 +6,16 @@ import SwiftUI
 @MainActor
 public struct OpenUIChildren: View {
     let entries: [OpenUIEntry]
+    /// The prop's items as the model wrote them (react-lang `props.children`): every top-level item
+    /// in order, nulls, plain objects and nested arrays included, a component as its element value
+    /// (draw one with `OpenUIRender`). Drawing (this view and its entries) leaves out nulls and
+    /// objects and walks nested arrays in place, as react-lang `renderNode`. Empty for children
+    /// made with `init(_:)`.
+    public let values: [OpenUIValue]
 
-    public init(_ entries: [OpenUIEntry]) { self.entries = entries }
+    public init(_ entries: [OpenUIEntry]) { self.entries = entries; values = [] }
+
+    init(_ entries: [OpenUIEntry], values: [OpenUIValue]) { self.entries = entries; self.values = values }
 
     public var body: some View {
         ForEach(OpenUIEntry.keyed(entries), id: \.key) { item in
