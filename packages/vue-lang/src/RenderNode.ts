@@ -1,0 +1,203 @@
+import { isElementNode, type ElementNode, type OpenUIError } from "@openuidev/lang-core";
+import { rendersSame } from "@openuidev/lang-core/runtime";
+import {
+  camelize,
+  defineComponent,
+  ErrorCodes,
+  Fragment,
+  h,
+  inject,
+  onErrorCaptured,
+  onMounted,
+  onUnmounted,
+  onUpdated,
+  ref,
+  toRaw,
+  watch,
+  type Component,
+  type InjectionKey,
+  type PropType,
+} from "vue";
+import { useOpenUI } from "./context.js";
+import type { RenderNodeResult } from "./library.js";
+
+/**
+ * @internal The Renderer's render-error channel for its element boundaries: set or clear (null)
+ * one boundary's error (ignored by the runtime while streaming). Not part of the public context.
+ */
+export const BOUNDARY_ERRORS: InjectionKey<(boundary: object, error: OpenUIError | null) => void> =
+  Symbol("openui-boundary-errors");
+
+// The phases a boundary catches: a component's setup and render. Vue passes `info` as the
+// phase name in development and as an error-reference link in production. The numbers are
+// Vue's ErrorCodes, pinned to their 3.5.0 values should a later Vue stop exporting the enum.
+const SETUP_FUNCTION = ErrorCodes?.SETUP_FUNCTION ?? 0;
+const RENDER_FUNCTION = ErrorCodes?.RENDER_FUNCTION ?? 1;
+export const RENDER_PHASES: ReadonlySet<string> = new Set([
+  "setup function",
+  "render function",
+  `https://vuejs.org/error-reference/#runtime-${SETUP_FUNCTION}`,
+  `https://vuejs.org/error-reference/#runtime-${RENDER_FUNCTION}`,
+]);
+
+// ─── Render props: only the ones a component declares ───
+
+const RENDER_PROPS = ["props", "renderNode", "statementId"] as const;
+type RenderProp = (typeof RENDER_PROPS)[number];
+const declaredCache = new WeakMap<object, readonly RenderProp[]>();
+
+function declaredKeys(options: unknown, into: Set<string>): boolean {
+  if (!options || (typeof options !== "object" && typeof options !== "function")) return false;
+  const o = options as { props?: unknown; extends?: unknown; mixins?: unknown[] };
+  let found = false;
+  if (Array.isArray(o.props)) {
+    for (const k of o.props) into.add(camelize(String(k)));
+    found = true;
+  } else if (o.props && typeof o.props === "object") {
+    for (const k of Object.keys(o.props)) into.add(camelize(k));
+    found = true;
+  }
+  if (o.extends) found = declaredKeys(o.extends, into) || found;
+  for (const mixin of o.mixins ?? []) found = declaredKeys(mixin, into) || found;
+  return found;
+}
+
+/**
+ * The render props a component receives: the ones it declares. A component without a `props`
+ * option gets `props` and `renderNode` as attrs (as in 0.4); a function component also gets
+ * `statementId`.
+ */
+function renderPropsOf(comp: Component): readonly RenderProp[] {
+  let keys = declaredCache.get(comp);
+  if (!keys) {
+    const declared = new Set<string>();
+    const hasProps = declaredKeys(comp, declared);
+    keys = hasProps
+      ? RENDER_PROPS.filter((k) => declared.has(k))
+      : typeof comp === "function"
+        ? RENDER_PROPS
+        : (["props", "renderNode"] as const);
+    declaredCache.set(comp, keys);
+  }
+  return keys;
+}
+
+/**
+ * Renders one element with its library component.
+ *
+ * Skip: an element a chunk leaves unchanged (`rendersSame`) is passed the props object it was
+ * last rendered with, so Vue skips updating the component (React's `memo(…, rendersSame)`).
+ *
+ * Error boundary (React's ElementErrorBoundary): when the component's setup or render throws,
+ * the last good element is rendered afresh and the error is reported through the runtime (which
+ * ignores it while streaming). Like React, which resets the boundary on every RenderNode render,
+ * it retries when a different element arrives, when streaming starts or ends, and when the store
+ * or query results change (the epoch). A component that threw re-rendering itself keeps its
+ * props, so it is remounted with the last good element.
+ */
+export const RenderNode = defineComponent({
+  name: "OpenUIRenderNode",
+  props: { node: { type: Object as PropType<ElementNode>, required: true } },
+  setup(props) {
+    const ctx = useOpenUI();
+    const reportError = inject(BOUNDARY_ERRORS)!;
+    const boundary = {};
+    let shown = props.node;
+    let good: ElementNode | null = null;
+    // The element whose render threw; the last good one is shown meanwhile
+    let failed: ElementNode | null = null;
+    // In progress: a remount of the child with the last good element, or a retry
+    let attempt: "remount" | "retry" | null = null;
+    const childKey = ref(0);
+    const renders = ref(0);
+
+    onErrorCaptured((error, _instance, info) => {
+      if (!RENDER_PHASES.has(info)) return;
+      if (good === shown && !attempt) {
+        attempt = "remount";
+        childKey.value++;
+      } else {
+        attempt = null;
+        renders.value++;
+      }
+      failed = shown;
+      reportError(boundary, {
+        source: "runtime",
+        code: "render-error",
+        component: shown.typeName,
+        message: `Component ${shown.typeName} render failed: ${error instanceof Error ? error.message : String(error)}`,
+      });
+      return false;
+    });
+
+    const rendered = () => {
+      if (attempt === "remount") {
+        // The remounted child rendered: it recovered. Its error stays until the next retry.
+        attempt = null;
+        failed = null;
+        return;
+      }
+      attempt = null;
+      if (!failed) {
+        good = shown;
+        reportError(boundary, null);
+      }
+    };
+    onMounted(rendered);
+    onUpdated(rendered);
+    onUnmounted(() => reportError(boundary, null));
+
+    // Render again, and so retry a failed element
+    const retry = () => {
+      // The child still has the failed element's props: remount it to run it again
+      if (failed === good) childKey.value++;
+      failed = null;
+      attempt = "retry";
+      renders.value++;
+    };
+    watch(
+      () => props.node,
+      (node) => {
+        if (failed && !rendersSame(failed, node)) retry();
+      },
+    );
+    watch([ctx.isStreaming, ctx.epoch], () => {
+      if (failed) retry();
+    });
+
+    return () => {
+      void renders.value;
+      if (!rendersSame(shown, props.node)) shown = props.node;
+      const el = failed ? good : shown;
+      if (!el) return null;
+      const Comp = ctx.library.components[el.typeName]?.component;
+      if (!Comp) return null;
+      const all: Record<RenderProp, unknown> = {
+        props: el.props,
+        renderNode: ctx.renderNode,
+        statementId: el.statementId,
+      };
+      const passed: Record<string, unknown> = { key: childKey.value };
+      for (const k of renderPropsOf(Comp)) passed[k] = all[k];
+      return h(Comp as Component, passed);
+    };
+  },
+});
+
+/**
+ * Renders a parsed value (element, array, primitive) into VNodes. Each array item is a
+ * Fragment keyed by its index, so nested arrays keep their slots (React's `Fragment key={i}`).
+ * Only elements lang-core created render as components; element-shaped data does not.
+ */
+export function renderDeep(value: unknown): RenderNodeResult {
+  if (value == null) return undefined;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) {
+    return value.map((v, i) => h(Fragment, { key: i }, [renderDeep(v)]));
+  }
+  if (typeof value === "object" && isElementNode(toRaw(value))) {
+    return h(RenderNode, { node: toRaw(value) as ElementNode });
+  }
+  return undefined;
+}

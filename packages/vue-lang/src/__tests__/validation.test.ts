@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { builtInValidators, parseRules, parseStructuredRules, validate } from "../validation.js";
+import { builtInValidators, parseRules, parseStructuredRules, validate } from "../index.js";
 
 // ─── builtInValidators ──────────────────────────────────────────────────────
 

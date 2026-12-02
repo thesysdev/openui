@@ -12,12 +12,12 @@
 	],
 	"exports": {
 		".": {
-			"import": "./dist/index.js",
-			"types": "./dist/index.d.ts"
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
 		}
 	},
 	"scripts": {
-		"build": "vite build && vue-tsc --declaration --emitDeclarationOnly --outDir dist",
+		"build": "vite build && vue-tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist",
 		"check": "vue-tsc --noEmit",
 		"test": "vitest run",
 		"lint:check": "eslint ./src",
@@ -55,14 +55,14 @@
 	},
 	"author": "engineering@thesys.dev",
 	"dependencies": {
-		"@openuidev/lang-core": "^0.4.1"
+		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
 		"vue": ">=3.5.0",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@vitejs/plugin-vue": "^6.0.7",
+		"@vitejs/plugin-vue": "^6.0.11",
 		"@vue/test-utils": "^2.4.0",
 		"jsdom": "catalog:",
 		"typescript": "catalog:",
