@@ -132,6 +132,8 @@ internal class EvalScratch(
     /** lang-core stateDefault: `getState` reads the defaults declared above. */
     @JvmField val declared: Map<String, PropValue>?,
     @JvmField val extraScope: PropObject?,
+    /** The work and string budget this call draws from (shared by the calls of one pass, see [ParseResult]). */
+    @JvmField val budget: EvaluationBudget = EvaluationBudget(),
 ) {
     /** A report: a raw evaluator message or a wrapped prop error. */
     /**
@@ -183,6 +185,12 @@ internal class EvalScratch(
         list.add(PropMemo(reactive, tree, scope, e))
     }
     private val queryInProgress = HashSet<String>()
+
+    fun work(n: Int) = budget.work(n)
+
+    fun built(str: String): String = budget.built(str)
+
+    fun reports(e: SizeLimitExceeded): Boolean = budget.reports(e)
 
     fun localeCompare(): LocaleCompare = collation ?: LocaleCompare().also { collation = it }
 
@@ -301,6 +309,7 @@ private val NO_WRAPPER = Any()
 internal object Evaluator {
     /** lang-core evaluator.ts: evaluate(node, context, schemaCtx?). `sc`: a schema context is passed. */
     fun evaluate(node: AstNode, sc: Boolean, scope: Scope, depth: Int, s: EvalScratch): Lowered {
+        s.work(1)
         if (depth >= NESTING_LIMIT) { s.depthLimit(); return Lowered.NULL }
         if (depth > s.reached) s.reached = depth
         if (node.shared) return shared(node, sc, scope, depth, s)
@@ -368,7 +377,9 @@ internal object Evaluator {
         if (node.op == BinaryOperator.And) return if (JsCoercion.truthy(l)) evaluate(node.right, false, scope, depth + 1, s) else l
         if (node.op == BinaryOperator.Or) return if (JsCoercion.truthy(l)) l else evaluate(node.right, false, scope, depth + 1, s)
         val r = evaluate(node.right, false, scope, depth + 1, s)
-        return binaryValue(node.op, l, r).lw()
+        val v = binaryValue(node.op, l, r)
+        if (v is PropValue.Str) s.built(v.value)
+        return v.lw()
     }
 
     private fun binaryValue(op: BinaryOperator, l: Lowered, r: Lowered): PropValue {
@@ -397,6 +408,7 @@ internal object Evaluator {
         if (JsCoercion.isArray(obj)) {
             val n = JsCoercion.arrayLength(obj)
             if (node.field == "length") return PropValue.Num(n.toDouble()).lw()
+            s.work(n)
             return Values.array(Array(n) {
                 val item = JsCoercion.arrayItem(obj, it)
                 val v = if (JsCoercion.isNullish(item)) null else OwnProperties.get(item, node.field)
@@ -422,6 +434,7 @@ internal object Evaluator {
     fun substituteRef(node: AstNode, varName: String, value: AstNode, memo: java.util.IdentityHashMap<AstNode, AstNode>, depth: Int, s: EvalScratch): AstNode {
         if (node.height == 0) return if (node is AstNode.Ref && node.name == varName) value else node
         memo[node]?.let { return it }
+        s.work(1)
         if (depth >= NESTING_LIMIT) { s.depthLimit(); return AstNode.NULL }
         val out = substitute(node, varName, value, memo, depth, s)
         memo[node] = out
@@ -686,12 +699,12 @@ internal object EvaluatorCalls {
             "ToAssistant" -> {
                 val a = evaluateArgs(node, Builtins.CALLS[name]!!.params, scope, depth, s)
                 val context = a.get("context")
-                ActionStep.ContinueConversation(JsCoercion.stringOrEmpty(a.get("message") ?: Lowered.UNDEFINED),
+                ActionStep.ContinueConversation(s.built(JsCoercion.stringOrEmpty(a.get("message") ?: Lowered.UNDEFINED)),
                     if (context == null || JsCoercion.isNullish(context)) null else Evaluator.finalize(context, depth + 1))
             }
             "OpenUrl" -> {
                 val a = evaluateArgs(node, Builtins.CALLS[name]!!.params, scope, depth, s)
-                ActionStep.OpenUrl(JsCoercion.stringOrEmpty(a.get("url") ?: Lowered.UNDEFINED))
+                ActionStep.OpenUrl(s.built(JsCoercion.stringOrEmpty(a.get("url") ?: Lowered.UNDEFINED)))
             }
             "Run" -> { val ref = args.getOrNull(0); if (ref is AstNode.RuntimeRef) ActionStep.Run(ref.name, ref.refType) else null }
             "Set" -> { val t = args.getOrNull(0); if (args.size < 2 || t !is AstNode.StateRef) null else ActionStep.SetState(t.name, args[1]) }

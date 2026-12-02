@@ -93,6 +93,8 @@ internal object Builtins {
     /** A built-in function call on evaluated args (`args` by param name, absent when not given). */
     fun call(name: String, args: LoweredObjectBuilder, scratch: EvalScratch, depth: Int): Lowered {
         fun arg(key: String): Lowered = args.get(key) ?: Lowered.UNDEFINED
+        // On the work budget: each array argument is walked once (elementwise charges its nested lists).
+        for (i in 0 until args.size) { val v = args.values[i]; if (JsCoercion.isArray(v)) scratch.work(JsCoercion.arrayLength(v)) }
         when (name) {
             "Count" -> { val a = items(arg("array")); return PropValue.Num(a?.size?.toDouble() ?: 0.0).lw() }
             "First" -> { val a = items(arg("array")) ?: return Lowered.NULL; return if (a.isEmpty()) Lowered.NULL else orNull(a[0]) }
@@ -146,6 +148,7 @@ internal object Builtins {
         val key: Any = value.pv ?: value
         val byDepth = memo[key] ?: HashMap<Int, PropValue>(2).also { memo[key] = it }
         byDepth[depth]?.let { return it }
+        scratch.work(a.size)
         val r = PropArray(Array(a.size) { elementwise(a[it], op, factor, scratch, depth + 1, memo) }, false)
         byDepth[depth] = r
         return r

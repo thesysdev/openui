@@ -61,6 +61,7 @@ internal object EvaluateProp {
     private fun out(v: Lowered, tree: Boolean, depth: Int): Lowered = if (tree) Evaluator.finalize(v, depth).lw() else v
 
     private fun propValue(value: Lowered, reactive: Boolean, tree: Boolean, scope: Scope, depth: Int, s: EvalScratch): Lowered {
+        s.work(1)
         if (depth >= NESTING_LIMIT) { s.depthLimit(); return Lowered.NULL }
         if (depth > s.reached) s.reached = depth
         when (value) {

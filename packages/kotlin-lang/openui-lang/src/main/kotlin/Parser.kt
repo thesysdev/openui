@@ -117,9 +117,11 @@ internal object Parser {
     /**
      * lang-core parser.ts: stateDefault. Evaluated once with the defaults declared above (query results
      * read null); a default calling a library function or action is null. Each AST default evaluates in a
-     * fresh scratch. Program data shaped like AST stays data. Memoized by (container, depth).
+     * fresh scratch; all defaults of one parse share one [budget] (past it a default is null and
+     * `onBudget` reports once). Program data shaped like AST stays data. Memoized by (container, depth).
      */
-    private class StateDefaults(val library: Library, val declared: Map<String, PropValue>, val onLimit: () -> Unit) {
+    private class StateDefaults(val library: Library, val declared: Map<String, PropValue>, val budget: EvaluationBudget,
+                                val onLimit: () -> Unit, val onBudget: (String) -> Unit) {
         val memo = java.util.IdentityHashMap<Any, HashMap<Int, PropValue>>()
 
         fun value(v: Lowered, depth: Int): PropValue {
@@ -141,8 +143,11 @@ internal object Parser {
             return when (v) {
                 is Lowered.Expr -> {
                     if (!onlyBuiltinFunctions(v.ast)) return PropValue.NULL
-                    val s = EvalScratch(library, null, null, declared, null)
-                    val r = try { Evaluator.evaluate(v.ast, false, s.root, depth, s) } catch (e: SizeLimitExceeded) { Lowered.NULL }
+                    val s = EvalScratch(library, null, null, declared, null, budget)
+                    val r = try { Evaluator.evaluate(v.ast, false, s.root, depth, s) } catch (e: SizeLimitExceeded) {
+                        if (e is EvaluationBudgetExceeded && budget.reports(e)) onBudget(e.message!!)
+                        Lowered.NULL
+                    }
                     if (s.limitHits > 0) onLimit()
                     Evaluator.finalize(r, depth)
                 }
@@ -200,6 +205,7 @@ internal object Parser {
     /** lang-core parser.ts: extractStatements. */
     private fun extractStatements(stmts: Collection<Statement>, ctx: MaterializeCtx, partialRef: PartialRef?, library: Library): Extracted {
         val state = LinkedHashMap<String, PropValue>()
+        val defaultsBudget = EvaluationBudget()
         val queries = ArrayList<QueryStatementInfo>()
         val mutations = ArrayList<MutationStatementInfo>()
         for (stmt in stmts) {
@@ -209,7 +215,9 @@ internal object Parser {
                     val source = Materialize.materializeValue(stmt.expr, ctx, 0, null)
                     ctx.ownStatementId = null
                     val sid = stmt.id
-                    val defaults = StateDefaults(library, state) { ctx.depthFailure(sid) }
+                    val defaults = StateDefaults(library, state, defaultsBudget, { ctx.depthFailure(sid) }) {
+                        ctx.errors.add(OpenUIError(OpenUIError.Source.Parser, OpenUIError.Code.SizeLimit, it, sid))
+                    }
                     state[stmt.id] = defaults.value(source, 0)
                 }
                 Statement.Kind.Query -> {

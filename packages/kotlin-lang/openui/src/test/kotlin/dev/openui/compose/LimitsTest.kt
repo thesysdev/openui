@@ -93,4 +93,32 @@ class LimitsTest {
         assertTrue(calls in 2..5, "calls $calls")
         s.deactivate()
     }
+
+    @Test
+    fun evaluationWorkIsBounded() {
+        // Nested @Each is 10^6 evaluations before the node cap applies (security review #3): it stops at the
+        // work budget with one size-limit error, on every reopen.
+        val each = (1..6).fold("TextContent(\"x\")") { inner, i -> "@Each(l, \"v$i\", $inner)" }
+        repeat(2) {
+            val t0 = System.nanoTime()
+            val (s, errors) = run("root = Stack([Stack($each)])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]")
+            val ms = (System.nanoTime() - t0) / 1e6
+            assertTrue(ms < 200, "took $ms ms")
+            assertEquals(1, errors.count { it.code.wire == "size-limit" }, errors.toString())
+            assertTrue(s.rootInfo != null)
+        }
+    }
+
+    @Test
+    fun statementsShareOnePassBudget() {
+        // Every mutation (and query) is evaluated on each pass: 200 that read one heavy statement cost one
+        // budget, not 200.
+        val each = (1..6).fold("1") { inner, i -> "@Each(l, \"v$i\", $inner)" }
+        val mutations = (1..200).joinToString("\n") { "m$it = Mutation(\"save\", {a: heavy})" }
+        val t0 = System.nanoTime()
+        val (s, _) = run("root = Stack([TextContent(\"x\")])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\nheavy = $each\n$mutations")
+        val ms = (System.nanoTime() - t0) / 1e6
+        assertTrue(ms < 200, "took $ms ms")
+        assertTrue(s.rootInfo != null)
+    }
 }

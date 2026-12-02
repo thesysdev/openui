@@ -50,8 +50,8 @@ public class OpenUIError(
     public companion object {
         /** The diagnostic a renderer reports when it meets an [ActionStep.Unknown] step. */
 
-        internal fun sizeLimit(statementId: String?): OpenUIError =
-            OpenUIError(Source.Runtime, Code.SizeLimit, SIZE_LIMIT_MESSAGE, statementId)
+        internal fun sizeLimit(statementId: String?, message: String = SIZE_LIMIT_MESSAGE): OpenUIError =
+            OpenUIError(Source.Runtime, Code.SizeLimit, message, statementId)
 
         internal fun depthLimit(statementId: String?, component: String?): OpenUIError = OpenUIError(
             Source.Runtime, Code.DepthLimit, DEPTH_LIMIT_MESSAGE, statementId, component,
@@ -245,20 +245,28 @@ public class ParseResult internal constructor(private val library: Library, buil
     public val queryStatements: List<QueryStatementInfo> get() = built.queryStatements
     public val mutationStatements: List<MutationStatementInfo> get() = built.mutationStatements
 
-    private fun scratch(ctx: EvaluationContext, extra: PropObject?): EvalScratch = EvalScratch(library, built, ctx, null, extra)
+    /**
+     * The budget the evaluations after the last [evaluateRoot] share (queries, mutations, presses,
+     * bindings): a pass costs at most two budgets however many statements it evaluates. Before any
+     * root evaluation each call has its own.
+     */
+    @Volatile private var passBudget: EvaluationBudget? = null
 
     /** lang-core runtime/evaluate-tree.ts: evaluateRoot. Static subtrees are returned as the same instances. */
-    public fun evaluateRoot(ctx: EvaluationContext): ElementNode? = EvaluateTree.evaluateRoot(built, scratch(ctx, null))
+    public fun evaluateRoot(ctx: EvaluationContext): ElementNode? {
+        passBudget = EvaluationBudget()
+        return EvaluateTree.evaluateRoot(built, EvalScratch(library, built, ctx, null, null, EvaluationBudget()))
+    }
 
     /** lang-core runtime/evaluator.ts: evaluate, finalized. Errors go to the context's sink. */
     public fun evaluate(node: AstNode, ctx: EvaluationContext): PropValue = evaluateWith(node, ctx, null)
 
     private fun evaluateWith(node: AstNode, ctx: EvaluationContext, extra: PropObject?): PropValue {
-        val s = scratch(ctx, extra)
+        val s = EvalScratch(library, built, ctx, null, extra, passBudget ?: EvaluationBudget())
         return try {
             Evaluator.finalize(Evaluator.evaluate(node, false, s.root, 0, s), 0)
         } catch (e: SizeLimitExceeded) {
-            ctx.reportError(OpenUIError.sizeLimit(null))
+            if (s.reports(e)) ctx.reportError(OpenUIError.sizeLimit(null, e.message!!))
             PropValue.NULL
         } catch (e: QueryCycleError) {
             s.reportRaw(e.message!!)

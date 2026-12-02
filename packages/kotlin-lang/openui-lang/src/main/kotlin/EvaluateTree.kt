@@ -37,8 +37,8 @@ internal object EvaluateTree {
             val v = Evaluator.finalize(EvaluateProp.core(raw, reactive, true, scope, depth + 1, s), depth + 1)
             if (fits(depth + 1, v.height)) v else { s.depthLimit(); PropValue.NULL }
         } catch (e: SizeLimitExceeded) {
-            s.reportWrapped(OpenUIError(OpenUIError.Source.Runtime, OpenUIError.Code.SizeLimit,
-                "Evaluating prop \"${wrapper.key}\" on ${wrapper.typeName} failed: $SIZE_LIMIT_MESSAGE", wrapper.statementId, wrapper.typeName))
+            if (s.reports(e)) s.reportWrapped(OpenUIError(OpenUIError.Source.Runtime, OpenUIError.Code.SizeLimit,
+                "Evaluating prop \"${wrapper.key}\" on ${wrapper.typeName} failed: ${e.message}", wrapper.statementId, wrapper.typeName))
             s.wrapper = wrapper
             PropValue.NULL
         } catch (e: QueryCycleError) {
@@ -56,7 +56,7 @@ internal object EvaluateTree {
         val value = try {
             Evaluator.evaluate(expr, true, s.root, 0, s)
         } catch (e: SizeLimitExceeded) {
-            s.reportWrapped(OpenUIError.sizeLimit("root"))
+            if (s.reports(e)) s.reportWrapped(OpenUIError.sizeLimit("root", e.message!!))
             return null
         } catch (e: QueryCycleError) {
             s.reportRaw(e.message!!)
