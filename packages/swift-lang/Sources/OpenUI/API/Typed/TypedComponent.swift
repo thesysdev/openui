@@ -18,17 +18,17 @@ public macro _OpenUIBody() = #externalMacro(module: "OpenUIMacros", type: "OpenU
 
 /// A type the model writes as data: on a struct a named model (listed like a component, read by
 /// its parent), with `(.inline)` an inline object (`z.object`), on an enum a union (`z.union`).
-@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(openUIDecode),
-          named(init(openUIValue:)), named(openUIValue), named(openUITypeName))
+@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(_openUIDecode),
+          named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
-          named(init(openUIValue:)), named(openUIValue), named(openUIEmpty))
+          named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
 public macro OpenUIModel() = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
 
 /// `@OpenUIModel(.inline)`: an object type written inline (see `OpenUIModel()`).
-@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(openUIDecode),
-          named(init(openUIValue:)), named(openUIValue), named(openUITypeName))
+@attached(member, names: named(openUIComponent), named(openUIMake), named(openUIPropType), named(_openUIDecode),
+          named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
 @attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
-          named(init(openUIValue:)), named(openUIValue), named(openUIEmpty))
+          named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
 public macro OpenUIModel(_ kind: OpenUIModelKind) = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
 
 /// The argument of `@OpenUIModel(.inline)`.
@@ -56,9 +56,9 @@ public protocol OpenUIComponentType {
 extension OpenUIPropValue where Self: OpenUIComponentType {
     public static var openUIPropType: OpenUIPropType { .component([openUIComponent.name]) }
     /// A component is an element the model wrote in this component's props, never a plain value.
-    public init?(openUIValue: OpenUIValue) { return nil }
+    public init?(_openUIValue: OpenUIValue) { return nil }
     public var openUIValue: OpenUIValue { .null }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
         guard case .element(let element) = value.kind, element.typeName == openUIComponent.name,
               let context = scope.context(of: element) else { return nil }
         return Self(openUI: context)

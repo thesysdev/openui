@@ -139,7 +139,7 @@ final class ExpansionTests: XCTestCase {
                     ])
                 }
 
-                @MainActor static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                @MainActor static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
                     guard let openUIFields = OpenUIObjectFields(openUIValue, in: openUIScope) else {
                         return nil
                     }
@@ -163,7 +163,7 @@ final class ExpansionTests: XCTestCase {
             }
 
             extension Choice: nonisolated OpenUIPropValue {
-                nonisolated init?(openUIValue: OpenUIValue) {
+                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }

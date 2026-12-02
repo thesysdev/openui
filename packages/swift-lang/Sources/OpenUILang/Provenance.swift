@@ -51,8 +51,10 @@
 //     lang-core's without its exponential work; expressions that build containers are not memoized.
 // 18. `meta.unresolved` lists each name once (lang-core repeats a name per occurrence, which grows
 //     exponentially on a shared chain; the verifier compares it as a set).
-// 19. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; a
-//     number or boolean that fits none becomes its JavaScript text when a case is `string`; any
-//     other misfit is `type-mismatch` and invalid (not while streaming).
+// 19. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; in a
+//     component prop, a number or boolean that fits none becomes its JavaScript text when a case is
+//     `string` (never in a function's or action's arguments); any other misfit is `type-mismatch` and
+//     invalid (not while streaming). A call's literal argument is checked when the call runs, a
+//     runtime-error then, as react's function throws on it.
 // 20. `mergeStatements` skips a patch statement left incomplete (an unclosed string or bracket);
 //     lang-core merges it as written.

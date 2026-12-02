@@ -382,7 +382,7 @@ final class Evaluator {
         var messages: [String] = []
         let validator = SchemaValidator(components: library.schema.components, partial: false,
                                         report: { c, p, issue in messages.append(validationMessage(c, p, issue)) },
-                                        depthLimit: { [unowned self] in _ = self.depthFailure() })
+                                        depthLimit: { [unowned self] in _ = self.depthFailure() }, target: .argument)
         let checked = validator.validate(value, schema, name, path, depth: depth)
         for m in messages { reportError("@\(name): \(m)") }
         return strict && !messages.isEmpty ? .invalid : checked

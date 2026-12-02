@@ -4,8 +4,8 @@
 // type, initial value, `///` comment, `@OpenUIName` name) and emits members and an extension that
 // build it (`OpenUIComponentDefinition._typedComponent` / `._typedModel`, `OpenUIProp._typed`,
 // `OpenUIComponentContext._read`, `_openUIBinding`). Syntax only: every Swift type maps to a prop
-// type through the ordinary `OpenUIPropValue` protocol, so the compiler checks types and anyone can
-// write the expansion by hand. Mistakes the macro can see are reported on the declaration.
+// type through the `OpenUIPropValue` protocol, so the compiler checks types.
+// Mistakes the macro can see are reported on the declaration.
 import SwiftCompilerPlugin
 import SwiftDiagnostics
 import SwiftSyntax
@@ -493,7 +493,7 @@ struct ComponentModel {
             }
             """,
             """
-            @MainActor \(raw: access)static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+            @MainActor \(raw: access)static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
                 guard let openUIFields = OpenUIObjectFields(openUIValue, in: openUIScope) else {
                     return nil
                 }
@@ -515,7 +515,7 @@ struct ComponentModel {
         let pairs = props.map { "(\($0.name.swiftLiteral), \($0.identifier).openUIValue)" }.joined(separator: ", ")
         let decl: DeclSyntax = """
         extension \(type.trimmed): nonisolated OpenUIPropValue {
-            nonisolated \(raw: access)init?(openUIValue: OpenUIValue) {
+            nonisolated \(raw: access)init?(_openUIValue openUIValue: OpenUIValue) {
                 guard let openUIMade = Self.openUIMake(openUIValue) else {
                     return nil
                 }
@@ -598,9 +598,13 @@ struct UnionModel {
 
     var unionMembers: [DeclSyntax] {
         let types = cases.map { "\($0.type).openUIPropType" }.joined(separator: ", ")
-        let decode = cases.map { "if let v = \($0.type).openUIDecode(openUIValue, in: openUIScope) {\n        return .\($0.name)(v)\n    }" }
+        let decode = cases.map { "if let v = \($0.type)._openUIDecode(openUIValue, in: openUIScope) {\n        return .\($0.name)(v)\n    }" }
             .joined(separator: "\n    ")
-        let make = cases.map { "if let v = \($0.type)(openUIValue: openUIValue) {\n        self = .\($0.name)(v)\n        return\n    }" }
+        // In a prop, a number or boolean that fits no case is the `String` case's text (JavaScript String(x)).
+        let text = cases.first { $0.type == "String" }.map {
+            "\n    switch openUIValue.kind {\n    case .number, .bool:\n        return .\($0.name)(openUIValue.displayString)\n    default:\n        break\n    }"
+        } ?? ""
+        let make = cases.map { "if let v = \($0.type)(_openUIValue: openUIValue) {\n        self = .\($0.name)(v)\n        return\n    }" }
             .joined(separator: "\n    ")
         let values = cases.map { "case .\($0.name)(let v):\n        return v.openUIValue" }.joined(separator: "\n    ")
         return [
@@ -610,13 +614,13 @@ struct UnionModel {
             }
             """,
             """
-            @MainActor \(raw: access)static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
-                \(raw: decode)
+            @MainActor \(raw: access)static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                \(raw: decode)\(raw: text)
                 return nil
             }
             """,
             """
-            nonisolated \(raw: access)init?(openUIValue: OpenUIValue) {
+            nonisolated \(raw: access)init?(_openUIValue openUIValue: OpenUIValue) {
                 \(raw: make)
                 return nil
             }

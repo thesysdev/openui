@@ -33,9 +33,9 @@ public struct OpenUIActionPlan {
 extension OpenUIActionPlan: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .action }
     /// A plan is an action the model wrote on this component, never a plain value.
-    public init?(openUIValue: OpenUIValue) { return nil }
+    public init?(_openUIValue: OpenUIValue) { return nil }
     public var openUIValue: OpenUIValue { .null }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIActionPlan? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIActionPlan? {
         guard case .action(let plan) = value.kind else { return nil }
         return scope.actionPlan(plan)
     }

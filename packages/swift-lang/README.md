@@ -126,8 +126,7 @@ A component's stored properties are the props the model writes, in declaration o
   `OpenUIChildren`), types the model cannot write (`Date`, `URL`: use `String`), tuples, a wrapped
   property with no value.
 - **Values**: a value of the wrong type (from a `$variable` or a tool) reads as nil; an `Int`
-  written as 2.6 reads as 3 with a `type-mismatch` warning. Your own prop type conforms to
-  `OpenUIPropValue`; most are better as `@OpenUIModel`.
+  written as 2.6 reads as 3 with a `type-mismatch` warning.
 - **Keyword names** work with backticks: `` var `default`: String `` is the prop `default`.
 
 ### `@OpenUIName`
@@ -252,8 +251,8 @@ props as a typed component, `child.component(TabItem.self)?.label` (react's `chi
 `child.props`). An exact type (`[FlightCard]`) takes those only.
 
 On an enum, `@OpenUIModel` makes a union, one case per type, printed as `A | B` in case order; a
-value decodes as the first case that fits. A number or boolean that fits no case becomes its text
-when a case is `string`; any other value that fits no case, a lone component in a union of values
+value decodes as the first case that fits. In a component prop, a number or boolean that fits no
+case becomes its text when a case is `string` (a function's or action's argument does not); any other value that fits no case, a lone component in a union of values
 too, is a `type-mismatch` and dropped (react-lang passes it through unchecked). Draw the case with `switch`; a component case holds the
 component's struct, still its own element:
 `@OpenUIModel enum Leading { case text(String); case image(ImageRef); case flightCard(FlightCard) }`.

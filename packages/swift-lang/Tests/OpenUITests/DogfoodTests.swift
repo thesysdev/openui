@@ -119,6 +119,27 @@ struct DFSize {
     }
 }
 
+/// `any[] | string` (open-intelligent-ui's `@Includes`).
+@OpenUIModel
+enum DFListOrText {
+    case items([OpenUIValue])
+    case text(String)
+}
+
+/// True if the list has the item, or the text contains it.
+@OpenUIName("Includes")
+@OpenUIFunction
+struct DFIncludes {
+    var list: DFListOrText
+    var item: OpenUIValue
+    nonisolated func callAsFunction() -> Bool {
+        switch list {
+        case .items(let xs): xs.contains { $0.jsonString == item.jsonString }
+        case .text(let t): t.contains(item.displayString)
+        }
+    }
+}
+
 /// Always throws.
 @OpenUIName("Boom")
 @OpenUIFunction
@@ -141,7 +162,7 @@ final class DogfoodTests: XCTestCase {
     static let library = OpenUILibrary(
         root: DFCol.self,
         components: [DFCol.self, DFPop.self, DFTag.self, DFParent.self, DFTitle.self, DFTriggerButton.self, DFCard.self],
-        functions: [DFLen.self, DFEcho.self, DFSize.self, DFBoom.self])
+        functions: [DFLen.self, DFEcho.self, DFSize.self, DFBoom.self, DFIncludes.self])
 
     override func setUp() { MainActor.assumeIsolated { DF.lines = []; DF.press = nil } }
 
@@ -207,6 +228,33 @@ final class DogfoodTests: XCTestCase {
         XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"], "\(errors)")
         XCTAssertTrue(errors.first?.message.contains("@Size: field \"/v\" expects array | boolean but got number") == true, "\(errors)")
         _ = w
+    }
+
+    /// react (open-intelligent-ui's `@Includes`, `list: z.union([z.array(z.any()), z.string()])`): `@Includes(17, 1)`
+    /// calls the function with 17, whose `list.some` throws: Card "A", one runtime-error "... @Includes threw:
+    /// list.some is not a function". A number is text only in a component prop (owner verdict a), never in a
+    /// function argument: the same runtime-error here, not `"17".contains("1")`. Text given as text still works.
+    func testANumberIsNotTextInAFunctionArgument() {
+        var errors: [OpenUIError] = []
+        let (_, w) = render("root = Col([Card(\"A\", @Includes(17, 1)), Card(\"B\", @Includes(\"217\", 1))])", onError: { errors = $0 })
+        XCTAssertTrue(DF.lines.contains("Card A") && DF.lines.contains("Card Btrue"), "\(DF.lines)")
+        XCTAssertFalse(DF.lines.contains("Card Atrue"), "\(DF.lines)")
+        XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"], "\(errors)")
+        XCTAssertTrue(errors.first?.message.contains("@Includes: field \"/list\" expects array | string but got number") == true, "\(errors)")
+        _ = w
+    }
+
+    /// react draws `Pop(17)`'s trigger with renderNode: "17", onError `[]`, written in the program or from a `$variable`.
+    /// In a prop, the union's `string` case reads it as text.
+    func testANumberIsTextInAUnionProp() {
+        for source in ["root = Col([Pop(17)])", "$n = 17\nroot = Col([Pop($n)])"] {
+            DF.lines = []
+            var errors: [OpenUIError] = []
+            let (_, w) = render(source, onError: { errors = $0 })
+            XCTAssertEqual(DF.lines.filter { $0.hasPrefix("Pop") }, ["Pop 17"], "\(source): \(DF.lines)")
+            XCTAssertEqual(errors, [], source)
+            _ = w
+        }
     }
 }
 #endif

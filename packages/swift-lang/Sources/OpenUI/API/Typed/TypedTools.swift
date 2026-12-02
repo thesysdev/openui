@@ -36,7 +36,7 @@ public struct OpenUIToolDefinition: Sendable {
 public struct OpenUINoResult: OpenUIPropValue, Sendable {
     public init() {}
     public static var openUIPropType: OpenUIPropType { .any }
-    public init?(openUIValue: OpenUIValue) {}
+    public init?(_openUIValue: OpenUIValue) {}
     public var openUIValue: OpenUIValue { .null }
 }
 
