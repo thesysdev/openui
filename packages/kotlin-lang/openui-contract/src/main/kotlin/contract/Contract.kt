@@ -93,29 +93,51 @@ object Contract {
         }
     }
 
-    /** The verdict for [diffs]: PASS, INTENDED-DIFF (exactly the pinned diffs) or FAIL; N/A first. */
+    /** The marker of a difference the comparison itself keeps on purpose (verdict f: one onStateUpdate per edit). */
+    const val ON_PURPOSE = "differs from react on purpose: "
+
+    /**
+     * The verdict for [diffs]: PASS, INTENDED-DIFF (the other diffs exactly the pinned ones, or only
+     * marked [ON_PURPOSE]) or FAIL; N/A first.
+     */
     fun verdict(id: String, diffs: List<String>, notes: MutableList<String>): String {
         if (id in notApplicable) return "N/A"
+        val got = diffs.distinct().filter { !it.startsWith(ON_PURPOSE) }
+        val marked = diffs.distinct().filter { it.startsWith(ON_PURPOSE) }
         val pin = intended[id]
         if (pin != null) {
             notes.add(pin.differs)
-            val got = diffs.distinct()
             if (got == pin.diffs) return "INTENDED-DIFF"
             notes.add("pinned diffs no longer match: expected ${pin.diffs}")
             return "FAIL"
         }
+        if (got.isNotEmpty()) return "FAIL"
+        if (marked.isNotEmpty()) {
+            notes.add(ON_PURPOSE + marked.map { it.removePrefix(ON_PURPOSE).substringBefore(":") }.distinct().sorted().joinToString(", "))
+            return "INTENDED-DIFF"
+        }
         if (id in quirks) notes.add("react quirk (CATALOG.md): native matches react")
-        return if (diffs.isEmpty()) "PASS" else "FAIL"
+        return "PASS"
     }
 
     /** Not applicable natively, with the reason. */
     val notApplicable = mapOf(
         "errors-render-error" to "role thrower: Compose has no error boundary (README v1 gaps)",
         "functions-wrong-return-type" to "a typed @OpenUIFunction declared String cannot return the number 42",
-        "forms-own-form-statement-id-field" to "the field's value is a typed Boolean binding (react-ui Toggle); typing the string \"yes\" into it has no native counterpart. The entry name (statement id t under form f) is compared and matches.",
     )
 
-    fun react(id: String): OpenUIObject = OpenUIValue.fromJson(File(dir, "react/$id.json").readText()) as OpenUIObject
+    /**
+     * Values a typed native component cannot hold, read in react's capture as the native test writes
+     * them: a Boolean field (Toggle) typed "yes" in react is checked natively (gen.py: typing into a
+     * Boolean field writes true).
+     */
+    val reactRewrites = mapOf("forms-own-form-statement-id-field" to listOf("\\\"yes\\\"" to "true", "\"yes\"" to "true"))
+
+    fun react(id: String): OpenUIObject {
+        var text = File(dir, "react/$id.json").readText()
+        for ((from, to) in reactRewrites[id] ?: emptyList()) text = text.replace(from, to)
+        return OpenUIValue.fromJson(text) as OpenUIObject
+    }
 
     // ------------------------------------------------------------------ verdicts
 
@@ -248,7 +270,7 @@ object Contract {
                             onAction = { rec.add("onAction", encEvent(it)) },
                             onError = { errs -> rec.add("onError", jo("codes" to OpenUIArray(errs.map { j(it.code.wire) }), "errors" to OpenUIArray(errs.map { e ->
                                 jo("code" to j(e.code.wire), "message" to j(e.message), "statementId" to j(e.statementId), "component" to j(e.component),
-                                    "path" to j(e.path), "toolName" to j(e.toolName), "hint" to j(e.hint), "severity" to j(e.severity?.name?.lowercase()))
+                                    "path" to j(e.path), "toolName" to j(e.toolName), "hint" to j(e.hint), "severity" to j(e.severity?.name?.lowercase()), "source" to j(e.source.wire))
                             }))) },
                             onStateUpdate = { s -> lastState = s.toJson(); rec.add("onStateUpdate", jo("state" to s.value)) })
                     }
@@ -380,6 +402,17 @@ object Contract {
         }
     }
 
+    /**
+     * A meta `value` slot (react: `JSON.stringify(ser(field.value))`): undefined and null read natively
+     * as the type's empty value ("", 0, false, []), as the README says.
+     */
+    private fun sameMetaValue(react: OpenUIValue?, kotlin: OpenUIValue?): Boolean {
+        if (eq(react, kotlin)) return true
+        if (und(react) != null) return false
+        val k = und(kotlin) ?: return true
+        return k.stringOrNull() == "" || k.numberOrNull() == 0.0 || k.boolOrNull() == false || (k is OpenUIArray && k.size == 0)
+    }
+
     private fun show(v: OpenUIValue?): String = (v ?: OpenUIValue.NULL).toJson().let { if (it.length > 160) it.take(160) + "…" else it }
 
     private fun events(list: List<OpenUIValue>, kind: String): List<OpenUIObject> =
@@ -425,7 +458,7 @@ object Contract {
                     val rv = r.rendered[m]?.stringOrNull() ?: ""
                     val kv = km[m]!!
                     val same = when (m) {
-                        "value" -> eq(runCatching { OpenUIValue.fromJson(rv.ifEmpty { "null" }) }.getOrNull(), kv)
+                        "value" -> sameMetaValue(runCatching { OpenUIValue.fromJson(rv.ifEmpty { "null" }) }.getOrNull(), kv)
                         else -> rv == (kv.stringOrNull() ?: kv.toJson())
                     }
                     if (!same) diffs.add("$label ${r.type}#$n $m: react ${show(j(rv))} vs kotlin ${show(kv)}")
@@ -433,9 +466,8 @@ object Contract {
             }
         }
         val kevents = obs.events
-        // onError: the sequence of non-empty code lists (consecutive repeats collapsed); the `[]` scenarios compare raw
-        val raw = id in setOf("errors-initial-empty-list", "errors-cleared-when-stream-starts", "errors-dedupe-unchanged")
-        fun codeSeq(lists: List<List<String>>) = lists.filter { raw || it.isNotEmpty() }.fold(ArrayList<List<String>>()) { acc, l -> if (raw || acc.lastOrNull() != l) acc.add(l); acc }
+        // onError: the sequence of code lists, `[]` included (consecutive repeats collapsed), then the last list field by field
+        fun codeSeq(lists: List<List<String>>) = lists.fold(ArrayList<List<String>>()) { acc, l -> if (acc.lastOrNull() != l) acc.add(l); acc }
         val rErr = events(revents, "onError")
         val kErr = kevents.filter { it.kind == "onError" }.map { it.data as OpenUIObject }
         val rc = codeSeq(rErr.map { e -> (e["codes"] as OpenUIArray).items.map { it.stringOrNull()!! } })
@@ -443,13 +475,11 @@ object Contract {
         if (rc != kc) diffs.add("onError codes: react $rc vs kotlin $kc")
         val rLast = (rErr.lastOrNull()?.get("errors") as? OpenUIArray)?.items ?: emptyList()
         val kLast = (kErr.lastOrNull()?.get("errors") as? OpenUIArray)?.items ?: emptyList()
-        if (rLast.size == kLast.size) for (i in rLast.indices) {
+        if (rc == kc && rLast.size == kLast.size) for (i in rLast.indices) {
             val r = rLast[i] as OpenUIObject
             val k = kLast[i] as OpenUIObject
-            for (f in listOf("statementId", "component", "toolName", "path")) if (!eq(r[f], k[f]))
+            for (f in listOf("message", "statementId", "component", "path", "toolName", "severity", "hint", "source")) if (!eq(r[f], k[f]))
                 diffs.add("onError[${i}] ${r["code"]?.stringOrNull()} $f: react ${show(r[f])} vs kotlin ${show(k[f])}")
-            for (f in listOf("message", "hint")) if (!eq(r[f], k[f]))
-                notes.add("onError[${i}] ${r["code"]?.stringOrNull()} $f: react ${show(r[f])} vs kotlin ${show(k[f])}")
         }
         if ("onAction" in keys || events(revents, "onAction").isNotEmpty()) {
             val ra = events(revents, "onAction").map { stripCt(it["event"]) }
@@ -469,11 +499,14 @@ object Contract {
         }
         val rs = events(revents, "onStateUpdate")
         val kst = kevents.filter { it.kind == "onStateUpdate" }
-        // The call count, where CATALOG item 8 is about it (elsewhere counts are implementation detail).
-        if (id in setOf("state-field-edit-payload", "bindings-literal", "actions-reset") && rs.size != kst.size)
-            diffs.add("onStateUpdate count: react ${rs.size} vs kotlin ${kst.size}")
+        // The call count: react fires twice per field edit (the same state twice in a row), natively once (verdict f).
         if (rs.isNotEmpty() != kst.isNotEmpty()) diffs.add("onStateUpdate: react ${rs.size} calls vs kotlin ${kst.size}")
-        else if (rs.isNotEmpty()) {
+        else if (rs.size != kst.size) {
+            val once = rsteps.flatMap { st -> events((st["events"] as OpenUIArray).items, "onStateUpdate").map { "${st["step"]?.stringOrNull()}|" + canonical(stripCt(it["state"])) } }
+                .fold(ArrayList<String>()) { a, x -> if (a.lastOrNull() != x) a.add(x); a }.size
+            diffs.add((if (once == kst.size) ON_PURPOSE + "f: " else "") + "onStateUpdate count: react ${rs.size} vs kotlin ${kst.size}")
+        }
+        if (rs.isNotEmpty() && kst.isNotEmpty()) {
             val r = stripCt(rs.last()["state"])
             val k = stripCt((kst.last().data as OpenUIObject)["state"])
             if (!eq(r, k, deep = true)) diffs.add("onStateUpdate last: react ${show(r)} vs kotlin ${show(k)}")
@@ -481,6 +514,11 @@ object Contract {
         val rt = events(revents, "toolCall").map { it["tool"]!!.stringOrNull() + " " + canonical(it["args"]) }
         val kt = kevents.filter { it.kind == "toolCall" }.map { (it.data as OpenUIObject).let { d -> d["tool"]!!.stringOrNull() + " " + canonical(d["args"]) } }
         if (rt != kt) diffs.add("toolCalls: react $rt vs kotlin $kt")
+        fun result(d: OpenUIObject) = d["tool"]!!.stringOrNull() + " " +
+            (if (d["ok"]?.boolOrNull() == true) "ok " + canonical(d["value"]) else "error " + (d["error"]?.stringOrNull() ?: ""))
+        val rr = events(revents, "toolResult").map(::result)
+        val kr = kevents.filter { it.kind == "toolResult" }.map { result(it.data as OpenUIObject) }
+        if (rr != kr) diffs.add("toolResults: react $rr vs kotlin $kr")
         val rf = events(revents, "functionCall").map { it["name"]!!.stringOrNull() + canonical(it["args"]) }.toSet()
         val kf = kevents.filter { it.kind == "functionCall" }.map { (it.data as OpenUIObject).let { d -> d["name"]!!.stringOrNull() + canonical(d["args"]) } }.toSet()
         if (rf != kf) diffs.add("functionCalls: react $rf vs kotlin $kf")

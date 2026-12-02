@@ -12,24 +12,6 @@
    "Button#1.action props: react [{\"$action\":[{\"type\":\"set\",\"target\":\"$a\",\"valueAST\":\"<ast>\"}]},{\"$action\":[{\"type\":\"continue_conversation\",\"message\":\"y\",\"context\":{\"$undefined\":true}}]}] vs kotlin null"
   ]
  },
- "bindings-declared-after-use": {
-  "differs": "differs from react on purpose: item 5 - an unset binding of a non-null type (OpenUIBinding<Double>) reads the type's empty value 0; OpenUIBinding<Double?> reads null",
-  "diffs": [
-   "1:chunk \"root = Stack([Stepper($c)])\\n\" Stepper#1 value: react \"null\" vs kotlin 0"
-  ]
- },
- "bindings-literal": {
-  "differs": "differs from react on purpose: f - onStateUpdate fires once per field edit",
-  "diffs": [
-   "onStateUpdate count: react 2 vs kotlin 1"
-  ]
- },
- "bindings-undeclared-var": {
-  "differs": "differs from react on purpose: item 5 - an unset binding of a non-null type (OpenUIBinding<Double>) reads the type's empty value 0; OpenUIBinding<Double?> reads null",
-  "diffs": [
-   "1:mount Stepper#1 value: react \"null\" vs kotlin 0"
-  ]
- },
  "bindings-wrong-type-var": {
   "differs": "differs from react on purpose: typed-language quirk (keep native) - a typed binding reads only values of its type; a string in a number binding reads the empty value",
   "diffs": [
@@ -57,7 +39,8 @@
   "diffs": [
    "1:mount text: react \"INJECTED\" vs kotlin \"\"",
    "1:mount tree: react [Stack, Show, Text] vs kotlin [Stack, Show]",
-   "Show#1.value props: react {\"$component\":\"Text\",\"props\":{\"text\":\"INJECTED\"}} vs kotlin {\"type\":\"element\",\"typeName\":\"Text\",\"props\":{\"text\":\"INJECTED\"},\"partial\":false}"
+   "Show#1.value props: react {\"$component\":\"Text\",\"props\":{\"text\":\"INJECTED\"}} vs kotlin {\"type\":\"element\",\"typeName\":\"Text\",\"props\":{\"text\":\"INJECTED\"},\"partial\":false}",
+   "toolResults: react [get_node ok {\"node\":{\"$component\":\"Text\",\"props\":{\"text\":\"INJECTED\"}}}] vs kotlin [get_node ok {\"node\":{\"partial\":false,\"props\":{\"text\":\"INJECTED\"},\"type\":\"element\",\"typeName\":\"Text\"}}]"
   ]
  },
  "edit-form-renamed": {
@@ -120,7 +103,7 @@
   "diffs": [
    "1:mount text: react \"A2.6\" vs kotlin \"A3\"",
    "Card#1.stars props: react 2.6 vs kotlin 3",
-   "onError codes: react [] vs kotlin [[type-mismatch]]"
+   "onError codes: react [[]] vs kotlin [[], [type-mismatch]]"
   ]
  },
  "props-number-array-with-null": {
@@ -158,18 +141,6 @@
    "3:set Stepper 3 Field#1 value: react \"3\" vs kotlin null"
   ]
  },
- "reactive-written-before-declared-stream": {
-  "differs": "differs from react on purpose: item 5 - an unset binding of a non-null type reads the type's empty value 0 (the user's write still wins over the late default, verdict i, as react)",
-  "diffs": [
-   "1:chunk \"root = Stack([Stepper($x)])\\n\" Stepper#1 value: react \"null\" vs kotlin 0"
-  ]
- },
- "state-field-edit-payload": {
-  "differs": "differs from react on purpose: f - onStateUpdate fires once per field edit",
-  "diffs": [
-   "onStateUpdate count: react 4 vs kotlin 2"
-  ]
- },
  "streaming-enum-checked-at-end": {
   "differs": "differs from react on purpose: documented difference - a typed enum cannot hold a partial value while streaming",
   "diffs": [
@@ -196,14 +167,14 @@
   "diffs": [
    "1:mount text: react \"auto120wide\" vs kotlin \"auto120\"",
    "1:mount tree: react [Stack, Width, Width, Width] vs kotlin [Stack, Width, Width]",
-   "onError codes: react [] vs kotlin [[type-mismatch]]"
+   "onError codes: react [[]] vs kotlin [[], [type-mismatch]]"
   ]
  },
  "unions-object-or-string": {
   "differs": "differs from react on purpose: a - a value fitting no union case is type-mismatch and dropped",
   "diffs": [
    "1:mount tree: react [Stack, Avatar, Avatar, Avatar] vs kotlin [Stack, Avatar, Avatar]",
-   "onError codes: react [] vs kotlin [[type-mismatch]]"
+   "onError codes: react [[]] vs kotlin [[], [type-mismatch]]"
   ]
  },
  "unions-overlapping-objects": {

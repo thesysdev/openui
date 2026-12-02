@@ -263,7 +263,9 @@ class Gen:
             fname = "name" if np != "__none__" else f'(LocalOpenUIStatementId.current ?: "{name}")'
             rules = "rules" if any(p["name"] == "rules" for p in props) else "null"
             default = f", default = {vp}.value" if cfg.get("storeDefault") else ""
-            conv = vf("v")
+            # A Boolean field cannot hold text: typing into it checks it (react stores the text as typed;
+            # Contract.reactRewrites reads that capture with the text as true).
+            conv = "true" if vt == "Boolean" else vf("v")
             write = f"f.value = {conv}" if opt else f"f.value = ({conv}) ?: return@h \"native: cannot write $v\""
             return (f"{ind}val f = rememberOpenUIField({fname}, {vp}, {rules}{default})\n"
                     f"{ind}val handles = mapOf<String, Handle>(\n"

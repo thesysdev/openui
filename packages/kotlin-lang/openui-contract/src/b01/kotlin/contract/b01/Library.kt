@@ -420,7 +420,7 @@ fun USelect(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Strin
 fun UToggle(on: OpenUIBinding<Boolean?>) {
     val f = rememberOpenUIField((LocalOpenUIStatementId.current ?: "Toggle"), on, null)
     val handles = mapOf<String, Handle>(
-        "type" to h@{ v -> if (!f.enabled) return@h "ignored: disabled while streaming"; f.focusChanged(true); f.value = jsBool(v); null },
+        "type" to h@{ v -> if (!f.enabled) return@h "ignored: disabled while streaming"; f.focusChanged(true); f.value = true; null },
         "focus" to h@{ _ -> if (!f.enabled) return@h "ignored: disabled while streaming"; f.focusChanged(true); null },
         "blur" to h@{ _ -> if (!f.enabled) return@h "ignored: disabled while streaming"; f.focusChanged(false); null },
     )
