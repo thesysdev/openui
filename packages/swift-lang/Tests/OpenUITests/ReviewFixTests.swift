@@ -9,7 +9,8 @@ import XCTest
 @MainActor enum RF {
     static var appears: [String: Int] = [:]
     static var disappears: [String: Int] = [:]
-    static func reset() { appears = [:]; disappears = [:] }
+    static var counts: [String: OpenUIBinding<Double>] = [:]
+    static func reset() { appears = [:]; disappears = [:]; counts = [:] }
 }
 
 /// The screen.
@@ -40,6 +41,18 @@ struct RFInput: View {
     }
 }
 
+/// A two-way count.
+@OpenUIName("Counter")
+@OpenUIComponent
+struct RFCounter: View {
+    var id: String
+    @OpenUIBinding var count: Double
+    var body: some View {
+        let _ = RF.counts[id] = $count
+        Text("\(count)")
+    }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -59,7 +72,7 @@ struct RFAny: View {
 @MainActor
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
-                                                                        RFRec.self, RFAny.self])
+                                                                        RFRec.self, RFAny.self, RFCounter.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -156,6 +169,26 @@ final class ReviewFixTests: XCTestCase {
         let t = seconds { w = host(session) }
         XCTAssertLessThan(t, 3)
         _ = w
+    }
+
+    // MARK: A5
+
+    /// `partial` marks every element of a parse whose last statement is cut off, not "still
+    /// arriving": react-lang's useStateField never checks it, so a write after a cut-off reply lands.
+    func testWriteLandsAfterACutOffReply() {
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "$count = 1\nroot = Stack([c, t])\nc = Counter(\"c\", $count)\nt = Text(\"tail", isStreaming: false)
+        let w = host(session)
+        RF.counts["c"]?.wrappedValue = 5
+        settle()
+        XCTAssertEqual(session.state.json, #"{"$count":5}"#)
+        let literal = OpenUISession(library: Self.library)
+        literal.update(source: "root = Stack([c, t])\nc = Counter(\"l\", 2)\nt = Text(\"tail", isStreaming: false)
+        let w2 = host(literal)
+        RF.counts["l"]?.wrappedValue = 4
+        settle()
+        XCTAssertEqual(literal.state.json, #"{"count":{"value":4}}"#)
+        _ = (w, w2)
     }
 }
 #endif

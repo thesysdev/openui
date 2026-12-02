@@ -7,10 +7,11 @@ extension OpenUISession {
     /// One user change of an `@OpenUIBinding` prop: the bound `$variable`, else the value stored
     /// under `key` in `scope`'s entry (nil: at page level). A write while the message streams lands
     /// (react-lang `useStateField` does not guard streaming; the controls are disabled meanwhile).
-    /// Nothing is written while the element is still streaming in, for a removed element, or when
-    /// the value did not change.
+    /// Nothing is written for a removed element or when the value did not change. `partial` is not
+    /// checked: the parser sets it on every element while the last statement is cut off, so a reply
+    /// that ended mid-statement would drop every write (react-lang never checks it either).
     func writeOpenUIBinding(_ node: Node, prop: String, key: String, scope: FormScope?, _ value: OpenUIValue) {
-        guard !node.detached, !node.element.partial, currentResult != nil else { return }
+        guard !node.detached, currentResult != nil else { return }
         if case .binding(let b)? = node.data(prop)?.kind {
             guard values.get(b.target) != value else { return }
             writeBinding(b, value)
@@ -29,7 +30,7 @@ extension OpenUISession {
     /// in `scope`'s entry (or at page level) while nothing is stored there. Not a user
     /// edit: no `onStateUpdate`. Nothing while the message streams or for a removed element.
     func writeFieldDefault(_ node: Node, name: String, scope: FormScope?, _ value: OpenUIValue) {
-        guard !isStreaming, !node.detached, !node.element.partial, currentResult != nil, !value.isNull, !name.isEmpty else { return }
+        guard !isStreaming, !node.detached, currentResult != nil, !value.isNull, !name.isEmpty else { return }
         let form = formName(scope)
         guard storedValue(name: name, form: form, tracked: false) == nil else { return }
         transaction {
