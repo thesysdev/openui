@@ -115,6 +115,34 @@ struct MaybeForm: View {
     }
 }
 
+/// A form of tag pickers.
+@OpenUIComponent
+struct TagForm: View {
+    var name: String
+    var tags: [TagPicker]
+    var body: some View {
+        OpenUIForm(name) { form in
+            let _ = FS.forms[name] = form
+            ForEach(tags.indices, id: \.self) { tags[$0] }
+        }
+    }
+}
+
+/// A tag kept under its name (no value prop, as react-ui Chips).
+@OpenUIComponent
+struct TagPicker: View {
+    var name: String
+    var rules: OpenUIRules?
+    var preset: String?
+    var body: some View {
+        OpenUIFormField(name, rules: rules, default: preset) { (field: OpenUIField<String?>) in
+            let _ = FS.values[name] = field.$value
+            let _ = FS.errors[name] = field.error
+            Text(field.value ?? "-")
+        }
+    }
+}
+
 @MainActor
 final class FormScopeTests: XCTestCase {
     static let library = OpenUILibrary(root: FormCard.self, components: [FormCard.self, BookingForm.self, SeatField.self, Flag.self])
@@ -218,6 +246,43 @@ final class FormScopeTests: XCTestCase {
         settle()
         XCTAssertNotNil(FS.values["m1"], "the field drew again")
         XCTAssertNil(FS.errors["m1"], "the message left with the form")
+        _ = w
+    }
+
+    /// A field with no value prop: its default is stored under its name once the message is done,
+    /// edits are stored there, and with no default nothing is stored until an edit.
+    func testFieldWithoutValuePropKeepsItsValueUnderItsName() {
+        var events: [String] = []
+        let library = OpenUILibrary(root: TagForm.self, components: [TagForm.self, TagPicker.self])
+        let (session, w) = render(library, """
+            root = TagForm("trip", [TagPicker("tag", {required: true}, "a"), TagPicker("tag2", {required: true})])
+            """, events: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")") })
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("a"))
+        XCTAssertNil(session.state["trip"]?[key: "tag2"], "no default: nothing stored")
+        FS.forms["trip"]?.submit("Send", nil)
+        settle()
+        XCTAssertEqual(events, [], "tag2 is required and empty")
+        XCTAssertEqual(FS.errors["tag2"], "This field is required")
+        XCTAssertNil(FS.errors["tag"])
+        FS.values["tag"]?.wrappedValue = "b"
+        FS.values["tag2"]?.wrappedValue = "c"
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("b"))
+        XCTAssertEqual(session.state["trip"]?[key: "tag2"]?[key: "value"], .string("c"))
+        FS.forms["trip"]?.submit("Send", nil)
+        settle()
+        XCTAssertEqual(events, ["Send|trip"])
+        _ = w
+    }
+
+    /// Outside a message (a `#Preview`) a field with no value prop keeps its value locally.
+    func testFieldWithoutValuePropOutsideAMessage() {
+        let w = host(TagPicker(name: "p", rules: nil, preset: "x"))
+        settle()
+        XCTAssertEqual(FS.values["p"]?.wrappedValue, "x")
+        FS.values["p"]?.wrappedValue = "y"
+        settle()
+        XCTAssertEqual(FS.values["p"]?.wrappedValue, "y")
         _ = w
     }
 

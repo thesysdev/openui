@@ -112,24 +112,50 @@ extension OpenUIComponentContext {
 /// A form field (react-lang `useStateField(name, value)` + `useFormValidation`). Read the value
 /// only through `field`: the bound `$variable`, else the value stored under `name` in the form's
 /// entry (or page state), else the literal. Registers its rules with the form while on screen.
+///
+/// Without `value` (react-lang `useStateField(name)`, as react-ui Chips and OptionCards use it) the
+/// value is only what is stored under `name`. `default` is react-ui `useHydrateDefaultFieldValue`:
+/// once the message is done it is stored under `name` while nothing is stored there (also again
+/// after the value is cleared), so an untouched field submits it; with `value` it replaces the
+/// property's initial value.
 public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
     private let name: String
-    private let value: OpenUIBinding<Value>
+    private let value: OpenUIBinding<Value>?
     private let rules: OpenUIRules?
+    private let initial: Value?
     private let content: (OpenUIField<Value>) -> Content
+    /// The value of a field with no value prop outside a message (a `#Preview`).
+    private let local: OpenUIBinding<Value>
     @State private var registration = FieldRegistration()
     @Environment(\.isEnabled) private var isEnabled
     /// The form the field is drawn in (the nearest `OpenUIForm` or library Form around it).
     @Environment(\.openUIFormScope) private var form
+    /// The component the field is drawn in (a field with no value prop reads its element from it).
+    @Environment(\.openUITrigger) private var trigger
 
-    public init(_ name: String, value: OpenUIBinding<Value>, rules: OpenUIRules? = nil,
+    public init(_ name: String, value: OpenUIBinding<Value>? = nil, rules: OpenUIRules? = nil, default: Value? = nil,
                 @ViewBuilder content: @escaping (OpenUIField<Value>) -> Content) {
-        self.name = name; self.value = value; self.rules = rules; self.content = content
+        self.name = name; self.value = value; self.rules = rules; initial = `default`; self.content = content
+        local = value ?? OpenUIBinding(wrappedValue: `default` ?? Value.openUIEmpty)
+    }
+
+    /// The element the value is read from and written to; nil outside a message.
+    private var element: OpenUIBindingElement<Value>? {
+        if let value {
+            guard let element = value.element else { return nil }
+            guard let initial else { return element }
+            return OpenUIBindingElement(context: element.context, prop: element.prop, declared: initial)
+        }
+        // No value prop: "" reads nothing the model wrote, only what is stored under the name.
+        return trigger.owner.map {
+            OpenUIBindingElement(context: OpenUIComponentContext(node: $0.node, session: $0.session, collector: nil),
+                                 prop: "", declared: initial)
+        }
     }
 
     public var body: some View {
         let rules = self.rules?.openUIValue ?? .null
-        if let element = value.element {
+        if let element {
             let session = element.session, node = element.node, name = self.name, form = self.form
             let streaming = session.isStreaming
             let field = OpenUIField(
@@ -156,7 +182,7 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                 }
                 .onDisappear { registration.remove() }
         } else {
-            content(OpenUIField(value: value.binding, error: nil, enabled: isEnabled, focus: { _ in }))
+            content(OpenUIField(value: local.binding, error: nil, enabled: isEnabled, focus: { _ in }))
         }
     }
 }
