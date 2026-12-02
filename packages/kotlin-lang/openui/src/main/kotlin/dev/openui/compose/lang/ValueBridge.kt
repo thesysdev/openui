@@ -39,8 +39,14 @@ public class OpenUIState(public val value: OpenUIObject) {
         /** An empty state. */
         public val EMPTY: OpenUIState = OpenUIState(PropObject.EMPTY)
 
-        /** From stored JSON; a value that is not an object gives [EMPTY]. Throws [OpenUIException] on invalid JSON. */
-        public fun fromJson(json: String): OpenUIState = OpenUIState(PropValue.fromJson(json) as? PropObject ?: PropObject.EMPTY)
+        /**
+         * From stored JSON (Swift `OpenUIState(json:)`). Throws [OpenUIException] (`parse-failed`) on invalid
+         * JSON and on JSON that is not an object.
+         */
+        public fun fromJson(json: String): OpenUIState = OpenUIState(
+            PropValue.fromJson(json) as? PropObject
+                ?: throw OpenUIException(OpenUIError(ErrorSource.Runtime, ErrorCode.ParseFailed, "The state JSON must be an object")),
+        )
     }
 }
 

@@ -48,8 +48,8 @@ public class OpenUIStateHolder internal constructor(initial: OpenUIState) {
 
 /**
  * A message's state holder, saved with the composition ([rememberSaveable]): pass it to [OpenUIView]
- * as `state`. [saved] is a state persisted earlier with [OpenUIStateHolder.toJson] (invalid JSON starts
- * empty); a new [saved] makes a new holder from it, and the view loads it into the message while the
+ * as `state`. [saved] is a state persisted earlier with [OpenUIStateHolder.toJson] (invalid JSON, or JSON
+ * that is not an object, starts empty); a new [saved] makes a new holder from it, and the view loads it into the message while the
  * user has not edited it yet (so `saved` may arrive after the message is first shown).
  *
  * What the app persists is the source of truth: the instance-state Bundle is a cache for configuration

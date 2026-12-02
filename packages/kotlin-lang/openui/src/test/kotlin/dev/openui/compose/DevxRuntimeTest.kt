@@ -182,6 +182,13 @@ class DevxRuntimeTest {
         val saved = with(OpenUIStateHolder.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(h) }!!
         assertEquals(h.toJson(), OpenUIStateHolder.Saver.restore(saved)!!.toJson())
         assertEquals("{}", OpenUIStateHolder(OpenUIStateHolder.parse("not json")).toJson(), "invalid JSON starts empty")
+        assertEquals("{}", OpenUIStateHolder(OpenUIStateHolder.parse("[1]")).toJson(), "a non-object starts empty")
+        // OpenUIState.fromJson throws on both, as Swift's OpenUIState(json:).
+        for (bad in listOf("not json", "[1]", "\"x\"", "null", "2")) {
+            val e = assertFailsWith<OpenUIException>(bad) { OpenUIState.fromJson(bad) }
+            assertEquals(OpenUIErrorCode.ParseFailed, e.error.code, bad)
+        }
+        assertEquals(emptyList(), OpenUIState.fromJson("{}").keys)
         val big = OpenUIStateHolder(OpenUIStateHolder.parse("""{"${'$'}t":"${"x".repeat(OpenUIStateHolder.MAX_SAVED_CHARS)}"}"""))
         assertNull(with(OpenUIStateHolder.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(big) }, "a state over the cap is not put in the Bundle")
         // The session restores from it and keeps it current.
