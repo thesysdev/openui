@@ -17,7 +17,6 @@ import dev.openui.compose.OpenUIActionPlan
 import dev.openui.compose.OpenUIArray
 import dev.openui.compose.OpenUIChild
 import dev.openui.compose.OpenUIChildren
-import dev.openui.compose.OpenUIEntry
 import dev.openui.compose.OpenUIObject
 import dev.openui.compose.OpenUIRender
 import dev.openui.compose.OpenUIRules
@@ -103,18 +102,10 @@ fun jb(v: OpenUIValue): OpenUIValue = jo("\$bindingValue" to v)
 fun jPlan(p: OpenUIActionPlan?): OpenUIValue = if (p == null) OpenUIValue.NULL else jo("\$action" to j(true))
 fun jRules(r: OpenUIRules?): OpenUIValue = if (r == null) OpenUIValue.NULL else jo("\$rules" to j(true))
 
-private val entryGetter by lazy {
-    OpenUIChild::class.java.declaredMethods.first { it.name.startsWith("getEntry") }.also { it.isAccessible = true }
-}
-
-/** A string or number child's value (OpenUIChild keeps it internal; read for the test only). */
-@OptIn(dev.openui.compose.OpenUIInternalApi::class)
-fun scalarOf(c: OpenUIChild): OpenUIValue? = (entryGetter.invoke(c) as? OpenUIEntry.Scalar)?.value
-
 fun jKids(c: OpenUIChildren?, enc: (Any?) -> OpenUIValue?): OpenUIValue {
     if (c == null) return OpenUIValue.NULL
     return OpenUIArray(c.map { child ->
-        child.component?.let(enc) ?: child.typeName?.let { jc(it, OpenUIValue.NULL) } ?: scalarOf(child) ?: OpenUIValue.NULL
+        child.component?.let(enc) ?: child.typeName?.let { jc(it, OpenUIValue.NULL) } ?: jAny(child.value)
     })
 }
 
@@ -138,7 +129,7 @@ fun inspectKids(c: OpenUIChildren, enc: (Any?) -> OpenUIValue?): String = c.join
     when {
         h != null -> inspectLine(h)
         child.typeName != null -> child.typeName + "{}"
-        else -> when (val s = scalarOf(child)) {
+        else -> when (val s = child.value) {
             null -> "?"
             is PropValue.Str -> "string:" + s.toJson()
             is PropValue.Num -> "number:" + s.toJsString()

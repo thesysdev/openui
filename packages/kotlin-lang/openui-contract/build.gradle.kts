@@ -72,5 +72,4 @@ val contractTest by tasks.registering(Test::class) {
     group = "verification"
     testClassesDirs = files(bucketSets.map { it.output.classesDirs }) + sourceSets.test.get().output.classesDirs
     classpath = files(bucketSets.map { it.runtimeClasspath }) + sourceSets.test.get().runtimeClasspath
-    ignoreFailures = true
 }

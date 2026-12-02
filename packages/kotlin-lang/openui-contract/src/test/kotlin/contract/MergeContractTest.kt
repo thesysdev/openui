@@ -29,8 +29,9 @@ class MergeContractTest {
                     threw == null && out.getOrNull() != react["output"]?.stringOrNull() ->
                         diffs.add("output: react ${j(react["output"]?.stringOrNull()).toJson()} vs kotlin ${j(out.getOrNull()).toJson()}")
                 }
-                val verdict = when { id in Contract.quirks -> "QUIRK"; diffs.isEmpty() -> "PASS"; else -> "FAIL" }
-                Contract.write(id, scn["area"]?.stringOrNull() ?: "", verdict, diffs, emptyList())
+                val notes = ArrayList<String>()
+                val verdict = Contract.verdict(id, diffs, notes)
+                Contract.write(id, scn["area"]?.stringOrNull() ?: "", verdict, diffs, notes)
                 if (verdict == "FAIL") throw AssertionError("$id: " + diffs.joinToString("\n  ", "\n  "))
             }
         } + Contract.notApplicable.keys.filter { id -> Contract.scenarios[id]?.get("library") != null && id == "errors-render-error" }.map { id ->

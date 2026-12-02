@@ -39,7 +39,7 @@ interface ContractBucket {
     val libraries: Map<String, () -> OpenUILibrary>
 }
 
-/** The JUnit entry of one bucket: one dynamic test per scenario. A FAIL fails it; QUIRK and N/A pass with their record. */
+/** The JUnit entry of one bucket: one dynamic test per scenario. A FAIL fails it; INTENDED-DIFF and N/A pass with their record. */
 abstract class ContractSuite(private val bucket: ContractBucket) {
     @TestFactory
     fun scenarios(): List<DynamicTest> {
@@ -76,18 +76,43 @@ object Contract {
         Regex("`([a-z0-9]+(?:-[a-z0-9]+)+)`").findAll(cat.substring(start, end)).map { it.groupValues[1] }.filter { it in scenarios }.toSet()
     }
 
+    /**
+     * Scenarios where this renderer differs from react on purpose (the owner's verdicts on react's quirks,
+     * FIX-ROUND-1.md): the native expectation is react's capture with exactly these diffs, and `differs`
+     * says why ("differs from react on purpose: <verdict>"). Any other outcome, matching react included,
+     * is a FAIL, so a pin cannot go stale. src/main/resources/intended-diffs.json.
+     */
+    class Intended(val differs: String, val diffs: List<String>)
+
+    val intended: Map<String, Intended> by lazy {
+        val text = Contract::class.java.getResourceAsStream("/intended-diffs.json")?.readBytes()?.decodeToString() ?: return@lazy emptyMap()
+        val o = OpenUIValue.fromJson(text) as OpenUIObject
+        o.keys.associateWith { id ->
+            val e = o[id] as OpenUIObject
+            Intended(e["differs"]!!.stringOrNull()!!, (e["diffs"] as OpenUIArray).items.map { it.stringOrNull()!! })
+        }
+    }
+
+    /** The verdict for [diffs]: PASS, INTENDED-DIFF (exactly the pinned diffs) or FAIL; N/A first. */
+    fun verdict(id: String, diffs: List<String>, notes: MutableList<String>): String {
+        if (id in notApplicable) return "N/A"
+        val pin = intended[id]
+        if (pin != null) {
+            notes.add(pin.differs)
+            val got = diffs.distinct()
+            if (got == pin.diffs) return "INTENDED-DIFF"
+            notes.add("pinned diffs no longer match: expected ${pin.diffs}")
+            return "FAIL"
+        }
+        if (id in quirks) notes.add("react quirk (CATALOG.md): native matches react")
+        return if (diffs.isEmpty()) "PASS" else "FAIL"
+    }
+
     /** Not applicable natively, with the reason. */
     val notApplicable = mapOf(
         "errors-render-error" to "role thrower: Compose has no error boundary (README v1 gaps)",
         "functions-wrong-return-type" to "a typed @OpenUIFunction declared String cannot return the number 42",
         "forms-own-form-statement-id-field" to "the field's value is a typed Boolean binding (react-ui Toggle); typing the string \"yes\" into it has no native counterpart. The entry name (statement id t under form f) is compared and matches.",
-    )
-
-    /** Scenarios that show a CATALOG quirk without being named there: the quirk. */
-    val quirkFamily = mapOf(
-        "loading-failed-query" to "item 15: react's first render after mount still shows loading false before the fetch starts",
-        "loading-refetch" to "item 15: react's first render after mount still shows loading false before the fetch starts",
-        "loading-run-refetch" to "item 15: react's first render after mount still shows loading false before the fetch starts",
     )
 
     fun react(id: String): OpenUIObject = OpenUIValue.fromJson(File(dir, "react/$id.json").readText()) as OpenUIObject
@@ -114,13 +139,7 @@ object Contract {
         } catch (t: Throwable) {
             diffs.add("threw: ${t::class.simpleName}: ${t.message?.take(300)}")
         }
-        quirkFamily[id]?.let { notes.add("quirk: $it") }
-        val verdict = when {
-            id in notApplicable -> "N/A"
-            id in quirks || id in quirkFamily -> "QUIRK"
-            diffs.isEmpty() -> "PASS"
-            else -> "FAIL"
-        }
+        val verdict = verdict(id, diffs, notes)
         write(id, scn["area"]?.stringOrNull() ?: "", verdict, diffs, notes + listOfNotNull(notApplicable[id]), observed)
         if (verdict == "FAIL") throw AssertionError("$id: " + diffs.joinToString("\n  ", "\n  "))
     }
@@ -400,6 +419,9 @@ object Contract {
                 val km = k.meta as? OpenUIObject ?: continue
                 for (m in listOf("value", "error", "loading", "streaming")) {
                     if (!km.keys.contains(m)) continue
+                    // With `probe` observed, its transitions are compared below; a step's last flag depends on
+                    // how long that step took to settle (a tool delay ending inside or after it).
+                    if (m == "loading" && "probe" in keys) continue
                     val rv = r.rendered[m]?.stringOrNull() ?: ""
                     val kv = km[m]!!
                     val same = when (m) {
@@ -411,7 +433,7 @@ object Contract {
             }
         }
         val kevents = obs.events
-        // onError: the sequence of non-empty code lists (consecutive repeats collapsed); quirks compare raw
+        // onError: the sequence of non-empty code lists (consecutive repeats collapsed); the `[]` scenarios compare raw
         val raw = id in setOf("errors-initial-empty-list", "errors-cleared-when-stream-starts", "errors-dedupe-unchanged")
         fun codeSeq(lists: List<List<String>>) = lists.filter { raw || it.isNotEmpty() }.fold(ArrayList<List<String>>()) { acc, l -> if (raw || acc.lastOrNull() != l) acc.add(l); acc }
         val rErr = events(revents, "onError")
@@ -447,6 +469,9 @@ object Contract {
         }
         val rs = events(revents, "onStateUpdate")
         val kst = kevents.filter { it.kind == "onStateUpdate" }
+        // The call count, where CATALOG item 8 is about it (elsewhere counts are implementation detail).
+        if (id in setOf("state-field-edit-payload", "bindings-literal", "actions-reset") && rs.size != kst.size)
+            diffs.add("onStateUpdate count: react ${rs.size} vs kotlin ${kst.size}")
         if (rs.isNotEmpty() != kst.isNotEmpty()) diffs.add("onStateUpdate: react ${rs.size} calls vs kotlin ${kst.size}")
         else if (rs.isNotEmpty()) {
             val r = stripCt(rs.last()["state"])
