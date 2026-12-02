@@ -1,7 +1,8 @@
 import { Component, Input } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod/v4";
+import type { OpenUiRendererProps, RendererProps } from "../public-api";
 import { injectOpenUiContext } from "./context";
 import { createLibrary, defineComponent } from "./library";
 import { OpenUiRenderNodeComponent } from "./render-node.component";
@@ -173,5 +174,22 @@ describe("OpenUiRendererComponent", () => {
       true,
     );
     expect(receivedErrors.some((error) => error.code === "unknown-component")).toBe(true);
+  });
+});
+
+describe("RendererProps", () => {
+  it("is exported and describes the renderer inputs", () => {
+    expectTypeOf<RendererProps>().toEqualTypeOf<OpenUiRendererProps>();
+    type Input<K extends keyof OpenUiRendererComponent> = Exclude<
+      OpenUiRendererComponent[K],
+      undefined
+    >;
+    type Prop<K extends keyof RendererProps> = Exclude<RendererProps[K], undefined>;
+    expectTypeOf<Prop<"response">>().toEqualTypeOf<Input<"response">>();
+    expectTypeOf<Prop<"library">>().toEqualTypeOf<Input<"library">>();
+    expectTypeOf<Prop<"isStreaming">>().toEqualTypeOf<Input<"isStreaming">>();
+    expectTypeOf<Prop<"initialState">>().toEqualTypeOf<Input<"initialState">>();
+    expectTypeOf<Prop<"toolProvider">>().toEqualTypeOf<Input<"toolProvider">>();
+    expectTypeOf<Prop<"queryLoader">>().toEqualTypeOf<Input<"queryLoader">>();
   });
 });

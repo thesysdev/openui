@@ -48,6 +48,7 @@ export {
   OpenUiRendererComponent,
   OpenUiRendererComponent as Renderer,
 } from "./lib/renderer.component";
+export type { OpenUiRendererProps, OpenUiRendererProps as RendererProps } from "./lib/types";
 /** @deprecated Use `ToolProviderInput` (kept for one minor). */
 export type { ToolProviderInput as OpenUiToolProvider } from "@openuidev/lang-core/runtime";
 
