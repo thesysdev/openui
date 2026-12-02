@@ -393,10 +393,13 @@ fixture against react-lang byte for byte (`openui-fixture-it` here, `SharedFixtu
 JDK 17+. From `packages/kotlin-lang`:
 
 ```sh
-./gradlew build                                   # parser, runtime, processor, plugin and shared fixture tests
+./gradlew build                                   # parser, runtime, processor and shared fixture tests
 openui-ksp/src/test/incremental/check.sh          # KSP incremental processing keeps generated code
 ./gradlew publishAllToLocalRepository -Popenui.localRepo=/tmp/openui-repo
 ```
+
+The Gradle plugin (`openui-gradle-plugin/`, an included build) has no tests, and `build` does not compile it; the
+publish tasks build it.
 
 The parity tests compute their references in Node at test time from this repository's packages: the shared
 fixture's prompt (lang-core's `generateSystemPrompt`) and onError through `packages/react-lang`, the streaming
