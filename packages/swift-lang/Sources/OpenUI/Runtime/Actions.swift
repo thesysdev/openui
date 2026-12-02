@@ -6,8 +6,10 @@ import Foundation
 
 extension OpenUISession {
     /// A press of a control (react-lang `triggerAction(label, formName, action)`). `form`: the form
-    /// the press is made in (validated when `validatesForm`, and its name and state sent).
-    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, form: FormScope?) {
+    /// the press is made in (validated when `validatesForm`, and its name and state sent). `itemParams`:
+    /// with no action, the params of the continue event (react-ui `withItemContext` with no action).
+    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, form: FormScope?,
+               itemParams: OpenUIValue? = nil) {
         // Controls are disabled while streaming (react-ui); a scripted or custom press is too.
         guard !isStreaming, !node.detached, currentResult != nil else { return }
         if validatesForm, let form, !validateForm(form) { return }
@@ -15,7 +17,8 @@ extension OpenUISession {
         transaction {
             if !actionErrors.isEmpty { actionErrors = []; refreshNeeded = true }
             guard let action else {
-                emit(.continueConversation(message: label, context: nil, context(label, formName)))
+                emit(.continueConversation(message: label, context: itemParams?[key: "context"],
+                                           context(label, formName, itemParams: itemParams)))
                 return
             }
             run(action.steps[...], formName: formName, generation: generation)
@@ -86,8 +89,9 @@ extension OpenUISession {
                                                writtenURL: url.absoluteString)))
     }
 
-    private func context(_ message: String, _ formName: String?) -> OpenUIActionContext {
-        OpenUIActionContext(humanFriendlyMessage: message, formName: formName, formState: formPayload(formName))
+    private func context(_ message: String, _ formName: String?, itemParams: OpenUIValue? = nil) -> OpenUIActionContext {
+        OpenUIActionContext(humanFriendlyMessage: message, formName: formName, formState: formPayload(formName),
+                            itemParams: itemParams)
     }
 
     private func emit(_ event: OpenUIActionEvent) {

@@ -331,7 +331,7 @@ final class FormScopeTests: XCTestCase {
 
     /// `trigger(label, action, itemContext:)` is react-ui `withItemContext`: `@ToAssistant` steps
     /// get `Selected item: <JSON>` in their context (after an existing one, undefined keys
-    /// dropped); other steps run as written; with no action the item context is the context.
+    /// dropped); other steps run as written; with no action the event's params are the item's fields.
     func testTriggerWithItemContext() {
         var events: [OpenUIActionEvent] = []
         let library = OpenUILibrary(root: ItemList.self, components: [ItemList.self, ItemCard.self])
@@ -356,7 +356,11 @@ final class FormScopeTests: XCTestCase {
         FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([("itemIndex", .number(1))]))
         settle()
         XCTAssertEqual(events.map(\.humanFriendlyMessage), ["B"])
-        XCTAssertEqual(events.first?.params[key: "context"]?[key: "itemIndex"], .number(1))
+        XCTAssertEqual(events.map(\.type), ["continue_conversation"])
+        XCTAssertEqual(events.first?.params, .record([("itemIndex", .number(1))]),
+                       "react-ui withItemContext(undefined, item): params are the item's fields")
+        guard case .continueConversation(_, let context, _) = events.first else { return XCTFail("\(events)") }
+        XCTAssertNil(context, "no `context` field in the item")
 
         events = []
         FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([]))

@@ -22,10 +22,11 @@ public enum OpenUIActionEvent: Sendable {
     }
 
     /// lang-core's `params`: `{context}` (or `{}`), `{url}` with the URL as the model wrote it, or the
-    /// custom action's params.
+    /// custom action's params. A press with no action and an item context: the item's fields.
     public var params: OpenUIValue {
         switch self {
         case .continueConversation(_, let context, let c):
+            if let itemParams = c.itemParams { return itemParams }
             return context.map { .record([("context", $0)]) } ?? .record([])
         case .openURL(_, let c): return .record([("url", .string(c.writtenURL ?? ""))])
         case .custom(_, let params, _): return params
@@ -60,10 +61,14 @@ public struct OpenUIActionContext: Sendable {
     public let formState: OpenUIState?
     /// For open-URL events: the URL exactly as written.
     let writtenURL: String?
+    /// For a press with no action and an item context: the params, the item's fields (react-ui
+    /// `withItemContext(undefined, item)` is `{type: "continue_conversation", params: item}`).
+    let itemParams: OpenUIValue?
 
-    init(humanFriendlyMessage: String, formName: String?, formState: OpenUIState?, writtenURL: String? = nil) {
+    init(humanFriendlyMessage: String, formName: String?, formState: OpenUIState?, writtenURL: String? = nil,
+         itemParams: OpenUIValue? = nil) {
         self.humanFriendlyMessage = humanFriendlyMessage; self.formName = formName; self.formState = formState
-        self.writtenURL = writtenURL
+        self.writtenURL = writtenURL; self.itemParams = itemParams
     }
 }
 

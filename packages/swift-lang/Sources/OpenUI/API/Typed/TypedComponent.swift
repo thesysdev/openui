@@ -100,28 +100,34 @@ public struct _OpenUIOwner: Sendable, Equatable {
     /// react-ui `withItemContext(action, itemContext)` applied when `itemContext` is given.
     @MainActor
     func trigger(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool, form: FormScope?, itemContext: OpenUIValue?) {
-        var plan = action?.action
-        if let itemContext { plan = (plan ?? .noSteps).withItemContext(itemContext, label: label, hasAction: action != nil) }
+        let item = itemContext.map(itemFields)
         let validates = validateForm && (action.map { $0.action.needsFormValidation } ?? true)
+        guard let action else {
+            // No action: `{type: "continue_conversation", params: item}`, so params are the item's fields.
+            session.press(node, label: label, action: nil, validatesForm: validates, form: form,
+                          itemParams: item.map { .record($0) })
+            return
+        }
+        let plan = item.map { action.action.withItemContext($0) } ?? action.action
         session.press(node, label: label, action: plan, validatesForm: validates, form: form)
+    }
+
+    /// react-ui `dropUndefined(itemContext)`: the fields of an object item context, absent ones
+    /// dropped (none for a value that is not an object).
+    private func itemFields(_ itemContext: OpenUIValue) -> [(String, OpenUIValue)] {
+        guard case .object(let o) = itemContext.kind else { return [] }
+        return o.entries.filter { !$0.value.isAbsent }.map { ($0.key, $0.value) }
     }
 }
 
 extension OpenUIActionPlanValue {
-    /// react-ui `withItemContext(action, itemContext)`: the `@ToAssistant` steps get
-    /// `Selected item: <JSON of itemContext>` appended to their context (on a new line after an
-    /// existing one; a non-string context is written as JSON first); other steps are unchanged.
-    /// Keys holding `undefined` are dropped; an empty context leaves the plan as it is. With no
-    /// action (`hasAction` false) the press continues the conversation with `label` and the item
-    /// context as its context; with no action and an empty context, nil (a press with no action).
-    func withItemContext(_ itemContext: OpenUIValue, label: String, hasAction: Bool) -> OpenUIActionPlanValue? {
-        guard case .object(let o) = itemContext.kind else { return hasAction ? self : nil }
-        let entries = o.entries.filter { !$0.value.isAbsent }.map { ($0.key, $0.value) }
-        guard !entries.isEmpty else { return hasAction ? self : nil }
-        guard hasAction else {
-            return OpenUIActionPlanValue(steps: [.continueConversation(message: LangText(label), context: .record(entries))])
-        }
-        let suffix = "Selected item: " + OpenUIValue.record(entries).jsonString
+    /// react-ui `withItemContext(action, itemContext)` for an action plan: the `@ToAssistant` steps
+    /// get `Selected item: <JSON of the fields>` appended to their context (on a new line after an
+    /// existing one; a non-string context is written as JSON first); other steps are unchanged. No
+    /// fields leave the plan as it is.
+    func withItemContext(_ fields: [(String, OpenUIValue)]) -> OpenUIActionPlanValue {
+        guard !fields.isEmpty else { return self }
+        let suffix = "Selected item: " + OpenUIValue.record(fields).jsonString
         return OpenUIActionPlanValue(steps: steps.map { step in
             guard case .continueConversation(let message, let context) = step else { return step }
             guard let context, !context.isNull else { return .continueConversation(message: message, context: .string(suffix)) }
@@ -170,7 +176,8 @@ public struct _OpenUIComponentBody<Content: View>: View {
 /// action)`: with no action it continues with `label`; `validateForm` validates the enclosing form
 /// first for a primary press. `itemContext` (an object) is react-ui `withItemContext` for an item
 /// of a list (a card): the action's `@ToAssistant` steps carry `Selected item: <JSON>` in their
-/// context; with no action the conversation continues with the item context as its context.
+/// context; with no action the conversation continues with `label` and the item's fields as the
+/// event's `params`.
 /// Ignored while streaming.
 public struct OpenUITrigger: Sendable {
     let owner: _OpenUIOwner?
