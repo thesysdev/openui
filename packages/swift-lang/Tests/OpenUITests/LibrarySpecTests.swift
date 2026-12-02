@@ -160,16 +160,25 @@ struct MakeLeg {
         #expect(library.componentNames == ["Leg", "Hop"], "list order is prompt order")
     }
 
-    /// `extend` adds to a group of the same name and appends new ones.
-    @Test func extendAddsToGroups() throws {
+    /// react-lang createLibrary keeps `componentGroups` as written: two groups of one name stay two
+    /// groups (the prompt prints two headings and a component once, under the first).
+    @Test func sameNameGroupsStaySeparate() throws {
+        let library = OpenUILibrary(root: Leg.self, components: [Leg.self, Hop.self],
+                                    componentGroups: [OpenUIGroup("A", [Leg.self, Hop.self]),
+                                                      OpenUIGroup("A", [Hop.self], notes: ["n2"])])
+        #expect(try Self.groups(library)
+                == #"[{"name":"A","components":["Leg","Hop"]},{"name":"A","components":["Hop"],"notes":["n2"]}]"#)
+    }
+
+    /// `extend` keeps the library's groups and appends the given ones as written, a group with a
+    /// name already present too (as the constructor does).
+    @Test func extendAppendsGroups() throws {
         let base = OpenUILibrary(root: Leg.self, components: [Leg.self], componentGroups: [OpenUIGroup("Trips", [Leg.self], notes: ["a"])])
         let library = base.extend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self]),
                                                                         OpenUIGroup("Trips", [Hop.self], notes: ["b"])])
         #expect(try Self.groups(library)
-                == #"[{"name":"Trips","components":["Leg","Hop"],"notes":["a","b"]},{"name":"New","components":["Hop"]}]"#)
-        // Extending with groups gives another spec than extending without them.
-        #expect(try Self.groups(base.extend(components: [Hop.self], componentGroups: [OpenUIGroup("New", [Hop.self])]))
-                != Self.groups(base.extend(components: [Hop.self])))
+                == #"[{"name":"Trips","components":["Leg"],"notes":["a"]},{"name":"New","components":["Hop"]},{"name":"Trips","components":["Hop"],"notes":["b"]}]"#)
+        #expect(try Self.groups(base.extend(components: [Hop.self])) == #"[{"name":"Trips","components":["Leg"],"notes":["a"]}]"#)
         #expect(base.extend(components: [Hop.self]).specJSON == base.extend(components: [Hop.self]).specJSON)
     }
 

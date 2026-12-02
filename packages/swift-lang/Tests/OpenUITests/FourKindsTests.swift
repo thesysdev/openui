@@ -277,10 +277,14 @@ final class FourKindsTests: XCTestCase {
         _ = w
     }
 
-    /// The root must draw; a tool cannot return a named model (it is a component).
-    func testModelIsNotARootOrToolData() {
-        XCTAssertThrowsError(try OpenUILibrary.validated(root: Series.self, components: [Series.self])) { error in
-            XCTAssertEqual("\(error)", "The root \"Series\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
+    /// react-lang createLibrary: the root is any component of the library, one that draws nothing
+    /// too (a model); a root missing from `components` is the one root error. A tool cannot return
+    /// a named model (it is a component).
+    func testModelRootAndToolData() throws {
+        let library = try OpenUILibrary.validated(root: Series.self, components: [Series.self])
+        XCTAssertEqual(library.storage.root, "Series")
+        XCTAssertThrowsError(try OpenUILibrary.validated(root: Series.self, components: [Screen.self])) { error in
+            XCTAssertEqual("\(error)", "Root component \"Series\" was not found in components. Available components: Screen")
         }
         XCTAssertThrowsError(try OpenUILibrary.validated(root: Screen.self, components: [Screen.self, Series.self], tools: [LoadSeries.self])) { error in
             XCTAssertEqual("\(error)", "Tool \"load_series\": its result is Series; a tool returns data only "

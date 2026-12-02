@@ -52,14 +52,14 @@ public struct OpenUILibrary: Sendable {
     }
 
     /// react-lang `library.extend({components: {add}, functions: {add}, actions: {add}})`: this
-    /// library plus `components`, functions, actions, tools and component groups
-    /// (`OpenUIComponentGroup.merging`).
+    /// library plus `components`, functions, actions, tools and component groups (after the
+    /// library's own, as given).
     func adding(_ components: [OpenUIComponentDefinition], functions: [OpenUIFunctionDefinition] = [],
                 actions: [OpenUIActionDefinition] = [], tools: [OpenUIToolDefinition] = [],
                 groups: [OpenUIComponentGroup] = []) throws(OpenUILibraryError) -> OpenUILibrary {
         let all = storage.registered + components
         return OpenUILibrary(storage: try Self.build(all, root: storage.root,
-                                                     groups: OpenUIComponentGroup.merging(storage.groups + groups),
+                                                     groups: storage.groups + groups,
                                                      typedFunctions: storage.typedFunctions + functions,
                                                      actions: storage.actions + actions, tools: storage.tools + tools))
     }
@@ -75,6 +75,12 @@ public struct OpenUILibrary: Sendable {
     private static func build(_ components: [OpenUIComponentDefinition], root: String, groups: [OpenUIComponentGroup],
                               typedFunctions: [OpenUIFunctionDefinition], actions: [OpenUIActionDefinition],
                               tools: [OpenUIToolDefinition]) throws(OpenUILibraryError) -> Storage {
+        // lang-core createLibrary: the root is one of the components (any component, a model too:
+        // react-lang accepts a root whose renderer draws nothing).
+        guard components.contains(where: { $0.name == root }) else {
+            let available = components.map(\.name).joined(separator: ", ")
+            throw OpenUILibraryError("Root component \"\(root)\" was not found in components. Available components: \(available)")
+        }
         // lang-core createLibrary's `claim`: a function or action name is not a built-in, a reserved
         // call, a component or another function or action.
         var claimed = Set(components.map(\.name))
@@ -144,9 +150,6 @@ public struct OpenUILibrary: Sendable {
         do { parser = try LibrarySpec.parserLibrary(spec, functions: implementations) } catch {
             throw OpenUILibraryError("The library spec could not be compiled: \(error.message)")
         }
-        guard byName[root]?.view != nil else {
-            throw OpenUILibraryError("The root component \"\(root)\" must be registered with a view")
-        }
         return Storage(parser: parser, components: byName, names: parser.componentNames, spec: spec, root: root,
                        registered: components, groups: groups,
                        typedFunctions: typedFunctions, actions: actions, tools: tools)
@@ -162,21 +165,6 @@ struct OpenUIComponentGroup: Sendable {
 
     init(name: String, components: [String], notes: [String] = []) {
         self.name = name; self.components = components; self.notes = notes
-    }
-
-    /// One group per name, in the order the names first appear; a later group with a name already
-    /// present adds its components and notes to that group (how `extend` adds to a library's
-    /// "Forms").
-    static func merging(_ groups: [OpenUIComponentGroup]) -> [OpenUIComponentGroup] {
-        var out: [OpenUIComponentGroup] = []
-        for g in groups {
-            if let i = out.firstIndex(where: { $0.name == g.name }) {
-                out[i] = OpenUIComponentGroup(name: g.name, components: out[i].components + g.components, notes: out[i].notes + g.notes)
-            } else {
-                out.append(g)
-            }
-        }
-        return out
     }
 }
 

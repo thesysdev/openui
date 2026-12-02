@@ -268,18 +268,16 @@ extension OpenUILibrary {
                                  componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
                                  actions: [any OpenUIActionType.Type] = [],
                                  tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
-        if root.openUIComponent.view == nil {
-            throw OpenUILibraryError("The root \"\(root.openUIComponent.name)\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
-        }
-        return try OpenUILibrary(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
+        try OpenUILibrary(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
                                  typedFunctions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
                                  tools: tools.map { $0.openUITool },
-                                 componentGroups: OpenUIComponentGroup.merging(componentGroups.map(\.group)))
+                                 componentGroups: componentGroups.map(\.group))
     }
 
     /// react-lang `library.extend({components: {add}, ...})`: this library plus your components,
-    /// groups, functions, actions and tools, with the same parameters as `init`. A group with a
-    /// name the library already has adds its components and notes to that group. The root stays.
+    /// groups, functions, actions and tools, with the same parameters as `init`. Groups follow the
+    /// library's own, as given: a group with a name the library already has is a second group of
+    /// that name, as in `init` (react-lang keeps `componentGroups` as written). The root stays.
     /// A component name the library already has (react-lang `add`), or any mistake `init` rejects,
     /// stops the app with `OpenUILibrary: <reason>`. `try library.validatedExtend(...)` throws instead.
     public func extend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],

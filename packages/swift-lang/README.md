@@ -320,17 +320,19 @@ enum AppLibrary {
 ```
 
 - react-lang `createLibrary`: lists are in prompt order; build it once. Register every component
-  and named model the prompt may use.
+  and named model the prompt may use. The root is any registered type, a model too (it draws
+  nothing, as a react root whose renderer returns null). Groups are kept as written: two groups
+  with one name print two headings, and a component listed twice prints under the first.
 - It does not throw: a wrong definition is a programming mistake and stops the app with
   `preconditionFailure("OpenUILibrary: <reason>")`, so `static let library = ...` needs no
   `do`/`catch`. Wrong definitions: a component or tool registered twice, a prop naming an
-  unregistered type, a model as root, a group naming an unknown component, a function or action
+  unregistered type, a root missing from `components`, a group naming an unknown component, a function or action
   name clashing with a built-in or another name, or a tool, action or function taking or returning
   a component or an action.
 - `library.extend(components:componentGroups:functions:actions:tools:)` adds to a library and
   keeps its root; it stops the app the same way, also for a name already present (react-lang
-  `add`). A group with an existing name adds to that group. Notes print as written: start each
-  with `- `.
+  `add`). Its groups follow the library's own as written, a group with an existing name too.
+  Notes print as written: start each with `- `.
 - `try OpenUILibrary.validated(...)` and `try library.validatedExtend(...)` take the same
   parameters and throw `OpenUILibraryError` with the reason instead: for tests and for libraries
   assembled at run time.
