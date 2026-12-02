@@ -6,16 +6,19 @@ import SwiftUI
 @propertyWrapper
 public struct OpenUIBinding<Value: OpenUIBindable>: DynamicProperty {
     @State private var local: Value
+    private let initial: Value
     let element: OpenUIBindingElement<Value>?
 
     /// A binding with local state (previews; the memberwise initializer).
     public init(wrappedValue: Value) {
         _local = State(initialValue: wrappedValue)
+        initial = wrappedValue
         element = nil
     }
 
     init(element: OpenUIBindingElement<Value>) {
-        _local = State(initialValue: element.declared ?? Value.openUIEmpty)
+        initial = element.declared ?? Value.openUIEmpty
+        _local = State(initialValue: initial)
         self.element = element
     }
 
@@ -25,6 +28,15 @@ public struct OpenUIBinding<Value: OpenUIBindable>: DynamicProperty {
             guard let element else { local = newValue; return }
             element.write(newValue, key: nil, scope: element.node.drawnFormScope)
         }
+    }
+
+    /// Sets the value to null, as react-lang's `setValue(null)` (`$count.clear()`): the `$variable` (or,
+    /// for a literal, the value stored under the prop's name) holds null, which `onStateUpdate` reports
+    /// and a `required` rule fails; a literal binding then reads its literal again. Local state (a
+    /// preview) goes back to its initial value.
+    @MainActor public func clear() {
+        guard let element else { local = initial; return }
+        element.session.writeOpenUIBinding(element.node, prop: element.prop, key: element.prop, scope: element.node.drawnFormScope, .null)
     }
 
     /// The binding itself: pass it to `OpenUIFormField(name, value: $value)`.

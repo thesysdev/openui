@@ -230,6 +230,8 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
   reads only what is stored under `name`; `default` is stored once the message is done.
 - A field registers its rules while on screen; a field not on screen is not validated (as react).
   A change clears its error.
+- `$count.clear()` sets it to null as react's `setValue(null)` (a `$variable` stores undefined; a
+  literal one reads its literal again); a nullable form field's `field.value = nil` does the same.
 - A field with no name prop can key by its statement: `@Environment(\.openUIStatementId)`.
 
 `OpenUIForm(name) { form in ... }` opens a form around what its block draws (react-lang
