@@ -85,7 +85,17 @@ extension OpenUISession {
     /// Called only by the outermost transaction, which clears `refreshNeeded` afterwards.
     func refresh() {
         let parsed = currentResult
-        if let parsed { initializeStore(parsed.stateDeclarations) }
+        if let parsed, !isStreaming, declarationsChanged(parsed.stateDeclarations) {
+            // react-lang initializes the store in an effect after the render: that render (state
+            // not yet declared) is evaluated and its errors published first, so a function that
+            // reads `$n` runs, and reports, once the store holds `$n` (`[]`, then the error).
+            evaluateTree(parsed)
+            let before = values.version
+            initializeStore(parsed.stateDeclarations)
+            if values.version != before { publishErrors(parsed) }
+        } else if let parsed {
+            initializeStore(parsed.stateDeclarations)
+        }
         evaluateTree(parsed)
         let queriesDue = queryEffectDue
         queryEffectDue = false
@@ -123,8 +133,13 @@ extension OpenUISession {
         }
     }
 
+    private func declarationsChanged(_ declarations: LangObject) -> Bool {
+        guard let last = lastDeclarations else { return true }
+        return !(last === declarations || last == declarations)
+    }
+
     private func initializeStore(_ declarations: LangObject) {
-        if let last = lastDeclarations, last === declarations || last == declarations { return }
+        guard declarationsChanged(declarations) else { return }
         lastDeclarations = declarations
         values.initialize(defaults: declarations, persisted: persisted)
     }
