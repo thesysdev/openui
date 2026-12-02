@@ -142,7 +142,26 @@ private final class InlineContent: @unchecked Sendable {
         return source
     }
 
+    /// The last plan, by its width and the components' sizes: the layout and the drawn
+    /// fragments ask for the same one.
+    private var memo: (width: CGFloat?, sizes: [Int: CGSize], plan: Plan)?
+    private let lock = NSLock()
+
     func plan(width: CGFloat?, sizes: [Int: CGSize]) -> Plan {
+        lock.lock()
+        if let memo, memo.width == width, memo.sizes == sizes {
+            lock.unlock()
+            return memo.plan
+        }
+        lock.unlock()
+        let plan = makePlan(width: width, sizes: sizes)
+        lock.lock()
+        memo = (width, sizes, plan)
+        lock.unlock()
+        return plan
+    }
+
+    private func makePlan(width: CGFloat?, sizes: [Int: CGSize]) -> Plan {
         let source = attributed(sizes: sizes)
         let typesetter = CTTypesetterCreateWithAttributedString(source)
         let maximum = width ?? layoutPoints(.infinity)
@@ -233,27 +252,48 @@ struct InlineParagraph: View {
             }
         }
         .backgroundPreferenceValue(InlineBounds.self) { anchors in
+            // This closure runs again whenever the program around the paragraph lays out (each
+            // streamed chunk); InlineFragments skips its body unless the plan's inputs changed.
             GeometryReader { geometry in
-                let sizes = anchors.mapValues { geometry[$0].size }
-                let plan = content.plan(width: geometry.size.width, sizes: sizes)
-                ForEach(plan.text, id: \.range.location) { fragment in
-                    if let range = Range(fragment.range, in: content.words) {
-                        let words = content.words[range]
-                        let end = words.characters.last?.isNewline == true
-                            ? words.characters.index(before: words.endIndex) : words.endIndex
-                        StyledWords(AttributedString(words[..<end]), style: style, preserveLines: nil)
-                            .environment(\.layoutDirection, direction)
-                            .fixedSize()
-                            .frame(width: fragment.rect.width, height: fragment.rect.height, alignment: .leading)
-                            .clipContainer()
-                            .offset(x: fragment.rect.minX, y: fragment.rect.minY)
-                    }
-                }
+                InlineFragments(content: content, style: style, direction: direction, width: geometry.size.width,
+                                sizes: anchors.mapValues { geometry[$0].size })
+                    .equatable()
             }
         }
         .clipContainer()
         // Core Text supplies physical positions for both writing directions.
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// The paragraph's words, drawn as selectable fragments where the plan puts them.
+private struct InlineFragments: View, Equatable {
+    let content: InlineContent
+    let style: WordStyle
+    let direction: LayoutDirection
+    let width: CGFloat
+    let sizes: [Int: CGSize]
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.content === rhs.content && lhs.style == rhs.style && lhs.direction == rhs.direction
+            && lhs.width == rhs.width && lhs.sizes == rhs.sizes
+    }
+
+    var body: some View {
+        let plan = content.plan(width: width, sizes: sizes)
+        ForEach(plan.text, id: \.range.location) { fragment in
+            if let range = Range(fragment.range, in: content.words) {
+                let words = content.words[range]
+                let end = words.characters.last?.isNewline == true
+                    ? words.characters.index(before: words.endIndex) : words.endIndex
+                StyledWords(AttributedString(words[..<end]), style: style, preserveLines: nil)
+                    .environment(\.layoutDirection, direction)
+                    .fixedSize()
+                    .frame(width: fragment.rect.width, height: fragment.rect.height, alignment: .leading)
+                    .clipContainer()
+                    .offset(x: fragment.rect.minX, y: fragment.rect.minY)
+            }
+        }
     }
 }
 
