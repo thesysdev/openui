@@ -83,7 +83,7 @@ class ReactParityTest {
     @Test
     fun aParentReadsItsChildrensTypeAndProps() {
         if (!available()) return
-        // Popover tells children apart by `child.component` and reads a child's props (`x.name`, Tabs-style).
+        // Popover tells children apart by `child.component(IconComponent)` and reads a child's props (`x.name`, Tabs-style).
         val d = draw("root = Popover([Icon(\"x\"), Text(\"y\"), \"note\"])")
         assertEquals("popover icon:x, text, other", d.texts.first())
         assertEquals(listOf("kinds Icon, Text, text"), draw("root = Kinds([Icon(\"x\"), Text(\"y\"), \"note\"])").texts)

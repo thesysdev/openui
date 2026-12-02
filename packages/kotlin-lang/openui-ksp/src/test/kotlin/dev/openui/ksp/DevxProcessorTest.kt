@@ -118,6 +118,9 @@ class DevxProcessorTest {
             "description = \"A card.\",",
             "props = __openui_Card_props(),",
             "content = { __openui_ctx -> __openui_Card_content(__openui_ctx) },",
+            // `child.component(CardComponent)` reads a child as this handle.
+            "), dev.openui.compose.OpenUITypedComponent<CardComponent> {",
+            "override val handleClass: Class<CardComponent> get() = CardComponent::class.java",
             // A preview takes the props, with the defaults as written.
             "public fun preview(title: String, count: Int = 3, tone: Tone = Tone.Loud, level: Level = Level.High, meta: Map<String, String>, columns: List<Column>, item: Item, " +
                 "items: List<Item>? = null, next: CardComponent? = null, cards: List<CardComponent>, kids: OpenUIChildren, more: OpenUIChildren? = null, onTap: OpenUIActionPlan? = null, any: OpenUIValue? = null): CardComponent",

@@ -117,13 +117,19 @@ private fun componentClassSource(c: ComponentClassInput): String {
         |    override fun hashCode(): Int = if (__openui_live != null) __openui_child.hashCode() else listOf<Any?>(${params.joinToString { stored(it.name) }}).hashCode()
         |    override fun toString(): String = "$name(" + listOf<Any?>(${params.joinToString { q(it.name) }}).joinToString() + ")"
         |
-        |    /** The OpenUI component [$fn]: `OpenUILibrary(root = ..., components = listOf($cls, ...))`. */
+        |    /**
+        |     * The OpenUI component [$fn]: `OpenUILibrary(root = ..., components = listOf($cls, ...))`; a child
+        |     * read as a $cls is `child.component($cls)`.
+        |     */
         |    public companion object : dev.openui.compose.OpenUIComponentDefinition(
         |        name = ${SourceDefaults.literal(name)},
         |        description = ${SourceDefaults.literal(d.summary)},
         |        props = ${helperName(fn, "props")}(),
         |        content = { __openui_ctx -> ${helperName(fn, "content")}(__openui_ctx) },
-        |    ) {
+        |    ), dev.openui.compose.OpenUITypedComponent<$cls> {
+        |        @dev.openui.compose.OpenUIInternalApi
+        |        override val handleClass: Class<$cls> get() = $cls::class.java
+        |
         |        /** Reads the component's props once per change, for its own draw and its parent's handle. For generated code. */
         |        @dev.openui.compose.OpenUIInternalApi
         |        public val __openui_decoder: dev.openui.compose.OpenUIDecoder<$cls> =
@@ -138,7 +144,7 @@ private fun componentClassSource(c: ComponentClassInput): String {
         |        public fun of(parent: dev.openui.compose.OpenUIComponentContext, child: dev.openui.compose.OpenUIChild): $cls? =
         |            __openui_decoder.handle(parent, child) { __openui_live, __openui_now -> $cls(child, __openui_live${params.joinToString("") { ", __openui_now." + stored(it.name) }}) }
         |
-        |        /** The [child] of [parent] as a $cls (`OpenUIChild.component`). For generated code. */
+        |        /** The [child] of [parent] as a $cls (`child.component($cls)`). For generated code. */
         |        @dev.openui.compose.OpenUIInternalApi
         |        override fun handleOf(parent: dev.openui.compose.OpenUIComponentContext, child: dev.openui.compose.OpenUIChild): Any? = of(parent, child)
         |    }

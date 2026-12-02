@@ -21,12 +21,8 @@ public class OpenUIChild internal constructor(
     private val text: String?,
     private val previewType: String? = null,
     private val previewContent: (@Composable () -> Unit)? = null,
-    /**
-     * The child as its component's generated handle (`IconComponent`, its props as fields), so a
-     * component taking children of any type can tell them apart: `when (val c = child.component) { is
-     * IconComponent -> c.name ... }`. Null for a string or number item and a preview child.
-     */
-    public val component: Any? = null,
+    /** The child as its component's generated handle (`IconComponent`); read through [component]. */
+    internal val handle: Any? = null,
     /** A nested array item of an `any[]` prop: its components and strings, drawn in place. */
     private val nested: List<OpenUIChild>? = null,
 ) {
@@ -36,6 +32,16 @@ public class OpenUIChild internal constructor(
      * component and a preview child.
      */
     public val value: OpenUIValue? get() = if (previewContent != null || entry !is OpenUIEntry.Scalar) null else entry.value
+
+    /**
+     * The child as [definition]'s generated handle (its props as fields), so a component taking children
+     * of any type can tell them apart: `child.component(IconComponent)?.name` (Swift
+     * `child.component(Icon.self)`). Null for another component, a string or number item, and a preview child.
+     */
+    public fun <H : Any> component(definition: OpenUITypedComponent<H>): H? {
+        val c = definition.handleClass
+        return if (c.isInstance(handle)) c.cast(handle) else null
+    }
 
     /** The child component's name; null for a string or number item. */
     public val typeName: String? get() = previewType ?: (entry as? OpenUIEntry.Child)?.typeName

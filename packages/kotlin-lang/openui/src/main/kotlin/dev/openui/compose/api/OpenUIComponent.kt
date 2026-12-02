@@ -28,8 +28,7 @@ public open class OpenUIComponentDefinition @OpenUIInternalApi constructor(
 
     /**
      * The typed handle of [child] (one of this component) as its parent [parent] reads it: a generated
-     * `<Name>Component`, so `when (child.component) { is IconComponent -> ... }` tells the children apart.
-     * For generated code.
+     * `<Name>Component`, which `child.component(IconComponent)` returns. For generated code.
      */
     @OpenUIInternalApi
     public open fun handleOf(parent: OpenUIComponentContext, child: OpenUIChild): Any? = null
@@ -41,4 +40,14 @@ public open class OpenUIComponentDefinition @OpenUIInternalApi constructor(
         fun placeholder(name: String): OpenUIComponentDefinition =
             OpenUIComponentDefinition(name, "", emptyList(), content = {}).also { it.isPlaceholder = true }
     }
+}
+
+/**
+ * A component whose children read as the typed handle [H]: the companion object of a generated
+ * `<Name>Component` (`IconComponent`), passed to [OpenUIChild.component] to read a child as that handle.
+ */
+public interface OpenUITypedComponent<H : Any> {
+    /** The handle class, `<Name>Component`. For generated code. */
+    @OpenUIInternalApi
+    public val handleClass: Class<H>
 }

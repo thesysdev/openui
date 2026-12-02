@@ -139,10 +139,11 @@ fun Picker(value: OpenUIBinding<String?>) {
 fun Popover(children: OpenUIChildren) {
     Column {
         BasicText("popover " + children.joinToString { c ->
-            when (val x = c.component) {
-                is IconComponent -> "icon:${x.name}"
-                is OIUTextComponent -> "text"
-                is PickerComponent -> "picker"
+            val icon = c.component(IconComponent)
+            when {
+                icon != null -> "icon:${icon.name}"
+                c.component(OIUTextComponent) != null -> "text"
+                c.component(PickerComponent) != null -> "picker"
                 else -> "other"
             }
         })
