@@ -255,7 +255,7 @@ private fun OpenUIProcessor.cursorReader(m: TypeModel, codecs: Codecs): String =
             m.cases.filter { it.type is TypeModel.ListOf && it.type.holdsComponents }.joinToString("") { c ->
                 "    if (v is OpenUIArray) return ${cursorReader(c.type, codecs)}($CTX, v, k)?.let { ${c.kotlin}(it) }\n"
             } +
-            "    k.skip(v)\n" + codecs.unionValueCases(m, "v") +
+            "    k.skip(v)\n" + codecs.unionValueCases(m, "v") + nestedValueCases(m, "v", codecs) +
             "    return null\n}\n"
         is TypeModel.ListOf -> head +
             "    val items = (v as? OpenUIArray)?.items ?: run { k.skip(v); return null }\n" +
@@ -265,6 +265,19 @@ private fun OpenUIProcessor.cursorReader(m: TypeModel, codecs: Codecs): String =
         else -> error("no cursor reader for $m")
     }
 }
+
+/**
+ * The value cases (strings, numbers, data) of the unions nested in [u] that also hold components, each
+ * built up to [u]'s case ([Codecs.unionValueCases] reads only [u]'s own value cases): `Outer.Inner(Inner.Text("hi"))`.
+ */
+private fun nestedValueCases(u: TypeModel.Union, v: String, codecs: Codecs, wrap: (String) -> String = { it }): String =
+    u.cases.filter { it.type is TypeModel.Union && it.type.holdsComponents }.joinToString("") { c ->
+        val inner = c.type as TypeModel.Union
+        val up = { x: String -> wrap(if (c.property == null) x else "${c.kotlin}($x)") }
+        inner.cases.filter { !it.type.holdsComponents }.joinToString("") { ic ->
+            "    ${codecs.read(ic.type, v)}?.let { return ${up(if (ic.property == null) "it" else "${ic.kotlin}(it)")} }\n"
+        } + nestedValueCases(inner, v, codecs, up)
+    }
 
 /** The component and model cases of [u], nested unions flattened: each one's name and how to build the case from a child. */
 private fun elementLeaves(u: TypeModel.Union): List<Pair<String, (String) -> String>> = u.cases.flatMap { c ->
