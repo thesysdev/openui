@@ -3,7 +3,7 @@
 // like an element (a tool result) stays data.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import Vision
 import XCTest

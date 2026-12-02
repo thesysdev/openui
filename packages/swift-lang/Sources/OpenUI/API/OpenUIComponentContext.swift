@@ -312,7 +312,7 @@ public struct OpenUIChild: View {
     public var typeName: String { node.typeName }
 
     /// The component instance's identity (stable while the message streams).
-    public var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
+    var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
 
     /// Keyed by the node, so a different node in the same place is a different view (mount/unmount);
     /// overrides are not part of the key.
@@ -403,5 +403,5 @@ extension OpenUIComponentContext {
     public var limits: OpenUILimits { session.limits }
 
     /// This component instance's identity (layout instrumentation, `ForEach` ids).
-    public var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
+    var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
 }
