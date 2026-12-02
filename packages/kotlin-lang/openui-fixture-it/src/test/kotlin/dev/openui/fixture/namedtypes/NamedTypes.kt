@@ -15,7 +15,7 @@ import dev.openui.compose.rememberOpenUIField
 
 // Named types, against lang-core (resources named-types/reference.mjs): @OpenUIName on components, props,
 // enum entries and types; a two-way value of a union; a union case that is a children list; functions
-// returning unions, records and objects; per-argument tool descriptions.
+// returning unions, records, objects and a nullable number; per-argument tool descriptions.
 
 /** An icon. */
 @OpenUIComponent
@@ -105,6 +105,10 @@ fun pick(`in`: String, limit: Double? = null, key: String): Picked? = if (limit 
 @OpenUIFunction
 fun stats(values: List<Double>): Map<String, Double> = mapOf("sum" to values.sum())
 
+/** Halves. */
+@OpenUIFunction
+fun half(x: Double): Double? = if (x == 0.0) null else x / 2
+
 /** A place. */
 data class Place(val x: Double, val y: Double? = null)
 
@@ -150,6 +154,6 @@ fun Popover(children: OpenUIChildren) {
 val NamedTypesLibrary: OpenUILibrary = OpenUILibrary(
     root = BoxComponent,
     components = listOf(BoxComponent, OIUTextComponent, IconComponent, InputComponent),
-    functions = listOf(PickFunction, StatsFunction, WhereFunction),
+    functions = listOf(PickFunction, StatsFunction, WhereFunction, HalfFunction),
     tools = listOf(FindPlacesTool),
 )

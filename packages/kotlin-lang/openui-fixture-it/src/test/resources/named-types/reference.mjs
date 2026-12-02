@@ -26,7 +26,9 @@ const Stats = defineFunction({ name: "Stats", description: "Stats.", params: z.o
   returns: z.record(z.string(), z.number()), fn: () => ({}) });
 const Where = defineFunction({ name: "Where", description: "Where.", params: z.object({ id: z.string() }),
   returns: z.object({ x: z.number(), y: z.number().optional() }), fn: () => ({ x: 1 }) });
-const lib = createLibrary({ root: "Box", components: [Box, Text, Icon, Input], functions: [Pick, Stats, Where] });
+const Half = defineFunction({ name: "Half", description: "Halves.", params: z.object({ x: z.number() }),
+  returns: z.number().nullable(), fn: () => null });
+const lib = createLibrary({ root: "Box", components: [Box, Text, Icon, Input], functions: [Pick, Stats, Where, Half] });
 const tools = [{ name: "find_places", description: "Find places.", inputSchema: { type: "object",
   properties: { query: { type: "string", description: "What to look for." }, limit: { type: "number", description: "At most this many." } }, required: ["query"] },
   outputSchema: { type: "array", items: { type: "string" } } }];

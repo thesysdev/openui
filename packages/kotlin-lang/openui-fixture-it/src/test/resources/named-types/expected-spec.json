@@ -30,6 +30,10 @@
     "Where": {
       "signature": "Where(id: string) → {x: number, y?: number}",
       "description": "Where."
+    },
+    "Half": {
+      "signature": "Half(x: number) → number",
+      "description": "Halves."
     }
   },
   "schema": {
@@ -293,6 +297,31 @@
             "x"
           ],
           "additionalProperties": false
+        }
+      },
+      "Half": {
+        "description": "Halves.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }
