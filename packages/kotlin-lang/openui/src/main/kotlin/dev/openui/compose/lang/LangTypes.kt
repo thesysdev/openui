@@ -37,6 +37,15 @@ public typealias OpenUIArray = PropArray
 /** A structured diagnostic (lang-core parser/types.ts OpenUIError): code, message, hint, statementId, ... */
 public typealias OpenUIError = dev.openui.lang.OpenUIError
 
+/** Where an [OpenUIError] came from (lang-core OpenUIErrorSource): `errors.filter { it.source == OpenUIErrorSource.Query }`. */
+public typealias OpenUIErrorSource = dev.openui.lang.OpenUIError.Source
+
+/** What an [OpenUIError] is (lang-core OpenUIErrorCode, plus the native limits); [OpenUIErrorCode.wire] is lang-core's string. */
+public typealias OpenUIErrorCode = dev.openui.lang.OpenUIError.Code
+
+/** An [OpenUIError]'s severity: [OpenUIErrorSeverity.Warning] when the program still renders, else null. */
+public typealias OpenUIErrorSeverity = dev.openui.lang.OpenUIError.Severity
+
 /** Thrown by [OpenUIValue.fromJson] and [OpenUIValue.toJson] on invalid or too large input; `error` says why. */
 public typealias OpenUIException = dev.openui.lang.OpenUIException
 

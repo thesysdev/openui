@@ -334,6 +334,8 @@ own tools), holds back a model call's text until the call ends without a tool ca
 | `statementId`, `component`, `path`, `toolName` | where, or null |
 | `severity` | `Warning` when the rest still renders, else null |
 
+The enums are `OpenUIErrorCode`, `OpenUIErrorSource` and `OpenUIErrorSeverity`: `errors.filter { it.source == OpenUIErrorSource.Query }`.
+
 ## v1 gaps and deviations
 
 - No error boundary (Compose cannot catch in composables); library components never throw.

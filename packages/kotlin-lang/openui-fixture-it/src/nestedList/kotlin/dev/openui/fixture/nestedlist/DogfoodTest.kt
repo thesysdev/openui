@@ -15,6 +15,9 @@ import dev.openui.compose.LocalOpenUITrigger
 import dev.openui.compose.OpenUIActionPlan
 import dev.openui.compose.OpenUIElement
 import dev.openui.compose.OpenUIError
+import dev.openui.compose.OpenUIErrorCode
+import dev.openui.compose.OpenUIErrorSeverity
+import dev.openui.compose.OpenUIErrorSource
 import dev.openui.compose.OpenUILibrary
 import dev.openui.compose.OpenUIRender
 import dev.openui.compose.OpenUIValue
@@ -221,6 +224,9 @@ class DogfoodTest {
         val last = r.errors.last()
         assertEquals(listOf("runtime-error"), last.map { it.code.wire })
         assertTrue("@Includes threw: " in last.single().message, last.single().message)
+        // The error types are reachable from dev.openui.compose (an app filters with them).
+        assertEquals(listOf(last.single()), last.filter { it.source == OpenUIErrorSource.Runtime && it.code == OpenUIErrorCode.RuntimeError })
+        assertEquals(null as OpenUIErrorSeverity?, last.single().severity)
     }
 
     /** react draws `Pop(17)`'s trigger with renderNode: "17", onError `[]`. In a prop, the union's String case reads it as text. */
