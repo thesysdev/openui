@@ -3,8 +3,8 @@
 // viewer's time zone, @Random, @Pick and @Shuffle the random draws.
 //
 // Each function is an `@OpenUIFunction` struct whose stored properties are upstream's params in
-// order, so the spec and the prompt equal upstream's (except Sqrt's and Change's `returns` schema:
-// the runtime writes a `Double?` result as `number`, upstream `number | null`). The bodies follow
+// order, so the spec and the prompt equal upstream's (except Pivot's result, `any[]` where
+// upstream's is `Record<string, string | number>[]`: README, Differences from upstream). The bodies follow
 // upstream's JavaScript (number text, Intl's en-US output, Date's parsing and calendar rules);
 // upstream's own results are replayed in Tests/OpenUIIntelligentUITests/FunctionReplayTests.swift.
 import Foundation

@@ -40,23 +40,6 @@ struct OIUFnSummary {
     var stdev: Double
 }
 
-/// One Pivot row, `Record<string, string | number>`, with its keys in JavaScript's order ("key",
-/// then the columns). A Swift dictionary record would sort its keys, so the row keeps its pairs.
-struct OIUFnPivotRow: OpenUIPropValue {
-    let entries: [(key: String, value: OpenUIValue)]
-
-    init(entries: [(key: String, value: OpenUIValue)]) { self.entries = entries }
-
-    static var openUIPropType: OpenUIPropType { .record(.union([.string, .number])) }
-
-    init?(openUIValue value: OpenUIValue) {
-        guard case .object(let object) = value.kind else { return nil }
-        entries = object.entries
-    }
-
-    var openUIValue: OpenUIValue { .record(entries.map { ($0.key, $0.value) }) }
-}
-
 /// One row per distinct key, in first-seen order; value is agg of field (default "sum"), or the row count without a field
 @OpenUIName("GroupBy")
 @OpenUIFunction
@@ -82,7 +65,10 @@ struct OIUPivot {
     var colKey: String
     var field: String?
     var agg: OIUFnAgg?
-    nonisolated func callAsFunction() throws -> [OIUFnPivotRow] {
+    // The result is `any[]` in the spec where upstream's is `Record<string, string | number>[]`:
+    // the runtime's record type is a Swift dictionary, which would sort the keys; a row keeps
+    // JavaScript's order ("key", then the columns). README, Differences from upstream.
+    nonisolated func callAsFunction() throws -> [OpenUIValue] {
         let column = OIUFn.fieldReader(colKey, methods: true)
         let aggregate = OIUFn.Aggregate(field: field, agg: agg)
         // Object assignment writes keys as text: a number and its text share a column, and
@@ -100,7 +86,7 @@ struct OIUPivot {
             var cells: [String: OpenUIValue] = [:]
             for (k, cell) in try OIUFn.groups(members, by: column) { cells[k.spelling] = .number(aggregate(cell)) }
             if !hasKeyColumn { cells["key"] = key.value.openUIValue }
-            return OIUFnPivotRow(entries: names.map { ($0, cells[$0] ?? .number(0)) })
+            return .record(names.map { ($0, cells[$0] ?? .number(0)) })
         }
     }
 }

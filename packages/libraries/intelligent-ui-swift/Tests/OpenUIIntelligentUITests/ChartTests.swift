@@ -12,7 +12,7 @@ import XCTest
 func chartInput(_ type: OIUChartType, _ rows: String, x: String? = nil, series: [String]? = nil,
                 format: OIUChartFormat? = nil, stacked: Bool? = nil, height: Double? = nil) throws -> ChartInput {
     let values = try XCTUnwrap(OpenUIValue(json: rows).arrayValue)
-    return ChartInput(type: type, rows: values.compactMap(OIUChartRow.init(openUIValue:)), x: x, series: series,
+    return ChartInput(type: type, rows: values.compactMap(OIUChartRow.init), x: x, series: series,
                       format: format, stacked: stacked, height: height)
 }
 
