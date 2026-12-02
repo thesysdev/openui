@@ -125,7 +125,7 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
  * events: focus clears the error, blur (after a focus) validates (react-ui Input). Every property is snapshot state.
  */
 @Stable
-public interface OpenUIFieldValue<T> : MutableState<T> {
+public interface OpenUIField<T> : MutableState<T> {
     /** False while the message streams: disable the control (writes land also while streaming). */
     public val enabled: Boolean
 
@@ -166,7 +166,7 @@ public interface OpenUIFieldValue<T> : MutableState<T> {
  * registers with the form while it is shown and unregisters when it leaves (react-ui Input), so the
  * form's submit validates it; a field that is not shown is not validated. Validation reads the raw
  * value (stored, else the literal, else nothing: `{required: true}` fails on an untouched field of
- * any type, as in react). A write clears the field's error (react-ui Input). [OpenUIFieldValue.focusChanged]
+ * any type, as in react). A write clears the field's error (react-ui Input). [OpenUIField.focusChanged]
  * clears the error on focus and validates on blur, a blur only after a focus: pass every focus
  * event (`Modifier.onFocusChanged { field.focusChanged(it.isFocused) }`), including the first "not
  * focused" one Compose sends when the control appears. Several fields in one component: call this
@@ -188,7 +188,7 @@ public interface OpenUIFieldValue<T> : MutableState<T> {
  * for an optional value.
  */
 @Composable
-public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null, rules: OpenUIRules? = null, default: T? = null): OpenUIFieldValue<T> {
+public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null, rules: OpenUIRules? = null, default: T? = null): OpenUIField<T> {
     val owner = LocalOpenUIOwner.current
     val binding: OpenUIBinding<T> = value ?: if (owner == null) {
         @Suppress("UNCHECKED_CAST")
@@ -224,7 +224,7 @@ public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null
 }
 
 /** A field with a hydrated default ([rememberOpenUIField] with `default`). */
-private class HydratingField<T>(private val inner: StoredField<T>) : OpenUIFieldValue<T> {
+private class HydratingField<T>(private val inner: StoredField<T>) : OpenUIField<T> {
     var default: T? = null
     var hydrated: Boolean by mutableStateOf(false)
 
@@ -244,7 +244,7 @@ private class HydratingField<T>(private val inner: StoredField<T>) : OpenUIField
 
 /** [rememberOpenUIField] with a binding. */
 @Composable
-private fun <T> rememberFieldOf(name: String, value: OpenUIBinding<T>, rules: OpenUIRules?): OpenUIFieldValue<T> {
+private fun <T> rememberFieldOf(name: String, value: OpenUIBinding<T>, rules: OpenUIRules?): OpenUIField<T> {
     val source = value.source
     if (source !is OpenUIBinding.Stored<T>) {
         // A preview or a test: the binding itself, always enabled, never an error.
@@ -270,7 +270,7 @@ private fun <T> rememberFieldOf(name: String, value: OpenUIBinding<T>, rules: Op
 }
 
 /** A field outside an OpenUI message: the binding's value, enabled, no error. */
-private class LocalField<T>(private val binding: OpenUIBinding<T>) : OpenUIFieldValue<T> {
+private class LocalField<T>(private val binding: OpenUIBinding<T>) : OpenUIField<T> {
     override var value: T
         get() = binding.value
         set(v) { binding.value = v }
@@ -283,7 +283,7 @@ private class LocalField<T>(private val binding: OpenUIBinding<T>) : OpenUIField
 }
 
 /** A field in a message: lang-core resolveStateField over the binding [source] and the field [name]. */
-private class StoredField<T>(var source: OpenUIBinding.Stored<T>, private val name: String) : OpenUIFieldValue<T> {
+private class StoredField<T>(var source: OpenUIBinding.Stored<T>, private val name: String) : OpenUIField<T> {
     var rules: OpenUIRules? = null
 
     /** The form the field is drawn in; null outside a form (the value is kept at page level). */

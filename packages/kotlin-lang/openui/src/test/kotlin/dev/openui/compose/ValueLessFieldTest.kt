@@ -10,12 +10,12 @@ import kotlin.test.assertNull
 
 /**
  * A field without a value prop (`rememberOpenUIField(name, rules, default)`, react-ui Chips and
- * OptionCards: useStateField(name) + useHydrateDefaultFieldValue), `OpenUIFieldValue.validate()`
+ * OptionCards: useStateField(name) + useHydrateDefaultFieldValue), `OpenUIField.validate()`
  * and `OpenUIActionPlan.validatesForm`.
  */
 @OptIn(OpenUIInternalApi::class)
 class ValueLessFieldTest {
-    private val picks = HashMap<String, OpenUIFieldValue<OpenUIValue>>()
+    private val picks = HashMap<String, OpenUIField<OpenUIValue>>()
 
     /** Like a typed `Pick(name: String, defaultValue: String? = null, rules: OpenUIRules? = null)` that calls the value-less field. */
     private val pick = testComponent("Pick", props = listOf(

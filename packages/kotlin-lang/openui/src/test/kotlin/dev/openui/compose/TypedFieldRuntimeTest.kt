@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(OpenUIInternalApi::class)
 class TypedFieldRuntimeTest {
-    private val fields = HashMap<String, OpenUIFieldValue<*>>()
-    private val intFields = HashMap<String, OpenUIFieldValue<Int>>()
+    private val fields = HashMap<String, OpenUIField<*>>()
+    private val intFields = HashMap<String, OpenUIField<Int>>()
 
     /** Like what openui-ksp generates for `Seats(name: String, value: OpenUIBinding<Int>, rules: OpenUIRules? = null)`, the value prop left optional so a field without one is tested. */
     private val seats = testComponent("Seats", props = listOf(
@@ -195,7 +195,7 @@ class TypedFieldRuntimeTest {
             .also { it.update("root = Stack([Group(\"contact\", [Note(\"name\", null, {required: true})])])", false) }
         shown(s) { frame ->
             @Suppress("UNCHECKED_CAST")
-            val f = fields.getValue("name") as OpenUIFieldValue<String?>
+            val f = fields.getValue("name") as OpenUIField<String?>
             f.value = "x"
             frame()
             f.value = null

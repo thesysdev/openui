@@ -182,9 +182,10 @@ fun SeatField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Str
 }
 ```
 
-- Read and write only `seat.value` (or `var x by field`), never the `value` parameter (the raw input). The field has
-  `error`, `enabled` (false while streaming), `focusChanged(focused)` and `validate()` (choice controls call it
-  after each pick; text fields validate on blur), all snapshot state. Pass every focus event; the initial "not
+- Read and write only `seat.value` (or `var x by field`), never the `value` parameter (the raw input). The field
+  (`OpenUIField<T>`, Swift `OpenUIField<Value>`) has `error`, `enabled` (false while streaming),
+  `focusChanged(focused)` and `validate()` (react `validateField` on the field's own value and rules; choice
+  controls call it after each pick; text fields validate on blur), all snapshot state. Pass every focus event; the initial "not
   focused" is not a blur. One call per field.
 - Its value: the model's `$var` if passed, else the value under `name` in the enclosing form (the literal is the
   initial value, stored once streaming ends so a submit sends what is shown), else page state; always saved with

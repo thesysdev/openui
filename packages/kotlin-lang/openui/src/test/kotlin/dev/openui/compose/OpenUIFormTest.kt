@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(OpenUIInternalApi::class)
 class OpenUIFormTest {
-    private val fields = HashMap<String, OpenUIFieldValue<String?>>()
+    private val fields = HashMap<String, OpenUIField<String?>>()
     private val scopes = HashMap<String, OpenUIFormScope>()
 
     /** What openui-ksp generates for `Line(name: String, value: OpenUIBinding<String?>, rules: OpenUIRules? = null)`. */
