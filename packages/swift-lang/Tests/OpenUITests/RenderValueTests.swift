@@ -19,11 +19,12 @@ import XCTest
 /// `useRendererQuery()` in react-lang 1.2 (a Renderer under jsdom).
 @OpenUIComponent
 struct QueryProbe: View {
-    var value: OpenUIValue
+    /// Optional: a query reads null until it is taken after the stream (react-lang: undefined).
+    var value: OpenUIValue?
     @Environment(\.openUIQuery) private var query
     var body: some View {
         let errors = "[" + query.errors.map { OpenUIValue.string($0.message).jsonString }.joined(separator: ",") + "]"
-        let line = "loading=\(query.isLoading) retrying=\(query.isRetrying) errors=\(errors) value=\(value.jsonString)"
+        let line = "loading=\(query.isLoading) retrying=\(query.isRetrying) errors=\(errors) value=\(value?.jsonString ?? "null")"
         let _ = RV.query.last == line ? () : RV.query.append(line)
         let _ = RV.retry = query.retry
         Text(line)

@@ -306,8 +306,10 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
   `tool-not-found` when the model calls it. A mutation runs to the end even if the message goes
   away; the rest of its plan does not.
 - Results are cached per message by tool name and arguments; a new closure or provider value on a
-  redraw refetches nothing. While a query loads the message is dimmed under a spinner; a failed
-  query shows its defaults. Refresh intervals are at least 1 s.
+  redraw refetches nothing. Queries run after the stream ends, on the turn after the message is
+  drawn (react-lang's effect): until then a query reads null (not its defaults), and loading is
+  false until the fetch starts. While a query loads the message is dimmed under a spinner; a
+  failed query shows its defaults. Refresh intervals are at least 1 s.
 - IDs are best strings: JSON numbers lose precision above 2^53.
 
 ## Loading and failure UI around the message

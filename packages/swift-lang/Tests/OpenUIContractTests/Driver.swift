@@ -24,6 +24,14 @@ struct NativeRun {
     var functionCalls: [(String, Any)] = []
 }
 
+/// The mount's settle (ms, before scaling) where react's capture holds what happened during its
+/// first render's own time (act() plus jsdom's first render took longer than the step's 15 ms):
+/// a 20 ms failure inside react's mount step; an immediate refresh-interval fetch at scale 1.
+let mountSettle: [String: Double] = [
+    "loading-failed-query": 30,
+    "tools-refresh-interval": 40,
+]
+
 @MainActor
 final class ScenarioRunner {
     let scn: [String: Any]
@@ -216,7 +224,9 @@ final class ScenarioRunner {
                 }
             }
             let minSettle = Double(ProcessInfo.processInfo.environment["OPENUI_CONTRACT_MIN_SETTLE"] ?? "") ?? 0
-            settle(max(minSettle, (step["settle"] as? Double ?? scn["settle"] as? Double ?? 15) * scale))
+            let id = scn["id"] as? String ?? ""
+            let ms = mountSettle[id].flatMap { step["mount"] != nil ? $0 : nil } ?? step["settle"] as? Double ?? scn["settle"] as? Double ?? 15
+            settle(max(minSettle, ms * scale))
             if ProcessInfo.processInfo.environment["OPENUI_CONTRACT_DEBUG"] != nil {
                 print("  native step \(label): \(jsonText(cplain(snapshotPlain(snapshot(CRec.tree)))))")
             }

@@ -48,6 +48,9 @@ final class OpenUISession {
     @ObservationIgnored var refreshNeeded = false
     /// (result version, store version, generation) of the last query evaluation.
     @ObservationIgnored var lastQueryInputs: [Int]?
+    /// The query evaluation waits for the next main-actor turn (react-lang's effect after render).
+    @ObservationIgnored var queryEffectScheduled = false
+    @ObservationIgnored var queryEffectDue = false
     @ObservationIgnored var evaluationErrors: [OpenUIError] = []
     @ObservationIgnored var limitErrors: [OpenUIError] = []
     @ObservationIgnored var textLimitError: OpenUIError?

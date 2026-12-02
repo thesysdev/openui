@@ -87,7 +87,13 @@ extension OpenUISession {
         let parsed = currentResult
         if let parsed { initializeStore(parsed.stateDeclarations) }
         evaluateTree(parsed)
-        if let parsed, !blocked, isActive {
+        let queriesDue = queryEffectDue
+        queryEffectDue = false
+        if parsed != nil, !blocked, isActive, [resultVersion, values.version, generation] != lastQueryInputs, !queriesDue {
+            // react-lang evaluates queries in an effect, after the render: the tree is drawn first
+            // (not loading), then the fetch starts (loading) on the next main-actor turn.
+            scheduleQueryEffect()
+        } else if let parsed, !blocked, isActive {
             // Queries read live state and results; a synchronous change re-evaluates the tree,
             // bounded by the statement count (lang-core reevaluateReaders' bound).
             for _ in 0...parsed.queryStatements.count {
@@ -101,6 +107,20 @@ extension OpenUISession {
                                        errors: queries.snapshot.errors.filter { $0.source == .query },
                                        retry: query.onRetry))
         publishErrors(parsed)
+    }
+
+    /// Runs the query evaluation on the next main-actor turn (react-lang's query effect).
+    private func scheduleQueryEffect() {
+        guard !queryEffectScheduled else { return }
+        queryEffectScheduled = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.queryEffectScheduled = false
+            self.transaction {
+                self.queryEffectDue = true
+                self.refreshNeeded = true
+            }
+        }
     }
 
     private func initializeStore(_ declarations: LangObject) {
@@ -145,10 +165,14 @@ extension OpenUISession {
     }
 
     /// The evaluation context of this moment (react-lang `evaluationContext`): unwrapped state,
-    /// query results and mutation results.
+    /// query results and mutation results. A query the manager has not taken yet (the message is
+    /// streaming, or its fetch has not been started) reads null, not its defaults (react-lang
+    /// `queryManager.getResult` is undefined for it).
     func evaluationContext(_ sink: ErrorSink) -> LangContext {
-        LangContext(state: values.evaluationState, queryResults: queries.snapshot.results,
-                    mutationResults: queries.mutationResults, reportError: { sink.append($0) })
+        var results = queries.snapshot.results
+        for q in currentResult?.queryStatements ?? [] where results[q.statementId] == nil { results[q.statementId] = .null }
+        return LangContext(state: values.evaluationState, queryResults: results,
+                           mutationResults: queries.mutationResults, reportError: { sink.append($0) })
     }
 
     // MARK: Restore
