@@ -128,6 +128,12 @@ A component's stored properties are the props the model writes, in declaration o
 - **Values**: a value of the wrong type (from a `$variable` or a tool) reads as nil; an `Int`
   written as 2.6 reads as 3 with a `type-mismatch` warning.
 - **Keyword names** work with backticks: `` var `default`: String `` is the prop `default`.
+- **Drawing nothing**: a view returns `OpenUIEmpty()` (react's `null`).
+
+**Values**: `OpenUIValue` (an `OpenUIValue` prop, a tool's arguments, an event's params) reads with
+`stringValue`, `numberValue`, `boolValue` and `arrayValue` (nil for another type), `isNull`,
+`value[key: "name"]` (an object's own key), `displayString` (JavaScript `String(value)`),
+`jsonString` and `decode(T.self)` (any `Decodable`, through JSON).
 
 ### `@OpenUIName`
 
@@ -151,7 +157,7 @@ skips it. Your own button can press as react-ui's Button does, with `@Environmen
 mutation or is a library action (react-ui's primary Button). The event carries the form's name
 and state. For an item of a list, `trigger(label, action, itemContext: .record([("itemIndex", .number(i))]))`
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
-their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
+their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure, and `OpenUITrigger()` a trigger that runs it.
 `@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`) is true while any query fetches, refetches included: for a placeholder, check it and that there is no data yet (react-ui Table: loading and no rows).
 `@Environment(\.openUIQuery)` (react-lang `useRendererQuery()`) gives `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, for an error and Retry UI.
 
@@ -172,7 +178,11 @@ OpenUIView(text, isStreaming: isStreaming)
     }
 ```
 
-Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`.
+Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`; the last three
+are also `event.context` (`OpenUIActionContext`), the same for every case.
+
+The message state is `OpenUIState`: `OpenUIState(["$count": .number(2)])` builds one (previews,
+tests), `state.keys` lists its keys in order and `state["$count"]` reads one.
 
 ## Two-way values
 
@@ -249,7 +259,8 @@ drops its old entry.
 (`OpenUIEntry` is `.child(_)` or `.scalar(_)`): one entry per item the model wrote (react's
 `props.children`); `entry.value` is a non-component item as written, nulls, plain objects and
 nested arrays included, which draw as react-lang `renderNode` draws them (nothing, nothing, the
-items in place). A child tells its type, `child.typeName`, and its
+items in place). `OpenUIChildren` is also a collection (`content.isEmpty`,
+`ForEach(content.indices, id: \.self) { content[$0] }`). A child tells its type, `child.typeName`, and its
 props as a typed component, `child.component(TabItem.self)?.label` (react's `child.typeName`,
 `child.props`). An exact type (`[FlightCard]`) takes those only.
 
@@ -307,13 +318,14 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
 ```
 
 - The name is the type's in snake_case (`search_flights`), or `@OpenUIName`. The `///` comments
-  are the descriptions in the spec's schemas. Leave out `returns:` for no result.
+  are the descriptions in the spec's schemas. Leave out `returns:` for no result (its result type
+  is `OpenUINoResult`).
 - Register it (`tools: [SearchFlights.self]`): the spec lists it as a lang-core `ToolSpec`
   (`{name, description, inputSchema, outputSchema}`).
 - Answer it with `.openUITool(SearchFlights.self) { args in try await api.flights(...) }`. A
   dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`
   (`OpenUITools(["name": { args in ... }])` is the function-map form); throw
-  `OpenUIToolNotFound` for an unknown name.
+  `OpenUIToolNotFound(name:available:)` for an unknown name (`available` becomes the hint).
 - Calls run on the main actor. A throw is `tool-error`; a name nothing answers is
   `tool-not-found` when the model calls it. A mutation runs to the end even if the message goes
   away; the rest of its plan does not.
@@ -340,9 +352,9 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 ```
 
 - `scope.query` is `OpenUIQueryState`, the same value as `@Environment(\.openUIQuery)`.
-- `scope.content` (`Renderer.Content`): dimmed while a query loads; hidden while one has failed,
+- `scope.content` (`OpenUIContent`, react-lang `Renderer.Content`): dimmed while a query loads; hidden while one has failed,
   but kept mounted with its state.
-- `scope.defaultContent` (`Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:
+- `scope.defaultContent` (`OpenUIDefaultContent`, react-lang `Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:
   dimmed under a spinner while a query loads; a failed query shows its defaults.
 
 ## The library
@@ -377,7 +389,7 @@ enum AppLibrary {
 
 ## Spec export and backend
 
-`library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
+`library.componentNames` lists every component name in spec order; `library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
 
 `library.specJSON` is what the backend builds the prompt from. Export it from a unit test and
 commit it beside the backend:
@@ -437,7 +449,7 @@ lang-core are listed in `Sources/OpenUILang/Provenance.swift`. `Tests/OpenUILang
 ## Errors and limits
 
 `.onOpenUIError { errors in ... }` gets every problem as `OpenUIError` (`code`, `message`, `hint`,
-`component`, `path`, `toolName`), published when the list changes and after the stream ends; an
+`component`, `path`, `toolName`, `source`, `statementId`, `severity`), published when the list changes and after the stream ends; an
 empty list clears it. Send the list to the model to repair its reply, or log it. Codes include
 `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`,
 `tool-error`, `depth-limit` and `size-limit`.
