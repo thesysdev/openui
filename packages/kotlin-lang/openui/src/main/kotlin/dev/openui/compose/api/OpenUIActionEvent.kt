@@ -42,7 +42,9 @@ public sealed interface OpenUIActionEvent {
         override fun toString(): String = "ContinueConversation($message)"
     }
 
-    /** `@OpenUrl(url)`: [url] as written. The renderer does not open it: the app does, in onAction (react-lang). */
+    /**
+     * `@OpenUrl(url)`: [url] as written, a character a URL cannot hold percent-encoded (`a b` gives
+     * `a%20b`, as iOS Foundation `URL(string:)`). The renderer does not open it: the app does, in onAction (react-lang). */
     public class OpenUrl(
         public val url: String,
         override val formName: String?,
