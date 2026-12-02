@@ -105,7 +105,7 @@ struct CodeBody: View {
                                 .textCase(nil)
                                 .textLineHeight(lineHeight, font: font)
                                 .fixedSize()
-                                .textSelection(.enabled)
+                                .selectableOnceComplete()
                                 // Recreate the native text view when the bytes change, even to
                                 // an equivalent spelling.
                                 .id(ExactText(text: text))

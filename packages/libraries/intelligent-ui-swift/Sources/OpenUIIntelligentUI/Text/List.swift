@@ -95,7 +95,7 @@ struct OIUList: View {
                     if !custom.isEmpty || !unmarked {
                         markerView(custom, number: index + 1, wide: wide, lane: lane, compact: compact)
                             .frame(width: lane, alignment: wide && !Self.isStep(custom) ? .leading : .center)
-                            .frame(minHeight: em * 1.55).textSelection(.enabled).accessibilityHidden(custom.isEmpty)
+                            .frame(minHeight: em * 1.55).selectableOnceComplete().accessibilityHidden(custom.isEmpty)
                     }
                     Group {
                         switch items[index] {

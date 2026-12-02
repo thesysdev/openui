@@ -55,7 +55,7 @@ struct OIUListItem: View {
                         case let .child(child):
                             child.layoutValue(key: ListBlock.self, value: Self.isBlock(child))
                         case let .text(text):
-                            SwiftUI.Text(verbatim: text).textSelection(.enabled).id(ExactText(text: text))
+                            SwiftUI.Text(verbatim: text).selectableOnceComplete().id(ExactText(text: text))
                         }
                     }
                 }

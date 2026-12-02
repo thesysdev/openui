@@ -23,7 +23,7 @@ struct OIUMath: View {
             SwiftUI.Text(verbatim: tex)
                 .font(Font(textPlatformFont(size: em * 1.12, weight: 400, mono: true)))
                 .foregroundStyle(ink.color)
-                .textSelection(.enabled)
+                .selectableOnceComplete()
                 .textCase(nil)
                 // Recreate the native selection view whenever its bytes change.
                 .id(ExactText(text: tex))
