@@ -11,6 +11,14 @@ enum OIUNode {
     case entry(OpenUIEntry)
 }
 
+/// A text or components (upstream's `slot`, `z.union([z.string(), children])`). Printed as
+/// `string | Node[]`.
+@OpenUIModel
+enum OIUSlot {
+    case text(String)
+    case nodes([OIUNode])
+}
+
 /// A token or a CSS color. Printed as `Color`.
 @OpenUIName("Color")
 @OpenUIModel
