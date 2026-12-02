@@ -86,10 +86,9 @@ extension OpenUISession {
                     writeState(target, parsed.stateDeclarations[target] ?? .null, pristine: true)
                 }
             case .unknown(let value):
+                // Reported and skipped; react-lang triggerAction ignores step types it does not know.
                 actionErrors.append(langUnknownStepError(value, statementId: nil))
                 refreshNeeded = true
-                done?()
-                return
             }
         }
         done?()

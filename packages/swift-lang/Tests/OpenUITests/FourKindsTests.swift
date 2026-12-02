@@ -14,7 +14,19 @@ import XCTest
     static var lines: [String] = []
     static var forms: [String: OpenUIFormScope] = [:]
     static var values: [String: Binding<String?>] = [:]
-    static func reset() { lines = []; forms = [:]; values = [:] }
+    static var actions: [String: OpenUIActionPlan] = [:]
+    static func reset() { lines = []; forms = [:]; values = [:]; actions = [:] }
+}
+
+/// A button.
+@OpenUIComponent
+struct TapButton: View {
+    var label: String
+    var action: OpenUIActionPlan?
+    var body: some View {
+        let _ = FK.actions[label] = action
+        Button(label) { action?() }
+    }
 }
 
 /// The root.
@@ -177,7 +189,7 @@ struct EmailForm: View {
 final class FourKindsTests: XCTestCase {
     static let library = OpenUILibrary(root: Screen.self, components: [
         Screen.self, Tabs.self, TabItem.self, LineChart.self, Series.self, FlightCard.self, Avatar.self, Row.self, SignupForm.self,
-        Note.self, TextBox.self, EmailForm.self,
+        Note.self, TextBox.self, EmailForm.self, TapButton.self,
     ])
 
     override func setUp() { MainActor.assumeIsolated { FK.reset() } }
@@ -274,6 +286,22 @@ final class FourKindsTests: XCTestCase {
             XCTAssertEqual("\(error)", "Tool \"load_series\": its result is Series; a tool returns data only "
                            + "(no components, models or actions; data structs are @OpenUIModel(.inline))")
         }
+    }
+
+    /// An unknown step in a plan is reported and skipped; the steps after it still run (react-lang
+    /// triggerAction ignores step types it does not know).
+    func testUnknownActionStepIsSkipped() {
+        var events: [String] = []
+        var errors: [OpenUIError] = []
+        let (_, w) = render("""
+            root = Screen([b])
+            b = TapButton("Go", Action([@ToAssistant("first"), FlightCard("A", "B"), @ToAssistant("second")]))
+            """, onAction: { events.append($0.humanFriendlyMessage) }, onError: { errors = $0 })
+        FK.actions["Go"]?()
+        settle()
+        XCTAssertEqual(events, ["first", "second"])
+        XCTAssertEqual(errors.map(\.code), [.unknownActionStep])
+        _ = w
     }
 
     /// OpenUIForm: the fields among the component's children store their values in the form's
