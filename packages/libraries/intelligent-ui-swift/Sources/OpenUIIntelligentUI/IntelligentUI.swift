@@ -18,10 +18,10 @@ public enum IntelligentUI {
 
     /// Inputs: upstream's lib/{Button,IconButton,Pressable,Input,TextArea,Select,SegmentedControl,
     /// Slider,Checkbox,RadioGroup,DatePicker,Timer,Form}.
-    /// TODO(Input, TextArea, Select, SegmentedControl, Slider, Checkbox, RadioGroup, DatePicker, Timer,
-    /// Form): the rest of the group.
+    /// TODO(Select, SegmentedControl, Slider, Checkbox, RadioGroup, DatePicker, Timer): the rest of
+    /// the group.
     static var inputs: [any OpenUIComponentType.Type] { [
-        OIUButton.self, OIUIconButton.self, OIUPressable.self,
+        OIUButton.self, OIUIconButton.self, OIUPressable.self, OIUInput.self, OIUTextArea.self, OIUForm.self,
     ] }
 
     /// Media and data: upstream's lib/{Image,Icon,Table,Chart,YouTube}.

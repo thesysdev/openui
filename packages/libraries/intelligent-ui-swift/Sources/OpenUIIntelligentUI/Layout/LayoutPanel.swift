@@ -7,7 +7,8 @@ import SwiftUI
 
 /// The props a container draws with.
 struct PanelProps {
-    enum Kind { case col, row, box, card }
+    /// `form`: the library's Form, a column whose closing action sits further down.
+    enum Kind { case col, row, box, card, form }
 
     var kind: Kind
     var children: [OIUNode] = []
@@ -90,12 +91,18 @@ private struct LayoutPanel: View {
         return theme.spaceSection
     }
 
-    private func item(_ child: OpenUIChild, previous: OpenUIChild?) -> FlexItem {
+    private func item(_ child: OpenUIChild, previous: OpenUIChild?, last: Bool) -> FlexItem {
         var item = FlexItem()
         let type = child.typeName
         item.nonwrappingCarousel = type == "Carousel"
         item.outOfFlow = child.rendersNothingInPlace
         item.margin = margin(after: previous, before: child)
+        // A Form's closing action, a last Button or a last Row holding one, sits the action gap
+        // under the fields (form.styles.ts).
+        if props.kind == .form, last,
+           type == "Button" || type == "Row" && child.layoutChildren.contains(where: { $0.child?.typeName == "Button" }) {
+            item.margin = theme.actionGap - theme.fieldGap
+        }
         if type == "Badge" { item.selfAlignment = props.kind == .row ? .center : .start }
         if props.row && type == "Button" { item.selfAlignment = .center }
         // A Button keeps to the start of a column, even a centred one; block
@@ -140,6 +147,7 @@ private struct LayoutPanel: View {
     var body: some View {
         let children = LayoutChild.items(props.children)
         let second = children.lazy.filter { $0.child.map { !$0.rendersNothingInPlace } ?? false }.dropFirst().first?.id
+        let last = children.last { $0.child.map { !$0.rendersNothingInPlace } ?? false }?.id
         let row = props.row
         let media = row && children.contains { $0.child?.typeName == "Image" }
         let align = media ? FlexAlign.start : props.align.flatMap { FlexAlign(rawValue: $0.rawValue) }
@@ -177,7 +185,7 @@ private struct LayoutPanel: View {
                     let openingTitle = child.smallTitle && (card && previous == nil || inOpeningRow)
                     let subtitle = (child.typeName == "Text" || child.typeName == "Caption")
                         && previous?.smallTitle == true && (card && entry.id == second || inOpeningRow)
-                    let item = item(child, previous: previous)
+                    let item = item(child, previous: previous, last: entry.id == last)
                     // The post-flex main size is definite in a definite column.
                     // A stretched auto cross size is definite for its descendants.
                     let childHeight = item.height?.isDefinite(in: definiteHeight) == true

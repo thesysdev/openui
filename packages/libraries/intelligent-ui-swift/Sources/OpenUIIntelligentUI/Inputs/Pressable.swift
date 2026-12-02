@@ -232,6 +232,8 @@ extension OpenUIChild {
     var controlLabel: String? {
         switch typeName {
         case "Button": component(OIUButton.self)?.label
+        case "Input": component(OIUInput.self)?.label
+        case "TextArea": component(OIUTextArea.self)?.label
         default: nil
         }
     }
