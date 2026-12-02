@@ -19,17 +19,24 @@ const FORM_VALIDATION_CONTEXT_KEY = Symbol("openui-form-validation");
 
 /**
  * Create a form validation instance: lang-core's field validator, with its errors kept in a
- * Svelte `$state.raw` cell so readers re-run when they change.
+ * Svelte `$state` cell so readers re-run when they change.
  *
  * Call this in the Form component's `<script>` block and then
  * provide the result via `setFormValidationContext()`.
  */
 export function createFormValidation(): FormValidationContextValue {
-  let errors = $state.raw<FieldErrors>({});
+  let errors = $state<FieldErrors>({});
   const validator = createFieldValidator({
     get: () => errors,
     update: (next) => {
-      errors = typeof next === "function" ? next(errors) : next;
+      if (typeof next !== "function") {
+        errors = next;
+        return;
+      }
+      // One field changed: update it in place, as svelte-lang 0.4 did, so an `errors` object
+      // read earlier (destructured) follows it.
+      const updated = next(errors);
+      for (const name of Object.keys(updated)) errors[name] = updated[name];
     },
   });
 

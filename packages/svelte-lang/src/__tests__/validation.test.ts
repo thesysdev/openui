@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { builtInValidators, parseRules, parseStructuredRules, validate } from "../lib/index.js";
+import {
+  builtInValidators,
+  createFormValidation,
+  parseRules,
+  parseStructuredRules,
+  validate,
+} from "../lib/index.js";
 
 // ─── builtInValidators ──────────────────────────────────────────────────────
 
@@ -118,5 +124,15 @@ describe("parseStructuredRules", () => {
     expect(parseStructuredRules(undefined)).toEqual([]);
     expect(parseStructuredRules([])).toEqual([]);
     expect(parseStructuredRules("string")).toEqual([]);
+  });
+});
+
+describe("createFormValidation", () => {
+  it("errors read from a destructured result follow validateField", () => {
+    const { errors, validateField, clearFieldError } = createFormValidation();
+    validateField("a", "", [{ type: "required" }]);
+    expect(errors["a"]).toBeTruthy();
+    clearFieldError("a");
+    expect(errors["a"]).toBeUndefined();
   });
 });
