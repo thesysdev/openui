@@ -134,7 +134,8 @@ ktlint/detekt enum-naming warnings for OpenUI enums.
 ## Actions
 
 `onBook: OpenUIActionPlan? = null` takes any plan (`@ToAssistant`, `@OpenUrl`, `@Set`, `@Reset`, `@Run`, yours). It
-is null when the model wrote none and while streaming. Calling it runs the plan; a press while its mutation is loading does nothing. The
+is null when the model wrote none. Calling it runs the plan, also while the message streams (as react-lang; disable the control with
+`LocalOpenUIIsStreaming` if a tap should wait); a press while its mutation is loading does nothing. The
 press label is the plan's `@ToAssistant` message, else the component's name. Plain lambdas are never actions. An
 unknown step is skipped and the plan continues.
 

@@ -46,10 +46,11 @@ public class OpenUIFunctionDefinition @OpenUIInternalApi constructor(
 
 /**
  * An action prop as a callable handle (what a typed component takes as `onBook: OpenUIActionPlan?`,
- * null when the model wrote no action and while the message streams): calling it runs the plan the
+ * null when the model wrote no action): calling it runs the plan the
  * model wrote ([OpenUIActionPlanValue]) with the plan's own `@ToAssistant` message (else the
- * component's name) as the press label. A press while the plan's mutation is loading does nothing
- * (react-lang). To choose the label or validate the enclosing form first, pass it to [LocalOpenUITrigger].
+ * component's name) as the press label, also while the message streams (react-lang; a control that
+ * should not take a tap then reads [LocalOpenUIIsStreaming]). A press while the plan's mutation is
+ * loading does nothing (react-lang). To choose the label or validate the enclosing form first, pass it to [LocalOpenUITrigger].
  */
 @Stable
 public class OpenUIActionPlan internal constructor(
@@ -100,7 +101,8 @@ public class OpenUIActionPlan internal constructor(
  * [itemContext] is react-ui cardActionUtils `withItemContext` for one item of a list of cards: each
  * `@ToAssistant` step of the plan gets `Selected item: <JSON of itemContext>` as its context (after
  * an existing one, on a new line); other steps are unchanged; null or an empty object changes nothing.
- * Nothing happens while the message streams.
+ * It runs also while the message streams (react-lang triggerAction); a control that should not take a
+ * tap then reads [LocalOpenUIIsStreaming].
  */
 @Stable
 public fun interface OpenUITrigger {

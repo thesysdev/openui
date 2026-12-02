@@ -74,7 +74,7 @@ public class OpenUIFormScope internal constructor(private val owner: OpenUIOwner
      * Validates this form's fields (react-ui Button's rule, see [OpenUITrigger]); when they all pass,
      * runs [action] with [label] as the press label, or without an action sends [label] as the next
      * user message (with this form's state).
-     * Nothing happens while the message streams. Same as `LocalOpenUITrigger.current(label, action,
+     * It runs also while the message streams, as react-lang. Same as `LocalOpenUITrigger.current(label, action,
      * validateForm = true)` inside the form.
      */
     public fun submit(label: String, action: OpenUIActionPlan?) { trigger(label, action, true) }
