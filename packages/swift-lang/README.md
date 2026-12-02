@@ -950,9 +950,7 @@ OpenUIView(text, isStreaming: isStreaming)
     .openUITool(ClearCart.self) { _ in cart.clear() }   // a tool with no result
 ```
 
-- A tool the library declares with no handler is reported through `.onOpenUIError` (a
-  `tool-not-found` error, with the message's errors) unless `.openUITools(provider)` may answer it.
-  With many tools, wrap the `.openUITool` calls in your own `ViewModifier`.
+- With many tools, wrap the `.openUITool` calls in your own `ViewModifier`.
 - Calls run on the main actor; a thrown error is reported as `tool-error` with its message,
   arguments that do not fit the type as `tool-error` naming it, and a name nothing answers as
   `tool-not-found` listing the registered names. A mutation runs to the end even when the message

@@ -61,8 +61,6 @@ public final class OpenUISession {
     @ObservationIgnored var reportPublishScheduled = false
     /// nil until something was published (react's empty error key).
     @ObservationIgnored var lastPublished: [OpenUIError]?
-    /// The unanswered library tools last reported (nil: not checked yet).
-    @ObservationIgnored var reportedUnansweredTools: [String]?
     /// Plan continuations waiting on a mutation (cancelled when the session goes).
     @ObservationIgnored var planTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored var nextPlanTask = 0
@@ -85,7 +83,6 @@ public final class OpenUISession {
         parser = library.storage.parser.stream()
         queries = QueryManager(host: self)
         if let initialState { restore(initialState) }
-        checkToolHandlers()
     }
 
     isolated deinit {
@@ -163,8 +160,7 @@ public final class OpenUISession {
         get { inputs.provider }
         set {
             inputs.provider = newValue
-            checkToolHandlers()
-            transaction {
+                transaction {
                 moveGeneration()
                 queries.dispose()
                 queries = QueryManager(host: self)
@@ -232,7 +228,6 @@ public final class OpenUISession {
         inputs.onAction = onAction
         inputs.onError = onError
         inputs.onStateUpdate = onStateUpdate
-        checkToolHandlers()
     }
 
     func setQueryState(_ next: OpenUIQueryState) {
