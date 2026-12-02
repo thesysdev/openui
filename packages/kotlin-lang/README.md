@@ -219,7 +219,8 @@ When every case holds a component, `<Union>.invoke()` is generated (`tiles.forEa
 union's package). `child.component(IconComponent)` is a child as that component's handle (`?.name`; Swift
 `child.component(Icon.self)`), null for another component, a string or a preview child. In `OpenUIChildren` every item of the `any[]` prop is there as written:
 `child.value` is a string, number or boolean, null, a plain object or a nested array (drawn flat; null and objects
-draw nothing). Data class props may hold components and lists nest
+draw nothing). Each `OpenUIChild` has `typeName` (null for a value), `key` (for `key(child.key)`) and
+`Content(modifier)`, which draws it. Data class props may hold components and lists nest
 (`List<List<ButtonComponent>>`); components cannot go in an object inside a list, a map, or an action, tool or
 function param.
 
@@ -258,6 +259,9 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
   react-lang (`Query "x" failed: connection refused`; OpenUI never adds the arguments or results); a call nothing answers is `tool-not-found` (hint: the
   answered names), only when called. `tool("name") { ... }` answers by name (not in
   the spec); `OpenUIToolProvider { name, args -> ... }` plugs in any source (MCP).
+- `OpenUITools(mapOf("search" to { args -> ... }))` is the function-map provider (react Renderer's function map,
+  Swift `OpenUITools`); `names` lists its tools. A provider throws `OpenUIToolNotFound(name, available)` for a
+  name it does not answer: the message reports `tool-not-found`, its hint the `available` names.
 - A failed query reads its defaults. A query refetches when its args change, at most once per burst; a stale answer
   never overwrites a newer one; fetches stop when the message leaves. New text (an edit, a regenerated message)
   keeps the query results and mutation results: an unchanged query is not fetched again. While streaming a
@@ -273,7 +277,8 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
 components, notes)` adds a heading after the base's; groups are kept as given (react), one of the same name too. A duplicate name (`extend` never
 replaces) or a group naming an unknown component throws `OpenUILibraryException` when built. Build a library once
 and share it. No builder API: `OpenUIComponentDefinition` is for generated code (`@OpenUIInternalApi`); to change a
-library's component, copy its source and `extend`. Each library owns its look.
+library's component, copy its source and `extend`. Each library owns its look. `library.componentNames` lists its
+components; `library.component(name)` gives one's `name` and positional `props`, or null.
 
 ## Render (OpenUIView)
 
@@ -289,7 +294,12 @@ library's component, copy its source and `extend`. Each library owns its look.
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore.
 - `OpenUIState.fromJson(json)` throws `OpenUIException` (`parse-failed`) on invalid JSON or JSON that is not an
-  object (Swift `OpenUIState(json:)`); `rememberOpenUIState(saved)` starts empty for such a `saved`.
+  object (Swift `OpenUIState(json:)`); `rememberOpenUIState(saved)` starts empty for such a `saved`. An
+  `OpenUIState` has `keys`, `state[key]`, `toJson()` and `OpenUIState.EMPTY`; `holder.state` is the state now
+  (snapshot state). `OpenUIStateHolder.Saver` is the Bundle saver, `MAX_SAVED_CHARS` (4,096) its cap.
+- Values: `OpenUIValue.of(String | Double | Boolean)`, `OpenUIValue.from(x)` for a Kotlin value (null, String,
+  Boolean, Number, Map, List or an `OpenUIValue`), and `openUIDisplayText(value, maxCharacters)`, JavaScript
+  `String(value)` cut to a bound (chart labels).
 - Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 nodes, 65,536 characters of one text, a query
   polling at most once a second and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and
   4,194,304 UTF-16 units of built strings. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
@@ -342,6 +352,7 @@ own tools), holds back a model call's text until the call ends without a tool ca
 | `severity` | `Warning` when the rest still renders, else null |
 
 The enums are `OpenUIErrorCode`, `OpenUIErrorSource` and `OpenUIErrorSeverity`: `errors.filter { it.source == OpenUIErrorSource.Query }`.
+An API that rejects its input (`OpenUIState.fromJson`) throws `OpenUIException`, whose `error` is an `OpenUIError`.
 
 ## v1 gaps and deviations
 
