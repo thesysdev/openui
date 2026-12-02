@@ -46,8 +46,8 @@ public class OpenUIChild internal constructor(
     /** The child component's name; null for a string or number item. */
     public val typeName: String? get() = previewType ?: (entry as? OpenUISlotItem.Child)?.typeName
 
-    /** A key that stays the same while this item is the same component instance (for `key(child.key)`). */
-    public val key: Any get() = previewContent ?: (entry as? OpenUISlotItem.Child)?.node?.id ?: (-entry.index - 1L)
+    /** A key that stays the same while this item is the same component instance ([OpenUIChildren] draws each under it). */
+    internal val key: Any get() = previewContent ?: (entry as? OpenUISlotItem.Child)?.node?.id ?: (-entry.index - 1L)
 
     /** Draws the item: the child component with its own view and state, or the text. */
     @Composable

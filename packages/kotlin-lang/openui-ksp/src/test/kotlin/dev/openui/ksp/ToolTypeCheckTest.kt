@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
  * The generated `<Name>Tool` and `<Name>Action` values through the Kotlin compiler: the processor runs
  * on a small source (KSP2 in process), then the source and the generated files are compiled. A
  * handler returning the tool's result type compiles; one returning another type does not. Also the
- * value-less `rememberOpenUIField` overload: its value is an `OpenUIValue`, never another type.
+ * value-less `rememberOpenUIField` overload: its value is an `OpenUIValue`, never another type; and
+ * `OpenUIChild` has no public `key` (react-lang keys children by position).
  */
 class ToolTypeCheckTest {
     private val declarations = """
@@ -116,5 +117,14 @@ class ToolTypeCheckTest {
             }
         """)
         assertEquals(ExitCode.COMPILATION_ERROR, code, messages)
+    }
+
+    @Test
+    fun aChildsKeyIsNotPublic() {
+        val (code, messages) = compile("""
+            fun keyOf(child: dev.openui.compose.OpenUIChild): Any = child.key
+        """)
+        assertEquals(ExitCode.COMPILATION_ERROR, code, messages)
+        assertTrue("key" in messages, messages)
     }
 }

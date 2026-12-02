@@ -220,7 +220,7 @@ When every case holds a component, `<Union>.invoke()` is generated (`tiles.forEa
 union's package). `child.component(IconComponent)` is a child as that component's handle (`?.name`; Swift
 `child.component(Icon.self)`), null for another component, a string or a preview child. In `OpenUIChildren` every item of the `any[]` prop is there as written:
 `child.value` is a string, number or boolean, null, a plain object or a nested array (drawn flat; null and objects
-draw nothing). Each `OpenUIChild` has `typeName` (null for a value), `key` (for `key(child.key)`) and
+draw nothing). Each `OpenUIChild` has `typeName` (null for a value) and
 `Content(modifier)`, which draws it. Data class props may hold components and lists nest
 (`List<List<ButtonComponent>>`); components cannot go in an object inside a list, a map, or an action, tool or
 function param.
