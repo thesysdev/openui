@@ -169,7 +169,7 @@ struct SearchFlights {
 }
 
 enum Fixture {
-    static let library = try! OpenUILibrary(
+    static let library = OpenUILibrary(
         root: Screen.self,
         components: [Screen.self, FlightCard.self, Series.self, LineChart.self, TabItem.self, Tabs.self, Row.self,
                      SeatPicker.self, PassengerCount.self],

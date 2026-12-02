@@ -198,28 +198,52 @@ extension OpenUILibrary {
     /// - `tools`: the tools the model may call with `Query` and `Mutation` (`@OpenUITool`),
     ///   exported in the spec's `tools`; answer each with `.openUITool(T.self) { ... }`.
     ///
-    /// Throws for a wrong definition: two components with one name, a group naming a component the
+    /// A wrong definition is a programming mistake and stops the app with
+    /// `OpenUILibrary: <reason>`: two components with one name, a group naming a component the
     /// library does not have, a function or action name that clashes, a tool taking or returning a
-    /// component or an action.
+    /// component or an action. `try OpenUILibrary.validated(...)` throws the reason instead.
     public init(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
                 componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
-                actions: [any OpenUIActionType.Type] = [], tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) {
+                actions: [any OpenUIActionType.Type] = [], tools: [any OpenUIToolType.Type] = []) {
+        self = Self.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in
+            try Self.validated(root: root, components: components, componentGroups: componentGroups,
+                               functions: functions, actions: actions, tools: tools)
+        }
+    }
+
+    /// `OpenUILibrary(root:components:...)` that throws `OpenUILibraryError` with the reason
+    /// instead of stopping the app: for tests and libraries assembled at run time.
+    public static func validated(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
+                                 componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
+                                 actions: [any OpenUIActionType.Type] = [],
+                                 tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
         if root.openUIComponent.view == nil {
             throw OpenUILibraryError("The root \"\(root.openUIComponent.name)\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
         }
-        try self.init(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
-                      typedFunctions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
-                      tools: tools.map { $0.openUITool }, componentGroups: OpenUIComponentGroup.merging(componentGroups.map(\.group)))
+        return try OpenUILibrary(components: components.map { $0.openUIComponent }, root: root.openUIComponent.name,
+                                 typedFunctions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
+                                 tools: tools.map { $0.openUITool },
+                                 componentGroups: OpenUIComponentGroup.merging(componentGroups.map(\.group)))
     }
 
     /// react-lang `library.extend({components: {add}, ...})`: this library plus your components,
     /// groups, functions, actions and tools, with the same parameters as `init`. A group with a
     /// name the library already has adds its components and notes to that group. The root stays.
-    /// Throws for a component name the library already has (react-lang `add`) or any mistake `init`
-    /// rejects.
+    /// A component name the library already has (react-lang `add`), or any mistake `init` rejects,
+    /// stops the app with `OpenUILibrary: <reason>`. `try library.validatedExtend(...)` throws instead.
     public func extend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
                        functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
-                       tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
+                       tools: [any OpenUIToolType.Type] = []) -> OpenUILibrary {
+        Self.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in
+            try validatedExtend(components: components, componentGroups: componentGroups, functions: functions,
+                                actions: actions, tools: tools)
+        }
+    }
+
+    /// `extend(...)` that throws `OpenUILibraryError` with the reason instead of stopping the app.
+    public func validatedExtend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
+                                functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
+                                tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
         let definitions = components.map { $0.openUIComponent }
         var seen = Set(storage.registered.map(\.name))
         for c in definitions where !seen.insert(c.name).inserted {
@@ -227,5 +251,13 @@ extension OpenUILibrary {
         }
         return try adding(definitions, functions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
                           tools: tools.map { $0.openUITool }, groups: componentGroups.map(\.group))
+    }
+
+    /// The message a rejected definition stops the app with.
+    static func stopMessage(_ error: OpenUILibraryError) -> String { "OpenUILibrary: \(error.description)" }
+
+    /// Runs `build`; a rejected definition stops the app with `stopMessage`.
+    static func orStop(_ build: () throws(OpenUILibraryError) -> OpenUILibrary) -> OpenUILibrary {
+        do { return try build() } catch { preconditionFailure(stopMessage(error)) }
     }
 }

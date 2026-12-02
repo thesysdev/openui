@@ -50,7 +50,7 @@ struct LabelBox: View {
 
 @MainActor
 final class RenderValueTests: XCTestCase {
-    static let library = try! OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self])
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self])
 
     override func setUp() { MainActor.assumeIsolated { RV.lines = [] } }
 

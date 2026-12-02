@@ -187,7 +187,7 @@ struct EmailForm: View {
 
 @MainActor
 final class FourKindsTests: XCTestCase {
-    static let library = try! OpenUILibrary(root: Screen.self, components: [
+    static let library = OpenUILibrary(root: Screen.self, components: [
         Screen.self, Tabs.self, TabItem.self, LineChart.self, Series.self, FlightCard.self, Avatar.self, Row.self, SignupForm.self,
         Note.self, TextBox.self, EmailForm.self, TapButton.self,
     ])
@@ -279,10 +279,10 @@ final class FourKindsTests: XCTestCase {
 
     /// The root must draw; a tool cannot return a named model (it is a component).
     func testModelIsNotARootOrToolData() {
-        XCTAssertThrowsError(try OpenUILibrary(root: Series.self, components: [Series.self])) { error in
+        XCTAssertThrowsError(try OpenUILibrary.validated(root: Series.self, components: [Series.self])) { error in
             XCTAssertEqual("\(error)", "The root \"Series\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
         }
-        XCTAssertThrowsError(try OpenUILibrary(root: Screen.self, components: [Screen.self, Series.self], tools: [LoadSeries.self])) { error in
+        XCTAssertThrowsError(try OpenUILibrary.validated(root: Screen.self, components: [Screen.self, Series.self], tools: [LoadSeries.self])) { error in
             XCTAssertEqual("\(error)", "Tool \"load_series\": its result is Series; a tool returns data only "
                            + "(no components, models or actions; data structs are @OpenUIModel(.inline))")
         }

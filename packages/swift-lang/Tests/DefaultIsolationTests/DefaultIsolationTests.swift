@@ -143,8 +143,8 @@ struct IsoPanel: View {
 
 @Suite struct DefaultIsolationTests {
     @Test func libraryExportsEveryKind() throws {
-        let library = try! OpenUILibrary(root: IsoEverything.self, components: [IsoEverything.self, IsoCard.self, IsoNote.self, IsoPanel.self],
-                                        functions: [IsoHalf.self], actions: [IsoCopy.self], tools: [IsoFindStops.self, IsoLogOut.self])
+        let library = OpenUILibrary(root: IsoEverything.self, components: [IsoEverything.self, IsoCard.self, IsoNote.self, IsoPanel.self],
+                                    functions: [IsoHalf.self], actions: [IsoCopy.self], tools: [IsoFindStops.self, IsoLogOut.self])
         let spec = try OpenUIValue(json: library.specJSON)
         let signature = spec[key: "components"]?[key: "IsoEverything"]?[key: "signature"]?.stringValue ?? ""
         #expect(signature.hasPrefix("IsoEverything(name: string, flag?: boolean"))

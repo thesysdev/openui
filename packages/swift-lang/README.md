@@ -51,7 +51,7 @@ struct Screen: View {
     var body: some View { VStack { Text(title); ForEach(children.indices, id: \.self) { children[$0] } } }
 }
 
-let library = try! OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
+let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
 
 // In your chat, for each assistant message (text: the OpenUI Lang so far):
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
@@ -136,7 +136,7 @@ action (`@Range(...)`), a tool (`find_flights`; `.` and `-` allowed), a prop or 
 `$defs` (lang-core `tagSchemaId`): an inline object, a union, a choice enum (with `@OpenUIModel`),
 or a children type (`@OpenUIName("Node") @OpenUIModel enum Node { case entry(OpenUIEntry) }`). A
 choice's wire values stay its raw values. Two props with one name are a compile error; two types
-with one name, or a type named like a component, make the library throw.
+with one name, or a type named like a component, are a wrong definition (see the library).
 
 ## Actions
 
@@ -302,7 +302,7 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
 
 ```swift
 enum AppLibrary {
-    static let library = try! OpenUILibrary(
+    static let library = OpenUILibrary(
         root: Screen.self,
         components: [Screen.self, FlightCard.self, Series.self, LineChart.self],
         componentGroups: [OpenUIGroup("Travel", [Screen.self, FlightCard.self], notes: ["- Show flights as FlightCard."])],
@@ -312,13 +312,19 @@ enum AppLibrary {
 
 - react-lang `createLibrary`: lists are in prompt order; build it once. Register every component
   and named model the prompt may use.
-- It throws `OpenUILibraryError` for a component or tool registered twice, a prop naming an
+- It does not throw: a wrong definition is a programming mistake and stops the app with
+  `preconditionFailure("OpenUILibrary: <reason>")`, so `static let library = ...` needs no
+  `do`/`catch`. Wrong definitions: a component or tool registered twice, a prop naming an
   unregistered type, a model as root, a group naming an unknown component, a function or action
   name clashing with a built-in or another name, or a tool, action or function taking or returning
   a component or an action.
 - `library.extend(components:componentGroups:functions:actions:tools:)` adds to a library and
-  keeps its root; it throws for a name already present (react-lang `add`). A group with an
-  existing name adds to that group. Notes print as written: start each with `- `.
+  keeps its root; it stops the app the same way, also for a name already present (react-lang
+  `add`). A group with an existing name adds to that group. Notes print as written: start each
+  with `- `.
+- `try OpenUILibrary.validated(...)` and `try library.validatedExtend(...)` take the same
+  parameters and throw `OpenUILibraryError` with the reason instead: for tests and for libraries
+  assembled at run time.
 
 ## Spec export and backend
 
