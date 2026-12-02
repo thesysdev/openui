@@ -88,11 +88,13 @@ extension EnvironmentValues {
 
 /// `OpenUIView(text, isStreaming:)`: the full-initializer view with its inputs from the environment, links
 /// through `openURL`.
-struct SetupMessageView: View {
+struct SetupMessageView<Content: View>: View {
     let source: String
     let isStreaming: Bool
     /// The app's binding of the message state (`OpenUIView(text, isStreaming:, state:)`).
     var state: Binding<OpenUIState>? = nil
+    /// The app's slots (`OpenUIView(text, isStreaming:) { scope in ... }`).
+    let content: (OpenUIViewScope) -> Content
     @Environment(\.openUISetupLibrary) private var library
     @Environment(\.openUISetupTools) private var tools
     @Environment(\.openUISetupAction) private var onAction
@@ -121,7 +123,8 @@ struct SetupMessageView: View {
                    onStateUpdate: { next in
                        tracker.lastEmitted = next
                        state?.wrappedValue = next
-                   })
+                   },
+                   content: content)
         } else {
             // A setup mistake, shown where the message would be (OpenUI has no default components).
             Text("OpenUIView: no library. Add .openUILibrary(library) above this view.")

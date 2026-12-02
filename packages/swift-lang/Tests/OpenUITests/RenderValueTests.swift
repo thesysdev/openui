@@ -262,6 +262,84 @@ final class RenderValueTests: XCTestCase {
     }
 }
 
+/// The app's own bar over the message, as react-lang's `<Renderer>` children write it with
+/// `useRendererQuery()`: shown while a query has failed, with a Retry button.
+struct RetryBar: View {
+    let query: OpenUIQueryState
+    var body: some View {
+        let _ = RV.retry = query.retry
+        if !query.errors.isEmpty {
+            HStack {
+                Text(query.isRetrying ? "Retrying" : "Failed")
+                Button("Retry") { query.retry() }.disabled(query.isLoading)
+            }
+        }
+    }
+}
+
+extension RenderValueTests {
+    func hostSlots<V: View>(_ view: V) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: view
+            .frame(width: 358, height: 600, alignment: .topLeading).background(Color.white).environment(\.colorScheme, .light))
+        window.orderFront(nil)
+        settle()
+        return window
+    }
+
+    /// A tool that fails once, then answers 2, under a query whose default is 0.
+    func failingOnce() -> OpenUISession {
+        let calls = Counter()
+        let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["t": { _ in
+            let n = await calls.next()
+            try await Task.sleep(for: .milliseconds(100))
+            if n == 1 { throw Boom() }
+            return .number(Double(n))
+        }]))
+        session.update(source: "root = Screen([b])\nq = Query(\"t\", {}, 0)\nb = ValueBox([Tag(\"Kept\"), q])\n", isStreaming: false)
+        return session
+    }
+
+    /// `OpenUIView { scope in ... }` is react-lang `<Renderer><Bar/><Renderer.Content/></Renderer>`
+    /// (the same scenario in react-lang under jsdom): while the query has failed the bar shows
+    /// and the content is hidden but kept; retrying shows "Retrying"; the answer hides the bar and
+    /// shows the content with the new value. The Tag is mounted once throughout.
+    func testAppSlotsRetryBarOverContent() throws {
+        let observer = RVObserver()
+        let session = failingOnce()
+        let w = hostSlots(OpenUIView(session: session) { scope in
+            RetryBar(query: scope.query)
+            scope.content
+        }.openUIRenderObserver(observer))
+        settle(0.2)
+        XCTAssertEqual(session.query.errors.count, 1)
+        XCTAssertEqual(try visibleText(w), ["Failed", "Retry"], "the bar, the content hidden")
+        RV.retry?()
+        settle(0.03)
+        XCTAssertTrue(session.query.isRetrying)
+        XCTAssertEqual(try visibleText(w), ["Retrying", "Retry"], "still hidden while retrying")
+        settle(0.4)
+        XCTAssertTrue(session.query.errors.isEmpty)
+        XCTAssertEqual(try visibleText(w), ["Kept", "2"], "the bar gone, the content back with the answer")
+        XCTAssertEqual(observer.mounts["Tag"], 1, "kept, not remounted: \(observer.mounts)")
+        _ = w
+    }
+
+    /// Without a `content` closure the view is react-lang's `Renderer` without children
+    /// (`Renderer.DefaultContent`): a failed query shows its default, no bar.
+    func testDefaultContentShowsTheDefaultsOnFailure() throws {
+        let observer = RVObserver()
+        let session = failingOnce()
+        let w = hostSlots(OpenUIView(session: session).openUIRenderObserver(observer))
+        settle(0.2)
+        XCTAssertEqual(session.query.errors.count, 1)
+        XCTAssertEqual(try visibleText(w), ["Kept", "0"])
+        XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
+        _ = w
+    }
+}
+
 actor Counter {
     private var n = 0
     func next() -> Int { n += 1; return n }

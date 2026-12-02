@@ -308,6 +308,27 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
   query shows its defaults. Refresh intervals are at least 1 s.
 - IDs are best strings: JSON numbers lose precision above 2^53.
 
+## Loading and failure UI around the message
+
+A trailing closure is react-lang's `<Renderer>{children}</Renderer>`: compose the message with your
+own UI from the query state (`useRendererQuery()`). The slots stack in a leading `VStack`.
+
+```swift
+OpenUIView(text, isStreaming: isStreaming) { scope in
+    if !scope.query.errors.isEmpty {
+        Button(scope.query.isRetrying ? "Retrying" : "Retry") { scope.query.retry() }
+            .disabled(scope.query.isLoading)
+    }
+    scope.content
+}
+```
+
+- `scope.query` is `OpenUIQueryState`, the same value as `@Environment(\.openUIQuery)`.
+- `scope.content` (`Renderer.Content`): dimmed while a query loads; hidden while one has failed,
+  but kept mounted with its state.
+- `scope.defaultContent` (`Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:
+  dimmed under a spinner while a query loads; a failed query shows its defaults.
+
 ## The library
 
 ```swift
