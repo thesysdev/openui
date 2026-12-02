@@ -97,7 +97,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
 
     /// react-ui `useHydrateDefaultFieldValue`: the value the field shows first is stored under `key`
     /// when no `$variable` is bound, so an untouched field submits it: the model's literal (react-ui
-    /// Input does not store it; owner verdict h: a shown value is submitted), else the initial value.
+    /// Input does not store it; here the value a field shows is the value it submits), else the initial value.
     @MainActor func writeDefault(key: String, scope: FormScope?) {
         let written = node.written(prop)
         if case .binding? = written?.kind { return }

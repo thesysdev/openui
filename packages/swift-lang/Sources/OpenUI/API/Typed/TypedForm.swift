@@ -18,7 +18,7 @@ public struct OpenUIForm<Content: View>: View {
         let scope = self.scope
         let renamedFrom = scope.drawn(name: name)
         // A renamed form's old entry is dropped: its fields read the new (empty) entry and the next
-        // press does not submit the old values (owner verdict l; react-lang keeps the orphan entry).
+        // press does not submit the old values (react-lang keeps the orphan entry).
         let _ = renamedFrom.map { old in trigger.owner?.session.formRenamed(from: old) }
         let inner = trigger.inForm(scope)
         content(OpenUIFormScope(name: name, trigger: inner))

@@ -201,7 +201,7 @@ struct SchemaValidator {
     /// A union (`anyOf`/`oneOf`) is checked (native; lang-core passes any value through): the first
     /// case the value fits gives it. In a component prop, a number or boolean that fits no case becomes
     /// its JavaScript text when a case is `string`; any other value that fits no case is a `type-mismatch` and
-    /// invalid (owner verdict a). Nothing is reported while the element streams. A named type
+    /// invalid (Provenance deviation 18). Nothing is reported while the element streams. A named type
     /// (`$ref` alone) is not checked.
     private func validateUnion(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
         guard target != .literalArgument, let options = (s.get("anyOf") ?? s.get("oneOf"))?.arrayValue?.items else { return .value(value) }

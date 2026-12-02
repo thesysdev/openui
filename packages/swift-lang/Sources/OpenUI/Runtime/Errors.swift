@@ -1,8 +1,7 @@
 // react-lang hooks/useOpenUIErrors.ts: one onError path, in lang-core's order, published only when
 // the list changed; while streaming, one empty list clears what was shown. There is no render-error:
-// views cannot throw and every accessor is total (README "Differences"). A library tool with no
-// handler is the app's mistake, not the model's: it is reported in a call of its own, never in the
-// message's list (which hosts send to the model to repair its reply).
+// views cannot throw and every accessor is total (README "Differences"). A missing tool handler is
+// reported as `tool-not-found` in the list.
 
 extension OpenUISession: QueryHost {
     var provider: (any OpenUIToolProvider)? { inputs.provider }
