@@ -24,7 +24,8 @@ let package = Package(
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ]),
         .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"]),
-        .testTarget(name: "OpenUILangTests", dependencies: ["OpenUILang"]),
+        // StreamingParityTests runs LangCore/streaming-reference.mjs (lang-core's streaming parser) with node.
+        .testTarget(name: "OpenUILangTests", dependencies: ["OpenUILang"], exclude: ["LangCore"]),
         // Library and spec rules, forms, names and rendering on small test libraries.
         .testTarget(name: "OpenUITests", dependencies: ["OpenUI"]),
         // The macros' expansions compile in a module with Xcode 26's defaults for new app targets
