@@ -8,7 +8,7 @@ import SwiftUI
 /// List(messages) { message in
 ///     OpenUIView(message.text, isStreaming: message.isStreaming)
 ///         .openUILibrary(library)
-///         .openUITool("get_weather") { (args: WeatherArgs) in WeatherResult(summary: "Sunny") }
+///         .openUITool(GetWeather.self) { args in WeatherResult(summary: "Sunny") }
 ///         .onOpenUIAction { event in send(event.humanFriendlyMessage) }
 /// }
 /// ```

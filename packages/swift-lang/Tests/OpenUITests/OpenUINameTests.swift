@@ -4,7 +4,7 @@
 // $defs are what react-lang 1.2 prints for the equivalent zod (written next to each type).
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 

@@ -251,9 +251,7 @@ public struct StreamParser: Sendable {
     private mutating func commit(_ end: Int) {
         let text = stripComments(Array(buffer[start..<end]))
         for raw in split(tokenize(text)) {
-            let parsed = parseStatement(raw, source: text)
-            let s = Statement(id: parsed.id, kind: parsed.kind, expr: parsed.expr, exceeded: parsed.exceeded,
-                              pending: false, needsClosing: false, raw: parsed.raw, stateReads: parsed.stateReads)
+            let s = parseStatement(raw, source: text, completed: true)
             for r in refsByStatement[s.id] ?? [] { completedRefs[r, default: 1] -= 1 }
             var refs = Set<String>()
             s.expr.walk { n in
@@ -285,7 +283,7 @@ public struct StreamParser: Sendable {
         }
         if let name = unreadPending(tail, complete: complete) {
             // Nothing reads it yet: the batch parse would only list it as an orphan.
-            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), deferred: true))
+            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), stateReads: [], deferred: true))
         } else if let pending = openStringTail() {
             for s in pending where !(table.has(s.id) && s.needsClosing) { table.set(s) }
         } else if !tail.isEmpty {

@@ -106,13 +106,15 @@ struct StatementView {
     }
 }
 
-/// Parses one raw statement (lang-core `parseExpression` + `classifyStatement`).
-func parseStatement(_ raw: RawStmt, source: [UInt16]) -> Statement {
+/// Parses one raw statement (lang-core `parseExpression` + `classifyStatement`); `completed`: the
+/// statement is known to be finished (never pending).
+func parseStatement(_ raw: RawStmt, source: [UInt16], completed: Bool = false) -> Statement {
+    let atEnd = raw.atEnd && !completed
     let parsed = parseExpression(raw.tokens, statementId: raw.id)
     let end = min(raw.end, source.count), start = min(raw.start, end)
     let text = Array(source[start..<end])
     return Statement(id: raw.id, kind: classifyStatement(raw, parsed.node), expr: parsed.node, exceeded: parsed.exceeded,
-                     pending: raw.atEnd, needsClosing: raw.atEnd && autoClose(text).wasIncomplete, raw: text, stateReads: parsed.stateReads)
+                     pending: atEnd, needsClosing: atEnd && autoClose(text).wasIncomplete, raw: text, stateReads: parsed.stateReads)
 }
 
 /// lang-core parser.ts: parse (and the streaming parser's result for a whole buffer). `streaming`

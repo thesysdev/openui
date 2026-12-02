@@ -264,8 +264,7 @@ extension OpenUILibrary {
     /// A wrong definition is a programming mistake and stops the app with
     /// `OpenUILibrary: <reason>`: two components with one name, a group naming a component the
     /// library does not have, a function or action name that clashes, a tool taking or returning a
-    /// component or an action. `validated(...)` takes the same parameters and throws instead (tests,
-    /// libraries assembled at run time).
+    /// component or an action.
     public init(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
                 componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
                 actions: [any OpenUIActionType.Type] = [], tools: [any OpenUIToolType.Type] = []) {
@@ -276,7 +275,7 @@ extension OpenUILibrary {
     }
 
     /// `OpenUILibrary(root:components:...)` that throws the reason instead of stopping the app.
-    public static func validated(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
+    static func validated(root: any OpenUIComponentType.Type, components: [any OpenUIComponentType.Type],
                                  componentGroups: [OpenUIGroup] = [], functions: [any OpenUIFunctionType.Type] = [],
                                  actions: [any OpenUIActionType.Type] = [],
                                  tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
@@ -299,7 +298,7 @@ extension OpenUILibrary {
     /// FormControl's input) keep their list.
     ///
     /// A component name the library already has (react-lang `add`), or any mistake `init` rejects,
-    /// stops the app with `OpenUILibrary: <reason>`; `validatedExtend(...)` throws instead.
+    /// stops the app with `OpenUILibrary: <reason>`.
     public func extend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
                        functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
                        tools: [any OpenUIToolType.Type] = []) -> OpenUILibrary {
@@ -310,7 +309,7 @@ extension OpenUILibrary {
     }
 
     /// `extend(...)` that throws the reason instead of stopping the app.
-    public func validatedExtend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
+    func validatedExtend(components: [any OpenUIComponentType.Type] = [], componentGroups: [OpenUIGroup] = [],
                                 functions: [any OpenUIFunctionType.Type] = [], actions: [any OpenUIActionType.Type] = [],
                                 tools: [any OpenUIToolType.Type] = []) throws(OpenUILibraryError) -> OpenUILibrary {
         let groups = componentGroups.map(\.group)

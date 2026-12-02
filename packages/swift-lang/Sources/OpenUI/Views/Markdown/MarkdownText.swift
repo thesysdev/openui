@@ -75,8 +75,7 @@ public struct OpenUIMarkdownText: View {
         // Only http and https links stay links (a tap becomes an open-URL event); others are text.
         for run in text.runs {
             guard let url = run.link else { continue }
-            let scheme = url.scheme?.lowercased()
-            if scheme == "http" || scheme == "https" {
+            if isWebURL(url) {
                 // On the tint path SwiftUI draws links in the tint.
                 if !colors.accentIsTint { text[run.range].foregroundColor = colors.accent }
             } else {

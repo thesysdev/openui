@@ -135,7 +135,7 @@ final class QueryManager {
     private func finishFetch(_ outcome: Result<OpenUIValue, any Error>, cacheKey: String, sid: String, toolName: String,
                              token: Int, generation: Int) {
         fetches[token] = nil
-        defer { if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil } }
+        if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil }
         guard !disposed, generation == self.generation else { return }
         switch outcome {
         case .success(let data):
@@ -155,7 +155,6 @@ final class QueryManager {
                 cache[cacheKey]?.failed = true
             }
         }
-        if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil }
         let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey }
         var refetch: String?
         for id in users {

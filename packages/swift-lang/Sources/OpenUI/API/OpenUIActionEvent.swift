@@ -42,7 +42,7 @@ public enum OpenUIActionEvent: Sendable {
 
     /// The URL, only when it is http or https (nil for every other event and scheme).
     var allowedURL: URL? {
-        guard case .openURL(let url, _) = self, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+        guard case .openURL(let url, _) = self, isWebURL(url) else { return nil }
         return url
     }
 
@@ -70,4 +70,10 @@ public struct OpenUIActionContext: Sendable {
         self.humanFriendlyMessage = humanFriendlyMessage; self.formName = formName; self.formState = formState
         self.writtenURL = writtenURL; self.legacyParams = legacyParams
     }
+}
+
+/// An http or https URL: the only links the renderer turns into open-URL events or opens.
+func isWebURL(_ url: URL) -> Bool {
+    let scheme = url.scheme?.lowercased()
+    return scheme == "http" || scheme == "https"
 }

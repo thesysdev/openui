@@ -24,7 +24,7 @@ struct SessionView: View {
         .environment(session)
         .environment(\.openUIIsStreaming, session.isStreaming)
         .environment(\.openURL, OpenURLAction { url in
-            if let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" { session.openLink(url) }
+            if isWebURL(url) { session.openLink(url) }
             return .handled
         })
     }

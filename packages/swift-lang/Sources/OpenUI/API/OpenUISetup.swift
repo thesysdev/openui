@@ -12,41 +12,8 @@ extension View {
         environment(\.openUISetupLibrary, library)
     }
 
-    /// A tool the model's `Query("name", args)` and `Mutation("name", args)` call: `Args` is decoded
-    /// from the call's arguments (JSON), the result is encoded back.
-    ///
-    /// ```swift
-    /// .openUITool("get_weather") { (args: WeatherArgs) in
-    ///     try await weather.forecast(for: args.city)      // any Encodable
-    /// }
-    /// ```
-    /// Calls run on the main actor; a thrown error fails the call (`tool-error`). Repeat the
-    /// modifier for more tools. A name nothing answers is reported as `tool-not-found` with the
-    /// registered names.
-    public func openUITool<Args: Decodable, Result: Encodable>(
-        _ name: String, _ run: @escaping @MainActor @Sendable (Args) async throws -> Result
-    ) -> some View {
-        transformEnvironment(\.openUISetupTools) { tools in
-            tools.named[name] = { @MainActor arguments in
-                let args: Args
-                do { args = try arguments.decode(Args.self) } catch {
-                    throw OpenUIToolArgumentsError(tool: name, type: "\(Args.self)", underlying: error)
-                }
-                let result = try await run(args)
-                return try OpenUIValue(encoding: result)
-            }
-        }
-    }
-
-    /// An untyped tool (quick prototypes): the call's arguments in, any value out.
-    public func openUITool(_ name: String, _ run: @escaping @MainActor @Sendable (OpenUIValue) async throws -> OpenUIValue) -> some View {
-        transformEnvironment(\.openUISetupTools) { tools in
-            tools.named[name] = run
-        }
-    }
-
     /// Tools a provider answers (a dynamic set, such as an MCP server's), asked for every name no
-    /// `openUITool` registered.
+    /// `openUITool(T.self)` registered.
     public func openUITools(_ provider: any OpenUIToolProvider) -> some View {
         transformEnvironment(\.openUISetupTools) { tools in
             tools.provider = provider

@@ -158,10 +158,10 @@ final class Statement: Sendable {
     let deferred: Bool
 
     init(id: String, kind: Kind, expr: ASTNode, exceeded: Bool, pending: Bool, needsClosing: Bool, raw: [UInt16],
-         deferred: Bool = false, stateReads: [String]? = nil) {
+         stateReads: [String], deferred: Bool = false) {
         self.id = id; self.kind = kind; self.expr = expr; self.exceeded = exceeded; self.pending = pending
         self.needsClosing = needsClosing; self.raw = raw; self.deferred = deferred
-        self.stateReads = stateReads ?? collectQueryDeps(expr)
+        self.stateReads = stateReads
     }
 }
 
