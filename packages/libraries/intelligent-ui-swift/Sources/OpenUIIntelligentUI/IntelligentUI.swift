@@ -29,11 +29,16 @@ public enum IntelligentUI {
         OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self, OIUYouTube.self,
     ] }
 
+    /// Play: upstream's lib/{Flashcard,Celebration}.
+    static var play: [any OpenUIComponentType.Type] { [
+        OIUFlashcard.self, OIUCelebration.self,
+    ] }
+
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with
     /// your own components.
     public static let library = OpenUILibrary(
         root: OIUCol.self,
-        components: layout + text + inputs + mediaAndData,
+        components: layout + text + inputs + mediaAndData + play,
         componentGroups: [
             OpenUIGroup("Layout", layout, notes: [
                 #"- gap and padding count 4px steps. Length is px or a CSS length like "50%". Radius is "sm", "md", "lg", "xl", "full" or px."#,
@@ -46,6 +51,7 @@ public enum IntelligentUI {
                 #"- In a Form, a field's last argument rules is checked before the form sends, and an error shows under the field. Rules is {required?, min?, max?, minLength?, maxLength?, email?, url?, numeric?, pattern?}: Input($email, "Email", "text", null, {required: true, email: true})."#,
             ]),
             OpenUIGroup("Media and data", mediaAndData),
+            OpenUIGroup("Play", play),
         ],
         functions: functions)
 }

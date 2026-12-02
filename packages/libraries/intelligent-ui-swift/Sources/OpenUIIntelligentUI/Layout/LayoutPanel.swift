@@ -54,6 +54,8 @@ struct LayoutContainer: View {
                         .onGeometryChange(for: CGSize.self, of: { $0.size }) { rootViewport = $0 }
                 }
             }
+            // The program's root hosts Celebration's confetti and counts presses.
+            .modifier(CelebrationHost(active: root, viewport: viewport ?? rootViewport))
         if props.kind == .col, root {
             panel.fontDesign(theme.font).intelligentForegroundStyle(theme.ink)
         } else if let contrast {
