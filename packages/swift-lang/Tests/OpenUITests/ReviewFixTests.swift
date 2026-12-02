@@ -12,7 +12,8 @@ import XCTest
     static var counts: [String: OpenUIBinding<Double>] = [:]
     static var notes: [String: Binding<String?>] = [:]
     static var exported: OpenUIChildren?
-    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:]; exported = nil }
+    static var presses: [String: () -> Void] = [:]
+    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:]; exported = nil; presses = [:] }
 }
 
 /// The screen.
@@ -92,6 +93,19 @@ struct RFExport: View {
     }
 }
 
+/// A button.
+@OpenUIName("Button")
+@OpenUIComponent
+struct RFButton: View {
+    var label: String
+    var action: OpenUIActionPlan?
+    @Environment(\.openUITrigger) private var trigger
+    var body: some View {
+        let _ = RF.presses[label] = { trigger(label, action) }
+        Text(label)
+    }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -108,11 +122,32 @@ struct RFAny: View {
     var body: some View { Text("any") }
 }
 
+/// Whether a test shows the message.
+@MainActor @Observable final class RFShown { var shown = true }
+
+/// Shows `content` while `shown.shown`.
+struct RFRemovable<Content: View>: View {
+    let shown: RFShown
+    let content: Content
+    var body: some View {
+        VStack { if shown.shown { content } }
+    }
+}
+
+/// The scroll view a test scrolls.
+@MainActor final class RFScroll { var proxy: ScrollViewProxy? }
+
+/// Tool calls and action events, read on the main actor.
+@MainActor final class RFLog {
+    var calls = 0
+    var events: [String] = []
+}
+
 @MainActor
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
-                                                                        RFNote.self, RFForm.self, RFExport.self])
+                                                                        RFNote.self, RFForm.self, RFExport.self, RFButton.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -322,6 +357,69 @@ final class ReviewFixTests: XCTestCase {
         let image = ImageRenderer(content: VStack { children }.frame(width: 100, height: 40)).cgImage
         XCTAssertNotNil(image)
         _ = w
+    }
+
+    // MARK: A3
+
+    static let saveProgram = "m = Mutation(\"save\", {})\nroot = Stack([Button(\"Go\", Action([@Run(m), @ToAssistant(\"done\")])), Text(\"status \" + m.status)])"
+
+    func message(_ log: RFLog) -> some View {
+        OpenUIView(Self.saveProgram, isStreaming: false)
+            .openUILibrary(Self.library)
+            .openUITools(OpenUITools(["save": { _ in
+                try? await Task.sleep(for: .milliseconds(400))
+                await MainActor.run { log.calls += 1 }
+                return .null
+            }]))
+            .onOpenUIAction { event in
+                if case .continueConversation(let message, _, _) = event { log.events.append(message) }
+            }
+    }
+
+    /// A message scrolled out of a lazy list (a chat) is still alive: SwiftUI keeps its state and
+    /// reports it disappeared. A mutation in flight keeps its result and the plan's later steps run.
+    func testScrolledAwayMessageKeepsAMutationAndItsPlan() {
+        let log = RFLog(), scroll = RFScroll()
+        let view = ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack {
+                    self.message(log).frame(height: 100).id(0).onDisappear { log.events.append("scrolled away") }
+                    ForEach(1..<60, id: \.self) { Text("row \($0)").frame(height: 100).id($0) }
+                }
+            }
+            .onAppear { scroll.proxy = proxy }
+        }
+        .frame(width: 358, height: 300)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: view)
+        window.orderFront(nil)
+        settle(0.3)
+        RF.presses["Go"]?()
+        settle(0.1)
+        scroll.proxy?.scrollTo(59)
+        settle(0.6)
+        scroll.proxy?.scrollTo(0)
+        settle(0.3)
+        XCTAssertEqual(log.calls, 1)
+        XCTAssertEqual(log.events, ["scrolled away", "done"])
+        _ = window
+    }
+
+    /// A message whose view is really gone: the mutation in flight completes, the later steps do not run.
+    func testRemovedMessageStopsItsPlan() {
+        let log = RFLog(), shown = RFShown()
+        let view = RFRemovable(shown: shown, content: message(log))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: view)
+        window.orderFront(nil)
+        settle(0.3)
+        RF.presses["Go"]?()
+        settle(0.1)
+        shown.shown = false
+        settle(0.6)
+        XCTAssertEqual(log.calls, 1)
+        XCTAssertEqual(log.events, [])
+        _ = window
     }
 }
 #endif

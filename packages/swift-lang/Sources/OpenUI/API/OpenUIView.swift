@@ -82,16 +82,16 @@ public struct OpenUIView<Content: View>: View {
             // (the last text with isStreaming false) would leave the message streaming for good.
             let _ = holder.receive(source: inputs.source, isStreaming: inputs.isStreaming)
             SessionView(session: session, content: content)
-                // The first text is drawn in the first frame; a view shown again evaluates its
-                // queries again (react-lang `activate`).
+                // The first text is drawn in the first frame; polling goes on when it is shown again.
                 .onAppear {
-                    session.activate()
+                    session.setPollingPaused(false)
                     holder.apply()
                 }
-                // The view left the screen: pending plans stop (a mutation in flight completes, the
-                // steps after it do not run), fetches and timers stop; the cache is kept
-                // (react-lang `dispose` on unmount, Kotlin's DisposableEffect).
-                .onDisappear { session.deactivate() }
+                // Off screen is not unmounted: SwiftUI keeps the view and its state alive in another
+                // tab, under a navigation push, or scrolled out of a lazy list, so only polling
+                // pauses. Plans, fetches and mutation results go on; the session is torn down when
+                // the view is really gone (the holder's deinit, react-lang `dispose` on unmount).
+                .onDisappear { session.setPollingPaused(true) }
                 // react-lang recreates its query manager only when the provider goes to or from null.
                 .onChange(of: inputs.toolProvider == nil) {
                     session.toolProvider = inputs.toolProvider
@@ -117,14 +117,17 @@ extension OpenUIView where Content == OpenUIDefaultContent {
 }
 
 /// Holds the owned session. Not observed: creating the session in `body` invalidates nothing.
-/// The session is deactivated when the view disappears (plans, fetches and timers stop) and
-/// activated again when it reappears; it is released with the view's state.
+/// Released with the view's state, when the view is really gone: the session is deactivated then
+/// (pending plans stop, a mutation in flight completes but the steps after it do not run, fetches
+/// and timers stop), even while a task still holds it.
 @MainActor
 private final class SessionHolder {
     private var session: OpenUISession?
     /// The newest text and streaming flag the view was drawn with, applied together.
     private var latest: (source: String, isStreaming: Bool)?
     private var applyScheduled = false
+
+    isolated deinit { session?.deactivate() }
 
     /// Called from `body` with the view's inputs: keeps them and applies them on the next main-actor
     /// turn (a body must not change observed state while it runs). Updates of one turn are applied

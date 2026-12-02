@@ -480,9 +480,11 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
   nothing stored submits `{}` (react-lang: the whole page state); a form renamed by an edit of the
   message drops its old entry (react-lang keeps it and submits it); a program that shows one form
   or another keeps both entries.
-- Plans and fetches stop when the message is replaced, and when its view disappears (`onDisappear`,
-  as react-lang's unmount: a mutation in flight completes, the steps after it do not run); a view
-  that appears again evaluates its queries again from the kept cache.
+- Plans and fetches stop when the message is replaced, and when its view is really gone (its state
+  is released, as react-lang's unmount: a mutation in flight completes, the steps after it do not
+  run). A view that is only off screen (another tab, under a navigation push, scrolled out of a lazy
+  list) stays alive: its plans, fetches and mutation results go on, and only polling pauses until
+  it is shown again.
 - Names are own keys (`constructor`, `__proto__` are ordinary); no `render-error` (views cannot
   throw); fields not on screen are not validated; no `prompt()` (the backend builds it); the
   resource limits are native; `mcp-error` is never reported.

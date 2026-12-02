@@ -64,6 +64,8 @@ final class QueryManager {
     private var fetches: [Int: Task<Void, Never>] = [:]
     private var nextFetch = 0
     private var disposed = false
+    /// The message's view is off screen (still alive): polling timers skip their fetches.
+    var pollingPaused = false
     /// Moved by `dispose`: results of calls started before it are ignored.
     private var generation = 0
     private(set) var snapshot = QuerySnapshot()
@@ -282,7 +284,7 @@ final class QueryManager {
                 // Throws only when cancelled; the loop condition stops it.
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
-                guard !Task.isCancelled, !self.disposed, self.host?.provider != nil,
+                guard !Task.isCancelled, !self.disposed, !self.pollingPaused, self.host?.provider != nil,
                       let q = self.queries[sid], !q.waiting else { continue }
                 if self.cache[q.cacheKey]?.inFlight == nil { self.executeFetch(q.cacheKey, sid) }
             }

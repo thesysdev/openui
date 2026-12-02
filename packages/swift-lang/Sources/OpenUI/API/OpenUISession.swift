@@ -155,14 +155,19 @@ final class OpenUISession {
         transaction { queries.invalidate(failed) }
     }
 
-    /// The message left the screen for good: pending plans stop, fetches and timers stop. The cache
-    /// is kept, so `activate()` shows it again without refetching (react-lang `dispose`).
+    /// The message's view is gone (its state was released, not just off screen): pending plans stop,
+    /// fetches and timers stop. The cache is kept, so `activate()` shows it again without
+    /// refetching (react-lang `dispose`).
     func deactivate() {
         guard isActive else { return }
         isActive = false
         moveGeneration()
         queries.dispose()
     }
+
+    /// The view is off screen but alive (another tab, a navigation push, a lazy list): polling
+    /// queries stop fetching until it is shown again; nothing else stops.
+    func setPollingPaused(_ paused: Bool) { queries.pollingPaused = paused }
 
     /// Shows a deactivated message again: queries are evaluated again (react-lang `activate`).
     func activate() {
