@@ -118,11 +118,11 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
 }
 
 /**
- * For a union prop: a value that fits none of its cases (a component aside) is reported as
+ * For a union prop: a value that fits none of its cases (a wrong child component aside) is reported as
  * `type-mismatch`, then read as missing (an optional prop is null, a required one drops the component).
  */
 private fun unionMismatch(m: TypeModel, n: String): String =
-    if (m !is TypeModel.Union) "" else " ?: run { $CTX.reportMismatch(\"$n\"); null }"
+    if (m !is TypeModel.Union) "" else " ?: run { $CTX.reportMismatch(\"$n\"${if (m.holdsComponents) "" else ", holdsComponents = false"}); null }"
 
 /**
  * The default of a list of components or models: `emptyList()` only (absent, the list is empty; the

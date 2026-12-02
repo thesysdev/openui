@@ -202,6 +202,9 @@ internal class Codecs {
                 "    val out = ArrayList<${t.itemKotlin}>(items.size)\n" +
                 "    for (x in items) out.add(if (x.isNull) null else (${read(t.item, "x")} ?: return null))\n" +
                 "    return ${t.wrap("out")}\n}\n"
+            // `any` items keep their nulls (`List<OpenUIValue>`, `any[]`: react hands the array over as written).
+            else if (t.item is TypeModel.AnyValue) "private fun $name(v: OpenUIValue): ${t.kotlin}? = (v as? OpenUIArray)?.items?.toList()" +
+                (if (t.immutable) "?.let { l -> ${t.wrap("l")} }" else "") + "\n"
             else "private fun $name(v: OpenUIValue): ${t.kotlin}? = (v as? OpenUIArray)?.items?.mapNotNull { x -> ${read(t.item, "x")} }" +
                 (if (t.immutable) "?.let { l -> ${t.wrap("l")} }" else "") + "\n"
             is TypeModel.MapOf -> "private fun $name(v: OpenUIValue): ${t.kotlin}? {\n" +

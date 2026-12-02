@@ -1,0 +1,197 @@
+package dev.openui.fixture.nestedlist
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import dev.openui.annotations.OpenUIComponent
+import dev.openui.annotations.OpenUIFunction
+import dev.openui.annotations.OpenUIName
+import dev.openui.compose.LocalOpenUITrigger
+import dev.openui.compose.OpenUIActionPlan
+import dev.openui.compose.OpenUIElement
+import dev.openui.compose.OpenUIError
+import dev.openui.compose.OpenUILibrary
+import dev.openui.compose.OpenUIRender
+import dev.openui.compose.OpenUIValue
+import dev.openui.compose.OpenUIView
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+// Cases a port of a real library (open-intelligent-ui, 55 components) ran into, each against what
+// react-lang 1.2 does with the same library and program (captured in jsdom).
+
+/** `string | Node[]`. */
+sealed interface PopTrigger {
+    @JvmInline value class Text(val v: String) : PopTrigger
+    @JvmInline value class Items(val v: List<AnyNode>) : PopTrigger
+}
+
+/** Draws its trigger as react's renderNode does. */
+@OpenUIComponent
+@Composable
+fun Pop(trigger: PopTrigger) {
+    when (trigger) {
+        is PopTrigger.Text -> BasicText(trigger.v)
+        is PopTrigger.Items -> Column { trigger.v.forEach { OpenUIRender((it as AnyNode.Any).v) } }
+    }
+}
+
+/** Shows each child's type and `size` prop, as its parent sees them. */
+@OpenUIComponent
+@Composable
+fun Parent(children: List<AnyNode>) {
+    val lines = children.map { c ->
+        val v = (c as AnyNode.Any).v
+        val el = v as? OpenUIElement
+        if (el == null) v.toJson() else "${el.typeName}{\"size\":${el.props["size"]?.toJson() ?: "null"}}"
+    }
+    BasicText(lines.joinToString(" | "))
+}
+
+/** A title. */
+@OpenUIComponent
+@Composable
+fun Title(text: String, size: String? = null) {
+    BasicText(text)
+}
+
+/** Runs its action when the test presses it. */
+@OpenUIComponent
+@Composable
+fun Trigger(label: String, action: OpenUIActionPlan? = null) {
+    val trigger = LocalOpenUITrigger.current
+    press = { trigger(label, action, false) }
+    BasicText(label)
+}
+
+private var press: () -> Unit = {}
+
+/** A card. */
+@OpenUIComponent
+@Composable
+fun Card(title: String, sub: String? = null) {
+    BasicText(title + (sub ?: ""))
+}
+
+/** The number of items. */
+@OpenUIFunction
+fun len(xs: List<OpenUIValue>): Double = xs.size.toDouble()
+
+/** The items. */
+@OpenUIFunction
+fun echo(xs: List<OpenUIValue>): List<OpenUIValue> = xs
+
+/** `number[] | boolean`. */
+sealed interface SizeArg {
+    @JvmInline value class Numbers(val v: List<Double>) : SizeArg
+    @JvmInline value class Flag(val v: Boolean) : SizeArg
+}
+
+/** Its size. */
+@OpenUIFunction
+fun size(v: SizeArg): Double = when (v) { is SizeArg.Numbers -> v.v.size.toDouble(); is SizeArg.Flag -> 1.0 }
+
+/** Not written yet: Kotlin's TODO() throws an Error (NotImplementedError), not an Exception. */
+@OpenUIFunction
+fun boom(x: String): String = TODO("kaput")
+
+class DogfoodTest {
+    private val lib = OpenUILibrary(
+        root = ColComponent,
+        components = listOf(ColComponent, ColTextComponent, TagComponent, PopComponent, ParentComponent, TitleComponent, TriggerComponent, CardComponent),
+        functions = listOf(LenFunction, EchoFunction, SizeFunction, BoomFunction),
+    )
+
+    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
+
+    private class Run(val texts: () -> String, val errors: List<List<OpenUIError>>)
+
+    private class Drawn(val text: String, val errors: List<List<OpenUIError>>)
+
+    private fun drawn(program: String, steps: (Run, () -> Unit) -> Unit = { _, _ -> }): Drawn? {
+        if (!available()) return null
+        val errors = ArrayList<List<OpenUIError>>()
+        val scene = ImageComposeScene(400, 800, Density(1f)) {
+            OpenUIView(program, false, lib, onError = { errors.add(it) })
+        }
+        var t = 0L
+        val settle = { repeat(3) { scene.render(t); t += 16_000_000 } }
+        val texts = {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+                .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList() }.joinToString("")
+        }
+        try {
+            settle()
+            val run = Run(texts, errors)
+            steps(run, settle)
+            return Drawn(texts(), errors.toList())
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * react: the lone `Tag` reaches Pop as written (lang-core leaves unions unchecked) and is drawn: "ctde",
+     * onError `[]`. Here a value that fits none of the union's cases is a type-mismatch and the Pop is left
+     * out (owner verdict a: do not copy react's unchecked unions), never a silent drop.
+     */
+    @Test
+    fun aLoneComponentInAStringOrListUnionIsReported() {
+        val r = drawn("root = Col([Pop(Tag(\"c\")), Pop(\"t\"), Pop([Tag(\"d\"), \"e\"])])\n") ?: return
+        assertEquals("t[tag d]e", r.text)
+        val last = r.errors.last()
+        assertEquals(listOf("type-mismatch"), last.map { it.code.wire })
+        assertTrue("prop \"trigger\" got component" in last.single().message, last.single().message)
+    }
+
+    /** react: the Parent sees `Title{"size":"lg"}`, then `Title{"size":"sm"}` after the press. */
+    @Test
+    fun aParentReadsItsChildsNewPropsWhenOnlyTheChildChanged() {
+        val seen = ArrayList<String>()
+        drawn("\$s = \"lg\"\nroot = Col([Parent([Title(\"Big\", \$s)]), Trigger(\"go\", @Set(\$s, \"sm\"))])\n") { r, settle ->
+            seen.add(r.texts())
+            press()
+            settle()
+            seen.add(r.texts())
+        } ?: return
+        assertEquals(listOf("Title{\"size\":\"lg\"}go", "Title{\"size\":\"sm\"}go"), seen)
+    }
+
+    /** react: "n=3,a" (both nulls kept), onError `[]`. */
+    @Test
+    fun anAnyListArgumentKeepsItsNullItems() {
+        val r = drawn("root = Card(\"n=\" + @Len([null, 1, null]), \"\" + @Echo([null, \"a\"]))\n") ?: return
+        assertEquals("n=3,a", r.text)
+        assertTrue(r.errors.all { it.isEmpty() }, r.errors.toString())
+    }
+
+    /** react: Card "A", sub null, one runtime-error "Evaluating prop \"sub\" on Card failed: @Boom threw: kaput". */
+    @Test
+    fun aFunctionThrowingAnErrorIsARuntimeError() {
+        val r = drawn("root = Card(\"A\", @Boom(\"x\"))\n") ?: return
+        assertEquals("A", r.text)
+        val last = r.errors.last()
+        assertEquals(listOf("runtime-error"), last.map { it.code.wire })
+        assertTrue("@Boom threw: " in last.single().message && "kaput" in last.single().message, last.single().message)
+    }
+
+    /**
+     * react calls `Size(17)`, whose `v.map` throws: Card "A", one runtime-error "... @Size threw: v.map is not a
+     * function". A typed function cannot be called with 17 for `number[] | boolean`: the same runtime-error,
+     * naming the argument, never a silent null.
+     */
+    @Test
+    fun anArgumentThatFitsNoneOfItsTypesIsARuntimeError() {
+        val r = drawn("\$a = 17\nroot = Card(\"A\", \"\" + @Size(\$a))\n") ?: return
+        assertEquals("A", r.text)
+        val last = r.errors.last()
+        assertEquals(listOf("runtime-error"), last.map { it.code.wire })
+        assertTrue("@Size threw: " in last.single().message, last.single().message)
+    }
+}

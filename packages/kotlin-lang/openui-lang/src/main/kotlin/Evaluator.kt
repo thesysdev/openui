@@ -606,7 +606,9 @@ internal object EvaluatorCalls {
         val finalArgs = Evaluator.finalize(args, depth)
         val result: PropValue = try {
             impl.call(finalArgs as? PropObject ?: PropObject.EMPTY)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Any throw, an Error too (`TODO()`, a StackOverflowError), as lang-core's catch; the VM's own failures propagate.
+            if (e is VirtualMachineError && e !is StackOverflowError) throw e
             s.reportRaw("@$name threw: ${e.message ?: e.toString()}")
             return Lowered.NULL
         }

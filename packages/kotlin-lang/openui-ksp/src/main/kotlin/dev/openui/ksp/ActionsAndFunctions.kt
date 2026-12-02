@@ -148,8 +148,12 @@ internal fun OpenUIProcessor.generateFunction(f: KSFunctionDeclaration) {
     body.append("    returns = ${ret.propType},\n    implementation = OpenUIFunctionImpl { __openui_args -> $call(__openui_args) },\n)\n\n")
     body.append("private fun $call(__openui_args: OpenUIObject): OpenUIValue {\n")
     for (p in fields) {
-        val raw = "__openui_args[${SourceDefaults.literal(p.name)}]?.takeUnless { it.isNull }"
-        body.append("    val ${Codecs.local(p.kotlinName)} = $raw?.let { x -> ${codecs.read(p.type, "x")} }${codecs.elvis(codecs.fallback(p, "return OpenUIValue.NULL"))}\n")
+        val raw = Codecs.local(p.kotlinName) + "_raw"
+        // An argument that fits none of its types cannot reach the function: a throw, reported as `@Name threw: ...`
+        // (react calls the function with it, which throws or not); an absent or null one reads its fallback.
+        val unfit = "throw IllegalArgumentException(${SourceDefaults.literal("argument \"${p.name}\" fits none of its types")})"
+        body.append("    val $raw = __openui_args[${SourceDefaults.literal(p.name)}]?.takeUnless { it.isNull }\n")
+        body.append("    val ${Codecs.local(p.kotlinName)} = $raw?.let { x -> ${codecs.read(p.type, "x") } ?: $unfit }${codecs.elvis(codecs.fallback(p, "return OpenUIValue.NULL"))}\n")
     }
     body.append("    val __openui_result = $target(").append(fields.joinToString(", ") { "${Codecs.quoteName(it.kotlinName)} = ${Codecs.local(it.kotlinName)}" }).append(")\n")
     body.append("    return ").append(if (rt.isMarkedNullable) "__openui_result?.let { r -> ${codecs.write(ret, "r")} } ?: OpenUIValue.NULL" else codecs.write(ret, "__openui_result")).append("\n}\n")

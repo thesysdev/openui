@@ -234,7 +234,9 @@ parent takes `List<Series>` and reads its fields. Its constructor follows the pr
 
 `@OpenUIFunction fun formatPrice(amount: Double, currency: String = "EUR"): String` is `@FormatPrice(...)`. Params
 and result use the data types without components (unions, maps, data classes work); a nullable result prints without
-`| null`; an optional param may precede a required one.
+`| null`; an optional param may precede a required one. A throw (an `Error` such as `TODO()` too) is a null result
+with `runtime-error` `@Name threw: <message>`, as react-lang; so is an argument that fits none of its types (react
+calls the function with it). A `List<OpenUIValue>` keeps its `null` items.
 
 ## Tools
 
@@ -338,7 +340,8 @@ own tools), holds back a model call's text until the call ends without a tool ca
   inputs: it stands alone or in your `OpenUIForm`, and the model reads it through a `$variable`.
 - `onStateUpdate` fires once per change (react-lang 1.2: twice for a form-field edit).
 - Union props are checked: a number or boolean given to a union with a `String` case is its text; any other value
-  fitting no case is `type-mismatch` and dropped (react-lang 1.2 passes it unchecked).
+  fitting no case, a lone component in a union of values too, is `type-mismatch` and dropped (react-lang 1.2
+  passes it unchecked).
 - A form without an entry sends `formState {}` (react-lang 1.2: the whole page state); a form field's shown literal
   is submitted (react-lang 1.2: not stored).
 - `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
