@@ -7,7 +7,8 @@ enum OpenUILimits {
     static let nestingLimit = langNestingLimit
     /// Message text beyond this many UTF-8 bytes is not parsed.
     static let messageBytes = 1_048_576
-    /// Slot entries (components and array scalars) rendered per message, in total.
+    /// Drawn entries (components, and scalars drawn as children) per message, in total. Plain data
+    /// a view reads itself does not count (it is charged to `walkSteps`).
     static let nodes = 10_000
     /// Values the tree walks visit per message to find components (data included). A statement
     /// used twice is one shared value, so a few lines can stand for exponentially many values;

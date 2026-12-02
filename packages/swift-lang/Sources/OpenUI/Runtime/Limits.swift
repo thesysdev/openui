@@ -1,10 +1,10 @@
 // Native only: the one place limits are applied while the tree is built (OpenUILimits). A pass
-// carries one entry counter and the depth of the walk. Every cut reports a structured error.
+// carries one drawn-entry counter, one counter of values walked, and the depth of the walk. Every cut reports a structured error.
 
 /// The budget state of one reconcile pass.
 @MainActor
 final class LimitPass {
-    /// Slot entries charged so far.
+    /// Drawn entries (components, and scalars drawn as text) charged so far.
     var entries = 0
     /// Limit errors of this pass, in walk order.
     var errors: [OpenUIError] = []
@@ -14,13 +14,18 @@ final class LimitPass {
     private var reportedDepth = false
     private var reportedSteps = false
 
-    /// The node cap is reached: walks stop at once.
-    var exhausted: Bool { entries >= OpenUILimits.nodes }
-
-    /// Charges one slot entry; false when the node cap is reached (the entry is dropped, and one
-    /// `size-limit` error is reported per pass).
+    /// Charges one drawn entry (a component, or a scalar drawn as text); false when the node cap is
+    /// reached (the entry is dropped, and one `size-limit` error is reported per pass).
     func charge(component: String) -> Bool {
-        if entries < OpenUILimits.nodes { entries += 1; return true }
+        guard hasRoom(component: component) else { return false }
+        entries += 1
+        return true
+    }
+
+    /// Whether the node cap is not reached yet; when it is, the cut is reported (once per pass), so
+    /// a walk that stops early never cuts silently.
+    func hasRoom(component: String) -> Bool {
+        if entries < OpenUILimits.nodes { return true }
         if !reportedNodeCap {
             reportedNodeCap = true
             errors.append(OpenUIError(source: .runtime, code: .sizeLimit,

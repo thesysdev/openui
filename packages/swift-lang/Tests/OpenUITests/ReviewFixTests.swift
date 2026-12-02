@@ -265,5 +265,37 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertEqual(session.state.json, #"{"$step":1}"#)
         _ = w
     }
+
+    // MARK: A7
+
+    func types(_ session: OpenUISession) -> [String] {
+        session.root?.children.sorted { $0.key.precedes($1.key) }.map(\.value.typeName) ?? []
+    }
+
+    /// Plain data in a prop no view draws as children does not use up the component cap: the
+    /// components after a 2,000-row query result are still drawn.
+    func testDataDoesNotUseUpTheComponentCap() {
+        var errors: [OpenUIError] = []
+        let rows = OpenUIValue.list((0..<2_000).map { i in .list((0..<4).map { .number(Double(i * 4 + $0)) }) })
+        let tools = OpenUITools(["rows": { _ in rows }])
+        let session = OpenUISession(library: Self.library, toolProvider: tools, onError: { errors = $0 })
+        session.update(source: "q = Query(\"rows\", {}, [])\nroot = Stack([Text(\"before\"), Any(q), Text(\"after\")])", isStreaming: false)
+        let w = host(session)
+        settle(0.3)
+        XCTAssertEqual(types(session), ["Text", "Any", "Text"])
+        XCTAssertFalse(errors.contains { $0.code == .sizeLimit }, "\(errors)")
+        _ = w
+    }
+
+    /// Components past the cap are cut and reported.
+    func testTheComponentCapReportsSizeLimit() {
+        var errors: [OpenUIError] = []
+        let session = OpenUISession(library: Self.library, onError: { errors = $0 })
+        session.update(source: "root = Stack([s14, Text(\"after\")])\nt = Text(\"x\")\n" + chain(14, leaf: "t").replacingOccurrences(of: "s0 = [t]", with: "s0 = [t, t]"),
+                       isStreaming: false)
+        settle()
+        XCTAssertEqual(session.root?.children.count, OpenUILimits.nodes)
+        XCTAssertEqual(errors.filter { $0.code == .sizeLimit }.count, 1, "\(errors)")
+    }
 }
 #endif

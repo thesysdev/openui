@@ -60,6 +60,7 @@ final class NodeTree {
                 continue
             }
             let declared = node.definition?.props.first { $0.name == name }
+            let drawn = declared.map { Self.drawsScalars($0.type) } ?? true
             let value = raw
             values[name] = value
             switch value.kind {
@@ -68,10 +69,10 @@ final class NodeTree {
                 // A single component has the empty path, an array item its index (react-lang keys).
                 let tops = value.arrayValue.map { Array($0.enumerated()) } ?? [(-1, value)]
                 for (i, top) in tops {
-                    if pass.exhausted { break }
+                    if !pass.hasRoom(component: node.typeName) { break }
                     var entries: [SlotEntry] = []
-                    walk(top, into: &entries, parent: node, prop: name, path: i < 0 ? [] : [i], depth: depth + 1,
-                         children: &children, pass: pass)
+                    walk(top, into: &entries, parent: node, prop: name, path: i < 0 ? [] : [i], drawn: drawn,
+                         depth: depth + 1, children: &children, pass: pass)
                     items.append(entries)
                 }
                 // A single component is one item; an array is one item per element.
@@ -79,7 +80,8 @@ final class NodeTree {
                 // The objects of an array of objects that hold components (a union case in a field).
                 if let declared, case .array(let item) = declared.type.unnamed, case .object(let fields) = item.unnamed,
                    item.holdsComponents, let list = value.arrayValue {
-                    for (i, element) in list.enumerated() where !pass.exhausted {
+                    for (i, element) in list.enumerated() {
+                        if !pass.hasRoom(component: node.typeName) { break }
                         guard case .object = element.kind else { continue }
                         objectChildren(element, fields: fields, path: "\(name)[\(i)]", parent: node, depth: depth + 1,
                                        children: &children, slots: &objectSlots, pass: pass)
@@ -117,7 +119,8 @@ final class NodeTree {
             return
         }
         for field in fields where field.type.holdsComponents {
-            guard !pass.exhausted, let v = value[key: field.name], !v.isAbsent else { continue }
+            if !pass.hasRoom(component: parent.typeName) { return }
+            guard let v = value[key: field.name], !v.isAbsent else { continue }
             let fieldPath = path + "." + field.name
             if case .object(let inner) = field.type {
                 if case .object = v.kind {
@@ -127,7 +130,7 @@ final class NodeTree {
                 continue
             }
             var entries: [SlotEntry] = []
-            walk(v, into: &entries, parent: parent, prop: fieldPath, path: [], depth: depth + 1,
+            walk(v, into: &entries, parent: parent, prop: fieldPath, path: [], drawn: true, depth: depth + 1,
                  children: &children, pass: pass)
             slots.append(ObjectSlot(path: fieldPath, entries: entries))
         }
@@ -152,13 +155,13 @@ final class NodeTree {
             children[key] = update(parent.children[key], element, depth: depth + 1, pass: pass)
         case .array(let items):
             for (i, item) in items.items.enumerated() {
-                if pass.exhausted || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
+                if !pass.hasRoom(component: parent.typeName) || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
                 anyChildren(item, path: "\(path)[\(i)]", inObject: inObject, parent: parent, depth: depth + 1,
                             children: &children, pass: pass)
             }
         case .object(let object):
             for (key, item) in object.entries {
-                if pass.exhausted || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
+                if !pass.hasRoom(component: parent.typeName) || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
                 anyChildren(item, path: path + "." + key, inObject: true, parent: parent, depth: depth + 1,
                             children: &children, pass: pass)
             }
@@ -169,31 +172,45 @@ final class NodeTree {
 
     /// Rule 4: a component is a child, a scalar is text, a nested array is walked in place, anything
     /// else is kept but not drawn. `path` is the value's position in the prop (react-lang's keys).
+    /// Every visited value is charged to `walkSteps`, so shared arrays cannot multiply the walk; the
+    /// node cap counts what is drawn: components, and scalars when the prop is `drawn` as children
+    /// (plain data a view reads itself does not use it up).
     private func walk(_ value: OpenUIValue, into entries: inout [SlotEntry], parent: Node, prop: String, path: [Int],
-                      depth: Int, children: inout [ChildKey: Node], pass: LimitPass) {
+                      drawn: Bool, depth: Int, children: inout [ChildKey: Node], pass: LimitPass) {
         guard depth < OpenUILimits.nestingLimit else {
             pass.depthExceeded(component: parent.typeName, prop: prop)
             return
         }
-        // Every entry (arrays and data included) is charged, so shared arrays cannot multiply the walk.
-        guard pass.charge(component: parent.typeName) else { return }
+        guard pass.step(component: parent.typeName, prop: ChildKey.root(prop)) else { return }
         switch value.kind {
         case .element(let element):
+            guard pass.charge(component: parent.typeName) else { return }
             let key = ChildKey(prop: prop, path: path, type: element.typeName)
             let child = update(parent.children[key], element, depth: depth + 1, pass: pass)
             children[key] = child
             entries.append(.child(child))
         case .array(let items):
             for (i, item) in items.items.enumerated() {
-                if pass.exhausted { return }
-                walk(item, into: &entries, parent: parent, prop: prop, path: path + [i], depth: depth + 1,
+                if drawn && !pass.hasRoom(component: parent.typeName) { return }
+                if !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(prop)) { return }
+                walk(item, into: &entries, parent: parent, prop: prop, path: path + [i], drawn: drawn, depth: depth + 1,
                      children: &children, pass: pass)
             }
         case .string, .number, .bool:
+            if drawn { guard pass.charge(component: parent.typeName) else { return } }
             entries.append(.scalar(value))
         case .null, .object, .action, .binding:
             entries.append(.other(value))
         }
+    }
+
+    /// Whether a prop's scalars are drawn as children: a prop that holds components, or a list of
+    /// `any` (react-lang `renderNode(props.children)` of an `any[]`). Other data (a typed list, an
+    /// `any` value) is read by the view itself.
+    static func drawsScalars(_ type: OpenUIPropType) -> Bool {
+        if type.holdsComponents { return true }
+        if case .array(let item) = type.unnamed { return item.isAny || drawsScalars(item) }
+        return false
     }
 
     private func makeNode(_ element: OpenUIElement) -> Node {
