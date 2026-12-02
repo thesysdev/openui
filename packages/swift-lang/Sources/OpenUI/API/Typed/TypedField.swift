@@ -181,6 +181,11 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                     registration.update(next, session: session, node: node, scope: form) { element.raw(key: next.name, scope: form) }
                 }
                 .onDisappear { registration.remove() }
+                // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
+                // initial value is stored again.
+                .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in
+                    if cleared, !session.isStreaming { element.writeDefault(key: name, scope: form) }
+                }
         } else {
             content(OpenUIField(value: local.binding, error: nil, enabled: isEnabled, focus: { _ in }))
         }

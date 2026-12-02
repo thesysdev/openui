@@ -298,6 +298,26 @@ final class FormScopeTests: XCTestCase {
         _ = w
     }
 
+    /// A cleared field stores its default again (react-ui `useHydrateDefaultFieldValue` runs again
+    /// on a cleared value); one with no default stays cleared.
+    func testClearedFieldStoresItsDefaultAgain() {
+        let library = OpenUILibrary(root: TagForm.self, components: [TagForm.self, TagPicker.self])
+        let (session, w) = render(library, """
+            root = TagForm("trip", [TagPicker("tag", null, "a"), TagPicker("tag2")])
+            """)
+        FS.values["tag"]?.wrappedValue = "b"
+        FS.values["tag2"]?.wrappedValue = "c"
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("b"))
+        FS.values["tag"]?.wrappedValue = nil
+        FS.values["tag2"]?.wrappedValue = nil
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("a"))
+        XCTAssertEqual(FS.values["tag"]?.wrappedValue, "a")
+        XCTAssertEqual(session.state["trip"]?[key: "tag2"]?[key: "value"], .null)
+        _ = w
+    }
+
     /// Outside a message (a `#Preview`) a field with no value prop keeps its value locally.
     func testFieldWithoutValuePropOutsideAMessage() {
         let w = host(TagPicker(name: "p", rules: nil, preset: "x"))

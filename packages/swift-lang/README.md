@@ -217,7 +217,8 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
   `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input).
 - The value follows lang-core `resolveStateField`: the bound `$variable`, else the value stored
   under `name` in the enclosing form's entry (outside a form, at page level), else the literal.
-  An initial value is stored once the message is done, while nothing else is stored.
+  An initial value is stored once the message is done, while nothing else is stored, and again
+  when the value is cleared (react-ui).
 - A field with no value prop (react-lang `useStateField(name)`, as react-ui Chips) leaves out
   `value`: `OpenUIFormField(name, rules: rules, default: "a") { (field: OpenUIField<String?>) in ... }`
   reads only what is stored under `name`; `default` is stored once the message is done.
