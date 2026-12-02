@@ -18,12 +18,12 @@ Mint a `THESYS_API_KEY` into `.env.local`, or create one in the [Thesys Console]
 npm run generate:apiKey
 ```
 
-Dashboards are built with the free `google/gemini-4-neon-free` by default. The default chat model is paid, so chatting uses [credits](https://www.openui.com/docs/gateway/pricing-credits). To chat without credits, use your own provider key with [BYOK](https://www.openui.com/docs/gateway/byok), or set `OPENUI_MODEL` to one of the [free models](https://www.openui.com/cloud/gateway/models), such as `google/gemini-4-neon-free`.
+Both default models are free, so the example runs without [credits](https://www.openui.com/docs/gateway/pricing-credits). Free models have usage limits. To go past them, add credits or your own provider key with [BYOK](https://www.openui.com/docs/gateway/byok), then set `OPENUI_MODEL` and `OPENUI_DASHBOARD_MODEL` to a paid [model](https://www.openui.com/cloud/gateway/models).
 
 Optional settings, also in `.env.local` (see `.env.example`):
 
 - `GITHUB_TOKEN` raises GitHub's rate limit from 60 to 5,000 requests an hour. Any token works; public repositories need no scopes. Without it, a few GitHub dashboards an hour are fine.
-- `OPENUI_MODEL` selects the chat model, as a Gateway `provider/model` identifier; the default is `anthropic/claude-sonnet-5.5`.
+- `OPENUI_MODEL` selects the chat model, as a Gateway `provider/model` identifier; the default is `google/gemini-4-neon-free`.
 - `OPENUI_DASHBOARD_MODEL` selects the model that builds dashboards; the default, and the recommended model, is `google/gemini-4-neon-free`.
 - `THESYS_BASE_URL` points the app at another OpenUI Cloud deployment, such as a local stack at `http://localhost:3102`; the default is `https://api.thesys.dev`. The browser then reaches it through this app's origin, so set it before `npm run dev` or `npm run build`.
 

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const tools = await dashboardTools.tools();
 
   const result = streamText({
-    model: gateway.chat(process.env.OPENUI_MODEL || "anthropic/claude-sonnet-5.5"),
+    model: gateway.chat(process.env.OPENUI_MODEL || "google/gemini-4-neon-free"),
     system: chatPrompt,
     messages: await convertToModelMessages(messages, { tools }),
     tools,
