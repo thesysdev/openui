@@ -441,8 +441,10 @@ empty list clears it. Send the list to the model to repair its reply, or log it.
 `tool-error`, `depth-limit` and `size-limit`.
 
 Model output is untrusted; what does not fit is cut and reported: nesting deeper than 128 levels
-(`depth-limit`), text beyond 1 MiB, more than 10,000 components and values per message
-(`size-limit`). Tool results are data, never components or bindings.
+(`depth-limit`), text beyond 1 MiB, more than 10,000 components and values per message,
+evaluation past 1,000,000 steps or 4,194,304 UTF-16 units of built strings, more than 20 polling
+queries (later ones are fetched once) (`size-limit`). Tool results are data, never components or
+bindings.
 
 ## v1 gaps
 

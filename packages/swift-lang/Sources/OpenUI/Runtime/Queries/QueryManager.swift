@@ -78,6 +78,10 @@ final class QueryManager {
 
     /// The shortest refresh interval a program may ask for, in seconds.
     static let minimumRefresh = 1.0
+    /// Queries of one message that poll, in statement order; later ones are fetched without polling (native limit).
+    static let maxPollingQueries = 20
+    /// More queries ask to poll than `maxPollingQueries`: one `size-limit` error naming the first one over.
+    private var pollingLimit: OpenUIError?
 
     // MARK: Snapshot
 
@@ -97,6 +101,7 @@ final class QueryManager {
             if isPending(sid) { out.loading.append(sid) }
             if let e = q.error { out.errors.append(e) }
         }
+        if let pollingLimit { out.errors.append(pollingLimit) }
         for sid in mutationOrder {
             guard let m = mutations[sid] else { continue }
             out.mutations[sid] = m.result.value
@@ -221,6 +226,8 @@ final class QueryManager {
         }
         queryOrder.removeAll { !active.contains($0) }
 
+        var polling = 0
+        pollingLimit = nil
         for node in queryNodes where node.complete {
             let sid = node.statementId
             let cacheKey = node.cacheKey
@@ -247,7 +254,19 @@ final class QueryManager {
             }
 
             // The model chooses the interval: at least `minimumRefresh` seconds (native limit).
-            let interval = node.refreshInterval.flatMap { $0.isFinite && $0 > 0 ? max($0, Self.minimumRefresh) : nil } ?? 0
+            var interval = node.refreshInterval.flatMap { $0.isFinite && $0 > 0 ? max($0, Self.minimumRefresh) : nil } ?? 0
+            // Past the polling cap a query is fetched as usual but does not poll.
+            if interval > 0 {
+                polling += 1
+                if polling > Self.maxPollingQueries {
+                    interval = 0
+                    if pollingLimit == nil {
+                        pollingLimit = OpenUIError(source: .runtime, code: .sizeLimit,
+                                                   message: "More than \(Self.maxPollingQueries) queries poll (refreshInterval); the rest do not poll",
+                                                   statementId: sid, component: "Query")
+                    }
+                }
+            }
             if interval != queries[sid]?.refreshInterval {
                 queries[sid]?.timer?.cancel()
                 queries[sid]?.timer = interval > 0 ? refreshTimer(sid, seconds: interval) : nil
