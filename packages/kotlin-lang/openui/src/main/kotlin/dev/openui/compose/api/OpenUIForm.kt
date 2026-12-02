@@ -3,6 +3,7 @@
 package dev.openui.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -19,6 +20,14 @@ import dev.openui.compose.runtime.Node
  * component of a library. Null outside a form.
  */
 internal val LocalOpenUIForm: ProvidableCompositionLocal<FormRef?> = compositionLocalOf { null }
+
+private val formName: ProvidableCompositionLocal<String?> = compositionLocalOf { null }
+
+/**
+ * The name of the form the views drawn here belong to (react-lang `useFormName()`): the innermost [OpenUIForm]
+ * or Form component around them; null outside a form. Read-only.
+ */
+public val LocalOpenUIFormName: CompositionLocal<String?> = formName
 
 /**
  * The statement the component being drawn was written as (react-lang's `statementId` prop): `card` for
@@ -125,5 +134,5 @@ public fun OpenUIForm(name: String, content: @Composable OpenUIFormScope.() -> U
     val form = remember(name, key) { FormRef(name, key) }
     val scope = remember(owner, form) { OpenUIFormScope(owner, form) }
     if (owner != null) DisposableEffect(owner.session, key) { onDispose { owner.session.forms.dropScope(key) } }
-    CompositionLocalProvider(LocalOpenUIForm provides form, LocalOpenUITrigger provides scope.trigger) { scope.content() }
+    CompositionLocalProvider(LocalOpenUIForm provides form, formName provides form.name, LocalOpenUITrigger provides scope.trigger) { scope.content() }
 }

@@ -18,6 +18,8 @@ import dev.openui.compose.OpenUIError
 import dev.openui.compose.OpenUIErrorCode
 import dev.openui.compose.OpenUIErrorSeverity
 import dev.openui.compose.OpenUIErrorSource
+import dev.openui.compose.OpenUIForm
+import dev.openui.compose.LocalOpenUIFormName
 import dev.openui.compose.OpenUILibrary
 import dev.openui.compose.OpenUIRender
 import dev.openui.compose.OpenUIValue
@@ -235,5 +237,24 @@ class DogfoodTest {
         val r = drawn("\$n = 17\nroot = Col([Pop(\$n), Pop(17)])\n") ?: return
         assertEquals("1717", r.text)
         assertTrue(r.errors.all { it.isEmpty() }, r.errors.toString())
+    }
+
+    /**
+     * react `useFormName()` (captured: a Field at page level sees undefined, one in Form("booking") "booking", one
+     * in a Form("inner") nested in it "inner"): [LocalOpenUIFormName] reads the innermost form, null outside.
+     */
+    @Test
+    fun theFormNameIsTheInnermostForm() {
+        if (!available()) return
+        val seen = ArrayList<String?>()
+        val scene = ImageComposeScene(100, 100, Density(1f)) {
+            seen.add(LocalOpenUIFormName.current)
+            OpenUIForm("booking") {
+                seen.add(LocalOpenUIFormName.current)
+                OpenUIForm("inner") { seen.add(LocalOpenUIFormName.current) }
+            }
+        }
+        try { scene.render(0) } finally { scene.close() }
+        assertEquals(listOf(null, "booking", "inner"), seen.take(3))
     }
 }

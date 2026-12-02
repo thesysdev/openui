@@ -198,7 +198,7 @@ fun SeatField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Str
 `OpenUIForm(name) { ... }` is your own form (react-ui Form): fields drawn inside store under `name` and validate
 together; `OpenUIFormScope.submit(label, action)` validates, then runs the action (or sends the label) with the form
 state. A nested form is its own. A value belongs to the form it is called or drawn in (react `FormNameContext`); a
-component's own props, to the form the component is drawn in. Without a name prop, key by statement:
+component's own props, to the form the component is drawn in. `LocalOpenUIFormName.current` is the innermost form's name, null outside one (react `useFormName()`). Without a name prop, key by statement:
 `LocalOpenUIStatementId.current ?: "picker"` (react `statementId`).
 
 ## Children and unions (+ OpenUIRender)
