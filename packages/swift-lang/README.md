@@ -64,8 +64,10 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
 `root = Screen("Flights", [FlightCard("DEL", "GOI", 6120)])`.
 
 - **Streaming.** Pass the growing text on every chunk and `isStreaming: false` when the reply
-  ends. Text that extends the previous text is parsed incrementally; anything else is a
-  regenerated message. While it streams, controls are disabled, queries wait and errors are held
+  ends. Text that extends the previous text is parsed incrementally; anything else (an edit
+  merged with `mergeStatements`, a regenerated message) is parsed afresh, keeping state, query
+  results and mutation results: a query whose tool and args did not change is not fetched again.
+  While it streams, controls are disabled, queries wait and errors are held
   back. Pass the text straight in, not through `.onChange` (SwiftUI drops repeated `onChange`
   actions in one frame).
 - **Modifiers** (`.openUILibrary`, `.openUITool`, `.openUITools`, `.onOpenUIAction`,

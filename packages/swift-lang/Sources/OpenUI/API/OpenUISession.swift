@@ -120,12 +120,14 @@ final class OpenUISession {
         }
     }
 
-    /// The message was regenerated: plans and fetches of the old text stop, cached results and form
-    /// errors are dropped, and `source` is parsed afresh. State is kept (react-lang keeps the store).
+    /// The message was regenerated or edited: form errors are dropped and `source` is parsed afresh.
+    /// State, query results and mutation results are kept (react-lang keeps the store and the query
+    /// manager): a query whose tool and args did not change is not fetched again, and statements
+    /// the new text no longer has are dropped when the new text is evaluated.
     func replace(_ source: String, isStreaming streaming: Bool = false) {
         transaction {
             pendingText = ""
-            resetQueries()
+            lastQueryInputs = nil
             forms.clearAll()
             textLimitError = nil
             text = ""
