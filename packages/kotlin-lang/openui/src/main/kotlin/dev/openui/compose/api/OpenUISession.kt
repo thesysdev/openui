@@ -184,8 +184,7 @@ public class OpenUISession internal constructor(
             val delta = buffer.toString()
             buffer.setLength(0)
             text.append(delta)
-            val s = stream
-            result = if (s != null) s.push(delta) else library.built.lang.stream().also { stream = it }.set(text.toString())
+            parseSafely { stream?.push(delta) ?: library.built.lang.stream().also { stream = it }.set(text.toString()) }
             dirty = true
         }
     }
@@ -220,10 +219,12 @@ public class OpenUISession internal constructor(
             text.append(delta)
             val s = stream
             // A message that never streamed (a stored one) goes through the stream parser too (react-lang sp.set).
-            result = if (s != null) {
-                if (delta.isNotEmpty()) s.push(delta)
-                s.finish()
-            } else library.built.lang.stream().set(text.toString(), complete = true)
+            parseSafely {
+                if (s != null) {
+                    if (delta.isNotEmpty()) s.push(delta)
+                    s.finish()
+                } else library.built.lang.stream().set(text.toString(), complete = true)
+            }
             stream = null
             streamingState.value = false
             holdFetchesForFrame()
@@ -306,11 +307,44 @@ public class OpenUISession internal constructor(
             ended = !isStreaming
             val s = library.built.lang.stream()
             stream = if (isStreaming) s else null
-            result = s.set(text.toString(), complete = !isStreaming)
+            parseSafely { s.set(text.toString(), complete = !isStreaming) }
             if (streamingState.value && !isStreaming) holdFetchesForFrame()
             streamingState.value = isStreaming
             dirty = true
         }
+    }
+
+    /** The parser's last exception (react-lang `parse-exception`), until a parse succeeds. */
+    private var parseException: OpenUIError? = null
+
+    /**
+     * Runs [parse] into [result]. An exception (a parser bug on model text) is reported as react-lang's
+     * `parse-exception` and the last good result stays shown; the stream parser is dropped, so the next
+     * text is parsed whole.
+     */
+    internal fun parseSafely(parse: () -> LangParseResult) {
+        result = try {
+            parse().also { parseException = null }
+        } catch (e: Exception) {
+            stream = null
+            parseException = OpenUIError(ErrorSource.Parser, ErrorCode.ParseException, "Parser crashed: ${e.message ?: e.toString()}",
+                hint = "The response may contain syntax the parser cannot handle")
+            result
+        }
+    }
+
+    /** The last element tree evaluated without an exception. */
+    private var lastEvaluated: OpenUIElement? = null
+
+    /**
+     * Runs [evaluate]. An exception is reported as react-lang's `runtime-error` ("Prop evaluation failed")
+     * into [errors], and the last good tree stays shown.
+     */
+    internal fun evaluateSafely(errors: ArrayList<OpenUIError>?, evaluate: () -> OpenUIElement?): OpenUIElement? = try {
+        evaluate()
+    } catch (e: Exception) {
+        errors?.add(OpenUIError(ErrorSource.Runtime, ErrorCode.RuntimeError, "Prop evaluation failed: ${e.message ?: e.toString()}"))
+        lastEvaluated
     }
 
     /** The part of [s] within [OpenUILimits.messageBytes] (UTF-8); past it the message is cut and `size-limit` reported. */
@@ -452,7 +486,7 @@ public class OpenUISession internal constructor(
                     // yet declared) is evaluated and its errors published first, so a function that reads `$n`
                     // runs, and reports, once the store holds `$n` (`[]`, then the error).
                     val early = ArrayList<OpenUIError>()
-                    if (r.hasRoot) r.evaluateRoot(context(early))
+                    if (r.hasRoot) evaluateSafely(early) { r.evaluateRoot(context(early)) }
                     val before = store.snapshot
                     store.initialize(declarations, persisted)
                     if (store.snapshot != before) {
@@ -467,7 +501,8 @@ public class OpenUISession internal constructor(
         val used = queries.results()
         val usedMutations = queries.mutationResults()
         val usedRegistered = queries.registered()
-        val el = if (r != null && r.hasRoot) r.evaluateRoot(context(errors)) else null
+        val el = if (r != null && r.hasRoot) evaluateSafely(errors) { r.evaluateRoot(context(errors)) } else null
+        lastEvaluated = el
         val node = tree.reconcile(el)
         if (rootState.value !== node) rootState.value = node
         evaluationErrors = errors
@@ -504,6 +539,7 @@ public class OpenUISession internal constructor(
             list.add(OpenUIError(ErrorSource.Parser, ErrorCode.ParseFailed, "Response could not be parsed as valid openui-lang",
                 hint = "The entire response must be valid openui-lang code starting with root = ${library.root}(...)"))
         }
+        parseException?.let(list::add)
         if (r != null) list.addAll(r.meta.errors)
         list.addAll(evaluationErrors)
         list.addAll(tree.limitErrors)
