@@ -1,18 +1,10 @@
 import { inject, InjectionToken, signal, type Provider, type WritableSignal } from "@angular/core";
-import {
-  builtInValidators,
-  parseRules,
-  parseStructuredRules,
-  validate,
-  type ParsedRule,
-  type ValidatorFn,
-} from "@openuidev/lang-core";
+import type { ParsedRule } from "@openuidev/lang-core";
+import { createFieldValidator, type FieldErrors } from "@openuidev/lang-core/runtime";
 
-export { builtInValidators, parseRules, parseStructuredRules, validate };
-export type { ParsedRule, ValidatorFn };
-
+/** A form's validation (react-lang FormValidationContextValue); the errors are a signal. */
 export interface FormValidationContextValue {
-  errors: WritableSignal<Record<string, string | undefined>>;
+  errors: WritableSignal<FieldErrors>;
   getFieldError: (name: string) => string | undefined;
   validateField: (name: string, value: unknown, rules: ParsedRule[]) => boolean;
   registerField: (name: string, rules: ParsedRule[], getValue: () => unknown) => void;
@@ -21,79 +13,18 @@ export interface FormValidationContextValue {
   clearFieldError: (name: string) => void;
 }
 
-interface FieldRegistration {
-  rules: ParsedRule[];
-  getValue: () => unknown;
-}
-
 export const OPENUI_FORM_VALIDATION = new InjectionToken<FormValidationContextValue | null>(
   "OPENUI_FORM_VALIDATION",
 );
 
+/** react-lang useCreateFormValidation: lang-core's field validator over a signal. */
 export function createFormValidation(): FormValidationContextValue {
-  const errors = signal<Record<string, string | undefined>>({});
-  const fields: Record<string, FieldRegistration> = {};
-
-  function getFieldError(name: string): string | undefined {
-    return errors()[name];
-  }
-
-  function validateField(name: string, value: unknown, rules: ParsedRule[]): boolean {
-    const error = validate(value, rules);
-    errors.update((prev) => {
-      if (prev[name] === error) return prev;
-      return { ...prev, [name]: error };
-    });
-    return !error;
-  }
-
-  function registerField(name: string, rules: ParsedRule[], getValue: () => unknown): void {
-    fields[name] = { rules, getValue };
-  }
-
-  function unregisterField(name: string): void {
-    delete fields[name];
-  }
-
-  function validateForm(): boolean {
-    let allValid = true;
-    const nextErrors: Record<string, string | undefined> = {};
-
-    for (const [name, reg] of Object.entries(fields)) {
-      let value = reg.getValue();
-      if (
-        value != null &&
-        typeof value === "object" &&
-        "value" in value &&
-        "componentType" in value
-      ) {
-        value = (value as { value: unknown })["value"];
-      }
-      const error = validate(value, reg.rules);
-      nextErrors[name] = error;
-      if (error) allValid = false;
-    }
-
-    errors.set(nextErrors);
-    return allValid;
-  }
-
-  function clearFieldError(name: string): void {
-    errors.update((prev) => {
-      if (prev[name] === undefined) return prev;
-      return { ...prev, [name]: undefined };
-    });
-  }
-
-  return {
-    errors,
-    getFieldError,
-    validateField,
-    registerField,
-    unregisterField,
-    validateForm,
-    clearFieldError,
-  };
+  const errors = signal<FieldErrors>({});
+  const validator = createFieldValidator({
+    get: () => errors(),
+    update: (next) => (typeof next === "function" ? errors.update(next) : errors.set(next)),
+  });
+  return { errors, ...validator };
 }
 
 export function provideFormValidation(value: FormValidationContextValue): Provider[] {

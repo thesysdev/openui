@@ -6,6 +6,6 @@
     "declarationMap": true,
     "types": []
   },
-  "exclude": ["src/**/*.spec.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.ssr.ts", "src/testing/**"],
   "include": ["src/**/*.ts"]
 }

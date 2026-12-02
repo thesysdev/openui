@@ -1,297 +1,410 @@
 import {
-  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
-  DestroyableInjector,
-  ElementRef,
+  createComponent,
+  effect,
+  EmbeddedViewRef,
   EnvironmentInjector,
   ErrorHandler,
+  inject,
   Injector,
   Input,
-  OnChanges,
-  OnDestroy,
-  Renderer2,
-  SimpleChanges,
-  Type,
-  createComponent,
-  inject,
+  reflectComponentType,
+  signal,
+  TemplateRef,
+  untracked,
+  ViewChild,
+  ViewContainerRef,
+  type DestroyableInjector,
+  type OnChanges,
+  type OnDestroy,
+  type StaticProvider,
+  type Type,
+  type ViewRef,
 } from "@angular/core";
-import type { ElementNode } from "@openuidev/lang-core";
+import { isElementNode, type ElementNode } from "@openuidev/lang-core";
+import { rendersSame } from "@openuidev/lang-core/runtime";
 import type { OpenUiContextValue } from "./context";
 import type { Library } from "./library";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
-function isElementNode(value: unknown): value is ElementNode {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const node = value as Record<string, unknown>;
-  return (
-    node["type"] === "element" &&
-    typeof node["typeName"] === "string" &&
-    typeof node["props"] === "object" &&
-    node["props"] !== null &&
-    typeof node["partial"] === "boolean"
-  );
+interface TextContext {
+  $implicit: string;
 }
 
-class RenderNodeError extends Error {
-  constructor(
-    message: string,
-    readonly componentName?: string,
-    readonly statementId?: string,
-  ) {
-    super(message);
-    this.name = "RenderNodeError";
-  }
-}
-
-interface RenderedEntry {
+/** A rendered value at one index path: a text view or a component. */
+interface Entry {
   key: string;
-  host: Node;
-  component?: {
-    ref: ComponentRef<unknown>;
-    injector: DestroyableInjector;
-    type: Type<unknown>;
-    node: ElementNode;
-    context: OpenUiContextValue;
-    formName: string | undefined;
+  /** A text item's view. */
+  text?: EmbeddedViewRef<TextContext>;
+  type?: Type<object>;
+  /** The context its component was created with: another context needs a new instance. */
+  context?: OpenUiContextValue;
+  /** The element to render. */
+  node?: ElementNode;
+  /**
+   * The last element that rendered: what the live instance shows. When it is not `node`, the
+   * element is failing and the instance is the fallback (React's lastValidChildren).
+   */
+  lastGood?: ElementNode;
+  /** The live instance; undefined while nothing renders (no view in the container). */
+  ref?: ComponentRef<object>;
+  injector?: DestroyableInjector;
+  /** The last render threw: `ref` (if any) is the fallback, and retries go to a probe instance. */
+  failing?: boolean;
+  /** The context revision it last rendered (or failed) with: refresh skips it until it changes. */
+  revision?: unknown;
+}
+
+type Item = string | ElementNode;
+
+interface Planned {
+  key: string;
+  item: Item;
+  type?: Type<object>;
+  reuse?: Entry;
+}
+
+/**
+ * Flatten a value into rendered items, keyed as in 0.4: an element with a statement id by that id
+ * and its occurrence (so a statement inserted above it keeps its instance), anything else by its
+ * index path.
+ */
+function flatten(value: unknown): { key: string; item: Item }[] {
+  const out: { key: string; item: Item }[] = [];
+  const occurrences = new Map<string, number>();
+  const visit = (v: unknown, path: string): void => {
+    if (Array.isArray(v)) v.forEach((child, i) => visit(child, `${path}/${i}`));
+    else if (isElementNode(v)) {
+      let key = `position:${path}`;
+      if (v.statementId !== undefined) {
+        const occurrence = occurrences.get(v.statementId) ?? 0;
+        occurrences.set(v.statementId, occurrence + 1);
+        key = JSON.stringify(["statement", v.statementId, occurrence]);
+      }
+      out.push({ key, item: v });
+    } else if (typeof v === "string" || typeof v === "number" || typeof v === "boolean")
+      out.push({ key: `position:${path}`, item: String(v) });
   };
+  visit(value, "");
+  return out;
 }
 
-interface RenderValue {
-  key: string;
-  value: string | ElementNode;
+const declaredInputs = new WeakMap<Type<object>, Set<string>>();
+
+/** The input names a component declares, so the renderer sets only those. */
+function inputsOf(type: Type<object>): Set<string> {
+  let inputs = declaredInputs.get(type);
+  if (!inputs) {
+    inputs = new Set(reflectComponentType(type)?.inputs.map((input) => input.templateName));
+    declaredInputs.set(type, inputs);
+  }
+  return inputs;
 }
 
+/** The component registered under a name. */
+function componentOf(library: Library | null | undefined, name: string): Type<object> | undefined {
+  return library?.components[name]?.component;
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Renders a value (element, array, primitive) like react-lang's renderDeep + RenderNode: keyed by
+ * statement id (else index path) as in 0.4; an unchanged element is skipped (rendersSame); every element re-renders when state,
+ * query results or streaming change; and each element has its own error boundary that shows the
+ * last good element afresh and retries on the next change (PORTING.md, the boundary rule).
+ */
 @Component({
   selector: "openui-render-node",
-  standalone: true,
-  template: "",
-  styles: [
-    `
-      :host {
-        display: contents;
-      }
-    `,
-  ],
+  template: `<ng-container #slot /><ng-template #text let-value>{{ value }}</ng-template>`,
+  styles: [":host { display: contents; }"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   @Input() value: unknown = null;
+  /** Defaults to the Renderer's library. */
   @Input() library: Library | null = null;
-  @Input() context: OpenUiContextValue | null = null;
-  @Input() formName: string | undefined = undefined;
+  /** Defaults to the injected Renderer context. */
+  @Input() set context(value: OpenUiContextValue | null) {
+    this.contextInput.set(value);
+  }
+  get context(): OpenUiContextValue | null {
+    return this.contextInput();
+  }
+  /**
+   * The form name for the rendered components (`injectFormName()`), as 0.4's `[formName]`. A
+   * Form component built with `provideOpenUiForm()` does not need it.
+   */
+  @Input() set formName(value: string | undefined) {
+    this.formNameBound = true;
+    this.formNameInput.set(value);
+  }
+  get formName(): string | undefined {
+    return this.formNameInput();
+  }
 
-  private readonly applicationRef = inject(ApplicationRef);
+  @ViewChild("slot", { read: ViewContainerRef, static: true })
+  private readonly slot!: ViewContainerRef;
+  @ViewChild("text", { static: true })
+  private readonly textTemplate!: TemplateRef<TextContext>;
+
+  private readonly errorHandler = inject(ErrorHandler);
   private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly hostElement = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  private readonly renderer = inject(Renderer2);
+  private readonly injectedContext = inject(OPENUI_CONTEXT, { optional: true });
+  private readonly contextInput = signal<OpenUiContextValue | null>(null);
+  private readonly formNameInput = signal<string | undefined>(undefined);
+  private formNameBound = false;
+  private entries: Entry[] = [];
 
-  private entries: RenderedEntry[] = [];
+  constructor() {
+    // React re-renders every element on a context change; here every entry not yet rendered
+    // with this revision is checked again inside its boundary, and failed ones retry.
+    effect(() => {
+      const ctx = this.contextInput() ?? this.injectedContext;
+      const revision = ctx?.revision();
+      if (ctx) untracked(() => this.refresh(ctx, revision));
+    });
+  }
 
-  ngOnChanges(_changes: SimpleChanges): void {
-    this.renderValue();
+  ngOnChanges(): void {
+    const ctx = this.context ?? this.injectedContext;
+    const library = this.library ?? ctx?.library;
+    const revision = untracked(() => ctx?.revision());
+    const previous = new Map(this.entries.map((entry) => [entry.key, entry]));
+    const plan: Planned[] = [];
+    for (const { key, item } of flatten(this.value)) {
+      const old = previous.get(key);
+      if (typeof item === "string") {
+        plan.push({ key, item, reuse: old?.text ? old : undefined });
+        continue;
+      }
+      const type = componentOf(library, item.typeName);
+      if (!type || !ctx) continue;
+      const reuse = old?.type === type && old.context === ctx ? old : undefined;
+      plan.push({ key, item, type, reuse });
+    }
+    // Remove first, so kept views never move past removed ones (moving loses focus)
+    const reused = new Set(plan.map((p) => p.reuse));
+    for (const entry of this.entries) if (!reused.has(entry)) this.destroy(entry);
+
+    const next: Entry[] = [];
+    this.entries = next;
+    for (const { key, item, type, reuse } of plan) {
+      let entry: Entry;
+      if (typeof item === "string") {
+        entry = reuse ?? { key };
+        next.push(entry);
+        this.renderText(entry, item);
+      } else {
+        entry = reuse ?? { key, type, context: ctx!, revision };
+        next.push(entry);
+        if (!reuse) {
+          entry.node = item;
+          this.render(entry, ctx!);
+        } else if (!rendersSame(entry.node, item)) {
+          // A new element at a kept position: skipped when it renders the same (React.memo)
+          entry.node = item;
+          entry.revision = revision;
+          this.render(entry, ctx!);
+        }
+      }
+      this.place(entry);
+    }
   }
 
   ngOnDestroy(): void {
-    this.entries.forEach((entry) => this.destroyEntry(entry));
+    this.entries.forEach((entry) => this.destroy(entry));
     this.entries = [];
-    this.hostElement.nativeElement.replaceChildren();
   }
 
-  private flattenValue(value: unknown): RenderValue[] {
-    const result: RenderValue[] = [];
-    const occurrences = new Map<string, number>();
-    const visit = (item: unknown, path: number[]): void => {
-      if (Array.isArray(item)) {
-        item.forEach((child, index) => visit(child, [...path, index]));
-      } else if (isElementNode(item)) {
-        let key = JSON.stringify(["position", path]);
-        if (item.statementId !== undefined) {
-          const occurrence = occurrences.get(item.statementId) ?? 0;
-          occurrences.set(item.statementId, occurrence + 1);
-          key = JSON.stringify(["statement", item.statementId, occurrence]);
-        }
-        result.push({ key, value: item });
-      } else if (
-        typeof item === "string" ||
-        typeof item === "number" ||
-        typeof item === "boolean"
-      ) {
-        result.push({ key: JSON.stringify(["position", path]), value: String(item) });
-      }
-    };
-    visit(value, []);
-    return result;
+  private renderText(entry: Entry, text: string): void {
+    if (!entry.text) {
+      entry.text = this.slot.createEmbeddedView(
+        this.textTemplate,
+        { $implicit: text },
+        this.indexOf(entry),
+      );
+      entry.text.detectChanges();
+    } else if (entry.text.context.$implicit !== text) {
+      entry.text.context.$implicit = text;
+      entry.text.detectChanges();
+    }
   }
 
-  private renderValue(): void {
-    const previous = new Map(this.entries.map((entry) => [entry.key, entry]));
-    const next: RenderedEntry[] = [];
-    const created: RenderedEntry[] = [];
-    const updated: RenderedEntry[] = [];
-    const nodeUpdates = new Map<RenderedEntry, ElementNode>();
-    const textUpdates = new Map<RenderedEntry, string>();
+  /** The context changed: render every entry not yet rendered with `revision` again. */
+  private refresh(ctx: OpenUiContextValue, revision: unknown): void {
+    for (const entry of this.entries) {
+      if (!entry.type || entry.revision === revision) continue;
+      entry.revision = revision;
+      this.render(entry, ctx);
+    }
+  }
 
+  /**
+   * Render `entry.node` inside the element's error boundary (react-lang ElementErrorBoundary):
+   * a healthy instance takes its inputs; an entry with no instance gets one in place (which
+   * hydration can claim); the fallback of a failing element is replaced by a probe instance
+   * only once the probe renders, so the fallback stays mounted
+   * while retries fail (one remount per failure episode). When a healthy instance throws, it is
+   * destroyed and a fresh one renders the last good element in its place, or nothing if that
+   * throws too.
+   */
+  private render(entry: Entry, ctx: OpenUiContextValue): void {
     try {
-      for (const { key, value } of this.flattenValue(this.value)) {
-        const old = previous.get(key);
-        if (typeof value === "string") {
-          const entry =
-            old && !old.component ? old : { key, host: this.renderer.createText(value) as Node };
-          textUpdates.set(entry, value);
-          next.push(entry);
-          continue;
-        }
-
-        const type = this.library?.components[value.typeName]?.component as
-          Type<unknown> | undefined;
-        if (!type || !this.context) continue;
-
-        let entry: RenderedEntry;
-        if (
-          old?.component &&
-          old.component.type === type &&
-          old.component.node.typeName === value.typeName &&
-          old.component.context === this.context &&
-          old.component.formName === this.formName
-        ) {
-          entry = old;
-          // Record before updating: even a failed detectChanges must be rolled back.
-          updated.push(entry);
-        } else {
-          entry = this.createEntry(key, value, type, this.context);
-          created.push(entry);
-        }
-        this.updateEntry(entry, value);
-        nodeUpdates.set(entry, value);
-        next.push(entry);
+      if (entry.ref && !entry.failing) {
+        this.setInputs(entry.ref, entry.type!, ctx, entry.node!);
+        entry.ref.changeDetectorRef.detectChanges();
+      } else {
+        this.create(entry, ctx, entry.node!);
       }
     } catch (error) {
-      created.forEach((entry) => this.destroyEntry(entry));
-      for (const entry of updated) {
-        try {
-          this.updateEntry(entry, entry.component!.node);
-        } catch {
-          // A component may also throw for its last good inputs. Keep its DOM,
-          // but do not let the failed view crash subsequent application ticks.
-          entry.component!.ref.changeDetectorRef.detach();
-        }
-      }
-      const renderError = error instanceof RenderNodeError ? error : null;
-      this.context?.reportError?.({
-        source: "runtime",
-        code: "render-error",
-        component: renderError?.componentName,
-        statementId: renderError?.statementId,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      if (entry.ref && !entry.failing) this.fallBack(entry, ctx);
+      entry.failing = true;
+      this.report(entry, error);
       return;
     }
-
-    const retained = new Set(next);
-    for (const entry of this.entries) {
-      if (!retained.has(entry)) {
-        this.destroyEntry(entry);
-        this.renderer.removeChild(this.hostElement.nativeElement, entry.host);
-      }
-    }
-
-    // Do not detach/reinsert unchanged hosts: doing so loses input focus.
-    const host = this.hostElement.nativeElement;
-    let cursor = host.firstChild;
-    for (const entry of next) {
-      if (entry.host !== cursor) {
-        this.renderer.insertBefore(host, entry.host, cursor);
-      }
-      cursor = entry.host.nextSibling;
-      const text = textUpdates.get(entry);
-      if (text !== undefined) this.renderer.setValue(entry.host, text);
-      const node = nodeUpdates.get(entry);
-      if (node && entry.component) {
-        entry.component.node = node;
-        this.context?.clearError?.(node.typeName, node.statementId);
-      }
-    }
-    this.entries = next;
+    entry.failing = false;
+    entry.lastGood = entry.node;
+    entry.context?.clearError?.(entry);
   }
 
-  private createEntry(
-    key: string,
+  /** Destroy the failed instance, then show the last good element afresh (or nothing). */
+  private fallBack(entry: Entry, ctx: OpenUiContextValue): void {
+    this.destroy(entry);
+    try {
+      this.create(entry, ctx, entry.lastGood!);
+    } catch {
+      // The last good element throws now too: nothing shows until a render succeeds
+    }
+  }
+
+  /**
+   * Create an instance rendering `node`. With no live instance (a first render, or nothing
+   * showing) it is created in place in the container, so SSR hydration can claim the server's
+   * view; when it throws, it is destroyed and the error is rethrown.
+   *
+   * Otherwise the probe: an instance rendering `node` is created outside the container and
+   * rendered. On success it takes the entry's place in the container (replacing the fallback);
+   * when it throws, the probe is destroyed, the current instance stays, and the error is rethrown.
+   *
+   * Both make the host element from the component's selector (`ng-component` without one) and
+   * give it no box, so the two paths produce the same DOM.
+   */
+  private create(entry: Entry, ctx: OpenUiContextValue, node: ElementNode): void {
+    const providers: StaticProvider[] = [];
+    if (this.context) providers.push({ provide: OPENUI_CONTEXT, useValue: this.context });
+    if (this.formNameBound) {
+      providers.push({ provide: OPENUI_FORM_NAME, useValue: this.formNameInput.asReadonly() });
+    }
+    const injector = providers.length
+      ? Injector.create({ providers, parent: this.injector })
+      : undefined;
+    const inPlace = !entry.ref;
+    let ref: ComponentRef<object> | undefined;
+    try {
+      ref = inPlace
+        ? this.slot.createComponent(entry.type!, {
+            index: this.indexOf(entry),
+            injector: injector ?? this.injector,
+            environmentInjector: this.environmentInjector,
+          })
+        : createComponent(entry.type!, {
+            environmentInjector: this.environmentInjector,
+            elementInjector: injector ?? this.injector,
+          });
+      (ref.location.nativeElement as HTMLElement).style.display = "contents";
+      this.setInputs(ref, entry.type!, ctx, node);
+      ref.changeDetectorRef.detectChanges();
+    } catch (error) {
+      this.dispose(ref, injector);
+      throw error;
+    }
+    if (!inPlace) {
+      const index = this.indexOf(entry);
+      this.destroy(entry);
+      this.slot.insert(ref.hostView, index);
+    }
+    Object.assign(entry, { ref, injector, context: ctx });
+  }
+
+  private setInputs(
+    ref: ComponentRef<object>,
+    type: Type<object>,
+    ctx: OpenUiContextValue,
     node: ElementNode,
-    type: Type<unknown>,
-    context: OpenUiContextValue,
-  ): RenderedEntry {
-    const host = this.renderer.createElement("openui-dynamic-host") as HTMLElement;
-    this.renderer.setStyle(host, "display", "contents");
-    const injector = Injector.create({
-      providers: [
-        { provide: OPENUI_CONTEXT, useValue: context },
-        { provide: OPENUI_FORM_NAME, useValue: this.formName },
-        {
-          provide: ErrorHandler,
-          useValue: {
-            handleError(error: unknown) {
-              throw error;
-            },
-          },
-        },
-      ],
-      parent: this.injector,
-    });
-    let ref: ComponentRef<unknown> | undefined;
-    try {
-      ref = createComponent(type, {
-        environmentInjector: this.environmentInjector,
-        elementInjector: injector,
-        hostElement: host,
-      });
-      this.applicationRef.attachView(ref.hostView);
-      return {
-        key,
-        host,
-        component: { ref, injector, type, node, context, formName: this.formName },
-      };
-    } catch (error) {
-      if (ref) {
-        this.applicationRef.detachView(ref.hostView);
-        ref.destroy();
-      }
-      injector.destroy();
-      throw this.renderError(error, node);
-    }
+  ): void {
+    const inputs = inputsOf(type);
+    if (inputs.has("props")) ref.setInput("props", node.props);
+    if (inputs.has("renderNode")) ref.setInput("renderNode", ctx.renderNode);
+    if (inputs.has("statementId")) ref.setInput("statementId", node.statementId);
   }
 
-  private updateEntry(entry: RenderedEntry, node: ElementNode): void {
-    const component = entry.component!;
-    try {
-      component.ref.setInput("props", node.props);
-      component.ref.setInput("renderNode", component.context.renderNode);
-      component.ref.setInput("statementId", node.statementId);
-      component.ref.changeDetectorRef.reattach();
-      component.ref.changeDetectorRef.detectChanges();
-    } catch (error) {
-      throw this.renderError(error, node);
-    }
-  }
-
-  private renderError(error: unknown, node: ElementNode): RenderNodeError {
-    const message = error instanceof Error ? error.message : String(error);
-    return new RenderNodeError(
-      `Component ${node.typeName} render failed: ${message}`,
-      node.typeName,
-      node.statementId,
+  private report(entry: Entry, error: unknown): void {
+    const name = entry.node!.typeName;
+    entry.context?.reportError?.(
+      {
+        source: "runtime",
+        code: "render-error",
+        component: name,
+        message: `Component ${name} render failed: ${message(error)}`,
+      },
+      entry,
     );
   }
 
-  private destroyEntry(entry: RenderedEntry): void {
-    if (!entry.component) return;
-    this.applicationRef.detachView(entry.component.ref.hostView);
-    entry.component.ref.destroy();
-    entry.component.injector.destroy();
+  private viewOf(entry: Entry): ViewRef | undefined {
+    return entry.text ?? entry.ref?.hostView;
+  }
+
+  /** Where `entry` belongs in the container: after the views of the entries before it. */
+  private slotIndex(entry: Entry): number {
+    let index = 0;
+    for (const other of this.entries) {
+      if (other === entry) break;
+      if (this.viewOf(other)) index++;
+    }
+    return index;
+  }
+
+  /** The container index of `entry`: its view's index, or where it belongs. */
+  private indexOf(entry: Entry): number {
+    const view = this.viewOf(entry);
+    return view ? this.slot.indexOf(view) : this.slotIndex(entry);
+  }
+
+  /** Keep the container in entry order (kept views only move if something went out of order). */
+  private place(entry: Entry): void {
+    const view = this.viewOf(entry);
+    if (!view) return;
+    const index = this.slotIndex(entry);
+    if (this.slot.indexOf(view) !== index) this.slot.move(view, index);
+  }
+
+  /**
+   * Destroy the entry's view. A teardown that throws goes to Angular's ErrorHandler, so it never
+   * stops the teardown of other entries or the reconciliation (nor masks a render error).
+   */
+  private destroy(entry: Entry): void {
+    const { ref, injector, text } = entry;
+    entry.ref = undefined;
+    entry.injector = undefined;
+    entry.text = undefined;
+    text?.destroy();
+    entry.context?.clearError?.(entry);
+    this.dispose(ref, injector);
+  }
+
+  private dispose(ref?: ComponentRef<object>, injector?: DestroyableInjector): void {
+    try {
+      ref?.destroy();
+    } catch (error) {
+      this.errorHandler.handleError(error);
+    }
+    injector?.destroy();
   }
 }
