@@ -295,6 +295,84 @@ final class Drawn {
         settle()
     }
 
+    /// The message state: `$variables`, form entries and page-level fields.
+    var state: OpenUIState { session.state }
+
+    /// The window's text, by OCR (empty when it cannot be read).
+    var screenText: [String] { (try? visibleText()) ?? [] }
+
+    /// Types `text` into the focused view, one key press per character.
+    func type(_ text: String) {
+        for character in text {
+            key(0, characters: String(character))
+        }
+    }
+
+    /// The boxes of every mounted component of a type, top to bottom, then left to right.
+    func placed(_ typeName: String) -> [CGRect] {
+        frames(typeName).sorted { ($0.minY, $0.minX) < ($1.minY, $1.minX) }
+    }
+
+    /// Clicks the middle of the `index`th component of a type, top to bottom, then left to right.
+    func click(_ typeName: String, _ index: Int = 0) throws {
+        let frames = placed(typeName)
+        guard frames.indices.contains(index) else { throw LookupError(description: "no \(typeName) #\(index) in \(mounted)") }
+        click(frames[index].midX, frames[index].midY)
+    }
+
+    /// Puts the keyboard focus in the `index`th field of a type (Input or TextArea): clicks its
+    /// control `y` points under the top of its box (48: the middle of a labelled Input's control).
+    /// A synthesized click does not reach TextArea's text view, so there the view under that point
+    /// is made the first responder, as a click would.
+    func focus(_ typeName: String, _ index: Int = 0, y: CGFloat = 48) throws {
+        let frames = placed(typeName)
+        guard frames.indices.contains(index) else { throw LookupError(description: "no \(typeName) #\(index) in \(mounted)") }
+        guard typeName == "TextArea" else { return click(frames[index].midX, frames[index].minY + y) }
+        let point = NSPoint(x: frames[index].midX, y: window.frame.height - frames[index].minY - y)
+        let view = try XCTUnwrap(window.contentView?.hitTest(point))
+        XCTAssertTrue(window.makeFirstResponder(view))
+        settle()
+    }
+
+    /// The popover panels open besides the test's own window.
+    var panels: [NSWindow] {
+        NSApp.windows.filter { $0 !== window && $0.isVisible && $0.className.contains("Popover") }
+    }
+
+    /// A left click at a point of another window's content (top left), such as a panel.
+    func click(_ x: CGFloat, _ y: CGFloat, in target: NSWindow) {
+        let location = NSPoint(x: x, y: target.frame.height - y)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                                              timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: target.windowNumber, context: nil, eventNumber: 0,
+                                              clickCount: 1, pressure: 1) {
+                target.sendEvent(event)
+            }
+        }
+        settle()
+    }
+
+    /// Clicks the middle of the first OCR'd occurrence of `word` in a window (the test's own by default).
+    func click(text word: String, in target: NSWindow? = nil) throws {
+        let target = target ?? window
+        let view = try XCTUnwrap(target.contentView)
+        view.layoutSubtreeIfNeeded()
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
+        let size = view.bounds.size
+        for observation in request.results ?? [] {
+            guard let candidate = observation.topCandidates(1).first, let range = candidate.string.range(of: word),
+                  let box = try candidate.boundingBox(for: range)?.boundingBox else { continue }
+            return click(box.midX * size.width, (1 - box.midY) * size.height, in: target)
+        }
+        throw LookupError(description: "no \(word) in \(try recognizedText(in: target))")
+    }
+
     deinit { MainActor.assumeIsolated { window.orderOut(nil) } }
 }
 

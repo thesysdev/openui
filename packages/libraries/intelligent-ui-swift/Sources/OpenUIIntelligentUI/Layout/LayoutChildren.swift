@@ -174,8 +174,7 @@ extension OpenUIChild {
 
     /// A Button with `block: true`.
     var isBlockButton: Bool {
-        // TODO(Button): read Button's `block` once Button is ported.
-        false
+        typeName == "Button" && component(OIUButton.self)?.block == true
     }
 
     /// The square side an Icon draws at.

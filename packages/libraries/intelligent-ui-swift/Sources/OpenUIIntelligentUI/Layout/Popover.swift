@@ -51,17 +51,20 @@ struct OIUPopover: View {
 struct PopoverSlot: View {
     let inlineItems: [AttributedString]?
     let children: [LayoutChild]
+    /// The trigger: an IconButton in it draws as its icon.
+    let plain: Bool
 
     /// `plain`: the trigger, which is a button already, so a control in it
     /// shows what it says instead (upstream's `plainTrigger`).
     @MainActor init(_ value: OIUSlot, allowsLinks: Bool, plain: Bool) {
+        self.plain = plain
         switch value {
         case let .text(string):
             inlineItems = Self.inline(string, allowsLinks: allowsLinks)
             children = []
         case let .nodes(nodes):
             inlineItems = nil
-            children = LayoutChild.items(plain ? nodes.compactMap(Self.plainTrigger) : nodes)
+            children = LayoutChild.items(plain ? nodes.flatMap(Self.plainTrigger) : nodes)
         }
     }
 
@@ -73,27 +76,25 @@ struct PopoverSlot: View {
         "HtmlView", "YouTube",
     ]
 
-    /// A trigger child as upstream's `plainTrigger` draws it: as itself, or
-    /// for an interactive one, what it says instead: a Link its text, a
-    /// Button its label, an IconButton its icon, a Pressable its contents,
-    /// any other control its label, or nothing (nil). Carousel and Popover
-    /// have no label: nothing.
+    /// A trigger child as upstream's `plainTrigger` draws it: as itself, or for an interactive
+    /// one, what it says instead: a Link its text, a Button its label, an IconButton its icon (kept
+    /// here and drawn as a small Icon), a Pressable its contents, any other control its label, or
+    /// nothing. Carousel, Popover, Form and SegmentedControl have no label: nothing.
     ///
-    /// Only the trigger's own children are rewritten: the runtime gives a
-    /// component no way to replace a grandchild (a Button in a Row in the
-    /// trigger), which upstream's walk also rewrites.
-    @MainActor private static func plainTrigger(_ node: OIUNode) -> OIUNode? {
-        guard case let .child(child) = node.entry, interactive.contains(child.typeName) else { return node }
+    /// Only the trigger's own children (and a Pressable's) are rewritten: the runtime gives a
+    /// component no way to replace a grandchild (a Button in a Row in the trigger), which
+    /// upstream's walk also rewrites.
+    @MainActor private static func plainTrigger(_ node: OIUNode) -> [OIUNode] {
+        guard case let .child(child) = node.entry, interactive.contains(child.typeName) else { return [node] }
         switch child.typeName {
         case "Link":
-            return child.component(OIULink.self).map { .entry(.scalar(.string($0.text))) }
-        // TODO(IconButton): upstream draws an IconButton as
-        // `Icon(name: its icon, size: "sm")`: draw `OIUIcon` from
-        // `child.component(OIUIconButton.self)?.icon` once IconButton is ported.
-        // TODO(Pressable): draw its children.
-        // TODO(Button and the fields): draw their `label` string.
+            return child.component(OIULink.self).map { [.entry(.scalar(.string($0.text)))] } ?? []
+        case "IconButton":
+            return [node]
+        case "Pressable":
+            return (child.component(OIUPressable.self)?.children ?? []).flatMap(plainTrigger)
         default:
-            return nil
+            return child.controlLabel.map { [.entry(.scalar(.string($0)))] } ?? []
         }
     }
 
@@ -124,7 +125,14 @@ struct PopoverSlot: View {
                 }
             }
         } else {
-            ForEach(children) { $0.draw() }
+            ForEach(children) { item in
+                if plain, let icon = item.child.flatMap({ $0.typeName == "IconButton" ? $0.component(OIUIconButton.self) : nil }) {
+                    // upstream's `Icon(name: its icon, size: "sm")`.
+                    OIUIcon(name: icon.icon, size: .sm)
+                } else {
+                    item.draw()
+                }
+            }
         }
     }
 

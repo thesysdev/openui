@@ -26,7 +26,7 @@ struct TextLeafProps {
 
 extension EnvironmentValues {
     /// Inside a Pressable, a Text with `lineThrough` draws muted (a ticked
-    /// checklist line). TODO(Pressable): Pressable sets it once it is ported.
+    /// checklist line). Pressable sets it.
     @Entry var insidePressable = false
 }
 
