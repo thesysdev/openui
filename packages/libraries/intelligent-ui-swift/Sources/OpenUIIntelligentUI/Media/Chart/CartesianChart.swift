@@ -13,8 +13,9 @@ struct CartesianPlot: View {
     var body: some View {
         let visible = data.visibility(hiding: hidden)
         let geometry = CartesianChartGeometry(data: data, visible: visible)
+        let marks = CartesianMarks.Source(data: data, geometry: geometry, visible: visible)
         CartesianChartLayout(explicitHeight: data.explicitHeight) {
-            drawing(geometry, visible: visible)
+            drawing(marks)
         } legend: {
             if !data.legendKeys.isEmpty {
                 legend(visibleCount: visible.first.count)
@@ -27,11 +28,12 @@ struct CartesianPlot: View {
     }
 
     @ViewBuilder
-    private func drawing(_ geometry: CartesianChartGeometry, visible: CartesianChartData.Visibility) -> some View {
+    private func drawing(_ marks: CartesianMarks.Source) -> some View {
+        let visible = marks.visible
         if data.kind == .scatter && data.legendKeys.isEmpty {
             Text(verbatim: "No data available").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if data.kind == .scatter {
-            plot(geometry, visible: visible, ticks: [])
+            plot(marks, ticks: [])
                 .chartXScale(domain: .automatic(includesZero: false, dataType: Double.self) {
                     $0 = data.xMagnitude.domain
                 })
@@ -42,7 +44,7 @@ struct CartesianPlot: View {
                 let first = Int(exactly: firstVisibleCategory.rounded(.down)) ?? 0
                 let start = min(last, max(0, first))
                 let end = start + min(last - start, count + 2)
-                plot(geometry, visible: visible, ticks: (start..<end).map(Double.init))
+                plot(marks, ticks: (start..<end).map(Double.init))
                     .chartXScale(domain: -0.5...(Double(last) - 0.5))
                     .modifier(CartesianChartViewport(categoryCount: data.categories.count))
                     .chartScrollPosition(x: $firstVisibleCategory)
@@ -99,8 +101,8 @@ struct CartesianPlot: View {
 
     // Swift Charts supplies the scales, axes and scroll interaction. Canvas
     // takes the compressed geometry without constructing a view per mark.
-    private func plot(_ geometry: CartesianChartGeometry, visible: CartesianChartData.Visibility,
-                      ticks: [Double]) -> some View {
+    private func plot(_ marks: CartesianMarks.Source, ticks: [Double]) -> some View {
+        let visible = marks.visible
         let yMagnitude = visible.yMagnitude
         return Chart {
             RuleMark(y: .value(data.category, 0.0)).foregroundStyle(.clear)
@@ -116,12 +118,12 @@ struct CartesianPlot: View {
                     let plot = bounds[anchor]
                     let viewport = proxy.plotContainerFrame.map { bounds[$0] } ?? plot
                     ZStack {
-                        Canvas { context, _ in
-                            draw(geometry, visible: visible, proxy: proxy,
-                                 offset: CGPoint(x: plot.minX - viewport.minX, y: plot.minY - viewport.minY),
-                                 in: context)
-                        }
-                        .allowsHitTesting(false)
+                        // This closure runs again on every update around the chart (each streamed
+                        // chunk); the marks redraw only when the data or the scales changed.
+                        CartesianMarks(source: marks, scale: CartesianMarks.Scale(proxy: proxy,
+                            offset: CGPoint(x: plot.minX - viewport.minX, y: plot.minY - viewport.minY)), theme: theme)
+                            .equatable()
+                            .allowsHitTesting(false)
                         ChartHover(proxy: proxy, viewport: viewport, plot: plot, data: data, visible: visible)
                     }
                     .frame(width: layoutPoints(viewport.width), height: layoutPoints(viewport.height))
@@ -165,25 +167,76 @@ struct CartesianPlot: View {
         }
     }
 
-    private func draw(_ geometry: CartesianChartGeometry, visible: CartesianChartData.Visibility,
-                      proxy: ChartProxy, offset: CGPoint, in context: GraphicsContext) {
-        if data.kind == .scatter {
-            for dot in geometry.dots {
-                guard let point = proxy.position(for: data.scatterCoordinates(x: dot.point.x, y: dot.point.y)) else { continue }
-                let rect = CGRect(x: point.x + offset.x - 4, y: point.y + offset.y - 4, width: 8, height: 8)
-                context.fill(Path(ellipseIn: rect), with: .color(colour(dot.series.lastIndex)))
-            }
-            return
-        }
+}
 
-        guard let x0 = proxy.position(forX: 0.0), let x1 = proxy.position(forX: 1.0),
-              let y0 = proxy.position(forY: 0.0), let y1 = proxy.position(forY: 1.0) else { return }
+/// The bars, curves and dots in one Canvas, drawn from the chart's geometry through the
+/// plot's linear scales. Equatable by the geometry it was made from and the scales, so an
+/// update that changes neither leaves the drawing alone.
+struct CartesianMarks: View, Equatable {
+    /// One body's data and geometry, compared by identity.
+    final class Source {
+        let data: CartesianChartData
+        let geometry: CartesianChartGeometry
+        let visible: CartesianChartData.Visibility
+        init(data: CartesianChartData, geometry: CartesianChartGeometry, visible: CartesianChartData.Visibility) {
+            self.data = data
+            self.geometry = geometry
+            self.visible = visible
+        }
+    }
+
+    /// Where model 0 and 1 fall on each axis, in the plot's coordinates, and the plot's offset in
+    /// the drawing. Swift Charts' numeric scales here are linear.
+    struct Scale: Equatable {
+        var x0: CGFloat?, x1: CGFloat?, y0: CGFloat?, y1: CGFloat?
+        var offset: CGPoint
+
+        init(proxy: ChartProxy, offset: CGPoint) {
+            x0 = proxy.position(forX: 0.0)
+            x1 = proxy.position(forX: 1.0)
+            y0 = proxy.position(forY: 0.0)
+            y1 = proxy.position(forY: 1.0)
+            self.offset = offset
+        }
+    }
+
+    let source: Source
+    let scale: Scale
+    let theme: IntelligentTheme
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.source === rhs.source && lhs.scale == rhs.scale && lhs.theme == rhs.theme
+    }
+
+    private var data: CartesianChartData { source.data }
+
+    private func colour(_ index: Int) -> Color {
+        ChartPalette.colour(data.colourIndex(forSeriesIndex: index), in: theme)
+    }
+
+    var body: some View {
+        Canvas { context, _ in draw(in: context) }
+    }
+
+    private func draw(in context: GraphicsContext) {
+        let geometry = source.geometry, visible = source.visible
+        guard let x0 = scale.x0, let x1 = scale.x1, let y0 = scale.y0, let y1 = scale.y1 else { return }
         let dx = x1 - x0, dy = y1 - y0
-        let origin = CGPoint(x: x0 + offset.x, y: y0 + offset.y)
+        let origin = CGPoint(x: x0 + scale.offset.x, y: y0 + scale.offset.y)
         func point(_ model: CGPoint) -> CGPoint {
             CGPoint(x: origin.x + model.x * dx, y: origin.y + model.y * dy)
         }
 
+        if data.kind == .scatter {
+            for dot in geometry.dots {
+                let coordinates = data.scatterCoordinates(x: dot.point.x, y: dot.point.y)
+                let center = point(CGPoint(x: coordinates.x, y: coordinates.y))
+                guard center.x.isFinite, center.y.isFinite else { continue }
+                let rect = CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8)
+                context.fill(Path(ellipseIn: rect), with: .color(colour(dot.series.lastIndex)))
+            }
+            return
+        }
         let groups = data.stacked ? 1 : max(1, visible.last.count)
         let slot = abs(dx) * 0.8 / CGFloat(groups)
         let width = min(data.stacked ? 28 : 16, slot * 0.95)
