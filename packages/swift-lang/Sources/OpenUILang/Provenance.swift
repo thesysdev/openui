@@ -54,3 +54,5 @@
 // 19. Union values (`anyOf`) are checked (lang-core passes any value): the first case that fits; a
 //     number or boolean that fits none becomes its JavaScript text when a case is `string`; any
 //     other misfit is `type-mismatch` and invalid (not while streaming).
+// 20. `mergeStatements` skips a patch statement left incomplete (an unclosed string or bracket);
+//     lang-core merges it as written.

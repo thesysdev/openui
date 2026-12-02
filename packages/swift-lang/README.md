@@ -423,7 +423,7 @@ var store = Store()
 store.initialize(defaults: result.stateDeclarations, persisted: .empty)
 let ctx = EvaluationContext(state: store.snapshot, reportError: { print($0.message) })
 let tree = result.evaluateRoot(ctx)              // ElementNode? with evaluated props
-let merged = mergeStatements(currentSource, patch) // an edit from the model
+let merged = mergeStatements(currentSource, patch) // an edit; a cut-off last statement is skipped
 ```
 
 A `$binding` prop is written with `result.setValue(binding, to:, ctx)`; `.set` steps carry
