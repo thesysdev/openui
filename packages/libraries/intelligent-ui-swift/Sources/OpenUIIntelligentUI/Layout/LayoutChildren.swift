@@ -181,9 +181,7 @@ extension OpenUIChild {
 
     /// The square side an Icon draws at.
     var iconSide: CGFloat? {
-        // TODO(Icon): IconDrawing.side(for:) once Icon is ported; until then
-        // an Icon sizes itself.
-        nil
+        typeName == "Icon" ? component(OIUIcon.self).map { OIUIcon.side($0.size) } : nil
     }
 
     /// A Text's or Title's `size` word.

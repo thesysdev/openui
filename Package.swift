@@ -51,6 +51,7 @@ let package = Package(
         ),
         // packages/libraries/intelligent-ui-swift
         .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUIMacroSupport"],
-                path: "\(intelligentUI)/Sources/OpenUIIntelligentUI"),
+                path: "\(intelligentUI)/Sources/OpenUIIntelligentUI",
+                resources: [.copy("Lucide")]),
     ]
 )
