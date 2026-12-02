@@ -18,18 +18,11 @@ public struct OpenUIComponentDefinition: Sendable {
     /// A component with its own view. The view receives the evaluated props through `context`;
     /// call `context.press`, `context.parts` and the other context reads inside this closure (not in
     /// a nested view's `body`), so the renderer knows what the view used.
-    /// - `disablesWhileStreaming`: the renderer disables the view's controls while the message
-    ///   streams (`.disabled`, read by controls as `@Environment(\.isEnabled)`), so the view does
-    ///   not check `context.isStreaming` itself. `@OpenUIComponent` views always do this.
     @_spi(OpenUIBuilder) public init<V: View>(name: String, description: String = "", props: [OpenUIProp],
-                         role: OpenUIComponentRole = .standalone, disablesWhileStreaming: Bool = false,
+                         role: OpenUIComponentRole = .standalone,
                          @ViewBuilder view: @escaping @MainActor @Sendable (OpenUIComponentContext) -> V) {
         self.name = name; self.description = description; self.props = props; self.role = role
-        if disablesWhileStreaming {
-            self.view = { ctx in AnyView(view(ctx).disabled(ctx.isStreaming)) }
-        } else {
-            self.view = { AnyView(view($0)) }
-        }
+        self.view = { AnyView(view($0)) }
     }
 
     /// A sub-component its parent draws (react-ui's ListItem, Col, chart Series): it has props and
@@ -43,8 +36,8 @@ public struct OpenUIComponentDefinition: Sendable {
     @_documentation(visibility: internal)
     public static func _typedComponent<T: OpenUIComponentType & View>(_ type: T.Type, name: String, description: String = "",
                                                                     props: [OpenUIProp]) -> OpenUIComponentDefinition {
-        OpenUIComponentDefinition(name: name, description: description, props: props, disablesWhileStreaming: true) { context in
-            context._typedView { T(openUI: $0) }
+        OpenUIComponentDefinition(name: name, description: description, props: props) { context in
+            context._typedView { T(openUI: $0) }.disabled(context.isStreaming)
         }
     }
 

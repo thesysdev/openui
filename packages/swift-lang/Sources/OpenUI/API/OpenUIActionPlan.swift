@@ -40,17 +40,3 @@ extension OpenUIActionPlanValue {
         return o.entries.filter { !$0.value.isAbsent }.map { ($0.key, $0.value) }
     }
 }
-
-// Constructors for previews and tests (the renderer builds plans from the model's program).
-
-extension OpenUIActionPlanValue {
-    /// `Action([@ToAssistant(message, context)])`: continue the conversation with `message`.
-    public static func toAssistant(_ message: String, context: String? = nil) -> OpenUIActionPlanValue {
-        OpenUIActionPlanValue(steps: [.continueConversation(message: LangText(message), context: context.map { .string($0) })])
-    }
-
-    /// `Action([@OpenUrl(url)])`.
-    public static func openURL(_ url: String) -> OpenUIActionPlanValue {
-        OpenUIActionPlanValue(steps: [.openURL(LangText(url))])
-    }
-}

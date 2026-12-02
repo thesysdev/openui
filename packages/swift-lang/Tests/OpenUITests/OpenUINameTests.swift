@@ -64,11 +64,10 @@ struct OIUText: View {
         case .text(let t): "text(\(t))"
         case .nodes(let nodes): "nodes(\(nodes.count))"
         }
-        // A child's component type (OIU Popover rewrites its children by type).
         let kinds = kids.map { node -> String in
             switch node {
             case .entry(.scalar(let v)): return "scalar(\(v.displayString))"
-            case .entry(.child(let c)): return c.component(OIUIcon.self).map { "icon(\($0.name))" } ?? "child(\(c.typeName))"
+            case .entry(.child(let c)): return "child(\(c.typeName))"
             }
         }
         let value: String = switch w {
@@ -238,7 +237,7 @@ final class OpenUINameTests: XCTestCase {
         window.contentView = NSHostingView(rootView: OpenUIView(session: session))
         window.orderFront(nil)
         settle()
-        XCTAssertEqual(NT.lines.last, "Text root nodes(2) red a.png [icon(x),scalar(y)] text(typed)")
+        XCTAssertEqual(NT.lines.last, "Text root nodes(2) red a.png [child(Icon),scalar(y)] text(typed)")
         XCTAssertEqual(errors.filter { $0.toolName == nil }, [], "only the unanswered tool")
         session.update(source: "root = Text(\"plain\", null, null, [], 3, 4)", isStreaming: false)
         settle()

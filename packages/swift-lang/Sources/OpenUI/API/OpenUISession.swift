@@ -76,7 +76,6 @@ public final class OpenUISession {
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
                 onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
-        Self.created += 1
         self.library = library.storage
         self.limits = limits
         inputs = SessionInputs(provider: toolProvider, onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
@@ -88,9 +87,6 @@ public final class OpenUISession {
         if let initialState { restore(initialState) }
         checkToolHandlers()
     }
-
-    /// Sessions created in this process (diagnostics: a view must not create one per redraw).
-    static var created = 0
 
     isolated deinit {
         for task in planTasks.values { task.cancel() }
@@ -182,7 +178,7 @@ public final class OpenUISession {
     public var state: OpenUIState { OpenUIState(values.snapshot) }
 
     /// The root component, for tests and observers.
-    public var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
+    var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
 
     /// Runs failed queries again (react-lang `retryQueries`).
     public func retryQueries() {

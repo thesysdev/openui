@@ -315,16 +315,6 @@ public struct OpenUIChild: View {
     /// The component's name.
     public var typeName: String { node.typeName }
 
-    /// The child as the typed component `T` when it is one (OIU Popover's rewrite of its children by
-    /// type): `if let icon = child.component(Icon.self) { ... icon.name ... }`. nil for another
-    /// component, while a required prop is missing, and outside a message.
-    public func component<T: OpenUIComponentType>(_ type: T.Type) -> T? {
-        guard let session, node.typeName == T.openUIComponent.name else { return nil }
-        // The struct reads its props only; its body reads the theme from the environment.
-        return T(openUI: OpenUIComponentContext(node: node, session: session, collector: nil, theme: .default,
-                                                colors: OpenUITheme.default.light))
-    }
-
     /// The component instance's identity (stable while the message streams).
     public var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
 
@@ -340,9 +330,7 @@ public struct OpenUIPress {
     public let label: String
     let run: @MainActor () -> Void
 
-    /// A press that runs `action`: for previews and tests of views that take a press (the
-    /// renderer's presses come from `OpenUIComponentContext.press`).
-    public init(label: String, action: @escaping @MainActor () -> Void) {
+    init(label: String, action: @escaping @MainActor () -> Void) {
         self.label = label
         run = action
     }

@@ -71,13 +71,6 @@ public struct OpenUILibrary: Sendable {
     /// Every component name the model may use, in spec order.
     public var componentNames: [String] { storage.names }
 
-    /// What the library knows about one component.
-    public func component(named name: String) -> OpenUIComponentInfo? {
-        guard let props = storage.propNames[name] else { return nil }
-        let c = storage.components[name]
-        return OpenUIComponentInfo(name: name, props: props, role: c?.role, hasView: c?.view != nil)
-    }
-
     /// react-lang `toSpec()`: the LibrarySpec JSON to send to the server that prompts the model.
     public var specJSON: String { storage.spec.jsonString }
 
@@ -195,15 +188,6 @@ public struct OpenUILibraryError: LocalizedError, CustomStringConvertible, Senda
     public var errorDescription: String? { description }
     public let description: String
     init(_ description: String) { self.description = description }
-}
-
-/// One component as the library sees it.
-public struct OpenUIComponentInfo: Sendable {
-    public let name: String
-    /// Prop names in positional (schema) order.
-    public let props: [String]
-    @_spi(OpenUIBuilder) public let role: OpenUIComponentRole?
-    public let hasView: Bool
 }
 
 extension OpenUIPropType {
