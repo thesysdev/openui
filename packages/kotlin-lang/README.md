@@ -263,7 +263,7 @@ library's component, copy its source and `extend`. Each library owns its look.
 
 ## Render (OpenUIView)
 
-`OpenUIView(source, isStreaming, library, modifier, state, tools, actions, onAction, onError, limits, onStateUpdate, content)`
+`OpenUIView(source, isStreaming, library, modifier, state, tools, actions, onAction, onError, onStateUpdate, content)`
 
 - Pass the whole text so far on each chunk, `isStreaming = false` at the end. Appends parse incrementally, once per
   frame; text that does not extend the previous is a regenerated message. A stored message goes through the same
@@ -273,8 +273,8 @@ library's component, copy its source and `extend`. Each library owns its look.
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore.
-- `limits = OpenUILimits(messageBytes = 1_048_576, nodes = 10_000, textCharacters = 65_536, minRefreshSeconds =
-  1.0)`; nesting is capped at 128. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
+- Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 nodes, 65,536 characters of one text, a query
+  polling at most once a second, nesting 128 deep. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
   never crashes.
 - `content` (react Renderer slots) runs on `OpenUIViewScope`: `query` (`isLoading`, `errors`, `isRetrying`,
   `retry()`; react `useRendererQuery`), `Content(modifier)` (dimmed while a query loads, kept but hidden after one

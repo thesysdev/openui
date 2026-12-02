@@ -33,17 +33,27 @@ import kotlin.coroutines.CoroutineContext
  */
 @Stable
 @OpenUIInternalApi
-public class OpenUISession(
+public class OpenUISession internal constructor(
     public val library: OpenUILibrary,
-    tools: OpenUIToolProvider? = null,
-    initialState: OpenUIState? = null,
-    public val limits: OpenUILimits = OpenUILimits.Default,
-    onAction: (OpenUIActionEvent) -> Unit = {},
-    onError: (List<OpenUIError>) -> Unit = {},
-    onStateUpdate: (OpenUIState) -> Unit = {},
-    /** Where fetches, plans and timers run (default the main dispatcher). */
-    coroutineContext: CoroutineContext = Dispatchers.Main,
+    tools: OpenUIToolProvider?,
+    initialState: OpenUIState?,
+    internal val limits: OpenUILimits,
+    onAction: (OpenUIActionEvent) -> Unit,
+    onError: (List<OpenUIError>) -> Unit,
+    onStateUpdate: (OpenUIState) -> Unit,
+    coroutineContext: CoroutineContext,
 ) {
+    public constructor(
+        library: OpenUILibrary,
+        tools: OpenUIToolProvider? = null,
+        initialState: OpenUIState? = null,
+        onAction: (OpenUIActionEvent) -> Unit = {},
+        onError: (List<OpenUIError>) -> Unit = {},
+        onStateUpdate: (OpenUIState) -> Unit = {},
+        /** Where fetches, plans and timers run (default the main dispatcher). */
+        coroutineContext: CoroutineContext = Dispatchers.Main,
+    ) : this(library, tools, initialState, OpenUILimits.Default, onAction, onError, onStateUpdate, coroutineContext)
+
     // ---- Callbacks: the latest ones, read when they fire (React's propsRef). ----
     private var provider: OpenUIToolProvider? = tools
     internal var onAction: (OpenUIActionEvent) -> Unit = onAction

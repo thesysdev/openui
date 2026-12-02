@@ -85,7 +85,7 @@ public class OpenUIComponentContext internal constructor(
     /** The declared default of [prop] (iOS parity: an absent prop reads its default), or NULL. */
     private fun declaredDefault(prop: String): OpenUIValue = node.definition.prop(prop)?.default ?: OpenUIValue.NULL
 
-    /** Any value as displayed text: JavaScript `String(x)`, at most [OpenUILimits.textCharacters]. */
+    /** Any value as displayed text: JavaScript `String(x)`, at most 65,536 characters. */
     internal fun textOf(value: OpenUIValue): String = value.toJsString(session.limits.textCharacters)
 
     /** A finite number prop; null otherwise. */

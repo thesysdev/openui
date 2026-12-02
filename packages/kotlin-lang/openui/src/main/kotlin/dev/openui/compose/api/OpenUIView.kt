@@ -58,11 +58,10 @@ public fun OpenUIView(
     actions: OpenUIActionHandlers? = null,
     onAction: (OpenUIActionEvent) -> Unit = {},
     onError: (List<OpenUIError>) -> Unit = {},
-    limits: OpenUILimits = OpenUILimits.Default,
     onStateUpdate: (OpenUIState) -> Unit = {},
     content: (@Composable OpenUIViewScope.() -> Unit)? = null,
 ) {
-    val session = rememberSession(library, tools, limits, onAction, onError, onStateUpdate, source, isStreaming, state, actions)
+    val session = rememberSession(library, tools, OpenUILimits.Default, onAction, onError, onStateUpdate, source, isStreaming, state, actions)
     SideEffect { session.update(source, isStreaming) }
     SessionView(session, modifier, content)
 }

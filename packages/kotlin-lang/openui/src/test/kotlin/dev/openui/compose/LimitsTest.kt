@@ -11,7 +11,7 @@ class LimitsTest {
 
     private fun run(program: String, limits: OpenUILimits = OpenUILimits.Default): Pair<OpenUISession, List<OpenUIError>> {
         var errors: List<OpenUIError> = emptyList()
-        val s = OpenUISession(lib, limits = limits, coroutineContext = Dispatchers.Unconfined, onError = { errors = it })
+        val s = OpenUISession(lib, null, null, limits, {}, { errors = it }, {}, Dispatchers.Unconfined)
         s.append(program)
         s.finish()
         return s to errors
