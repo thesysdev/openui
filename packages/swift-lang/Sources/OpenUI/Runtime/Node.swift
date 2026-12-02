@@ -27,10 +27,8 @@ final class Node {
     @ObservationIgnored var children: [ChildKey: Node] = [:]
     /// The form the node is drawn in (react-lang FormNameContext where its view is): the
     /// `openUIFormScope` environment value at its view, set each time the view draws; nil outside
-    /// a form. Its own fields (a library field), presses and two-way props belong to it.
+    /// a form. Its presses and two-way props belong to it.
     @ObservationIgnored weak var drawnFormScope: FormScope?
-    /// The scope a library Form component (the role `.formScope`) opens for the views it draws.
-    @ObservationIgnored private(set) var ownFormScope: FormScope?
     /// Slot entries charged in this node's subtree in the pass that built it, and the limit errors
     /// that pass reported there: replayed when the identity skip reuses the subtree.
     @ObservationIgnored var subtreeCount = 0
@@ -46,13 +44,10 @@ final class Node {
          content: NodeContent, state: StateStore) {
         self.id = id; self.typeName = typeName; self.kind = kind; self.definition = definition
         self.element = element; self.content = content; self.state = state
-        if case .formScope? = definition?.role { ownFormScope = FormScope(node: self) }
     }
 
     /// A state key's value, untracked.
     func sessionValue(_ key: String) -> OpenUIValue { state.get(key) ?? .null }
-
-    var role: OpenUIComponentRole? { definition?.role }
 
     /// Marks this node and its subtree as gone.
     func detach() {

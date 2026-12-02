@@ -365,8 +365,10 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
     }
 
     public static var openUIPropType: OpenUIPropType {
-        .object([.bool("required"), .bool("email"), .bool("url"), .bool("numeric"), .number("min"), .number("max"),
-                 .number("minLength"), .number("maxLength"), .string("pattern")])
+        let fields: [(String, OpenUIPropType)] = [("required", .bool), ("email", .bool), ("url", .bool), ("numeric", .bool),
+                                                  ("min", .number), ("max", .number), ("minLength", .number),
+                                                  ("maxLength", .number), ("pattern", .string)]
+        return .object(fields.map { OpenUIProp($0.0, $0.1) })
     }
     public init?(openUIValue v: OpenUIValue) {
         guard case .object = v.kind else { return nil }
@@ -395,7 +397,7 @@ extension OpenUIProp {
     /// - `required`: the property is not optional and has no initial value.
     /// - `default`: the property's initial value (written to the spec, used when the model leaves
     ///   the prop out).
-    /// - `of`: the component names a child prop accepts (builder form; nil: any).
+    /// - `of`: the component names a child prop accepts (nil: any).
     @_documentation(visibility: internal)
     public static func _typed<T: OpenUIPropValue>(_ type: T.Type, _ name: String, required: Bool = false, default value: T? = nil,
                                                  bindable: Bool = false, of types: [String]? = nil,

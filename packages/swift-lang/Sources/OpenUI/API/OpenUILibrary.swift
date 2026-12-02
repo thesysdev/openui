@@ -37,7 +37,7 @@ public struct OpenUILibrary: Sendable {
     let storage: Storage
 
     /// A library from component definitions (react-lang `createLibrary({components, root, componentGroups})`).
-    @_spi(OpenUIBuilder) public init(components: [OpenUIComponentDefinition], root: String,
+    init(components: [OpenUIComponentDefinition], root: String,
                 componentGroups: [OpenUIComponentGroup] = []) throws(OpenUILibraryError) {
         storage = try Self.build(components, root: root, groups: componentGroups, typedFunctions: [], actions: [], tools: [])
     }
@@ -52,14 +52,12 @@ public struct OpenUILibrary: Sendable {
     }
 
     /// react-lang `library.extend({components: {add}, functions: {add}, actions: {add}})`: this
-    /// library plus `components` (a component with a name already present replaces it), functions,
-    /// actions, tools and component groups (`OpenUIComponentGroup.merging`). The builder form of
-    /// `extend` (`extend(definitions:)`); the typed `extend` rejects a name already present first.
+    /// library plus `components`, functions, actions, tools and component groups
+    /// (`OpenUIComponentGroup.merging`).
     func adding(_ components: [OpenUIComponentDefinition], functions: [OpenUIFunctionDefinition] = [],
                 actions: [OpenUIActionDefinition] = [], tools: [OpenUIToolDefinition] = [],
                 groups: [OpenUIComponentGroup] = []) throws(OpenUILibraryError) -> OpenUILibrary {
-        let replaced = Set(components.map(\.name))
-        let all = storage.registered.filter { !replaced.contains($0.name) } + components
+        let all = storage.registered + components
         return OpenUILibrary(storage: try Self.build(all, root: storage.root,
                                                      groups: OpenUIComponentGroup.merging(storage.groups + groups),
                                                      typedFunctions: storage.typedFunctions + functions,
@@ -154,16 +152,14 @@ public struct OpenUILibrary: Sendable {
     }
 }
 
-/// react-lang `componentGroups`: components the prompt lists together under a heading, with
-/// notes for the model (usage patterns). Part of the spec (`{name, components, notes?}`); the
-/// prompt generator reads them. A group naming a component the library does not have stops the
-/// library's construction. Typed components take `OpenUIGroup`.
-public struct OpenUIComponentGroup: Sendable {
-    public let name: String
-    public let components: [String]
-    public let notes: [String]
+/// react-lang `componentGroups` as the spec writes them (`{name, components, notes?}`); apps write
+/// `OpenUIGroup`.
+struct OpenUIComponentGroup: Sendable {
+    let name: String
+    let components: [String]
+    let notes: [String]
 
-    public init(name: String, components: [String], notes: [String] = []) {
+    init(name: String, components: [String], notes: [String] = []) {
         self.name = name; self.components = components; self.notes = notes
     }
 

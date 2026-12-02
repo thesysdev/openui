@@ -2,7 +2,7 @@
 // component without changing other components' unions and rejects a name already present;
 // component groups; unions of unions; the tools the spec exports (lang-core ToolSpec).
 import Foundation
-@_spi(OpenUIBuilder) @testable import OpenUI
+@testable import OpenUI
 import SwiftUI
 import Testing
 
@@ -80,21 +80,15 @@ struct MakeLeg {
 
 @MainActor
 @Suite struct LibrarySpecTests {
-    static let box = OpenUIComponentDefinition(name: "Box", props: [.children("children", required: true)]) { _ in EmptyView() }
-    static let card = OpenUIComponentDefinition(name: "Panel", props: [
-        .children("children", of: ["Label", "Missing"], required: true),
-    ]) { _ in EmptyView() }
-    static let label = OpenUIComponentDefinition(name: "Label", props: [.string("text", required: true)]) { _ in EmptyView() }
-    static let flight = OpenUIComponentDefinition(name: "FlightCard", props: [.string("flight", required: true)]) { _ in EmptyView() }
+    /// A component with a view that draws nothing.
+    static func component(_ name: String, _ props: [OpenUIProp]) -> OpenUIComponentDefinition {
+        OpenUIComponentDefinition(name: name, props: props) { _ in AnyView(EmptyView()) }
+    }
+    static let box = component("Box", [OpenUIProp("children", .array(.any), required: true)])
+    static let card = component("Panel", [OpenUIProp("children", .array(.component(["Label", "Missing"])), required: true)])
+    static let label = component("Label", [OpenUIProp("text", .string, required: true)])
 
     static func spec(_ library: OpenUILibrary) throws -> OpenUIValue { try OpenUIValue(json: library.specJSON) }
-
-    @Test func extendOnlyListsTheComponent() throws {
-        let base = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
-        let library = base.extend(definitions: [Self.flight])
-        #expect(library.componentNames.contains("FlightCard"))
-        #expect(try Self.spec(library)[key: "components"]?[key: "Box"]?[key: "signature"]?.stringValue == "Box(children: any[])")
-    }
 
     @Test func strictLibraryStillRejectsUnknownNames() {
         #expect(throws: OpenUILibraryError.self) { try OpenUILibrary(components: [Self.box, Self.card, Self.label], root: "Box") }
@@ -118,7 +112,7 @@ struct MakeLeg {
     /// another call's name.
     @Test func callNamesMustNotClash() {
         let sum = OpenUIFunctionDefinition(name: "Sum", params: [], returns: Double.self) { _ in 1 }
-        let half = OpenUIFunctionDefinition(name: "Half", params: [.number("x", required: true)], returns: Double.self) {
+        let half = OpenUIFunctionDefinition(name: "Half", params: [OpenUIProp("x", .number, required: true)], returns: Double.self) {
             $0.read(Double.self, "x").map { $0 / 2 }
         }
         #expect(throws: OpenUILibraryError.self) {
@@ -139,8 +133,8 @@ struct MakeLeg {
 
     /// `$defs` follow zod's depth-first order; `ActionExpression` only when a prop takes an action.
     @Test func defsInLangCoreOrder() throws {
-        let button = OpenUIComponentDefinition(name: "Go", props: [.string("label", required: true), .action("action")]) { _ in EmptyView() }
-        let panel = OpenUIComponentDefinition(name: "Panel", props: [.children("children", of: ["Label"], required: true)]) { _ in EmptyView() }
+        let button = Self.component("Go", [OpenUIProp("label", .string, required: true), OpenUIProp("action", .action)])
+        let panel = Self.component("Panel", [OpenUIProp("children", .array(.component(["Label"])), required: true)])
         let plain = try Self.spec(try OpenUILibrary(components: [panel, Self.label], root: "Panel"))
         #expect(Self.defNames(plain) == ["Panel", "Label"])
         let withAction = try Self.spec(try OpenUILibrary(components: [button, Self.label], root: "Go"))

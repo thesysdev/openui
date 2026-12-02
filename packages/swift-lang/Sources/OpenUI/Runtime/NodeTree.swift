@@ -191,8 +191,7 @@ final class NodeTree {
     private func makeNode(_ element: OpenUIElement) -> Node {
         Self.nextId += 1
         let definition = library.components[element.typeName]
-        let kind: NodeKind
-        if case .part? = definition?.role { kind = .part } else { kind = .view }
+        let kind: NodeKind = definition != nil && definition?.view == nil ? .part : .view
         return Node(id: Self.nextId, typeName: element.typeName, kind: kind, definition: definition, element: element,
                     content: NodeContent(names: [], props: []), state: state)
     }

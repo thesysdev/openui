@@ -97,9 +97,9 @@ public enum OpenUIModelKind: Sendable {
 @attached(peer)
 public macro OpenUIName(_ name: String) = #externalMacro(module: "OpenUIMacros", type: "OpenUINameMacro")
 
-/// A type `@OpenUIComponent` made into a component (or written by hand).
+/// A type `@OpenUIComponent` or `@OpenUIModel` made into a component.
 public protocol OpenUIComponentType {
-    /// The builder definition: register the type with `OpenUILibrary(components:)` or `extend`.
+    /// The definition: register the type with `OpenUILibrary(components:)` or `extend`.
     static var openUIComponent: OpenUIComponentDefinition { get }
     /// The value for one element: nil when a required prop is missing or mistyped (the renderer
     /// then draws nothing for it).
@@ -320,13 +320,6 @@ extension OpenUILibrary {
         }
         return try adding(definitions, functions: functions.map { $0.openUIFunction }, actions: actions.map { $0.openUIAction },
                           tools: tools.map { $0.openUITool }, groups: groups)
-    }
-
-    /// `extend` for builder components (`OpenUIComponentDefinition(name:props:view:)`); a component
-    /// with a name already present replaces it (a library's own look of a built-in). A definition
-    /// the library rejects stops the app with `OpenUILibrary: <reason>`. Build the library once (a `static let`).
-    @_spi(OpenUIBuilder) public func extend(definitions components: [OpenUIComponentDefinition]) -> OpenUILibrary {
-        Self.orStop { () throws(OpenUILibraryError) -> OpenUILibrary in try adding(components) }
     }
 
     /// The message a rejected definition stops the app with.

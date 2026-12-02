@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// Told what the view layer instantiated: each component view's render (after its view closure
-/// ran, with the presses and field it registered), and each mount and unmount.
+/// ran, with the presses it registered), and each mount and unmount.
 @MainActor
 protocol OpenUIRenderObserver: AnyObject, Sendable {
     func didRender(_ node: OpenUIRenderedNode)
@@ -206,6 +206,4 @@ struct OpenUIRenderedNode {
     let info: OpenUINodeInfo
     /// The presses the view registered, in order (its own and its parts').
     let presses: [OpenUIPress]
-    /// The field it showed, for a form field.
-    let field: OpenUIFieldContext?
 }
