@@ -77,6 +77,8 @@ enum LucideGlyph {
     }
 
     @MainActor private static let artworks = NSCache<NSString, Artwork>()
+    /// Artwork by the name as written (NSString compares code units, so only the same bytes hit).
+    @MainActor private static let artworksByName = NSCache<NSString, Artwork>()
 
     /// Every wire name in the catalog (for tests).
     static var wireNames: [String] { catalog.map { Array($0.names.keys) } ?? [] }
@@ -88,11 +90,17 @@ enum LucideGlyph {
 
     /// The parsed artwork a name draws, shared by every icon that draws it (so views compare it by identity).
     @MainActor fileprivate static func artwork(named name: String) -> Artwork? {
+        // A name drawn before skips the lookup (an unknown one runs several regular expressions).
+        if let cached = artworksByName.object(forKey: name as NSString) { return cached }
         guard let catalog, let key = catalog.resolve(name, longest: longestName) else { return nil }
-        if let cached = artworks.object(forKey: key as NSString) { return cached }
+        if let cached = artworks.object(forKey: key as NSString) {
+            artworksByName.setObject(cached, forKey: name as NSString)
+            return cached
+        }
         guard let markup = catalog.artwork[key], let shapes = LucideShape.read(markup) else { return nil }
         let artwork = Artwork(shapes)
         artworks.setObject(artwork, forKey: key as NSString)
+        artworksByName.setObject(artwork, forKey: name as NSString)
         return artwork
     }
 }
