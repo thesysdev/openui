@@ -75,11 +75,6 @@ enum PropReader {
                                               "a two-way prop is `@OpenUIBinding var` (it carries the model's `$variable` or literal), not `@Binding`"))
             return .failed
         }
-        if let field = attributes.first(where: { ["OpenUIField", "OpenUI.OpenUIField"].contains($0.attributeName.trimmedDescription) }) {
-            context.diagnose(Diagnostic(node: field, message: OpenUIDiagnostic.error(
-                "@OpenUIField is gone: declare the value as `@OpenUIBinding var value: T?` and draw the control inside `OpenUIFormField(name, value: $value, rules: rules) { field in ... }`")))
-            return .failed
-        }
         if let builder = attributes.first(where: { ["ViewBuilder", "SwiftUI.ViewBuilder"].contains($0.attributeName.trimmedDescription) }) {
             context.diagnose(Diagnostic(node: builder, message: OpenUIDiagnostic.error(
                 "a component's children are `var content: OpenUIChildren` (any components), not @ViewBuilder content: use OpenUIChildren")))

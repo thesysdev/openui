@@ -1,25 +1,9 @@
-// Typed tools (lang-core `ToolSpec`): a struct whose stored properties are the arguments the model's
-// `Query("name", {...})` / `Mutation("name", {...})` passes, declared once with `@OpenUITool`,
-// registered with `OpenUILibrary(tools:)` (exported in the spec's `tools`, which the backend gives the
-// prompt) and answered with `.openUITool(T.self) { ... }`. The macro expands to the declarations
-// below, which can be written by hand.
+// Typed tools (lang-core `ToolSpec`): `@OpenUITool` and the declarations it expands to.
 import SwiftUI
 
-/// Makes a struct a tool the model may call (lang-core `ToolSpec`): its stored properties are the
-/// arguments (optional when optional or with an initial value), the `///` comment the description,
-/// and its name in snake_case the tool's name (`SearchFlights` → `search_flights`,
-/// `GetURLPreview` → `get_url_preview`).
-///
-/// ```swift
-/// /// Search flights between two airports.
-/// @OpenUITool(returns: [Flight].self)
-/// struct SearchFlights { var from: String; var to: String; var date: String? }
-/// ```
-///
-/// `@OpenUIName("find_flights")` on the struct gives the tool another name.
-///
-/// - `returns`: the result type, any prop type (`[Flight]`, an `@OpenUIModel` struct, `String`,
-///   `OpenUIValue`); leave it out for a tool with no result (`OpenUINoResult`).
+/// A tool the model may call (lang-core `ToolSpec`): the stored properties are the arguments, the
+/// `///` comment the description, the snake_case type name the tool name. `returns`: the result
+/// type; leave it out for no result.
 @attached(member, names: named(OpenUIResult), named(openUITool), named(openUIMake))
 @attached(extension, conformances: OpenUIToolType, names: named(init(openUIParams:)))
 public macro OpenUITool(returns: Any.Type = OpenUINoResult.self) =
@@ -52,7 +36,7 @@ public struct OpenUIToolDefinition: Sendable {
 public struct OpenUINoResult: OpenUIPropValue, Sendable {
     public init() {}
     public static var openUIPropType: OpenUIPropType { .any }
-    public init?(openUIValue: OpenUIValue) {}
+    public init?(_openUIValue: OpenUIValue) {}
     public var openUIValue: OpenUIValue { .null }
 }
 
@@ -85,14 +69,13 @@ extension View {
 /// The arguments of a call as `T`; throws when they do not fit.
 private func openUIToolArguments<T: OpenUIToolType>(_ type: T.Type, _ arguments: OpenUIValue) throws -> T {
     guard let args = T(openUIParams: arguments) else {
-        throw OpenUIToolArgumentsError(tool: T.openUITool.name, type: "\(T.self)",
-                                       underlying: OpenUIToolArgumentsMismatch(arguments: arguments))
+        throw OpenUIToolArgumentsError(tool: T.openUITool.name, type: "\(T.self)", underlying: OpenUIToolArgumentsMismatch())
     }
     return args
 }
 
 /// The arguments of a call do not fit the tool's type (a required one missing, or of another type).
+/// The text never holds the arguments: the program reads a failed mutation's error (`m.error`).
 struct OpenUIToolArgumentsMismatch: Error, CustomStringConvertible {
-    let arguments: OpenUIValue
-    var description: String { "\(arguments.jsonString) does not fit its arguments" }
+    var description: String { "the arguments do not fit" }
 }

@@ -9,42 +9,33 @@ import SwiftUI
 
 /// An action prop (react-lang `action()`, `ActionExpression` in the prompt): the action the model
 /// wrote, run as a press of your control. `var onBook: OpenUIActionPlan?` is nil when the model wrote
-/// no action; call it (`onBook?()`) from a button. `isRunning` is true while the plan waits on a
-/// mutation (disable the control, show progress).
+/// no action; call it (`onBook?()`) from a button.
 public struct OpenUIActionPlan {
     /// The steps the model wrote.
     public let action: OpenUIActionPlanValue
     let run: @MainActor () -> Void
-    let running: @MainActor () -> Bool
-    /// The key the plan counts as running under (nil for a plan made with `init(_:perform:)`).
-    let runKey: String?
 
     /// A plan that runs `perform` (previews and tests; the renderer builds plans from the program).
     public init(_ action: OpenUIActionPlanValue? = nil, perform: @escaping @MainActor () -> Void) {
         self.action = action ?? .noSteps
         run = perform
-        running = { false }
-        runKey = nil
     }
 
-    init(action: OpenUIActionPlanValue, runKey: String, run: @escaping @MainActor () -> Void,
-         running: @escaping @MainActor () -> Bool) {
-        self.action = action; self.runKey = runKey; self.run = run; self.running = running
+    init(action: OpenUIActionPlanValue, run: @escaping @MainActor () -> Void) {
+        self.action = action; self.run = run
     }
 
-    /// Runs the plan (on the main actor, as a SwiftUI action does). Ignored while the message streams.
+    /// Runs the plan (on the main actor, as a SwiftUI action does), also while the message streams
+    /// (react-lang `triggerAction`; controls are disabled meanwhile).
     @MainActor public func callAsFunction() { run() }
-
-    /// The plan waits on a mutation (`@Run(mutation)`) before its remaining steps.
-    @MainActor public var isRunning: Bool { running() }
 }
 
 extension OpenUIActionPlan: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .action }
     /// A plan is an action the model wrote on this component, never a plain value.
-    public init?(openUIValue: OpenUIValue) { return nil }
+    public init?(_openUIValue: OpenUIValue) { return nil }
     public var openUIValue: OpenUIValue { .null }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIActionPlan? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIActionPlan? {
         guard case .action(let plan) = value.kind else { return nil }
         return scope.actionPlan(plan)
     }
@@ -52,28 +43,28 @@ extension OpenUIActionPlan: OpenUIPropValue {
 
 extension OpenUIComponentContext {
     /// The plan in `prop` as an `OpenUIActionPlan` (nil when the model wrote no action).
-    public func actionPlan(_ prop: String) -> OpenUIActionPlan? {
+    func actionPlan(_ prop: String) -> OpenUIActionPlan? {
         action(prop).flatMap { actionPlan($0, key: prop) }
     }
 
-    /// `plan` run as a press of this component, counted as running under `key` (the prop path).
+    /// `plan` run as a press of this component (`key`: the prop path).
     func actionPlan(_ plan: OpenUIActionPlanValue, key: String) -> OpenUIActionPlan {
         let node = self.node, session = self.session
         let label = pressLabel(plan)
-        let runKey = "\(node.id)/\(key)"
         let press = OpenUIPress(label: label) {
-            session.press(node, label: label, action: plan, validatesForm: false, includesForm: true, form: node.drawnFormScope,
-                          runKey: runKey)
+            session.press(node, label: label, action: plan, validatesForm: false, form: node.drawnFormScope)
         }
         collector?.presses.append(press)
-        return OpenUIActionPlan(action: plan, runKey: runKey, run: { press() }, running: { session.runningPlans[runKey] != nil })
+        return OpenUIActionPlan(action: plan, run: { press() })
     }
 
-    /// The context of the child component made from `element` (a component this prop holds).
-    func childContext(of element: OpenUIElement) -> OpenUIComponentContext? {
+    /// The context of the child component made from `element` (a component the prop `prop` holds;
+    /// its `occurrence`-th one when the element is listed more than once).
+    func childContext(of element: OpenUIElement, prop: String? = nil, occurrence: Int = 0) -> OpenUIComponentContext? {
         _ = node.content
-        guard let child = node.children.values.first(where: { $0.element === element }) else { return nil }
-        return OpenUIComponentContext(node: child, session: session, collector: collector, theme: theme, colors: colors,
+        guard let child = node.child(of: element, prop: prop, occurrence: occurrence) else { return nil }
+        // A component draws through its own node, which records its presses; a part's are this one's.
+        return OpenUIComponentContext(node: child, session: session, collector: child.kind == .part ? collector : nil,
                                       reports: reports)
     }
 }
@@ -101,14 +92,8 @@ public struct OpenUIActionDefinition: Sendable {
     }
 }
 
-/// Makes a struct a library action (react-lang `defineAction`): its stored properties are the
-/// params, in order; the `///` comment is the description. Register it with
-/// `OpenUILibrary(components:actions:)` or `.extend(actions:)`.
-///
-/// ```swift
-/// /// Copy text to the clipboard.
-/// @OpenUIAction struct CopyToClipboard { var text: String }
-/// ```
+/// A library action (react-lang `defineAction`): the stored properties are the params, the `///`
+/// comment the description.
 @attached(member, names: named(openUIAction), named(openUIMake))
 @attached(extension, conformances: OpenUIActionType, names: named(init(openUIParams:)))
 public macro OpenUIAction() = #externalMacro(module: "OpenUIMacros", type: "OpenUIActionMacro")
@@ -117,7 +102,8 @@ public macro OpenUIAction() = #externalMacro(module: "OpenUIMacros", type: "Open
 
 /// A library function (react-lang `defineFunction`): `@OpenUIFunction struct Percent { var part:
 /// Double; var total: Double; func callAsFunction() -> Double }`. The model calls it as
-/// `@Percent(3, 4)`; bad arguments, a throw or a result of another type give null.
+/// `@Percent(3, 4)`; bad arguments or a result of another type give null; a throw gives null and is
+/// reported as lang-core reports it (`runtime-error`, `@Percent threw: <message>`).
 public protocol OpenUIFunctionType {
     static var openUIFunction: OpenUIFunctionDefinition { get }
 }
@@ -129,24 +115,31 @@ public struct OpenUIFunctionDefinition: Sendable {
     public let description: String
     public let params: [OpenUIProp]
     public let returns: OpenUIPropType?
-    let call: @Sendable (OpenUIValue) -> OpenUIValue
+    /// The result is optional (`Double?`): zod's `.nullable()`, a null result is valid.
+    let returnsNullable: Bool
+    let call: @Sendable (OpenUIValue) throws -> OpenUIValue
 
-    /// - `call`: builds the result from the arguments object; nil (or a throw) gives null.
+    /// - `call`: builds the result from the arguments object; nil gives null, a throw is reported.
     public init<R: OpenUIPropValue>(name: String, description: String = "", params: [OpenUIProp], returns: R.Type,
                                     call: @escaping @Sendable (OpenUIObjectValues) throws -> R?) {
         self.name = name; self.description = description; self.params = params; self.returns = R.openUIPropType
+        returnsNullable = R.self is any OpenUIOptionalType.Type
         // The result as an existential, so the stored closure does not capture `R`.
         let erased: @Sendable (OpenUIObjectValues) throws -> (any OpenUIPropValue)? = call
-        self.call = { args in ((try? erased(OpenUIObjectValues(value: args))) ?? nil)?.openUIValue ?? .null }
+        self.call = { args in try erased(OpenUIObjectValues(value: args))?.openUIValue ?? .null }
     }
 
     /// The parser's implementation.
-    var implementation: OpenUIFunctionImplementation { OpenUIFunctionImplementation { args in self.call(OpenUIValue(.object(args))) } }
+    var implementation: OpenUIFunctionImplementation { OpenUIFunctionImplementation { args in try self.call(OpenUIValue(.object(args))) } }
 }
+
+/// `Optional`, to tell an optional result type.
+protocol OpenUIOptionalType {}
+extension Optional: OpenUIOptionalType {}
 
 /// Makes a struct a library function (react-lang `defineFunction`): its stored properties are the
 /// params, in order; `callAsFunction()` computes the result; the type's name is the name the model
-/// calls (`@Percent(...)`). Register it with `OpenUILibrary(components:functions:)` or
+/// calls (`@Percent(...)`). Register it with `OpenUILibrary(root:components:functions:)` or
 /// `.extend(functions:)`.
 @attached(member, names: named(openUIFunction))
 @attached(extension, conformances: OpenUIFunctionType)

@@ -7,9 +7,8 @@ private struct MergeStatement { let id: String; let ast: ASTNode; let raw: [UInt
 private func parseStatements(_ input: [UInt16]) -> [MergeStatement] {
     let prepared = preprocess(input)
     return split(tokenize(prepared)).map { raw in
-        let end = min(raw.end, prepared.count), start = min(raw.start, end)
         return MergeStatement(id: raw.id, ast: parseExpression(raw.tokens, statementId: nil).node,
-                              raw: Array(trimEndJS(prepared[start..<end])))
+                              raw: Array(trimEndJS(prepared[raw.start..<raw.end])))
     }
 }
 
@@ -26,10 +25,12 @@ private func collectRefs(_ node: ASTNode, into out: inout Set<String>) {
 
 /// lang-core merge.ts: mergeStatements. Patch statements replace statements of the same name or are
 /// added; `name = null` deletes one. Source and patch are read separately, so an unterminated patch
-/// statement cannot swallow later source statements. With a root, statements it cannot reach are
-/// dropped; every `$state` declaration is kept.
+/// statement cannot swallow later source statements. A patch statement left incomplete (an unclosed
+/// string or bracket at the end of a cut-off patch) is skipped (native; lang-core merges it as
+/// written). With a root, statements it cannot reach are dropped; every `$state` declaration is kept.
 public func mergeStatements(_ existing: LangText, _ patch: LangText, rootId: String = "root") -> LangText {
-    let old = parseStatements(existing.utf16), updates = parseStatements(patch.utf16)
+    let old = parseStatements(existing.utf16)
+    let updates = parseStatements(patch.utf16).filter { !autoClose($0.raw).wasIncomplete }
     if old.isEmpty { return LangText(utf16: joinLines(updates.map { $0.raw })) }
     if updates.isEmpty { return existing }
     var order: [String] = []

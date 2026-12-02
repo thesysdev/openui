@@ -1,82 +1,39 @@
 // react-lang hooks/useFormValidation.ts `useCreateFormValidation` (one per form scope) and the
-// field half of react-ui Input (register, focus, change, blur), on a runtime field index: a field
-// registers with its form while one of its views is on screen. Never read from recorded views.
-// Builder fields (the role `.formField`) register their node; typed fields (`OpenUIFormField`)
-// register their name, rules and a value reader, as react-lang `registerField(name, rules, getValue)`.
+// field half of react-ui Input (register, focus, change, blur): a field (`OpenUIFormField`) registers
+// its name, rules and a value reader with its form while it is on screen, as react-lang
+// `registerField(name, rules, getValue)`.
 
-/// One form (react-lang FormNameContext + `useCreateFormValidation`): a library Form component
-/// (the role `.formScope`, its name read from its name prop) or an `OpenUIForm` (its name given).
-/// Views find it in the `openUIFormScope` environment value; the nearest one wins, as in react.
+/// One `OpenUIForm` (react-lang FormNameContext + `useCreateFormValidation`). Views find it in the
+/// `openUIFormScope` environment value; the nearest one wins, as in react.
 @MainActor
 final class FormScope {
     private static var nextID = 0
     let id: Int
-    /// The Form component whose scope this is; nil for an `OpenUIForm`.
-    private weak var node: Node?
-    private let ofNode: Bool
-    /// An `OpenUIForm`'s name (as last drawn).
+    /// The form's name (as last drawn).
     var name: String = ""
     /// The `OpenUIForm` left the screen.
     var removed = false
 
-    init(node: Node) {
-        Self.nextID += 1
-        id = Self.nextID; self.node = node; ofNode = true
-    }
-
-    /// The scope of one `OpenUIForm`.
     init(name: String) {
         Self.nextID += 1
-        id = Self.nextID; self.name = name; ofNode = false
+        id = Self.nextID; self.name = name
     }
 
-    /// The form is gone: its Form component left the tree, or its `OpenUIForm` left the screen.
-    var detached: Bool { ofNode ? (node?.detached ?? true) : removed }
+    var detached: Bool { removed }
 
-    /// The form's name read now (a name that streamed in is current); nil when empty.
-    var currentName: String? {
-        guard ofNode else { return name.isEmpty ? nil : name }
-        guard let node, case .formScope(let prop)? = node.role, let name = node.data(prop)?.displayString,
-              !name.isEmpty else { return nil }
-        return name
-    }
+    /// The form's name; nil when empty.
+    var currentName: String? { name.isEmpty ? nil : name }
 }
 
 @MainActor
 final class Forms {
-    /// A field node and how many of its views are on screen (the host may draw a view twice).
-    private struct Registration {
-        let node: Node
-        var count: Int
-    }
-
-    private var fields: [Int: Registration] = [:]
-    /// Typed fields by registration id (creation order).
+    /// Fields by registration id (creation order).
     private var typed: [Int: TypedRegistration] = [:]
     /// Validation messages by form scope id, then field name.
     private var errors: [Int: [String: String]] = [:]
     private var cells: [Int: [String: VersionCell]] = [:]
 
-    // MARK: Registration (NodeHost appear / disappear)
-
-    func appeared(_ node: Node) {
-        fields[node.id, default: Registration(node: node, count: 0)].count += 1
-    }
-
-    func disappeared(_ node: Node) {
-        guard var r = fields[node.id] else { return }
-        r.count -= 1
-        fields[node.id] = r.count > 0 ? r : nil
-    }
-
-    /// Registered fields of `scope`, in registration order is not kept by React either; ordered by
-    /// node id (creation order) so later fields with the same name win, as in React's map.
-    func registered(in scope: FormScope) -> [Node] {
-        fields.values.filter { $0.count > 0 && !$0.node.detached && $0.node.drawnFormScope === scope }
-            .map(\.node).sorted { $0.id < $1.id }
-    }
-
-    // MARK: Typed fields (OpenUIFormField)
+    // MARK: Fields (OpenUIFormField)
 
     /// react-lang `registerField(name, rules, getValue)` for the form scope `scope`.
     func register(_ id: Int, scope: FormScope, name: String, rules: OpenUIValue, value: @escaping @MainActor () -> OpenUIValue) {

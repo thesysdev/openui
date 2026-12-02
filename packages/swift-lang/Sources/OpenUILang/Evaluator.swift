@@ -49,6 +49,10 @@ final class Evaluator {
     var aborted: String?
     private var depthFailures = 0
     private var reportCount = 0
+    /// The work and string budget this evaluation draws from (shared by the calls of one pass).
+    let budget: EvaluationBudget
+    /// Charges refused by the spent budget (a memoized result must not hide a cut).
+    private(set) var budgetCuts = 0
     /// Scalar results of shared subexpressions that reported nothing, by node identity (the node is
     /// kept alive with its entry). A shared statement read many times is evaluated once.
     private var scalarMemo: [ObjectIdentifier: (node: ASTNode, value: PropValue, depth: Int)] = [:]
@@ -57,17 +61,15 @@ final class Evaluator {
     /// The element whose prop is being evaluated (for the depth-limit attribution).
     var depthElement: ElementNode?
     private var queryStack = Set<String>()
-    private var queryCycleHits = 0
-    private var queryDefaultMemo: [String: (value: PropValue, depth: Int)] = [:]
     var currentStatementId: String?
 
-    init(library: Library, state: PropObject, sink: ((OpenUIError) -> Void)?) {
-        self.library = library; self.state = state; self.sink = sink
+    init(library: Library, state: PropObject, sink: ((OpenUIError) -> Void)?, budget: EvaluationBudget = EvaluationBudget()) {
+        self.library = library; self.state = state; self.sink = sink; self.budget = budget
     }
 
-    convenience init(_ result: ParseResult, _ ctx: EvaluationContext) {
+    convenience init(_ result: ParseResult, _ ctx: EvaluationContext, budget: EvaluationBudget? = nil) {
         let sink = ctx.reportError
-        self.init(library: result.library, state: ctx.state, sink: { sink($0) })
+        self.init(library: result.library, state: ctx.state, sink: { sink($0) }, budget: budget ?? result.passBudget.current)
         for q in result.queryStatements { queries[q.statementId] = q }
         for m in result.mutationStatements { mutations.insert(m.statementId) }
         queryResults = ctx.queryResults
@@ -84,6 +86,23 @@ final class Evaluator {
             sink?(.depthLimit(.runtime, statementId: depthElement.map { $0.statementId } ?? currentStatementId, component: depthElement?.typeName))
         }
         return .null
+    }
+
+    /// Charges `n` steps of work; false once the budget is spent (the caller returns null).
+    @inline(__always) func charge(_ n: Int = 1) -> Bool {
+        if budget.work(n) { return true }
+        budgetSpent()
+        return false
+    }
+
+    /// The budget refused a charge: the first time per budget, one `size-limit` error (state defaults,
+    /// which have no sink, report it from the parser).
+    func budgetSpent() {
+        budgetCuts &+= 1
+        guard let sink, let message = budget.takeReport() else { return }
+        sink(OpenUIError(source: .runtime, code: .sizeLimit, message: message,
+                         statementId: depthElement.map { $0.statementId } ?? currentStatementId, component: depthElement?.typeName,
+                         hint: "Show fewer items, or page the data with a Query"))
     }
 
     /// A stored value read at `depth` counts its own height, so everything built from it stays within the budget.
@@ -106,22 +125,16 @@ final class Evaluator {
             guard let defaults = q.defaultsAST else { return .null }
             if queryStack.contains(name) {
                 // lang-core recurses until the JavaScript stack overflows; the RangeError ends the prop.
-                queryCycleHits += 1
                 aborted = "Maximum call stack size exceeded"
                 reportCount += 1
                 return .null
             }
-            // A scalar default that met no cycle and reported nothing reads the same everywhere (a
-            // doubling chain of query defaults stays linear); objects stay fresh per read, as in lang-core.
-            if let hit = queryDefaultMemo[name], depth <= hit.depth { return hit.value }
             queryStack.insert(name)
             let saved = extraScope
             extraScope = [:]
-            let marks = marksNow, cycles = queryCycleHits
             let v = evaluate(defaults, depth: depth + 1)
             extraScope = saved
             queryStack.remove(name)
-            if marks == marksNow && cycles == queryCycleHits && v.isScalar { queryDefaultMemo[name] = (v, depth) }
             return v
         }
         if mutations.contains(name) { return (mutationResults[name] ?? .idle).value }
@@ -138,6 +151,7 @@ final class Evaluator {
     /// level of nesting costs three small frames in unoptimized builds.
     func evaluate(_ node: ASTNode, depth: Int, schemaContext: Bool = false) -> PropValue {
         if aborted != nil { return .null }
+        guard charge() else { return .null }
         if depth >= nestingLimit { return depthFailure() }
         switch node.tag {
         case .binOp, .ternary, .member, .index, .unaryOp, .comp:
@@ -156,7 +170,7 @@ final class Evaluator {
     private var memoUsable: Bool { extraScope.isEmpty && queryStack.isEmpty }
 
     /// Reports and depth failures so far (a memoized result must not hide either).
-    var marksNow: Int { reportCount &+ depthFailures &* 1_000_003 }
+    var marksNow: Int { reportCount &+ depthFailures &* 1_000_003 &+ budgetCuts &* 998_244_353 }
 
     /// Prop results of shared plain containers, by (container, bindable, recursion).
     private var propMemo: [PropMemoKey: (container: AnyObject, value: PropValue, depth: Int)] = [:]
@@ -267,6 +281,7 @@ final class Evaluator {
                 // Past the size limit `+` fails the prop as V8's RangeError does past its own limit (V8 allows
                 // 2^29 units; 2^24 keeps a doubling chain from allocating gigabytes on a phone).
                 if a.count + b.count > maxStringUnits { aborted = "Invalid string length"; reportCount += 1; return .null }
+                guard budget.built(a.count + b.count) else { budgetSpent(); return .null }
                 return .text(LangText(utf16: a + b))
             }
             return .number(toNumber(left) + toNumber(right))
@@ -298,6 +313,7 @@ final class Evaluator {
         if obj.isNullish { return .null }
         if let a = obj.arrayValue {
             if field == "length" { return .number(Double(a.items.count)) }
+            guard charge(a.items.count) else { return .null }
             return .array(a.items.map { item in
                 if item.isNullish { return .null }
                 let v = readProperty(item, field)
@@ -322,7 +338,10 @@ final class Evaluator {
         if depth >= nestingLimit { return depthFailure() }
         if let def = builtinCalls[c.name], def.kind == .function {
             if def.lazy { return evaluateEach(c, depth: depth, schemaContext: schemaContext) }
-            return embed(callBuiltinFunction(c.name, evaluateArgs(c, def.params, depth: depth), depth: depth), depth: depth)
+            let args = evaluateArgs(c, def.params, depth: depth)
+            // Each array argument is walked once (elementwise charges its nested lists).
+            for v in args.values { if let a = v.arrayValue, !charge(a.items.count) { return .null } }
+            return embed(callBuiltinFunction(c.name, args, depth: depth, charge: { [unowned self] in self.charge($0) }), depth: depth)
         }
         if isStep(c.name) { return evaluateActionCall(c, depth: depth) }
         if let def = library.schema.functions[c.name] { return callFunction(c, def, depth: depth) }
@@ -363,7 +382,7 @@ final class Evaluator {
         var messages: [String] = []
         let validator = SchemaValidator(components: library.schema.components, partial: false,
                                         report: { c, p, issue in messages.append(validationMessage(c, p, issue)) },
-                                        depthLimit: { [unowned self] in _ = self.depthFailure() })
+                                        depthLimit: { [unowned self] in _ = self.depthFailure() }, target: .argument)
         let checked = validator.validate(value, schema, name, path, depth: depth)
         for m in messages { reportError("@\(name): \(m)") }
         return strict && !messages.isEmpty ? .invalid : checked
@@ -462,8 +481,9 @@ final class Evaluator {
     /// cut, holds shallower). Each node kind is rewritten in its own small function (small frames).
     private func subst(_ node: ASTNode, _ ctx: Substitution, _ depth: Int) -> ASTNode {
         if let done = ctx.memo[ObjectIdentifier(node)], depth <= done.depth { return done.node }
+        guard charge() else { return .null }
         if depth >= nestingLimit { _ = depthFailure(); return .null }
-        let failures = depthFailures
+        let failures = depthFailures &+ budgetCuts
         let out: ASTNode
         switch node.tag {
         case .ref: out = rewriteRef(node, ctx, depth)
@@ -473,7 +493,7 @@ final class Evaluator {
         case .arr, .obj, .comp: out = rewriteList(node, ctx, depth + 1)
         default: return node
         }
-        if failures == depthFailures { ctx.memo[ObjectIdentifier(node)] = (out, depth) }
+        if failures == depthFailures &+ budgetCuts { ctx.memo[ObjectIdentifier(node)] = (out, depth) }
         return out
     }
 
@@ -534,10 +554,14 @@ final class Evaluator {
         case "ToAssistant":
             let args = evaluateArgs(c, builtinCalls["ToAssistant"]!.params, depth: depth)
             let message = args["message"] ?? .undefined, context = args["context"] ?? .undefined
-            return .plan([.continueConversation(message: message.isNullish ? .empty : message.jsString(), context: context.isNullish ? nil : context)])
+            let text = message.isNullish ? LangText.empty : message.jsString()
+            guard budget.built(text.utf16.count) else { budgetSpent(); return .null }
+            return .plan([.continueConversation(message: text, context: context.isNullish ? nil : context)])
         case "OpenUrl":
             let url = evaluateArgs(c, builtinCalls["OpenUrl"]!.params, depth: depth)["url"] ?? .undefined
-            return .plan([.openURL(url.isNullish ? .empty : url.jsString())])
+            let text = url.isNullish ? LangText.empty : url.jsString()
+            guard budget.built(text.utf16.count) else { budgetSpent(); return .null }
+            return .plan([.openURL(text)])
         case "Run":
             if case .runtimeRef(let n, let t)? = c.args.first?.kind { return .plan([.run(statementId: n, refType: t)]) }
             return .plan([])

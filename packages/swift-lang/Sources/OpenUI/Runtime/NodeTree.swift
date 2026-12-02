@@ -53,15 +53,12 @@ final class NodeTree {
         var objectSlots: [ObjectSlot] = []
         props.reserveCapacity(names.count)
         for name in names {
-            guard node.kind != .placeholder, let raw = element.props[name], !raw.isAbsent else {
+            guard let raw = element.props[name], !raw.isAbsent else {
                 props.append(.absent)
                 continue
             }
             let declared = node.definition?.props.first { $0.name == name }
-            var value = pass.apply(declared?.limit, to: raw, component: node.typeName, prop: name)
-            if let declared, declared.hasNestedLimits {
-                value = pass.applyNested(declared, to: value, component: node.typeName)
-            }
+            let value = raw
             values[name] = value
             switch value.kind {
             case .element, .array:
@@ -77,9 +74,18 @@ final class NodeTree {
                 }
                 // A single component is one item; an array is one item per element.
                 props.append(.slot(items))
+                // The objects of an array of objects that hold components (a union case in a field).
+                if let declared, case .array(let item) = declared.type.unnamed, case .object(let fields) = item.unnamed,
+                   item.holdsComponents, let list = value.arrayValue {
+                    for (i, element) in list.enumerated() where !pass.exhausted {
+                        guard case .object = element.kind else { continue }
+                        objectChildren(element, fields: fields, path: "\(name)[\(i)]", parent: node, depth: depth + 1,
+                                       children: &children, slots: &objectSlots, pass: pass)
+                    }
+                }
             default:
                 props.append(.data(value))
-                if let declared, case .object(let fields) = declared.type, case .object = value.kind {
+                if let declared, case .object(let fields) = declared.type.unnamed, case .object = value.kind {
                     objectChildren(value, fields: fields, path: name, parent: node, depth: depth + 1,
                                    children: &children, slots: &objectSlots, pass: pass)
                 }
@@ -191,11 +197,7 @@ final class NodeTree {
     private func makeNode(_ element: OpenUIElement) -> Node {
         Self.nextId += 1
         let definition = library.components[element.typeName]
-        let kind: NodeKind = switch definition?.role {
-        case .part?: .part
-        case .some: .view
-        case nil: .placeholder
-        }
+        let kind: NodeKind = definition != nil && definition?.view == nil ? .part : .view
         return Node(id: Self.nextId, typeName: element.typeName, kind: kind, definition: definition, element: element,
                     content: NodeContent(names: [], props: []), state: state)
     }

@@ -31,7 +31,6 @@ extension OpenUISession: QueryHost {
         list.append(contentsOf: evaluationErrors)
         list.append(contentsOf: limitErrors)
         list.append(contentsOf: componentLimitErrors)
-        list.append(contentsOf: actionErrors)
         list.append(contentsOf: queries.snapshot.errors)
         guard list != lastPublished else { return }
         lastPublished = list
@@ -40,8 +39,8 @@ extension OpenUISession: QueryHost {
     }
 }
 
-/// The `size-limit` errors one component view reported while it rendered
-/// (`OpenUIComponentContext.reportLimit`), once per component and prop.
+/// The errors one component view reported while it rendered (the Int rounding warning), once per
+/// component and prop.
 @MainActor
 final class LimitReports {
     private(set) var errors: [OpenUIError] = []
@@ -79,43 +78,4 @@ extension OpenUISession {
 struct ComponentReport {
     weak var node: Node?
     let errors: [OpenUIError]
-}
-
-extension OpenUISession {
-    /// Library tools (`OpenUILibrary(tools:)`) the tool provider does not answer, in library
-    /// order. Only checked when the provider lists its names (the handlers of `.openUITool`,
-    /// `OpenUITools`); a provider asked for anything else (`.openUITools(provider)`) may answer them.
-    var unansweredTools: [String] {
-        guard !library.tools.isEmpty else { return [] }
-        let known: Set<String>
-        if let provider = inputs.provider {
-            guard let listed = (provider as? any OpenUIToolNameListing)?.toolNames else { return [] }
-            known = listed
-        } else {
-            known = []
-        }
-        return library.tools.map(\.name).filter { !known.contains($0) }
-    }
-
-    /// Reports the unanswered library tools through `onError`, in a call of their own (one
-    /// `tool-not-found` error each), on the next main-actor turn: once for this session, and again
-    /// only when the tools change and the set of unanswered ones with them. Never part of
-    /// `errors` or of the message's list.
-    func checkToolHandlers() {
-        let missing = unansweredTools
-        guard missing != reportedUnansweredTools else { return }
-        reportedUnansweredTools = missing
-        guard !missing.isEmpty else { return }
-        let errors = missing.map { name in
-            OpenUIError(source: .runtime, code: .toolNotFound,
-                        message: "Tool \"\(name)\" is in the library but nothing answers it",
-                        toolName: name, hint: "Add a handler for it: .openUITool(<its type>.self) { ... }")
-        }
-        Task { @MainActor [weak self] in self?.inputs.onError(errors) }
-    }
-}
-
-/// A tool provider that knows every tool name it answers (nil: it may answer others too).
-protocol OpenUIToolNameListing {
-    var toolNames: Set<String>? { get }
 }

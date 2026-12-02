@@ -14,7 +14,7 @@ public struct QueryNode: Sendable {
     public var deps: PropObject?
     public var complete: Bool
     public var waitFor: [String]?
-    public init(statementId: String, toolName: String, args: PropValue, defaults: PropValue, refreshInterval: Double?,
+    init(statementId: String, toolName: String, args: PropValue, defaults: PropValue, refreshInterval: Double?,
                 deps: PropObject?, complete: Bool, waitFor: [String]?) {
         self.statementId = statementId; self.toolName = toolName; self.args = args; self.defaults = defaults
         self.refreshInterval = refreshInterval; self.deps = deps; self.complete = complete; self.waitFor = waitFor
@@ -30,7 +30,7 @@ public struct MutationNode: Sendable {
     public var statementId: String
     public var toolName: String
     public var args: PropValue
-    public init(statementId: String, toolName: String, args: PropValue) { self.statementId = statementId; self.toolName = toolName; self.args = args }
+    init(statementId: String, toolName: String, args: PropValue) { self.statementId = statementId; self.toolName = toolName; self.args = args }
 }
 
 extension ParseResult {

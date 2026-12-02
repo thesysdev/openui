@@ -39,7 +39,7 @@ public struct Library: Sendable {
         var bindable: [String: Set<String>] = [:]
         if let components = o.get("components")?.objectValue {
             for (name, component) in components.pairs {
-                bindable[name] = Library.bindableProps(component.objectValue ?? .empty, defs.get(name)?.objectValue)
+                bindable[name] = bindablePropsFromSignature(component.objectValue?.get("signature")?.stringValue?.string ?? "")
             }
         }
         storage = Storage(rootName: o.get("root")?.stringValue?.string, schema: compiled, defs: defs, bindable: bindable, implementations: functions)
@@ -51,10 +51,8 @@ public struct Library: Sendable {
     public var componentNames: [String] { storage.schema.componentOrder }
     /// A component's params; their order is the positional order.
     public func params(ofComponent name: String) -> [ParamDef] { storage.schema.components[name] ?? [] }
-    /// A library action's params.
-    public func params(ofAction name: String) -> [ParamDef] { storage.schema.actions[name]?.params ?? [] }
     /// lang-core reactive.ts isReactiveSchema: whether a `$state` passed to the prop is a two-way binding.
-    public func isBindable(component: String, prop: String) -> Bool { storage.bindable[component]?.contains(prop) ?? false }
+    func isBindable(component: String, prop: String) -> Bool { storage.bindable[component]?.contains(prop) ?? false }
 
     /// lang-core `createParser(schema).parse`: one batch parse.
     public func parse(_ source: LangText) -> ParseResult { parseProgram(source.utf16, library: self, streaming: false, complete: true) }
@@ -63,24 +61,10 @@ public struct Library: Sendable {
 
     var schema: CompiledSchema { storage.schema }
 
-    /// Bindable props, from explicit metadata when present: the component's `bindable` list, else
-    /// properties marked `"x-openui-binding": true`; libraries with neither (lang 1.2) fall back to
-    /// `bindablePropsFromSignature`.
-    static func bindableProps(_ component: PropObject, _ def: PropObject?) -> Set<String> {
-        if let list = component.get("bindable")?.arrayValue {
-            return Set(list.items.compactMap { $0.stringValue?.string })
-        }
-        if let properties = def?.get("properties")?.objectValue,
-           properties.values.contains(where: { $0.objectValue?.has("x-openui-binding") == true }) {
-            return Set(properties.pairs.filter { $0.1.objectValue?.get("x-openui-binding")?.truthy == true }.map { $0.0 })
-        }
-        return bindablePropsFromSignature(component.get("signature")?.stringValue?.string ?? "")
-    }
 }
 
-/// The one documented fallback for 1.2 libraries, which carry no binding metadata: props written
-/// `name: $binding<...>` (or `name?: $binding<...>`) in the component's prompt signature, as lang-core's
-/// fixture library marks them (`/(\w+)\??: \$binding</g`).
+/// Bindable props: those written `name: $binding<...>` (or `name?: ...`) in the component's prompt
+/// signature (`/(\w+)\??: \$binding</g`).
 func bindablePropsFromSignature(_ signature: String) -> Set<String> {
     let u = Array(signature.utf16), marker = Array(": $binding<".utf16)
     var out = Set<String>()

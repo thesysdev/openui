@@ -1,11 +1,11 @@
-// Native only: optional instrumentation (the render observer, used by tests). nil in production, where it
-// costs nothing: no payload is built and nothing is collected. No product behaviour reads it.
+// Native only, internal: render and layout instrumentation for the conformance harness and tests.
+// nil in production, where it costs nothing: no payload is built and nothing is collected.
 import SwiftUI
 
 /// Told what the view layer instantiated: each component view's render (after its view closure
-/// ran, with the presses and field it registered), and each mount and unmount.
+/// ran, with the presses it registered), and each mount and unmount.
 @MainActor
-public protocol OpenUIRenderObserver: AnyObject, Sendable {
+protocol OpenUIRenderObserver: AnyObject, Sendable {
     func didRender(_ node: OpenUIRenderedNode)
     func didMount(_ node: OpenUINodeInfo)
     func didUnmount(_ node: OpenUINodeInfo)
@@ -21,8 +21,8 @@ public protocol OpenUIRenderObserver: AnyObject, Sendable {
 }
 
 extension OpenUIRenderObserver {
-    public var observesLayout: Bool { false }
-    public func didLayout(_ report: OpenUILayoutReport) {}
+    var observesLayout: Bool { false }
+    func didLayout(_ report: OpenUILayoutReport) {}
 }
 
 /// One laid-out box, for layout instrumentation (`OpenUIRenderObserver.observesLayout`).
@@ -31,10 +31,10 @@ extension OpenUIRenderObserver {
 /// observer's owner sets on a view around the OpenUI view (outside it the frames are global).
 /// `clips` lists, outermost first, the nodes whose `.clip` box clips this one (a table's scroll
 /// box, a bar chart's scroll body): only the part inside all of them is visible.
-public struct OpenUILayoutReport: Sendable {
-    public static let coordinateSpace = "openui.layout"
+struct OpenUILayoutReport: Sendable {
+    static let coordinateSpace = "openui.layout"
 
-    public enum Part: Hashable, Sendable {
+    enum Part: Hashable, Sendable {
         /// The component's own box.
         case box
         /// The visible box of the component's own clipping container (its scroll box).
@@ -51,19 +51,19 @@ public struct OpenUILayoutReport: Sendable {
         case affordance(Int)
     }
 
-    public let node: OpenUINodeID
-    public let part: Part
+    let node: OpenUINodeID
+    let part: Part
     /// nil when the view left the hierarchy.
-    public let frame: CGRect?
-    public let clips: [OpenUINodeID]
+    let frame: CGRect?
+    let clips: [OpenUINodeID]
     /// Tells apart two copies of the same view (a snapshot drawn beside the live view).
-    public let probe: Int
+    let probe: Int
 }
 
 extension EnvironmentValues {
     /// The render observer set with `.openUIRenderObserver(_:)` (nil: none). A component reads it
     /// to know whether layout is observed (`observesLayout`) before adding layout probes.
-    @Entry public var openUIRenderObserver: (any OpenUIRenderObserver)? = nil
+    @Entry var openUIRenderObserver: (any OpenUIRenderObserver)? = nil
     /// The clipping containers around a view, outermost first (layout instrumentation).
     @Entry var openUILayoutClips: [OpenUINodeID] = []
 }
@@ -99,13 +99,13 @@ struct LayoutProbe: View {
 extension View {
     /// Reports this view's frame as `part` of `node` while `active` (layout instrumentation, for
     /// component libraries: pass `observer?.observesLayout == true`; inactive it adds nothing).
-    public func openUILayoutProbe(_ active: Bool, _ node: OpenUINodeID, _ part: OpenUILayoutReport.Part) -> some View {
+    func openUILayoutProbe(_ active: Bool, _ node: OpenUINodeID, _ part: OpenUILayoutReport.Part) -> some View {
         background { if active { LayoutProbe(node: node, part: part) } }
     }
 
     /// Marks this view's content as clipped by `node`'s `.clip` box while `active` (layout
     /// instrumentation, for component libraries).
-    public func openUILayoutClip(_ active: Bool, _ node: OpenUINodeID) -> some View {
+    func openUILayoutClip(_ active: Bool, _ node: OpenUINodeID) -> some View {
         transformEnvironment(\.openUILayoutClips) { if active { $0.append(node) } }
     }
 }
@@ -113,55 +113,52 @@ extension View {
 
 extension View {
     /// Attaches a render observer to the OpenUI views inside (nil: none).
-    public func openUIRenderObserver(_ observer: (any OpenUIRenderObserver)?) -> some View {
+    func openUIRenderObserver(_ observer: (any OpenUIRenderObserver)?) -> some View {
         environment(\.openUIRenderObserver, observer)
     }
 }
 
 /// A stable identity of one component instance.
-public struct OpenUINodeID: Hashable, Sendable, CustomStringConvertible {
+struct OpenUINodeID: Hashable, Sendable, CustomStringConvertible {
     let raw: Int
-    public var description: String { "#\(raw)" }
+    var description: String { "#\(raw)" }
 
     /// No node (a default before a view is given its component's `context.nodeID`).
-    public static let none = OpenUINodeID(raw: -1)
+    static let none = OpenUINodeID(raw: -1)
 }
 
 /// A read-only view of one node of the runtime tree, as it is now.
 @MainActor
-public struct OpenUINodeInfo {
+struct OpenUINodeInfo {
     let node: Node
 
     init(_ node: Node) { self.node = node }
 
     /// What kind of view the node has.
-    public enum Kind: Sendable, Equatable {
+    enum Kind: Sendable, Equatable {
         /// A component with its own view.
         case view
         /// A sub-component its parent draws.
         case part
-        /// A spec component with no registered view (drawn as nothing).
-        case placeholder
     }
 
     /// One entry of a slot.
-    public enum Entry {
+    enum Entry {
         case scalar(OpenUIValue)
         case child(OpenUINodeInfo)
     }
 
-    public var id: OpenUINodeID { OpenUINodeID(raw: node.id) }
-    public var typeName: String { node.typeName }
-    public var kind: Kind {
+    var id: OpenUINodeID { OpenUINodeID(raw: node.id) }
+    var typeName: String { node.typeName }
+    var kind: Kind {
         switch node.kind {
         case .view: return .view
         case .part: return .part
-        case .placeholder: return .placeholder
         }
     }
 
     /// The data props in schema order, `$bindings` resolved to their variable's value.
-    public var props: [(name: String, value: OpenUIValue)] {
+    var props: [(name: String, value: OpenUIValue)] {
         zip(node.content.names, node.content.props).compactMap { name, prop in
             guard case .data(let v) = prop else { return nil }
             if case .binding(let b) = v.kind { return (name, node.sessionValue(b.target)) }
@@ -170,7 +167,7 @@ public struct OpenUINodeInfo {
     }
 
     /// The props holding components or arrays, in schema order: one entry list per top-level item.
-    public var slots: [(name: String, items: [[Entry]])] {
+    var slots: [(name: String, items: [[Entry]])] {
         zip(node.content.names, node.content.props).compactMap { name, prop in
             guard case .slot(let items) = prop else { return nil }
             return (name, items.map { group in
@@ -190,7 +187,7 @@ extension OpenUINodeInfo {
     /// Components held in plain-object props, by dotted path (`footer.button`), in schema order
     /// (`OpenUIComponentContext.entries(at:)`). They are not slots: the observed tree skips plain
     /// objects, but they are mounted and observed like any child when their parent draws them.
-    public var objectSlots: [(path: String, entries: [Entry])] {
+    var objectSlots: [(path: String, entries: [Entry])] {
         node.content.objectSlots.map { slot in
             (slot.path, slot.entries.compactMap { entry -> Entry? in
                 switch entry {
@@ -205,10 +202,8 @@ extension OpenUINodeInfo {
 
 /// One render of a component view.
 @MainActor
-public struct OpenUIRenderedNode {
-    public let info: OpenUINodeInfo
+struct OpenUIRenderedNode {
+    let info: OpenUINodeInfo
     /// The presses the view registered, in order (its own and its parts').
-    public let presses: [OpenUIPress]
-    /// The field it showed, for a form field.
-    public let field: OpenUIFieldContext?
+    let presses: [OpenUIPress]
 }

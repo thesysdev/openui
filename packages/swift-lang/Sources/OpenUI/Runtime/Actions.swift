@@ -5,48 +5,29 @@
 import Foundation
 
 extension OpenUISession {
-    /// A press of a button or a pressable row (`OpenUIPress`): the same call for a finger and a
-    /// script. `includesForm: false` sends no form name and the page state (react-ui ListBlock).
-    /// `form`: the form the press is made in (validated, and its name and state sent).
-    /// `formName`: the form to send instead of `form`. `itemContext`: react-ui
-    /// `withItemContext` (an object): appended to the plan's `@ToAssistant` contexts, or, with no
-    /// action, the params of a `continue_conversation` (react-lang's legacy action path).
-    /// `runKey`: the plan counts as running under this key until its last step ran
-    /// (`OpenUIActionPlan.isRunning`).
-    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, includesForm: Bool,
-               form: FormScope? = nil, formName override: String? = nil, itemContext: OpenUIValue? = nil, runKey: String? = nil) {
-        // Controls are disabled while streaming (react-ui); a scripted or custom press is too.
-        guard !isStreaming, !node.detached, currentResult != nil else { return }
-        let scope = includesForm ? form : nil
-        if validatesForm, let scope, !validateForm(scope) { return }
-        let formName = override ?? formName(scope)
+    /// A press of a control (react-lang `triggerAction(label, formName, action)`). `form`: the form
+    /// the press is made in (validated when `validatesForm`, and its name and state sent). `itemParams`:
+    /// with no action, the params of the continue event (react-ui `withItemContext` with no action).
+    func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, form: FormScope?,
+               itemParams: OpenUIValue? = nil) {
+        // Controls are disabled while streaming (react-ui), but a press that still comes (a custom
+        // control, a script) runs, as react-lang `triggerAction` does.
+        guard !node.detached, currentResult != nil else { return }
+        if validatesForm, let form, !validateForm(form) { return }
+        let formName = formName(form)
         transaction {
-            if !actionErrors.isEmpty { actionErrors = []; refreshNeeded = true }
             guard let action else {
-                if let itemContext {
-                    let params = OpenUIActionPlanValue.definedEntries(itemContext)
-                    emit(.continueConversation(message: label, context: nil,
-                                               context(label, formName, params: .record(params))))
-                } else {
-                    emit(.continueConversation(message: label, context: nil, context(label, formName)))
-                }
+                emit(.continueConversation(message: label, context: itemParams?[key: "context"],
+                                           context(label, formName, itemParams: itemParams)))
                 return
             }
-            let plan = itemContext.map { action.withContext($0) } ?? action
-            var done: (@MainActor () -> Void)?
-            if let runKey {
-                planStarted(runKey)
-                done = { [weak self] in self?.planEnded(runKey) }
-            }
-            run(plan.steps[...], formName: formName, generation: generation, done: done)
+            run(action.steps[...], formName: formName, generation: generation)
         }
     }
 
-    /// Runs steps in order; each reads the store as the previous steps left it. `done` runs once,
-    /// when the last step ran or the plan stopped.
-    private func run(_ steps: ArraySlice<LangStep>, formName: String?, generation started: Int,
-                     done: (@MainActor () -> Void)? = nil) {
-        guard started == generation, let parsed = currentResult else { done?(); return }
+    /// Runs steps in order; each reads the store as the previous steps left it.
+    private func run(_ steps: ArraySlice<LangStep>, formName: String?, generation started: Int) {
+        guard started == generation, let parsed = currentResult else { return }
         var rest = steps
         while let step = rest.popFirst() {
             switch step {
@@ -65,8 +46,8 @@ extension OpenUISession {
                         let ok = await manager.fireMutation(id, args: args)
                         guard let self else { return }
                         self.planTasks[key] = nil
-                        guard ok, started == self.generation else { done?(); return }
-                        self.transaction { self.run(remaining, formName: formName, generation: started, done: done) }
+                        guard ok, started == self.generation else { return }
+                        self.transaction { self.run(remaining, formName: formName, generation: started) }
                     }
                     return
                 case .query:
@@ -85,24 +66,18 @@ extension OpenUISession {
                 for target in targets {
                     writeState(target, parsed.stateDeclarations[target] ?? .null, pristine: true)
                 }
-            case .unknown(let value):
-                actionErrors.append(langUnknownStepError(value, statementId: nil))
-                refreshNeeded = true
-                done?()
-                return
+            case .unknown:
+                // Skipped silently, as react-lang triggerAction skips step types it does not know.
+                continue
             }
         }
-        done?()
     }
 
+    /// `@OpenUrl` reaches `onAction` only for an http or https URL (scheme compared ignoring case,
+    /// the text parsed as written: leading spaces or a %-encoded scheme give no scheme); any other
+    /// link (`javascript:`, `data:`, `mailto:`, relative) is skipped silently and the plan goes on.
     private func emitOpenURL(_ written: String, formName: String?) {
-        guard let url = URL(string: written) else {
-            actionErrors.append(OpenUIError(source: .runtime, code: .runtimeError,
-                                            message: "@OpenUrl(\"\(written)\") is not a URL; nothing was opened",
-                                            hint: "Pass a full URL such as https://example.com"))
-            refreshNeeded = true
-            return
-        }
+        guard let url = URL(string: written), isWebURL(url) else { return }
         emit(.openURL(url, OpenUIActionContext(humanFriendlyMessage: "", formName: formName,
                                                formState: formPayload(formName), writtenURL: written)))
     }
@@ -116,20 +91,24 @@ extension OpenUISession {
                                                writtenURL: url.absoluteString)))
     }
 
-    private func context(_ message: String, _ formName: String?, params: OpenUIValue? = nil) -> OpenUIActionContext {
+    private func context(_ message: String, _ formName: String?, itemParams: OpenUIValue? = nil) -> OpenUIActionContext {
         OpenUIActionContext(humanFriendlyMessage: message, formName: formName, formState: formPayload(formName),
-                            legacyParams: params)
+                            itemParams: itemParams)
     }
 
     private func emit(_ event: OpenUIActionEvent) {
         inputs.onAction(event)
     }
 
-    /// react-lang `getFormPayload`: `{formName: entry}` when the form has an entry, else the whole
-    /// state, read when the step runs.
+    /// react-lang `getFormPayload`: `{formName: entry}` when the form has an entry; a form with no
+    /// entry yet (untouched) sends only its own empty values, never the whole page state (react-lang
+    /// sends the whole state; owner verdict g). Outside a form, the whole state. Read when the step runs.
     func formPayload(_ formName: String?) -> OpenUIState {
-        if let formName, let entry = values.get(formName), case .object = entry.kind {
-            return OpenUIState(LangObject([(formName, entry)]))
+        if let formName {
+            if let entry = values.get(formName), case .object = entry.kind {
+                return OpenUIState(LangObject([(formName, entry)]))
+            }
+            return OpenUIState(.empty)
         }
         return OpenUIState(values.snapshot)
     }

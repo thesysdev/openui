@@ -7,7 +7,7 @@ public enum OpenUIActionEvent: Sendable {
     /// `@ToAssistant(message, context?)`, or a press with no action: send `message` as the user's
     /// next turn. `context` is the action's context value, when it has one.
     case continueConversation(message: String, context: OpenUIValue?, OpenUIActionContext)
-    /// `@OpenUrl(url)` or a tapped markdown link. Open it only after checking it (see `allowedURL`).
+    /// `@OpenUrl(url)` or a tapped markdown link. Open it only after checking it.
     case openURL(URL, OpenUIActionContext)
     /// A library action (`defineAction`), with its evaluated params.
     case custom(name: String, params: OpenUIValue, OpenUIActionContext)
@@ -22,11 +22,11 @@ public enum OpenUIActionEvent: Sendable {
     }
 
     /// lang-core's `params`: `{context}` (or `{}`), `{url}` with the URL as the model wrote it, or the
-    /// custom action's params.
+    /// custom action's params. A press with no action and an item context: the item's fields.
     public var params: OpenUIValue {
         switch self {
         case .continueConversation(_, let context, let c):
-            if let params = c.legacyParams { return params }
+            if let itemParams = c.itemParams { return itemParams }
             return context.map { .record([("context", $0)]) } ?? .record([])
         case .openURL(_, let c): return .record([("url", .string(c.writtenURL ?? ""))])
         case .custom(_, let params, _): return params
@@ -41,8 +41,8 @@ public enum OpenUIActionEvent: Sendable {
     public var formState: OpenUIState? { context.formState }
 
     /// The URL, only when it is http or https (nil for every other event and scheme).
-    public var allowedURL: URL? {
-        guard case .openURL(let url, _) = self, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+    var allowedURL: URL? {
+        guard case .openURL(let url, _) = self, isWebURL(url) else { return nil }
         return url
     }
 
@@ -61,20 +61,19 @@ public struct OpenUIActionContext: Sendable {
     public let formState: OpenUIState?
     /// For open-URL events: the URL exactly as written.
     let writtenURL: String?
-    /// The params of a press with an item context and no action (react-lang's legacy
-    /// `{type: "continue_conversation", params}` path, which react-ui `withItemContext` builds).
-    let legacyParams: OpenUIValue?
+    /// For a press with no action and an item context: the params, the item's fields (react-ui
+    /// `withItemContext(undefined, item)` is `{type: "continue_conversation", params: item}`).
+    let itemParams: OpenUIValue?
 
     init(humanFriendlyMessage: String, formName: String?, formState: OpenUIState?, writtenURL: String? = nil,
-         legacyParams: OpenUIValue? = nil) {
+         itemParams: OpenUIValue? = nil) {
         self.humanFriendlyMessage = humanFriendlyMessage; self.formName = formName; self.formState = formState
-        self.writtenURL = writtenURL; self.legacyParams = legacyParams
+        self.writtenURL = writtenURL; self.itemParams = itemParams
     }
+}
 
-    /// The value of the field `name` of this event's form, unwrapped from `{value: ...}` (nil when
-    /// the form has no such field).
-    public func fieldValue(_ name: String) -> OpenUIValue? {
-        guard let formName, let form = formState?[formName], let entry = form[key: name] else { return nil }
-        return entry[key: "value"] ?? entry
-    }
+/// An http or https URL: the only links the renderer turns into open-URL events or opens.
+func isWebURL(_ url: URL) -> Bool {
+    let scheme = url.scheme?.lowercased()
+    return scheme == "http" || scheme == "https"
 }

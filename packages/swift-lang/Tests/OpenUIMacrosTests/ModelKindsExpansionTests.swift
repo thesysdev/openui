@@ -131,7 +131,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     ])
                 }
 
-                @MainActor static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                @MainActor static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
                     guard let openUIFields = OpenUIObjectFields(openUIValue, in: openUIScope) else {
                         return nil
                     }
@@ -153,7 +153,7 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension ImageRef: nonisolated OpenUIPropValue {
-                nonisolated init?(openUIValue: OpenUIValue) {
+                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }
@@ -276,7 +276,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     ])
                 }
 
-                @MainActor static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                @MainActor static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
                     guard let openUIFields = OpenUIObjectFields(openUIValue, in: openUIScope) else {
                         return nil
                     }
@@ -298,7 +298,7 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension Item: nonisolated OpenUIPropValue {
-                nonisolated init?(openUIValue: OpenUIValue) {
+                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }
@@ -400,22 +400,28 @@ final class ModelKindsExpansionTests: XCTestCase {
                     OpenUIPropType.named("Length", OpenUIPropType.union(flattening: [Double.openUIPropType, String.openUIPropType]))
                 }
 
-                @MainActor static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
-                    if let v = Double.openUIDecode(openUIValue, in: openUIScope) {
+                @MainActor static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                    if let v = Double._openUIDecode(openUIValue, in: openUIScope) {
                         return .number(v)
                     }
-                    if let v = String.openUIDecode(openUIValue, in: openUIScope) {
+                    if let v = String._openUIDecode(openUIValue, in: openUIScope) {
                         return .text(v)
+                    }
+                    switch openUIValue.kind {
+                    case .number, .bool:
+                        return .text(openUIValue.displayString)
+                    default:
+                        break
                     }
                     return nil
                 }
 
-                nonisolated init?(openUIValue: OpenUIValue) {
-                    if let v = Double(openUIValue: openUIValue) {
+                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
+                    if let v = Double(_openUIValue: openUIValue) {
                         self = .number(v)
                         return
                     }
-                    if let v = String(openUIValue: openUIValue) {
+                    if let v = String(_openUIValue: openUIValue) {
                         self = .text(v)
                         return
                     }

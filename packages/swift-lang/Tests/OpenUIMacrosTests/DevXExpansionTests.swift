@@ -41,22 +41,22 @@ final class DevXExpansionTests: XCTestCase {
                     OpenUIPropType.union(flattening: [Photo.openUIPropType, Note.openUIPropType])
                 }
 
-                @MainActor static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
-                    if let v = Photo.openUIDecode(openUIValue, in: openUIScope) {
+                @MainActor static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                    if let v = Photo._openUIDecode(openUIValue, in: openUIScope) {
                         return .photo(v)
                     }
-                    if let v = Note.openUIDecode(openUIValue, in: openUIScope) {
+                    if let v = Note._openUIDecode(openUIValue, in: openUIScope) {
                         return .note(v)
                     }
                     return nil
                 }
 
-                nonisolated init?(openUIValue: OpenUIValue) {
-                    if let v = Photo(openUIValue: openUIValue) {
+                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
+                    if let v = Photo(_openUIValue: openUIValue) {
                         self = .photo(v)
                         return
                     }
-                    if let v = Note(openUIValue: openUIValue) {
+                    if let v = Note(_openUIValue: openUIValue) {
                         self = .note(v)
                         return
                     }
@@ -96,22 +96,28 @@ final class DevXExpansionTests: XCTestCase {
                     OpenUIPropType.union(flattening: [Double.openUIPropType, String.openUIPropType])
                 }
 
-                @MainActor public static func openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
-                    if let v = Double.openUIDecode(openUIValue, in: openUIScope) {
+                @MainActor public static func _openUIDecode(_ openUIValue: OpenUIValue, in openUIScope: OpenUIValueScope) -> Self? {
+                    if let v = Double._openUIDecode(openUIValue, in: openUIScope) {
                         return .value(v)
                     }
-                    if let v = String.openUIDecode(openUIValue, in: openUIScope) {
+                    if let v = String._openUIDecode(openUIValue, in: openUIScope) {
                         return .label(v)
+                    }
+                    switch openUIValue.kind {
+                    case .number, .bool:
+                        return .label(openUIValue.displayString)
+                    default:
+                        break
                     }
                     return nil
                 }
 
-                nonisolated public init?(openUIValue: OpenUIValue) {
-                    if let v = Double(openUIValue: openUIValue) {
+                nonisolated public init?(_openUIValue openUIValue: OpenUIValue) {
+                    if let v = Double(_openUIValue: openUIValue) {
                         self = .value(v)
                         return
                     }
-                    if let v = String(openUIValue: openUIValue) {
+                    if let v = String(_openUIValue: openUIValue) {
                         self = .label(v)
                         return
                     }

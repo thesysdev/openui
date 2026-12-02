@@ -16,7 +16,7 @@ public typealias OpenUIElement = ElementNode
 /// An action plan (lang-core `ActionPlan`): the steps a press runs.
 public typealias OpenUIActionPlanValue = ActionPlan
 /// A library function's host implementation (react-lang `defineFunction(...).fn`).
-public typealias OpenUIFunctionImplementation = LibraryFunction
+typealias OpenUIFunctionImplementation = LibraryFunction
 
 // MARK: Internal aliases for the runtime
 
@@ -49,9 +49,4 @@ func langValidate(_ value: OpenUIValue, rules: OpenUIValue) -> String? {
 /// Whether `rules` holds at least one active rule (`parseStructuredRules(rules).length > 0`).
 func langHasRules(_ rules: OpenUIValue) -> Bool {
     !parseStructuredRules(rules).isEmpty
-}
-
-/// The parser's own error for a step no host can run.
-func langUnknownStepError(_ step: OpenUIValue, statementId: String?) -> OpenUIError {
-    OpenUIError.unknownActionStep(step, statementId: statementId)
 }

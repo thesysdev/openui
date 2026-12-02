@@ -1,42 +1,24 @@
-// Two-way values and form fields of typed components (react-lang `reactive()` props, `useStateField`
-// and `useFormValidation` as react-ui Input uses them). `@OpenUIBinding var value: T` is a prop the
-// model may bind to a `$variable` or give a literal; `OpenUIFormField(name, value: $value, rules:)`
-// makes it a form field: lang-core `resolveStateField` picks the value, the enclosing form validates
-// it on submit while the field is on screen.
+// Two-way props and form fields (react-lang `reactive()`, `useStateField`, `useFormValidation`).
 import SwiftUI
 
-/// A two-way prop (`$binding<T>` in the prompt): the model passes a `$variable` (read and written
-/// two-way) or a literal (the first value). Optional for the model when the type is optional or
-/// the property has an initial value, as every prop.
-///
-/// ```swift
-/// @OpenUIComponent
-/// struct PassengerCount: View {
-///     @OpenUIBinding var count: Int                // count: $binding<number>
-///     var body: some View { Stepper("\(count)", value: $count.binding) }
-/// }
-/// ```
-///
-/// - `count` reads and writes the value; `$count.binding` is a SwiftUI `Binding` for controls;
-///   `$count` is what `OpenUIFormField(name, value: $count)` takes.
-/// - Bound to a `$variable`: that variable. Otherwise the value the user set, kept in the message
-///   state under the prop's name (in the enclosing form's entry, or at page level), else the
-///   model's literal, else the initial value (or the type's empty value: "", 0, false, nil, []).
-/// - Writes are user changes (`onStateUpdate`); ignored while the message streams.
-/// - Outside a message (a `#Preview`) it keeps local state.
+/// A two-way prop (`$binding<T>`): a `$variable` read and written, or a literal first value.
+/// `$x.binding` is a SwiftUI `Binding`; `$x` goes to `OpenUIFormField`. Writes are user changes.
 @propertyWrapper
 public struct OpenUIBinding<Value: OpenUIBindable>: DynamicProperty {
     @State private var local: Value
+    private let initial: Value
     let element: OpenUIBindingElement<Value>?
 
     /// A binding with local state (previews; the memberwise initializer).
     public init(wrappedValue: Value) {
         _local = State(initialValue: wrappedValue)
+        initial = wrappedValue
         element = nil
     }
 
     init(element: OpenUIBindingElement<Value>) {
-        _local = State(initialValue: element.declared ?? Value.openUIEmpty)
+        initial = element.declared ?? Value.openUIEmpty
+        _local = State(initialValue: initial)
         self.element = element
     }
 
@@ -46,6 +28,15 @@ public struct OpenUIBinding<Value: OpenUIBindable>: DynamicProperty {
             guard let element else { local = newValue; return }
             element.write(newValue, key: nil, scope: element.node.drawnFormScope)
         }
+    }
+
+    /// Sets the value to null, as react-lang's `setValue(null)` (`$count.clear()`): the `$variable` (or,
+    /// for a literal, the value stored under the prop's name) holds null, which `onStateUpdate` reports
+    /// and a `required` rule fails; a literal binding then reads its literal again. Local state (a
+    /// preview) goes back to its initial value.
+    @MainActor public func clear() {
+        guard let element else { local = initial; return }
+        element.session.writeOpenUIBinding(element.node, prop: element.prop, key: element.prop, scope: element.node.drawnFormScope, .null)
     }
 
     /// The binding itself: pass it to `OpenUIFormField(name, value: $value)`.
@@ -76,17 +67,17 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
     /// literal; else the fallback. A value of another type reads as the next source.
     @MainActor func read(key: String?, scope: FormScope?, tracked: Bool) -> Value {
         _ = node.content
-        let written = node.data(prop)
+        let written = node.written(prop)
         if case .binding(let b)? = written?.kind {
             let current = tracked ? session.values.read(b.target) : session.values.get(b.target)
-            return current.flatMap { Value(openUIValue: $0) } ?? fallback
+            return current.flatMap { Value(_openUIValue: $0) } ?? fallback
         }
         let name = key ?? prop
         if !name.isEmpty, let stored = session.storedValue(name: name, form: session.formName(scope), tracked: tracked),
-           let value = Value(openUIValue: stored) {
+           let value = Value(_openUIValue: stored) {
             return value
         }
-        if let written, !written.isNull, let value = Value(openUIValue: written) { return value }
+        if let written, !written.isNull, let value = Value(_openUIValue: written) { return value }
         return fallback
     }
 
@@ -94,7 +85,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
     /// else the value stored under `key` (of any type); else the literal; else the initial value;
     /// else null. An untouched `Int` field with `{required: true}` is therefore empty, not 0.
     @MainActor func raw(key: String?, scope: FormScope?) -> OpenUIValue {
-        let written = node.data(prop)
+        let written = node.written(prop)
         if case .binding(let b)? = written?.kind { return session.values.get(b.target) ?? .null }
         let name = key ?? prop
         if !name.isEmpty, let stored = session.storedValue(name: name, form: session.formName(scope), tracked: false) {
@@ -104,13 +95,20 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
         return declared?.openUIValue ?? .null
     }
 
-    /// react-ui `useHydrateDefaultFieldValue`: the initial value is stored under `key` when the
-    /// model gave no other literal and no `$variable`, so an untouched field submits it. (The
-    /// element carries the spec default for an absent prop, so a prop equal to it counts as absent.)
+    /// react-ui `useHydrateDefaultFieldValue`: the value the field shows first is stored under `key`
+    /// when no `$variable` is bound, so an untouched field submits it: the model's literal (react-ui
+    /// Input does not store it; owner verdict h: a shown value is submitted), else the initial value.
     @MainActor func writeDefault(key: String, scope: FormScope?) {
-        guard let declared else { return }
-        let value = declared.openUIValue
-        if let written = node.data(prop), !written.isNull, written != value { return }
+        let written = node.written(prop)
+        if case .binding? = written?.kind { return }
+        let value: OpenUIValue
+        if let written, !written.isNull, Value(_openUIValue: written) != nil {
+            value = written
+        } else if let declared {
+            value = declared.openUIValue
+        } else {
+            return
+        }
         session.writeFieldDefault(node, name: key, scope: scope, value)
     }
 
@@ -130,57 +128,53 @@ extension OpenUIComponentContext {
     }
 }
 
-/// A form field of a typed component (react-lang `useStateField(name, value)` with
-/// `useFormValidation`, as react-ui Input uses them). It gives `content` the field: its value,
-/// validation message, whether it is enabled, and the focus handler.
+/// A form field (react-lang `useStateField(name, value)` + `useFormValidation`). Read the value
+/// only through `field`: the bound `$variable`, else the value stored under `name` in the form's
+/// entry (or page state), else the literal. Registers its rules with the form while on screen.
 ///
-/// ```swift
-/// /// Pick a seat.
-/// @OpenUIComponent
-/// struct SeatPicker: View {
-///     var name: String
-///     var seats: [String]
-///     var rules: OpenUIRules?
-///     @OpenUIBinding var value: String?
-///     var body: some View {
-///         OpenUIFormField(name, value: $value, rules: rules) { field in
-///             Picker("Seat", selection: field.$value) { ... }.disabled(!field.enabled)
-///             Text(field.value ?? "–")
-///         }
-///     }
-/// }
-/// ```
-///
-/// - Read and write the value only through `field` (`field.value`, `field.$value`). The
-///   `@OpenUIBinding` property is the raw input, as react's `props.value` next to
-///   `useStateField(props.name, props.value)`: inside a form it is not the field's value.
-/// - The value (lang-core `resolveStateField`): the `$variable` when the model bound one; else the
-///   value stored under `name` in the enclosing form's entry (outside a form: in the message
-///   state, saved and restored with it); else the model's literal; else the initial value.
-/// - While the field is on screen and the message is not streaming, it registers its rules with
-///   the enclosing form, which validates it on submit. A field that is not shown is not validated.
-/// - `focusChanged(true)` clears the error, `focusChanged(false)` validates the value; a change
-///   clears the error.
-/// - Several fields in one component: one `OpenUIFormField` per name and value prop.
-/// - Outside a message (a `#Preview`) the value is local and there is no error.
+/// Without `value` (react-lang `useStateField(name)`, as react-ui Chips and OptionCards use it) the
+/// value is only what is stored under `name`. `default` is react-ui `useHydrateDefaultFieldValue`:
+/// once the message is done it is stored under `name` while nothing is stored there (also again
+/// after the value is cleared), so an untouched field submits it; with `value` it replaces the
+/// property's initial value.
 public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
     private let name: String
-    private let value: OpenUIBinding<Value>
+    private let value: OpenUIBinding<Value>?
     private let rules: OpenUIRules?
+    private let initial: Value?
     private let content: (OpenUIField<Value>) -> Content
+    /// The value of a field with no value prop outside a message (a `#Preview`).
+    private let local: OpenUIBinding<Value>
     @State private var registration = FieldRegistration()
     @Environment(\.isEnabled) private var isEnabled
     /// The form the field is drawn in (the nearest `OpenUIForm` or library Form around it).
     @Environment(\.openUIFormScope) private var form
+    /// The component the field is drawn in (a field with no value prop reads its element from it).
+    @Environment(\.openUITrigger) private var trigger
 
-    public init(_ name: String, value: OpenUIBinding<Value>, rules: OpenUIRules? = nil,
+    public init(_ name: String, value: OpenUIBinding<Value>? = nil, rules: OpenUIRules? = nil, default: Value? = nil,
                 @ViewBuilder content: @escaping (OpenUIField<Value>) -> Content) {
-        self.name = name; self.value = value; self.rules = rules; self.content = content
+        self.name = name; self.value = value; self.rules = rules; initial = `default`; self.content = content
+        local = value ?? OpenUIBinding(wrappedValue: `default` ?? Value.openUIEmpty)
+    }
+
+    /// The element the value is read from and written to; nil outside a message.
+    private var element: OpenUIBindingElement<Value>? {
+        if let value {
+            guard let element = value.element else { return nil }
+            guard let initial else { return element }
+            return OpenUIBindingElement(context: element.context, prop: element.prop, declared: initial)
+        }
+        // No value prop: "" reads nothing the model wrote, only what is stored under the name.
+        return trigger.owner.map {
+            OpenUIBindingElement(context: OpenUIComponentContext(node: $0.node, session: $0.session, collector: nil),
+                                 prop: "", declared: initial)
+        }
     }
 
     public var body: some View {
         let rules = self.rules?.openUIValue ?? .null
-        if let element = value.element {
+        if let element {
             let session = element.session, node = element.node, name = self.name, form = self.form
             let streaming = session.isStreaming
             let field = OpenUIField(
@@ -206,8 +200,13 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                     registration.update(next, session: session, node: node, scope: form) { element.raw(key: next.name, scope: form) }
                 }
                 .onDisappear { registration.remove() }
+                // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
+                // initial value is stored again.
+                .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in
+                    if cleared, !session.isStreaming { element.writeDefault(key: name, scope: form) }
+                }
         } else {
-            content(OpenUIField(value: value.binding, error: nil, enabled: isEnabled, focus: { _ in }))
+            content(OpenUIField(value: local.binding, error: nil, enabled: isEnabled, focus: { _ in }))
         }
     }
 }
@@ -216,7 +215,7 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
 @MainActor
 public struct OpenUIField<Value> {
     /// The value; setting it is one user change (stored under the field's name, or in the bound
-    /// `$variable`; ignored while the message streams). `field.$value` is a SwiftUI `Binding` for
+    /// `$variable`; it lands while the message streams, as in react-lang). `field.$value` is a SwiftUI `Binding` for
     /// controls (`TextField("Seat", text: field.$value)`).
     @Binding public var value: Value
     /// The validation message to show, nil when valid (or outside a form).

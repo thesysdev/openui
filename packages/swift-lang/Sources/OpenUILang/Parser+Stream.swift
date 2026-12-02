@@ -1,20 +1,9 @@
 // lang-core parser/parser.ts: createStreamParser (push, set, getResult; addStmt, scanNewCompleted,
 // currentResult).
 
-/// lang-core `StreamParser`: one streaming session. A value type: it holds the text received so far,
-/// scan state, and immutable parsed statements; it shares no mutable state.
-///
-/// Semantics (lang-core's, with the spec answer where lang-core's own statement scan diverges): a
-/// finished stream equals the batch parse of the same text, except that a trailing redefinition whose
-/// own text still needs closing keeps the earlier definition; while streaming, a trailing `$name`
-/// that may still be growing is not auto-declared. `finish()` is per call, like lang-core's
-/// `getResult(true)`: it does not seal the session, and truncated text stays `incomplete`.
-///
-/// One parse path: completed statements are parsed once, by the batch statement parser,
-/// when a newline ends them at bracket depth 0. The incremental bookkeeping leaves itself for good
-/// (every later result is a batch parse of the whole buffer) on anything it does not model exactly:
-/// a fence or comment character, a quote before a statement's `=`, a depth-0 `?` or `:`, a `?` line
-/// continuation, or a closer that does not match its opener.
+/// lang-core `StreamParser`: one streaming session (a value type). A finished stream equals the batch
+/// parse of the same text (deviation 5). Completed statements are parsed once, when a newline ends
+/// them at depth 0; anything the incremental scan does not model exactly falls back to batch parses.
 public struct StreamParser: Sendable {
     let library: Library
     private var buffer: [UInt16] = []
@@ -34,7 +23,6 @@ public struct StreamParser: Sendable {
     private var pendingOperators = 0
     private var pendingState = false
     private var incremental = true
-    private var latest: ParseResult?
     private enum Mode { case leading, plain, fenced, closed }
     private enum FirstLine { case pending, program, other }
     private var mode = Mode.leading
@@ -80,14 +68,9 @@ public struct StreamParser: Sendable {
     /// lang-core `getResult(true)`: the result with the stream treated as ended.
     public func finish() -> ParseResult { snapshot(complete: true) }
 
-    /// lang-core `getResult()`: the latest result.
-    public var result: ParseResult { latest ?? snapshot(complete: false) }
-
     private mutating func refresh() -> ParseResult {
         scanAppended()
-        let r = snapshot(complete: false)
-        latest = r
-        return r
+        return snapshot(complete: false)
     }
 
     /// lang-core parser.ts: scanNewCompleted (over the preprocessed view, as lang-core scans `cleaned`).
@@ -257,9 +240,7 @@ public struct StreamParser: Sendable {
     private mutating func commit(_ end: Int) {
         let text = stripComments(Array(buffer[start..<end]))
         for raw in split(tokenize(text)) {
-            let parsed = parseStatement(raw, source: text)
-            let s = Statement(id: parsed.id, kind: parsed.kind, expr: parsed.expr, exceeded: parsed.exceeded,
-                              pending: false, needsClosing: false, raw: parsed.raw, stateReads: parsed.stateReads)
+            let s = parseStatement(raw, source: text, completed: true)
             for r in refsByStatement[s.id] ?? [] { completedRefs[r, default: 1] -= 1 }
             var refs = Set<String>()
             s.expr.walk { n in
@@ -291,7 +272,7 @@ public struct StreamParser: Sendable {
         }
         if let name = unreadPending(tail, complete: complete) {
             // Nothing reads it yet: the batch parse would only list it as an orphan.
-            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), deferred: true))
+            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), stateReads: [], deferred: true))
         } else if let pending = openStringTail() {
             for s in pending where !(table.has(s.id) && s.needsClosing) { table.set(s) }
         } else if !tail.isEmpty {

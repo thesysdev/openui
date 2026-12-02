@@ -8,8 +8,6 @@ enum NodeKind: Equatable {
     case view
     /// A registered part: its parent draws it.
     case part
-    /// A spec component with no registered view: drawn as nothing, reported as a placeholder.
-    case placeholder
 }
 
 @MainActor
@@ -29,10 +27,8 @@ final class Node {
     @ObservationIgnored var children: [ChildKey: Node] = [:]
     /// The form the node is drawn in (react-lang FormNameContext where its view is): the
     /// `openUIFormScope` environment value at its view, set each time the view draws; nil outside
-    /// a form. Its own fields (a library field), presses and two-way props belong to it.
+    /// a form. Its presses and two-way props belong to it.
     @ObservationIgnored weak var drawnFormScope: FormScope?
-    /// The scope a library Form component (the role `.formScope`) opens for the views it draws.
-    @ObservationIgnored private(set) var ownFormScope: FormScope?
     /// Slot entries charged in this node's subtree in the pass that built it, and the limit errors
     /// that pass reported there: replayed when the identity skip reuses the subtree.
     @ObservationIgnored var subtreeCount = 0
@@ -48,13 +44,10 @@ final class Node {
          content: NodeContent, state: StateStore) {
         self.id = id; self.typeName = typeName; self.kind = kind; self.definition = definition
         self.element = element; self.content = content; self.state = state
-        if case .formScope? = definition?.role { ownFormScope = FormScope(node: self) }
     }
 
     /// A state key's value, untracked.
     func sessionValue(_ key: String) -> OpenUIValue { state.get(key) ?? .null }
-
-    var role: OpenUIComponentRole? { definition?.role }
 
     /// Marks this node and its subtree as gone.
     func detach() {
@@ -65,10 +58,27 @@ final class Node {
         }
     }
 
+    /// The child made from `element` (by identity): its `occurrence`-th one when the element is
+    /// listed more than once (`items = [a, a]` is two children, by position as react's keys), in
+    /// prop and position order, preferring the children of the prop `prop`; nil when none.
+    func child(of element: OpenUIElement, prop: String? = nil, occurrence: Int = 0) -> Node? {
+        let all = children.filter { $0.value.element === element }
+            .sorted { ($0.key.prop, $0.key.index) < ($1.key.prop, $1.key.index) }
+        let inProp = prop.map { p in all.filter { ChildKey.root($0.key.prop) == p } } ?? []
+        let matches = inProp.isEmpty ? all : inProp
+        return matches.isEmpty ? nil : matches[min(occurrence, matches.count - 1)].value
+    }
+
     /// A data prop's value as stored (limits applied); nil when absent or a slot.
     func data(_ prop: String) -> OpenUIValue? {
         guard let i = content.names.firstIndex(of: prop), case .data(let v) = content.props[i] else { return nil }
         return v
+    }
+
+    /// A prop's value as written, a slot's (an array literal) included; nil when absent.
+    func written(_ prop: String) -> OpenUIValue? {
+        guard has(prop) else { return nil }
+        return values[prop]
     }
 
     /// A slot prop's entries, grouped by top-level item; nil when the prop is not a slot.
@@ -91,6 +101,11 @@ struct ChildKey: Hashable {
     let prop: String
     let index: Int
     let type: String
+
+    /// The prop a path starts with (`footer` of `footer.button`, `value` of `value[3].label`).
+    static func root(_ path: String) -> String {
+        String(path.prefix { $0 != "." && $0 != "[" })
+    }
 }
 
 /// What a node's view draws, per prop in schema order. Equal contents draw the same.

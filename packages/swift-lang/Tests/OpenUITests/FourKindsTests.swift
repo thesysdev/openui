@@ -5,7 +5,7 @@
 // createLibrary; the zod is next to each type) and the line the Kotlin side prints.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 
@@ -14,7 +14,19 @@ import XCTest
     static var lines: [String] = []
     static var forms: [String: OpenUIFormScope] = [:]
     static var values: [String: Binding<String?>] = [:]
-    static func reset() { lines = []; forms = [:]; values = [:] }
+    static var actions: [String: OpenUIActionPlan] = [:]
+    static func reset() { lines = []; forms = [:]; values = [:]; actions = [:] }
+}
+
+/// A button.
+@OpenUIComponent
+struct TapButton: View {
+    var label: String
+    var action: OpenUIActionPlan?
+    var body: some View {
+        let _ = FK.actions[label] = action
+        Button(label) { action?() }
+    }
 }
 
 /// The root.
@@ -177,7 +189,7 @@ struct EmailForm: View {
 final class FourKindsTests: XCTestCase {
     static let library = OpenUILibrary(root: Screen.self, components: [
         Screen.self, Tabs.self, TabItem.self, LineChart.self, Series.self, FlightCard.self, Avatar.self, Row.self, SignupForm.self,
-        Note.self, TextBox.self, EmailForm.self,
+        Note.self, TextBox.self, EmailForm.self, TapButton.self,
     ])
 
     override func setUp() { MainActor.assumeIsolated { FK.reset() } }
@@ -265,15 +277,53 @@ final class FourKindsTests: XCTestCase {
         _ = w
     }
 
-    /// The root must draw; a tool cannot return a named model (it is a component).
-    func testModelIsNotARootOrToolData() {
-        XCTAssertThrowsError(try OpenUILibrary.validated(root: Series.self, components: [Series.self])) { error in
-            XCTAssertEqual("\(error)", "The root \"Series\" is an @OpenUIModel, which draws nothing; the root is an @OpenUIComponent")
+    /// react-lang createLibrary: the root is any component of the library, one that draws nothing
+    /// too (a model); a root missing from `components` is the one root error. A tool cannot return
+    /// a named model (it is a component).
+    func testModelRootAndToolData() throws {
+        let library = try OpenUILibrary.validated(root: Series.self, components: [Series.self])
+        XCTAssertEqual(library.storage.root, "Series")
+        XCTAssertThrowsError(try OpenUILibrary.validated(root: Series.self, components: [Screen.self])) { error in
+            XCTAssertEqual("\(error)", "Root component \"Series\" was not found in components. Available components: Screen")
         }
         XCTAssertThrowsError(try OpenUILibrary.validated(root: Screen.self, components: [Screen.self, Series.self], tools: [LoadSeries.self])) { error in
             XCTAssertEqual("\(error)", "Tool \"load_series\": its result is Series; a tool returns data only "
                            + "(no components, models or actions; data structs are @OpenUIModel(.inline))")
         }
+    }
+
+    /// An unknown step in a plan is skipped silently; the steps after it still run (react-lang
+    /// triggerAction ignores step types it does not know and reports nothing).
+    func testUnknownActionStepIsSkipped() {
+        var events: [String] = []
+        var errors: [OpenUIError] = []
+        let (_, w) = render("""
+            root = Screen([b])
+            b = TapButton("Go", Action([@ToAssistant("first"), FlightCard("A", "B"), @ToAssistant("second")]))
+            """, onAction: { events.append($0.humanFriendlyMessage) }, onError: { errors = $0 })
+        FK.actions["Go"]?()
+        settle()
+        XCTAssertEqual(events, ["first", "second"])
+        XCTAssertEqual(errors.map(\.code), [])
+        _ = w
+    }
+
+    /// `@OpenUrl` reaches onAction only for http and https; any other link is skipped silently and
+    /// the plan goes on (as Kotlin's renderer).
+    func testOpenUrlOnlyWebLinks() {
+        var events: [String] = []
+        let links = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,x", "  https://a.example",
+                     "%68ttps://b.example", "mailto:x@y.z", "/relative", "HTTPS://c.example/x", "https://example.com/a b",
+                     "http://d.example"]
+        let steps = links.map { "@OpenUrl(\"\($0)\")" }.joined(separator: ", ")
+        let (_, w) = render("root = Screen([b])\nb = TapButton(\"Go\", Action([\(steps), @ToAssistant(\"after\")]))",
+                            onAction: { event in
+            if case .openURL(let url, _) = event { events.append(url.absoluteString) } else { events.append(event.humanFriendlyMessage) }
+        })
+        FK.actions["Go"]?()
+        settle()
+        XCTAssertEqual(events, ["HTTPS://c.example/x", "https://example.com/a%20b", "http://d.example", "after"])
+        _ = w
     }
 
     /// OpenUIForm: the fields among the component's children store their values in the form's

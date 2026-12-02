@@ -76,7 +76,7 @@ public struct PropValue: Sendable, Hashable, CustomStringConvertible {
     public static let null = PropValue(storage: .null)
     static let undefined = PropValue(storage: .undefined)
     public static func string(_ s: String) -> PropValue { PropValue(storage: .string(LangText(s))) }
-    public static func text(_ s: LangText) -> PropValue { PropValue(storage: .string(s)) }
+    static func text(_ s: LangText) -> PropValue { PropValue(storage: .string(s)) }
     public static func number(_ n: Double) -> PropValue { PropValue(storage: .number(n)) }
     public static func bool(_ b: Bool) -> PropValue { PropValue(storage: .bool(b)) }
     /// Host data (inert).
@@ -120,14 +120,7 @@ public struct PropValue: Sendable, Hashable, CustomStringConvertible {
         }
     }
     /// The identity of an array, object or element (nil for other values).
-    var containerIdentity: ObjectIdentifier? {
-        switch storage {
-        case .array(let a): return ObjectIdentifier(a)
-        case .object(let o): return ObjectIdentifier(o)
-        case .element(let e): return ObjectIdentifier(e)
-        default: return nil
-        }
-    }
+    var containerIdentity: ObjectIdentifier? { containerObject.map(ObjectIdentifier.init) }
     var isNull: Bool { if case .null = storage { return true }; return false }
     var isScalar: Bool {
         switch storage { case .null, .bool, .number, .string: return true; default: return false }
@@ -152,8 +145,6 @@ public final class PropArray: Sendable, Hashable {
     public let items: [PropValue]
     let height: Int
     let origin: Origin
-    /// Host data.
-    public convenience init(_ items: [PropValue]) { self.init(items: items, origin: .host) }
     init(items: [PropValue], origin: Origin) {
         var h = 0
         for item in items { let x = item.height; if x > h { h = x } }

@@ -42,6 +42,19 @@ struct IsoNote: View {
     var body: some View { Text(text) }
 }
 
+/// Reads its children's types and props through the public `OpenUIChild` API (an OIU Popover).
+@OpenUIComponent
+struct IsoPopover: View {
+    var children: OpenUIChildren
+    var body: some View {
+        let names = children.compactMap { entry -> String? in
+            guard case .child(let child) = entry else { return nil }
+            return child.component(IsoCard.self)?.title ?? child.typeName
+        }
+        Text(names.joined(separator: ","))
+    }
+}
+
 /// A union of components, drawn with `switch`.
 @OpenUIModel
 enum IsoItem: View {
@@ -143,8 +156,8 @@ struct IsoPanel: View {
 
 @Suite struct DefaultIsolationTests {
     @Test func libraryExportsEveryKind() throws {
-        let library = try OpenUILibrary.validated(root: IsoEverything.self, components: [IsoEverything.self, IsoCard.self, IsoNote.self, IsoPanel.self],
-                                        functions: [IsoHalf.self], actions: [IsoCopy.self], tools: [IsoFindStops.self, IsoLogOut.self])
+        let library = OpenUILibrary(root: IsoEverything.self, components: [IsoEverything.self, IsoCard.self, IsoNote.self, IsoPanel.self],
+                                    functions: [IsoHalf.self], actions: [IsoCopy.self], tools: [IsoFindStops.self, IsoLogOut.self])
         let spec = try OpenUIValue(json: library.specJSON)
         let signature = spec[key: "components"]?[key: "IsoEverything"]?[key: "signature"]?.stringValue ?? ""
         #expect(signature.hasPrefix("IsoEverything(name: string, flag?: boolean"))

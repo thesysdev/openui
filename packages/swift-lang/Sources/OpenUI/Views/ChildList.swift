@@ -4,27 +4,19 @@ import SwiftUI
 /// One entry: the component, or the scalar as body text.
 struct ChildEntryView: View {
     let entry: OpenUIEntry
-    @Environment(\.openUIColors) private var colors
 
     var body: some View {
         switch entry {
         case .child(let child):
             child
         case .scalar(let value):
-            let text = value.displayString
-            Text(verbatim: text.collapsingWhitespace)
-                .font(OpenUIMetrics.body(16))
-                .foregroundStyle(colors.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .openUIWordMinWidth(text, size: 16)
+            switch value.kind {
+            case .string, .number, .bool: Text(verbatim: value.displayString.collapsingWhitespace)
+            // null and a plain object draw nothing; a nested array draws its items in place.
+            default: OpenUIRender(value)
+            }
         }
     }
-}
-
-extension EnvironmentValues {
-    /// Set by a parent for its direct children: true in a stretching column. Most components
-    /// fill their width anyway; a Button only widens when this is true.
-    @Entry public var openUIStretchesToWidth = false
 }
 
 extension StringProtocol {

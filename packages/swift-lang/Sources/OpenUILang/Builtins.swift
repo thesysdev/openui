@@ -69,7 +69,7 @@ func resolveField(_ value: PropValue, _ path: String) -> PropValue {
 }
 
 /// lang-core builtins.ts: the `fn` of each eager built-in function, on its named args.
-func callBuiltinFunction(_ name: String, _ args: [String: PropValue], depth: Int) -> PropValue {
+func callBuiltinFunction(_ name: String, _ args: [String: PropValue], depth: Int, charge: (Int) -> Bool = { _ in true }) -> PropValue {
     func arg(_ k: String) -> PropValue { args[k] ?? .undefined }
     func list(_ k: String) -> [PropValue]? { arg(k).arrayValue?.items }
     func sum(_ xs: [PropValue]) -> Double { xs.reduce(0) { $0 + toNumber($1) } }
@@ -92,10 +92,10 @@ func callBuiltinFunction(_ name: String, _ args: [String: PropValue], depth: Int
     case "Round":
         let d = arg("decimals").isNullish ? 0 : toNumber(arg("decimals"))
         let factor = pow(10, d)
-        return elementwise(arg("number"), depth: depth) { jsRound($0 * factor) / factor }
-    case "Abs": return elementwise(arg("number"), depth: depth) { Swift.abs($0) }
-    case "Floor": return elementwise(arg("number"), depth: depth) { $0.rounded(.down) }
-    case "Ceil": return elementwise(arg("number"), depth: depth) { $0.rounded(.up) }
+        return elementwise(arg("number"), charge) { jsRound($0 * factor) / factor }
+    case "Abs": return elementwise(arg("number"), charge) { Swift.abs($0) }
+    case "Floor": return elementwise(arg("number"), charge) { $0.rounded(.down) }
+    case "Ceil": return elementwise(arg("number"), charge) { $0.rounded(.up) }
     default: return .null
     }
 }
@@ -111,14 +111,11 @@ func jsRound(_ x: Double) -> Double {
 }
 
 /// lang-core builtins.ts: elementwise (a number, or each item of a list, nested lists too).
-/// On the evaluator's depth budget; a list shared by several places is mapped once.
-private func elementwise(_ v: PropValue, depth: Int, memo: IdentityMemo<PropValue> = IdentityMemo(), _ fn: (Double) -> Double) -> PropValue {
+private func elementwise(_ v: PropValue, _ charge: (Int) -> Bool, _ fn: (Double) -> Double) -> PropValue {
     guard let a = v.arrayValue else { return .number(fn(toNumber(v))) }
-    if depth >= nestingLimit { return .null } // embed already rejects a value this tall
-    if let done = memo.get(a) { return done }
-    let out = PropValue.array(a.items.map { elementwise($0, depth: depth + 1, memo: memo, fn) })
-    memo.put(a, out)
-    return out
+    // A nested list is walked item by item (on the work budget; spent, the rest is null).
+    guard charge(a.items.count) else { return .null }
+    return .array(a.items.map { elementwise($0, charge, fn) })
 }
 
 private func isNumericForSort(_ v: PropValue) -> Bool {

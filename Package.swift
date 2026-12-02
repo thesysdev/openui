@@ -21,9 +21,7 @@ let package = Package(
     products: [
         // packages/swift-lang
         .library(name: "OpenUILang", targets: ["OpenUILang"]),
-        .library(name: "OpenUI", targets: ["OpenUI", "OpenUIMacroSupport"]),
-        .library(name: "OpenUIRuntime", targets: ["OpenUI"]),
-        .plugin(name: "OpenUIExportSpec", targets: ["OpenUIExportSpec"]),
+        .library(name: "OpenUI", targets: ["OpenUI"]),
         // packages/libraries/intelligent-ui-swift
         .library(name: "OpenUIIntelligentUI", targets: ["OpenUIIntelligentUI"]),
     ],
@@ -39,18 +37,9 @@ let package = Package(
             .product(name: "SwiftDiagnostics", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ], path: "\(lang)/Sources/OpenUIMacros"),
-        .target(name: "OpenUI", dependencies: ["OpenUILang"], path: "\(lang)/Sources/OpenUI"),
-        .target(name: "OpenUIMacroSupport", dependencies: ["OpenUI", "OpenUIMacros"], path: "\(lang)/Sources/OpenUIMacroSupport"),
-        .plugin(
-            name: "OpenUIExportSpec",
-            capability: .command(
-                intent: .custom(verb: "openui-export-spec", description: "Write an OpenUI library's spec JSON (the input of the backend's prompt build)"),
-                permissions: [.writeToPackageDirectory(reason: "Writes the spec JSON file named by --output")]
-            ),
-            path: "\(lang)/Plugins/OpenUIExportSpec"
-        ),
+        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI"),
         // packages/libraries/intelligent-ui-swift
-        .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUIMacroSupport", "OpenUILang"],
+        .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUILang"],
                 path: "\(intelligentUI)/Sources/OpenUIIntelligentUI",
                 resources: [.copy("Lucide")]),
     ]

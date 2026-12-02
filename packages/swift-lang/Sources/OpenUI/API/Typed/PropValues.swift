@@ -1,37 +1,55 @@
 // How Swift types map to prop types for typed components. One conformance per type; the macro
 // only names the property's type (`OpenUIProp._typed(Int.self, ...)`, `context._read(Int.self, ...)`),
-// so a type that does not conform is a compiler error at that property. A hand-written conformance
-// must say how a value decodes (`init?(openUIValue:)`) and encodes (`openUIValue`): there is no
-// default that silently decodes nothing.
+// so a type that does not conform is a compiler error at that property. The conformances are
+// OpenUI's own (scalars, containers, OpenUIValue, children, rules), the macros' (`@OpenUIComponent`,
+// `@OpenUIModel`) and `OpenUIChoice`'s; the underscored requirements are theirs. A conformance
+// written by hand is not supported: a type of your own is an `@OpenUIModel` or an `OpenUIChoice`.
 import SwiftUI
 
-/// A Swift type a typed component's property can have.
+/// A Swift type a typed component's property can have: a built-in type, an `@OpenUIComponent`,
+/// an `@OpenUIModel` or an `OpenUIChoice` enum. Do not conform a type of your own by hand: the
+/// underscored requirements are for OpenUI and its macros and may change.
 public protocol OpenUIPropValue {
     /// The prop's type in the library spec (the zod schema it stands for).
     static var openUIPropType: OpenUIPropType { get }
     /// Reads the prop from an element: nil when it is absent, null or another type.
-    @MainActor static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self?
+    @MainActor static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self?
     /// Reads an array prop of this type (`[Self]`): nil when it is not an array.
-    @MainActor static func openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]?
+    @MainActor static func _openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]?
     /// One value inside a prop (an array item, an object field, a union case), with the components
     /// it holds resolved to the prop's children; nil for another type.
-    @MainActor static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self?
+    @MainActor static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self?
     /// One value (an array item, a record value, a binding's value); nil for another type.
-    init?(openUIValue: OpenUIValue)
+    init?(_openUIValue: OpenUIValue)
     /// The value written to the spec (a default) and to a binding.
     var openUIValue: OpenUIValue { get }
 }
 
 extension OpenUIPropValue {
-    @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
-        openUIDecode(context.value(prop), in: OpenUIValueScope(context: context, path: prop))
+    @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
+        _openUIDecode(context.value(prop), in: OpenUIValueScope(context: context, path: prop))
     }
-    @MainActor public static func openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]? {
+    @MainActor public static func _openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]? {
         let scope = OpenUIValueScope(context: context, path: prop)
-        return context.value(prop).arrayValue.map { $0.compactMap { openUIDecode($0, in: scope) } }
+        return context.value(prop).arrayValue.map { decodeItems($0, in: scope) }
     }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
-        Self(openUIValue: value)
+
+    /// The items of an array as this type, components listed twice each their own child. A children
+    /// list (`[OpenUIEntry]`, a union of one, any element type but `OpenUIValue`) is react-lang's
+    /// renderNode: a nested array is its items in place; null and objects are not entries.
+    @MainActor static func decodeItems(_ values: [OpenUIValue], in scope: OpenUIValueScope) -> [Self] {
+        var items = values
+        if Self.self != OpenUIValue.self, openUIPropType.isAny {
+            items = []
+            func add(_ v: OpenUIValue, _ depth: Int) {
+                if let inner = v.arrayValue, depth < OpenUILimits.nestingLimit { inner.forEach { add($0, depth + 1) } } else { items.append(v) }
+            }
+            values.forEach { add($0, 0) }
+        }
+        return zip(items, scope.items(items)).compactMap { _openUIDecode($0, in: $1) }
+    }
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
+        Self(_openUIValue: value)
     }
 }
 
@@ -43,6 +61,8 @@ public struct OpenUIValueScope {
     let context: OpenUIComponentContext?
     /// The prop and the path inside it, for reports (`stops[].days`).
     public let path: String
+    /// Which listing of a component the value is, when its array lists the element more than once.
+    var occurrence = 0
 
     init(context: OpenUIComponentContext?, path: String) { self.context = context; self.path = path }
 
@@ -50,15 +70,28 @@ public struct OpenUIValueScope {
     public static var none: OpenUIValueScope { OpenUIValueScope(context: nil, path: "") }
 
     /// The scope of a field of an object at this path.
-    public func field(_ name: String) -> OpenUIValueScope { OpenUIValueScope(context: context, path: path + "." + name) }
+    func field(_ name: String) -> OpenUIValueScope { OpenUIValueScope(context: context, path: path + "." + name) }
 
     /// The scope of an item of an array at this path.
-    public var item: OpenUIValueScope { OpenUIValueScope(context: context, path: path + "[]") }
+    var item: OpenUIValueScope { OpenUIValueScope(context: context, path: path + "[]") }
 
     /// The context of the child component `element` (a component the prop holds), nil when it is
     /// not one of this component's children (a value from state or a tool is data).
     public func context(of element: OpenUIElement) -> OpenUIComponentContext? {
-        context?.childContext(of: element)
+        context?.childContext(of: element, prop: ChildKey.root(path), occurrence: occurrence)
+    }
+
+    /// The scopes of an array's items: a component listed again is its next listing (`[a, a]`).
+    func items(_ values: [OpenUIValue]) -> [OpenUIValueScope] {
+        var seen: [ObjectIdentifier: Int] = [:]
+        return values.map { value in
+            var scope = item
+            if case .element(let e) = value.kind {
+                scope.occurrence = seen[ObjectIdentifier(e), default: 0]
+                seen[ObjectIdentifier(e)] = scope.occurrence + 1
+            }
+            return scope
+        }
     }
 
     /// Reports a whole number written with a fraction (`2.6` for an Int prop, read as 3).
@@ -82,7 +115,16 @@ public protocol OpenUIBindable: OpenUIPropValue {
 
 extension String: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .string }
-    public init?(openUIValue v: OpenUIValue) {
+    /// A number or boolean the model gave a String prop reads as JavaScript `String(x)` (42 -> "42",
+    /// 1e21 -> "1e+21", true -> "true"), as react draws it; the parser reports the mismatch.
+    @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> String? {
+        let v = context.value(prop)
+        switch v.kind {
+        case .number, .bool: return v.displayString
+        default: return String(_openUIValue: v)
+        }
+    }
+    public init?(_openUIValue v: OpenUIValue) {
         guard let s = v.stringValue else { return nil }
         self = s
     }
@@ -92,7 +134,7 @@ extension String: OpenUIBindable {
 
 extension Double: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard let n = v.numberValue, n.isFinite else { return nil }
         self = n
     }
@@ -102,8 +144,8 @@ extension Double: OpenUIBindable {
 
 extension Float: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(openUIValue v: OpenUIValue) {
-        guard let n = Double(openUIValue: v) else { return nil }
+    public init?(_openUIValue v: OpenUIValue) {
+        guard let n = Double(_openUIValue: v) else { return nil }
         self = Float(n)
     }
     public var openUIValue: OpenUIValue { .number(Double(self)) }
@@ -112,8 +154,8 @@ extension Float: OpenUIBindable {
 
 extension CGFloat: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(openUIValue v: OpenUIValue) {
-        guard let n = Double(openUIValue: v) else { return nil }
+    public init?(_openUIValue v: OpenUIValue) {
+        guard let n = Double(_openUIValue: v) else { return nil }
         self = CGFloat(n)
     }
     public var openUIValue: OpenUIValue { .number(Double(self)) }
@@ -124,12 +166,12 @@ extension CGFloat: OpenUIBindable {
 /// prop, reported as a `type-mismatch` warning.
 extension Int: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(openUIValue v: OpenUIValue) {
-        guard let n = Double(openUIValue: v), abs(n) < 9.0e15 else { return nil }
+    public init?(_openUIValue v: OpenUIValue) {
+        guard let n = Double(_openUIValue: v), abs(n) < 9.0e15 else { return nil }
         self = Int(n.rounded())
     }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Int? {
-        guard let n = Int(openUIValue: value) else { return nil }
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Int? {
+        guard let n = Int(_openUIValue: value) else { return nil }
         if let raw = value.numberValue, raw != raw.rounded() { scope.reportRounded(raw, to: n) }
         return n
     }
@@ -139,7 +181,7 @@ extension Int: OpenUIBindable {
 
 extension Bool: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .bool }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard let b = v.boolValue else { return nil }
         self = b
     }
@@ -150,11 +192,11 @@ extension Bool: OpenUIBindable {
 /// Any value (`z.any()`): data the component inspects itself.
 extension OpenUIValue: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .any }
-    @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIValue? {
+    @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIValue? {
         let v = context.value(prop)
         return v.isNull ? nil : v
     }
-    public init?(openUIValue v: OpenUIValue) { self = v }
+    public init?(_openUIValue v: OpenUIValue) { self = v }
     public var openUIValue: OpenUIValue { self }
     public static var openUIEmpty: OpenUIValue { .null }
 }
@@ -173,7 +215,7 @@ public protocol OpenUIChoiceRawValue: Sendable {
 extension String: OpenUIChoiceRawValue {
     public static func openUIChoiceType(_ values: [String]) -> OpenUIPropType { .choice(values) }
     public var openUIChoiceValue: OpenUIValue { .string(self) }
-    public init?(openUIChoiceValue v: OpenUIValue) { self.init(openUIValue: v) }
+    public init?(openUIChoiceValue v: OpenUIValue) { self.init(_openUIValue: v) }
 }
 
 extension Int: OpenUIChoiceRawValue {
@@ -202,7 +244,7 @@ extension OpenUIChoice {
         let values = RawValue.openUIChoiceType(allCases.map(\.rawValue))
         return openUITypeName.map { .named($0, values) } ?? values
     }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard let raw = RawValue(openUIChoiceValue: v) else { return nil }
         self.init(rawValue: raw)
     }
@@ -219,16 +261,16 @@ extension OpenUIChoice {
 /// Optional: the model may leave it out; nil until it arrives (and when it is null).
 extension Optional: OpenUIPropValue where Wrapped: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { Wrapped.openUIPropType }
-    @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
-        Wrapped.openUIRead(context, prop).map { .some($0) }
+    @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
+        Wrapped._openUIRead(context, prop).map { .some($0) }
     }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
         if value.isNull { return .some(.none) }
-        return Wrapped.openUIDecode(value, in: scope).map { .some($0) }
+        return Wrapped._openUIDecode(value, in: scope).map { .some($0) }
     }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         if v.isNull { self = .none; return }
-        guard let w = Wrapped(openUIValue: v) else { return nil }
+        guard let w = Wrapped(_openUIValue: v) else { return nil }
         self = .some(w)
     }
     public var openUIValue: OpenUIValue { self?.openUIValue ?? .null }
@@ -238,25 +280,19 @@ extension Optional: OpenUIBindable where Wrapped: OpenUIPropValue {
     public static var openUIEmpty: Self { .none }
 }
 
-/// An array (`z.array`). Items of another type are left out (and reported as a type mismatch).
+/// An array (`z.array`). Items of another type are left out.
 extension Array: OpenUIPropValue where Element: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .array(Element.openUIPropType) }
-    @MainActor public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> [Element]? {
-        guard let items = Element.openUIReadArray(context, prop) else { return nil }
-        if let raw = context.value(prop).arrayValue, raw.count != items.count, context.isRawValueArray(prop),
-           !raw.contains(where: { if case .element = $0.kind { return true }; return false }) {
-            context.reportTypeMismatch(prop: prop, expected: OpenUITyped.typeText(openUIPropType))
-        }
-        return items
+    @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> [Element]? {
+        Element._openUIReadArray(context, prop)
     }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [Element]? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [Element]? {
         guard let items = value.arrayValue else { return nil }
-        let inner = scope.item
-        return items.compactMap { Element.openUIDecode($0, in: inner) }
+        return Element.decodeItems(items, in: scope)
     }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard let items = v.arrayValue else { return nil }
-        self = items.compactMap(Element.init(openUIValue:))
+        self = items.compactMap(Element.init(_openUIValue:))
     }
     public var openUIValue: OpenUIValue { .array(map(\.openUIValue)) }
 }
@@ -268,20 +304,20 @@ extension Array: OpenUIBindable where Element: OpenUIPropValue {
 /// A record (`z.record(z.string(), value)`): string keys, values of one type.
 extension Dictionary: OpenUIPropValue where Key == String, Value: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .record(Value.openUIPropType) }
-    @MainActor public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [String: Value]? {
+    @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> [String: Value]? {
         guard case .object(let o) = value.kind else { return nil }
         var out: [String: Value] = [:]
         for (key, item) in o.entries {
-            guard let v = Value.openUIDecode(item, in: scope.field(key)) else { continue }
+            guard let v = Value._openUIDecode(item, in: scope.field(key)) else { continue }
             out[key] = v
         }
         return out
     }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard case .object(let o) = v.kind else { return nil }
         var out: [String: Value] = [:]
         for (key, value) in o.entries {
-            guard let item = Value(openUIValue: value) else { continue }
+            guard let item = Value(_openUIValue: value) else { continue }
             out[key] = item
         }
         self = out
@@ -301,15 +337,15 @@ extension Dictionary: OpenUIBindable where Key == String, Value: OpenUIPropValue
 extension OpenUIChildren: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .array(.any) }
     /// Children are elements of this component, never a plain value.
-    public nonisolated init?(openUIValue: OpenUIValue) { return nil }
+    public nonisolated init?(_openUIValue: OpenUIValue) { return nil }
     public nonisolated var openUIValue: OpenUIValue { .null }
     /// nil until the model writes the prop (so `OpenUIChildren?` is nil then); null reads as none.
-    public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChildren? {
+    public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChildren? {
         context.has(prop) ? context.children(prop) : nil
     }
     /// A union case (`string | any[]`): the list is the prop's (or an object field's) children.
     /// Not inside an array item (a list there has no path of its own).
-    public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIChildren? {
+    public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIChildren? {
         guard value.arrayValue != nil, let context = scope.context, !scope.path.contains("[]") else { return nil }
         return context.children(at: scope.path)
     }
@@ -322,7 +358,7 @@ extension OpenUIChildren: nonisolated OpenUIPropValue {
 extension OpenUIEntry: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .any }
     /// A scalar (a component is an element of the component, never a plain value).
-    public nonisolated init?(openUIValue v: OpenUIValue) {
+    public nonisolated init?(_openUIValue v: OpenUIValue) {
         switch v.kind {
         case .string, .number, .bool: self = .scalar(v)
         default: return nil
@@ -332,8 +368,8 @@ extension OpenUIEntry: nonisolated OpenUIPropValue {
         if case .scalar(let v) = self { return v }
         return .null
     }
-    public static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIEntry? {
-        guard case .element(let element) = value.kind else { return OpenUIEntry(openUIValue: value) }
+    public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIEntry? {
+        guard case .element(let element) = value.kind else { return OpenUIEntry(_openUIValue: value) }
         guard let context = scope.context(of: element) else { return nil }
         return .child(OpenUIChild(node: context.node, session: context.session))
     }
@@ -343,9 +379,9 @@ extension OpenUIEntry: nonisolated OpenUIPropValue {
 extension OpenUIChild: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .any }
     /// A child is an element of this component, never a plain value.
-    public nonisolated init?(openUIValue: OpenUIValue) { return nil }
+    public nonisolated init?(_openUIValue: OpenUIValue) { return nil }
     public nonisolated var openUIValue: OpenUIValue { .null }
-    public static func openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChild? {
+    public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChild? {
         context.child(prop)
     }
 }
@@ -370,10 +406,12 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
     }
 
     public static var openUIPropType: OpenUIPropType {
-        .object([.bool("required"), .bool("email"), .bool("url"), .bool("numeric"), .number("min"), .number("max"),
-                 .number("minLength"), .number("maxLength"), .string("pattern")])
+        let fields: [(String, OpenUIPropType)] = [("required", .bool), ("email", .bool), ("url", .bool), ("numeric", .bool),
+                                                  ("min", .number), ("max", .number), ("minLength", .number),
+                                                  ("maxLength", .number), ("pattern", .string)]
+        return .object(fields.map { OpenUIProp($0.0, $0.1) })
     }
-    public init?(openUIValue v: OpenUIValue) {
+    public init?(_openUIValue v: OpenUIValue) {
         guard case .object = v.kind else { return nil }
         required = v[key: "required"]?.boolValue; email = v[key: "email"]?.boolValue; url = v[key: "url"]?.boolValue
         numeric = v[key: "numeric"]?.boolValue; min = v[key: "min"]?.numberValue; max = v[key: "max"]?.numberValue
@@ -400,16 +438,12 @@ extension OpenUIProp {
     /// - `required`: the property is not optional and has no initial value.
     /// - `default`: the property's initial value (written to the spec, used when the model leaves
     ///   the prop out).
-    /// - `of`: the component names a child prop accepts (builder form; nil: any).
+    /// - `of`: the component names a child prop accepts (nil: any).
     @_documentation(visibility: internal)
     public static func _typed<T: OpenUIPropValue>(_ type: T.Type, _ name: String, required: Bool = false, default value: T? = nil,
                                                  bindable: Bool = false, of types: [String]? = nil,
-                                                 limit: OpenUIPropLimit? = nil, description: String? = nil) -> OpenUIProp {
+                                                 description: String? = nil) -> OpenUIProp {
         var propType = T.openUIPropType
-        if OpenUITyped.recordHoldsComponents(propType) {
-            preconditionFailure("OpenUIProp._typed: `\(name)` (\(OpenUITyped.typeText(propType))): components cannot be "
-                                + "record values; use an array")
-        }
         if let types {
             switch propType {
             case .array: propType = .array(.component(types))
@@ -418,18 +452,16 @@ extension OpenUIProp {
         }
         let defaultValue = value.map(\.openUIValue).flatMap { $0.isNull ? nil : $0 }
         return OpenUIProp(name, propType, required: required && defaultValue == nil, default: defaultValue, bindable: bindable,
-                          limit: limit, description: description)
+                          description: description)
     }
 }
 
 extension OpenUIComponentContext {
-    /// A typed prop: nil when the model has not written it (or wrote null). A value of another
-    /// type is reported as `type-mismatch` (after the stream ends) and read as nil.
+    /// A typed prop: nil when the model has not written it, wrote null, or wrote a value of
+    /// another type (the parser reports mistyped literals).
     @_documentation(visibility: internal)
     public func _read<T: OpenUIPropValue>(_ type: T.Type, _ prop: String) -> T? {
-        if let v = T.openUIRead(self, prop) { return v }
-        if !value(prop).isNull { reportTypeMismatch(prop: prop, expected: OpenUITyped.typeText(T.openUIPropType)) }
-        return nil
+        T._openUIRead(self, prop)
     }
 
     /// The label of an action plan's press: the first non-empty `@ToAssistant` message of `plan`,
@@ -438,9 +470,6 @@ extension OpenUIComponentContext {
         for case .continueConversation(let message, _) in plan.steps where !message.string.isEmpty { return message.string }
         return typeName
     }
-
-    /// The raw value is an array (so an item count can be compared).
-    func isRawValueArray(_ prop: String) -> Bool { value(prop).arrayValue != nil }
 
     /// Reports an Int prop written with a fraction: a `type-mismatch` warning (the value is rounded).
     func reportRounded(prop: String, value: Double, rounded: Int) {
@@ -468,7 +497,7 @@ public struct OpenUIObjectFields {
     /// The field `name` as `T`: nil when absent, null or another type.
     public func read<T: OpenUIPropValue>(_ type: T.Type, _ name: String) -> T? {
         guard let v = value[key: name], !v.isNull else { return nil }
-        return T.openUIDecode(v, in: scope.field(name))
+        return T._openUIDecode(v, in: scope.field(name))
     }
 }
 
@@ -490,7 +519,7 @@ public struct OpenUIObjectValues: Sendable {
     /// The field `name` as `T`: nil when absent, null or another type.
     public func read<T: OpenUIPropValue>(_ type: T.Type, _ name: String) -> T? {
         guard let v = value[key: name], !v.isNull else { return nil }
-        return T(openUIValue: v)
+        return T(_openUIValue: v)
     }
 
     /// An object of these fields in order; null fields are left out (zod's optional fields).
@@ -503,17 +532,4 @@ public struct OpenUIObjectValues: Sendable {
 enum OpenUITyped {
     /// The signature text of a type (`number`, `"a" | "b"`, `Series[]`).
     static func typeText(_ type: OpenUIPropType) -> String { LibrarySpec.typeText(type) }
-
-    /// Components inside a record (`[String: FlightCard]`): the renderer draws the components of
-    /// arrays, objects and unions only, so these would always read as nothing.
-    static func recordHoldsComponents(_ type: OpenUIPropType) -> Bool {
-        switch type {
-        case .record(let value): return value.holdsComponents
-        case .array(let item): return recordHoldsComponents(item)
-        case .union(let types): return types.contains(where: recordHoldsComponents)
-        case .object(let fields): return fields.contains { recordHoldsComponents($0.type) }
-        case .named(_, let inner): return recordHoldsComponents(inner)
-        default: return false
-        }
-    }
 }

@@ -5,10 +5,12 @@
 
 extension OpenUISession {
     /// One user change of an `@OpenUIBinding` prop: the bound `$variable`, else the value stored
-    /// under `key` in `scope`'s entry (nil: at page level). Nothing is written while the message streams, while the element is still
-    /// streaming in, for a removed element, or when the value did not change.
+    /// under `key` in `scope`'s entry (nil: at page level). A write while the message streams lands
+    /// (react-lang `useStateField` does not guard streaming; the controls are disabled meanwhile).
+    /// Nothing is written while the element is still streaming in, for a removed element, or when
+    /// the value did not change.
     func writeOpenUIBinding(_ node: Node, prop: String, key: String, scope: FormScope?, _ value: OpenUIValue) {
-        guard !isStreaming, !node.detached, !node.element.partial, currentResult != nil else { return }
+        guard !node.detached, !node.element.partial, currentResult != nil else { return }
         if case .binding(let b)? = node.data(prop)?.kind {
             guard values.get(b.target) != value else { return }
             writeBinding(b, value)

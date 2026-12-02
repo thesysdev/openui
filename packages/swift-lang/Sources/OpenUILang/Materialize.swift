@@ -400,7 +400,9 @@ final class Materializer {
         var mapped = nameArgs(args, params)
         var invalid = false
         let errorsBefore = errors.count
-        let v = validator
+        // A function's or action's literal arguments, not a component's props.
+        var v = validator
+        v.target = .literalArgument
         for p in params {
             let index = mapped.firstIndex { $0.0 == p.name }
             let arg = index.map { mapped[$0].1 }

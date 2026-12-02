@@ -3,15 +3,8 @@
 // null and plain objects as nothing.
 import SwiftUI
 
-/// Draws any value as react-lang's `renderNode(value)` does: a component the model wrote draws as
-/// that component (a child node with its own identity, error reports and streaming, as any child);
-/// a string, number or boolean draws as body text (`3`, `true`); an array draws each item in order
-/// (nested arrays in place); null and plain objects draw nothing. Put it in a layout: each item is
-/// one subview.
-///
-/// Only components the model wrote in this component's props are drawn. Data shaped like one (a
-/// tool result `{type: "element", typeName: ...}`, a value built by the app) stays data and draws
-/// nothing.
+/// Draws any value as react-lang's `renderNode(value)`: a component the model wrote in this
+/// component's props as itself, scalars as text, arrays item by item, null and objects as nothing.
 @MainActor
 public struct OpenUIRender: View {
     let value: OpenUIValue
@@ -21,22 +14,25 @@ public struct OpenUIRender: View {
 
     public var body: some View {
         var entries: [OpenUIEntry] = []
-        collect(value, into: &entries, depth: 0)
+        var seen: [ObjectIdentifier: Int] = [:]
+        collect(value, into: &entries, seen: &seen, depth: 0)
         return ForEach(OpenUIEntry.keyed(entries), id: \.key) { item in
             ChildEntryView(entry: item.entry)
-                .environment(\.openUIStretchesToWidth, false)
         }
     }
 
-    private func collect(_ value: OpenUIValue, into entries: inout [OpenUIEntry], depth: Int) {
+    private func collect(_ value: OpenUIValue, into entries: inout [OpenUIEntry], seen: inout [ObjectIdentifier: Int], depth: Int) {
         guard depth < OpenUILimits.nestingLimit else { return }
         switch value.kind {
         case .string, .number, .bool:
             entries.append(.scalar(value))
         case .array(let items):
-            for item in items.items { collect(item, into: &entries, depth: depth + 1) }
+            for item in items.items { collect(item, into: &entries, seen: &seen, depth: depth + 1) }
         case .element(let element):
-            if let parent, let node = parent.child(of: element) {
+            // A component listed again (`[a, a]`) is its next child, by position as react's keys.
+            let occurrence = seen[ObjectIdentifier(element), default: 0]
+            seen[ObjectIdentifier(element)] = occurrence + 1
+            if let parent, let node = parent.child(of: element, occurrence: occurrence) {
                 entries.append(.child(OpenUIChild(node: node, session: parent.session)))
             }
         case .null, .object, .action, .binding:
@@ -51,18 +47,21 @@ struct RenderParent {
     let node: Node
     let session: OpenUISession
 
-    /// The child node made from `element` (by identity), also under the parts this view draws.
+    /// The child node made from `element` (by identity), also under the parts this view draws: its
+    /// `occurrence`-th one, in prop and position order, when the element is listed more than once.
     @MainActor
-    func child(of element: OpenUIElement) -> Node? {
+    func child(of element: OpenUIElement, occurrence: Int = 0) -> Node? {
         _ = node.content
-        var stack: [(Node, Int)] = [(node, 0)]
-        while let (n, depth) = stack.popLast() {
-            for child in n.children.values {
-                if child.element === element { return child }
-                if child.kind == .part, depth < OpenUILimits.nestingLimit { stack.append((child, depth + 1)) }
+        var matches: [Node] = []
+        var queue: [(Node, Int)] = [(node, 0)]
+        while !queue.isEmpty {
+            let (n, depth) = queue.removeFirst()
+            for (_, child) in n.children.sorted(by: { ($0.key.prop, $0.key.index) < ($1.key.prop, $1.key.index) }) {
+                if child.element === element { matches.append(child) }
+                if child.kind == .part, depth < OpenUILimits.nestingLimit { queue.append((child, depth + 1)) }
             }
         }
-        return nil
+        return matches.isEmpty ? nil : matches[min(occurrence, matches.count - 1)]
     }
 }
 

@@ -62,7 +62,10 @@ extension ParseResult {
     /// lang-core evaluate-tree.ts `evaluateRoot`: the root element with every prop evaluated against
     /// `ctx` (or the component a runtime entry picks). Runtime diagnostics go to `ctx.reportError`.
     public func evaluateRoot(_ ctx: EvaluationContext) -> ElementNode? {
-        Evaluator(self, ctx).evaluateRoot(self)
+        // A pass costs at most two budgets: one for the root, one shared by every later evaluation
+        // on this result (queries, mutations, presses, bindings) until the next root evaluation.
+        passBudget.reset()
+        return Evaluator(self, ctx, budget: EvaluationBudget()).evaluateRoot(self)
     }
 
     /// lang-core evaluator.ts `evaluate`: one expression (for example a `@Set` step's `valueAST`)

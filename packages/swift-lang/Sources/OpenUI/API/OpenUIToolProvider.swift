@@ -28,7 +28,3 @@ public struct OpenUITools: OpenUIToolProvider {
         return try await tool(arguments)
     }
 }
-
-extension OpenUITools: OpenUIToolNameListing {
-    var toolNames: Set<String>? { Set(tools.keys) }
-}

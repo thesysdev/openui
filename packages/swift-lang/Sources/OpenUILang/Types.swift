@@ -11,7 +11,7 @@ public struct ParamDef: Sendable {
     public let defaultValue: PropValue?
     /// The JSON Schema fragment (with data `$ref`s inlined).
     public let schema: PropValue?
-    public init(name: String, required: Bool, defaultValue: PropValue? = nil, schema: PropValue? = nil) {
+    init(name: String, required: Bool, defaultValue: PropValue? = nil, schema: PropValue? = nil) {
         self.name = name; self.required = required; self.defaultValue = defaultValue; self.schema = schema
     }
 }
@@ -84,11 +84,6 @@ public struct OpenUIError: Error, Sendable, Hashable, LocalizedError, CustomStri
         self.source = source; self.code = code; self.message = message; self.statementId = statementId
         self.component = component; self.path = path; self.toolName = toolName; self.hint = hint; self.severity = severity
     }
-    public static func == (a: OpenUIError, b: OpenUIError) -> Bool {
-        a.source == b.source && a.code == b.code && a.message == b.message && a.statementId == b.statementId
-            && a.component == b.component && a.path == b.path && a.toolName == b.toolName && a.hint == b.hint && a.severity == b.severity
-    }
-    public func hash(into hasher: inout Hasher) { hasher.combine(code); hasher.combine(message); hasher.combine(statementId) }
 
     /// `LocalizedError`: the humanized message (so `localizedDescription` reads it).
     public var errorDescription: String? { message }
@@ -118,7 +113,7 @@ public struct ReactiveAssign: Sendable, Hashable {
     public let expr: ASTNode
     /// JavaScript object identity: `==` in the language compares bindings by reference, as lang-core does.
     let identity = ValueIdentity()
-    public init(target: String, expr: ASTNode) { self.target = target; self.expr = expr }
+    init(target: String, expr: ASTNode) { self.target = target; self.expr = expr }
     public static func == (a: ReactiveAssign, b: ReactiveAssign) -> Bool { a.target == b.target && a.expr === b.expr }
     public func hash(into hasher: inout Hasher) { hasher.combine(target) }
 }
@@ -213,7 +208,7 @@ public struct QueryStatementInfo: Sendable {
     /// The queries whose results the tool name or args read; it runs once each has a result.
     public let waitFor: [String]?
     public let complete: Bool
-    public init(statementId: String, toolAST: ASTNode?, argsAST: ASTNode?, defaultsAST: ASTNode?, refreshAST: ASTNode?,
+    init(statementId: String, toolAST: ASTNode?, argsAST: ASTNode?, defaultsAST: ASTNode?, refreshAST: ASTNode?,
                 deps: [String]?, waitFor: [String]?, complete: Bool) {
         self.statementId = statementId; self.toolAST = toolAST; self.argsAST = argsAST; self.defaultsAST = defaultsAST
         self.refreshAST = refreshAST; self.deps = deps; self.waitFor = waitFor; self.complete = complete
@@ -225,7 +220,7 @@ public struct MutationStatementInfo: Sendable {
     public let statementId: String
     public let toolAST: ASTNode?
     public let argsAST: ASTNode?
-    public init(statementId: String, toolAST: ASTNode?, argsAST: ASTNode?) {
+    init(statementId: String, toolAST: ASTNode?, argsAST: ASTNode?) {
         self.statementId = statementId; self.toolAST = toolAST; self.argsAST = argsAST
     }
 }
@@ -244,7 +239,7 @@ public struct ParseResult: Sendable {
         public let statementCount: Int
         /// Parser diagnostics, with lang-core's messages and hints.
         public let errors: [OpenUIError]
-        public init(incomplete: Bool, unresolved: [String], orphaned: [String], statementCount: Int, errors: [OpenUIError]) {
+        init(incomplete: Bool, unresolved: [String], orphaned: [String], statementCount: Int, errors: [OpenUIError]) {
             self.incomplete = incomplete; self.unresolved = unresolved; self.orphaned = orphaned
             self.statementCount = statementCount; self.errors = errors
         }
@@ -263,8 +258,8 @@ public struct ParseResult: Sendable {
     let program: [Statement]
     /// Values the program uses in several places (evaluation evaluates each once).
     let shared: Set<ObjectIdentifier>
-    /// The statement names, in definition order (a redefinition keeps the first one's place).
-    public var statementIds: [String] { program.map { $0.id } }
+    /// The work budget the evaluations after the last `evaluateRoot` share (native).
+    let passBudget = PassBudget()
 }
 
 extension PropValue {

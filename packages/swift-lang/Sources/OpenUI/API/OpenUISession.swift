@@ -1,22 +1,20 @@
 // react-lang hooks/useOpenUIState.ts as one object: the streaming parser, the state store, the
-// query manager, action plans, forms and errors of one message. OpenUIView(source:) owns one; an app
-// that feeds text itself (or keeps sessions in its message model) owns them and shows each with
-// OpenUIView(session:). Everything runs on the main actor; no thread hop bounds anything.
+// query manager, action plans, forms and errors of one message. Each OpenUIView owns one. Everything
+// runs on the main actor.
 import Observation
 
-/// One message's runtime. Feed text with `append`/`finish` (or `update`), show it with
-/// `OpenUIView(session:)`.
+/// One message's runtime, owned by its `OpenUIView`. Fed with `update` (or `append`/`finish`).
 @MainActor
 @Observable
-public final class OpenUISession {
+final class OpenUISession {
     // MARK: Observed by views
 
     /// True until `finish()` (or an update with `isStreaming: false`). Buttons and inputs are disabled.
-    public private(set) var isStreaming = true
+    private(set) var isStreaming = true
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
-    public private(set) var errors: [OpenUIError] = []
+    private(set) var errors: [OpenUIError] = []
     /// Query loading and query errors (react-lang `RendererQueryState`).
-    public private(set) var query = OpenUIQueryState(isLoading: false, errors: [])
+    private(set) var query = OpenUIQueryState(isLoading: false, errors: [], retry: {})
     /// The root of the runtime tree, nil until a root statement renders.
     var root: Node?
 
@@ -50,19 +48,17 @@ public final class OpenUISession {
     @ObservationIgnored var refreshNeeded = false
     /// (result version, store version, generation) of the last query evaluation.
     @ObservationIgnored var lastQueryInputs: [Int]?
+    /// The query evaluation waits for the next main-actor turn (react-lang's effect after render).
+    @ObservationIgnored var queryEffectScheduled = false
+    @ObservationIgnored var queryEffectDue = false
     @ObservationIgnored var evaluationErrors: [OpenUIError] = []
     @ObservationIgnored var limitErrors: [OpenUIError] = []
-    /// Action plans waiting on a mutation, by press key (`OpenUIActionPlan.isRunning`).
-    var runningPlans: [String: Int] = [:]
-    @ObservationIgnored var actionErrors: [OpenUIError] = []
     @ObservationIgnored var textLimitError: OpenUIError?
-    /// `reportLimit` errors by node id (Runtime/Errors.swift).
+    /// Errors component views reported, by node id (Runtime/Errors.swift).
     @ObservationIgnored var componentReports: [Int: ComponentReport] = [:]
     @ObservationIgnored var reportPublishScheduled = false
     /// nil until something was published (react's empty error key).
     @ObservationIgnored var lastPublished: [OpenUIError]?
-    /// The unanswered library tools last reported (nil: not checked yet).
-    @ObservationIgnored var reportedUnansweredTools: [String]?
     /// Plan continuations waiting on a mutation (cancelled when the session goes).
     @ObservationIgnored var planTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored var nextPlanTask = 0
@@ -71,12 +67,11 @@ public final class OpenUISession {
     /// - `toolProvider`: answers Query and Mutation calls (react-lang `toolProvider`).
     /// - `initialState`: a state saved from `onStateUpdate`, to restore (react-lang `initialState`).
     /// - `onAction`, `onError`, `onStateUpdate`: react-lang's callbacks, on the main actor.
-    public init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
+    init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
                 limits: OpenUILimits = .default,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
                 onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
-        Self.created += 1
         self.library = library.storage
         self.limits = limits
         inputs = SessionInputs(provider: toolProvider, onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
@@ -85,12 +80,9 @@ public final class OpenUISession {
         tree = NodeTree(library: library.storage, state: store)
         parser = library.storage.parser.stream()
         queries = QueryManager(host: self)
+        query = OpenUIQueryState(isLoading: false, errors: [], retry: { [weak self] in self?.retryQueries() })
         if let initialState { restore(initialState) }
-        checkToolHandlers()
     }
-
-    /// Sessions created in this process (diagnostics: a view must not create one per redraw).
-    static var created = 0
 
     isolated deinit {
         for task in planTasks.values { task.cancel() }
@@ -100,7 +92,7 @@ public final class OpenUISession {
     // MARK: Text
 
     /// Appends streamed text. Deltas that arrive in one main-queue turn are parsed once.
-    public func append(_ delta: String) {
+    func append(_ delta: String) {
         pendingText += delta
         guard !flushScheduled else { return }
         flushScheduled = true
@@ -108,7 +100,7 @@ public final class OpenUISession {
     }
 
     /// Ends the stream: the final program renders, buttons enable, queries run.
-    public func finish() {
+    func finish() {
         transaction {
             takePendingText()
             isStreaming = false
@@ -118,7 +110,7 @@ public final class OpenUISession {
 
     /// Sets the whole text so far: text that extends the previous text is appended, anything else
     /// replaces the message (`replace`).
-    public func update(source: String, isStreaming streaming: Bool) {
+    func update(source: String, isStreaming streaming: Bool) {
         takePendingText()
         if source.utf8.count >= text.utf8.count, source.utf8.starts(with: text.utf8) {
             transaction {
@@ -131,17 +123,15 @@ public final class OpenUISession {
         }
     }
 
-    /// The message was regenerated: plans and fetches of the old text stop, cached results and form
-    /// errors are dropped, and `source` is parsed afresh. State is kept (react-lang keeps the store).
-    public func replace(_ source: String, isStreaming streaming: Bool = false) {
+    /// The message was regenerated or edited: form errors are dropped and `source` is parsed afresh.
+    /// State, query results and mutation results are kept (react-lang keeps the store and the query
+    /// manager): a query whose tool and args did not change is not fetched again, and statements
+    /// the new text no longer has are dropped when the new text is evaluated.
+    func replace(_ source: String, isStreaming streaming: Bool = false) {
         transaction {
             pendingText = ""
-            moveGeneration()
-            queries.dispose()
-            queries = QueryManager(host: self)
             lastQueryInputs = nil
             forms.clearAll()
-            actionErrors = []
             textLimitError = nil
             text = ""
             parser = library.parser.stream()
@@ -163,36 +153,34 @@ public final class OpenUISession {
     /// The tool provider. Setting it drops every cached result and refetches from the new one
     /// (a swapped provider is a new data source). A new provider value given to
     /// `OpenUIView` on a redraw does not do this; only this setter does.
-    public var toolProvider: (any OpenUIToolProvider)? {
+    var toolProvider: (any OpenUIToolProvider)? {
         get { inputs.provider }
         set {
             inputs.provider = newValue
-            checkToolHandlers()
             transaction {
-                moveGeneration()
-                queries.dispose()
-                queries = QueryManager(host: self)
-                lastQueryInputs = nil
+                resetQueries()
                 refreshNeeded = true
             }
         }
     }
 
     /// The current state (what `onStateUpdate` delivers).
-    public var state: OpenUIState { OpenUIState(values.snapshot) }
+    var state: OpenUIState { OpenUIState(values.snapshot) }
 
     /// The root component, for tests and observers.
-    public var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
+    var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
 
-    /// Runs failed queries again (react-lang `retryQueries`).
-    public func retryQueries() {
-        guard !isStreaming else { return }
-        transaction { queries.invalidate(queries.failedQueryIds) }
+    /// Runs failed queries again (react-lang `retryQueries`); nothing while the message streams or
+    /// when no query failed (react-lang's `invalidate([])` would refetch every query).
+    func retryQueries() {
+        let failed = queries.failedQueryIds
+        guard !blocked, !failed.isEmpty else { return }
+        transaction { queries.invalidate(failed) }
     }
 
     /// The message left the screen for good: pending plans stop, fetches and timers stop. The cache
     /// is kept, so `activate()` shows it again without refetching (react-lang `dispose`).
-    public func deactivate() {
+    func deactivate() {
         guard isActive else { return }
         isActive = false
         moveGeneration()
@@ -200,7 +188,7 @@ public final class OpenUISession {
     }
 
     /// Shows a deactivated message again: queries are evaluated again (react-lang `activate`).
-    public func activate() {
+    func activate() {
         guard !isActive else { return }
         isActive = true
         queries.activate()
@@ -212,20 +200,18 @@ public final class OpenUISession {
 
     // MARK: Internals shared by the runtime files
 
+    /// Stops plans and fetches and starts a fresh query manager (the cache is dropped).
+    private func resetQueries() {
+        moveGeneration()
+        queries.dispose()
+        queries = QueryManager(host: self)
+        lastQueryInputs = nil
+    }
+
     func moveGeneration() {
         generation += 1
         for task in planTasks.values { task.cancel() }
         planTasks = [:]
-        if !runningPlans.isEmpty { runningPlans = [:] }
-    }
-
-    /// A plan pressed with `key` started (`OpenUIActionPlan.isRunning`).
-    func planStarted(_ key: String) { runningPlans[key, default: 0] += 1 }
-
-    /// A plan pressed with `key` ended (all its steps ran, or it stopped).
-    func planEnded(_ key: String) {
-        guard let n = runningPlans[key] else { return }
-        runningPlans[key] = n > 1 ? n - 1 : nil
     }
 
     /// Replaces the provider and callbacks without any reset (OpenUIView redraws).
@@ -236,7 +222,6 @@ public final class OpenUISession {
         inputs.onAction = onAction
         inputs.onError = onError
         inputs.onStateUpdate = onStateUpdate
-        checkToolHandlers()
     }
 
     func setQueryState(_ next: OpenUIQueryState) {
@@ -252,14 +237,28 @@ public final class OpenUISession {
     }
 }
 
-/// Query loading and errors for views (react-lang `useIsQueryLoading`, `RendererQueryState`).
+/// The query state of one message (react-lang `useRendererQuery()`, `RendererQueryState`): whether a
+/// query is loading, the failed queries (their defaults are not current data), and `retry()`.
+/// Components read it as `@Environment(\.openUIQuery)`.
 public struct OpenUIQueryState: Sendable, Equatable {
-    /// A query is fetching (the default content shows a spinner over dimmed content).
+    /// A query is fetching, a refetch included (the same flag as `\.openUIQueryLoading`).
     public let isLoading: Bool
-    /// Failed queries: their fallback values are not current data.
+    /// The failed queries.
     public let errors: [OpenUIError]
-    /// A failed query is being fetched again.
-    public var isRetrying: Bool { isLoading && !errors.isEmpty }
+    /// A failed query is fetching again (react-lang `isRetrying`).
+    public var isRetrying: Bool { !errors.isEmpty && isLoading }
+    let onRetry: @MainActor @Sendable () -> Void
+
+    init(isLoading: Bool, errors: [OpenUIError], retry: @escaping @MainActor @Sendable () -> Void) {
+        self.isLoading = isLoading; self.errors = errors; onRetry = retry
+    }
+
+    /// Fetches the failed queries again (react-lang `retry`); nothing while the message streams.
+    @MainActor public func retry() { onRetry() }
+
+    public static func == (a: OpenUIQueryState, b: OpenUIQueryState) -> Bool {
+        a.isLoading == b.isLoading && a.errors == b.errors
+    }
 }
 
 /// The latest provider and callbacks, read at call time.

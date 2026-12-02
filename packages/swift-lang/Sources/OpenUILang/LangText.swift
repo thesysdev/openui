@@ -8,13 +8,12 @@ public struct LangText: Hashable, Sendable, ExpressibleByStringLiteral, CustomSt
     /// The UTF-16 code units.
     public let utf16: [UInt16]
     public init(_ string: String) { utf16 = Array(string.utf16) }
-    public init(utf16: [UInt16]) { self.utf16 = utf16 }
+    init(utf16: [UInt16]) { self.utf16 = utf16 }
     public init(stringLiteral value: String) { utf16 = Array(value.utf16) }
     /// The text as a Swift string (an unpaired surrogate becomes U+FFFD).
     public var string: String {
         // Foundation's non-generic conversion: fast in unoptimized builds too (large JSON results).
-        utf16.count < 64 ? String(decoding: utf16, as: UTF16.self)
-            : utf16.withUnsafeBufferPointer { String(decoding: $0, as: UTF16.self) }
+        utf16.withUnsafeBufferPointer { String(decoding: $0, as: UTF16.self) }
     }
     public var description: String { string }
     var isEmpty: Bool { utf16.isEmpty }

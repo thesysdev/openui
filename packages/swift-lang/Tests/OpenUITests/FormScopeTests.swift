@@ -3,7 +3,7 @@
 // outside the block, a form that leaves the screen, and `submit` outside a message.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 
@@ -14,7 +14,8 @@ import XCTest
     static var errors: [String: String] = [:]
     static var flags: [Binding<Bool?>] = []
     static var triggers: [OpenUITrigger] = []
-    static func reset() { forms = [:]; values = [:]; errors = [:]; flags = []; triggers = [] }
+    static var plans: [String: OpenUIActionPlan] = [:]
+    static func reset() { forms = [:]; values = [:]; errors = [:]; flags = []; triggers = []; plans = [:] }
 }
 
 /// A card of booking forms (drawn by the card itself: a typed prop).
@@ -112,6 +113,56 @@ struct MaybeForm: View {
                 ForEach(fields.indices, id: \.self) { fields[$0] }
             }
         }
+    }
+}
+
+/// A form of tag pickers.
+@OpenUIComponent
+struct TagForm: View {
+    var name: String
+    var tags: [TagPicker]
+    var body: some View {
+        OpenUIForm(name) { form in
+            let _ = FS.forms[name] = form
+            ForEach(tags.indices, id: \.self) { tags[$0] }
+        }
+    }
+}
+
+/// A tag kept under its name (no value prop, as react-ui Chips).
+@OpenUIComponent
+struct TagPicker: View {
+    var name: String
+    var rules: OpenUIRules?
+    var preset: String?
+    var body: some View {
+        OpenUIFormField(name, rules: rules, default: preset) { (field: OpenUIField<String?>) in
+            let _ = FS.values[name] = field.$value
+            let _ = FS.errors[name] = field.error
+            Text(field.value ?? "-")
+        }
+    }
+}
+
+/// A list item that presses with its item context (react-ui card blocks' `withItemContext`).
+@OpenUIComponent
+struct ItemCard: View {
+    var title: String
+    var onPick: OpenUIActionPlan?
+    @Environment(\.openUITrigger) private var trigger
+    var body: some View {
+        let _ = FS.triggers.append(trigger)
+        let _ = onPick.map { FS.plans[title] = $0 }
+        Text(title)
+    }
+}
+
+/// Item cards.
+@OpenUIComponent
+struct ItemList: View {
+    var items: [ItemCard]
+    var body: some View {
+        VStack { ForEach(items.indices, id: \.self) { items[$0] } }
     }
 }
 
@@ -218,6 +269,104 @@ final class FormScopeTests: XCTestCase {
         settle()
         XCTAssertNotNil(FS.values["m1"], "the field drew again")
         XCTAssertNil(FS.errors["m1"], "the message left with the form")
+        _ = w
+    }
+
+    /// A field with no value prop: its default is stored under its name once the message is done,
+    /// edits are stored there, and with no default nothing is stored until an edit.
+    func testFieldWithoutValuePropKeepsItsValueUnderItsName() {
+        var events: [String] = []
+        let library = OpenUILibrary(root: TagForm.self, components: [TagForm.self, TagPicker.self])
+        let (session, w) = render(library, """
+            root = TagForm("trip", [TagPicker("tag", {required: true}, "a"), TagPicker("tag2", {required: true})])
+            """, events: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")") })
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("a"))
+        XCTAssertNil(session.state["trip"]?[key: "tag2"], "no default: nothing stored")
+        FS.forms["trip"]?.submit("Send", nil)
+        settle()
+        XCTAssertEqual(events, [], "tag2 is required and empty")
+        XCTAssertEqual(FS.errors["tag2"], "This field is required")
+        XCTAssertNil(FS.errors["tag"])
+        FS.values["tag"]?.wrappedValue = "b"
+        FS.values["tag2"]?.wrappedValue = "c"
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("b"))
+        XCTAssertEqual(session.state["trip"]?[key: "tag2"]?[key: "value"], .string("c"))
+        FS.forms["trip"]?.submit("Send", nil)
+        settle()
+        XCTAssertEqual(events, ["Send|trip"])
+        _ = w
+    }
+
+    /// A cleared field stores its default again (react-ui `useHydrateDefaultFieldValue` runs again
+    /// on a cleared value); one with no default stays cleared.
+    func testClearedFieldStoresItsDefaultAgain() {
+        let library = OpenUILibrary(root: TagForm.self, components: [TagForm.self, TagPicker.self])
+        let (session, w) = render(library, """
+            root = TagForm("trip", [TagPicker("tag", null, "a"), TagPicker("tag2")])
+            """)
+        FS.values["tag"]?.wrappedValue = "b"
+        FS.values["tag2"]?.wrappedValue = "c"
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("b"))
+        FS.values["tag"]?.wrappedValue = nil
+        FS.values["tag2"]?.wrappedValue = nil
+        settle()
+        XCTAssertEqual(session.state["trip"]?[key: "tag"]?[key: "value"], .string("a"))
+        XCTAssertEqual(FS.values["tag"]?.wrappedValue, "a")
+        XCTAssertEqual(session.state["trip"]?[key: "tag2"]?[key: "value"], .null)
+        _ = w
+    }
+
+    /// Outside a message (a `#Preview`) a field with no value prop keeps its value locally.
+    func testFieldWithoutValuePropOutsideAMessage() {
+        let w = host(TagPicker(name: "p", rules: nil, preset: "x"))
+        settle()
+        XCTAssertEqual(FS.values["p"]?.wrappedValue, "x")
+        FS.values["p"]?.wrappedValue = "y"
+        settle()
+        XCTAssertEqual(FS.values["p"]?.wrappedValue, "y")
+        _ = w
+    }
+
+    /// `trigger(label, action, itemContext:)` is react-ui `withItemContext`: `@ToAssistant` steps
+    /// get `Selected item: <JSON>` in their context (after an existing one, undefined keys
+    /// dropped); other steps run as written; with no action the event's params are the item's fields.
+    func testTriggerWithItemContext() {
+        var events: [OpenUIActionEvent] = []
+        let library = OpenUILibrary(root: ItemList.self, components: [ItemList.self, ItemCard.self])
+        let (session, w) = render(library, """
+            root = ItemList([a, b])
+            $picked = ""
+            a = ItemCard("A", Action([@ToAssistant("Pick A"), @ToAssistant("Again", "ctx"), @Set($picked, "A")]))
+            b = ItemCard("B")
+            """, events: { events.append($0) })
+        let item: OpenUIValue = .record([("itemIndex", .number(0)), ("itemTitle", .string("A"))])
+        FS.triggers.first?("A", FS.plans["A"], validateForm: false, itemContext: item)
+        settle()
+        let contexts = events.map { event -> String? in
+            guard case .continueConversation(_, let context, _) = event else { return nil }
+            return context?.stringValue
+        }
+        XCTAssertEqual(contexts, ["Selected item: {\"itemIndex\":0,\"itemTitle\":\"A\"}",
+                                  "ctx\nSelected item: {\"itemIndex\":0,\"itemTitle\":\"A\"}"])
+        XCTAssertEqual(session.state["$picked"], .string("A"))
+
+        events = []
+        FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([("itemIndex", .number(1))]))
+        settle()
+        XCTAssertEqual(events.map(\.humanFriendlyMessage), ["B"])
+        XCTAssertEqual(events.map(\.type), ["continue_conversation"])
+        XCTAssertEqual(events.first?.params, .record([("itemIndex", .number(1))]),
+                       "react-ui withItemContext(undefined, item): params are the item's fields")
+        guard case .continueConversation(_, let context, _) = events.first else { return XCTFail("\(events)") }
+        XCTAssertNil(context, "no `context` field in the item")
+
+        events = []
+        FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([]))
+        settle()
+        XCTAssertEqual(events.map(\.humanFriendlyMessage), ["B"])
+        XCTAssertEqual(events.first?.params, .record([]), "an empty item context: a press with no action")
         _ = w
     }
 

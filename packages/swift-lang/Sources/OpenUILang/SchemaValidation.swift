@@ -150,6 +150,13 @@ struct SchemaValidator {
     let report: (String, String, ValidationIssue) -> Void
     /// Called when a value nests past the budget (the walk stops there).
     let depthLimit: () -> Void
+    /// What the walk checks: a component's props, a call's literal arguments while the program is
+    /// parsed, or a call's arguments and result when it runs.
+    enum Target { case prop, literalArgument, argument }
+    /// Unions are checked in props (a number or boolean in a union with a `string` case is its
+    /// text) and in arguments at run time (as written: react hands a function its arguments as they
+    /// are); a literal argument's union is left to the run, as lang-core leaves it unchecked.
+    var target = Target.prop
 
     private func isComposite(_ s: PropObject) -> Bool { s.has("$ref") || s.has("anyOf") || s.has("oneOf") || s.has("allOf") }
     private func slotRefNames(_ s: PropObject) -> [String?] {
@@ -168,7 +175,9 @@ struct SchemaValidator {
         if value.isNullish || value.isASTNode { return .value(value) }
         if depth >= nestingLimit { depthLimit(); return .value(value) }
         if let element = elementOf(value) {
-            if isComposite(s) { return .value(value) }
+            // A component in a union of values (`string | any[]`) fits none of its cases; one with a
+            // component or `any` case fits (a wrong child in a component slot is left to the slot).
+            if isComposite(s) { return s.has("anyOf") || s.has("oneOf") ? validateUnion(value, s, component, path, depth) : .value(value) }
             if s.has("enum") && s.get("enum")?.arrayValue != nil || s.get("type")?.stringValue != nil || s.has("const") {
                 report(component, path, .typeMismatch(expected: s.get("type")?.stringValue?.string ?? "a literal value",
                                                       actual: "component \"\(element.typeName)\""))
@@ -177,7 +186,7 @@ struct SchemaValidator {
             return .value(value)
         }
         if isComposite(s) {
-            if !isOnlyComponentSlot(s) { return .value(value) }
+            if !isOnlyComponentSlot(s) { return validateUnion(value, s, component, path, depth) }
             let actual = value.arrayValue != nil ? "array" : (jsTypeof(value) == "object" ? "plain object" : jsTypeof(value))
             report(component, path, .typeMismatch(expected: slotRefNames(s).map { $0 ?? "" }.joined(separator: " | "), actual: actual))
             return .invalid
@@ -187,6 +196,30 @@ struct SchemaValidator {
         case "array": return validateArray(value, s, component, path, depth)
         default: return validateLeaf(value, s, component, path) ? .invalid : .value(value)
         }
+    }
+
+    /// A union (`anyOf`/`oneOf`) is checked (native; lang-core passes any value through): the first
+    /// case the value fits gives it. In a component prop, a number or boolean that fits no case becomes
+    /// its JavaScript text when a case is `string`; any other value that fits no case is a `type-mismatch` and
+    /// invalid (owner verdict a). Nothing is reported while the element streams. A named type
+    /// (`$ref` alone) is not checked.
+    private func validateUnion(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
+        guard target != .literalArgument, let options = (s.get("anyOf") ?? s.get("oneOf"))?.arrayValue?.items else { return .value(value) }
+        let quiet = SchemaValidator(components: components, partial: partial, report: { _, _, _ in }, depthLimit: {}, target: target)
+        for option in options {
+            if case .value(let v) = quiet.validate(value, option, component, path, depth: depth + 1) { return .value(v) }
+        }
+        let type = jsTypeof(value)
+        if target == .prop, type == "number" || type == "boolean", options.contains(where: { o in
+            guard let o = o.objectValue else { return false }
+            return o.get("type")?.stringValue?.string == "string" && !o.has("enum") && !o.has("const")
+        }) {
+            return .value(.string(value.jsString().string))
+        }
+        if partial { return .value(value) }
+        report(component, path, .typeMismatch(expected: options.map { typeFromSchema($0) ?? "unknown" }.joined(separator: " | "),
+                                              actual: jsType(value)))
+        return .invalid
     }
 
     private func validateObject(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
