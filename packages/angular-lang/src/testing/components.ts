@@ -22,7 +22,7 @@ import {
   type ElementNode,
   type OpenUIError,
 } from "@openuidev/lang-core";
-import type { ActionConfig } from "@openuidev/lang-core/runtime";
+import { reactive, type ActionConfig } from "@openuidev/lang-core/runtime";
 import { z } from "zod/v4";
 import {
   injectEvaluationContext,
@@ -34,7 +34,6 @@ import {
 } from "../lib/context";
 import { injectOpenUiForm, provideOpenUiForm } from "../lib/form";
 import { createLibrary, defineComponent } from "../lib/library";
-import { reactive } from "../lib/reactive";
 import { OpenUiRenderNodeComponent } from "../lib/render-node.component";
 import { OpenUiRendererComponent } from "../lib/renderer.component";
 import { injectFormValidation } from "../lib/validation";

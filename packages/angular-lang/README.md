@@ -384,7 +384,7 @@ not injection contexts).
 | Helper                                 | Description                                                                                                                                                                                                                                                          |
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `injectOpenUiContext()`                | Access the full OpenUI runtime context                                                                                                                                                                                                                               |
-| `injectRenderNode()`                   | Get the recursive child renderer                                                                                                                                                                                                                                     |
+| `injectRenderNode()`                   | Returns its argument unchanged (react-lang parity); render children with `<openui-render-node [value]>`                                                                                                                                                              |
 | `injectTriggerAction()`                | Trigger an action event                                                                                                                                                                                                                                              |
 | `injectIsStreaming()`                  | Return a `Signal<boolean>` that tracks whether the model is streaming                                                                                                                                                                                                |
 | `injectIsQueryLoading()`               | Return a `Signal<boolean>` that tracks whether any query is loading                                                                                                                                                                                                  |
@@ -599,7 +599,7 @@ Suggested manual smoke-test flow:
 
 1. Register a tiny standalone library with two or three demo components.
 2. Render a static response.
-3. Render nested child references through `renderNode`.
+3. Render nested child references through `<openui-render-node [value]>`.
 4. Hydrate `initialState` and confirm field reads.
 5. Trigger `setFieldValue()` and verify `(stateUpdate)`.
 6. Execute a `Query()` through a mock `toolProvider`.

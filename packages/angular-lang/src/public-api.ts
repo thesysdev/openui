@@ -124,7 +124,7 @@ export type {
   StateField,
   ToolProvider,
 } from "@openuidev/lang-core";
-export { reactive } from "./lib/reactive";
+export { reactive } from "@openuidev/lang-core/runtime";
 /** Whether a value is an element (renders as a component). */
 export const isElementNode: (value: unknown) => value is ElementNode = coreIsElementNode;
 

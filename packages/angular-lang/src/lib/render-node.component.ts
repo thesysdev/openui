@@ -24,7 +24,7 @@ import {
   type ViewRef,
 } from "@angular/core";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
-import { rendersSame } from "@openuidev/lang-core/runtime";
+import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
 import type { OpenUiContextValue } from "./context";
 import type { Library } from "./library";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
@@ -106,10 +106,6 @@ function inputsOf(type: Type<object>): Set<string> {
 /** The component registered under a name. */
 function componentOf(library: Library | null | undefined, name: string): Type<object> | undefined {
   return library?.components[name]?.component;
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -354,16 +350,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   }
 
   private report(entry: Entry, error: unknown): void {
-    const name = entry.node!.typeName;
-    entry.context?.reportError?.(
-      {
-        source: "runtime",
-        code: "render-error",
-        component: name,
-        message: `Component ${name} render failed: ${message(error)}`,
-      },
-      entry,
-    );
+    entry.context?.reportError?.(renderErrorOf(entry.node!.typeName, error), entry);
   }
 
   private viewOf(entry: Entry): ViewRef | undefined {
