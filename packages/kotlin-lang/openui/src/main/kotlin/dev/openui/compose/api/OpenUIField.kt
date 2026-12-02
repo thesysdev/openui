@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -225,7 +226,7 @@ public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>? = null
 
 /** A field with a hydrated default ([rememberOpenUIField] with `default`). */
 private class HydratingField<T>(private val inner: StoredField<T>) : OpenUIField<T> {
-    var default: T? = null
+    var default: T? by mutableStateOf(null)
     var hydrated: Boolean by mutableStateOf(false)
 
     override var value: T
@@ -282,12 +283,21 @@ private class LocalField<T>(private val binding: OpenUIBinding<T>) : OpenUIField
     override fun component2(): (T) -> Unit = { value = it }
 }
 
+/** A binding rebuilt on recomposition is the same source when it reads the same value: no write, no invalidation. */
+private fun <T> sameSource(): SnapshotMutationPolicy<OpenUIBinding.Stored<T>> = object : SnapshotMutationPolicy<OpenUIBinding.Stored<T>> {
+    override fun equivalent(a: OpenUIBinding.Stored<T>, b: OpenUIBinding.Stored<T>): Boolean =
+        a === b || (a.session === b.session && a.node === b.node && a.prop == b.prop && a.target == b.target && a.literal == b.literal)
+}
+
 /** A field in a message: lang-core resolveStateField over the binding [source] and the field [name]. */
-private class StoredField<T>(var source: OpenUIBinding.Stored<T>, private val name: String) : OpenUIField<T> {
-    var rules: OpenUIRules? = null
+private class StoredField<T>(source: OpenUIBinding.Stored<T>, private val name: String) : OpenUIField<T> {
+    // Snapshot state, written during composition: a composable that received this field (skipped while
+    // the field instance is the same) reads them through `value` and so sees a new literal or variable.
+    var source: OpenUIBinding.Stored<T> by mutableStateOf(source, sameSource())
+    var rules: OpenUIRules? by mutableStateOf(null)
 
     /** The form the field is drawn in; null outside a form (the value is kept at page level). */
-    var form: dev.openui.compose.runtime.FormRef? = null
+    var form: dev.openui.compose.runtime.FormRef? by mutableStateOf(null)
 
     private val session: OpenUISession get() = source.session
 
