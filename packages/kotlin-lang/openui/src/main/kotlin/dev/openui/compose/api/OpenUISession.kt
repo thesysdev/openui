@@ -255,19 +255,21 @@ public class OpenUISession(
     public fun replace(source: String, isStreaming: Boolean = false) {
         lastSource = source
         lastStreaming = isStreaming
-        generation++
-        scope.coroutineContext.cancelChildren()
-        flushScheduled = false
-        queries.reset()
-        forms.clearAll()
-        componentLimits.clear()
-        text.setLength(0)
-        buffer.setLength(0)
-        acceptedBytes = 0
-        byteLimitHit = false
-        text.append(accept(source))
-        ended = !isStreaming
+        // One transaction: the refresh the reset asks for runs on the new text, so the old text's
+        // queries are not fetched again and its errors are not reported.
         transaction {
+            generation++
+            scope.coroutineContext.cancelChildren()
+            flushScheduled = false
+            queries.reset()
+            forms.clearAll()
+            componentLimits.clear()
+            text.setLength(0)
+            buffer.setLength(0)
+            acceptedBytes = 0
+            byteLimitHit = false
+            text.append(accept(source))
+            ended = !isStreaming
             val s = library.built.lang.stream()
             stream = if (isStreaming) s else null
             result = s.set(text.toString(), complete = !isStreaming)
@@ -434,10 +436,13 @@ public class OpenUISession(
     internal fun context(sink: ArrayList<OpenUIError>?): LangContext =
         newContext(store.evaluationState(), queries.results(), queries.mutationResults()) { sink?.add(it) }
 
-    /** react-lang useOpenUIErrors: nothing while streaming (one `[]` if errors were shown), else every error when the list changes. */
+    /**
+     * react-lang useOpenUIErrors: nothing while streaming (one `[]` when a list, even an empty one, was
+     * passed since the last stream began), else every error when the list changes.
+     */
     private fun publishErrors() {
         if (streamingState.value) {
-            if (!reported.isNullOrEmpty()) {
+            if (reported != null) {
                 reported = null
                 errorsState.value = emptyList()
                 callbacks.add { onError(emptyList()) }

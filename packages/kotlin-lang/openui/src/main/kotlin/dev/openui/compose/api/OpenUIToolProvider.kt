@@ -16,16 +16,17 @@ public class OpenUIToolNotFound(public val name: String, public val available: L
 
 /**
  * A provider over a map of functions (react-lang Renderer's function-map form). Lookup is by exact
- * own key: `constructor` or `__proto__` are ordinary names.
+ * own key: `constructor` or `__proto__` are ordinary names. A `tool-not-found` hint lists the tools in
+ * the order they were added (react-lang `Object.keys(map)`).
  */
 public class OpenUITools(tools: Map<String, suspend (OpenUIValue) -> OpenUIValue>) : OpenUIToolProvider {
-    private val tools: Map<String, suspend (OpenUIValue) -> OpenUIValue> = HashMap(tools)
+    private val tools: Map<String, suspend (OpenUIValue) -> OpenUIValue> = LinkedHashMap(tools)
 
     /** The tools this provider answers. */
     public val names: Set<String> get() = tools.keys
 
     override suspend fun call(name: String, arguments: OpenUIValue): OpenUIValue {
-        val tool = tools[name] ?: throw OpenUIToolNotFound(name, tools.keys.sorted())
+        val tool = tools[name] ?: throw OpenUIToolNotFound(name, tools.keys.toList())
         return tool(arguments)
     }
 }

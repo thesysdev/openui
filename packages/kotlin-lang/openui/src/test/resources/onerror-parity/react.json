@@ -1,0 +1,476 @@
+{
+  "functionThrows": {
+    "program": "root = Stack([Text(@Boom(1))])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "runtime",
+            "code": "runtime-error",
+            "component": "Text",
+            "message": "Evaluating prop \"text\" on Text failed: @Boom threw: boom",
+            "hint": "Check the expression used for prop \"text\""
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "twoThrows": {
+    "program": "root = Stack([Text(@Boom(1)), t])\nt = Text(@Boom(2))\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "runtime",
+            "code": "runtime-error",
+            "component": "Text",
+            "message": "Evaluating prop \"text\" on Text failed: @Boom threw: boom",
+            "hint": "Check the expression used for prop \"text\""
+          },
+          {
+            "source": "runtime",
+            "code": "runtime-error",
+            "component": "Text",
+            "statementId": "t",
+            "message": "Evaluating prop \"text\" on Text failed: @Boom threw: boom",
+            "hint": "Check the expression used for prop \"text\""
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": "null"
+  },
+  "unknownComponent": {
+    "program": "root = Stack([Nope(\"x\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "unknown-component",
+            "message": "Unknown component \"Nope\" — not found in catalog or builtins. Available components: Stack, Text, Num, Button",
+            "component": "Nope",
+            "statementId": "root",
+            "hint": "Available components: Stack, Text, Num, Button"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "unknownFunction": {
+    "program": "root = Stack([Text(@Nope(1))])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "unknown-function",
+            "message": "Unknown function \"@Nope\": not a built-in or action step. The call evaluates to null",
+            "component": "Nope",
+            "statementId": "root"
+          },
+          {
+            "source": "parser",
+            "code": "null-required",
+            "message": "required field \"/text\" cannot be null — signature: Text(text*: string)",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root",
+            "hint": "Signature: Text(text*) — * marks required"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "missingRequired": {
+    "program": "root = Stack([Text()])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "missing-required",
+            "message": "missing required field \"/text\" — signature: Text(text*: string)",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root",
+            "hint": "Signature: Text(text*) — * marks required"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "nullRequired": {
+    "program": "root = Stack([Text(null)])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "null-required",
+            "message": "required field \"/text\" cannot be null — signature: Text(text*: string)",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root",
+            "hint": "Signature: Text(text*) — * marks required"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "typeMismatch": {
+    "program": "root = Stack([Num(\"abc\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "type-mismatch",
+            "message": "field \"/value\" expects number but got string",
+            "component": "Num",
+            "path": "/value",
+            "statementId": "root"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "excessArgs": {
+    "program": "root = Stack([Text(\"a\", \"b\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "excess-args",
+            "message": "Text takes 1 arg(s), got 2 (1 excess dropped)",
+            "component": "Text",
+            "statementId": "root"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "toolError": {
+    "program": "q = Query(\"fail\", {}, {n: 0})\nroot = Stack([Text(\"x\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "query",
+            "statementId": "q",
+            "component": "Query",
+            "toolName": "fail",
+            "code": "tool-error",
+            "message": "Query \"fail\" failed: nope"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "toolNotFound": {
+    "program": "q = Query(\"missing\", {}, {n: 0})\nroot = Stack([Text(\"x\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "query",
+            "statementId": "q",
+            "component": "Query",
+            "toolName": "missing",
+            "code": "tool-not-found",
+            "message": "Query tool \"missing\" not found",
+            "hint": "Available tools: ok, fail"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "incomplete": {
+    "program": "root = Stack([Text(\"a\"",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "garbage": {
+    "program": "hello world",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "parse-failed",
+            "message": "Response could not be parsed as valid openui-lang",
+            "hint": "The entire response must be valid openui-lang code starting with root = Stack(...)"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "actionError": {
+    "program": "m = Mutation(\"fail\", {})\nroot = Stack([Button(\"Go\", Action([@Run(m)]))])\n",
+    "press": true,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "press",
+        "errors": [
+          {
+            "source": "mutation",
+            "code": "tool-error",
+            "message": "Mutation \"fail\" failed: nope",
+            "statementId": "m",
+            "component": "Mutation",
+            "toolName": "fail"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "actionToolNotFound": {
+    "program": "m = Mutation(\"missing\", {})\nroot = Stack([Button(\"Go\", Action([@Run(m)]))])\n",
+    "press": true,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "press",
+        "errors": [
+          {
+            "source": "mutation",
+            "code": "tool-not-found",
+            "message": "Mutation tool \"missing\" not found",
+            "statementId": "m",
+            "component": "Mutation",
+            "toolName": "missing",
+            "hint": "Available tools: ok, fail"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "queryCycle": {
+    "program": "a = Query(\"ok\", {v: b.n}, {n: 0})\nb = Query(\"ok\", {v: a.n}, {n: 0})\nroot = Stack([Text(\"x\")])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "query-cycle",
+            "message": "Queries a, b read each other's results, so none of them can run first. They do not run",
+            "component": "Query",
+            "statementId": "a"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "nested": {
+    "program": "root = Stack([Text(\"a\"), [\"b\", Text(\"c\")], null])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": "a"
+  },
+  "sameTwice": {
+    "program": "root = Stack(items)\nitems = [a, a]\na = Text(\"x\")\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "coercion": {
+    "program": "root = Stack([Text(42), Text(1.5), Text(1e21), Text(true)])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": [
+          {
+            "source": "parser",
+            "code": "type-mismatch",
+            "message": "field \"/text\" expects string but got number",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root"
+          },
+          {
+            "source": "parser",
+            "code": "type-mismatch",
+            "message": "field \"/text\" expects string but got number",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root"
+          },
+          {
+            "source": "parser",
+            "code": "type-mismatch",
+            "message": "field \"/text\" expects string but got number",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root"
+          },
+          {
+            "source": "parser",
+            "code": "type-mismatch",
+            "message": "field \"/text\" expects string but got boolean",
+            "component": "Text",
+            "path": "/text",
+            "statementId": "root"
+          }
+        ]
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  },
+  "coercionState": {
+    "program": "$a = 42\n$b = 1.5\n$c = 1e21\n$d = true\nroot = Stack([Text($a), Text($b), Text($c), Text($d)])\n",
+    "press": false,
+    "calls": [
+      {
+        "phase": "settled",
+        "errors": []
+      },
+      {
+        "phase": "restream",
+        "errors": []
+      }
+    ],
+    "text": ""
+  }
+}
