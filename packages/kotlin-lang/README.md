@@ -48,7 +48,7 @@ minSdk 26, compileSdk 37.2, Java 17 bytecode. Without the plugin: KSP 2.3.14, `i
 /** A flight the user can book. */
 @OpenUIComponent @Composable
 fun FlightCard(from: String, to: String, onBook: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
-    BasicText("$from to $to", modifier.clickable(enabled = onBook != null && !onBook.isRunning) { onBook?.invoke() })
+    BasicText("$from to $to", modifier.clickable(enabled = onBook != null) { onBook?.invoke() })
 }
 val ChatLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(FlightCardComponent))   // generated
 @Composable
@@ -133,7 +133,7 @@ ktlint/detekt enum-naming warnings for OpenUI enums.
 ## Actions
 
 `onBook: OpenUIActionPlan? = null` takes any plan (`@ToAssistant`, `@OpenUrl`, `@Set`, `@Reset`, `@Run`, yours). It
-is null when the model wrote none and while streaming. Calling it runs the plan; `isRunning` is true meanwhile. The
+is null when the model wrote none and while streaming. Calling it runs the plan; a press while its mutation is loading does nothing. The
 press label is the plan's `@ToAssistant` message, else the component's name. Plain lambdas are never actions. An
 unknown step is skipped and the plan continues.
 

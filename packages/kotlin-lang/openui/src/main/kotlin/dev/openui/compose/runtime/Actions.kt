@@ -29,22 +29,22 @@ internal class Actions(private val session: OpenUISession) {
     fun press(
         node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Boolean, includesForm: Boolean,
         itemContext: OpenUIValue? = null, formNameOverride: String? = null, form: FormRef? = null,
-    ): kotlinx.coroutines.Job? {
+    ) {
         // Nothing runs while the message streams or after it left (react-lang triggerAction returns while blocked).
-        if (session.blocked || !session.isActive) return null
+        if (session.blocked || !session.isActive) return
         // An explicit form name (react-ui EditableTable's own) replaces the enclosing form; no form is validated.
         // [form]: the press comes from inside that form (OpenUIFormScope.submit), not the node's own.
         val scope = if (includesForm && formNameOverride == null) (form?.key ?: node.formScope) else null
         val formName = formNameOverride ?: if (includesForm) (form?.name ?: node.formName) else null
-        if (validatesForm && scope != null && !session.forms.validate(scope)) return null
+        if (validatesForm && scope != null && !session.forms.validate(scope)) return
         if (action == null) {
             session.transaction { emit(OpenUIActionEvent.ContinueConversation(label, null, formName, payload(formName))) }
-            return null
+            return
         }
         val generation = session.generation
         val steps = action.steps
         val suffix = itemContextSuffix(itemContext)
-        return session.scope.launch(start = CoroutineStart.UNDISPATCHED) { run(steps, formName, generation, suffix) }
+        session.scope.launch(start = CoroutineStart.UNDISPATCHED) { run(steps, formName, generation, suffix) }
     }
 
     private suspend fun run(steps: List<LangStep>, formName: String?, generation: Int, suffix: String?) {

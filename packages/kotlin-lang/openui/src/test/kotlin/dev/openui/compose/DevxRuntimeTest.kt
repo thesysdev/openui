@@ -148,11 +148,10 @@ class DevxRuntimeTest {
     @Test
     fun previewValuesForRefsAndPlans() {
         var pressed = 0
-        val plan = OpenUIActionPlan.preview(isRunning = true) { pressed++ }
+        val plan = OpenUIActionPlan.preview { pressed++ }
         plan()
-        assertTrue(plan.isRunning)
         assertEquals(1, pressed)
-        assertFalse(OpenUIActionPlan.preview().isRunning)
+        assertFalse(plan == OpenUIActionPlan.preview { pressed++ }, "another preview is another plan")
         val content: @androidx.compose.runtime.Composable () -> Unit = {}
         val child = OpenUIChild.preview("Card", content)
         assertEquals("Card", child.typeName)
@@ -161,7 +160,7 @@ class DevxRuntimeTest {
     }
 
     @Test
-    fun anActionPlanRunsAndReportsRunning() {
+    fun anActionPlanRunsAndIgnoresASecondPressWhileItsMutationLoads() {
         val held = CompletableDeferred<Unit>()
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(basicLibrary(), OpenUIToolProvider { _, _ -> held.await(); OpenUIObject.EMPTY },
@@ -169,12 +168,11 @@ class DevxRuntimeTest {
         s.update("root = Stack([save])\nm = Mutation(\"save\", {})\nsave = Button(\"Save\", Action([@Run(m), @ToAssistant(\"Saved\")]))", false)
         val button = (s.rootInfo!!.slots[0].second[0] as OpenUIEntry.Child).info.node
         val plan = OpenUIComponentContext(button, button.content, s, ReadSet()).actionPlan("action")!!
-        assertFalse(plan.isRunning)
         plan()
-        assertTrue(plan.isRunning, "the mutation step awaits its tool")
+        plan()   // the mutation step still awaits its tool: this press does nothing (react-lang)
         held.complete(Unit)
-        assertFalse(plan.isRunning)
         assertEquals("Saved", (events.single() as OpenUIActionEvent.ContinueConversation).message)
+        assertEquals(plan, OpenUIComponentContext(button, button.content, s, ReadSet()).actionPlan("action"), "same prop, plan and label")
         assertNull(OpenUIComponentContext(button, button.content, s, ReadSet()).actionPlan("missing"))
     }
 

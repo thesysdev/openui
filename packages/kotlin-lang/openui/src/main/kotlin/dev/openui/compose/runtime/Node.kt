@@ -102,9 +102,6 @@ internal class Node(val id: Long, val typeName: String, val definition: OpenUICo
     var subtreeCount: Int = 0
     var subtreeLimitErrors: List<OpenUIError> = emptyList()
 
-    /** Whether the plan of each action prop runs now (OpenUIActionPlan.isRunning), by prop name; created when read. */
-    val running: HashMap<String, MutableState<Boolean>> = HashMap(0)
-
     /** The last run of the component's entry declared that it draws nothing (OpenUIComponentContext.drawsNothing). */
     var drawsNothing: Boolean = false
 

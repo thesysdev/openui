@@ -56,7 +56,7 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
             return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.Action$desc)", listOf("val $k = $CTX.actionPlan(\"$n\")"), listOf("$k = $k"))
         }
         "dev.openui.lang.ActionPlan" -> {
-            log.error("OpenUI: $what: take an action as `$n: OpenUIActionPlan? = null` (call it, read `isRunning`, or pass it to LocalOpenUITrigger).", p); return null
+            log.error("OpenUI: $what: take an action as `$n: OpenUIActionPlan? = null` (call it, or pass it to LocalOpenUITrigger).", p); return null
         }
         "$PKG.OpenUIBinding" -> return bindingProp(p, t, owner, desc, codecs)
         "$PKG.OpenUIChildren" -> {

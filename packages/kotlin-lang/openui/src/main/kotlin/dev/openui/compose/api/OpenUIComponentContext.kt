@@ -1,7 +1,6 @@
 package dev.openui.compose
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateOf
 import dev.openui.compose.runtime.Node
 import dev.openui.compose.runtime.NodeContent
 import dev.openui.compose.runtime.NodeKind
@@ -181,22 +180,17 @@ public class OpenUIComponentContext internal constructor(
 
     /**
      * The action prop [prop] as an [OpenUIActionPlan] (what generated `OpenUIActionPlan?` parameters
-     * get): calling it runs the plan with the label [pressLabel] chooses; [OpenUIActionPlan.isRunning]
-     * is true while the plan runs. Null when the model wrote no action, and while the message streams.
+     * get): calling it runs the plan with the label [pressLabel] chooses. Null when the model wrote no
+     * action, and while the message streams.
      * Equal for the same prop, plan and label, so a component taking it skips when nothing changed.
      */
     public fun actionPlan(prop: String): OpenUIActionPlan? {
         // Streaming first: there is no plan while the message streams, whatever the model wrote.
         if (isStreaming) return null
         val action = action(prop) ?: return null
-        val running = node.running.getOrPut(prop) { mutableStateOf(false) }
         val n = node
-        return OpenUIActionPlan(action, pressLabel(action), running) { label, validate, form, itemContext ->
-            val job = session.actions.press(n, label, action, validate, true, itemContext, form = form)
-            if (job != null && job.isActive) {
-                running.value = true
-                job.invokeOnCompletion { running.value = false }
-            }
+        return OpenUIActionPlan(action, pressLabel(action), n to prop) { label, validate, form, itemContext ->
+            session.actions.press(n, label, action, validate, true, itemContext, form = form)
         }
     }
 

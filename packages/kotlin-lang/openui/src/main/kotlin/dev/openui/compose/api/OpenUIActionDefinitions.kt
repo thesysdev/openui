@@ -4,8 +4,6 @@
 package dev.openui.compose
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -50,15 +48,14 @@ public class OpenUIFunctionDefinition @OpenUIInternalApi constructor(
  * An action prop as a callable handle (what a typed component takes as `onBook: OpenUIActionPlan?`,
  * null when the model wrote no action and while the message streams): calling it runs the plan the
  * model wrote ([OpenUIActionPlanValue]) with the plan's own `@ToAssistant` message (else the
- * component's name) as the press label, and [isRunning] is true while the plan runs (a mutation step
- * awaits its tool). To choose the label or validate the enclosing form first, pass it to
- * [LocalOpenUITrigger]. Snapshot-observable: a view reading [isRunning] redraws when it changes.
+ * component's name) as the press label. A press while the plan's mutation is loading does nothing
+ * (react-lang). To choose the label or validate the enclosing form first, pass it to [LocalOpenUITrigger].
  */
 @Stable
 public class OpenUIActionPlan internal constructor(
     internal val plan: OpenUIActionPlanValue?,
     private val label: String,
-    private val running: State<Boolean>,
+    private val owner: Any,
     private val start: (label: String, validateForm: Boolean, form: dev.openui.compose.runtime.FormRef?, itemContext: OpenUIValue?) -> Unit,
 ) : () -> Unit {
     override fun invoke() { start(label, false, null, null) }
@@ -72,22 +69,19 @@ public class OpenUIActionPlan internal constructor(
         start(label, validateForm, form, itemContext)
     }
 
-    /** True while the plan runs. */
-    public val isRunning: Boolean get() = running.value
-
-    // The running state belongs to one component instance and prop, so it identifies them; the start
-    // function follows from them, the plan and the label.
-    override fun equals(other: Any?): Boolean = other is OpenUIActionPlan && other.running === running && other.plan == plan &&
+    // The owner is one component instance and prop (a preview's own object); the start function
+    // follows from it, the plan and the label.
+    override fun equals(other: Any?): Boolean = other is OpenUIActionPlan && other.owner == owner && other.plan == plan &&
         other.label == label
-    override fun hashCode(): Int = System.identityHashCode(running) * 31 + label.hashCode()
+    override fun hashCode(): Int = owner.hashCode() * 31 + label.hashCode()
 
     public companion object {
         /**
-         * An action prop for a `@Preview` or a test: calling it runs [run]; [isRunning] is fixed.
-         * `Panel("Title", onPress = OpenUIActionPlan.preview(isRunning = true) { })`.
+         * An action prop for a `@Preview` or a test: calling it runs [run].
+         * `Panel("Title", onPress = OpenUIActionPlan.preview { })`.
          */
-        public fun preview(isRunning: Boolean = false, run: () -> Unit = {}): OpenUIActionPlan =
-            OpenUIActionPlan(null, "", mutableStateOf(isRunning)) { _, _, _, _ -> run() }
+        public fun preview(run: () -> Unit = {}): OpenUIActionPlan =
+            OpenUIActionPlan(null, "", Any()) { _, _, _, _ -> run() }
     }
 }
 
