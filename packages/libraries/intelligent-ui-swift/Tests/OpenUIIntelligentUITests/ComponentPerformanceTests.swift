@@ -145,46 +145,51 @@ final class ComponentPerformanceTests: XCTestCase {
         }
     }
 
-    // MARK: Budgets (debug build; release runs several times faster)
+    // MARK: Budgets
+    //
+    // Late-chunk medians in a debug build on the worker Mac, before and after the fixes this
+    // suite came with: charts 66 -> 66, icons 69 -> 59, code 22 -> 6.4, list 14 -> 14,
+    // bullets 21 -> 13, form 14 -> 14, svg 42 -> 42, texts 40 -> 37 ms. Each budget is about twice
+    // the new median, so a loaded machine passes and the old cost fails where it was large (code).
 
     func testThirtyChartsStreamWithinBudget() {
         let result = run("charts30x200", Self.charts(30, points: 200), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 150, result.line)
     }
 
     func testIconsAndBadgesStreamWithinBudget() {
         let result = run("icons300", Self.icons(300), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 130, result.line)
     }
 
     func testLongCodeStreamsWithinBudget() {
         let result = run("code400", Self.code(400), chunks: 100)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 15, result.line)
     }
 
     func testHundredListItemsStreamWithinBudget() {
         let result = run("list100", Self.list(100), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 35, result.line)
     }
 
     func testBulletListStreamsWithinBudget() {
         let result = run("bullets200", Self.bullets(200), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 30, result.line)
     }
 
     func testFiftyInputFormStreamsWithinBudget() {
         let result = run("form50", Self.form(50), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 35, result.line)
     }
 
     func testLargeSvgStreamsWithinBudget() {
         let result = run("svg1000", Self.svg(1000), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 100, result.line)
     }
 
     func testTextLeavesStreamWithinBudget() {
         let result = run("texts350", Self.texts(350), chunks: 60)
-        XCTAssertLessThan(result.lateMedian, 400, result.line)
+        XCTAssertLessThan(result.lateMedian, 90, result.line)
     }
 }
 #endif
