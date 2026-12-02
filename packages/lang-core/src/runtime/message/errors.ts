@@ -26,6 +26,17 @@ export interface ErrorReport {
   changed: boolean;
 }
 
+/** The `render-error` an element boundary reports for a component that failed to render. */
+export function renderErrorOf(component: string, error: unknown): OpenUIError {
+  const detail = error instanceof Error ? error.message : String(error);
+  return {
+    source: "runtime",
+    code: "render-error",
+    component,
+    message: `Component ${component} render failed: ${detail}`,
+  };
+}
+
 const RELIABILITY_DOCS_URL = "https://www.openui.com/docs/openui-lang/reliability";
 
 function formatErrorsMessage(errors: OpenUIError[]): string {

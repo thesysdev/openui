@@ -2,6 +2,7 @@
 
 // ── Message runtime ──
 export type { ActionConfig, TriggerAction } from "./message/actions";
+export { renderErrorOf } from "./message/errors";
 export { createMessageRuntime } from "./message/runtime";
 export type {
   MessageCallbacks,
@@ -14,6 +15,7 @@ export type { DefaultValueRequest } from "./message/state";
 export type { ToolProviderInput } from "./message/tools";
 
 // ── View helpers ──
+export { reactive } from "../reactive";
 export { createFieldValidator } from "./field-validator";
 export type { FieldErrors, FieldErrorsCell, FieldValidator } from "./field-validator";
 export { rendersSame } from "./renders-same";

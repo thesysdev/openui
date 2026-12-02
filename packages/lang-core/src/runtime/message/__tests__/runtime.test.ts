@@ -3,11 +3,13 @@ import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "../../../library";
 import { action } from "../../../parser/builtins";
 import type { ElementNode, OpenUIError } from "../../../parser/types";
-import { markReactive } from "../../../reactive";
+import { isReactiveSchema, markReactive } from "../../../reactive";
 import { phasesOf } from "../../internal-react";
 import {
   createFieldValidator,
   createMessageRuntime,
+  reactive,
+  renderErrorOf,
   rendersSame,
   type FieldErrors,
   type MessageInputs,
@@ -472,5 +474,23 @@ describe("server rendering", () => {
     expect(onError.mock.lastCall?.[0].length).toBeGreaterThan(0);
     expect(onStateUpdate).not.toHaveBeenCalled();
     expect(view.store.getSnapshot()).toEqual({});
+  });
+});
+
+describe("port helpers", () => {
+  it("reactive marks the schema it returns", () => {
+    const schema = z.string();
+    expect(reactive(schema)).toBe(schema);
+    expect(isReactiveSchema(schema)).toBe(true);
+  });
+
+  it("renderErrorOf builds the render-error for an Error and for any other thrown value", () => {
+    expect(renderErrorOf("Chart", new Error("boom"))).toEqual({
+      source: "runtime",
+      code: "render-error",
+      component: "Chart",
+      message: "Component Chart render failed: boom",
+    });
+    expect(renderErrorOf("Chart", "bad").message).toBe("Component Chart render failed: bad");
   });
 });

@@ -59,6 +59,7 @@ streaming, loading, form name, validation errors) must be reactive on its own.
 - `view.retryQueries()` for a query error's retry button.
 - Helpers that read streamed props take getters, never values captured at mount.
 - `rendersSame(a, b)` decides whether an element must re-render.
+- `reactive(schema)` marks a schema prop as reactive (`$binding`s kept); re-export it as the port's own.
 - `createFieldValidator(cell)` holds form validation; the errors live in the framework's own cell
   (`{}` is its initial value). Validate on submit with the raw field value and on blur
   with the typed string; only primary Buttons whose plan has a validating step validate.
@@ -67,7 +68,8 @@ streaming, loading, form name, validation errors) must be reactive on its own.
 
 Each element renders inside an error boundary that behaves like react-lang's:
 
-1. On a render failure, report it with `rt.reportRenderError(error, owner)` (`owner` is the boundary).
+1. On a render failure, report it with `rt.reportRenderError(renderErrorOf(typeName, thrown), owner)`
+   (`owner` is the boundary). `renderErrorOf` builds the `render-error` with the standard message.
    The runtime ignores it while the raw input is streaming.
 2. Retry when the element changes (`!rendersSame(previous, next)`), when `view.isStreaming` changes, or
    when the epoch changes — not only when the element's own props change.
