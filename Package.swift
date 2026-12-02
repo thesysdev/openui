@@ -18,8 +18,7 @@ let package = Package(
     products: [
         // packages/swift-lang
         .library(name: "OpenUILang", targets: ["OpenUILang"]),
-        .library(name: "OpenUI", targets: ["OpenUI", "OpenUIMacroSupport"]),
-        .library(name: "OpenUIRuntime", targets: ["OpenUI"]),
+        .library(name: "OpenUI", targets: ["OpenUI"]),
         .plugin(name: "OpenUIExportSpec", targets: ["OpenUIExportSpec"]),
     ],
     dependencies: [
@@ -34,8 +33,7 @@ let package = Package(
             .product(name: "SwiftDiagnostics", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ], path: "\(lang)/Sources/OpenUIMacros"),
-        .target(name: "OpenUI", dependencies: ["OpenUILang"], path: "\(lang)/Sources/OpenUI"),
-        .target(name: "OpenUIMacroSupport", dependencies: ["OpenUI", "OpenUIMacros"], path: "\(lang)/Sources/OpenUIMacroSupport"),
+        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI"),
         .plugin(
             name: "OpenUIExportSpec",
             capability: .command(

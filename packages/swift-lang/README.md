@@ -6,13 +6,12 @@ and tool queries, draws it with the components of a library, and tells you what 
 follows `@openuidev/react-lang` 1.2. iOS 17+, macOS 14+, Swift 6.2 (Xcode 26+). Version 0.0.1.
 
 This package (`packages/swift-lang`) has the parser and the runtime. The components come from a
-library: your own `@OpenUIComponent`s, or a component library package built on `OpenUIRuntime`.
+library: your own `@OpenUIComponent`s, or a component library package.
 
 | Product | What |
 | --- | --- |
 | `OpenUI` | the SwiftUI runtime and the macros (apps link this) |
 | `OpenUILang` | the OpenUI Lang parser and headless runtime, no dependencies |
-| `OpenUIRuntime` | the `OpenUI` module without the macro plugin, for component libraries written with the builder API |
 | `OpenUIExportSpec` | the `openui-export-spec` command plugin, which writes a library's spec JSON |
 
 The developer API matches the Android SDK's: one attribute per concept, and a library that exports
