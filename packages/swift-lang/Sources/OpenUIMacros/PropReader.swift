@@ -248,6 +248,16 @@ enum PropReader {
         case .value(let valueType, let optional):
             var defaultExpression = binding.initializer?.value.trimmedDescription
             if binding.initializer?.value.is(NilLiteralExprSyntax.self) == true { defaultExpression = nil }
+            // The default is copied into the spec, a `nonisolated static let` built once per process:
+            // only a constant written out compiles there in every isolation mode and gives the same
+            // spec every time.
+            if let initial = binding.initializer?.value, !isConstant(initial) {
+                context.diagnose(Diagnostic(node: initial, message: OpenUIDiagnostic.error(
+                    "`\(name)`: the default `\(initial.trimmedDescription)` is copied into the spec the model reads, so it must be a "
+                    + "constant written out: a literal (`8`, `\"Go\"`, `true`), an implicit member (`.large`) or an array of them; "
+                    + "write the value itself (`= 8`, not `= Self.defaultSpacing`), and not a value made at run time (`UUID()`)")))
+                return .failed
+            }
             // A binding is optional for the model only when its value type is optional (as on
             // Android, where the type is nullable): an initial value alone does not make it so.
             if isBinding, !optional, let initial = defaultExpression {
@@ -262,6 +272,29 @@ enum PropReader {
                                    isOptional: optional, defaultExpression: defaultExpression, doc: doc,
                                    declaredType: typeSyntax.trimmedDescription))
         }
+    }
+
+    /// A default the macro can copy into the spec: a literal (a string without interpolation, a
+    /// signed number), an implicit member (`.large`, `.fixed(8)` with constant arguments), or an
+    /// array or dictionary of them.
+    static func isConstant(_ e: ExprSyntax) -> Bool {
+        if e.is(IntegerLiteralExprSyntax.self) || e.is(FloatLiteralExprSyntax.self) || e.is(BooleanLiteralExprSyntax.self)
+            || e.is(NilLiteralExprSyntax.self) { return true }
+        if let s = e.as(StringLiteralExprSyntax.self) { return s.segments.allSatisfy { $0.is(StringSegmentSyntax.self) } }
+        if let p = e.as(PrefixOperatorExprSyntax.self) {
+            return p.operator.text == "-" && (p.expression.is(IntegerLiteralExprSyntax.self) || p.expression.is(FloatLiteralExprSyntax.self))
+        }
+        if let m = e.as(MemberAccessExprSyntax.self) { return m.base == nil }
+        if let c = e.as(FunctionCallExprSyntax.self) {
+            guard let m = c.calledExpression.as(MemberAccessExprSyntax.self), m.base == nil, c.trailingClosure == nil else { return false }
+            return c.arguments.allSatisfy { isConstant($0.expression) }
+        }
+        if let a = e.as(ArrayExprSyntax.self) { return a.elements.allSatisfy { isConstant($0.expression) } }
+        if let d = e.as(DictionaryExprSyntax.self) {
+            guard case .elements(let list) = d.content else { return true }
+            return list.allSatisfy { isConstant($0.key) && isConstant($0.value) }
+        }
+        return false
     }
 
     /// The text of `@OpenUIName("name")`: a string literal without interpolation that is a prop

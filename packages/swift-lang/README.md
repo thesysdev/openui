@@ -118,7 +118,9 @@ A component's stored properties are the props the model writes, in declaration o
   comment is sent with every request.
 - **Optional** means an optional type or an initial value (a two-way prop: only an optional type).
   Optional props are `nil` until they arrive; strings grow while streaming. A component draws once
-  its required props arrived.
+  its required props arrived. The initial value is copied into the spec the model reads, so it is a
+  constant written out: a literal, an implicit member (`.large`) or an array of them (write `= 8`,
+  not `= Self.defaultSpacing` or `= UUID().uuidString`; the macro says so).
 - **Not props**: `@State`, `@Environment` and other wrapped properties, `private` properties with a
   value, computed properties, `static` and `let` constants with a value.
 - **Compile errors name the fix**: closures (use `OpenUIActionPlan?` or `OpenUIChildren`),
