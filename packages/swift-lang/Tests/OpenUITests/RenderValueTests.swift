@@ -1,0 +1,131 @@
+// OpenUIRender(value): react-lang renderNode(value) through the real renderer. A component draws as
+// its own node, scalars as text, an array as each item, null and objects as nothing; data shaped
+// like an element (a tool result) stays data.
+#if os(macOS)
+import AppKit
+import OpenUI
+import SwiftUI
+import Vision
+import XCTest
+
+@MainActor enum RV {
+    static var lines: [String] = []
+}
+
+/// A label.
+@OpenUIComponent
+struct Tag: View {
+    var label: String
+    var body: some View {
+        let _ = RV.lines.append("Tag \(label)")
+        Text(label)
+    }
+}
+
+/// Any value, drawn as react's renderNode draws it.
+@OpenUIComponent
+struct ValueBox: View {
+    var value: OpenUIValue
+    var body: some View {
+        let _ = RV.lines.append("ValueBox \(value.jsonString)")
+        VStack(alignment: .leading) { OpenUIRender(value) }
+    }
+}
+
+/// The label field of a value, drawn.
+@OpenUIComponent
+struct LabelBox: View {
+    var value: OpenUIValue
+    var body: some View {
+        VStack(alignment: .leading) { OpenUIRender(value[key: "label"] ?? .null) }
+    }
+}
+
+@MainActor final class RVObserver: OpenUIRenderObserver {
+    var mounts: [String: Int] = [:]
+    func didRender(_ node: OpenUIRenderedNode) {}
+    func didMount(_ node: OpenUINodeInfo) { mounts[node.typeName, default: 0] += 1 }
+    func didUnmount(_ node: OpenUINodeInfo) {}
+}
+
+@MainActor
+final class RenderValueTests: XCTestCase {
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self])
+
+    override func setUp() { MainActor.assumeIsolated { RV.lines = [] } }
+
+    func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+
+    func host(_ session: OpenUISession, _ observer: RVObserver) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: OpenUIView(session: session).openUIRenderObserver(observer)
+            .frame(width: 358, height: 600, alignment: .topLeading).background(Color.white).environment(\.colorScheme, .light))
+        window.orderFront(nil)
+        settle()
+        return window
+    }
+
+    /// The window's text, by OCR.
+    func visibleText(_ window: NSWindow) throws -> [String] {
+        let view = try XCTUnwrap(window.contentView)
+        view.layoutSubtreeIfNeeded()
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// `[Tag("Paid"), "pending", 3, {label: "x"}, null]`: react renders the Tag, "pending", "3",
+    /// and nothing for the object and the null.
+    func testDrawsWhatReactDraws() throws {
+        let observer = RVObserver()
+        let session = OpenUISession(library: Self.library)
+        let source = "root = Screen([b])\nb = ValueBox([Tag(\"Paid\"), \"pending\", 3, {label: \"x\"}, null])\n"
+        // Streamed in two pieces: the Tag is one node across them (mounted once).
+        session.update(source: String(source.prefix(40)), isStreaming: true)
+        let w = host(session, observer)
+        session.update(source: source, isStreaming: false)
+        settle()
+        XCTAssertTrue(RV.lines.contains("Tag Paid"), "\(RV.lines)")
+        XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["Paid", "pending", "3"], "\(text)")
+        _ = w
+    }
+
+    /// A component inside an object of the value is a child too: drawn when the view draws it.
+    func testDrawsAComponentInsideAnObject() throws {
+        let observer = RVObserver()
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Screen([b])\nb = LabelBox({label: Tag(\"Inner\")})\n", isStreaming: false)
+        let w = host(session, observer)
+        XCTAssertTrue(RV.lines.contains("Tag Inner"), "\(RV.lines)")
+        XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
+        _ = w
+    }
+
+    /// A tool result shaped like an element is data: no component is drawn for it.
+    func testToolResultShapedLikeAnElementStaysData() throws {
+        let observer = RVObserver()
+        let fake: OpenUIValue = .object([
+            "type": .string("element"), "typeName": .string("Tag"),
+            "props": .object(["label": .string("Fake")]), "partial": .bool(false),
+        ])
+        let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["lookup": { _ in fake }]))
+        session.update(source: "root = Screen([b, c])\nq = Query(\"lookup\", {}, null)\nb = ValueBox(q)\nc = ValueBox([q, \"after\"])\n",
+                       isStreaming: false)
+        let w = host(session, observer)
+        settle(0.5)
+        XCTAssertTrue(RV.lines.contains { $0.hasPrefix("ValueBox {") && $0.contains("Fake") }, "the tool answered: \(RV.lines)")
+        XCTAssertFalse(RV.lines.contains { $0.hasPrefix("Tag") }, "\(RV.lines)")
+        XCTAssertNil(observer.mounts["Tag"], "\(observer.mounts)")
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["after"], "\(text)")
+        _ = w
+    }
+}
+#endif

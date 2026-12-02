@@ -1,0 +1,406 @@
+// lang-core runtime/queryManager.ts `createQueryManager`, ported function by function onto Swift
+// tasks: evaluateStatements, reevaluateReaders, applyNodes, executeFetch (with the stale-response
+// guard), getData, getResult, isPending, invalidate, registerMutations, fireMutation, dispose.
+// Differences: one session generation (moved by replace, deactivate and a provider swap) also
+// discards a fetch that resolves after it moved; a swapped provider gets a fresh manager (the
+// cache is dropped).
+
+/// What the query manager needs from its session.
+@MainActor
+protocol QueryHost: AnyObject {
+    /// The provider to call now (the latest one the app passed).
+    var provider: (any OpenUIToolProvider)? { get }
+    /// Moves when results from earlier calls must be ignored.
+    var generation: Int { get }
+    /// The query snapshot changed (lang-core `notify`).
+    func queriesChanged()
+}
+
+/// What views and evaluation read (lang-core `QuerySnapshot`).
+struct QuerySnapshot: Equatable {
+    /// `getResult` per query statement.
+    var results: [String: OpenUIValue] = [:]
+    /// `{status, data, error}` per mutation statement.
+    var mutations: [String: OpenUIValue] = [:]
+    /// Pending queries (`__openui_loading`).
+    var loading: [String] = []
+    /// Query errors then mutation errors, in statement order (`__openui_errors`).
+    var errors: [OpenUIError] = []
+}
+
+@MainActor
+final class QueryManager {
+    private struct QueryEntry {
+        var toolName: String
+        var args: OpenUIValue
+        var defaults: OpenUIValue
+        var cacheKey: String
+        var prevCacheKey: String?
+        var loading = false
+        var everFetched = false
+        var refreshInterval = 0.0
+        var timer: Task<Void, Never>?
+        var needsRefetch = false
+        var waiting = false
+        var waitFor: [String]?
+        var error: OpenUIError?
+    }
+
+    private struct CacheEntry {
+        /// nil = no data yet (a null result is `.null`).
+        var data: OpenUIValue?
+        /// The fetch in flight for this key, if any.
+        var inFlight: Int?
+        var failed = false
+    }
+
+    private struct MutationEntry {
+        var toolName: String
+        var result: LangMutationResult
+        var error: OpenUIError?
+    }
+
+    private weak var host: (any QueryHost)?
+    private var queries: [String: QueryEntry] = [:]
+    private var queryOrder: [String] = []
+    private var mutations: [String: MutationEntry] = [:]
+    private var mutationOrder: [String] = []
+    private var cache: [String: CacheEntry] = [:]
+    private var fetches: [Int: Task<Void, Never>] = [:]
+    private var nextFetch = 0
+    private var disposed = false
+    private(set) var snapshot = QuerySnapshot()
+
+    private var statements: [LangQueryInfo] = []
+    private var toNode: ((LangQueryInfo) -> LangQueryNode)?
+    private var nodes: [String: LangQueryNode] = [:]
+    /// Per reader: the results it read when its node was built.
+    private var seen: [String: [String: OpenUIValue?]] = [:]
+
+    init(host: any QueryHost) { self.host = host }
+
+    /// The shortest refresh interval a program may ask for, in seconds.
+    static let minimumRefresh = 1.0
+
+    // MARK: Snapshot
+
+    /// Mutation results as the evaluator reads them.
+    var mutationResults: [String: LangMutationResult] {
+        mutations.mapValues(\.result)
+    }
+
+    var isAnyPending: Bool { !snapshot.loading.isEmpty }
+
+    @discardableResult
+    private func rebuildSnapshot() -> Bool {
+        var out = QuerySnapshot()
+        for sid in queryOrder {
+            guard let q = queries[sid] else { continue }
+            out.results[sid] = getResult(sid)
+            if isPending(sid) { out.loading.append(sid) }
+            if let e = q.error { out.errors.append(e) }
+        }
+        for sid in mutationOrder {
+            guard let m = mutations[sid] else { continue }
+            out.mutations[sid] = m.result.value
+            if let e = m.error { out.errors.append(e) }
+        }
+        guard out != snapshot else { return false }
+        snapshot = out
+        return true
+    }
+
+    private func notify() {
+        guard !disposed else { return }
+        host?.queriesChanged()
+    }
+
+    // MARK: Fetch
+
+    private func executeFetch(_ cacheKey: String, _ sid: String) {
+        guard let host, let provider = host.provider, let q = queries[sid] else { return }
+        let toolName = q.toolName
+        let args = q.args.isNull ? OpenUIValue.object([:]) : q.args
+        nextFetch += 1
+        let token = nextFetch
+        cache[cacheKey, default: CacheEntry()].inFlight = token
+        queries[sid]?.loading = true
+        rebuildSnapshot()
+        notify()
+        let generation = host.generation
+        fetches[token] = Task { @MainActor [weak self] in
+            let outcome: Result<OpenUIValue, any Error>
+            do { outcome = .success(try await provider.call(toolName, arguments: args)) } catch { outcome = .failure(error) }
+            self?.finishFetch(outcome, cacheKey: cacheKey, sid: sid, toolName: toolName, token: token, generation: generation)
+        }
+    }
+
+    private func finishFetch(_ outcome: Result<OpenUIValue, any Error>, cacheKey: String, sid: String, toolName: String,
+                             token: Int, generation: Int) {
+        fetches[token] = nil
+        defer { if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil } }
+        // The message was replaced, deactivated or got a new provider since this call started.
+        guard !disposed, generation == host?.generation else { return }
+        switch outcome {
+        case .success(let data):
+            // Stale-response guard: kept only while some query still uses this key (lang-core
+            // checks only the query that started the fetch; any query sharing the key may use it).
+            let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey }
+            if !users.isEmpty {
+                cache[cacheKey, default: CacheEntry()].data = data
+                cache[cacheKey]?.failed = false
+                for id in users {
+                    queries[id]?.everFetched = true
+                    queries[id]?.error = nil
+                    if let prev = queries[id]?.prevCacheKey, prev != cacheKey {
+                        queries[id]?.prevCacheKey = nil
+                        cleanupCacheEntry(prev)
+                    }
+                }
+            }
+        case .failure(let error):
+            for id in queryOrder where queries[id]?.cacheKey == cacheKey {
+                queries[id]?.error = QueryErrors.query(error, toolName: toolName, statementId: id)
+                cache[cacheKey]?.failed = true
+            }
+        }
+        if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil }
+        let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey }
+        var refetch: String?
+        for id in users {
+            queries[id]?.loading = false
+            if queries[id]?.needsRefetch == true {
+                queries[id]?.needsRefetch = false
+                refetch = refetch ?? id
+            }
+        }
+        if rebuildSnapshot() { notify() }
+        if let id = refetch { executeFetch(cacheKey, id) }
+        reevaluateReaders()
+    }
+
+    private func cleanupCacheEntry(_ cacheKey: String) {
+        for q in queries.values where q.cacheKey == cacheKey || q.prevCacheKey == cacheKey { return }
+        cache[cacheKey] = nil
+    }
+
+    // MARK: Evaluation
+
+    private func buildNode(_ statement: LangQueryInfo) -> LangQueryNode {
+        var reads: [String: OpenUIValue?] = [:]
+        for id in statement.waitFor ?? [] { reads[id] = getData(id) }
+        let node = toNode!(statement)
+        seen[statement.statementId] = reads
+        nodes[statement.statementId] = node
+        return node
+    }
+
+    /// lang-core `evaluateStatements`. `toNode` evaluates a statement against live state and results.
+    func evaluateStatements(_ next: [LangQueryInfo], toNode: @escaping (LangQueryInfo) -> LangQueryNode) {
+        guard !disposed else { return }
+        statements = next
+        self.toNode = toNode
+        nodes = [:]
+        seen = [:]
+        applyNodes(next.map(buildNode))
+        reevaluateReaders()
+    }
+
+    /// Re-evaluates readers whose waited-on result changed; each round follows one link, and the
+    /// bound stops cycles.
+    private func reevaluateReaders() {
+        for _ in 0...statements.count {
+            guard !disposed, toNode != nil else { return }
+            let stale = statements.filter { s in
+                (s.waitFor ?? []).contains { id in getData(id) != (seen[s.statementId]?[id] ?? nil) }
+            }
+            if stale.isEmpty { return }
+            let ids = Set(stale.map(\.statementId))
+            applyNodes(statements.map { ids.contains($0.statementId) ? buildNode($0) : nodes[$0.statementId]! })
+        }
+    }
+
+    private func applyNodes(_ queryNodes: [LangQueryNode]) {
+        guard !disposed else { return }
+        let active = Set(queryNodes.map(\.statementId))
+        for sid in queryOrder where !active.contains(sid) {
+            guard let q = queries.removeValue(forKey: sid) else { continue }
+            q.timer?.cancel()
+            cleanupCacheEntry(q.cacheKey)
+            if let prev = q.prevCacheKey { cleanupCacheEntry(prev) }
+        }
+        queryOrder.removeAll { !active.contains($0) }
+
+        for node in queryNodes where node.complete {
+            let sid = node.statementId
+            let cacheKey = node.cacheKey
+            if var existing = queries[sid] {
+                if existing.cacheKey != cacheKey { existing.prevCacheKey = existing.cacheKey }
+                existing.toolName = node.toolName
+                existing.args = node.args
+                existing.defaults = node.defaults
+                existing.cacheKey = cacheKey
+                queries[sid] = existing
+            } else {
+                queries[sid] = QueryEntry(toolName: node.toolName, args: node.args, defaults: node.defaults, cacheKey: cacheKey)
+                queryOrder.append(sid)
+            }
+            queries[sid]?.waitFor = node.waitFor
+            let waiting = node.waitFor?.contains { getData($0) == nil } ?? false
+            queries[sid]?.waiting = waiting
+            if waiting { continue }
+
+            let entry = cache[cacheKey]
+            let settled = entry.map { $0.data != nil || $0.failed } ?? false
+            if host?.provider != nil && !settled && entry?.inFlight == nil {
+                executeFetch(cacheKey, sid)
+            }
+
+            // The model chooses the interval: at least `minimumRefresh` seconds (native limit).
+            let interval = node.refreshInterval.flatMap { $0.isFinite && $0 > 0 ? max($0, Self.minimumRefresh) : nil } ?? 0
+            if interval != queries[sid]?.refreshInterval {
+                queries[sid]?.timer?.cancel()
+                queries[sid]?.timer = interval > 0 ? refreshTimer(sid, seconds: interval) : nil
+                queries[sid]?.refreshInterval = interval
+            }
+        }
+        if rebuildSnapshot() { notify() }
+    }
+
+    private func refreshTimer(_ sid: String, seconds: Double) -> Task<Void, Never> {
+        Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                // Throws only when cancelled; the loop condition stops it.
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self else { return }
+                guard !Task.isCancelled, !self.disposed, self.host?.provider != nil,
+                      let q = self.queries[sid], !q.waiting else { continue }
+                if self.cache[q.cacheKey]?.inFlight == nil { self.executeFetch(q.cacheKey, sid) }
+            }
+        }
+    }
+
+    // MARK: Accessors
+
+    /// Fetched result, or the previous one while refetching; nil before the first.
+    private func getData(_ sid: String) -> OpenUIValue? {
+        guard let q = queries[sid] else { return nil }
+        if let data = cache[q.cacheKey]?.data { return data }
+        return q.prevCacheKey.flatMap { cache[$0]?.data }
+    }
+
+    /// Loading, or waiting on a pending query.
+    private func isPending(_ sid: String, _ visited: inout Set<String>) -> Bool {
+        guard let q = queries[sid], visited.insert(sid).inserted else { return false }
+        if q.loading || cache[q.cacheKey]?.inFlight != nil { return true }
+        guard q.waiting else { return false }
+        for dep in q.waitFor ?? [] where isPending(dep, &visited) { return true }
+        return false
+    }
+
+    private func isPending(_ sid: String) -> Bool {
+        var visited = Set<String>()
+        return isPending(sid, &visited)
+    }
+
+    private func getResult(_ sid: String) -> OpenUIValue {
+        guard let q = queries[sid] else { return .null }
+        return getData(sid) ?? q.defaults
+    }
+
+    /// lang-core `invalidate`: refetch these queries (all when empty).
+    func invalidate(_ ids: [String] = []) {
+        guard !disposed, host?.provider != nil else { return }
+        let targets = ids.isEmpty ? queryOrder : ids.filter { queries[$0] != nil }
+        for sid in targets {
+            guard let q = queries[sid], !q.waiting else { continue }
+            if cache[q.cacheKey]?.inFlight != nil {
+                queries[sid]?.needsRefetch = true
+            } else {
+                executeFetch(q.cacheKey, sid)
+            }
+        }
+    }
+
+    /// The query statements that failed (for retry).
+    var failedQueryIds: [String] {
+        queryOrder.filter { queries[$0]?.error != nil }
+    }
+
+    // MARK: Mutations
+
+    /// lang-core `registerMutations`: (statement id, tool name) per Mutation statement.
+    func registerMutations(_ nodes: [(String, String)]) {
+        let active = Set(nodes.map(\.0))
+        for sid in mutationOrder where !active.contains(sid) { mutations[sid] = nil }
+        mutationOrder.removeAll { !active.contains($0) }
+        for (sid, toolName) in nodes {
+            if var existing = mutations[sid] {
+                if existing.toolName != toolName {
+                    existing.toolName = toolName
+                    existing.result = LangMutationResult(status: .idle)
+                    existing.error = nil
+                    mutations[sid] = existing
+                }
+            } else {
+                mutations[sid] = MutationEntry(toolName: toolName, result: .idle)
+                mutationOrder.append(sid)
+            }
+        }
+        if rebuildSnapshot() { notify() }
+    }
+
+    /// lang-core `fireMutation`: false when it cannot run, failed, or the session moved on.
+    func fireMutation(_ sid: String, args: OpenUIValue) async -> Bool {
+        guard !disposed, let provider = host?.provider, let generation = host?.generation, let m = mutations[sid] else { return false }
+        if m.result.status == .loading { return false } // no double submit
+        mutations[sid]?.result = LangMutationResult(status: .loading)
+        rebuildSnapshot()
+        notify()
+        let toolName = m.toolName
+        let outcome: Result<OpenUIValue, any Error>
+        // A mutation runs to the end once it started (a JavaScript promise is never cancelled): its
+        // own task, so the plan's task being cancelled (the message went away) does not reach it.
+        let call = Task { try await provider.call(toolName, arguments: args) }
+        do { outcome = .success(try await call.value) } catch { outcome = .failure(error) }
+        guard !disposed, generation == self.host?.generation else { return false }
+        var success = false
+        switch outcome {
+        case .success(let data):
+            mutations[sid]?.result = LangMutationResult(status: .success, data: data)
+            mutations[sid]?.error = nil
+            success = true
+        case .failure(let error):
+            mutations[sid]?.result = LangMutationResult(status: .error, error: .string(QueryErrors.message(error)))
+            mutations[sid]?.error = QueryErrors.mutation(error, toolName: toolName, statementId: sid)
+        }
+        rebuildSnapshot()
+        notify()
+        return success
+    }
+
+    // MARK: Lifecycle
+
+    /// lang-core `dispose`: stops timers and drops in-flight work; keeps the cache.
+    func dispose() {
+        disposed = true
+        for sid in queryOrder {
+            queries[sid]?.timer?.cancel()
+            queries[sid]?.timer = nil
+            queries[sid]?.refreshInterval = 0
+            queries[sid]?.loading = false
+            queries[sid]?.needsRefetch = false
+        }
+        for task in fetches.values { task.cancel() }
+        fetches = [:]
+        // A cancelled fetch may never settle (a held call): nothing is in flight for activate().
+        for key in Array(cache.keys) { cache[key]?.inFlight = nil }
+        toNode = nil
+        mutations = [:]
+        mutationOrder = []
+        rebuildSnapshot()
+    }
+
+    /// lang-core `activate`.
+    func activate() { disposed = false }
+}

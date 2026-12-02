@@ -1,0 +1,181 @@
+// The one refresh path (react-lang useOpenUIState's memo and effect chain, run in order): every
+// trigger (text, a user edit, an action, a query result) runs in a transaction, and the outermost
+// transaction ends with one refresh:
+//   parse -> initialize the store -> evaluate the root -> reconcile the tree -> queries -> errors.
+import os
+
+extension OpenUISession {
+    /// Runs `body`; the outermost call refreshes once at the end if anything asked for it.
+    func transaction(_ body: () -> Void) {
+        transactionDepth += 1
+        body()
+        if transactionDepth == 1 && refreshNeeded {
+            // Notifications raised while refreshing (a fetch starting) are covered by this refresh.
+            refresh()
+            refreshNeeded = false
+        }
+        transactionDepth -= 1
+    }
+
+    /// Something the view depends on changed (state, query results, mutation status).
+    func invalidate() {
+        transaction { refreshNeeded = true }
+    }
+
+    // MARK: Text
+
+    func flushText() {
+        flushScheduled = false
+        transaction { takePendingText() }
+    }
+
+    /// Parses buffered deltas now (before ending the stream, an update or a replace).
+    func takePendingText() {
+        guard !pendingText.isEmpty else { return }
+        let delta = pendingText
+        pendingText = ""
+        transaction { accept(delta) }
+    }
+
+    /// Appends text to the parse, up to `limits.messageBytes`.
+    func accept(_ delta: String) {
+        var delta = delta
+        let room = max(0, limits.messageBytes - text.utf8.count)
+        if delta.utf8.count > room {
+            // Cut at a character boundary that fits.
+            var cut = delta.startIndex
+            var used = 0
+            for i in delta.indices {
+                let n = delta[i].utf8.count
+                if used + n > room { break }
+                used += n
+                cut = delta.index(after: i)
+            }
+            delta = String(delta[..<cut])
+            if textLimitError == nil {
+                refreshNeeded = true
+                textLimitError = OpenUIError(source: .parser, code: .sizeLimit,
+                                             message: "The message is longer than \(limits.messageBytes) bytes; the rest is not shown",
+                                             hint: "Ask for a shorter response")
+            }
+        }
+        guard !delta.isEmpty else { return }
+        text += delta
+        result = parser.push(LangText(delta))
+        resultVersion += 1
+        refreshNeeded = true
+    }
+
+    // MARK: Refresh
+
+    /// lang-core stream `getResult(!isStreaming)` for the current text: what the tree shows, and
+    /// what presses, edits and bindings evaluate against.
+    var currentResult: LangParseResult? {
+        guard result != nil else { return nil }
+        if isStreaming { return result }
+        if let f = finishedResult, f.version == resultVersion { return f.result }
+        let r = parser.finish()
+        finishedResult = (resultVersion, r)
+        return r
+    }
+
+    /// Whether queries and mutations wait (react-lang `blocked`).
+    var blocked: Bool { isStreaming }
+
+    /// Called only by the outermost transaction, which clears `refreshNeeded` afterwards.
+    func refresh() {
+        let parsed = currentResult
+        if let parsed { initializeStore(parsed.stateDeclarations) }
+        evaluateTree(parsed)
+        if let parsed, !blocked, isActive {
+            // Queries read live state and results; a synchronous change re-evaluates the tree,
+            // bounded by the statement count (lang-core reevaluateReaders' bound).
+            for _ in 0...parsed.queryStatements.count {
+                let before = queries.snapshot
+                runQueries(parsed)
+                if queries.snapshot == before { break }
+                evaluateTree(parsed)
+            }
+        }
+        setQueryState(OpenUIQueryState(isLoading: queries.isAnyPending,
+                                       errors: queries.snapshot.errors.filter { $0.source == .query }))
+        publishErrors(parsed)
+    }
+
+    private func initializeStore(_ declarations: LangObject) {
+        if let last = lastDeclarations, last === declarations || last == declarations { return }
+        lastDeclarations = declarations
+        values.initialize(defaults: declarations, persisted: persisted)
+    }
+
+    /// Evaluates the root against the current state and results, and reconciles the tree.
+    private func evaluateTree(_ parsed: LangParseResult?) {
+        guard let parsed else {
+            tree.clear()
+            setRoot(nil)
+            return
+        }
+        let sink = ErrorSink()
+        let element = parsed.evaluateRoot(evaluationContext(sink))
+        evaluationErrors = sink.errors
+        let pass = LimitPass(limits: limits)
+        let node = tree.reconcile(element, pass: pass)
+        limitErrors = pass.errors
+        setRoot(node)
+    }
+
+    /// Evaluates query statements when their inputs changed (react-lang's query effect deps: the
+    /// statements, the store snapshot, the manager) and registers mutations.
+    private func runQueries(_ parsed: LangParseResult) {
+        let inputs = [resultVersion, values.version, generation]
+        guard inputs != lastQueryInputs else { return }
+        let statementsChanged = lastQueryInputs.map { $0[0] != resultVersion || $0[2] != generation } ?? true
+        lastQueryInputs = inputs
+        if statementsChanged {
+            let ctx = evaluationContext(ErrorSink())
+            queries.registerMutations(parsed.mutationStatements.map { m in
+                (m.statementId, parsed.toMutationNode(m, ctx).toolName)
+            })
+        }
+        // Errors met while evaluating query args are the expression errors the tree reports.
+        queries.evaluateStatements(parsed.queryStatements) { [unowned self] info in
+            parsed.toQueryNode(info, self.evaluationContext(ErrorSink()))
+        }
+    }
+
+    /// The evaluation context of this moment (react-lang `evaluationContext`): unwrapped state,
+    /// query results and mutation results.
+    func evaluationContext(_ sink: ErrorSink) -> LangContext {
+        LangContext(state: values.evaluationState, queryResults: queries.snapshot.results,
+                    mutationResults: queries.mutationResults, reportError: { sink.append($0) })
+    }
+
+    // MARK: Restore
+
+    /// A new `initialState` given to OpenUIView (react-lang re-initializes the store with it).
+    func restoreState(_ initial: OpenUIState) {
+        transaction {
+            restore(initial)
+            refreshNeeded = true
+        }
+    }
+
+    /// react-lang initialState: `$` keys are bindings (they win over declared defaults, now and on
+    /// every later parse), the other keys are form state, written as they are. No onStateUpdate.
+    func restore(_ initial: OpenUIState) {
+        var bindings: [(String, OpenUIValue)] = []
+        for (key, value) in initial.object.entries {
+            if key.hasPrefix("$") { bindings.append((key, value)) } else { values.set(key, value) }
+        }
+        persisted = LangObject(bindings)
+        lastDeclarations = nil
+        values.initialize(defaults: .empty, persisted: persisted)
+    }
+}
+
+/// Collects the diagnostics of one evaluation (the parser reports through a `@Sendable` sink).
+final class ErrorSink: Sendable {
+    private let lock = OSAllocatedUnfairLock<[OpenUIError]>(initialState: [])
+    func append(_ error: OpenUIError) { lock.withLock { $0.append(error) } }
+    var errors: [OpenUIError] { lock.withLock { $0 } }
+}
