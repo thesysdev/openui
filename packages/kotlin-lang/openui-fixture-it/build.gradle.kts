@@ -45,3 +45,20 @@ ksp {
     arg("openui.moduleName", "Fixture")
     arg("openui.compilation", "test")
 }
+
+// The nested-list test (src/nestedList) declares OIU's any `Node` and a `Text`, names the named-types
+// library already uses in the test compilation (names are unique per compilation): its own compilation.
+val nestedList: SourceSet by sourceSets.creating
+configurations[nestedList.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[nestedList.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+dependencies {
+    "ksp${nestedList.name.replaceFirstChar(Char::uppercase)}"(project(":openui-ksp"))
+    "ksp${nestedList.name.replaceFirstChar(Char::uppercase)}"("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")
+}
+val nestedListTest by tasks.registering(Test::class) {
+    description = "Runs the nested-list test against react-lang's captured output."
+    group = "verification"
+    testClassesDirs = nestedList.output.classesDirs
+    classpath = nestedList.runtimeClasspath
+}
+tasks.named("check") { dependsOn(nestedListTest) }
