@@ -138,7 +138,7 @@ extension Optional: OpenUIOptionalType {}
 
 /// Makes a struct a library function (react-lang `defineFunction`): its stored properties are the
 /// params, in order; `callAsFunction()` computes the result; the type's name is the name the model
-/// calls (`@Percent(...)`). Register it with `OpenUILibrary(components:functions:)` or
+/// calls (`@Percent(...)`). Register it with `OpenUILibrary(root:components:functions:)` or
 /// `.extend(functions:)`.
 @attached(member, names: named(openUIFunction))
 @attached(extension, conformances: OpenUIFunctionType)

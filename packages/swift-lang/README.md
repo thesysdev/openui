@@ -350,9 +350,24 @@ commit it beside the backend:
 }
 ```
 
-On the backend, build the system prompt with lang-core:
-`generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools } })` (merge your own
-tools into `tools`).
+On the backend, build the system prompt with lang-core (`@openuidev/lang-core`):
+
+```ts
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: { tools: spec.tools ?? [] },
+});
+```
+
+- `spec.tools` lists the library's `@OpenUITool`s as lang-core `ToolSpec`s
+  (`{name, description, inputSchema, outputSchema}`). The spec has no `tools` key when the
+  library has none.
+- `promptOptions.tools` replaces the spec's tools. To add tools the backend runs itself, list
+  both: `tools: [...(spec.tools ?? []), ...serverTools]`.
 Stream pure OpenUI Lang back (no prose, no code fences); if the backend runs its own tools, hold
 back a round's text until it ends without a tool call. When `.onOpenUIAction` gets
 `.continueConversation`, send its message (and the submitted form) as the next user turn.

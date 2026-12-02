@@ -44,7 +44,7 @@ public macro OpenUIName(_ name: String) = #externalMacro(module: "OpenUIMacros",
 
 /// A type `@OpenUIComponent` or `@OpenUIModel` made into a component.
 public protocol OpenUIComponentType {
-    /// The definition: register the type with `OpenUILibrary(components:)` or `extend`.
+    /// The definition: register the type with `OpenUILibrary(root:components:)` or `extend(components:)`.
     static var openUIComponent: OpenUIComponentDefinition { get }
     /// The value for one element: nil when a required prop is missing or mistyped (the renderer
     /// then draws nothing for it).
