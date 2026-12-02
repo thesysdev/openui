@@ -25,7 +25,8 @@ public struct OpenUIActionPlan {
         self.action = action; self.run = run
     }
 
-    /// Runs the plan (on the main actor, as a SwiftUI action does). Ignored while the message streams.
+    /// Runs the plan (on the main actor, as a SwiftUI action does), also while the message streams
+    /// (react-lang `triggerAction`; controls are disabled meanwhile).
     @MainActor public func callAsFunction() { run() }
 }
 

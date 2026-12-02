@@ -196,7 +196,7 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
 @MainActor
 public struct OpenUIField<Value> {
     /// The value; setting it is one user change (stored under the field's name, or in the bound
-    /// `$variable`; ignored while the message streams). `field.$value` is a SwiftUI `Binding` for
+    /// `$variable`; it lands while the message streams, as in react-lang). `field.$value` is a SwiftUI `Binding` for
     /// controls (`TextField("Seat", text: field.$value)`).
     @Binding public var value: Value
     /// The validation message to show, nil when valid (or outside a form).

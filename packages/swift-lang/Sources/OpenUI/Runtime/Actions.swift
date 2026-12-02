@@ -10,8 +10,9 @@ extension OpenUISession {
     /// with no action, the params of the continue event (react-ui `withItemContext` with no action).
     func press(_ node: Node, label: String, action: OpenUIActionPlanValue?, validatesForm: Bool, form: FormScope?,
                itemParams: OpenUIValue? = nil) {
-        // Controls are disabled while streaming (react-ui); a scripted or custom press is too.
-        guard !isStreaming, !node.detached, currentResult != nil else { return }
+        // Controls are disabled while streaming (react-ui), but a press that still comes (a custom
+        // control, a script) runs, as react-lang `triggerAction` does.
+        guard !node.detached, currentResult != nil else { return }
         if validatesForm, let form, !validateForm(form) { return }
         let formName = formName(form)
         transaction {

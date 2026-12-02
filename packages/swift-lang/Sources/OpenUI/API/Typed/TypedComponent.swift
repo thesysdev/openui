@@ -178,7 +178,7 @@ public struct _OpenUIComponentBody<Content: View>: View {
 /// of a list (a card): the action's `@ToAssistant` steps carry `Selected item: <JSON>` in their
 /// context; with no action the conversation continues with `label` and the item's fields as the
 /// event's `params`.
-/// Ignored while streaming.
+/// A press while the message streams runs (react-lang `triggerAction`); disable the control then.
 public struct OpenUITrigger: Sendable {
     let owner: _OpenUIOwner?
     /// The form presses belong to.

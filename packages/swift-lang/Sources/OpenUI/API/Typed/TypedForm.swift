@@ -46,8 +46,8 @@ public struct OpenUIFormScope {
 
     /// react-ui's primary Button in a Form: validates the fields of this form on screen and stops
     /// when one fails; then runs `action`, or with no action (the model wrote none) continues the
-    /// conversation with `label`. The press carries the form's name and state. Ignored while the
-    /// message streams. The same as `trigger(label, action, validateForm: true)` inside the form.
+    /// conversation with `label`. The press carries the form's name and state (also while
+    /// the message streams, as react-lang). The same as `trigger(label, action, validateForm: true)` inside the form.
     /// Outside a message (a `#Preview`) it runs the action's preview handler.
     public func submit(_ label: String, _ action: OpenUIActionPlan?) {
         trigger(label, action, validateForm: true)

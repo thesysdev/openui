@@ -188,8 +188,9 @@ Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formSt
   `nil`, `[]`) or the initial value. With a literal, what the user set is kept in the message state
   under the prop's name, so two components with the same prop name share it (as react-ui's Modal
   keeps `open`).
-- Writes are user changes, ignored while the message or element streams. In a `#Preview` it keeps
-  local state.
+- Writes are user changes, ignored while the element itself streams in. A write while the rest of
+  the message streams lands (react-lang; disable the control with `enabled`). In a `#Preview` it
+  keeps local state.
 
 ## Forms
 
