@@ -135,6 +135,19 @@ struct RFLazyForm: View {
     }
 }
 
+/// A card with a `@ViewBuilder` helper property and body (computed: not props).
+@OpenUIName("Card")
+@OpenUIComponent
+struct RFCard: View {
+    var title: String
+    @ViewBuilder private var header: some View {
+        if title.isEmpty { Text("empty") } else { Text(title) }
+    }
+    @ViewBuilder var body: some View {
+        VStack { header }
+    }
+}
+
 /// A typed record of number lists.
 @OpenUIName("Rec")
 @OpenUIComponent
@@ -177,7 +190,7 @@ final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
                                                                         RFNote.self, RFForm.self, RFExport.self, RFButton.self,
-                                                                        RFLazyForm.self])
+                                                                        RFLazyForm.self, RFCard.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -481,6 +494,13 @@ final class ReviewFixTests: XCTestCase {
         settle(0.3)
         XCTAssertEqual(RF.errors["n\(far)"], "This field is required")
         _ = w
+    }
+
+    // MARK: B2
+
+    /// A `@ViewBuilder` computed property is not a prop: the component compiles with one prop.
+    func testViewBuilderHelperIsNotAProp() {
+        XCTAssertEqual(RFCard.openUIComponent.props.map(\.name), ["title"])
     }
 }
 #endif

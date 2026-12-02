@@ -100,6 +100,11 @@ enum PropReader {
         if modifiers.contains(where: { ["static", "class", "lazy"].contains($0) }) { return .done(.skip) }
         let attributes = v.attributes.compactMap { $0.as(AttributeSyntax.self) }
         let names = attributes.map { $0.attributeName.trimmedDescription }
+        // A computed property is never a prop, whatever its attributes (`@ViewBuilder var header:
+        // some View { ... }`); `@OpenUIName` on one is still reported per binding.
+        if v.bindings.allSatisfy(isComputed), !names.contains(where: { nameAttributes.contains($0) }) {
+            return .done(.skip)
+        }
         if let swiftUIBinding = attributes.first(where: { ["Binding", "SwiftUI.Binding"].contains($0.attributeName.trimmedDescription) }) {
             context.diagnose(replaceAttribute(swiftUIBinding, with: "OpenUIBinding",
                                               "a two-way prop is `@OpenUIBinding var` (it carries the model's `$variable` or literal), not `@Binding`"))
