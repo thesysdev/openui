@@ -20,7 +20,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -310,12 +312,14 @@ internal class QueryManager(private val host: QueryHost) {
                     cleanupCacheEntry(prev)
                 }
             }
-        } catch (e: CancellationException) {
-            // The session was deactivated, or the key went away: not a failure.
-            entry.inFlight = false
-            entry.started = false
-            throw e
         } catch (e: Exception) {
+            // Our own fetch was cancelled (the session was deactivated, or the key went away): not a failure.
+            // A handler's own cancellation (its withTimeout) leaves this coroutine active: a tool failure.
+            if (e is CancellationException && !currentCoroutineContext().isActive) {
+                entry.inFlight = false
+                entry.started = false
+                throw e
+            }
             // A tool failure is reported (query/tool-error or tool-not-found), as lang-core does.
             if (at != epoch || cache[fetchKey] !== entry) return
             val failure = queryError(tool, e)
@@ -420,9 +424,9 @@ internal class QueryManager(private val host: QueryHost) {
             m.result = mutationResult(LangMutationStatus.Success, data)
             m.error = null
             success = true
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            // The plan was cancelled: not a failure. A handler's own cancellation (its withTimeout) is one.
+            if (e is CancellationException && !currentCoroutineContext().isActive) throw e
             // A tool failure is reported (mutation/tool-error or tool-not-found) and halts the plan.
             if (disposed || at != epoch) return false
             val msg = handlerText(e)
