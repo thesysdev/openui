@@ -114,7 +114,7 @@ public enum OpenUIEntry {
     /// Stable `ForEach` keys for a list of entries: a component by its node identity (it keeps its
     /// state while the list streams), a scalar by its position.
     @MainActor
-    public static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
+    static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
         entries.enumerated().map { i, entry in
             if case .child(let c) = entry { return (c.node.id, entry) }
             return (-(i + 1), entry)

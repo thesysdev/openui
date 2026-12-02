@@ -44,11 +44,11 @@ public struct OpenUIView<Content: View>: View {
     }
 
     /// Every input given here (what the modifiers fill in).
-    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
-         initialState: OpenUIState? = nil,
-         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
-         onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
-         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in },
+    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)?,
+         initialState: OpenUIState?,
+         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void,
+         onError: @escaping @MainActor ([OpenUIError]) -> Void,
+         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void,
          content: @escaping (OpenUIViewScope) -> Content) {
         external = nil
         inputs = Inputs(source: source, isStreaming: isStreaming, library: library,

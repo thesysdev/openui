@@ -66,19 +66,49 @@ enum PropReader {
     /// Reads one stored property declaration. `@OpenUIBinding` makes a two-way prop; any other
     /// attribute (`@State`, `@Environment`, ...) makes the view's own state, not a prop.
     static func read(_ v: VariableDeclSyntax, owner: Owner, _ context: some MacroExpansionContext) -> Result {
+        let isBinding: Bool, nameAttribute: AttributeSyntax?, promptName: String?
+        switch readAttributes(v, owner: owner, context) {
+        case .done(let result): return result
+        case .prop(let binding, let attribute, let name): (isBinding, nameAttribute, promptName) = (binding, attribute, name)
+        }
+        // `private(set)` keeps the getter visible: still a prop.
+        let isPrivate = v.modifiers.contains { ["private", "fileprivate"].contains($0.name.text) && $0.detail == nil }
+        let isLet = v.bindingSpecifier.text == "let"
+        var out: [PropModel] = []
+        let doc = Docs.summary(v.leadingTrivia)
+        for binding in v.bindings {
+            switch readBinding(binding, owner: owner, isBinding: isBinding, nameAttribute: nameAttribute, promptName: promptName,
+                               isPrivate: isPrivate, isLet: isLet, doc: doc, context) {
+            case .prop(let prop): out.append(prop)
+            case .skip: continue
+            case .failed: return .failed
+            }
+        }
+        return out.isEmpty ? .skip : .props(out)
+    }
+
+    /// What a property's attributes make it: a prop (two-way or not, with its `@OpenUIName`), or
+    /// not one (`.done`).
+    private enum AttributeRead {
+        case prop(isBinding: Bool, nameAttribute: AttributeSyntax?, promptName: String?)
+        case done(Result)
+    }
+
+    /// The attribute and wrapper checks of `read`.
+    private static func readAttributes(_ v: VariableDeclSyntax, owner: Owner, _ context: some MacroExpansionContext) -> AttributeRead {
         let modifiers = v.modifiers.map(\.name.text)
-        if modifiers.contains(where: { ["static", "class", "lazy"].contains($0) }) { return .skip }
+        if modifiers.contains(where: { ["static", "class", "lazy"].contains($0) }) { return .done(.skip) }
         let attributes = v.attributes.compactMap { $0.as(AttributeSyntax.self) }
         let names = attributes.map { $0.attributeName.trimmedDescription }
         if let swiftUIBinding = attributes.first(where: { ["Binding", "SwiftUI.Binding"].contains($0.attributeName.trimmedDescription) }) {
             context.diagnose(replaceAttribute(swiftUIBinding, with: "OpenUIBinding",
                                               "a two-way prop is `@OpenUIBinding var` (it carries the model's `$variable` or literal), not `@Binding`"))
-            return .failed
+            return .done(.failed)
         }
         if let builder = attributes.first(where: { ["ViewBuilder", "SwiftUI.ViewBuilder"].contains($0.attributeName.trimmedDescription) }) {
             context.diagnose(Diagnostic(node: builder, message: OpenUIDiagnostic.error(
                 "a component's children are `var content: OpenUIChildren` (any components), not @ViewBuilder content: use OpenUIChildren")))
-            return .failed
+            return .done(.failed)
         }
         let isBinding = names.contains { bindingAttributes.contains($0) }
         let other = names.filter { !bindingAttributes.contains($0) && !nameAttributes.contains($0) }
@@ -87,17 +117,17 @@ enum PropReader {
         if let nameAttribute {
             guard let text = promptNameArgument(nameAttribute) else {
                 context.diagnose(Diagnostic(node: nameAttribute, message: OpenUIDiagnostic.error(nameMessage)))
-                return .failed
+                return .done(.failed)
             }
             if !other.isEmpty {
                 context.diagnose(Diagnostic(node: nameAttribute, message: OpenUIDiagnostic.error(
                     "@OpenUIName names a prop; a wrapped property (@\(other[0])) is the view's own state, not a prop")))
-                return .failed
+                return .done(.failed)
             }
             if v.bindings.count != 1 {
                 context.diagnose(Diagnostic(node: nameAttribute, message: OpenUIDiagnostic.error(
                     "@OpenUIName names one prop: declare one property per line")))
-                return .failed
+                return .done(.failed)
             }
             promptName = text
         }
@@ -115,112 +145,118 @@ enum PropReader {
                 context.diagnose(Diagnostic(node: empty.pattern, message: OpenUIDiagnostic.error(
                     "`\(name)` is @\(baseName(wrapper)) with no value, and \(owner.noun) is built from the model's props alone, "
                     + "so nothing passes it in: \(fix)")))
+                return .done(.failed)
+            }
+            return .done(.skip)
+        }
+        return .prop(isBinding: isBinding, nameAttribute: nameAttribute, promptName: promptName)
+    }
+
+    /// What one binding of a declaration is: a prop, not a prop (`.skip`), or an error was reported.
+    private enum BindingRead {
+        case prop(PropModel)
+        case skip
+        case failed
+    }
+
+    /// The per-binding checks of `read`.
+    private static func readBinding(_ binding: PatternBindingSyntax, owner: Owner, isBinding: Bool, nameAttribute: AttributeSyntax?,
+                                    promptName: String?, isPrivate: Bool, isLet: Bool, doc: String,
+                                    _ context: some MacroExpansionContext) -> BindingRead {
+        guard let id = binding.pattern.as(IdentifierPatternSyntax.self) else {
+            context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
+                "declare one prop per name (`var a: Int`), not a tuple pattern")))
+            return .failed
+        }
+        // `default` written with backticks is the prop "default"; generated code keeps the backticks.
+        let identifier = id.identifier.text
+        let label = identifier.filter { $0 != "`" }
+        let name = promptName ?? label
+        if isComputed(binding) {
+            if let nameAttribute {
+                context.diagnose(Diagnostic(node: nameAttribute, message: OpenUIDiagnostic.error(
+                    "@OpenUIName names a stored property; `\(label)` is computed, so it is not a prop")))
                 return .failed
             }
             return .skip
         }
-        // `private(set)` keeps the getter visible: still a prop.
-        let isPrivate = v.modifiers.contains { ["private", "fileprivate"].contains($0.name.text) && $0.detail == nil }
-        let isLet = v.bindingSpecifier.text == "let"
-        var out: [PropModel] = []
-        let doc = Docs.summary(v.leadingTrivia)
-        for binding in v.bindings {
-            guard let id = binding.pattern.as(IdentifierPatternSyntax.self) else {
+        if isPrivate {
+            if isBinding || nameAttribute != nil {
                 context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
-                    "declare one prop per name (`var a: Int`), not a tuple pattern")))
+                    "a prop cannot be private: remove `private` from `\(name)`")))
                 return .failed
             }
-            // `default` written with backticks is the prop "default"; generated code keeps the backticks.
-            let identifier = id.identifier.text
-            let label = identifier.filter { $0 != "`" }
-            let name = promptName ?? label
-            if isComputed(binding) {
-                if let nameAttribute {
-                    context.diagnose(Diagnostic(node: nameAttribute, message: OpenUIDiagnostic.error(
-                        "@OpenUIName names a stored property; `\(label)` is computed, so it is not a prop")))
-                    return .failed
-                }
-                continue
-            }
-            if isPrivate {
-                if isBinding || nameAttribute != nil {
-                    context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
-                        "a prop cannot be private: remove `private` from `\(name)`")))
-                    return .failed
-                }
-                if binding.initializer == nil {
-                    context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
-                        "`\(name)` is private, so it is not a prop: give it an initial value (or make it internal to let the model set it)")))
-                    return .failed
-                }
-                continue
-            }
-            if isLet && binding.initializer != nil {
-                context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.warning(
-                    "`let \(name)` has a value, so it is a constant, not a prop; write `var` to let the model set it (with this default)")))
-                continue
-            }
-            guard let typeSyntax = binding.typeAnnotation?.type else {
-                let fix = binding.initializer.flatMap { literalType($0.value) }
-                var fixIts: [FixIt] = []
-                if let fix {
-                    let annotated = binding.with(\.pattern, binding.pattern.trimmed)
-                        .with(\.typeAnnotation, TypeAnnotationSyntax(colon: .colonToken(trailingTrivia: .space),
-                                                                     type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(fix)))))
-                        .with(\.initializer, binding.initializer.map { $0.with(\.equal, .equalToken(leadingTrivia: .space, trailingTrivia: .space)) })
-                    fixIts.append(FixIt(message: OpenUIFixIt("add the type `\(fix)`"),
-                                        changes: [.replace(oldNode: Syntax(binding), newNode: Syntax(annotated))]))
-                }
+            if binding.initializer == nil {
                 context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
-                    "write the type of prop `\(name)`\(fix.map { " (`var \(name): \($0) = ...`)" } ?? ""): the model's schema is made from it"),
-                    fixIts: fixIts))
+                    "`\(name)` is private, so it is not a prop: give it an initial value (or make it internal to let the model set it)")))
                 return .failed
             }
-            if isBinding && owner != .component {
-                context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
-                    "`\(name)`: \(owner.noun) has no state of its own, so it cannot hold an @OpenUIBinding")))
-                return .failed
-            }
-            let classified = TypeReader.classify(typeSyntax)
-            if owner == .object || owner == .call, case .value(let valueType, _) = classified,
-               ["OpenUIChildren", "OpenUIChild", "OpenUI.OpenUIChildren", "OpenUI.OpenUIChild"].contains(valueType) {
-                let fix = owner == .object
-                    ? "use a component type (`[FlightCard]`) or a union, or make it a named model (`@OpenUIModel struct`), which may hold children"
-                    : "use a component type (`[FlightCard]`) or a union"
-                context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
-                    "`\(name)`: \(owner.noun) cannot hold any children; \(fix)")))
-                return .failed
-            }
-            switch classified {
-            case .unsupported(let message):
-                context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
-                    "`\(name)`: \(message). " + TypeReader.supportedList)))
-                return .failed
-            case .tuple:
-                context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error("`\(name)`: " + TypeReader.tupleMessage)))
-                return .failed
-            case .closure:
-                context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(owner.closureMessage(name))))
-                return .failed
-            case .value(let valueType, let optional):
-                var defaultExpression = binding.initializer?.value.trimmedDescription
-                if binding.initializer?.value.is(NilLiteralExprSyntax.self) == true { defaultExpression = nil }
-                // A binding is optional for the model only when its value type is optional (as on
-                // Android, where the type is nullable): an initial value alone does not make it so.
-                if isBinding, !optional, let initial = defaultExpression {
-                    context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
-                        "`\(name)`: an @OpenUIBinding is optional for the model only when its type is optional; "
-                        + "write `@OpenUIBinding var \(label): \(valueType)? = \(initial)`, or drop `= \(initial)` to make it required")))
-                    return .failed
-                }
-                out.append(PropModel(name: name, label: label, identifier: identifier, nameAttribute: nameAttribute.map(Syntax.init), node: Syntax(binding.pattern),
-                                     kind: isBinding ? .binding : .value,
-                                     valueType: isBinding && optional ? valueType + "?" : valueType,
-                                     isOptional: optional, defaultExpression: defaultExpression, doc: doc,
-                                     declaredType: typeSyntax.trimmedDescription))
-            }
+            return .skip
         }
-        return out.isEmpty ? .skip : .props(out)
+        if isLet && binding.initializer != nil {
+            context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.warning(
+                "`let \(name)` has a value, so it is a constant, not a prop; write `var` to let the model set it (with this default)")))
+            return .skip
+        }
+        guard let typeSyntax = binding.typeAnnotation?.type else {
+            let fix = binding.initializer.flatMap { literalType($0.value) }
+            var fixIts: [FixIt] = []
+            if let fix {
+                let annotated = binding.with(\.pattern, binding.pattern.trimmed)
+                    .with(\.typeAnnotation, TypeAnnotationSyntax(colon: .colonToken(trailingTrivia: .space),
+                                                                 type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(fix)))))
+                    .with(\.initializer, binding.initializer.map { $0.with(\.equal, .equalToken(leadingTrivia: .space, trailingTrivia: .space)) })
+                fixIts.append(FixIt(message: OpenUIFixIt("add the type `\(fix)`"),
+                                    changes: [.replace(oldNode: Syntax(binding), newNode: Syntax(annotated))]))
+            }
+            context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
+                "write the type of prop `\(name)`\(fix.map { " (`var \(name): \($0) = ...`)" } ?? ""): the model's schema is made from it"),
+                fixIts: fixIts))
+            return .failed
+        }
+        if isBinding && owner != .component {
+            context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.error(
+                "`\(name)`: \(owner.noun) has no state of its own, so it cannot hold an @OpenUIBinding")))
+            return .failed
+        }
+        let classified = TypeReader.classify(typeSyntax)
+        if owner == .object || owner == .call, case .value(let valueType, _) = classified,
+           ["OpenUIChildren", "OpenUIChild", "OpenUI.OpenUIChildren", "OpenUI.OpenUIChild"].contains(valueType) {
+            let fix = owner == .object
+                ? "use a component type (`[FlightCard]`) or a union, or make it a named model (`@OpenUIModel struct`), which may hold children"
+                : "use a component type (`[FlightCard]`) or a union"
+            context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
+                "`\(name)`: \(owner.noun) cannot hold any children; \(fix)")))
+            return .failed
+        }
+        switch classified {
+        case .unsupported(let message):
+            context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
+                "`\(name)`: \(message). " + TypeReader.supportedList)))
+            return .failed
+        case .tuple:
+            context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error("`\(name)`: " + TypeReader.tupleMessage)))
+            return .failed
+        case .closure:
+            context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(owner.closureMessage(name))))
+            return .failed
+        case .value(let valueType, let optional):
+            var defaultExpression = binding.initializer?.value.trimmedDescription
+            if binding.initializer?.value.is(NilLiteralExprSyntax.self) == true { defaultExpression = nil }
+            // A binding is optional for the model only when its value type is optional (as on
+            // Android, where the type is nullable): an initial value alone does not make it so.
+            if isBinding, !optional, let initial = defaultExpression {
+                context.diagnose(Diagnostic(node: typeSyntax, message: OpenUIDiagnostic.error(
+                    "`\(name)`: an @OpenUIBinding is optional for the model only when its type is optional; "
+                    + "write `@OpenUIBinding var \(label): \(valueType)? = \(initial)`, or drop `= \(initial)` to make it required")))
+                return .failed
+            }
+            return .prop(PropModel(name: name, label: label, identifier: identifier, nameAttribute: nameAttribute.map(Syntax.init), node: Syntax(binding.pattern),
+                                   kind: isBinding ? .binding : .value,
+                                   valueType: isBinding && optional ? valueType + "?" : valueType,
+                                   isOptional: optional, defaultExpression: defaultExpression, doc: doc,
+                                   declaredType: typeSyntax.trimmedDescription))
+        }
     }
 
     /// The text of `@OpenUIName("name")`: a string literal without interpolation that is a prop

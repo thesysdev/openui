@@ -104,7 +104,7 @@ final class OpenUISession {
     /// State, query results and mutation results are kept (react-lang keeps the store and the query
     /// manager): a query whose tool and args did not change is not fetched again, and statements
     /// the new text no longer has are dropped when the new text is evaluated.
-    func replace(_ source: String, isStreaming streaming: Bool = false) {
+    func replace(_ source: String, isStreaming streaming: Bool) {
         transaction {
             lastQueryInputs = nil
             forms.clearAll()
