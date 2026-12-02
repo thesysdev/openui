@@ -73,8 +73,11 @@ extension OpenUISession {
         }
     }
 
+    /// `@OpenUrl` reaches `onAction` only for an http or https URL (scheme compared ignoring case,
+    /// the text parsed as written: leading spaces or a %-encoded scheme give no scheme); any other
+    /// link (`javascript:`, `data:`, `mailto:`, relative) is skipped silently and the plan goes on.
     private func emitOpenURL(_ written: String, formName: String?) {
-        guard let url = URL(string: written) else { return }
+        guard let url = URL(string: written), isWebURL(url) else { return }
         emit(.openURL(url, OpenUIActionContext(humanFriendlyMessage: "", formName: formName,
                                                formState: formPayload(formName), writtenURL: written)))
     }

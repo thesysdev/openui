@@ -78,7 +78,8 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   saved state. Save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) never reach `.onOpenUIAction`: they open through
-  SwiftUI's `openURL`, http and https only. Set your own `.environment(\.openURL, ...)` to route them.
+  SwiftUI's `openURL`, http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`,
+  is skipped and the plan goes on). Set your own `.environment(\.openURL, ...)` to route them.
 - **Main-actor default isolation** (new Xcode 26 targets): the expansions compile there; write
   `nonisolated` on a library function's `callAsFunction()`.
 

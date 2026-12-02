@@ -308,6 +308,24 @@ final class FourKindsTests: XCTestCase {
         _ = w
     }
 
+    /// `@OpenUrl` reaches onAction only for http and https; any other link is skipped silently and
+    /// the plan goes on (as Kotlin's renderer).
+    func testOpenUrlOnlyWebLinks() {
+        var events: [String] = []
+        let links = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,x", "  https://a.example",
+                     "%68ttps://b.example", "mailto:x@y.z", "/relative", "HTTPS://c.example/x", "https://example.com/a b",
+                     "http://d.example"]
+        let steps = links.map { "@OpenUrl(\"\($0)\")" }.joined(separator: ", ")
+        let (_, w) = render("root = Screen([b])\nb = TapButton(\"Go\", Action([\(steps), @ToAssistant(\"after\")]))",
+                            onAction: { event in
+            if case .openURL(let url, _) = event { events.append(url.absoluteString) } else { events.append(event.humanFriendlyMessage) }
+        })
+        FK.actions["Go"]?()
+        settle()
+        XCTAssertEqual(events, ["HTTPS://c.example/x", "https://example.com/a%20b", "http://d.example", "after"])
+        _ = w
+    }
+
     /// OpenUIForm: the fields among the component's children store their values in the form's
     /// entry and are validated by `submit`, which then sends its label with the form.
     func testFormAroundChildren() {
