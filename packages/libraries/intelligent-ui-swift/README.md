@@ -1,0 +1,121 @@
+# Intelligent UI for SwiftUI
+
+Upstream's Intelligent UI component library
+([`packages/libraries/intelligent-ui`](../intelligent-ui), `@openuidev/intelligent-ui-library`),
+drawn natively with SwiftUI on the OpenUI runtime ([`packages/swift-lang`](../../swift-lang)).
+
+The model sees the same library: the same 52 components in the same six groups (Layout, Text,
+Inputs, Media and data, Play, Drawing) with root `Col`, the same props in the same order, the same
+descriptions and notes, and the same 59 `@functions`. The tests check that the exported spec equals
+upstream's and that lang-core's prompt for it equals upstream's byte for byte.
+
+iOS 17 and macOS 14 or later.
+
+## Install
+
+From this repository's root package, add the `OpenUIIntelligentUI` product:
+
+```swift
+.package(url: "https://github.com/thesysdev/openui", branch: "main"),
+// in the target:
+.product(name: "OpenUIIntelligentUI", package: "openui"),
+```
+
+Or depend on this package by path: `.package(path: "packages/libraries/intelligent-ui-swift")`,
+with the same product name.
+
+## Use
+
+```swift
+import OpenUI
+import OpenUIIntelligentUI
+
+OpenUIView(text, isStreaming: isStreaming)
+    .openUILibrary(IntelligentUI.library)
+```
+
+`IntelligentUI.library` is an `OpenUILibrary`: `extend` it to add your own components, functions,
+actions or tools. The views follow the system's light or dark setting; force one with
+`.intelligentUIMode(.light)` or `.dark`.
+
+## Build the prompt on your backend
+
+The runtime writes no prompt; the backend builds it with lang-core, as for any OpenUI library.
+
+1. Export the spec: `IntelligentUI.library.specJSON` (or `OpenUI.exportSpec(IntelligentUI.library,
+   to:)`, or the swift-lang `openui-export-spec` plugin, see its README).
+2. Pass upstream's prompt options. `IntelligentUI.promptOptions` holds them as Swift data
+   (`bindings: true`, the 19 `additionalRules`, the 3 `examples`), and
+   `IntelligentUI.promptOptionsJSON` gives them in lang-core's `PromptOptions` shape:
+
+   ```js
+   import { generateSystemPrompt } from "@openuidev/lang-core";
+   const prompt = generateSystemPrompt({ library: spec, promptOptions });
+   ```
+
+Because the spec equals upstream's, a backend can also use upstream's JS package directly
+(`library.toSpec()` and its exported `promptOptions`): the prompt is the same.
+
+## Function environment
+
+`@Now`, `@Today` and the date functions read a clock and a time zone, and `@Random`, `@Pick` and
+`@Shuffle` a random source. They come from `IntelligentUI.environment` (a `FunctionEnvironment`
+with `clock`, `timeZone` and `random`), the system's by default. Set it to fix them in tests,
+previews or a replay:
+
+```swift
+IntelligentUI.environment = .init(clock: { fixedDate }, timeZone: TimeZone(identifier: "UTC")!, random: { 0.5 })
+```
+
+The functions follow upstream's JavaScript (number text, Intl's en-US output, `Date` parsing and
+calendar rules); `Tests/OpenUIIntelligentUITests/FunctionReplayTests.swift` replays upstream's
+results.
+
+## Icons
+
+Icon and Badge draw the Lucide icon set (lucide-react 0.562.0, the version upstream loads), bundled
+as `Sources/OpenUIIntelligentUI/Lucide/catalog.json` under the ISC licence. See
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Tests
+
+`swift test` in this folder. `SpecParityTests` compares the whole spec with upstream's
+(`Tests/OpenUIIntelligentUITests/Fixtures/expected-spec.json`, written by `Fixtures/reference.mjs`);
+`PromptTests` runs lang-core's `generateSystemPrompt` with node and this repository's built
+`packages/react-lang` (skipped when either is missing); `ExamplesTests` draws the 68 example
+programs in `Fixtures/Examples` (the gallery's and one for each input it had none for), which
+together use all 52 components.
+
+## Differences from upstream
+
+What the model sees:
+
+- Each spec `$defs` entry carries an `id` (react-lang's zod 4 writes one; the reference does not).
+  The prompt never reads it.
+- Runtime gap: the `returns` schema of `@Sqrt` and `@Change` is `number` where upstream's is
+  `number | null`, because the runtime writes an optional result as its wrapped type. Their prompt
+  signature (`→ number`) is the same.
+
+What the app draws:
+
+- A slot (Text's `text`, Popover's `trigger` and `content`, Flashcard's faces, printed
+  `string | Node[]`) also takes a lone component or a number, as upstream's `renderSlot` draws them;
+  upstream's Text does not take a lone component.
+- Light or dark follows the system by default; upstream draws light when no mode is set.
+- The system font replaces Inter (its OFL licence is not approved here); monospaced text uses the
+  system's monospaced font.
+- Math shows the TeX source in the monospaced font; upstream typesets it with KaTeX.
+- Table borrows the Markdown table's look, because react-components' table styles were not archived
+  with the pinned library.
+- Chart draws with Swift Charts and has exactly upstream's six types; openui-rs's radar and radial
+  additions are not included (the gallery's Chart-8 and Chart-9 report a type mismatch).
+- Image loads http(s) URLs and data: URIs through an ephemeral session under a shared photo budget
+  (`.intelligentPhotoBudget()` gives a subtree its own). SVG photos are not decoded and show the
+  empty state.
+- HtmlView runs the page in a sandboxed WebKit view, 80 to 2400 points tall. A page whose script
+  loops forever stays isolated, but its WebContent process may run until the app quits.
+- YouTube plays from youtube-nocookie.com in its own locked-down WebKit view, once its box is on
+  screen and the message has settled.
+- Popover, Select and DatePicker open SwiftUI popovers, never sheets.
+- Celebration's confetti is an overlay hosted by the program's root container (a Col, Row, Box or
+  Card), and shows nothing under Reduce Motion, as upstream hides it.

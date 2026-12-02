@@ -4,8 +4,7 @@
 //
 // A child is an `OpenUIChild` (a component) or text. The containers look at a
 // child's type, and read the props of the ones whose types this library has
-// (`child.component(OIUBox.self)`). The rules that read the props of a type
-// not ported yet are marked TODO with that type.
+// (`child.component(OIUBox.self)`).
 import OpenUI
 import SwiftUI
 
