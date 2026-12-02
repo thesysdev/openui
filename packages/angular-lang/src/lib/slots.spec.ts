@@ -44,6 +44,30 @@ class Composed {
     'data = Query("load", {}, {rows: []})\nroot = Stack([Text("rows " + @Count(data.rows))])';
 }
 
+let constructed = 0;
+@Component({ selector: "t-counted", template: "<i>counted</i>" })
+class Counted {
+  constructor() {
+    constructed++;
+  }
+}
+
+@Component({
+  selector: "t-lazy",
+  imports: [OpenUiRendererComponent, OpenUiRendererContent, OpenUiRendererQueryError, Counted],
+  template: `<openui-renderer [library]="library" [response]="response" [toolProvider]="tools">
+    <openui-renderer-content />
+    <openui-renderer-query-error
+      ><ng-template><t-counted /></ng-template
+    ></openui-renderer-query-error>
+  </openui-renderer>`,
+})
+class Lazy {
+  readonly library = library;
+  readonly tools = tools;
+  readonly response = 'data = Query("load", {}, {rows: []})\nroot = Stack([Text("x")])';
+}
+
 describe("Renderer slots", () => {
   afterEach(() => TestBed.resetTestingModule());
 
@@ -80,5 +104,21 @@ describe("Renderer slots", () => {
     await settle(m.fixture);
     expect(busy.getAttribute("aria-busy")).toBe("false");
     expect(m.fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("creates a slot's template content only while the slot shows", async () => {
+    constructed = 0;
+    fail = false;
+    const ok = TestBed.createComponent(Lazy);
+    ok.detectChanges();
+    await settle(ok);
+    expect(constructed).toBe(0);
+    expect(ok.nativeElement.textContent).not.toContain("counted");
+    fail = true;
+    const failing = TestBed.createComponent(Lazy);
+    failing.detectChanges();
+    await settle(failing);
+    expect(constructed).toBe(1);
+    expect(failing.nativeElement.textContent).toContain("counted");
   });
 });
