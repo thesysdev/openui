@@ -319,8 +319,8 @@ public class OpenUISession internal constructor(
 
     /**
      * Runs [parse] into [result]. An exception (a parser bug on model text) is reported as react-lang's
-     * `parse-exception` and the last good result stays shown; the stream parser is dropped, so the next
-     * text is parsed whole.
+     * `parse-exception` and, as react-lang's useOpenUIState, leaves no result (nothing is shown); the
+     * stream parser is dropped, so the next text is parsed whole.
      */
     internal fun parseSafely(parse: () -> LangParseResult) {
         result = try {
@@ -329,7 +329,7 @@ public class OpenUISession internal constructor(
             stream = null
             parseException = OpenUIError(ErrorSource.Parser, ErrorCode.ParseException, "Parser crashed: ${e.message ?: e.toString()}",
                 hint = "The response may contain syntax the parser cannot handle")
-            result
+            null
         }
     }
 
@@ -552,11 +552,12 @@ public class OpenUISession internal constructor(
         }
         val list = ArrayList<OpenUIError>()
         val r = result
-        if (text.isNotEmpty() && (r == null || r.meta.statementCount == 0)) {
+        // react-lang useOpenUIErrors: the parser's exception, else parse-failed for text without statements.
+        parseException?.let(list::add)
+        if (text.isNotEmpty() && parseException == null && (r == null || r.meta.statementCount == 0)) {
             list.add(OpenUIError(ErrorSource.Parser, ErrorCode.ParseFailed, "Response could not be parsed as valid openui-lang",
                 hint = "The entire response must be valid openui-lang code starting with root = ${library.root}(...)"))
         }
-        parseException?.let(list::add)
         if (r != null) list.addAll(r.meta.errors)
         list.addAll(evaluationErrors)
         list.addAll(tree.limitErrors)
