@@ -1,9 +1,9 @@
 package dev.openui.lang
 
 /** Binary operators of `BinOp` (lang-core ast.ts `op` strings). */
-public enum class BinaryOperator(internal val symbol: String, internal val precedence: Int) {
-    Add("+", 6), Sub("-", 6), Mul("*", 7), Div("/", 7), Mod("%", 7), Eq("==", 4), Ne("!=", 4),
-    Gt(">", 5), Lt("<", 5), Ge(">=", 5), Le("<=", 5), And("&&", 3), Or("||", 2),
+public enum class BinaryOperator(internal val symbol: String) {
+    Add("+"), Sub("-"), Mul("*"), Div("/"), Mod("%"), Eq("=="), Ne("!="),
+    Gt(">"), Lt("<"), Ge(">="), Le("<="), And("&&"), Or("||"),
 }
 
 /** Unary operators of `UnaryOp`. */
@@ -116,14 +116,6 @@ public sealed class AstNode {
 
 /** lang-core parser/ast.ts helpers. */
 internal object Ast {
-    /** lang-core ast.ts: isRuntimeExpr. */
-    fun isRuntimeExpr(node: AstNode): Boolean = when (node) {
-        is AstNode.StateRef, is AstNode.RuntimeRef, is AstNode.BinOp, is AstNode.UnaryOp, is AstNode.Ternary,
-        is AstNode.Member, is AstNode.Index, is AstNode.Assign -> true
-        is AstNode.Comp, is AstNode.Str, is AstNode.Num, is AstNode.Bool, is AstNode.Null, is AstNode.Arr, is AstNode.Obj,
-        is AstNode.Ref, is AstNode.Ph, is AstNode.Value -> false
-    }
-
     /** The children of a node in lang-core walkAST order (args, then mappedProps values). */
     fun forEachChild(node: AstNode, out: ArrayList<AstNode>) {
         when (node) {

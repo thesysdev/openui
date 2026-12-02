@@ -45,3 +45,34 @@ internal fun OpenUIComponentContext.Children(prop: String) {
 /** A pressable with [OpenUISemantics.PressLabel] [label]. */
 internal fun Modifier.testPress(label: String, enabled: Boolean = true, onClick: () -> Unit): Modifier =
     this.clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { this[OpenUISemantics.PressLabel] = label }
+
+// Prop factories for these test components (generated code uses OpenUIProp.of).
+
+internal fun OpenUIProp.Companion.choice(name: String, values: List<String>, required: Boolean = false, default: String? = null, bindable: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.Choice(values), required, default?.let { OpenUIValue.of(it) }, bindable, description = description)
+
+/** An action plan (`ActionExpression`), always optional. */
+internal fun OpenUIProp.Companion.action(name: String, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.Action, description = description)
+
+/** One component of the named types. */
+internal fun OpenUIProp.Companion.component(name: String, of: List<String>, required: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.Component(of), required, description = description)
+
+/** An array of components of the named types, or of anything when [of] is null. */
+internal fun OpenUIProp.Companion.children(name: String, of: List<String>? = null, required: Boolean = false, default: OpenUIValue? = null, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.ArrayOf(if (of == null) OpenUIPropType.AnyValue else OpenUIPropType.Component(of)), required, default, description = description)
+
+internal fun OpenUIProp.Companion.array(name: String, of: OpenUIPropType, required: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.ArrayOf(of), required, description = description)
+
+/** An object with string keys and [of] values ([OpenUIPropType.Record]), e.g. `Record<string, boolean>`. */
+internal fun OpenUIProp.Companion.record(name: String, of: OpenUIPropType, required: Boolean = false, bindable: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.Record(of), required, bindable = bindable, description = description)
+
+internal fun OpenUIProp.Companion.objectOf(name: String, fields: List<OpenUIProp>, required: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.ObjectOf(fields), required, description = description)
+
+/** Any value (`any`), including components. */
+internal fun OpenUIProp.Companion.any(name: String, required: Boolean = false, description: String = ""): OpenUIProp =
+    of(name, OpenUIPropType.AnyValue, required, description = description)

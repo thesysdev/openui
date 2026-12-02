@@ -111,38 +111,6 @@ public class OpenUIProp internal constructor(
 
         internal fun bool(name: String, required: Boolean = false, default: Boolean? = null, bindable: Boolean = false, description: String = ""): OpenUIProp =
             of(name, OpenUIPropType.Bool, required, default?.let { OpenUIValue.of(it) }, bindable, description = description)
-
-        internal fun choice(name: String, values: List<String>, required: Boolean = false, default: String? = null, bindable: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.Choice(values), required, default?.let { OpenUIValue.of(it) }, bindable, description = description)
-
-        /** An action plan (`ActionExpression`), always optional. */
-        internal fun action(name: String, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.Action, description = description)
-
-        /** One component of the named types. */
-        internal fun component(name: String, of: List<String>, required: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.Component(of), required, description = description)
-
-        /** An array of components of the named types, or of anything when [of] is null. */
-        internal fun children(name: String, of: List<String>? = null, required: Boolean = false, default: OpenUIValue? = null, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.ArrayOf(if (of == null) OpenUIPropType.AnyValue else OpenUIPropType.Component(of)), required, default, description = description)
-
-        internal fun array(name: String, of: OpenUIPropType, required: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.ArrayOf(of), required, description = description)
-
-        /** An object with string keys and [of] values ([OpenUIPropType.Record]), e.g. `Record<string, boolean>`. */
-        internal fun record(name: String, of: OpenUIPropType, required: Boolean = false, bindable: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.Record(of), required, bindable = bindable, description = description)
-
-        internal fun objectOf(name: String, fields: List<OpenUIProp>, required: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.ObjectOf(fields), required, description = description)
-
-        internal fun union(name: String, types: List<OpenUIPropType>, required: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.Union(types), required, description = description)
-
-        /** Any value (`any`), including components. */
-        internal fun any(name: String, required: Boolean = false, description: String = ""): OpenUIProp =
-            of(name, OpenUIPropType.AnyValue, required, description = description)
     }
 }
 

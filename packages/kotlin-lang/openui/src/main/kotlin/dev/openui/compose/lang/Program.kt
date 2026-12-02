@@ -4,7 +4,6 @@ package dev.openui.compose
 
 import dev.openui.lang.EvaluationContext
 import dev.openui.lang.MutationResult
-import dev.openui.lang.PropArray
 import dev.openui.lang.PropObject
 import dev.openui.lang.PropValue
 import dev.openui.lang.Store
@@ -34,7 +33,5 @@ internal fun validateFieldRules(value: OpenUIValue, rules: OpenUIValue): String?
 internal fun hasActiveRules(rules: OpenUIValue): Boolean = parseStructuredRules(rules).isNotEmpty()
 
 internal fun objectValue(entries: List<Pair<String, OpenUIValue>>): OpenUIObject = PropObject(entries)
-
-internal fun arrayValue(items: List<OpenUIValue>): OpenUIArray = PropArray(items)
 
 internal val EMPTY_OBJECT: OpenUIObject get() = PropObject.EMPTY
