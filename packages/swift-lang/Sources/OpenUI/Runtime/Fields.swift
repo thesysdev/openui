@@ -56,8 +56,13 @@ extension OpenUISession {
     }
 
     /// A user change of one key: one onStateUpdate when the value changed (react-lang's store
-    /// subscriber: once, not twice, for a form field).
+    /// subscriber: once, not twice, for a form field). A restored `$variable` stops being restored:
+    /// the next store initialization (an edit) keeps the user's value, as react-lang does when the
+    /// app passes the reported state back as `initialState`.
     func writeState(_ key: String, _ value: OpenUIValue, pristine: Bool = false) {
+        if key.hasPrefix("$"), persisted[key] != nil {
+            persisted = LangObject(persisted.entries.filter { $0.key != key }.map { ($0.key, $0.value) })
+        }
         guard values.set(key, value, pristine: pristine) else { return }
         refreshNeeded = true
         inputs.onStateUpdate(OpenUIState(values.snapshot))

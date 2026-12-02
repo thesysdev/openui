@@ -190,5 +190,26 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertEqual(literal.state.json, #"{"count":{"value":4}}"#)
         _ = (w, w2)
     }
+
+    // MARK: A6
+
+    /// A restored `$variable` the user changed keeps the user's value when the message is edited
+    /// (react-lang re-initializes from `initialState`, which an app feeding `onStateUpdate` back keeps current).
+    func testEditKeepsTheUsersValueOverTheRestoredOne() {
+        var reported: OpenUIState?
+        let session = OpenUISession(library: Self.library, initialState: OpenUIState(["$count": .number(2)]),
+                                    onStateUpdate: { reported = $0 })
+        session.update(source: "$count = 0\nroot = Stack([Counter(\"c\", $count)])", isStreaming: false)
+        let w = host(session)
+        XCTAssertEqual(RF.counts["c"]?.wrappedValue, 2)
+        RF.counts["c"]?.wrappedValue = 3
+        settle()
+        XCTAssertEqual(reported?.json, #"{"$count":3}"#)
+        session.update(source: "$count = 0\nroot = Stack([Text(\"edited\"), Counter(\"c\", $count)])", isStreaming: false)
+        settle()
+        XCTAssertEqual(session.state.json, #"{"$count":3}"#)
+        XCTAssertEqual(RF.counts["c"]?.wrappedValue, 3)
+        _ = w
+    }
 }
 #endif
