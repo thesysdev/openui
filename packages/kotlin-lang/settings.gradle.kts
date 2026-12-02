@@ -22,4 +22,4 @@ rootProject.name = "kotlin-lang"
 
 includeBuild("openui-gradle-plugin")
 
-include(":openui-lang", ":openui", ":openui-ksp", ":openui-fixture-it", ":openui-contract")
+include(":openui-lang", ":openui", ":openui-ksp", ":openui-fixture-it")
