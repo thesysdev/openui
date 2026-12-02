@@ -4,7 +4,7 @@
 // component it names; together they name all 50 components.
 #if os(macOS)
 import Foundation
-import OpenUI
+@testable import OpenUI
 import OpenUILang
 import XCTest
 @testable import OpenUIIntelligentUI
@@ -12,11 +12,11 @@ import XCTest
 @MainActor
 final class ExamplesTests: XCTestCase {
     /// Components that are parts of another, which reads their props and draws them itself, so
-    /// they never mount on their own: the shapes and G inside an Svg (one Canvas), the items of a
-    /// List. The test checks that their parent mounted instead.
+    /// they never mount on their own: the shapes and G inside an Svg (one Canvas). The test checks
+    /// that their parent mounted instead.
     static let parts: [String: String] = [
         "Circle": "Svg", "Ellipse": "Svg", "Rect": "Svg", "Line": "Svg", "Path": "Svg", "Polyline": "Svg",
-        "Polygon": "Svg", "SvgText": "Svg", "G": "Svg", "ListItem": "List",
+        "Polygon": "Svg", "SvgText": "Svg", "G": "Svg",
     ]
 
     /// Components a program names that are not drawn until a press, by file.
@@ -32,6 +32,21 @@ final class ExamplesTests: XCTestCase {
         "Chart-8": ([#"type-mismatch: field "/type" expects one of ["bar", "line", "area", "pie", "donut", "scatter"] but got "radar""#], ["Chart"]),
         "Chart-9": ([#"type-mismatch: field "/type" expects one of ["bar", "line", "area", "pie", "donut", "scatter"] but got "radial""#], ["Chart"]),
     ]
+
+    /// Programs the runtime's typed props refuse where upstream draws them. Popover-1 is the
+    /// gallery's own program, with a lone component as a trigger (`Popover(Icon("info", "sm"), ...)`,
+    /// which upstream's `renderSlot` draws): the slot is `string | Node[]`, so the runtime reports a
+    /// type mismatch and that Popover, with its Icon, draws nothing (README, Differences from upstream).
+    static let refusedByTheRuntime: [String: (errors: [String], notMounted: Set<String>)] = [
+        "Popover-1": ([#"type-mismatch: field "/trigger" expects string | array but got object"#], ["Icon"]),
+    ]
+
+    /// The errors a program reports and the components it names that never mount.
+    static func exceptions(_ name: String) -> (errors: [String], notMounted: Set<String>) {
+        let beyond = beyondUpstream[name], refused = refusedByTheRuntime[name]
+        return ((beyond?.errors ?? []) + (refused?.errors ?? []),
+                (beyond?.notMounted ?? []).union(refused?.notMounted ?? []).union(notMountedUntilPressed[name] ?? []))
+    }
 
     /// The example programs, by file name, in name order.
     func examples() throws -> [(name: String, source: String)] {
@@ -63,32 +78,31 @@ final class ExamplesTests: XCTestCase {
         }
     }
 
-    /// Each program parses without a diagnostic (apart from `beyondUpstream`'s) or an unresolved
+    /// Each program parses without a diagnostic (apart from `exceptions`') or an unresolved
     /// reference, and has a root.
     func testEachExampleParses() throws {
         let parser = try OpenUILang.Library(json: LangText(IntelligentUI.library.specJSON))
         for (name, source) in try examples() {
             let result = parser.parse(LangText(source))
-            XCTAssertEqual(result.meta.errors.map(\.description), Self.beyondUpstream[name]?.errors ?? [], name)
+            XCTAssertEqual(result.meta.errors.map(\.description), Self.exceptions(name).errors, name)
             XCTAssertEqual(result.meta.unresolved, [], name)
             XCTAssertFalse(result.meta.incomplete, name)
             XCTAssertNotNil(result.root, name)
         }
     }
 
-    /// Each program draws with no errors (apart from `beyondUpstream`'s), its root statement's
+    /// Each program draws with no errors (apart from `exceptions`'), its root statement's
     /// component mounts as the root, and every component it names mounts (a part: its parent;
-    /// apart from `notMountedUntilPressed`).
+    /// apart from `exceptions`').
     func testEachExampleDraws() throws {
         let parser = try OpenUILang.Library(json: LangText(IntelligentUI.library.specJSON))
         for (name, source) in try examples() {
             let drawn = Drawn(source, height: 1600)
-            XCTAssertEqual(drawn.session.errors.map(\.description), Self.beyondUpstream[name]?.errors ?? [], name)
+            XCTAssertEqual(drawn.session.errors.map(\.description), Self.exceptions(name).errors, name)
             let root = try XCTUnwrap(parser.parse(LangText(source)).root?.typeName, name)
             XCTAssertEqual(drawn.root?.typeName, root, name)
             let expected = Set(componentsNamed(in: source).map { Self.parts[$0] ?? $0 })
-                .subtracting(Self.notMountedUntilPressed[name] ?? [])
-                .subtracting(Self.beyondUpstream[name]?.notMounted ?? [])
+                .subtracting(Self.exceptions(name).notMounted)
             let missing = expected.subtracting(drawn.everMounted)
             XCTAssertEqual(missing, [], "\(name): named but not mounted; mounted \(drawn.everMounted.sorted())")
         }
@@ -97,7 +111,7 @@ final class ExamplesTests: XCTestCase {
     /// The exceptions name files that exist.
     func testTheExceptionsNameExamples() throws {
         let names = Set(try examples().map(\.name))
-        for name in Set(Self.notMountedUntilPressed.keys).union(Self.beyondUpstream.keys) {
+        for name in Set(Self.notMountedUntilPressed.keys).union(Self.beyondUpstream.keys).union(Self.refusedByTheRuntime.keys) {
             XCTAssertTrue(names.contains(name), name)
         }
     }

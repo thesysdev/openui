@@ -185,13 +185,29 @@ final class ChoiceDrawingTests: XCTestCase {
         XCTAssertEqual(drawn.state["$on"], .bool(true))
     }
 
-    func testOptionsAreReadLooselyAsUpstreamsToOptionDoes() {
-        XCTAssertEqual(OIUOptionItem(.number(3))?.value, "3")
-        XCTAssertEqual(OIUOptionItem(.record([("label", .string("Only a label"))]))?.value, "Only a label")
-        XCTAssertNil(OIUOptionItem(.record([("description", .string("x"))])))
-        XCTAssertNil(OIUOptionItem(.null))
-        XCTAssertEqual(OIUOptionItem(.record([("value", .number(2)), ("label", .string("Two"))])),
-                       OIUOptionItem(value: "2", label: "Two"))
+    /// The options are the runtime's typed union `string | {value: string, label: string}`: a number
+    /// is its text, and an object needs both strings. Upstream's `toOption` also took an object with
+    /// only a label, or with a number for its value; those are dropped here (README, Differences).
+    func testAnOptionIsATextOrAnObjectWithValueAndLabel() {
+        func option(_ value: OpenUIValue) -> OIUOptionItem? { OIUOption._openUIDecode(value, in: .none)?.item }
+        XCTAssertEqual(option(.string("Tea")), OIUOptionItem(value: "Tea", label: "Tea"))
+        XCTAssertEqual(option(.number(3)), OIUOptionItem(value: "3", label: "3"))
+        XCTAssertEqual(option(.record([("value", .string("t")), ("label", .string("Tea"))])), OIUOptionItem(value: "t", label: "Tea"))
+        XCTAssertNil(option(.record([("label", .string("Only a label"))])))
+        XCTAssertNil(option(.record([("value", .number(2)), ("label", .string("Two"))])))
+        XCTAssertNil(option(.null))
+        let choice = OIUChoiceOption._openUIDecode(.record([("value", .string("pro")), ("label", .string("Pro")),
+                                                            ("description", .string("For teams"))]), in: .none)
+        XCTAssertEqual(choice?.item, OIUOptionItem(value: "pro", label: "Pro", description: "For teams"))
+    }
+
+    func testAListOfNumbersDrawsAsOptions() throws {
+        let drawn = Drawn("""
+        $n = "2"
+        root = Col([SegmentedControl($n, [1, 2, 3]), Text("n=" + $n)])
+        """)
+        try drawn.click(text: "3")
+        XCTAssertEqual(drawn.state["$n"], .string("3"))
     }
 
     /// The AppKit date picker inside a view tree.

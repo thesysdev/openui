@@ -3,7 +3,7 @@
 // PopoverDrawingTests and ContainerClippingTests; the expected frames are theirs.
 #if os(macOS)
 import AppKit
-import OpenUI
+@testable import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI
@@ -169,13 +169,16 @@ final class PopoverDrawingTests: XCTestCase {
         XCTAssert(panels(besides: drawn).isEmpty, "Escape closes the panel")
     }
 
-    /// A lone component as the trigger (`Popover(Icon("info", "sm"), ...)`, as the description
-    /// suggests) draws as a one-item list, as upstream's renderSlot does, with no type mismatch; a
-    /// number draws as its text.
-    func testALoneComponentOrANumberIsASlot() throws {
-        let drawn = Drawn(#"root = Col([Popover(Icon("info", "sm"), "Details"), Popover(42, "The answer")], 0, "start")"#,
-                          width: 300, height: 200)
-        XCTAssertEqual(drawn.session.errors, [])
+    /// A slot is the runtime's union `string | Node[]`: a number is its text and a one-item list
+    /// draws its component. A lone component (`Popover(Icon("info", "sm"), ...)`, which upstream's
+    /// `renderSlot` draws) is a type mismatch, and its Popover draws nothing: the trigger is a
+    /// required prop (README, Differences from upstream).
+    func testANumberIsASlotAndALoneComponentIsATypeMismatch() throws {
+        let drawn = Drawn("""
+        root = Col([Popover([Icon("info", "sm")], "Details"), Popover(42, "The answer"), Popover(Icon("x", "sm"), "Dropped")], 0, "start")
+        """, width: 300, height: 200)
+        XCTAssertEqual(drawn.session.errors.map(\.description),
+                       [#"type-mismatch: field "/trigger" expects string | array but got object"#])
         XCTAssertEqual(drawn.mounted["Popover"], 2)
         XCTAssertEqual(drawn.mounted["Icon"], 1)
         XCTAssertEqual(try drawn.visibleText().filter { $0.contains("42") }, ["42"])

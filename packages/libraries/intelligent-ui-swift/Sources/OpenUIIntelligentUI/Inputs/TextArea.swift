@@ -13,7 +13,7 @@ struct OIUTextArea: View {
     var rows: Double?
     var rules: OIURules?
     @Environment(\.openUIStatementId) private var statementId
-    @Environment(\.insideIntelligentForm) private var inForm
+    @Environment(\.openUIFormName) private var formName
     @State private var generatedName = OIUFieldName.generated()
 
     /// `Math.min(20, Math.max(2, Math.round(rows ?? 3)))`; 3 for a count that is not finite.
@@ -25,7 +25,7 @@ struct OIUTextArea: View {
     var body: some View {
         let name = OIUFieldName.resolve(statementId: statementId, label: label, generated: generatedName)
         OpenUIFormField(name, value: $value, rules: rules?.openUIRules) { field in
-            OIUField(label: label, required: rules.marksRequired(inForm: inForm), error: field.error) {
+            OIUField(label: label, required: rules.marksRequired(inForm: formName != nil), error: field.error) {
                 OIUTextEditor(
                     text: Binding(get: { field.value }, set: { if field.enabled, $0 != field.value { field.value = $0 } }),
                     placeholder: placeholder ?? "", label: label, rows: Self.lines(rows),

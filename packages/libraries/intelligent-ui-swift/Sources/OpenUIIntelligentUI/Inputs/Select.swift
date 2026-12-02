@@ -16,7 +16,7 @@ struct OIUSelect: View {
     var placeholder: String?
     var rules: OIURules?
     @Environment(\.openUIStatementId) private var statementId
-    @Environment(\.insideIntelligentForm) private var inForm
+    @Environment(\.openUIFormName) private var formName
     @Environment(\.intelligentTheme) private var theme
     @State private var generatedName = OIUFieldName.generated()
     @State private var open = false
@@ -27,7 +27,7 @@ struct OIUSelect: View {
         let items = options.map(\.item)
         OpenUIFormField(name, value: $value, rules: rules?.openUIRules) { field in
             let chosen = items.first { $0.value == field.value }
-            OIUField(label: label, required: rules.marksRequired(inForm: inForm), error: field.error) {
+            OIUField(label: label, required: rules.marksRequired(inForm: formName != nil), error: field.error) {
                 Button {
                     open.toggle()
                 } label: {

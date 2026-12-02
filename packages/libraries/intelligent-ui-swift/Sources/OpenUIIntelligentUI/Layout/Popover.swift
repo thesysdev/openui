@@ -7,7 +7,7 @@
 import OpenUI
 import SwiftUI
 
-/// Shows content in a small panel when the trigger is clicked: a definition, a source, details behind an Icon("info", "sm"). The trigger is text or an Icon, never a Button: it is a button already.
+/// Shows content in a small panel when the trigger is clicked: a definition, a source, details behind an [Icon("info", "sm")]. The trigger is text or an Icon, never a Button: it is a button already.
 @OpenUIName("Popover")
 @OpenUIComponent
 struct OIUPopover: View {

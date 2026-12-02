@@ -19,7 +19,7 @@ struct OIUInput: View {
     var placeholder: String?
     var rules: OIURules?
     @Environment(\.openUIStatementId) private var statementId
-    @Environment(\.insideIntelligentForm) private var inForm
+    @Environment(\.openUIFormName) private var formName
     @State private var generatedName = OIUFieldName.generated()
     @State private var draft: String? = nil
 
@@ -27,7 +27,7 @@ struct OIUInput: View {
         let name = OIUFieldName.resolve(statementId: statementId, label: label, generated: generatedName)
         let numeric = type == .number
         OpenUIFormField(name, value: $value, rules: rules?.openUIRules) { field in
-            OIUField(label: label, required: rules.marksRequired(inForm: inForm), error: field.error) {
+            OIUField(label: label, required: rules.marksRequired(inForm: formName != nil), error: field.error) {
                 OIUTextEditor(
                     text: Binding(
                         get: { draft ?? field.value.text },

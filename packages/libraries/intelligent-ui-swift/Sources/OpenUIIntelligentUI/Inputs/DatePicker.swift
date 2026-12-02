@@ -17,7 +17,7 @@ struct OIUDatePicker: View {
     var max: String?
     var rules: OIURules?
     @Environment(\.openUIStatementId) private var statementId
-    @Environment(\.insideIntelligentForm) private var inForm
+    @Environment(\.openUIFormName) private var formName
     @Environment(\.intelligentTheme) private var theme
     @State private var generatedName = OIUFieldName.generated()
     @State private var open = false
@@ -28,7 +28,7 @@ struct OIUDatePicker: View {
         let name = OIUFieldName.resolve(statementId: statementId, label: label, generated: generatedName)
         OpenUIFormField(name, value: $value, rules: rules?.openUIRules) { field in
             let date = CivilDay.date(field.value)
-            OIUField(label: label, required: rules.marksRequired(inForm: inForm), error: rangeError ?? field.error) {
+            OIUField(label: label, required: rules.marksRequired(inForm: formName != nil), error: rangeError ?? field.error) {
                 Button {
                     open.toggle()
                 } label: {

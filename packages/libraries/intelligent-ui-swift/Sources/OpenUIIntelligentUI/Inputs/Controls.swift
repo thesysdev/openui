@@ -26,12 +26,6 @@ enum OIUFieldName {
     }
 }
 
-extension EnvironmentValues {
-    /// Inside the library's Form: a field with rules marks its label as required, as upstream's
-    /// `useFieldRules` does only when a form validation context is there.
-    @Entry var insideIntelligentForm = false
-}
-
 extension OIURules {
     /// The rules as the runtime's form validation reads them.
     var openUIRules: OpenUIRules {
@@ -48,7 +42,8 @@ extension OIURules {
 }
 
 extension Optional where Wrapped == OIURules {
-    /// upstream's `useFieldRules(...).required`: inside a Form, with a required rule.
+    /// upstream's `useFieldRules(...).required`: inside a Form (`@Environment(\.openUIFormName)` is
+    /// set, as upstream checks for a form validation context), with a required rule.
     func marksRequired(inForm: Bool) -> Bool {
         guard inForm, let rules = self, rules.isActive else { return false }
         return rules.required == true
@@ -57,39 +52,22 @@ extension Optional where Wrapped == OIURules {
 
 // MARK: Input's value
 
-/// Input's two-way value, `string | number`. An emptied number field holds null (`empty`), so a
-/// program can tell "empty" from zero; the prompt keeps upstream's `string | number`.
-enum OIUInputValue: OpenUIBindable, Equatable {
+/// Input's two-way value, `string | number`. An emptied number field holds null (`number(nil)`),
+/// so a program can tell "empty" from zero; the prompt keeps upstream's `string | number`.
+@OpenUIModel
+enum OIUInputValue: Equatable {
     case text(String)
-    case number(Double)
-    case empty
+    case number(Double?)
 
-    static var openUIPropType: OpenUIPropType { .union([.string, .number]) }
-    static var openUIEmpty: OIUInputValue { .text("") }
-
-    init?(openUIValue value: OpenUIValue) {
-        switch value.kind {
-        case .string: self = .text(value.stringValue ?? "")
-        case .number(let n): self = .number(n)
-        case .null: self = .empty
-        default: return nil
-        }
-    }
-
-    var openUIValue: OpenUIValue {
-        switch self {
-        case .text(let text): .string(text)
-        case .number(let n): .number(n)
-        case .empty: .null
-        }
-    }
+    /// The value an emptied number field stores: null.
+    static var empty: OIUInputValue { .number(nil) }
 
     /// `String(field.value ?? "")`.
     var text: String {
         switch self {
         case .text(let text): text
-        case .number(let n): OIUFn.numberText(n)
-        case .empty: ""
+        case .number(let n?): OIUFn.numberText(n)
+        case .number(nil): ""
         }
     }
 }
@@ -102,65 +80,51 @@ struct OIUOptionItem: Equatable, Sendable {
     var label: String
     var description: String?
 
-    /// upstream's `toOption`: a model writes options loosely (a number, an object with only a label,
-    /// a null value); each comes out with a string value and label, and one with neither is dropped.
-    init?(_ value: OpenUIValue) {
-        switch value.kind {
-        case .null:
-            return nil
-        case .object:
-            let label = value[key: "label"].flatMap { $0.isNull ? nil : $0 }
-            let given = value[key: "value"].flatMap { $0.isNull ? nil : $0 }
-            guard let text = label ?? given else { return nil }
-            self.value = (given ?? label ?? text).displayString
-            self.label = text.displayString
-            description = value[key: "description"]?.stringValue
-        case .array, .element, .action, .binding:
-            return nil
-        default:
-            self.value = value.displayString
-            label = value.displayString
-        }
-    }
-
     init(value: String, label: String, description: String? = nil) {
         self.value = value; self.label = label; self.description = description
     }
 }
 
-/// Select's and SegmentedControl's option: `string | {value: string, label: string}`.
-struct OIUOption: OpenUIPropValue, Equatable, Sendable {
-    let item: OIUOptionItem
+/// The object form of Select's and SegmentedControl's option.
+@OpenUIModel(.inline)
+struct OIUOptionObject: Equatable, Sendable {
+    var value: String
+    var label: String
+}
 
-    static var openUIPropType: OpenUIPropType {
-        .union([.string, .object([.string("value", required: true), .string("label", required: true)])])
+/// Select's and SegmentedControl's option: `string | {value: string, label: string}`. A number or
+/// boolean reads as its text (the runtime's union); an object needs both strings.
+@OpenUIModel
+enum OIUOption: Equatable, Sendable {
+    case text(String)
+    case object(OIUOptionObject)
+
+    var item: OIUOptionItem {
+        switch self {
+        case .text(let text): OIUOptionItem(value: text, label: text)
+        case .object(let object): OIUOptionItem(value: object.value, label: object.label)
+        }
     }
+}
 
-    init?(openUIValue value: OpenUIValue) {
-        guard let item = OIUOptionItem(value) else { return nil }
-        self.item = item
-    }
-
-    var openUIValue: OpenUIValue { .record([("value", .string(item.value)), ("label", .string(item.label))]) }
+/// The object form of RadioGroup's option.
+@OpenUIModel(.inline)
+struct OIUChoiceOptionObject: Equatable, Sendable {
+    var value: String
+    var label: String
+    var description: String?
 }
 
 /// RadioGroup's option: `string | {value: string, label: string, description?: string}`.
-struct OIUChoiceOption: OpenUIPropValue, Equatable, Sendable {
-    let item: OIUOptionItem
+@OpenUIModel
+enum OIUChoiceOption: Equatable, Sendable {
+    case text(String)
+    case object(OIUChoiceOptionObject)
 
-    static var openUIPropType: OpenUIPropType {
-        .union([.string, .object([.string("value", required: true), .string("label", required: true),
-                                  .string("description")])])
-    }
-
-    init?(openUIValue value: OpenUIValue) {
-        guard let item = OIUOptionItem(value) else { return nil }
-        self.item = item
-    }
-
-    var openUIValue: OpenUIValue {
-        var pairs: [(String, OpenUIValue)] = [("value", .string(item.value)), ("label", .string(item.label))]
-        if let description = item.description { pairs.append(("description", .string(description))) }
-        return .record(pairs)
+    var item: OIUOptionItem {
+        switch self {
+        case .text(let text): OIUOptionItem(value: text, label: text)
+        case .object(let object): OIUOptionItem(value: object.value, label: object.label, description: object.description)
+        }
     }
 }

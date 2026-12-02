@@ -18,7 +18,6 @@ struct OIUForm: View {
     var body: some View {
         OpenUIForm(statementId ?? "form") { _ in
             LayoutContainer(props: PanelProps(kind: .form, children: children, gap: theme.fieldGap / 4))
-                .environment(\.insideIntelligentForm, true)
         }
     }
 }

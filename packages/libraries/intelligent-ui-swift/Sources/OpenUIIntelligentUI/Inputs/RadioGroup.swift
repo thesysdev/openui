@@ -24,7 +24,7 @@ struct OIURadioGroup: View {
     var variant: OIURadioVariant?
     var rules: OIURules?
     @Environment(\.openUIStatementId) private var statementId
-    @Environment(\.insideIntelligentForm) private var inForm
+    @Environment(\.openUIFormName) private var formName
     @Environment(\.intelligentTheme) private var theme
     @State private var generatedName = OIUFieldName.generated()
 
@@ -34,7 +34,7 @@ struct OIURadioGroup: View {
         OpenUIFormField(name, value: $value, rules: rules?.openUIRules) { field in
             VStack(alignment: .leading, spacing: 10) {
                 if let label, !label.isEmpty {
-                    OIUFieldLabel(text: label, required: rules.marksRequired(inForm: inForm))
+                    OIUFieldLabel(text: label, required: rules.marksRequired(inForm: formName != nil))
                 }
                 let pick: (String) -> Void = { next in if field.enabled { field.value = next } }
                 Group {
