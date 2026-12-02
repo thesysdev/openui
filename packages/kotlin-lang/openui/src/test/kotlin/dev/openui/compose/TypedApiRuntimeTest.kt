@@ -194,6 +194,74 @@ class TypedApiRuntimeTest {
         } finally { scene.close() }
     }
 
+    /**
+     * LocalOpenUIQuery is react-lang `useRendererQuery()`. Each expected line is the last state react-lang
+     * 1.2 rendered in that phase of the same scenario under jsdom (a probe component calling
+     * `useRendererQuery()`, a tool that fails once, then answers), as Swift's `\.openUIQuery` test.
+     */
+    @Test
+    fun theQueryLocalIsReactLangsUseRendererQuery() {
+        if (!skiaAvailable) return
+        val seen = ArrayList<String>()
+        var retry: () -> Unit = {}
+        val probe = testComponent("QueryProbe", props = listOf(OpenUIProp.any("value"))) { ctx ->
+            val q = LocalOpenUIQuery.current
+            retry = q::retry
+            val errors = q.errors.joinToString(",", "[", "]") { OpenUIValue.of(it.message).toJson() }
+            val line = "loading=${q.isLoading} retrying=${q.isRetrying} errors=$errors value=${ctx.value("value").toJson()}"
+            if (seen.lastOrNull() != line) seen.add(line)
+        }
+        val l = OpenUILibrary(basicComponents + probe, "Stack")
+        val answers = List(3) { CompletableDeferred<OpenUIValue>() }
+        var calls = 0
+        val s = OpenUISession(l, OpenUIToolProvider { _, _ -> answers[calls++].await() }, coroutineContext = Dispatchers.Unconfined)
+        val source = "root = Stack([p])\nq = Query(\"t\", {}, 0)\np = QueryProbe(q)\n"
+        s.update(source, true)
+        val scene = ImageComposeScene(300, 300, Density(1f)) { OpenUIView(s) }
+        var t = 0L
+        fun frames() = repeat(3) { t += 16_000_000; scene.render(t) }
+        try {
+            frames()
+            // Streaming: nothing fetches, and retry does nothing.
+            assertEquals("loading=false retrying=false errors=[] value=null", seen.last())
+            retry()
+            frames()
+            assertEquals("loading=false retrying=false errors=[] value=null", seen.last())
+            assertEquals(0, calls)
+            s.update(source, false)
+            frames()
+            assertTrue("loading=true retrying=false errors=[] value=0" in seen, "the first fetch: $seen")
+            answers[0].completeExceptionally(IllegalStateException("boom"))
+            frames()
+            assertEquals("""loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0""", seen.last())
+            retry()
+            frames()
+            assertEquals("""loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0""", seen.last())
+            answers[1].complete(OpenUIValue.of(2.0))
+            frames()
+            assertEquals("loading=false retrying=false errors=[] value=2", seen.last())
+            // Nothing failed: retry does nothing (react-lang's retry calls `invalidate([])` here, which
+            // refetches every query; Swift returns early too).
+            retry()
+            frames()
+            assertEquals("loading=false retrying=false errors=[] value=2", seen.last())
+            assertEquals(2, calls)
+        } finally { scene.close(); s.deactivate() }
+    }
+
+    @Test
+    fun theQueryLocalOutsideAMessageIsIdle() {
+        if (!skiaAvailable) return
+        var q: OpenUIQueryState? = null
+        val scene = ImageComposeScene(100, 100, Density(1f)) { q = LocalOpenUIQuery.current }
+        try {
+            scene.render(16_000_000)
+            assertEquals(false, q?.isLoading)
+            assertEquals(emptyList(), q?.errors)
+            q?.retry()
+        } finally { scene.close() }
+    }
+
     @Test
     fun theQueryLoadingLocalIsReactLangsUseIsQueryLoading() {
         if (!skiaAvailable) return

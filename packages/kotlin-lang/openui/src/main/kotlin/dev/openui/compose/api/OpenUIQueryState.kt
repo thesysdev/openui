@@ -5,7 +5,7 @@ import androidx.compose.runtime.Immutable
 /**
  * Query state of one message (react-lang `useRendererQuery()`, RendererQueryState): whether a query is
  * loading, the failed queries (whose defaults must not be presented as current data), and [retry].
- * [OpenUIView]'s `content` slot reads it as `query`.
+ * [OpenUIView]'s `content` slot reads it as `query`, a component as [LocalOpenUIQuery].
  */
 @Immutable
 public class OpenUIQueryState internal constructor(

@@ -294,6 +294,8 @@ library's component, copy its source and `extend`. Each library owns its look.
 - `content` (react Renderer slots) runs on `OpenUIViewScope`: `query` (`isLoading`, `errors`, `isRetrying`,
   `retry()`; react `useRendererQuery`), `Content(modifier)` (dimmed while a query loads, kept but hidden after one
   failed), `DefaultContent(modifier)` (dimmed under a spinner; the default).
+- Inside a component the same state is `LocalOpenUIQuery.current` (react `useRendererQuery()`, Swift
+  `\.openUIQuery`); outside a message it is idle. `retry()` with no failed query does nothing (react refetches all).
 
 ```kotlin
 OpenUIView(text, streaming, AppLibrary) {

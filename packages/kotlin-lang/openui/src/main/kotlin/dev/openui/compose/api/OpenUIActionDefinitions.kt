@@ -130,6 +130,13 @@ public val LocalOpenUIIsStreaming: ProvidableCompositionLocal<Boolean> = composi
 public val LocalOpenUIQueryLoading: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
+ * The message's query state (react-lang `useRendererQuery()`, Swift `@Environment(\.openUIQuery)`):
+ * `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, the same as [OpenUIViewScope.query],
+ * readable inside a component. Outside an OpenUI message: not loading, no errors, and `retry()` does nothing.
+ */
+public val LocalOpenUIQuery: ProvidableCompositionLocal<OpenUIQueryState> = compositionLocalOf { OpenUIQueryState.Idle }
+
+/**
  * Typed handlers for custom actions, passed to [OpenUIView] as `actions`. A handler consumes its
  * action: it does not reach `onAction`. A custom action without a handler (or whose params do not
  * decode) reaches `onAction` as [OpenUIActionEvent.Custom].

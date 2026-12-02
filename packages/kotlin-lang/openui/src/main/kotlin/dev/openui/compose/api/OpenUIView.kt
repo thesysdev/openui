@@ -164,6 +164,7 @@ private fun SessionView(session: OpenUISession, modifier: Modifier, content: (@C
     CompositionLocalProvider(
         LocalSession provides session,
         LocalOpenUIIsStreaming provides session.isStreaming, LocalOpenUIQueryLoading provides session.query.isLoading,
+        LocalOpenUIQuery provides session.query,
     ) {
         if (content == null) scope.DefaultContent(modifier)
         else Box(modifier) { scope.content() }
