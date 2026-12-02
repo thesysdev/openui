@@ -53,7 +53,7 @@ const Stack = defineComponent({
   props: z.object({ children: z.array(z.any()) }),
   description: "",
   component: defineRenderer<{ children: unknown[] }>(
-    (p) => () => h("div", p.renderNode(p.props.children)),
+    (p) => () => h("div", [p.renderNode(p.props.children)]),
   ),
 });
 

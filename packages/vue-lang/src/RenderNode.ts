@@ -190,10 +190,10 @@ export const RenderNode = defineComponent({
 /**
  * Renders a parsed value (element, array, primitive) into VNodes. Each array item is a
  * Fragment keyed by its index, so nested arrays keep their slots (React's `Fragment key={i}`).
- * Only elements lang-core created render as components; element-shaped data does not.
+ * Elements (`isElementNode`) render as components; other objects render nothing.
  */
 export function renderDeep(value: unknown): RenderNodeResult {
-  if (value == null) return undefined;
+  if (value == null) return null;
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) {
@@ -202,5 +202,5 @@ export function renderDeep(value: unknown): RenderNodeResult {
   if (typeof value === "object" && isElementNode(toRaw(value))) {
     return h(RenderNode, { node: toRaw(value) as ElementNode });
   }
-  return undefined;
+  return null;
 }
