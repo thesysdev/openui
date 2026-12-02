@@ -1,4 +1,4 @@
-// Renderer.tsx:82-141: per-element error boundary, and render errors in onError.
+// react-lang Renderer.tsx ElementErrorBoundary: per-element error boundary, and render errors in onError.
 import type { OpenUIError } from "@openuidev/lang-core";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it, vi } from "vitest";

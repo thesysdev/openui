@@ -1,5 +1,5 @@
 import { isElementNode, type ElementNode, type OpenUIError } from "@openuidev/lang-core";
-import { rendersSame } from "@openuidev/lang-core/runtime";
+import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
 import {
   camelize,
   defineComponent,
@@ -124,12 +124,7 @@ export const RenderNode = defineComponent({
         renders.value++;
       }
       failed = shown;
-      reportError(boundary, {
-        source: "runtime",
-        code: "render-error",
-        component: shown.typeName,
-        message: `Component ${shown.typeName} render failed: ${error instanceof Error ? error.message : String(error)}`,
-      });
+      reportError(boundary, renderErrorOf(shown.typeName, error));
       return false;
     });
 

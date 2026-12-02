@@ -1,4 +1,4 @@
-// Renderer.tsx:300-410: Root, Content, DefaultContent, QueryLoading, QueryError, Retry.
+// react-lang Renderer.tsx RendererRoot … RendererRetry: Root, Content, DefaultContent, QueryLoading, QueryError, Retry.
 import { flushPromises, mount } from "@vue/test-utils";
 import { expect, it, vi } from "vitest";
 import { defineComponent as defineVueComponent, h, nextTick } from "vue";
