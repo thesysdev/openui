@@ -132,8 +132,8 @@ public class OpenUIComponentContext internal constructor(
     /**
      * A required prop has no value yet (lang-core keeps a component whose required prop is a `$variable`
      * or a query result still loading; only a prop missing or `null` in the program drops it): the
-     * component draws nothing this run, and its parent still holds it, reading the type's empty value.
-     * Generated readers call it. Nothing for a model (its parent reads the empty value).
+     * component draws nothing this run, and its parent gets no handle for it (react-lang hands the parent
+     * the element without that prop). Generated readers call it. Nothing for a model (its parent reads the empty value).
      */
     @OpenUIInternalApi
     public fun markPending() {

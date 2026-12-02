@@ -110,9 +110,8 @@ cannot fill is a build error (read services in the body).
   scalars or enums, `emptyList()` of components or models, `emptyMap()`/`mapOf()`; otherwise `= null` and default in
   the body. A non-null defaulted prop is required in the schema and filled when absent.
 - A component whose required prop is missing or `null` is dropped. One whose required prop is a `$variable` or query
-  result without a value yet draws nothing until it arrives; a parent reading it sees the type's empty value (`""`,
-  `0`, `false`, first enum entry, empty list or map). A required object, union or single component has no empty
-  value: that child is left out of its parent meanwhile.
+  result without a value yet draws nothing until it arrives, and a parent reading it gets no handle for it meanwhile
+  (`child.component(X)` is null; a typed list leaves it out).
 - Types are checked when the message is parsed (`type-mismatch`, as react-lang); a runtime value of the wrong type
   (`$var`, query result) is not reported. A required prop then has no value, an optional one its default; a number
   or boolean given to a `String` prop, or to a union prop with a `String` case, is its text, JavaScript `String(x)`

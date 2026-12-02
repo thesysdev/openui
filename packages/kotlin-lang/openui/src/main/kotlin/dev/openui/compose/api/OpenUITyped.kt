@@ -13,7 +13,8 @@ import dev.openui.compose.view.shown
 
 /**
  * One item of a children slot, drawn by the component that holds it ([OpenUIComponentContext.childrenOf]):
- * a child component, or a string or number drawn as body text. Equal when they show the same item.
+ * a child component, or a string or number drawn as body text. Equal when they show the same item and
+ * both have a [component] handle or neither has (a child that draws nothing has none).
  */
 @Immutable
 public class OpenUIChild internal constructor(
@@ -69,7 +70,7 @@ public class OpenUIChild internal constructor(
 
     override fun equals(other: Any?): Boolean =
         other is OpenUIChild && other.entry == entry && other.text == text && other.previewType == previewType && other.previewContent === previewContent &&
-            other.nested == nested
+            other.nested == nested && (other.handle == null) == (handle == null)
     override fun hashCode(): Int = entry.hashCode() * 31 + (text?.hashCode() ?: 0) + System.identityHashCode(previewContent)
     override fun toString(): String = "OpenUIChild(${typeName ?: text ?: value?.toJson()})"
 

@@ -51,7 +51,9 @@ public class OpenUIDecoder<T : Any>(private val type: Class<T>, private val read
             val v = read(OpenUIComponentContext(node, node.content, session, ReadSet(), run = run))
             TypedRead(v, !run.pending, run.reports?.let { LinkedHashMap(it) })
         }
-        val gate = derivedStateOf(structuralEqualityPolicy()) { r.value.let { TypedGate(it.value != null, it.reports) } }
+        // A child that draws nothing (a required prop without a value) is not held either: react-lang hands
+        // the parent its element without that prop, which a typed handle cannot hold.
+        val gate = derivedStateOf(structuralEqualityPolicy()) { r.value.let { TypedGate(it.value != null && it.complete, it.reports) } }
         return TypedNode(this, r, gate).also { node.typed = it }
     }
 
@@ -69,7 +71,7 @@ public class OpenUIDecoder<T : Any>(private val type: Class<T>, private val read
 
     /**
      * The handle a parent ([parent]) holds for its child component [child], made by [make] from the
-     * child's [OpenUILive] and its props now; null for a child that cannot be read. The parent depends
+     * child's [OpenUILive] and its props now; null for a child that cannot be read or draws nothing. The parent depends
      * only on that, and gets the child's type reports, so a child it reads but does not draw is
      * reported too.
      */
@@ -82,7 +84,7 @@ public class OpenUIDecoder<T : Any>(private val type: Class<T>, private val read
         g.reports?.let(parent::replay)
         if (!g.present) return null
         // The current props without depending on them: the handle's fields read them as state.
-        val now = Snapshot.withoutReadObservation { t.read.value.value?.let(type::cast) } ?: return null
+        val now = Snapshot.withoutReadObservation { t.read.value.takeIf { it.complete }?.value?.let(type::cast) } ?: return null
         @Suppress("UNCHECKED_CAST")
         val live = (t.live as OpenUILive<T>?)?.also { it.last = now } ?: OpenUILive(t, type, now).also { t.live = it }
         return make(live, now)
@@ -102,7 +104,7 @@ public class OpenUILive<T : Any> internal constructor(private val node: TypedNod
     /** The child's props now (the last ones read, while they cannot be read). */
     private val value: T
         get() {
-            val v = node.read.value.value?.let(type::cast) ?: return last
+            val v = node.read.value.takeIf { it.complete }?.value?.let(type::cast) ?: return last
             last = v
             return v
         }
