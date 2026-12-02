@@ -10,7 +10,7 @@ internal class Prop(
     val name: String,
     /** The prop's name as the model writes it (`@OpenUIName`, else [name]). */
     val wire: String,
-    /** `OpenUIProp.xxx(...)`. */
+    /** `OpenUIProp.of(...)`. */
     val decl: String,
     /** Statements that read the value into a local named like the parameter. */
     val reads: List<String>,

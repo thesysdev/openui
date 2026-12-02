@@ -145,7 +145,7 @@ public class OpenUIComponentContext internal constructor(
         if (changed) r.changed()
     }
 
-    /** The one component of a component prop (`OpenUIProp.component`), or null while it is absent. */
+    /** The one component of a component prop (`OpenUIPropType.Component`), or null while it is absent. */
     public fun childOf(prop: String): OpenUIChild? =
         (content.slot(prop)?.firstOrNull { it is OpenUIEntry.Child })?.let { OpenUIChild(it, null) }
 

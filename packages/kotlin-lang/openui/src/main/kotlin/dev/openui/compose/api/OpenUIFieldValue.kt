@@ -30,7 +30,7 @@ import dev.openui.compose.runtime.Node
  *   write is saved with the state (`OpenUIState`, onStateUpdate) and restored with it. Like react,
  *   two components in the same form (or both outside one) with a prop of the same name share it.
  *
- * Writes are user edits; none while the message streams. A form field passes its binding to
+ * Writes are user edits; they land also while the message streams. A form field passes its binding to
  * [rememberOpenUIField], which keeps a literal or missing value in the form under the field's name.
  * Two bindings are equal when they read the same value the same way, so a component taking one can skip.
  */
@@ -120,13 +120,13 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
 
 /**
  * A form field's value and state ([rememberOpenUIField]): read and write [value] (or delegate to it,
- * `var seat by field`); [enabled] is false while the message streams (edits are ignored then);
+ * `var seat by field`); [enabled] is false while the message streams (writes land also then: disable the control);
  * [error] is the validation error to show, or null. Call [focusChanged] from the control's focus
  * events: focus clears the error, blur (after a focus) validates (react-ui Input). Every property is snapshot state.
  */
 @Stable
 public interface OpenUIFieldValue<T> : MutableState<T> {
-    /** False while the message streams: disable the control (edits are ignored). */
+    /** False while the message streams: disable the control (writes land also while streaming). */
     public val enabled: Boolean
 
     /** The validation error to show; null when none (and outside a form). */

@@ -1,5 +1,5 @@
 // The annotations openui-ksp reads (README "Components"). No name here is also a type in `dev.openui.compose`
-// (the builder class is `OpenUIComponentDefinition`, the lang plan value `OpenUIActionPlanValue`, a
+// (the definition class is `OpenUIComponentDefinition`, the lang plan value `OpenUIActionPlanValue`, a
 // function implementation `OpenUIFunctionImpl`), so `import dev.openui.annotations.*` and
 // `import dev.openui.compose.*` sit side by side.
 //

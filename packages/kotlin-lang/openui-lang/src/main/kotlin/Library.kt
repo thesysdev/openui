@@ -15,7 +15,7 @@ public fun interface LibraryFunction {
  * every type in `dev.openui.lang` is deeply immutable except [StreamParser] and [Store], which have
  * one owner each.
  *
- * Quick start (compiled in the adapter's QuickStart.kt):
+ * Quick start (run by QuickStartTest):
  * ```
  * val library = Library.fromJson(specJson, functions = mapOf("Upper" to LibraryFunction { a ->
  *   val t = a["text"]; PropValue.of(if (t == null || t.isNull) "" else t.toJsString().uppercase()) }))
