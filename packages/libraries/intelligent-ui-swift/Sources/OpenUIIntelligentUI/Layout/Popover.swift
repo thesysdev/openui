@@ -69,11 +69,10 @@ struct PopoverSlot: View {
     }
 
     /// Upstream's INTERACTIVE components, which would draw a control inside
-    /// the trigger's own button.
+    /// the trigger's own button (less the two this library leaves out).
     private static let interactive: Set<String> = [
         "Button", "IconButton", "Link", "Pressable", "Checkbox", "Input", "TextArea", "Select", "Slider",
         "RadioGroup", "SegmentedControl", "DatePicker", "Form", "Timer", "Flashcard", "Carousel", "Popover",
-        "HtmlView", "YouTube",
     ]
 
     /// A trigger child as upstream's `plainTrigger` draws it: as itself, or for an interactive

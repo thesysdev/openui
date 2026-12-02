@@ -4,10 +4,12 @@ Upstream's Intelligent UI component library
 ([`packages/libraries/intelligent-ui`](../intelligent-ui), `@openuidev/intelligent-ui-library`),
 drawn natively with SwiftUI on the OpenUI runtime ([`packages/swift-lang`](../../swift-lang)).
 
-The model sees the same library: the same 52 components in the same six groups (Layout, Text,
-Inputs, Media and data, Play, Drawing) with root `Col`, the same props in the same order, the same
-descriptions and notes, and the same 59 `@functions`. The tests check that the exported spec equals
-upstream's and that lang-core's prompt for it equals upstream's byte for byte.
+The model sees the same library less two components, YouTube and HtmlView (see
+[Differences from upstream](#differences-from-upstream)): 50 components in the same six groups
+(Layout, Text, Inputs, Media and data, Play, Drawing) with root `Col`, the same props in the same
+order, the same descriptions and notes, and the same 59 `@functions`. The tests check that the
+exported spec equals upstream's with those two taken out, and that lang-core's prompt for it equals
+upstream's, so adjusted, byte for byte.
 
 iOS 17 and macOS 14 or later.
 
@@ -53,8 +55,8 @@ The runtime writes no prompt; the backend builds it with lang-core, as for any O
    const prompt = generateSystemPrompt({ library: spec, promptOptions });
    ```
 
-Because the spec equals upstream's, a backend can also use upstream's JS package directly
-(`library.toSpec()` and its exported `promptOptions`): the prompt is the same.
+Use this library's spec and options, not upstream's JS package: upstream's spec and prompt offer
+YouTube and HtmlView, which this library does not draw.
 
 ## Function environment
 
@@ -82,14 +84,21 @@ as `Sources/OpenUIIntelligentUI/Lucide/catalog.json` under the ISC licence. See
 `swift test` in this folder. `SpecParityTests` compares the whole spec with upstream's
 (`Tests/OpenUIIntelligentUITests/Fixtures/expected-spec.json`, written by `Fixtures/reference.mjs`);
 `PromptTests` runs lang-core's `generateSystemPrompt` with node and this repository's built
-`packages/react-lang` (skipped when either is missing); `ExamplesTests` draws the 68 example
+`packages/react-lang` (skipped when either is missing); `ExamplesTests` draws the 66 example
 programs in `Fixtures/Examples` (the gallery's and one for each input it had none for), which
-together use all 52 components.
+together use all 50 components.
 
 ## Differences from upstream
 
 What the model sees:
 
+- The library leaves out upstream's two web-view components, YouTube and HtmlView, by the
+  maintainer's decision. `Fixtures/reference.mjs` removes them from upstream's spec (`components`,
+  the "Media and data" and "Drawing" groups, and the schema's `properties`, `required` and `$defs`)
+  before writing `expected-spec.json`.
+- The prompt option rule "Pick the medium that shows the idea: ..." ends "...Flashcard and
+  Celebration for learning and games." Upstream's adds "; HtmlView only for a game or animation
+  that needs a loop." `reference.mjs` makes the same edit before writing `expected-prompt.txt`.
 - Each spec `$defs` entry carries an `id` (react-lang's zod 4 writes one; the reference does not).
   The prompt never reads it.
 - Runtime gap: the `returns` schema of `@Sqrt` and `@Change` is `number` where upstream's is
@@ -112,10 +121,6 @@ What the app draws:
 - Image loads http(s) URLs and data: URIs through an ephemeral session under a shared photo budget
   (`.intelligentPhotoBudget()` gives a subtree its own). SVG photos are not decoded and show the
   empty state.
-- HtmlView runs the page in a sandboxed WebKit view, 80 to 2400 points tall. A page whose script
-  loops forever stays isolated, but its WebContent process may run until the app quits.
-- YouTube plays from youtube-nocookie.com in its own locked-down WebKit view, once its box is on
-  screen and the message has settled.
 - Popover, Select and DatePicker open SwiftUI popovers, never sheets.
 - Celebration's confetti is an overlay hosted by the program's root container (a Col, Row, Box or
   Card), and shows nothing under Reduce Motion, as upstream hides it.

@@ -1,9 +1,10 @@
 // swift-tools-version:6.2
 // The Intelligent UI component library for SwiftUI: upstream's @openuidev/intelligent-ui-library
 // (packages/libraries/intelligent-ui) as the model sees it, drawn natively on the OpenUI runtime
-// in ../../swift-lang. The same 52 components in the same six groups with root `Col`, the same
-// props in the same order, the same descriptions and the same 59 @functions, so the spec and the
-// lang-core prompt equal upstream's (Tests/OpenUIIntelligentUITests checks both).
+// in ../../swift-lang. Upstream's components less YouTube and HtmlView (50) in the same six groups
+// with root `Col`, the same props in the same order, the same descriptions and the same 59
+// @functions, so the spec and the lang-core prompt equal upstream's with those two taken out
+// (Tests/OpenUIIntelligentUITests checks both; README, Differences from upstream).
 //
 // Products:
 // - OpenUIIntelligentUI: `IntelligentUI.library`, its components, functions and theme.

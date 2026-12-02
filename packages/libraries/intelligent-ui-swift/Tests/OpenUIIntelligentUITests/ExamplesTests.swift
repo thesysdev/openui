@@ -1,7 +1,7 @@
 // The example programs (Fixtures/Examples/<Component>-<n>.oui, with `// title:` and `// note:`
 // headers): the Intelligent UI gallery's programs, plus one for each input the gallery had none
 // for. Each parses with no diagnostics, draws with no errors, mounts its root and mounts every
-// component it names; together they name all 52 components.
+// component it names; together they name all 50 components.
 #if os(macOS)
 import Foundation
 import OpenUI
@@ -54,7 +54,7 @@ final class ExamplesTests: XCTestCase {
 
     func testTheExamplesAreTheGallerysAndTheNewInputs() throws {
         let names = try examples().map(\.name)
-        XCTAssertEqual(names.count, 68)
+        XCTAssertEqual(names.count, 66)
         for input in ["Select", "SegmentedControl", "Slider", "Checkbox", "RadioGroup", "DatePicker"] {
             XCTAssertTrue(names.contains("\(input)-1"), input)
         }
@@ -106,7 +106,7 @@ final class ExamplesTests: XCTestCase {
     func testTheExamplesNameEveryComponent() throws {
         let named = try examples().reduce(into: Set<String>()) { $0.formUnion(componentsNamed(in: $1.source)) }
         let all = IntelligentUI.library.componentNames
-        XCTAssertEqual(all.count, 52)
+        XCTAssertEqual(all.count, 50)
         XCTAssertEqual(Set(all).subtracting(named).sorted(), [])
     }
 }

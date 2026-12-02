@@ -1,6 +1,6 @@
 // The library's spec equals upstream's (Fixtures/expected-spec.json, written by Fixtures/reference.mjs
-// from packages/libraries/intelligent-ui): the whole spec, then each component, $defs entry, group
-// and function on its own so a failure names it.
+// from packages/libraries/intelligent-ui, less the YouTube and HtmlView components): the whole
+// spec, then each component, $defs entry, group and function on its own so a failure names it.
 import Foundation
 import OpenUI
 import XCTest
@@ -55,7 +55,7 @@ final class SpecParityTests: XCTestCase {
         }
     }
 
-    /// The whole spec equals upstream's: the same top-level members, root, the 52 components in
+    /// The whole spec equals upstream's: the same top-level members, root, the 50 components in
     /// upstream's order, the groups, the functions and the schema (properties, required, $defs and
     /// functions). Two documented differences are taken out first: each `$defs` entry's `id` (the
     /// Swift spec writes it, the reference's zod does not; the prompt never reads it) and the
@@ -69,7 +69,7 @@ final class SpecParityTests: XCTestCase {
         XCTAssertEqual(text(spec["root"]), text(upstream["root"]))
 
         let order = try keyOrder(specText, "components")
-        XCTAssertEqual(order.count, 52)
+        XCTAssertEqual(order.count, 50)
         XCTAssertEqual(order, try keyOrder(fixtureText(), "components"))
         XCTAssertEqual(try keyOrder(specText, "functions"), try keyOrder(fixtureText(), "functions"))
 

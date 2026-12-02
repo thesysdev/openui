@@ -24,9 +24,10 @@ public enum IntelligentUI {
         OIUTimer.self, OIUForm.self,
     ] }
 
-    /// Media and data: upstream's lib/{Image,Icon,Table,Chart,YouTube}.
+    /// Media and data: upstream's lib/{Image,Icon,Table,Chart}. Upstream's YouTube is left out
+    /// (README, Differences from upstream).
     static var mediaAndData: [any OpenUIComponentType.Type] { [
-        OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self, OIUYouTube.self,
+        OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self,
     ] }
 
     /// Play: upstream's lib/{Flashcard,Celebration}.
@@ -34,17 +35,17 @@ public enum IntelligentUI {
         OIUFlashcard.self, OIUCelebration.self,
     ] }
 
-    /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order) and
-    /// lib/HtmlView.
+    /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order). Upstream's
+    /// HtmlView is left out (README, Differences from upstream).
     static var drawing: [any OpenUIComponentType.Type] { [
         OIUSvg.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self, OIUPolyline.self,
-        OIUPolygon.self, OIUSvgText.self, OIUG.self, OIUHtmlView.self,
+        OIUPolygon.self, OIUSvgText.self, OIUG.self,
     ] }
 
     /// The Drawing group lists G right after Svg (upstream's lib/library.ts).
     static var drawingGroup: [any OpenUIComponentType.Type] { [
         OIUSvg.self, OIUG.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self,
-        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self, OIUHtmlView.self,
+        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self,
     ] }
 
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with

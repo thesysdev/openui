@@ -1,8 +1,10 @@
 // The prompt options upstream's package exports (packages/libraries/intelligent-ui,
 // lib/prompt-options/index.ts): bindings on, the 19 additional rules and the 3 examples, no
-// preamble. Plain data: the runtime writes no prompt. A backend passes `promptOptionsJSON` (or the
-// same options from upstream's JS package) with the exported spec to lang-core's
-// generateSystemPrompt. PromptTests checks that the prompt equals upstream's byte for byte.
+// preamble. One deliberate difference: the medium rule ends at "...for learning and games.",
+// without upstream's clause on HtmlView, which this library leaves out. Plain data: the runtime
+// writes no prompt. A backend passes `promptOptionsJSON` with the exported spec to lang-core's
+// generateSystemPrompt. PromptTests checks that the prompt equals the reference
+// (Fixtures/reference.mjs: upstream's, less YouTube and HtmlView) byte for byte.
 import Foundation
 
 /// lang-core's `PromptOptions`, with the members Intelligent UI sets.
@@ -58,7 +60,7 @@ extension IntelligentUI {
         ##"cond ? a : b also picks between components; there is no @If. Use only the listed @functions; you cannot define your own."##,
         ##"Derive rows once in a statement with @Each(list, "x", {...}), then reuse them in @Each, Table, Chart, @Sum(rows.field) and @Join. @Each(@Range(0, n), "i", ...) builds a series or repeats a step."##,
         ##"@Random, @Pick and @Shuffle give a new value on every evaluation: call them inside @Set, so a click draws once and the page stays still."##,
-        ##"Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Table for comparisons; Flashcard and Celebration for learning and games; HtmlView only for a game or animation that needs a loop."##,
+        ##"Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Table for comparisons; Flashcard and Celebration for learning and games."##,
         ##"Draw with Svg whenever the user would otherwise have to picture it: assembly and how-to steps (a simple drawing for each step, like an instruction leaflet), knots and folds, how a machine, mechanism or the body works, geometry and science diagrams, the layout of a room, garden or board, chord and clock faces. A photo shows what a thing looks like; a drawing shows how it goes together or works, so a how-to or how-it-works answer has drawings even when it also has a photo. Keep each drawing simple: a viewBox about 240 wide, a dozen or so shapes in the listed colors with SvgText labels, a Line with a small Polygon head for an arrow, and let $variables such as the current step drive it."##,
         ##"Format money, percentages and big numbers with @Format, counts with @Plural and dates with @FormatDate. @Percent is unrounded, so show it as @Format(@Percent(part, total), "percent"), never @Percent(...) + "%"."##,
         ##"Dates relative to now (today, this week, next month) start from @Today(), never a fixed date. <, >, <= and >= compare numbers only, so order two dates with @DaysBetween(a, b) > 0."##,

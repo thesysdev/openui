@@ -153,10 +153,6 @@
       "signature": "Chart(type: \"bar\" | \"line\" | \"area\" | \"pie\" | \"donut\" | \"scatter\", data: Record<string, string | number>[], x?: string, series?: string[], format?: \"number\" | \"percent\", stacked?: boolean, height?: number)",
       "description": "Rows of data; x is the category key (a number key for scatter), series the value keys (default: every number key). format applies to pie and donut only: \"percent\" shows each slice as a share of the total, \"number\" its value. stacked stacks bar and area series. height sets the plot height in px; pie and donut ignore it and size themselves."
     },
-    "YouTube": {
-      "signature": "YouTube(video: string, title?: string)",
-      "description": "Embedded YouTube video by id or URL. Only a video you know exists."
-    },
     "Flashcard": {
       "signature": "Flashcard(front: string | Node[], back: string | Node[], hint?: string)",
       "description": "Card that flips between front and back when tapped. Put several in a Carousel or Grid."
@@ -204,10 +200,6 @@
     "G": {
       "signature": "G(children: (Circle | Ellipse | Rect | Line | Path | Polyline | Polygon | SvgText)[], transform?: string, opacity?: number)",
       "description": "Group; transform like \"rotate(30 50 50)\" or \"translate(10 0)\"; one with the wrong number of arguments is dropped."
-    },
-    "HtmlView": {
-      "signature": "HtmlView(html: string, height?: number, title?: string)",
-      "description": "Sandboxed HTML page with inline JS, for games and canvas. No network except script CDNs. Fits its content unless height is set."
     }
   },
   "componentGroups": [
@@ -275,8 +267,7 @@
         "Image",
         "Icon",
         "Table",
-        "Chart",
-        "YouTube"
+        "Chart"
       ]
     },
     {
@@ -298,8 +289,7 @@
         "Path",
         "Polyline",
         "Polygon",
-        "SvgText",
-        "HtmlView"
+        "SvgText"
       ]
     }
   ],
@@ -659,9 +649,6 @@
       "Chart": {
         "$ref": "#/$defs/Chart"
       },
-      "YouTube": {
-        "$ref": "#/$defs/YouTube"
-      },
       "Flashcard": {
         "$ref": "#/$defs/Flashcard"
       },
@@ -697,9 +684,6 @@
       },
       "G": {
         "$ref": "#/$defs/G"
-      },
-      "HtmlView": {
-        "$ref": "#/$defs/HtmlView"
       }
     },
     "required": [
@@ -741,7 +725,6 @@
       "Icon",
       "Table",
       "Chart",
-      "YouTube",
       "Flashcard",
       "Celebration",
       "Svg",
@@ -753,8 +736,7 @@
       "Polyline",
       "Polygon",
       "SvgText",
-      "G",
-      "HtmlView"
+      "G"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2001,22 +1983,6 @@
         "additionalProperties": false,
         "description": "Rows of data; x is the category key (a number key for scatter), series the value keys (default: every number key). format applies to pie and donut only: \"percent\" shows each slice as a share of the total, \"number\" its value. stacked stacks bar and area series. height sets the plot height in px; pie and donut ignore it and size themselves."
       },
-      "YouTube": {
-        "type": "object",
-        "properties": {
-          "video": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "video"
-        ],
-        "additionalProperties": false,
-        "description": "Embedded YouTube video by id or URL. Only a video you know exists."
-      },
       "Flashcard": {
         "type": "object",
         "properties": {
@@ -2435,25 +2401,6 @@
         ],
         "additionalProperties": false,
         "description": "Group; transform like \"rotate(30 50 50)\" or \"translate(10 0)\"; one with the wrong number of arguments is dropped."
-      },
-      "HtmlView": {
-        "type": "object",
-        "properties": {
-          "html": {
-            "type": "string"
-          },
-          "height": {
-            "type": "number"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "html"
-        ],
-        "additionalProperties": false,
-        "description": "Sandboxed HTML page with inline JS, for games and canvas. No network except script CDNs. Fits its content unless height is set."
       }
     },
     "functions": {

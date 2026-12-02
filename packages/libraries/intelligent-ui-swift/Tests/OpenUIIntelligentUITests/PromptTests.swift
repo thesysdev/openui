@@ -1,8 +1,9 @@
 // What the model sees: lang-core's system prompt, built from the Swift library's exported spec and
 // `IntelligentUI.promptOptionsJSON`, equals upstream's (Fixtures/expected-prompt.txt, which
-// Fixtures/reference.mjs writes from packages/libraries/intelligent-ui and its `promptOptions`)
-// byte for byte. Runs Fixtures/prompt.mjs with node and this repository's react-lang, as
-// swift-lang's SharedFixtureTests does; skips when either is missing.
+// Fixtures/reference.mjs writes from packages/libraries/intelligent-ui and its `promptOptions`,
+// less YouTube, HtmlView and the rule clause naming HtmlView) byte for byte. Runs
+// Fixtures/prompt.mjs with node and this repository's react-lang, as swift-lang's
+// SharedFixtureTests does; skips when either is missing.
 import Foundation
 import XCTest
 @testable import OpenUIIntelligentUI
