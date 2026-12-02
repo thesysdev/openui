@@ -47,9 +47,10 @@ struct LayoutChild: Identifiable {
         for (key, entry) in OpenUIEntry.keyed(nodes.map(\.entry)) {
             switch entry {
             case let .child(child):
-                // TODO(Chart): upstream draws nothing for a Chart with no rows or
-                // no category (ChartRows.hasNoRowsOrCategory); skip it here once
-                // Chart is ported.
+                // Upstream's Chart returns null without rows or a category key:
+                // no box, no sibling margin, and the text around it is one run.
+                if child.typeName == "Chart", let chart = child.component(OIUChart.self),
+                   ChartRows.hasNoRowsOrCategory(chart.input) { continue }
                 flushText()
                 children.append(LayoutChild(id: key, content: .child(child), previous: previous))
                 // A Celebration renders nothing in place, so the next sibling's
