@@ -147,7 +147,9 @@ An action prop is `OpenUIActionPlan?` (react-lang `ActionExpression`: `@ToAssist
 `@Environment(\.openUIIsStreaming)`: `trigger(label, action, validateForm: true)`; with no action it continues the conversation with
 `label`; it first validates the enclosing form when the action talks to the assistant, runs a
 mutation or is a library action (react-ui's primary Button). The event carries the form's name
-and state. In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
+and state. For an item of a list, `trigger(label, action, itemContext: .record([("itemIndex", .number(i))]))`
+is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
+their context (with no action, the item context is the context). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
 
 A library action (react-lang `defineAction`) is a struct whose properties are its params:
 `/// Copy a text.` `@OpenUIAction struct CopyToClipboard { var text: String }` lists

@@ -14,7 +14,8 @@ import XCTest
     static var errors: [String: String] = [:]
     static var flags: [Binding<Bool?>] = []
     static var triggers: [OpenUITrigger] = []
-    static func reset() { forms = [:]; values = [:]; errors = [:]; flags = []; triggers = [] }
+    static var plans: [String: OpenUIActionPlan] = [:]
+    static func reset() { forms = [:]; values = [:]; errors = [:]; flags = []; triggers = []; plans = [:] }
 }
 
 /// A card of booking forms (drawn by the card itself: a typed prop).
@@ -140,6 +141,28 @@ struct TagPicker: View {
             let _ = FS.errors[name] = field.error
             Text(field.value ?? "-")
         }
+    }
+}
+
+/// A list item that presses with its item context (react-ui card blocks' `withItemContext`).
+@OpenUIComponent
+struct ItemCard: View {
+    var title: String
+    var onPick: OpenUIActionPlan?
+    @Environment(\.openUITrigger) private var trigger
+    var body: some View {
+        let _ = FS.triggers.append(trigger)
+        let _ = onPick.map { FS.plans[title] = $0 }
+        Text(title)
+    }
+}
+
+/// Item cards.
+@OpenUIComponent
+struct ItemList: View {
+    var items: [ItemCard]
+    var body: some View {
+        VStack { ForEach(items.indices, id: \.self) { items[$0] } }
     }
 }
 
@@ -283,6 +306,43 @@ final class FormScopeTests: XCTestCase {
         FS.values["p"]?.wrappedValue = "y"
         settle()
         XCTAssertEqual(FS.values["p"]?.wrappedValue, "y")
+        _ = w
+    }
+
+    /// `trigger(label, action, itemContext:)` is react-ui `withItemContext`: `@ToAssistant` steps
+    /// get `Selected item: <JSON>` in their context (after an existing one, undefined keys
+    /// dropped); other steps run as written; with no action the item context is the context.
+    func testTriggerWithItemContext() {
+        var events: [OpenUIActionEvent] = []
+        let library = OpenUILibrary(root: ItemList.self, components: [ItemList.self, ItemCard.self])
+        let (session, w) = render(library, """
+            root = ItemList([a, b])
+            $picked = ""
+            a = ItemCard("A", Action([@ToAssistant("Pick A"), @ToAssistant("Again", "ctx"), @Set($picked, "A")]))
+            b = ItemCard("B")
+            """, events: { events.append($0) })
+        let item: OpenUIValue = .record([("itemIndex", .number(0)), ("itemTitle", .string("A"))])
+        FS.triggers.first?("A", FS.plans["A"], validateForm: false, itemContext: item)
+        settle()
+        let contexts = events.map { event -> String? in
+            guard case .continueConversation(_, let context, _) = event else { return nil }
+            return context?.stringValue
+        }
+        XCTAssertEqual(contexts, ["Selected item: {\"itemIndex\":0,\"itemTitle\":\"A\"}",
+                                  "ctx\nSelected item: {\"itemIndex\":0,\"itemTitle\":\"A\"}"])
+        XCTAssertEqual(session.state["$picked"], .string("A"))
+
+        events = []
+        FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([("itemIndex", .number(1))]))
+        settle()
+        XCTAssertEqual(events.map(\.humanFriendlyMessage), ["B"])
+        XCTAssertEqual(events.first?.params[key: "context"]?[key: "itemIndex"], .number(1))
+
+        events = []
+        FS.triggers.last?("B", nil, validateForm: false, itemContext: .record([]))
+        settle()
+        XCTAssertEqual(events.map(\.humanFriendlyMessage), ["B"])
+        XCTAssertEqual(events.first?.params, .record([]), "an empty item context: a press with no action")
         _ = w
     }
 

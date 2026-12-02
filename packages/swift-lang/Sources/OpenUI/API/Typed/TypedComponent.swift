@@ -96,11 +96,38 @@ public struct _OpenUIOwner: Sendable, Equatable {
 
     public static func == (a: _OpenUIOwner, b: _OpenUIOwner) -> Bool { a.node === b.node && a.session === b.session }
 
-    /// `OpenUITrigger`: react-ui Button's `triggerAction(label, formName, action)`, in `form`.
+    /// `OpenUITrigger`: react-ui Button's `triggerAction(label, formName, action)`, in `form`, with
+    /// react-ui `withItemContext(action, itemContext)` applied when `itemContext` is given.
     @MainActor
-    func trigger(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool, form: FormScope?) {
+    func trigger(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool, form: FormScope?, itemContext: OpenUIValue?) {
+        var plan = action?.action
+        if let itemContext { plan = (plan ?? .noSteps).withItemContext(itemContext, label: label, hasAction: action != nil) }
         let validates = validateForm && (action.map { $0.action.needsFormValidation } ?? true)
-        session.press(node, label: label, action: action?.action, validatesForm: validates, form: form)
+        session.press(node, label: label, action: plan, validatesForm: validates, form: form)
+    }
+}
+
+extension OpenUIActionPlanValue {
+    /// react-ui `withItemContext(action, itemContext)`: the `@ToAssistant` steps get
+    /// `Selected item: <JSON of itemContext>` appended to their context (on a new line after an
+    /// existing one; a non-string context is written as JSON first); other steps are unchanged.
+    /// Keys holding `undefined` are dropped; an empty context leaves the plan as it is. With no
+    /// action (`hasAction` false) the press continues the conversation with `label` and the item
+    /// context as its context; with no action and an empty context, nil (a press with no action).
+    func withItemContext(_ itemContext: OpenUIValue, label: String, hasAction: Bool) -> OpenUIActionPlanValue? {
+        guard case .object(let o) = itemContext.kind else { return hasAction ? self : nil }
+        let entries = o.entries.filter { !$0.value.isAbsent }.map { ($0.key, $0.value) }
+        guard !entries.isEmpty else { return hasAction ? self : nil }
+        guard hasAction else {
+            return OpenUIActionPlanValue(steps: [.continueConversation(message: LangText(label), context: .record(entries))])
+        }
+        let suffix = "Selected item: " + OpenUIValue.record(entries).jsonString
+        return OpenUIActionPlanValue(steps: steps.map { step in
+            guard case .continueConversation(let message, let context) = step else { return step }
+            guard let context, !context.isNull else { return .continueConversation(message: message, context: .string(suffix)) }
+            let existing = context.stringValue ?? context.jsonString
+            return .continueConversation(message: message, context: .string(existing + "\n" + suffix))
+        })
     }
 }
 
@@ -141,7 +168,10 @@ public struct _OpenUIComponentBody<Content: View>: View {
 
 /// Runs an action from your own control, as react-ui Button's `triggerAction(label, formName,
 /// action)`: with no action it continues with `label`; `validateForm` validates the enclosing form
-/// first for a primary press. Ignored while streaming.
+/// first for a primary press. `itemContext` (an object) is react-ui `withItemContext` for an item
+/// of a list (a card): the action's `@ToAssistant` steps carry `Selected item: <JSON>` in their
+/// context; with no action the conversation continues with the item context as its context.
+/// Ignored while streaming.
 public struct OpenUITrigger: Sendable {
     let owner: _OpenUIOwner?
     /// The form presses belong to.
@@ -155,12 +185,13 @@ public struct OpenUITrigger: Sendable {
     func inForm(_ scope: FormScope) -> OpenUITrigger { OpenUITrigger(owner: owner, form: scope) }
 
     @MainActor
-    public func callAsFunction(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool = true) {
+    public func callAsFunction(_ label: String, _ action: OpenUIActionPlan?, validateForm: Bool = true,
+                               itemContext: OpenUIValue? = nil) {
         guard let owner else {
             action?()
             return
         }
-        owner.trigger(label, action, validateForm: validateForm, form: form)
+        owner.trigger(label, action, validateForm: validateForm, form: form, itemContext: itemContext)
     }
 }
 
