@@ -247,8 +247,8 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
   `@property` texts go to the spec. `Returns<Unit>` has no result; an `object` takes no arguments.
 - Types as props, encoded by OpenUI (no `@Serializable` needed; an existing one works). A handler of the wrong
   return type does not compile. Use string IDs: numbers lose precision above 2^53.
-- Handlers run on the main thread. An exception is `tool-error` (the message names the tool, not the exception
-  text, which may hold arguments or results); a call nothing answers is `tool-not-found` (hint: the
+- Handlers run on the main thread. An exception is `tool-error` with the handler's own message appended, as
+  react-lang (`Query "x" failed: connection refused`; OpenUI never adds the arguments or results); a call nothing answers is `tool-not-found` (hint: the
   answered names), only when called. `tool("name") { ... }` answers by name (not in
   the spec); `OpenUIToolProvider { name, args -> ... }` plugs in any source (MCP).
 - A failed query reads its defaults. A query refetches when its args change, at most once per burst; a stale answer

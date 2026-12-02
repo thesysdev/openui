@@ -1,11 +1,4 @@
 {
- "actions-mutation-failure-halts": {
-  "differs": "differs from react on purpose: security review #15 - a failed tool's error (m.error, onError) names the tool, never the exception text, which may hold arguments or results",
-  "diffs": [
-   "2:press Button text: react \"status=error err=disk fullSave\" vs kotlin \"status=error err=Mutation \"save\" failedSave\"",
-   "Text#1.text props: react \"status=error err=disk full\" vs kotlin \"status=error err=Mutation \\\"save\\\" failed\""
-  ]
- },
  "actions-plain-list-not-action": {
   "differs": "differs from react on purpose: typed-language quirk (keep native) - a plain list is not an action plan: the typed action prop reads null (the press still sends the label, as react)",
   "diffs": [

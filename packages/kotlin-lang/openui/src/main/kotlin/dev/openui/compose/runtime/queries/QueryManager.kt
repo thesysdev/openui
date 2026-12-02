@@ -345,7 +345,10 @@ internal class QueryManager(private val host: QueryHost) {
     private fun queryError(tool: String, e: Exception): Triple<ErrorCode, String, String?> =
         if (e is OpenUIToolNotFound) Triple(ErrorCode.ToolNotFound, "Query tool \"$tool\" not found",
             if (e.available.isNotEmpty()) "Available tools: ${e.available.joinToString(", ")}" else null)
-        else Triple(ErrorCode.ToolError, "Query \"$tool\" failed", null)
+        else Triple(ErrorCode.ToolError, "Query \"$tool\" failed: ${handlerText(e)}", null)
+
+    /** JavaScript `err.message`: the handler's own exception text (lang-core appends it; we never add the arguments or results). */
+    private fun handlerText(e: Exception): String = e.message ?: e.toString()
 
     private fun cleanupCacheEntry(cacheKey: String) {
         for (q in queries.values) if (q.cacheKey == cacheKey || q.prevCacheKey == cacheKey) return
@@ -422,13 +425,12 @@ internal class QueryManager(private val host: QueryHost) {
         } catch (e: Exception) {
             // A tool failure is reported (mutation/tool-error or tool-not-found) and halts the plan.
             if (disposed || at != epoch) return false
-            // The program reads the error (`m.error`): no exception text, which may hold the arguments or results.
-            val msg = "Mutation \"${m.toolName}\" failed"
+            val msg = handlerText(e)
             m.result = mutationResult(LangMutationStatus.Error, error = OpenUIValue.of(msg))
             m.error = if (e is OpenUIToolNotFound) OpenUIError(ErrorSource.Mutation, ErrorCode.ToolNotFound,
                 "Mutation tool \"${m.toolName}\" not found", sid, "Mutation", toolName = m.toolName,
                 hint = if (e.available.isNotEmpty()) "Available tools: ${e.available.joinToString(", ")}" else null)
-            else OpenUIError(ErrorSource.Mutation, ErrorCode.ToolError, msg, sid, "Mutation", toolName = m.toolName)
+            else OpenUIError(ErrorSource.Mutation, ErrorCode.ToolError, "Mutation \"${m.toolName}\" failed: $msg", sid, "Mutation", toolName = m.toolName)
         }
         changed()
         return success

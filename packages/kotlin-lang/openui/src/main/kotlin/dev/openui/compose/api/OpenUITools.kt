@@ -42,8 +42,8 @@ public class OpenUIToolDefinition<A : Any, R> @OpenUIInternalApi constructor(
  * ```
  *
  * A call of a name nothing answers is reported as `tool-not-found` (with the answered names as the
- * hint); an exception a handler throws is a `tool-error` (its message names the tool, never the
- * exception text, arguments or results). Handlers run on the main
+ * hint); an exception a handler throws is a `tool-error` with the handler's own message appended
+ * (OpenUI never adds the arguments or results). Handlers run on the main
  * thread; suspend for I/O. For an MCP server or another source of tools, implement
  * [OpenUIToolProvider] instead.
  */
