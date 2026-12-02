@@ -220,6 +220,12 @@ extension EnvironmentValues {
     /// The form the views here are drawn in (react-lang FormNameContext): the nearest `OpenUIForm`
     /// or library Form component; nil outside a form.
     @Entry var openUIFormScope: FormScope? = nil
+    /// The name `OpenUIForm` gives the views inside it (`openUIFormName` reads it).
+    @Entry var openUIFormNameValue: String? = nil
+    /// The name of the form the views here are drawn in (react-lang `useFormName()`): the innermost
+    /// `OpenUIForm` or library Form component; nil outside a form. Read-only:
+    /// `@Environment(\.openUIFormName) private var formName`.
+    public var openUIFormName: String? { openUIFormNameValue }
     /// The node whose view is being drawn (set by its NodeHost): a typed component's body draws as
     /// itself there, and through its node anywhere else.
     @Entry var openUIHostedNode: ObjectIdentifier? = nil

@@ -239,6 +239,7 @@ forms are separate; a form's messages go when it leaves the screen. The event ca
 and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
 form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
 drops its old entry.
+`@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
 ## Children and unions
 

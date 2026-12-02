@@ -23,6 +23,7 @@ public struct OpenUIForm<Content: View>: View {
         let inner = trigger.inForm(scope)
         content(OpenUIFormScope(name: name, trigger: inner))
             .environment(\.openUIFormScope, scope)
+            .environment(\.openUIFormNameValue, name)
             .environment(\.openUITrigger, inner)
             .onAppear { scope.removed = false }
             .onDisappear {
