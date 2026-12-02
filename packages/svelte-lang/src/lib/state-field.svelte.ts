@@ -34,7 +34,7 @@ export function useStateField<T = unknown>(
       ctx.store,
       ctx.evaluationContext,
       (fieldName) => ctx.getFieldValue(formName(), fieldName),
-      // componentType undefined: what react-ui's inputs write (CONTRACT section 5)
+      // componentType undefined: what react-ui's inputs write
       (fieldName, nextValue) => ctx.setFieldValue(formName(), undefined, fieldName, nextValue),
     );
   });
