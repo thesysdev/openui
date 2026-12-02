@@ -2,7 +2,7 @@
 import type { OpenUIError } from "@openuidev/lang-core";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it, vi } from "vitest";
-import { h, ref } from "vue";
+import { h, onMounted, ref } from "vue";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent, defineRenderer } from "../library.js";
 import { Renderer } from "../Renderer.js";
@@ -146,4 +146,31 @@ it("renders a new element after an element failed on its own update", async () =
   expect(wrapper.find("b").text()).toBe("new");
   expect(codes()).toEqual([]);
   expect(errors.slice(failedAt - 1, -1).every((e) => e.length > 0)).toBe(true);
+});
+
+it("catches an error thrown in a component's onMounted and hides the element", async () => {
+  const Mounting = defineComponent({
+    name: "Mounting",
+    props: z.object({ text: z.string() }),
+    description: "throws when mounted",
+    component: defineRenderer<{ text: string }>((p) => {
+      onMounted(() => {
+        throw new Error("mounted failed");
+      });
+      return () => h("i", p.props.text);
+    }),
+  });
+  const errorHandler = vi.fn();
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Mounting] }),
+      response: 'root = Stack([Mounting("broken"), Text("sibling")])',
+      isStreaming: false,
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  expect(errorHandler).not.toHaveBeenCalled();
+  expect(wrapper.find("i").exists()).toBe(false);
+  expect(wrapper.text()).toContain("sibling");
 });
