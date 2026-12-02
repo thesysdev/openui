@@ -16,7 +16,7 @@ npm install @openuidev/svelte-lang zod
 pnpm add @openuidev/svelte-lang zod
 ```
 
-**Peer dependencies:** `svelte >=5.3.0`, `zod ^3.25.0 || ^4.0.0`
+**Peer dependencies:** `svelte >=5.20.4` (the lowest version the test suite passes on), `zod ^3.25.0 || ^4.0.0`
 
 This package is a thin Svelte layer over the `@openuidev/lang-core` 1.3 runtime (`@openuidev/lang-core/runtime`), the same runtime `@openuidev/react-lang` uses: parsing, `$state`, queries and mutations, action plans and structured errors all run in lang-core. svelte-lang supplies the views (components, slots, the element error boundary) and wires one message runtime per `Renderer` into Svelte's reactivity.
 
@@ -435,6 +435,8 @@ const schema = library.toJSONSchema();
 - `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working: the context reads the getter.
 - `setFieldValue(..., shouldTriggerSaveCallback = false)` still changes the state without calling `onStateUpdate`; the next saving write sends the latest state.
 - A stored message without a `root =` statement does not render, as in react-lang.
+- A new `initialState` adds or overwrites state, as in react-lang; it no longer clears the forms it does not list. To show another message with a clean form state, give each message its own `<Renderer>` (for example inside a keyed `{#each}` or `{#key}` block).
+- The peer range is `svelte >=5.20.4` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later.
 
 ## Known differences
 
