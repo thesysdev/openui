@@ -14,8 +14,6 @@ import type { Library } from "./library";
 import type { MessageRuntimeRef } from "./message-runtime";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
-export type { ActionConfig } from "@openuidev/lang-core/runtime";
-
 /** A component's default value (react-lang useSetDefaultValue); the runtime decides the write. */
 export type SetDefaultValueOptions = DefaultValueRequest;
 
@@ -41,6 +39,7 @@ export interface OpenUiContextValue {
   readonly storeSnapshot: Signal<Record<string, unknown>>;
   /** A new value whenever state, query results or streaming change (React's context change). */
   readonly revision: Signal<unknown>;
+  /** Returns its argument unchanged (react-lang parity); nest children with `<openui-render-node [value]>`. */
   renderNode: (value: unknown) => unknown;
   triggerAction: (
     userMessage: string,
