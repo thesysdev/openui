@@ -13,7 +13,14 @@ struct Comparison {
     mutating func add(_ what: String, _ react: Any, _ swift: Any) {
         diffs.append("\(what): react \(short(react)) | swift \(short(swift))")
     }
+    /// A difference an owner verdict keeps on purpose (CATALOG's quirks; FIX-ROUND-1.md).
+    mutating func intended(_ verdict: String, _ what: String, _ react: Any, _ swift: Any) {
+        diffs.append(intendedPrefix(verdict) + "\(what): react \(short(react)) | swift \(short(swift))")
+    }
 }
+
+/// The marker of a difference kept on purpose.
+func intendedPrefix(_ verdict: String) -> String { "differs from react on purpose: \(verdict): " }
 
 func short(_ v: Any, _ n: Int = 220) -> String {
     let s = jsonText(v)
@@ -260,6 +267,12 @@ func compareEvents(_ react: [String: Any], _ swift: NativeRun, keys: Set<String>
 
     let ru = of(r, "onStateUpdate"), su = of(s, "onStateUpdate")
     if ru.isEmpty != su.isEmpty { c.add("onStateUpdate called", ru.count, su.count) }
+    else if ru.count != su.count {
+        // react fires twice per field edit (the same state twice in a row); natively once.
+        let once = collapsed(ru.map { "\($0["step"] ?? "")|" + jsonText(norm($0["state"] ?? NSNull())) }).count
+        if once == su.count { c.intended("f", "onStateUpdate count", ru.count, su.count) }
+        else { c.add("onStateUpdate count", ru.count, su.count) }
+    }
     if let a = ru.last?["state"], let b = su.last?["state"], !same(norm(a), norm(b)) { c.add("onStateUpdate last", norm(a), norm(b)) }
 
     let rc = of(r, "toolCall").map { ["tool": $0["tool"]!, "args": norm($0["args"] ?? NSNull())] as [String: Any] }

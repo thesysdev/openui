@@ -10,7 +10,11 @@ struct ChildEntryView: View {
         case .child(let child):
             child
         case .scalar(let value):
-            Text(verbatim: value.displayString.collapsingWhitespace)
+            switch value.kind {
+            case .string, .number, .bool: Text(verbatim: value.displayString.collapsingWhitespace)
+            // null and a plain object draw nothing; a nested array draws its items in place.
+            default: OpenUIRender(value)
+            }
         }
     }
 }

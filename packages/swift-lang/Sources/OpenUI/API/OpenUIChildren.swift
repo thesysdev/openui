@@ -2,20 +2,14 @@
 // identity), scalars draw as plain text.
 import SwiftUI
 
-/// A prop's children, in order. Put it in a layout; each entry is one subview.
+/// A prop's children, one entry per item the model wrote (react-lang hands an `any[]` prop over as
+/// written): a component, or any other value (`.scalar`: text, or null, a plain object or a nested
+/// array, which draw as react-lang `renderNode` draws them). Put it in a layout; each entry is one subview.
 @MainActor
 public struct OpenUIChildren: View {
     let entries: [OpenUIEntry]
-    /// The prop's items as the model wrote them (react-lang `props.children`): every top-level item
-    /// in order, nulls, plain objects and nested arrays included, a component as its element value
-    /// (draw one with `OpenUIRender`). Drawing (this view and its entries) leaves out nulls and
-    /// objects and walks nested arrays in place, as react-lang `renderNode`. Empty for children
-    /// made with `init(_:)`.
-    public let values: [OpenUIValue]
 
-    public init(_ entries: [OpenUIEntry]) { self.entries = entries; values = [] }
-
-    init(_ entries: [OpenUIEntry], values: [OpenUIValue]) { self.entries = entries; self.values = values }
+    public init(_ entries: [OpenUIEntry]) { self.entries = entries }
 
     public var body: some View {
         ForEach(OpenUIEntry.keyed(entries), id: \.key) { item in

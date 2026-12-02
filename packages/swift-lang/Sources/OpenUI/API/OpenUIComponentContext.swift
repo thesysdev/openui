@@ -48,12 +48,18 @@ public struct OpenUIComponentContext {
     // MARK: Children
 
     /// react-lang `renderNode(props[prop])`: the prop's components and scalars, drawn in order.
-    func children(_ prop: String) -> OpenUIChildren { OpenUIChildren(entries(prop), values: rawItems(value(prop))) }
-
-    /// A children prop's items as written: an array's elements, or the one value.
-    private func rawItems(_ v: OpenUIValue) -> [OpenUIValue] {
-        if v.isAbsent || v.isNull { return [] }
-        return v.arrayValue ?? [v]
+    func children(_ prop: String) -> OpenUIChildren {
+        // One entry per top-level item as written: a component as its child, anything else as its value.
+        guard let slot = node.slot(prop) else { return OpenUIChildren([]) }
+        let v = value(prop)
+        let written = v.arrayValue ?? [v]
+        let session = self.session
+        return OpenUIChildren(zip(slot, written).map { group, item in
+            if case .element = item.kind, group.count == 1, case .child(let n) = group[0] {
+                return .child(OpenUIChild(node: n, session: session))
+            }
+            return .scalar(item)
+        })
     }
 
     /// The prop's components and scalars in order (nested arrays flattened; null and objects left out).
@@ -79,10 +85,7 @@ public struct OpenUIComponentContext {
         if !path.contains(".") { return children(path) }
         _ = node.content
         let session = self.session
-        let parts = path.split(separator: ".").map(String.init)
-        let raw = parts.dropFirst().reduce(value(parts[0])) { $0[key: $1] ?? .null }
-        return OpenUIChildren((node.content.objectSlot(path) ?? []).compactMap { OpenUIEntry($0, session: session) },
-                              values: rawItems(raw))
+        return OpenUIChildren((node.content.objectSlot(path) ?? []).compactMap { OpenUIEntry($0, session: session) })
     }
 
     // MARK: Runtime state
@@ -94,10 +97,17 @@ public struct OpenUIComponentContext {
     var query: OpenUIQueryState { session.query }
 }
 
-/// One entry of a prop that holds components: a scalar drawn as text, or a component.
+/// One entry of a prop that holds components: a component, or another value as written (a string,
+/// number or boolean drawn as text; in an `any[]` prop also null, a plain object or a nested array).
 public enum OpenUIEntry {
     case scalar(OpenUIValue)
     case child(OpenUIChild)
+
+    /// The item as written when it is not a component (Kotlin `OpenUIChild.value`); nil for a component.
+    public var value: OpenUIValue? {
+        if case .scalar(let v) = self { return v }
+        return nil
+    }
 
     /// Stable `ForEach` keys for a list of entries: a component by its node identity (it keeps its
     /// state while the list streams), a scalar by its position.
