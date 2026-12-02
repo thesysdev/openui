@@ -13,10 +13,48 @@ enum OIUNode {
 
 /// A text or components (upstream's `slot`, `z.union([z.string(), children])`). Printed as
 /// `string | Node[]`.
-@OpenUIModel
+///
+/// Written by hand rather than with `@OpenUIModel` so it reads what upstream's `renderSlot`
+/// draws besides the two printed cases: a lone component (`Popover(Icon("info", "sm"), ...)`, as
+/// Popover's own description suggests) is a one-item list, and a number is its text.
 enum OIUSlot {
     case text(String)
     case nodes([OIUNode])
+}
+
+extension OIUSlot: OpenUIBindable {
+    nonisolated static var openUIPropType: OpenUIPropType {
+        .union(flattening: [String.openUIPropType, [OIUNode].openUIPropType])
+    }
+
+    @MainActor static func openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
+        if let text = String.openUIDecode(value, in: scope) { return .text(text) }
+        if let nodes = [OIUNode].openUIDecode(value, in: scope) { return .nodes(nodes) }
+        if case .element = value.kind, let node = OIUNode.openUIDecode(value, in: scope) { return .nodes([node]) }
+        if let number = value.numberValue, number.isFinite { return .text(OpenUIValue.number(number).displayString) }
+        return nil
+    }
+
+    nonisolated init?(openUIValue value: OpenUIValue) {
+        if let text = String(openUIValue: value) {
+            self = .text(text)
+        } else if let nodes = [OIUNode](openUIValue: value) {
+            self = .nodes(nodes)
+        } else if let number = value.numberValue, number.isFinite {
+            self = .text(OpenUIValue.number(number).displayString)
+        } else {
+            return nil
+        }
+    }
+
+    nonisolated var openUIValue: OpenUIValue {
+        switch self {
+        case .text(let text): text.openUIValue
+        case .nodes(let nodes): nodes.openUIValue
+        }
+    }
+
+    nonisolated static var openUIEmpty: Self { .text("") }
 }
 
 /// A token or a CSS color. Printed as `Color`.

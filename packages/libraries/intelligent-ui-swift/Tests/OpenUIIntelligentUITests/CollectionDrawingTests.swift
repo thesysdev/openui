@@ -169,6 +169,18 @@ final class PopoverDrawingTests: XCTestCase {
         XCTAssert(panels(besides: drawn).isEmpty, "Escape closes the panel")
     }
 
+    /// A lone component as the trigger (`Popover(Icon("info", "sm"), ...)`, as the description
+    /// suggests) draws as a one-item list, as upstream's renderSlot does, with no type mismatch; a
+    /// number draws as its text.
+    func testALoneComponentOrANumberIsASlot() throws {
+        let drawn = Drawn(#"root = Col([Popover(Icon("info", "sm"), "Details"), Popover(42, "The answer")], 0, "start")"#,
+                          width: 300, height: 200)
+        XCTAssertEqual(drawn.session.errors, [])
+        XCTAssertEqual(drawn.mounted["Popover"], 2)
+        XCTAssertEqual(drawn.mounted["Icon"], 1)
+        XCTAssertEqual(try drawn.visibleText().filter { $0.contains("42") }, ["42"])
+    }
+
     func testPanelDrawsItsComponentsAndTheTriggerItsChildren() throws {
         _ = NSApplication.shared
         let drawn = Drawn("""
