@@ -42,6 +42,20 @@ final class SpecParityTests: XCTestCase {
         }
     }
 
+    /// The groups whose components are all ported (Layout, Text, Inputs): their components in
+    /// order and their notes, in upstream's order.
+    func testCompleteGroupsEqualUpstream() throws {
+        let spec = try json(Data(IntelligentUI.library.specJSON.utf8))
+        let groups = try XCTUnwrap(spec["componentGroups"] as? [[String: Any]])
+        let upstream = try XCTUnwrap(expected()["componentGroups"] as? [[String: Any]])
+        for name in ["Layout", "Text", "Inputs"] {
+            let mine = groups.first { $0["name"] as? String == name }
+            let theirs = upstream.first { $0["name"] as? String == name }
+            XCTAssertEqual(text(mine), text(theirs), name)
+        }
+        XCTAssertEqual(groups.prefix(3).compactMap { $0["name"] as? String }, ["Layout", "Text", "Inputs"])
+    }
+
     /// The 59 functions: each one's prompt entry (`functions`: signature and description) and
     /// schema (`schema.functions`: description, params and returns), in upstream's order.
     func testEachFunctionEqualsUpstream() throws {

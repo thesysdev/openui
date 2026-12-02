@@ -239,6 +239,7 @@ extension OpenUIChild {
         case "Slider": component(OIUSlider.self)?.label
         case "RadioGroup": component(OIURadioGroup.self)?.label
         case "DatePicker": component(OIUDatePicker.self)?.label
+        case "Timer": component(OIUTimer.self)?.label
         default: nil
         }
     }
