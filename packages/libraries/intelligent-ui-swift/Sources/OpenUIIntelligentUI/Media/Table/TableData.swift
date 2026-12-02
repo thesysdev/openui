@@ -28,14 +28,19 @@ struct TableData {
                 case .number: counted[column] = true
                 case .other: left[column] = true
                 }
-                switch value.kind {
-                case .element: return .element(value)
-                case let .number(number): return .text(Self.numberText(number))
-                default: return .text(Self.text(value))
-                }
+                return Self.cell(value)
             }
         }
         rightAligned = zip(counted, left).map { $0 && !$1 }
+    }
+
+    /// What one value draws as.
+    static func cell(_ value: OpenUIValue) -> Cell {
+        switch value.kind {
+        case .element: .element(value)
+        case let .number(number): .text(numberText(number))
+        default: .text(text(value))
+        }
     }
 
     /// `String(value ?? "")`.

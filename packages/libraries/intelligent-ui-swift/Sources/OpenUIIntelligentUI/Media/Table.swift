@@ -5,6 +5,12 @@
 // Cells keep to one line, as react-components' `white-space: nowrap` does;
 // each track takes an equal share of the width and grows to its widest cell,
 // and the table scrolls sideways when the tracks are wider than it.
+//
+// Drawn for long, streamed tables: rows are parsed and measured once
+// (TableStore), tracks come from those measurements rather than from the
+// views, and the body rows sit in a LazyVStack, so only rows on screen are
+// views and an update that appends rows redraws none of the rows already
+// shown.
 import OpenUI
 import SwiftUI
 
@@ -16,24 +22,33 @@ struct OIUTable: View {
     var rows: [[OpenUIValue]]
     @Environment(\.intelligentViewport) private var viewport
     @Environment(\.intelligentTheme) private var theme
+    @State private var store = TableStore()
+    /// The width inside the frame; nil before the first layout.
     @State private var available: CGFloat? = nil
+    /// The widest component in each column that has one, as drawn.
+    @State private var componentWidths: [Int: CGFloat] = [:]
+
+    /// The height of each row with a component, as drawn.
+    @State private var componentRowHeights: [Int: CGFloat] = [:]
 
     var body: some View {
-        let data = TableData(columns: columns, rows: rows)
+        let model = store.update(columns: columns, rows: rows, theme: theme)
         let style = TableStyle(compact: (viewport?.width ?? .infinity) <= 640)
-        let shape = RoundedRectangle(cornerRadius: 14)
-        ScrollView(.horizontal) {
-            TableTrackLayout(available: available.map { max(0, $0 - 2) }) {
-                ForEach(0..<(data.rows.count + 1), id: \.self) { row in
-                    ForEach(0..<data.columns.count, id: \.self) { column in
-                        cell(data, row: row, column: column, style: style)
-                            .layoutValue(key: TableCellPosition.self, value: .init(row: row, column: column))
-                    }
-                }
-            }
-            .padding(1)
+        let minimums = model.textWidths.indices.map {
+            max(model.textWidths[$0], componentWidths[$0] ?? 0) + 2 * style.inset
         }
-        .fixedSize(horizontal: false, vertical: true)
+        let inner = available.map { max(0, $0 - 2) }
+        let tracks = TableTracks(minimums: minimums, available: inner)
+        let shape = RoundedRectangle(cornerRadius: 14)
+        Group {
+            if let inner, tracks.width > inner + 0.5 {
+                ScrollView(.horizontal) {
+                    grid(model, widths: tracks.widths, style: style).padding(1)
+                }
+            } else {
+                grid(model, widths: tracks.widths, style: style).padding(1)
+            }
+        }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         .clipContainer(to: shape)
@@ -41,33 +56,27 @@ struct OIUTable: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func cell(_ data: TableData, row: Int, column: Int, style: TableStyle) -> some View {
-        let header = row == 0
-        let right = data.rightAligned[column]
-        let cells = header ? [] : data.rows[row - 1]
-        return VStack(spacing: 0) {
-            Group {
-                if header {
-                    // A header shows its text as it is: upstream doesn't pass it through Markdown.
-                    StyledWords(words: AttributedString(data.columns[column]), metrics: MarkdownTable.heading, color: theme.ink)
-                } else if column < cells.count {
-                    switch cells[column] {
-                    case let .text(text):
-                        StyledWords(words: markdownWords(text, size: MarkdownTable.body.size), metrics: MarkdownTable.body,
-                                    color: theme.ink)
-                    case let .element(value):
-                        HStack(spacing: 0) { OpenUIRender(value) }
-                    }
-                }
-            }
-            .fixedSize()
-            .padding(.vertical, style.padding(header: header))
-            .padding(.horizontal, style.inset)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: right ? .trailing : .leading)
-            .background(header ? theme.surface.color : .clear)
-            if row < data.rows.count {
-                Rectangle().fill(theme.border.color).frame(height: 1)
-                    .allowsHitTesting(false).accessibilityHidden(true)
+    private func grid(_ model: TableStore.Model, widths: [CGFloat], style: TableStyle) -> some View {
+        let rows = model.rows
+        let right = model.rightAligned
+        let theme = theme
+        let reportWidth = { (column: Int, width: CGFloat) in
+            if width > componentWidths[column] ?? 0 { componentWidths[column] = width }
+        }
+        let lineHeight = MarkdownTable.body.height ?? MarkdownTable.body.size
+        let heights = TableRowHeights(count: rows.count, uniform: lineHeight + 2 * style.padding(header: false) + 1,
+                                      measured: componentRowHeights)
+        return VStack(alignment: .leading, spacing: 0) {
+            TableRowView(row: model.header, widths: widths, rightAligned: right, header: true,
+                         ruled: !rows.isEmpty, style: style, theme: theme)
+                .equatable()
+            TableWindowedRows(heights: heights) { index in
+                TableRowView(row: rows[index], widths: widths, rightAligned: right, header: false,
+                             ruled: index < rows.count - 1, style: style, theme: theme, measured: reportWidth,
+                             measuredHeight: { height in
+                                 if abs((componentRowHeights[index] ?? 0) - height) > 0.5 { componentRowHeights[index] = height }
+                             })
+                    .equatable()
             }
         }
     }
@@ -78,53 +87,6 @@ struct TableStyle: Equatable {
     let compact: Bool
     var inset: CGFloat { compact ? 12 : 16 }
     func padding(header: Bool) -> CGFloat { header || compact ? 11 : 13 }
-}
-
-struct TableCellPosition: LayoutValueKey {
-    struct Position: Equatable {
-        var row: Int
-        var column: Int
-    }
-    static let defaultValue = Position(row: 0, column: 0)
-}
-
-/// Tracks of `max(widest cell, an equal share of the width)`, rows as tall
-/// as their tallest cell.
-struct TableTrackLayout: Layout {
-    /// The width inside the table's border; nil before it is known.
-    let available: CGFloat?
-
-    private func geometry(_ subviews: Subviews) -> (widths: [CGFloat], heights: [CGFloat]) {
-        let columns = (subviews.map { $0[TableCellPosition.self].column }.max() ?? -1) + 1
-        let rows = (subviews.map { $0[TableCellPosition.self].row }.max() ?? -1) + 1
-        var minimums = [CGFloat](repeating: 0, count: columns)
-        var heights = [CGFloat](repeating: 0, count: rows)
-        for subview in subviews {
-            let position = subview[TableCellPosition.self]
-            let size = subview.sizeThatFits(.unspecified)
-            minimums[position.column] = max(minimums[position.column], size.width)
-            heights[position.row] = max(heights[position.row], size.height)
-        }
-        return (TableTracks(minimums: minimums, available: available).widths, heights)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let (widths, heights) = geometry(subviews)
-        return CGSize(width: widths.reduce(0, +), height: heights.reduce(0, +))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (widths, heights) = geometry(subviews)
-        var xs: [CGFloat] = [0], ys: [CGFloat] = [0]
-        for width in widths { xs.append(xs[xs.count - 1] + width) }
-        for height in heights { ys.append(ys[ys.count - 1] + height) }
-        for subview in subviews {
-            let position = subview[TableCellPosition.self]
-            subview.place(at: CGPoint(x: bounds.minX + xs[position.column], y: bounds.minY + ys[position.row]),
-                          anchor: .topLeading,
-                          proposal: ProposedViewSize(width: widths[position.column], height: heights[position.row]))
-        }
-    }
 }
 
 /// Each track gets an equal share and expands to its minimum. A track that
