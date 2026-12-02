@@ -61,11 +61,16 @@ public object SourceDefaults {
      * order: generated code next to a declaration copies them, so the types it repeats from the source
      * mean what they mean there.
      */
+    private val DECLARATION_KEYWORDS = setOf(KtTokens.FUN_KEYWORD, KtTokens.CLASS_KEYWORD, KtTokens.INTERFACE_KEYWORD, KtTokens.OBJECT_KEYWORD,
+        KtTokens.VAL_KEYWORD, KtTokens.VAR_KEYWORD, KtTokens.TYPE_ALIAS_KEYWORD)
+
     public fun imports(src: String): List<String> {
         val out = ArrayList<String>()
         val toks = tokens(src, 0)
         var i = 0
         while (i < toks.size) {
+            // Imports precede the declarations: past the first one, `import` is a name (`val import = 1`).
+            if (toks[i].first.type in DECLARATION_KEYWORDS) break
             if (toks[i].first.type == KtTokens.IMPORT_KEYWORD || (toks[i].first.type == KtTokens.IDENTIFIER && toks[i].first.text == "import")) {
                 val start = toks[i].second
                 var j = i + 1

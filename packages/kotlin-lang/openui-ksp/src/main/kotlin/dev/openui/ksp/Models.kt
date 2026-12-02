@@ -67,6 +67,11 @@ internal fun OpenUIProcessor.model(t: KSType, at: KSNode, what: String, where: W
             "name your own type instead (an enum, a sealed interface or a data class).", at)
         return null
     }
+    // A typealias of a parameterized type (`typealias Names = List<String>`): its arguments are the aliased type's.
+    (t.declaration as? com.google.devtools.ksp.symbol.KSTypeAlias)?.takeIf { it.typeParameters.isEmpty() && t.arguments.isEmpty() }?.let { a ->
+        val target = a.type.resolve()
+        if (target.arguments.isNotEmpty()) return model(if (t.isMarkedNullable) target.makeNullable() else target, at, what, where, stack, decoded)
+    }
     fun fail(hint: String): TypeModel? { log.error("OpenUI: $what has type `${qn ?: t}`, which OpenUI cannot fill.$hint $SUPPORTED.", at); return null }
     when (qn) {
         "kotlin.String", "kotlin.Double", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Boolean" -> return TypeModel.Scalar(qn)
