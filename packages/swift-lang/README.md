@@ -151,6 +151,7 @@ and state. For an item of a list, `trigger(label, action, itemContext: .record([
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
 their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
 `@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`) is true while any query fetches, refetches included: for a placeholder, check it and that there is no data yet (react-ui Table: loading and no rows).
+`@Environment(\.openUIQuery)` (react-lang `useRendererQuery()`) gives `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, for an error and Retry UI.
 
 A library action (react-lang `defineAction`) is a struct whose properties are its params:
 `/// Copy a text.` `@OpenUIAction struct CopyToClipboard { var text: String }` lists

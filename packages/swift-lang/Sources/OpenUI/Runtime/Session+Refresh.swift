@@ -98,7 +98,8 @@ extension OpenUISession {
             }
         }
         setQueryState(OpenUIQueryState(isLoading: queries.isAnyPending,
-                                       errors: queries.snapshot.errors.filter { $0.source == .query }))
+                                       errors: queries.snapshot.errors.filter { $0.source == .query },
+                                       retry: query.onRetry))
         publishErrors(parsed)
     }
 

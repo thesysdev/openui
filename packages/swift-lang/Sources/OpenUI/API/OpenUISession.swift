@@ -14,7 +14,7 @@ final class OpenUISession {
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
     private(set) var errors: [OpenUIError] = []
     /// Query loading and query errors (react-lang `RendererQueryState`).
-    private(set) var query = OpenUIQueryState(isLoading: false, errors: [])
+    private(set) var query = OpenUIQueryState(isLoading: false, errors: [], retry: {})
     /// The root of the runtime tree, nil until a root statement renders.
     var root: Node?
 
@@ -77,6 +77,7 @@ final class OpenUISession {
         tree = NodeTree(library: library.storage, state: store)
         parser = library.storage.parser.stream()
         queries = QueryManager(host: self)
+        query = OpenUIQueryState(isLoading: false, errors: [], retry: { [weak self] in self?.retryQueries() })
         if let initialState { restore(initialState) }
     }
 
@@ -164,10 +165,12 @@ final class OpenUISession {
     /// The root component, for tests and observers.
     var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
 
-    /// Runs failed queries again (react-lang `retryQueries`).
+    /// Runs failed queries again (react-lang `retryQueries`); nothing while the message streams or
+    /// when no query failed (react-lang's `invalidate([])` would refetch every query).
     func retryQueries() {
-        guard !isStreaming else { return }
-        transaction { queries.invalidate(queries.failedQueryIds) }
+        let failed = queries.failedQueryIds
+        guard !blocked, !failed.isEmpty else { return }
+        transaction { queries.invalidate(failed) }
     }
 
     /// The message left the screen for good: pending plans stop, fetches and timers stop. The cache
@@ -229,13 +232,28 @@ final class OpenUISession {
     }
 }
 
-/// Query loading and errors for views (react-lang `useIsQueryLoading`, `RendererQueryState`).
-struct OpenUIQueryState: Sendable, Equatable {
-    /// A query is fetching, a refetch included (`openUIQueryLoading`; the default content shows a
-    /// spinner over dimmed content).
-    let isLoading: Bool
-    /// Failed queries: their fallback values are not current data.
-    let errors: [OpenUIError]
+/// The query state of one message (react-lang `useRendererQuery()`, `RendererQueryState`): whether a
+/// query is loading, the failed queries (their defaults are not current data), and `retry()`.
+/// Components read it as `@Environment(\.openUIQuery)`.
+public struct OpenUIQueryState: Sendable, Equatable {
+    /// A query is fetching, a refetch included (the same flag as `\.openUIQueryLoading`).
+    public let isLoading: Bool
+    /// The failed queries.
+    public let errors: [OpenUIError]
+    /// A failed query is fetching again (react-lang `isRetrying`).
+    public var isRetrying: Bool { !errors.isEmpty && isLoading }
+    let onRetry: @MainActor @Sendable () -> Void
+
+    init(isLoading: Bool, errors: [OpenUIError], retry: @escaping @MainActor @Sendable () -> Void) {
+        self.isLoading = isLoading; self.errors = errors; onRetry = retry
+    }
+
+    /// Fetches the failed queries again (react-lang `retry`); nothing while the message streams.
+    @MainActor public func retry() { onRetry() }
+
+    public static func == (a: OpenUIQueryState, b: OpenUIQueryState) -> Bool {
+        a.isLoading == b.isLoading && a.errors == b.errors
+    }
 }
 
 /// The latest provider and callbacks, read at call time.

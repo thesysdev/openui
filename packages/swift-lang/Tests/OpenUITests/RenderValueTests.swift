@@ -11,7 +11,26 @@ import XCTest
 @MainActor enum RV {
     static var lines: [String] = []
     static var loading: [Bool] = []
+    static var query: [String] = []
+    static var retry: (@MainActor () -> Void)?
 }
+
+/// The query state as a typed component reads it, written as the react-lang probe writes
+/// `useRendererQuery()` in react-lang 1.2 (a Renderer under jsdom).
+@OpenUIComponent
+struct QueryProbe: View {
+    var value: OpenUIValue
+    @Environment(\.openUIQuery) private var query
+    var body: some View {
+        let errors = "[" + query.errors.map { OpenUIValue.string($0.message).jsonString }.joined(separator: ",") + "]"
+        let line = "loading=\(query.isLoading) retrying=\(query.isRetrying) errors=\(errors) value=\(value.jsonString)"
+        let _ = RV.query.last == line ? () : RV.query.append(line)
+        let _ = RV.retry = query.retry
+        Text(line)
+    }
+}
+
+struct Boom: LocalizedError { var errorDescription: String? { "boom" } }
 
 /// A value and whether a query is fetching, as a typed component reads it.
 @OpenUIComponent
@@ -82,9 +101,9 @@ struct HolderList: View {
 
 @MainActor
 final class RenderValueTests: XCTestCase {
-    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self, Holder.self, HolderList.self, LoadingProbe.self])
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self, Holder.self, HolderList.self, LoadingProbe.self, QueryProbe.self])
 
-    override func setUp() { MainActor.assumeIsolated { RV.lines = []; RV.loading = [] } }
+    override func setUp() { MainActor.assumeIsolated { RV.lines = []; RV.loading = []; RV.query = []; RV.retry = nil } }
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
@@ -200,6 +219,45 @@ final class RenderValueTests: XCTestCase {
         settle(0.8)
         XCTAssertFalse(session.query.isLoading)
         XCTAssertEqual(RV.loading.last, false, "the refetch settled: \(RV.loading)")
+        _ = w
+    }
+
+    /// `\.openUIQuery` is react-lang `useRendererQuery()`. The expected lines are the last state
+    /// react-lang 1.2 rendered in each phase of the same scenario: a tool
+    /// that fails once, then answers.
+    func testQueryStateIsReactLangsUseRendererQuery() {
+        let observer = RVObserver()
+        let calls = Counter()
+        let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["t": { _ in
+            let n = await calls.next()
+            try await Task.sleep(for: .milliseconds(100))
+            if n == 1 { throw Boom() }
+            return .number(Double(n))
+        }]))
+        let source = "root = Screen([p])\nq = Query(\"t\", {}, 0)\np = QueryProbe(q)\n"
+        session.update(source: source, isStreaming: true)
+        let w = host(session, observer)
+        // Streaming: nothing fetches, and retry does nothing.
+        XCTAssertTrue(RV.query.last?.hasPrefix("loading=false retrying=false errors=[]") == true, "\(RV.query)")
+        RV.retry?()
+        settle(0.2)
+        XCTAssertTrue(RV.query.last?.hasPrefix("loading=false retrying=false errors=[]") == true, "\(RV.query)")
+        session.update(source: source, isStreaming: false)
+        settle(0.1)
+        XCTAssertTrue(RV.query.contains("loading=true retrying=false errors=[] value=0"), "the first fetch: \(RV.query)")
+        settle(0.4)
+        XCTAssertEqual(RV.query.last, #"loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0"#)
+        XCTAssertEqual(session.query.errors.map(\.statementId), ["q"])
+        RV.retry?()
+        settle(0.03)
+        XCTAssertEqual(RV.query.last, #"loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0"#)
+        settle(0.4)
+        XCTAssertEqual(RV.query.last, "loading=false retrying=false errors=[] value=2")
+        // Nothing failed: retry does nothing (react-lang's retry calls `invalidate([])` here, which
+        // refetches every query; Kotlin returns early too).
+        RV.retry?()
+        settle(0.4)
+        XCTAssertEqual(RV.query.last, "loading=false retrying=false errors=[] value=2")
         _ = w
     }
 }

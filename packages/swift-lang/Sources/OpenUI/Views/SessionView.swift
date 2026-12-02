@@ -24,6 +24,7 @@ struct SessionView: View {
         .environment(session)
         .environment(\.openUIIsStreaming, session.isStreaming)
         .environment(\.openUIQueryLoading, session.query.isLoading)
+        .environment(\.openUIQuery, session.query)
         .environment(\.openURL, OpenURLAction { url in
             if isWebURL(url) { session.openLink(url) }
             return .handled
