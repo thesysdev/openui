@@ -39,7 +39,8 @@ export function createFormValidation(): FormValidationContextValue {
       }
     },
   });
-  return { ...validator, errors };
+  // Read the reactive mirror, so a render that calls getFieldError re-renders when it changes.
+  return { ...validator, getFieldError: (name) => errors[name], errors };
 }
 
 /**
