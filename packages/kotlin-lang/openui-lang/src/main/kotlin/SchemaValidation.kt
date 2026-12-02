@@ -13,6 +13,11 @@ internal abstract class IssueSink {
     }
     protected abstract fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?)
     @JvmField var issues: Int = 0
+    /**
+     * Whether unions (`anyOf`/`oneOf`) are checked: on for a component's props (native; lang-core
+     * leaves a union unchecked), off for a call's arguments.
+     */
+    @JvmField var unions: Boolean = false
     /** (value, schema) pairs whose check reported nothing and kept the value: a shared value is checked once. */
     @JvmField var cleanChecks: java.util.IdentityHashMap<Any, java.util.IdentityHashMap<Any, Boolean>>? = null
 }
@@ -118,6 +123,39 @@ internal object SchemaValidation {
     }
 
     // ─── Validators ───
+
+    /** A sink that reports nothing: a union tries each case with it. */
+    private class Quiet(private val outer: IssueSink) : IssueSink() {
+        override val partial: Boolean get() = outer.partial
+        override val cat: ParamMap? get() = outer.cat
+        init { unions = outer.unions }
+        override fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?) = Unit
+    }
+
+    private fun unionOptions(s: PropObject): PropArray? =
+        (s["anyOf"]?.takeUnless { it is PropValue.Null } ?: s["oneOf"]?.takeUnless { it is PropValue.Null }) as? PropArray
+
+    /**
+     * A union in a component prop (native; lang-core passes any value through): the first case the
+     * value fits gives it. A number or boolean that fits no case becomes its JavaScript text when a case
+     * is a plain `string`; any other value that fits no case is a `type-mismatch` and invalid (nothing is
+     * reported while the element streams). A named type alone (`$ref`) is not checked.
+     */
+    private fun validateUnion(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+        val options = unionOptions(s) ?: return value
+        val quiet = Quiet(sink)
+        for (o in options.array) {
+            val r = validate(value, o, component, path, quiet, depth + 1)
+            if (r is Lowered) return r
+        }
+        val type = JsCoercion.typeOf(value)
+        if ((type == "number" || type == "boolean") && options.array.any { o ->
+                o is PropObject && (o["type"] as? PropValue.Str)?.value == "string" && o["enum"] == null && o["const"] == null
+            }) return PropValue.of(JsCoercion.toJsString(value)).lw()
+        if (sink.partial) return value
+        typeMismatch(sink, component, path, options.array.joinToString(" | ") { typeFromSchema(it) ?: "unknown" }, JsCoercion.jsType(value))
+        return Invalid
+    }
 
     private fun elementTypeName(v: Lowered): String = (v as? LElement)?.typeName ?: (v.pv as? ElementNode)?.typeName ?: ""
 
@@ -250,12 +288,14 @@ internal object SchemaValidation {
         // Containers may be shared (a DAG of statements): a clean check is not repeated. A check that
         // reported issues is repeated at each path, as lang-core reports it there (exact diagnostics).
         val key: Any = value.pv ?: value
-        if (sink.cleanChecks?.get(key)?.containsKey(s) == true) return value
+        // A check that was clean with unions checked is clean without; not the other way round.
+        val cached = sink.cleanChecks?.get(key)?.get(s)
+        if (cached != null && (cached || !sink.unions)) return value
         val before = sink.issues
         val r = validateOnce(value, s, component, path, sink, depth)
         if (r === value && sink.issues == before && fits(depth, Values.height(value))) {
             val m = sink.cleanChecks ?: java.util.IdentityHashMap<Any, java.util.IdentityHashMap<Any, Boolean>>().also { sink.cleanChecks = it }
-            (m[key] ?: java.util.IdentityHashMap<Any, Boolean>().also { m[key] = it })[s] = true
+            (m[key] ?: java.util.IdentityHashMap<Any, Boolean>().also { m[key] = it })[s] = sink.unions
         }
         return r
     }
@@ -265,9 +305,14 @@ internal object SchemaValidation {
         if (value is Lowered.Expr) return value
         if (AstData.isAstData(value)) return value
         if (depth >= NESTING_LIMIT) return value
-        if (Values.isElement(value)) return if (elementPosition(value, s, component, path, sink)) Invalid else value
+        if (Values.isElement(value)) {
+            // A component in a union of values (`string | any[]`) fits none of its cases; one with a
+            // component or `any` case fits (a wrong child in a component slot is left to the slot).
+            if (sink.unions && unionOptions(s) != null) return validateUnion(value, s, component, path, sink, depth)
+            return if (elementPosition(value, s, component, path, sink)) Invalid else value
+        }
         if (isComposite(s)) {
-            if (!onlyComponentSlot(s, sink)) return value
+            if (!onlyComponentSlot(s, sink)) return if (sink.unions) validateUnion(value, s, component, path, sink, depth) else value
             typeMismatch(sink, component, path, slotRefNames(s).joinToString(" | ") { it ?: "undefined" },
                 if (JsCoercion.isArray(value)) "array" else if (JsCoercion.typeOf(value) == "object") "plain object" else JsCoercion.typeOf(value))
             return Invalid

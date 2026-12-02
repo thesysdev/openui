@@ -155,7 +155,7 @@ class DogfoodTest {
 
     /**
      * react: the lone `Tag` reaches Pop as written (lang-core leaves unions unchecked) and is drawn: "ctde",
-     * onError `[]`. Here a value that fits none of the union's cases is a type-mismatch and the Pop is left
+     * onError `[]`. Here a value that fits none of the union's cases is a parser type-mismatch and the Pop is left
      * out (owner verdict a: do not copy react's unchecked unions), never a silent drop.
      */
     @Test
@@ -164,7 +164,8 @@ class DogfoodTest {
         assertEquals("t[tag d]e", r.text)
         val last = r.errors.last()
         assertEquals(listOf("type-mismatch"), last.map { it.code.wire })
-        assertTrue("prop \"trigger\" got component" in last.single().message, last.single().message)
+        // Checked when the program is parsed, in the shared contract's wording (packages/native-contract intended-diffs.json).
+        assertEquals("field \"/trigger\" expects string | array but got object", last.single().message)
     }
 
     /** react: the Parent sees `Title{"size":"lg"}`, then `Title{"size":"sm"}` after the press. */

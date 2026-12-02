@@ -432,7 +432,10 @@ internal object Materialize {
             props.set(param.name, value)
             i++
             if (param.schema == null) continue
-            when (val checked = SchemaValidation.validate(value, param.schema, name, "/${param.name}", ctx, depth + 1)) {
+            // A prop's union is checked (native; lang-core leaves it unchecked), a call's arguments' are not.
+            ctx.unions = true
+            val checked = try { SchemaValidation.validate(value, param.schema, name, "/${param.name}", ctx, depth + 1) } finally { ctx.unions = false }
+            when (checked) {
                 is Lowered -> if (!SchemaValidation.isUndefined(checked)) props.set(param.name, checked)
                 is Invalid -> when (val fallback = SchemaValidation.resolveInvalid(param.required, param.defaultValue)) {
                     is Invalid -> drop = true

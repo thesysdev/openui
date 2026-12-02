@@ -243,10 +243,11 @@ public class OpenUIComponentContext internal constructor(
         val r = run ?: return
         val got = value(prop).numberOrNull() ?: return
         val key = "${node.id}:round:$prop"
-        val el = node.element ?: content.element
+        // The shared contract's wording (packages/native-contract intended-diffs.json, owner verdict b); rounded as JavaScript Math.round.
+        val rounded = OpenUIValue.of(kotlin.math.floor(got + 0.5)).toJsString()
         val error = OpenUIError(ErrorSource.Runtime, ErrorCode.TypeMismatch,
-            "Component \"$typeName\": prop \"$prop\" expects an integer but got ${OpenUIValue.of(got).toJsString()}; it is rounded",
-            el?.statementId, typeName, prop, hint = "Pass an integer for \"$prop\"", severity = ErrorSeverity.Warning)
+            "$typeName.$prop expects a whole number but got ${OpenUIValue.of(got).toJsString()}; it is rounded to $rounded",
+            null, typeName, prop, hint = "Pass a whole number to $typeName.$prop", severity = ErrorSeverity.Warning)
         report(r, key, error)
     }
 
