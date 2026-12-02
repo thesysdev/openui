@@ -24,10 +24,10 @@ extension OpenUISession {
 
     // MARK: Text
 
-    /// Appends text to the parse, up to `limits.messageBytes`.
+    /// Appends text to the parse, up to `OpenUILimits.messageBytes`.
     func accept(_ delta: String) {
         var delta = delta
-        let room = max(0, limits.messageBytes - text.utf8.count)
+        let room = max(0, OpenUILimits.messageBytes - text.utf8.count)
         if delta.utf8.count > room {
             // Cut at a character boundary that fits.
             var cut = delta.startIndex
@@ -42,7 +42,7 @@ extension OpenUISession {
             if textLimitError == nil {
                 refreshNeeded = true
                 textLimitError = OpenUIError(source: .parser, code: .sizeLimit,
-                                             message: "The message is longer than \(limits.messageBytes) bytes; the rest is not shown",
+                                             message: "The message is longer than \(OpenUILimits.messageBytes) bytes; the rest is not shown",
                                              hint: "Ask for a shorter response")
             }
         }
@@ -141,7 +141,7 @@ extension OpenUISession {
         let sink = ErrorSink()
         let element = parsed.evaluateRoot(evaluationContext(sink))
         evaluationErrors = sink.errors
-        let pass = LimitPass(limits: limits)
+        let pass = LimitPass()
         let node = tree.reconcile(element, pass: pass)
         limitErrors = pass.errors
         setRoot(node)

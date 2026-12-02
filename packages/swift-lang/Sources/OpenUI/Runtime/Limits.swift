@@ -4,7 +4,6 @@
 /// The budget state of one reconcile pass.
 @MainActor
 final class LimitPass {
-    let limits: OpenUILimits
     /// Slot entries charged so far.
     var entries = 0
     /// Limit errors of this pass, in walk order.
@@ -13,18 +12,16 @@ final class LimitPass {
     private var reportedDepth = false
 
     /// The node cap is reached: walks stop at once.
-    var exhausted: Bool { entries >= limits.nodes }
-
-    init(limits: OpenUILimits) { self.limits = limits }
+    var exhausted: Bool { entries >= OpenUILimits.nodes }
 
     /// Charges one slot entry; false when the node cap is reached (the entry is dropped, and one
     /// `size-limit` error is reported per pass).
     func charge(component: String) -> Bool {
-        if entries < limits.nodes { entries += 1; return true }
+        if entries < OpenUILimits.nodes { entries += 1; return true }
         if !reportedNodeCap {
             reportedNodeCap = true
             errors.append(OpenUIError(source: .runtime, code: .sizeLimit,
-                                      message: "The message has more than \(limits.nodes) components and values; the rest is not shown",
+                                      message: "The message has more than \(OpenUILimits.nodes) components and values; the rest is not shown",
                                       component: component, hint: "Show fewer items, or page the data with a Query"))
         }
         return false

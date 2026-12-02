@@ -38,7 +38,7 @@ final class NodeTree {
         // Identity skip (lang-core returns a static element as the same instance): the subtree is
         // unchanged, so reuse it and replay what it charged, unless that would pass the node cap.
         if let node = existing, node.element === element,
-           pass.entries + node.subtreeCount <= pass.limits.nodes {
+           pass.entries + node.subtreeCount <= OpenUILimits.nodes {
             pass.entries += node.subtreeCount
             pass.replay(node.subtreeLimitErrors)
             return node

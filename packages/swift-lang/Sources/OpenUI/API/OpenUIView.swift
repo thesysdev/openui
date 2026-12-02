@@ -18,7 +18,6 @@ public struct OpenUIView<Content: View>: View {
         let source: String
         let isStreaming: Bool
         let library: OpenUILibrary
-        let limits: OpenUILimits
         let toolProvider: (any OpenUIToolProvider)?
         let initialState: OpenUIState?
         let onAction: @MainActor (OpenUIActionEvent) -> Void
@@ -46,13 +45,13 @@ public struct OpenUIView<Content: View>: View {
 
     /// Every input given here (what the modifiers fill in).
     init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
-         initialState: OpenUIState? = nil, limits: OpenUILimits = .default,
+         initialState: OpenUIState? = nil,
          onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
          onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
          onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in },
          content: @escaping (OpenUIViewScope) -> Content) {
         external = nil
-        inputs = Inputs(source: source, isStreaming: isStreaming, library: library, limits: limits,
+        inputs = Inputs(source: source, isStreaming: isStreaming, library: library,
                         toolProvider: toolProvider, initialState: initialState,
                         onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
         message = nil
@@ -148,7 +147,7 @@ private final class SessionHolder {
     func session<C: View>(_ inputs: OpenUIView<C>.Inputs) -> OpenUISession {
         if let session { return session }
         let made = OpenUISession(library: inputs.library, toolProvider: inputs.toolProvider, initialState: inputs.initialState,
-                                 limits: inputs.limits, onAction: inputs.onAction, onError: inputs.onError,
+                                 onAction: inputs.onAction, onError: inputs.onError,
                                  onStateUpdate: inputs.onStateUpdate)
         session = made
         return made

@@ -21,7 +21,6 @@ final class OpenUISession {
     // MARK: Runtime parts
 
     @ObservationIgnored let library: OpenUILibrary.Storage
-    @ObservationIgnored let limits: OpenUILimits
     /// The latest provider and callbacks (react's ref idiom): replaced freely, never observed.
     @ObservationIgnored let inputs: SessionInputs
     @ObservationIgnored let values: StateStore
@@ -34,7 +33,7 @@ final class OpenUISession {
     @ObservationIgnored var finishedResult: (version: Int, result: LangParseResult)?
     /// Moves whenever `result` is replaced.
     @ObservationIgnored var resultVersion = 0
-    /// The text accepted so far (at most `limits.messageBytes` UTF-8 bytes).
+    /// The text accepted so far (at most `OpenUILimits.messageBytes` UTF-8 bytes).
     @ObservationIgnored var text = ""
     /// `$` keys of a restored state: passed to every store initialization (they win over defaults).
     @ObservationIgnored var persisted: LangObject = .empty
@@ -66,12 +65,10 @@ final class OpenUISession {
     /// - `initialState`: a state saved from `onStateUpdate`, to restore (react-lang `initialState`).
     /// - `onAction`, `onError`, `onStateUpdate`: react-lang's callbacks, on the main actor.
     init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
-                limits: OpenUILimits = .default,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
                 onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
         self.library = library.storage
-        self.limits = limits
         inputs = SessionInputs(provider: toolProvider, onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
         let store = StateStore()
         values = store
