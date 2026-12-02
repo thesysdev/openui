@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ElementNode } from "@openuidev/lang-core";
-  import { rendersSame } from "@openuidev/lang-core/runtime";
+  import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
   import { onDestroy, untrack } from "svelte";
   import { getOpenUIContext } from "./context.svelte.js";
   import RenderElement, { type Rendered } from "./RenderElement.svelte";
@@ -49,16 +49,7 @@
     // Report only a failure of the current inputs: when they changed since the attempt, the
     // effect below retries instead (React would render again before reporting).
     if (failed === untrack(() => token)) {
-      const detail = error instanceof Error ? error.message : String(error);
-      message.runtime.reportRenderError(
-        {
-          source: "runtime",
-          code: "render-error",
-          component: failed.el.typeName,
-          message: `Component ${failed.el.typeName} render failed: ${detail}`,
-        },
-        owner,
-      );
+      message.runtime.reportRenderError(renderErrorOf(failed.el.typeName, error), owner);
     }
     failure = { token: failed, reset };
   }

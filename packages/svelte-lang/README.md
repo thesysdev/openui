@@ -191,19 +191,19 @@ const systemPrompt = library.prompt({ preamble: "You are a helpful assistant." }
 
 **`RendererProps`:**
 
-| Prop            | Type                                    | Description                                                            |
-| :-------------- | :-------------------------------------- | :--------------------------------------------------------------------- |
-| `response`      | `string \| null`                        | Raw OpenUI Lang text from the model                                    |
-| `library`       | `Library`                               | Component library from `createLibrary()`                               |
-| `isStreaming`   | `boolean`                               | Whether the model is still streaming (disables form interactions)      |
-| `onAction`      | `(event: ActionEvent) => void`          | Callback when a component triggers an action                           |
-| `onStateUpdate` | `(state: Record<string, any>) => void`  | Callback when form field values change                                 |
-| `initialState`  | `Record<string, any>`                   | Initial form state for hydration                                       |
-| `onParseResult` | `(result: ParseResult \| null) => void` | Callback when the parse result changes                                 |
-| `toolProvider`  | function map \| MCP client              | Runs `Query()` and `Mutation()` tools                                  |
-| `onError`       | `(errors: OpenUIError[]) => void`       | Structured errors; `[]` when resolved. Without it: one `console.error` |
-| `queryLoader`   | `Snippet`                               | Loading indicator while queries fetch (default: a spinner)             |
-| `children`      | `Snippet`                               | Slot composition instead of the default content                        |
+| Prop            | Type                                       | Description                                                                  |
+| :-------------- | :----------------------------------------- | :--------------------------------------------------------------------------- |
+| `response`      | `string \| null`                           | Raw OpenUI Lang text from the model                                          |
+| `library`       | `Library`                                  | Component library from `createLibrary()`                                     |
+| `isStreaming`   | `boolean`                                  | Whether the model is still streaming (disables form interactions)            |
+| `onAction`      | `(event: LibraryActionEvent<L>) => void`   | Callback when a component triggers an action; typed by the library's actions |
+| `onStateUpdate` | `(state: Record<string, unknown>) => void` | Called whenever the state store changes (not for declared defaults)          |
+| `initialState`  | `Record<string, any>`                      | State to hydrate: `$`-keys are bindings, other keys are form state           |
+| `onParseResult` | `(result: ParseResult \| null) => void`    | Callback when the parse result changes                                       |
+| `toolProvider`  | function map \| MCP client                 | Runs `Query()` and `Mutation()` tools                                        |
+| `onError`       | `(errors: OpenUIError[]) => void`          | Structured errors; `[]` when resolved. Without it: one `console.error`       |
+| `queryLoader`   | `Snippet`                                  | Loading indicator while queries fetch (default: a spinner)                   |
+| `children`      | `Snippet`                                  | Slot composition instead of the default content                              |
 
 ### Children Rendering
 
