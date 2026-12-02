@@ -105,6 +105,26 @@ class CompositionTest {
         listOf(a, b, c).forEach { it.close() }
     }
 
+    // ---- a model as the root ----
+
+    @Test
+    fun aModelAsTheRootIsAcceptedAndDrawsNothingAsReactLangDoes() {
+        if (!available()) return
+        // react-lang: createLibrary({root: "Part", components: [Part, ...]}) with Part's renderer returning
+        // null is accepted (it checks only that the root is a component); `root = Part("x")` draws nothing,
+        // and onError gets [].
+        val part = testModel("Part", props = listOf(OpenUIProp.string("v")))
+        val lib = OpenUILibrary(listOf(part) + basicComponents, "Part")
+        assertEquals("Part", lib.root)
+        Scene(lib).use { s ->
+            s.show("root = Part(\"x\")")
+            assertEquals(emptyList(), s.texts())
+            assertEquals(0, s.heightPx)
+            assertEquals(1, s.errorCalls)
+            assertEquals(emptyList(), s.errors)
+        }
+    }
+
     // ---- a Compose dialog ----
 
     private val modalish = testComponent("Modalish", props = listOf(OpenUIProp.string("title"), OpenUIProp.bool("open", bindable = true), OpenUIProp.children("children"))) { ctx ->
