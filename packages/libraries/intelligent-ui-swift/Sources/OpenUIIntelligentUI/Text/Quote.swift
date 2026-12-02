@@ -19,8 +19,8 @@ struct OIUQuote: View {
                 StyledWords(words: InlineText.parse(cite), metrics: TextMetrics(13), color: theme.muted, strong: 700)
             }
         }
+        // No clip: the words wrap within the width (a clip is a compositing pass per quote).
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .clipContainer()
         .padding(.vertical, 14).padding(.leading, 19).padding(.trailing, 16)
         .background(theme.surface.color, in: UnevenRoundedRectangle(bottomTrailingRadius: 12, topTrailingRadius: 12))
         .overlay(alignment: .leading) { Rectangle().fill(theme.ink.color).frame(width: 3).allowsHitTesting(false) }
