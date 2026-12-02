@@ -25,9 +25,8 @@ public enum IntelligentUI {
     ] }
 
     /// Media and data: upstream's lib/{Image,Icon,Table,Chart,YouTube}.
-    /// TODO(YouTube): the rest of the group.
     static var mediaAndData: [any OpenUIComponentType.Type] { [
-        OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self,
+        OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self, OIUYouTube.self,
     ] }
 
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with

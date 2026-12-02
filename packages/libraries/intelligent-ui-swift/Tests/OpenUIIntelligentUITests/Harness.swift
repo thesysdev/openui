@@ -46,7 +46,8 @@ final class Drawn {
     let window: NSWindow
     let recorder: Recorder
     init(_ source: String, library: OpenUILibrary = IntelligentUI.library, width: CGFloat = 390, height: CGFloat = 800,
-         colorScheme: ColorScheme = .light, streaming: Bool = false, reduceMotion: Bool? = nil) {
+         colorScheme: ColorScheme = .light, streaming: Bool = false, reduceMotion: Bool? = nil,
+         environment: @escaping (inout EnvironmentValues) -> Void = { _ in }) {
         recorder = Recorder()
         let box = EventBox()
         session = OpenUISession(library: library, onAction: { box.events.append($0) })
@@ -61,6 +62,7 @@ final class Drawn {
             .background(colorScheme == .dark ? SwiftUI.Color.black : SwiftUI.Color.white)
             .environment(\.colorScheme, colorScheme)
             .environment(\.reduceMotionOverride, reduceMotion)
+            .transformEnvironment(\.self, transform: environment)
             .environment(\.openURL, OpenURLAction { url in
                 box.urls.append(url)
                 return .handled
