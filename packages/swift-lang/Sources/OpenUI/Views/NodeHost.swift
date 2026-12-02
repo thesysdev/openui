@@ -30,6 +30,7 @@ struct NodeHost: View {
             render()
                 // OpenUIRender in the view finds the components of a value among this node's children.
                 .environment(\.openUIRenderParent, RenderParent(node: node, session: session))
+                .environment(\.openUIHostedNode, ObjectIdentifier(node))
         case .part:
             Color.clear.frame(width: 0, height: 0)
         }

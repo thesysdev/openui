@@ -61,7 +61,8 @@ extension OpenUIComponentContext {
     func childContext(of element: OpenUIElement) -> OpenUIComponentContext? {
         _ = node.content
         guard let child = node.children.values.first(where: { $0.element === element }) else { return nil }
-        return OpenUIComponentContext(node: child, session: session, collector: collector,
+        // A component draws through its own node, which records its presses; a part's are this one's.
+        return OpenUIComponentContext(node: child, session: session, collector: child.kind == .part ? collector : nil,
                                       reports: reports)
     }
 }

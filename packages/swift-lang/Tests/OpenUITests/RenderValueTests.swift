@@ -41,16 +41,36 @@ struct LabelBox: View {
     }
 }
 
+/// A value drawn by a holder its parent draws as a struct.
+@OpenUIComponent
+struct Holder: View {
+    var value: OpenUIValue
+    var body: some View {
+        let _ = RV.lines.append("Holder")
+        VStack(alignment: .leading) { OpenUIRender(value) }
+    }
+}
+
+/// Holders, drawn as structs (a typed prop).
+@OpenUIComponent
+struct HolderList: View {
+    var holders: [Holder]
+    var body: some View {
+        VStack(alignment: .leading) { ForEach(holders.indices, id: \.self) { holders[$0] } }
+    }
+}
+
 @MainActor final class RVObserver: OpenUIRenderObserver {
     var mounts: [String: Int] = [:]
-    func didRender(_ node: OpenUIRenderedNode) {}
+    var renders: [String: Int] = [:]
+    func didRender(_ node: OpenUIRenderedNode) { renders[node.info.typeName, default: 0] += 1 }
     func didMount(_ node: OpenUINodeInfo) { mounts[node.typeName, default: 0] += 1 }
     func didUnmount(_ node: OpenUINodeInfo) {}
 }
 
 @MainActor
 final class RenderValueTests: XCTestCase {
-    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self])
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, Tag.self, ValueBox.self, LabelBox.self, Holder.self, HolderList.self])
 
     override func setUp() { MainActor.assumeIsolated { RV.lines = [] } }
 
@@ -105,6 +125,23 @@ final class RenderValueTests: XCTestCase {
         let w = host(session, observer)
         XCTAssertTrue(RV.lines.contains("Tag Inner"), "\(RV.lines)")
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
+        _ = w
+    }
+
+    /// A component its parent draws as a struct (a typed prop) draws through its own node: it is
+    /// mounted and observed, and `OpenUIRender` in it finds the components of its own props.
+    func testAStructItsParentDrawsDrawsThroughItsNode() throws {
+        let observer = RVObserver()
+        let session = OpenUISession(library: Self.library)
+        session.update(source: "root = Screen([l])\nl = HolderList([Holder(Tag(\"One\")), Holder([\"two\", Tag(\"Three\")])])\n",
+                       isStreaming: false)
+        let w = host(session, observer)
+        XCTAssertEqual(observer.mounts["Holder"], 2, "\(observer.mounts)")
+        XCTAssertNotNil(observer.renders["Holder"], "\(observer.renders)")
+        XCTAssertEqual(observer.mounts["Tag"], 2, "\(observer.mounts)")
+        XCTAssertTrue(RV.lines.contains("Tag One") && RV.lines.contains("Tag Three"), "\(RV.lines)")
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["One", "two", "Three"], "\(text)")
         _ = w
     }
 

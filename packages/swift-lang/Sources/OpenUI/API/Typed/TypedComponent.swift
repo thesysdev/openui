@@ -105,23 +105,30 @@ public struct _OpenUIOwner: Sendable, Equatable {
 }
 
 /// The body of an `@OpenUIComponent` view (expansion only): the component's own trigger, and the
-/// form it is drawn in, for whatever the body draws, also when a parent draws the struct itself
-/// (a typed prop, a union case). `content` runs here, after the form is known.
+/// form it is drawn in, for whatever the body draws. When a parent draws the struct itself (a typed
+/// prop, a union case), it draws the element's own node, as a child in `OpenUIChildren` is: mounted,
+/// observed and keyed by its identity, with `OpenUIRender` finding the components of its own props.
+/// `content` runs here, after the form is known.
 @_documentation(visibility: internal)
 public struct _OpenUIComponentBody<Content: View>: View {
     private let owner: _OpenUIOwner?
     private let content: @MainActor () -> Content
     @Environment(\.openUIFormScope) private var form
+    @Environment(\.openUIHostedNode) private var hosted
 
     public init(_ owner: _OpenUIOwner?, @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.owner = owner; self.content = content
     }
 
     public var body: some View {
-        let trigger = drawn()
-        return content()
-            .environment(\.openUITrigger, trigger)
-            .environment(\.openUIStatementId, owner?.node.element.statementId)
+        if let owner, owner.node.kind == .view, hosted != ObjectIdentifier(owner.node) {
+            NodeHost(node: owner.node).id(owner.node.id)
+        } else {
+            let trigger = drawn()
+            content()
+                .environment(\.openUITrigger, trigger)
+                .environment(\.openUIStatementId, owner?.node.element.statementId)
+        }
     }
 
     /// The component's trigger; records the form it is drawn in (its two-way props and presses use it).
@@ -170,6 +177,9 @@ extension EnvironmentValues {
     /// The form the views here are drawn in (react-lang FormNameContext): the nearest `OpenUIForm`
     /// or library Form component; nil outside a form.
     @Entry var openUIFormScope: FormScope? = nil
+    /// The node whose view is being drawn (set by its NodeHost): a typed component's body draws as
+    /// itself there, and through its node anywhere else.
+    @Entry var openUIHostedNode: ObjectIdentifier? = nil
 }
 
 // MARK: Registration
