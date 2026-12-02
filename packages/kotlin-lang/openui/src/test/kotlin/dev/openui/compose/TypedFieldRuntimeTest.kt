@@ -151,6 +151,62 @@ class TypedFieldRuntimeTest {
         assertEquals(8, count(restored, child(restored.rootInfo!!, 0)).value)
     }
 
+    /**
+     * react (useStateField's setter with null, captured in jsdom): `$count = 2` cleared stores undefined, so the
+     * onStateUpdate state has no `$count` (`{"$count": undefined}`) and the default does not come back; a literal
+     * `Stepper(3)` set to 4 then cleared stores `{"count":{"value":null}}` and shows its literal 3 again.
+     */
+    @Test
+    fun clearSetsTheValueToNullAsReactsSetter() {
+        val program = "\$count = 2\nroot = Stack([Counter(\$count), Counter(3)])"
+        val s = session(program)
+        val root = s.rootInfo!!
+        val v = count(s, child(root, 0))
+        v.clear()
+        assertEquals("{}", s.state.toJson())
+        assertEquals(0, v.value, "the type's empty value")
+        s.update(program, false)
+        assertEquals(0, count(s, child(s.rootInfo!!, 0)).value, "the default is not applied again")
+        val lit = count(s, child(s.rootInfo!!, 1))
+        lit.value = 4
+        lit.clear()
+        assertEquals("""{"count":{"value":null}}""", s.state.toJson())
+        assertEquals(3, lit.value, "the literal again")
+        val preview = OpenUIBinding.preview(5)
+        preview.value = 6
+        preview.clear()
+        assertEquals(5, preview.value, "a preview goes back to its initial value")
+    }
+
+    /** `Note(name: String, value: OpenUIBinding<String?>, rules: OpenUIRules? = null)`: an optional text field. */
+    private val note = testComponent("Note", props = listOf(
+        OpenUIProp.string("name", required = true), OpenUIProp.string("value", bindable = true), OpenUIProp.of("rules", OpenUIRules.type),
+    )) { ctx ->
+        val name = ctx.string("name") ?: ""
+        val value = ctx.binding<String?>("value", null, { v -> v.stringOrNull() }, { x -> if (x == null) OpenUIValue.NULL else OpenUIValue.of(x) })
+        fields[name] = rememberOpenUIField(name, value, OpenUIRules.of(ctx.value("rules")))
+    }
+
+    /** react: a required form field typed "x" then set to null stores `{"contact":{"name":{"value":null}}}`; submit fails with "This field is required". */
+    @Test
+    fun aFormFieldSetToNullFailsRequired() {
+        if (!skiaAvailable) return
+        val s = OpenUISession(OpenUILibrary(basicComponents + note + group, "Stack"), coroutineContext = Dispatchers.Unconfined)
+            .also { it.update("root = Stack([Group(\"contact\", [Note(\"name\", null, {required: true})])])", false) }
+        shown(s) { frame ->
+            @Suppress("UNCHECKED_CAST")
+            val f = fields.getValue("name") as OpenUIFieldValue<String?>
+            f.value = "x"
+            frame()
+            f.value = null
+            frame()
+            assertEquals("""{"contact":{"name":{"value":null}}}""", s.state.toJson())
+            assertFalse(s.forms.validate(formKeys.getValue("contact")))
+            frame()
+            assertEquals("This field is required", f.error)
+        }
+    }
+
     @Test
     fun insideAFormALiteralBindingLivesInTheFormsEntry() {
         if (!skiaAvailable) return

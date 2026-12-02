@@ -159,6 +159,8 @@ skipped silently and the plan goes on). Markdown links in a library go to the ap
 `x: OpenUIBinding<T>` is `$binding<T>` (react `reactive()`); read and write `x.value`. `Stepper($guests)` writes the
 variable; `Stepper(3)` starts at 3 and keeps edits in the message state under the prop's name (the form's entry
 inside a form, else page level); two components with that prop name in one scope share it, so pass a `$variable`.
+`x.clear()` sets it to null as react's `setValue(null)` (a `$variable` stores undefined; a literal one reads its literal
+again); a form field's `field.value = null` does the same for a nullable field.
 
 - Unset (streaming, or an optional binding left out): null for `T?`, else the type's empty value or
   `OpenUIValue.NULL`. `T` is a scalar, enum, list, map, `OpenUIValue` or union of values.

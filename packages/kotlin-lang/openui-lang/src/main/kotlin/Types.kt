@@ -279,7 +279,10 @@ public class ParseResult internal constructor(private val library: Library, buil
      * `$value` = `value`. Write the result to [ReactiveAssign.target].
      */
     public fun setValue(binding: ReactiveAssign, value: PropValue, ctx: EvaluationContext): PropValue =
-        evaluateWith(binding.expr, ctx, PropObject(arrayOf("\$value"), arrayOf(value), false))
+        // react-lang reads `$value` as `extraScope.$value ?? getState("$value")`, and nothing is stored under
+        // "$value": a null written straight to the variable stores undefined (the key leaves the JSON state).
+        if (value is PropValue.Null && (binding.expr as? AstNode.StateRef)?.name == "\$value") PropValue.UNDEFINED
+        else evaluateWith(binding.expr, ctx, PropObject(arrayOf("\$value"), arrayOf(value), false))
 
     /** lang-core runtime/queryManager.ts: toQueryNode, a query evaluated with the current state and results. */
     public fun toQueryNode(query: QueryStatementInfo, ctx: EvaluationContext): QueryNode = QueryManager.toQueryNode(query, this, ctx)

@@ -39,6 +39,7 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
     internal sealed interface Source<T> {
         fun get(): T
         fun set(v: T)
+        fun clear()
     }
 
     /**
@@ -73,6 +74,11 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
             if (target != null) session.writeBinding(target, encoded) else session.writeNamedField(node.formName, prop, encoded)
         }
 
+        override fun clear() {
+            if (!session.isActive) return
+            if (target != null) session.writeBinding(target, OpenUIValue.NULL) else session.writeNamedField(node.formName, prop, OpenUIValue.NULL)
+        }
+
         // The codecs follow from the node's component and the prop, so they are not compared.
         override fun equals(other: Any?): Boolean = other is Stored<*> && other.session === session && other.node === node &&
             other.prop == prop && other.target == target && other.literal == literal
@@ -81,14 +87,23 @@ public class OpenUIBinding<T> internal constructor(internal val source: Source<T
 
     /** Outside an OpenUI message (a preview, a test): local state. */
     internal class Local<T>(private val state: MutableState<T>) : Source<T> {
+        private val initial = state.value
         override fun get(): T = state.value
         override fun set(v: T) { state.value = v }
+        override fun clear() { state.value = initial }
     }
 
     /** The current value; a write is a user edit (it lands also while the message streams, as in react-lang). */
     public var value: T
         get() = source.get()
         set(v) = source.set(v)
+
+    /**
+     * Sets the value to null, as react-lang's `setValue(null)`: the `$variable` (or, for a literal, the
+     * value stored under the prop's name) holds null, which onStateUpdate reports and a `required` rule
+     * fails; a literal binding then reads its literal again. A preview binding goes back to its initial value.
+     */
+    public fun clear(): Unit = source.clear()
 
     override fun equals(other: Any?): Boolean = other is OpenUIBinding<*> && other.source == source
     override fun hashCode(): Int = source.hashCode()
