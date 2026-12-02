@@ -13,7 +13,13 @@ import XCTest
     static var notes: [String: Binding<String?>] = [:]
     static var exported: OpenUIChildren?
     static var presses: [String: () -> Void] = [:]
-    static func reset() { appears = [:]; disappears = [:]; counts = [:]; notes = [:]; exported = nil; presses = [:] }
+    static var errors: [String: String] = [:]
+    static var forms: [String: OpenUIFormScope] = [:]
+    static var scroll: ScrollViewProxy?
+    static func reset() {
+        appears = [:]; disappears = [:]; counts = [:]; notes = [:]; exported = nil; presses = [:]; errors = [:]
+        forms = [:]; scroll = nil
+    }
 }
 
 /// The screen.
@@ -66,7 +72,8 @@ struct RFNote: View {
     var body: some View {
         OpenUIFormField(name, value: $value, rules: rules) { field in
             let _ = RF.notes[name] = field.$value
-            Text(field.value ?? "")
+            let _ = RF.errors[name] = field.error
+            Text(field.value ?? "").frame(height: 50)
         }
     }
 }
@@ -103,6 +110,28 @@ struct RFButton: View {
     var body: some View {
         let _ = RF.presses[label] = { trigger(label, action) }
         Text(label)
+    }
+}
+
+/// A form whose fields are in a lazy list.
+@OpenUIName("LazyForm")
+@OpenUIComponent
+struct RFLazyForm: View {
+    var name: String
+    var fields: OpenUIChildren
+    var body: some View {
+        OpenUIForm(name) { form in
+            let _ = RF.forms[name] = form
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack {
+                        ForEach(fields.indices, id: \.self) { fields[$0].id($0) }
+                    }
+                }
+                .onAppear { RF.scroll = proxy }
+            }
+            .frame(height: 150)
+        }
     }
 }
 
@@ -147,7 +176,8 @@ struct RFRemovable<Content: View>: View {
 final class ReviewFixTests: XCTestCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [RFStack.self, RFText.self, RFInput.self,
                                                                         RFRec.self, RFAny.self, RFCounter.self,
-                                                                        RFNote.self, RFForm.self, RFExport.self, RFButton.self])
+                                                                        RFNote.self, RFForm.self, RFExport.self, RFButton.self,
+                                                                        RFLazyForm.self])
 
     override func setUp() { MainActor.assumeIsolated { RF.reset() } }
 
@@ -420,6 +450,37 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertEqual(log.calls, 1)
         XCTAssertEqual(log.events, [])
         _ = window
+    }
+
+    // MARK: A9
+
+    /// A field scrolled out of a lazy list is still alive (react: still mounted), so it stays
+    /// registered and the form validates it.
+    func testFieldScrolledAwayIsStillValidated() throws {
+        var events: [String] = []
+        let session = OpenUISession(library: Self.library, onAction: { event in
+            if case .continueConversation(let message, _, _) = event { events.append(message) }
+        })
+        let notes = (1...20).map { "Note(\"n\($0)\", {required: true})" }.joined(separator: ", ")
+        session.update(source: "root = Stack([LazyForm(\"f\", [\(notes)])])", isStreaming: false)
+        let w = host(session)
+        let first = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
+        XCTAssertLessThan(first, 20, "not all drawn yet")
+        RF.scroll?.scrollTo(19, anchor: .bottom)
+        settle(0.3)
+        let far = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
+        XCTAssertGreaterThan(far, first + 2, "drawn once, further down")
+        RF.scroll?.scrollTo(0, anchor: .top)
+        settle(0.3)
+        for i in 1...20 { RF.notes["n\(i)"]?.wrappedValue = i == far ? nil : "x" }
+        settle()
+        try XCTUnwrap(RF.forms["f"]).submit("Send", nil)
+        settle()
+        XCTAssertEqual(events, [], "n\(far) is empty")
+        RF.scroll?.scrollTo(far - 1, anchor: .bottom)
+        settle(0.3)
+        XCTAssertEqual(RF.errors["n\(far)"], "This field is required")
+        _ = w
     }
 }
 #endif

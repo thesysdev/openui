@@ -240,7 +240,10 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 - A field with no value prop (react-lang `useStateField(name)`, as react-ui Chips) leaves out
   `value`: `OpenUIFormField(name, rules: rules, default: "a") { (field: OpenUIField<String?>) in ... }`
   reads only what is stored under `name`; `default` is stored once the message is done.
-- A field registers its rules while on screen; a field not on screen is not validated (as react).
+- A field registers its rules while its view is alive (react: while it is mounted), off screen
+  included: scrolled out of a lazy list or on another tab. A field SwiftUI has not drawn yet (rows
+  of a `List`, `LazyVStack` or paged `TabView` never shown) is not registered and not validated,
+  where react validates every mounted field: do not put a form's fields in a lazy container.
   A change clears its error.
 - `$count.clear()` sets it to null as react's `setValue(null)` (a `$variable` stores undefined; a
   literal one reads its literal again); a nullable form field's `field.value = nil` does the same.
@@ -248,7 +251,7 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 
 `OpenUIForm(name) { form in ... }` opens a form around what its block draws (react-lang
 FormNameContext): fields and presses inside belong to it, and `form.submit(label, action)`
-validates the fields on screen before it runs the action (or continues with the label). Nested
+validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
 form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
@@ -486,7 +489,7 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
   list) stays alive: its plans, fetches and mutation results go on, and only polling pauses until
   it is shown again.
 - Names are own keys (`constructor`, `__proto__` are ordinary); no `render-error` (views cannot
-  throw); fields not on screen are not validated; no `prompt()` (the backend builds it); the
+  throw); a field in a lazy container that was never drawn is not validated; no `prompt()` (the backend builds it); the
   resource limits are native; `mcp-error` is never reported.
 
 ## The same on iOS/Android

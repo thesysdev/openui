@@ -68,7 +68,7 @@ extension OpenUISession {
         inputs.onStateUpdate(OpenUIState(values.snapshot))
     }
 
-    /// react-lang `validateForm` for one form scope: every field on screen with rules, read now.
+    /// react-lang `validateForm` for one form scope: every registered field with rules (its view alive), read now.
     /// True when all pass.
     func validateForm(_ scope: FormScope) -> Bool {
         var next: [String: String] = [:]

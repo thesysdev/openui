@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// A form around `content` (react-ui Form): fields and presses drawn inside belong to it;
-/// `form.submit(label, action)` validates the fields on screen, then runs the action.
+/// `form.submit(label, action)` validates its registered fields (views alive, off screen included), then runs the action.
 public struct OpenUIForm<Content: View>: View {
     private let name: String
     private let content: (OpenUIFormScope) -> Content
@@ -54,7 +54,7 @@ public struct OpenUIFormScope {
     public let name: String
     let trigger: OpenUITrigger
 
-    /// react-ui's primary Button in a Form: validates the fields of this form on screen and stops
+    /// react-ui's primary Button in a Form: validates the registered fields of this form and stops
     /// when one fails; then runs `action`, or with no action (the model wrote none) continues the
     /// conversation with `label`. The press carries the form's name and state (also while
     /// the message streams, as react-lang). The same as `trigger(label, action, validateForm: true)` inside the form.
