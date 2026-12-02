@@ -4,6 +4,7 @@
 // Fonts are Core Text fonts, so SwiftUI draws and Core Text measures the
 // same glyphs (InlineParagraph lays out mixed text with them).
 import CoreText
+import OpenUI
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -239,7 +240,7 @@ struct StyledWords: View {
             .foregroundStyle(style.color.color)
             .tint(style.color.color)
             .textLineHeight(style.metrics.height, font: style.baseFont)
-            .textSelection(.enabled)
+            .selectableOnceComplete()
             // Recreate the native text view when the drawn bytes change, even to an
             // equivalent spelling that AttributedString equality treats as unchanged.
             .id(exact)
@@ -260,4 +261,23 @@ struct StyledWords: View {
         }
         return (SwiftUI.Text(styled).tracking(style.metrics.tracking), visible.characters.isEmpty)
     }
+}
+
+/// Text selection, once the answer is complete. A selectable Text is backed by a platform text
+/// view, and making one for every text on every streamed chunk was a large part of a chunk's
+/// cost; while the answer streams the text is plain, and it becomes selectable when it ends.
+struct SelectableOnceComplete: ViewModifier {
+    @Environment(\.openUIIsStreaming) private var isStreaming
+
+    func body(content: Content) -> some View {
+        if isStreaming {
+            content
+        } else {
+            content.textSelection(.enabled)
+        }
+    }
+}
+
+extension View {
+    func selectableOnceComplete() -> some View { modifier(SelectableOnceComplete()) }
 }
