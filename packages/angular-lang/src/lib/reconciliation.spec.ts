@@ -68,7 +68,15 @@ const StackDefinition = defineComponent({
   props: z.object({ children: z.array(InputDefinition.ref) }),
   component: IdentityStack,
 });
-const library = createLibrary({ components: [InputDefinition, StackDefinition] });
+const OtherInputDefinition = defineComponent({
+  name: "OtherInput",
+  description: "Another component rendered by the same class",
+  props: z.object({ value: z.string() }),
+  component: IdentityInput,
+});
+const library = createLibrary({
+  components: [InputDefinition, OtherInputDefinition, StackDefinition],
+});
 
 function node(statementId: string | undefined, value: string, typeName = "Input"): ElementNode {
   return elementNode(typeName, { value }, statementId);
@@ -225,5 +233,18 @@ describe("Angular node reconciliation", () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector("input")).toBeNull();
     expect(IdentityInput.destroyed).toBe(2);
+  });
+
+  it("replaces the instance when a component of another type with the same class takes its key", () => {
+    const { fixture } = directRenderer([node("a", "x")]);
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    input.value = "typed";
+    input.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector(".edits").textContent).toBe("1");
+    fixture.componentRef.setInput("value", [node("a", "x", "OtherInput")]);
+    fixture.detectChanges();
+    expect(IdentityInput.destroyed).toBe(1);
+    expect(fixture.nativeElement.querySelector(".edits").textContent).toBe("0");
   });
 });

@@ -185,7 +185,10 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
       }
       const type = componentOf(library, item.typeName);
       if (!type || !ctx) continue;
-      const reuse = old?.type === type && old.context === ctx ? old : undefined;
+      const reuse =
+        old?.type === type && old.node?.typeName === item.typeName && old.context === ctx
+          ? old
+          : undefined;
       plan.push({ key, item, type, reuse });
     }
     // Remove first, so kept views never move past removed ones (moving loses focus)
