@@ -5,6 +5,7 @@
 //   mount     onMounted
 //   commit    watch([view, epoch], ..., { flush: "post" })
 //   unmount   onUnmounted
+//   reportOnServer  onServerPrefetch (server rendering only)
 //
 // The runtime owns every gate (streaming, bundle, generation, mounted); this file only wires
 // its calls to Vue's reactivity and never branches on its state.
@@ -20,6 +21,7 @@ import {
 import {
   computed,
   onMounted,
+  onServerPrefetch,
   onUnmounted,
   shallowRef,
   watch,
@@ -89,6 +91,8 @@ export function useMessageRuntime(props: MessageRuntimeProps): MessageRuntimeBin
     runtime.mount(view.value);
   });
   watch([view, epoch], () => runtime.commit(view.value), { flush: "post" });
+  // Server only: onParseResult and onError once, as 0.4's watchers delivered them.
+  onServerPrefetch(() => runtime.reportOnServer(view.value));
   onUnmounted(() => {
     stopEpoch();
     runtime.unmount();
