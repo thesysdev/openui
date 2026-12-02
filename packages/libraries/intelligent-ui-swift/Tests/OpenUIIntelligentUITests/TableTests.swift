@@ -53,6 +53,91 @@ final class TableDataTests: XCTestCase {
 }
 
 @MainActor
+final class TableStoreTests: XCTestCase {
+    private func rows(_ json: String) throws -> [[OpenUIValue]] {
+        try XCTUnwrap(OpenUIValue(json: json).arrayValue).map { try XCTUnwrap($0.arrayValue) }
+    }
+
+    func testAnAppendedRowLeavesEarlierRowsParsed() throws {
+        let store = TableStore()
+        let first = store.update(columns: ["A", "B"], rows: try rows(#"[["a", 1], ["b", 2]]"#), theme: .light)
+        let second = store.update(columns: ["A", "B"], rows: try rows(#"[["a", 1], ["b", 2], ["c", 3]]"#), theme: .light)
+        XCTAssertEqual(second.rows.count, 3)
+        XCTAssertEqual(first.rows[0], second.rows[0])
+        XCTAssertEqual(first.rows[1], second.rows[1])
+        XCTAssertEqual(second.rightAligned, [false, true])
+    }
+
+    func testAChangedRowIsParsedAgainAndItsVotesAndWidthsRecounted() throws {
+        let store = TableStore()
+        let long = String(repeating: "wide ", count: 20)
+        let wide = store.update(columns: ["A", "B"], rows: try rows(#"[["a", 1], ["\#(long)", "x"]]"#), theme: .light)
+        XCTAssertEqual(wide.rightAligned, [false, false])
+        let narrow = store.update(columns: ["A", "B"], rows: try rows(#"[["a", 1], ["b", 2]]"#), theme: .light)
+        XCTAssertEqual(wide.rows[0], narrow.rows[0])
+        XCTAssertNotEqual(wide.rows[1], narrow.rows[1])
+        XCTAssertEqual(narrow.rightAligned, [false, true])
+        XCTAssertLessThan(narrow.textWidths[0], wide.textWidths[0] / 4)
+    }
+
+    func testCellWidthsComeFromTheirText() throws {
+        let style = WordStyle(metrics: MarkdownTable.body, color: IntelligentTheme.light.ink)
+        let short = TableText.markdown("ab", style: style, theme: .light)
+        let long = TableText.markdown("ab ab ab ab", style: style, theme: .light)
+        let marked = TableText.markdown("**ab ab ab ab**", style: style, theme: .light)
+        XCTAssertGreaterThan(short.width, 0)
+        XCTAssertGreaterThan(long.width, 3 * short.width)
+        XCTAssertGreaterThan(marked.width, long.width, "strong text is wider")
+        XCTAssertEqual(TableText.markdown("  ab   ab ", style: style, theme: .light).width,
+                       TableText.markdown("ab ab", style: style, theme: .light).width, "whitespace collapses")
+        XCTAssertEqual(long.lines(at: long.width), 1)
+        XCTAssertGreaterThan(long.lines(at: short.width * 2), 1)
+    }
+
+    func testMarkdownTableRowsAreAsTallAsTheirWrappedCells() {
+        let store = MarkdownTableStore()
+        let words = String(repeating: "several words ", count: 8)
+        _ = store.update(head: ["Key", "Value"], rows: [["a", "short"], ["b", words]], theme: .light)
+        let style = TableStyle(compact: false)
+        let narrow = store.heights(widths: [60, 80], style: style)
+        XCTAssertEqual(narrow.offset(1), 21 + 26 + 1, "one line, its padding and the rule")
+        XCTAssertGreaterThan(narrow.offset(2) - narrow.offset(1), 3 * 21 + 26)
+        let wide = store.heights(widths: [60, 2000], style: style)
+        XCTAssertEqual(wide.offset(2), 2 * 48)
+    }
+
+    func testTheRowWindowCoversTheVisibleRowsInWholeBlocks() {
+        let heights = TableRowHeights(count: 2000, uniform: 48)
+        XCTAssertEqual(heights.total, 2000 * 48 - 1)
+        XCTAssertEqual(heights.index(at: 48 * 100 + 1), 100)
+        let window = TableRowWindow.around(CGRect(x: 0, y: 48 * 100, width: 300, height: 900), heights: heights)
+        XCTAssertLessThanOrEqual(window.start, 100)
+        XCTAssertGreaterThanOrEqual(window.end, 100 + 900 / 48)
+        XCTAssertEqual(window.start % TableRowWindow.block, 0)
+        XCTAssertLessThan(window.end - window.start, 4 * TableRowWindow.block)
+        // A table below the screen keeps a small window, and one with no scroll view draws every row.
+        XCTAssertEqual(TableRowWindow.around(CGRect(x: 0, y: -2000, width: 300, height: 900), heights: heights).start, 0)
+        XCTAssertEqual(TableRowWindow.around(nil, heights: heights), .all)
+        let measured = TableRowHeights(count: 4, uniform: 48, measured: [1: 100])
+        XCTAssertEqual(measured.offset(2), 148)
+        XCTAssertEqual(measured.index(at: 120), 1)
+        XCTAssertEqual(measured.index(at: 148), 2)
+    }
+}
+
+private extension NSView {
+    func subviews<T: NSView>(of type: T.Type) -> [T] {
+        var found: [T] = []
+        var pending = [self]
+        while let view = pending.popLast() {
+            if let match = view as? T { found.append(match) }
+            pending.append(contentsOf: view.subviews.reversed())
+        }
+        return found
+    }
+}
+
+@MainActor
 final class TableDrawingTests: XCTestCase {
     func testATableDrawsItsHeaderCellsAndComponents() throws {
         let drawn = Drawn(#"""
@@ -76,6 +161,39 @@ final class TableDrawingTests: XCTestCase {
         // Header row on the surface fill, below it a 1-point rule.
         let header = try drawn.pixel(table.minX + 5, table.minY + 5)
         XCTAssert(header.isClose(to: try swatch(IntelligentTheme.light.surface, over: .white), within: 3), "\(header)")
+    }
+
+    /// The text views in the stream's window whose text starts with `prefix`.
+    private func texts(_ prefix: String, in view: NSView) -> [String] {
+        var found: [String] = []
+        var pending = [view]
+        while let view = pending.popLast() {
+            if let value = view.accessibilityValue() as? String, value.hasPrefix(prefix) { found.append(value) }
+            pending.append(contentsOf: view.subviews)
+        }
+        return found
+    }
+
+    func testALongTableInAScrollViewDrawsOnlyTheRowsOnScreen() throws {
+        let stream = PerformanceTests.Stream()
+        defer { stream.close() }
+        _ = stream.chunk(PerformanceTests.table(2000), streaming: false)
+        let shown = texts("Row ", in: stream.host)
+        XCTAssert(shown.contains("Row 0"), "\(shown.prefix(5))")
+        XCTAssertLessThan(shown.count, 100, "rows drawn of 2000")
+        let scroll = try XCTUnwrap(stream.host.subviews(of: NSScrollView.self).first)
+        let document = try XCTUnwrap(scroll.documentView)
+        XCTAssertGreaterThan(document.frame.height, 2000 * 40, "the rows not drawn keep their height")
+        // Scrolled far down, the rows in view are drawn.
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 60_000))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        for _ in 0..<5 { stream.pump(); RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        let end = texts("Row ", in: stream.host)
+        let numbers = end.compactMap { Int($0.dropFirst(4)) }
+        let middle = Int(scroll.documentVisibleRect.midY / 48)
+        XCTAssert(numbers.contains { abs($0 - middle) <= 3 }, "\(numbers.min() ?? -1)...\(numbers.max() ?? -1) near \(middle)")
+        XCTAssertLessThan(end.count, 100)
+        XCTAssertFalse(end.contains("Row 0"))
     }
 
     func testAWideTableScrollsSideways() throws {

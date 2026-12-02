@@ -151,9 +151,18 @@ final class PerformanceTests: XCTestCase {
         XCTAssertLessThan(result.lateMax, 120, result.line)
     }
 
+    /// Release (M-series Mac, loaded): late-chunk median 14-17 ms, max 23-26 ms, memory +55 MB; before
+    /// the windowed table, median 530 ms, max 733 ms, +1116 MB. Most of a late chunk is the runtime
+    /// parsing the 2,000-row program; in a debug build that parse alone is ~70 ms (median 85 ms, max 190 ms).
     func testTwoThousandRowTableStreamsWithinBudget() {
         let result = run("table2000", Self.table(2000), chunks: 60)
-        XCTAssertLessThan(result.lateMax, 120, result.line)
+        #if DEBUG
+        XCTAssertLessThan(result.lateMax, 300, result.line)
+        #else
+        XCTAssertLessThan(result.lateMedian, 25, result.line)
+        XCTAssertLessThan(result.lateMax, 60, result.line)
+        #endif
+        XCTAssertLessThan(result.memory, 150, result.line)
     }
 
     func testLongMarkdownStreamsWithinBudget() {
