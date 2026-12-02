@@ -1,3 +1,4 @@
+import { isPlatformServer } from "@angular/common";
 import {
   afterNextRender,
   computed,
@@ -5,6 +6,7 @@ import {
   effect,
   inject,
   Injector,
+  PLATFORM_ID,
   signal,
   untracked,
   type Signal,
@@ -35,7 +37,8 @@ export interface MessageRuntimeRef {
  * - `evaluate(view)`: `computed` that reads the epoch;
  * - `mount`: `afterNextRender` (mount also commits);
  * - `commit`: an `effect` on view and epoch that schedules `afterNextRender(commit)`;
- * - `unmount`: `DestroyRef.onDestroy`.
+ * - `unmount`: `DestroyRef.onDestroy`;
+ * - server only: `reportOnServer` once, from the first effect run (nothing is mounted there).
  * The glue never branches on runtime state: every gate is inside the runtime.
  */
 export function injectMessageRuntime(
@@ -54,6 +57,16 @@ export function injectMessageRuntime(
   });
 
   afterNextRender(() => runtime.mount(untracked(view)), { injector });
+  // Server only: (parseResult) and (error) once, as 0.4's ngOnChanges delivered them.
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    let reported = false;
+    effect(() => {
+      const current = view();
+      if (reported) return;
+      reported = true;
+      untracked(() => runtime.reportOnServer(current));
+    });
+  }
   effect(() => {
     view();
     epoch();
