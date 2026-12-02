@@ -17,7 +17,6 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.108",
     "@assistant-ui/ai-sdk": "^0.0.16",
-    "@assistant-ui/next": "^0.0.25",
     "@assistant-ui/react": "^0.15.32",
     "@assistant-ui/react-markdown": "^0.14.24",
     "@modelcontextprotocol/sdk": "^1.32.2",

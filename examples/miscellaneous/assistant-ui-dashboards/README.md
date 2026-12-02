@@ -59,7 +59,7 @@ The OSV tools come from a real MCP server (`McpServer` from `@modelcontextprotoc
 
 ```
 browser (assistant-ui)               /api/chat (AI SDK)                       OpenUI Cloud
-Thread ──messages──────────────────► streamText, tools from the toolkit
+Thread ──messages──────────────────► streamText, dashboards.tools()
                                      model calls create_dashboard ─execute──► dashboards.create()
                                      ◄─ result: a sentence + the dashboard's reference ─┘
 card (the tool's render) ◄─────────── streamed with the reply
@@ -67,9 +67,9 @@ card (the tool's render) ◄─────────── streamed with the 
                      Query() ─► /api/interpreter ─► data tools, MCP tools, generated scripts
 ```
 
-1. The chat sends the thread to `/api/chat`, which streams a reply from OpenUI Gateway with two tools, `create_dashboard` and `edit_dashboard`.
-2. The model calls `create_dashboard` with a title and a description of the dashboard. Its `execute` runs on this server and calls `dashboards.create()` with `{ stream: true }`, so the dashboard shows while it's being built. The tool streams two results: "Started…" as soon as the dashboard has an id, and "Created…" or "Couldn't…" once it's saved or failed. Each, written by OpenUI Cloud, is a sentence for the model plus the dashboard's reference. The model reads the last one and replies in a sentence or two. The build runs inside the chat request until the dashboard is saved, so `/api/chat` sets `maxDuration = 300` to give it time to finish.
-3. assistant-ui renders the tool call with the toolkit's `render`: a card in the chat. When the first result arrives, the card opens the dashboard beside the chat. `LiveArtifactRenderer` says what the build is doing by name, such as "Calling get_npm_downloads…", then streams the dashboard from OpenUI Cloud as it's generated.
+1. The chat sends the thread to `/api/chat`, which streams a reply from OpenUI Gateway with the tools from `dashboards.tools()`: `create_dashboard`, `edit_dashboard`, and `get_dashboard`. Their descriptions tell the model how to use them and what data dashboards can show, so `src/lib/prompt.ts` only adds this app's own instructions.
+2. The model calls `create_dashboard` with a title and a description of the dashboard. The route asks for the tools with `{ stream: true, signal: request.signal }`, so the tool runs on this server and calls `dashboards.create()` with `{ stream: true }`: the dashboard shows while it's being built, and the build stops if the chat request ends. The tool streams two results: "Started…" as soon as the dashboard has an id, and "Created…" or "Couldn't…" once it's saved or failed. Each, written by OpenUI Cloud, is a sentence for the model plus the dashboard's reference. The model reads the last one and replies in a sentence or two. The build runs inside the chat request until the dashboard is saved, so `/api/chat` sets `maxDuration = 300` to give it time to finish.
+3. assistant-ui renders the tool call with the card `src/components/app.tsx` registers for it. When the first result arrives, the card opens the dashboard beside the chat. `LiveArtifactRenderer` says what the build is doing by name, such as "Calling get_npm_downloads…", then streams the dashboard from OpenUI Cloud as it's generated.
 4. The dashboard loads its data with `Query()` calls. The renderer sends each one to `/api/interpreter`, where `dashboards.interpreter.execute()` runs the matching data tool or MCP tool on this server, or a script the dashboard was generated with, which calls the same tools.
 5. For a change, the model calls `edit_dashboard` with the id from the first tool result. The open dashboard stays on screen until the new version is ready, then every renderer showing it switches over.
 
@@ -80,9 +80,9 @@ The sidebar has two tabs:
 - **Chats** is assistant-ui's thread list, kept in this browser. `src/components/threads.tsx` is a `RemoteThreadListAdapter` with a history adapter over `localStorage`: it creates, lists, titles and deletes threads, and saves each message in assistant-ui's own format, tool calls included, so a thread reloads with its dashboard cards. Swap its storage helpers for your database to keep threads on your server; OpenUI Cloud never sees them.
 - **Dashboards** lists the user's dashboards with `useArtifactList()` from `@openuidev/react-ui/cloud`: pinned ones first, then the rest, newest first, each with pin, unpin, and delete. Every list and renderer shares one cache, so a change shows everywhere at once. A row opens its dashboard by id; a new dashboard joins the list once it finishes generating and OpenUI Cloud saves it.
 
-## The toolkit
+## The tool cards
 
-`src/lib/toolkit.tsx` is an assistant-ui toolkit with the `"use generative"` directive: each tool has its `parameters`, a server-side `execute`, and a `render` in one place. `withAui()` in `next.config.ts` compiles it twice. The route's build (`new AISDKToolkit({ toolkit })`) keeps each tool's `parameters` and `execute`, so OpenUI Cloud and `THESYS_API_KEY` stay on the server; the browser's build (`Tools({ toolkit })`) keeps `parameters` and `render`. Both tools render standalone, so their card sits in the message rather than in the tool-call group.
+The dashboard tools run on the server, so OpenUI Cloud and `THESYS_API_KEY` stay there; the browser only renders their calls. `src/components/app.tsx` registers `DashboardCard` for `create_dashboard` and `edit_dashboard` as backend tools with `Tools({ toolkit })`. Both render standalone, so their card sits in the message rather than in the tool-call group.
 
 The chat is assistant-ui's `Thread` and `ThreadList` from its shadcn registry, in `src/components/assistant-ui/`, trimmed for a text-only chat: no attachments, files, images, or thread search.
 
@@ -100,13 +100,12 @@ The chat is assistant-ui's `Thread` and `ThreadList` from its shadcn registry, i
 | ------------------------------------- | --------------------------------------------------------------------- |
 | `src/lib/data/`                       | npm, GitHub, and OSV.dev data tools, with timeouts and caching        |
 | `src/lib/openui.ts`                   | `OpenUIClient`, the dashboard definition, the base URL and local user |
-| `src/lib/toolkit.tsx`                 | `create_dashboard` and `edit_dashboard`: schema, `execute`, `render`  |
-| `src/lib/prompt.ts`                   | Chat instructions and the data dashboards can show                    |
+| `src/lib/prompt.ts`                   | This app's chat instructions                                          |
 | `src/library.ts`                      | The kit's library, for `npm run generate`                             |
-| `src/app/api/chat/route.ts`           | `streamText` on OpenUI Gateway with the toolkit's tools               |
+| `src/app/api/chat/route.ts`           | `streamText` on OpenUI Gateway with `dashboards.tools()`              |
 | `src/app/api/interpreter/route.ts`    | Runs dashboards' `Query()` calls with `dashboards.interpreter`        |
 | `src/app/api/frontend-token/route.ts` | The user's frontend token for OpenUI Cloud                            |
-| `src/components/app.tsx`              | Runtime, providers, and the chat and panel layout                     |
+| `src/components/app.tsx`              | Runtime, providers, the dashboard tool cards, and the layout          |
 | `src/components/threads.tsx`          | assistant-ui's thread list, kept in `localStorage`                    |
 | `src/components/dashboard-list.tsx`   | The Dashboards tab: `useArtifactList()` with pin, unpin, and delete   |
 | `src/components/assistant-ui/`        | assistant-ui's `Thread` and `ThreadList`, from its registry           |
