@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, Input } from "@angular/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "./library";
@@ -8,6 +8,11 @@ import { createLibrary, defineComponent } from "./library";
   template: "",
 })
 class TestCardComponent {}
+
+@Component({ selector: "test-optional-props", template: "" })
+class OptionalPropsComponent {
+  @Input() props?: { label: string };
+}
 
 describe("angular-lang library wrapper", () => {
   it("registers an Angular component through the public library helpers", () => {
@@ -56,5 +61,15 @@ describe("angular-lang library wrapper", () => {
       component: TypedComponent,
     });
     expect([Any.name, Typed.name]).toEqual(["Any", "Typed"]);
+  });
+
+  it("accepts a component whose props input is optional", () => {
+    const def = defineComponent({
+      name: "OptionalProps",
+      description: "optional props input",
+      props: z.object({ label: z.string() }),
+      component: OptionalPropsComponent,
+    });
+    expect(def.component).toBe(OptionalPropsComponent);
   });
 });
