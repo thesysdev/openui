@@ -5,6 +5,9 @@ import com.google.devtools.ksp.gradle.KspExtension;
 import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import org.gradle.api.file.Directory;
+import org.gradle.api.file.RegularFile;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSetContainer;
 
 /**
@@ -35,10 +38,6 @@ public class OpenUIPlugin implements Plugin<Project> {
     public void apply(Project project) {
         OpenUIExtension ext = project.getExtensions().create("openui", OpenUIExtension.class);
         ext.getSpecFile().convention(project.getLayout().getBuildDirectory().file("openui/openui-spec.json"));
-        Object specProperty = project.findProperty("openui.specFile");   // -Popenui.specFile=backend/openui-spec.json
-        if (specProperty != null) ext.getSpecFile().set(project.getRootProject().file(specProperty.toString()));
-        Object variantProperty = project.findProperty("openui.variant");   // -Popenui.variant=paidRelease
-        if (variantProperty != null) ext.getVariant().set(variantProperty.toString());
 
         if (!project.getPluginManager().hasPlugin("com.google.devtools.ksp"))
             project.getPluginManager().apply("com.google.devtools.ksp");
@@ -72,7 +71,7 @@ public class OpenUIPlugin implements Plugin<Project> {
                 describe(t);
                 t.getClasspath().from(sets.getByName("main").getRuntimeClasspath());
                 t.getKspResources().set(project.getLayout().getBuildDirectory().dir("generated/ksp/main/resources"));
-                t.getSpecFile().set(ext.getSpecFile());
+                t.getSpecFile().set(specFile(project, ext));
                 t.dependsOn("classes");
             });
         });
@@ -87,6 +86,21 @@ public class OpenUIPlugin implements Plugin<Project> {
                 throw new GradleException("The dev.openui plugin needs the Compose compiler plugin in " + pr.getPath()
                     + ": add id(\"" + COMPOSE_PLUGIN + "\") to its plugins { } block, at your Kotlin version.");
         });
+    }
+
+    /**
+     * The spec file: {@code -Popenui.specFile=backend/openui-spec.json} (from the root project) wins over
+     * {@code openui { specFile = ... }}, which wins over build/openui/openui-spec.json.
+     */
+    static Provider<RegularFile> specFile(Project project, OpenUIExtension ext) {
+        Directory root = project.getRootProject().getLayout().getProjectDirectory();
+        return project.getProviders().gradleProperty("openui.specFile").map(root::file).orElse(ext.getSpecFile());
+    }
+
+    /** The Android variant: {@code -Popenui.variant=paidRelease} wins over {@code openui { variant = ... }}. */
+    static String variant(Project project, OpenUIExtension ext) {
+        String cli = project.getProviders().gradleProperty("openui.variant").getOrNull();
+        return cli != null ? cli : ext.getVariant().getOrNull();
     }
 
     static void describe(OpenUIExportSpecTask t) {

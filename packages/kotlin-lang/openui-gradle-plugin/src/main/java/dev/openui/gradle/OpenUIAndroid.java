@@ -27,7 +27,7 @@ final class OpenUIAndroid {
         List<String> seen = new ArrayList<>();
         components.onVariants(components.selector().all(), (org.gradle.api.Action<Variant>) variant -> {
             seen.add(variant.getName());
-            String wanted = ext.getVariant().getOrNull();
+            String wanted = OpenUIPlugin.variant(project, ext);
             boolean pick = wanted != null ? wanted.equals(variant.getName()) : "debug".equals(variant.getBuildType());
             if (!pick || !registered.compareAndSet(false, true)) return;
             TaskProvider<OpenUIExportSpecTask> task = project.getTasks().register(OpenUIPlugin.TASK, OpenUIExportSpecTask.class, t -> {
@@ -38,7 +38,7 @@ final class OpenUIAndroid {
                     v.lenient(true);
                 }).getFiles());
                 t.getKspResources().set(project.getLayout().getBuildDirectory().dir("generated/ksp/" + variant.getName() + "/resources"));
-                t.getSpecFile().set(ext.getSpecFile());
+                t.getSpecFile().set(OpenUIPlugin.specFile(project, ext));
             });
             variant.getArtifacts().forScope(ScopedArtifacts.Scope.PROJECT).use(task)
                 .toGet(ScopedArtifact.CLASSES.INSTANCE, OpenUIExportSpecTask::getClassJars, OpenUIExportSpecTask::getClassDirs);
@@ -47,8 +47,8 @@ final class OpenUIAndroid {
             if (registered.get()) return;
             project.getTasks().register(OpenUIPlugin.TASK, t -> {
                 t.setGroup("openui");
+                String wanted = OpenUIPlugin.variant(project, ext);
                 t.doFirst(x -> {
-                    String wanted = ext.getVariant().getOrNull();
                     throw new GradleException("openuiExportSpec: " + (wanted != null ? "no variant \"" + wanted + "\"" : "no debug variant")
                         + ". Set openui { variant = \"...\" } to one of: " + String.join(", ", seen));
                 });
