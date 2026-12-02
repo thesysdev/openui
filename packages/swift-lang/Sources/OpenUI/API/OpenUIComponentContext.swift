@@ -150,18 +150,6 @@ public struct OpenUIComponentContext {
         return Binding(get: { values.get(b.target) ?? .null }, set: { session.writeBinding(b, $0) })
     }
 
-    public func stringBinding(_ prop: String) -> Binding<String>? {
-        binding(prop).map { b in Binding(get: { b.wrappedValue.isNull ? "" : b.wrappedValue.displayString }, set: { b.wrappedValue = .string($0) }) }
-    }
-
-    public func numberBinding(_ prop: String) -> Binding<Double>? {
-        binding(prop).map { b in Binding(get: { b.wrappedValue.numberValue ?? 0 }, set: { b.wrappedValue = .number($0) }) }
-    }
-
-    public func boolBinding(_ prop: String) -> Binding<Bool>? {
-        binding(prop).map { b in Binding(get: { b.wrappedValue.boolValue ?? false }, set: { b.wrappedValue = .bool($0) }) }
-    }
-
     // MARK: Forms
 
     /// This component's field, for a component whose role is `.formField`.
@@ -255,7 +243,7 @@ public struct OpenUIComponentContext {
     /// (state, query results); the parser already reports mistyped literals. Same rules as
     /// `reportLimit`: once per component and prop per render, withdrawn by a render that no longer
     /// reports it, published after the stream ends. `@OpenUIComponent` views report through it.
-    public func reportTypeMismatch(prop: String, expected: String) {
+    func reportTypeMismatch(prop: String, expected: String) {
         let actual = Self.typeName(value(prop))
         reports?.add(OpenUIError(source: .runtime, code: .typeMismatch,
                                  message: "\(node.typeName).\(prop) expects \(expected) but got \(actual); it is not used",

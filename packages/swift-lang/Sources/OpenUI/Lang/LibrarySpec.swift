@@ -1,7 +1,6 @@
 // react-lang library.ts `toSpec()` / `toJSONSchema()` and lang-core's prompt signature
 // (zod -> JSON Schema as zod v4 `toJSONSchema` writes it for react-ui's openuiLibrary): the
-// LibrarySpec JSON the parser reads, generated from OpenUIComponentDefinition declarations, and the merge
-// of registered components into a server-provided spec.
+// LibrarySpec JSON the parser reads, generated from OpenUIComponentDefinition declarations.
 import OpenUILang
 
 enum LibrarySpec {
@@ -11,7 +10,7 @@ enum LibrarySpec {
 
     /// The whole LibrarySpec for `components` (in order) with `root`, plus library functions and
     /// actions (react-lang `createLibrary({functions, actions})`).
-    static func spec(_ components: [OpenUIComponentDefinition], placeholders: [String], root: String,
+    static func spec(_ components: [OpenUIComponentDefinition], root: String,
                      groups: [OpenUIComponentGroup] = [], functions: [CallSpec] = [], actions: [CallSpec] = [],
                      tools: [CallSpec] = []) -> PropValue {
         var signatures: [(String, PropValue)] = []
@@ -22,18 +21,12 @@ enum LibrarySpec {
             signatures.append((c.name, .record(entry)))
             properties.append((c.name, ref(c.name)))
         }
-        // Names the registered props refer to but nothing registers: components drawn as nothing
-        // (never data shapes, so a component-only slot keeps rejecting data).
-        for name in placeholders {
-            signatures.append((name, .record([("signature", .string(name + "()"))])))
-            properties.append((name, ref(name)))
-        }
         let schema: PropValue = .record([
             ("$schema", .string(schemaURI)), ("type", .string("object")),
             ("properties", .record(properties)),
-            ("required", .list((components.map(\.name) + placeholders).map { .string($0) })),
+            ("required", .list(components.map(\.name).map { .string($0) })),
             ("additionalProperties", .bool(false)),
-            ("$defs", .record(definitions(components, placeholders: placeholders))),
+            ("$defs", .record(definitions(components))),
         ] + callSchemas("functions", functions) + callSchemas("actions", actions))
         var top: [(String, PropValue)] = [("root", .string(root)), ("components", .record(signatures))]
         if !groups.isEmpty {
@@ -54,9 +47,8 @@ enum LibrarySpec {
     /// in order, each definition written where it is first referenced (a component's def comes
     /// before the defs its props reach). `ActionExpression` appears only when a
     /// prop refers to it, as in lang-core.
-    static func definitions(_ components: [OpenUIComponentDefinition], placeholders: [String]) -> [(String, PropValue)] {
+    static func definitions(_ components: [OpenUIComponentDefinition]) -> [(String, PropValue)] {
         let byName = Dictionary(components.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
-        let stubs = Set(placeholders)
         var defs: [(String, PropValue)] = []
         var seen = Set<String>()
         func visitComponent(_ name: String) {
@@ -66,8 +58,6 @@ enum LibrarySpec {
                 defs.append((name, .null))
                 c.props.forEach { visit($0.type) }
                 defs[at].1 = definition(c)
-            } else if stubs.contains(name) {
-                defs.append((name, .record([("type", .string("object")), ("properties", .record([])), ("id", .string(name))])))
             }
         }
         func visit(_ type: OpenUIPropType) {
@@ -89,7 +79,6 @@ enum LibrarySpec {
             }
         }
         components.forEach { visitComponent($0.name) }
-        placeholders.forEach(visitComponent)
         return defs
     }
 
@@ -321,103 +310,8 @@ enum LibrarySpec {
         return out
     }
 
-    // MARK: Slot resolution
-
-    /// `components` with every component list resolved against the names the spec defines: names
-    /// nothing registers are dropped, so the spec has no empty stub components. A list left with no
-    /// names keeps its original names (they stay placeholders).
-    static func resolvingSlots(_ components: [OpenUIComponentDefinition], known: Set<String>) -> [OpenUIComponentDefinition] {
-        components.map { c in
-            c.mappingComponentLists { names in
-                let kept = names.filter(known.contains)
-                return kept.isEmpty ? names : kept
-            }
-        }
-    }
-
-    // MARK: Merge into a server-provided spec
-
-    /// The component names a spec defines (its `schema.properties`, else `components`).
-    static func componentNames(_ spec: PropValue) -> [String] {
-        if let props = spec[key: "schema"]?[key: "properties"], case .object(let o) = props.kind { return o.keys }
-        if let comps = spec[key: "components"], case .object(let o) = comps.kind { return o.keys }
-        return []
-    }
-
-    /// The prop names `$defs.<name>` declares, in order (nil when it is not defined).
-    static func propNames(_ spec: PropValue, _ name: String) -> [String]? {
-        guard let def = spec[key: "schema"]?[key: "$defs"]?[key: name] else { return nil }
-        if let props = def[key: "properties"], case .object(let o) = props.kind { return o.keys }
-        return []
-    }
-
-    /// `spec` with `extra` added (signature, `schema.properties`, `schema.required`, `$defs`).
-    static func merging(_ spec: PropValue, _ extra: [OpenUIComponentDefinition]) -> PropValue {
-        guard !extra.isEmpty, case .object(let top) = spec.kind else { return spec }
-        func adding(_ value: PropValue?, _ pairs: [(String, PropValue)]) -> PropValue {
-            let existing: [(String, PropValue)] = { if case .object(let o)? = value?.kind { return o.entries.map { ($0.key, $0.value) } }; return [] }()
-            return .record(existing + pairs)
-        }
-        let schema = spec[key: "schema"]
-        var schemaPairs: [(String, PropValue)] = { if case .object(let o)? = schema?.kind { return o.entries.map { ($0.key, $0.value) } }; return [] }()
-        func replace(_ key: String, _ value: PropValue) {
-            if let i = schemaPairs.firstIndex(where: { $0.0 == key }) { schemaPairs[i].1 = value } else { schemaPairs.append((key, value)) }
-        }
-        replace("properties", adding(schema?[key: "properties"], extra.map { ($0.name, ref($0.name)) }))
-        replace("$defs", adding(schema?[key: "$defs"], extra.map { ($0.name, definition($0)) }))
-        if let required = schema?[key: "required"]?.arrayValue { replace("required", .list(required + extra.map { .string($0.name) })) }
-        let signatures = extra.map { c -> (String, PropValue) in
-            // The description is always written, also when empty, as react-lang's toSpec does.
-            let entry: [(String, PropValue)] = [("signature", .string(signature(c))), ("description", .string(c.description))]
-            return (c.name, .record(entry))
-        }
-        var pairs = top.entries.map { ($0.key, $0.value) }
-        func set(_ key: String, _ value: PropValue) {
-            if let i = pairs.firstIndex(where: { $0.0 == key }) { pairs[i].1 = value } else { pairs.append((key, value)) }
-        }
-        set("components", adding(spec[key: "components"], signatures))
-        set("schema", .record(schemaPairs))
-        return .record(pairs)
-    }
-
     /// Builds the parser's library from spec JSON.
     static func parserLibrary(_ spec: PropValue, functions: [String: OpenUIFunctionImplementation]) throws(OpenUIError) -> LangLibrary {
         try Library(json: spec.json(), functions: functions)
-    }
-
-    static func parse(_ json: String) throws(OpenUIError) -> PropValue {
-        try PropValue(json: LangText(json))
-    }
-}
-
-extension OpenUIPropType {
-    /// This type with every component list passed through `transform`.
-    func mappingComponentLists(_ transform: ([String]) -> [String]) -> OpenUIPropType {
-        switch self {
-        case .string, .number, .bool, .action, .any, .choice, .literal: return self
-        case .component(let names): return .component(transform(names))
-        case .array(let item): return .array(item.mappingComponentLists(transform))
-        case .record(let item): return .record(item.mappingComponentLists(transform))
-        case .union(let types): return .union(types.map { $0.mappingComponentLists(transform) })
-        case .object(let fields): return .object(fields.map { $0.mappingComponentLists(transform) })
-        case .named(let name, let inner): return .named(name, inner.mappingComponentLists(transform))
-        }
-    }
-}
-
-extension OpenUIProp {
-    func mappingComponentLists(_ transform: ([String]) -> [String]) -> OpenUIProp {
-        guard type.holdsComponents else { return self }
-        return OpenUIProp(name, type.mappingComponentLists(transform), required: isRequired, default: defaultValue,
-                          bindable: isBindable, limit: limit, minItems: minItems, description: description)
-    }
-}
-
-extension OpenUIComponentDefinition {
-    /// This component with the component lists of its props passed through `transform`.
-    func mappingComponentLists(_ transform: ([String]) -> [String]) -> OpenUIComponentDefinition {
-        guard props.contains(where: { $0.type.holdsComponents }) else { return self }
-        return OpenUIComponentDefinition(name: name, description: description, props: props.map { $0.mappingComponentLists(transform) },
-                               role: role, view: view)
     }
 }

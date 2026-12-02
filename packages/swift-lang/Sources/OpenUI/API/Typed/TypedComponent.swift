@@ -128,19 +128,11 @@ extension OpenUIComponentContext {
     public func _typedView<V: View>(_ make: (OpenUIComponentContext) -> V?) -> some View {
         if let view = make(self) {
             view
-                .environment(\.openUIField, fieldIfFormField)
-                .environment(\.openUIFieldError, fieldIfFormField?.error)
                 .environment(\.openUITrigger, OpenUITrigger(owner: _owner, form: node.drawnFormScope))
                 .environment(\.openUIStatementId, node.element.statementId)
         } else {
             OpenUIEmpty()
         }
-    }
-
-    /// `field` for a `.formField` component, nil (without registering a read) for others.
-    var fieldIfFormField: OpenUIFieldContext? {
-        guard case .formField? = node.role else { return nil }
-        return field
     }
 
     /// The element a typed component's value was made from (what `@OpenUIComponent` keeps in the
@@ -229,13 +221,6 @@ public struct OpenUITrigger: Sendable {
 }
 
 extension EnvironmentValues {
-    /// The form field of a component written by hand with the role `.formField` and drawn with
-    /// `_typedView` (its label, error, `validate`, `focusChanged`); nil in other components and
-    /// outside a message.
-    @Entry public var openUIField: OpenUIFieldContext? = nil
-    /// The validation message of a builder form field component (the role `.formField`), nil when
-    /// valid (or not a form field).
-    @Entry public var openUIFieldError: String? = nil
     /// Runs an action from a typed component's own control (`OpenUITrigger`).
     @Entry public var openUITrigger = OpenUITrigger()
     /// react-lang `useIsStreaming`: the message is still arriving (controls are disabled).

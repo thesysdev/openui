@@ -34,7 +34,6 @@ public struct StreamParser: Sendable {
     private var pendingOperators = 0
     private var pendingState = false
     private var incremental = true
-    private var latest: ParseResult?
     private enum Mode { case leading, plain, fenced, closed }
     private enum FirstLine { case pending, program, other }
     private var mode = Mode.leading
@@ -80,14 +79,9 @@ public struct StreamParser: Sendable {
     /// lang-core `getResult(true)`: the result with the stream treated as ended.
     public func finish() -> ParseResult { snapshot(complete: true) }
 
-    /// lang-core `getResult()`: the latest result.
-    public var result: ParseResult { latest ?? snapshot(complete: false) }
-
     private mutating func refresh() -> ParseResult {
         scanAppended()
-        let r = snapshot(complete: false)
-        latest = r
-        return r
+        return snapshot(complete: false)
     }
 
     /// lang-core parser.ts: scanNewCompleted (over the preprocessed view, as lang-core scans `cleaned`).

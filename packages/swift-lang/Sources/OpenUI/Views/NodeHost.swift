@@ -1,7 +1,6 @@
 // The one generic view per node (react-lang Renderer's RenderNode): it reads the node's content,
 // builds the component's context, runs the component's view closure, and then tells an attached
-// observer what that render used. Part nodes draw nothing here (their parent draws them);
-// placeholders draw nothing but are reported like any view.
+// observer what that render used. Part nodes draw nothing here (their parent draws them).
 import SwiftUI
 
 struct NodeHost: View {
@@ -48,9 +47,6 @@ struct NodeHost: View {
                 observer.didRender(OpenUIRenderedNode(info: OpenUINodeInfo(node), presses: collector.presses, field: collector.field))
             }
             return view
-        case .placeholder:
-            observer?.didRender(OpenUIRenderedNode(info: OpenUINodeInfo(node), presses: [], field: nil))
-            return AnyView(Color.clear.frame(width: 0, height: 0))
         case .part:
             return AnyView(Color.clear.frame(width: 0, height: 0))
         }

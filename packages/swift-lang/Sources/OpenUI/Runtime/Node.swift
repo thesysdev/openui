@@ -8,8 +8,6 @@ enum NodeKind: Equatable {
     case view
     /// A registered part: its parent draws it.
     case part
-    /// A spec component with no registered view: drawn as nothing, reported as a placeholder.
-    case placeholder
 }
 
 @MainActor

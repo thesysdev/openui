@@ -70,12 +70,12 @@ extension View {
 }
 
 /// A tool's arguments could not be decoded into its `Args` type.
-public struct OpenUIToolArgumentsError: LocalizedError, CustomStringConvertible {
-    public let tool: String
-    public let type: String
-    public let underlying: any Error
-    public var description: String { "the arguments of \(tool) do not decode as \(type): \(underlying)" }
-    public var errorDescription: String? { description }
+struct OpenUIToolArgumentsError: LocalizedError, CustomStringConvertible {
+    let tool: String
+    let type: String
+    let underlying: any Error
+    var description: String { "the arguments of \(tool) do not decode as \(type): \(underlying)" }
+    var errorDescription: String? { description }
 }
 
 // MARK: Environment

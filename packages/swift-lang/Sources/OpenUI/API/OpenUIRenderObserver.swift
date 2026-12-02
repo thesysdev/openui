@@ -140,8 +140,6 @@ public struct OpenUINodeInfo {
         case view
         /// A sub-component its parent draws.
         case part
-        /// A spec component with no registered view (drawn as nothing).
-        case placeholder
     }
 
     /// One entry of a slot.
@@ -156,7 +154,6 @@ public struct OpenUINodeInfo {
         switch node.kind {
         case .view: return .view
         case .part: return .part
-        case .placeholder: return .placeholder
         }
     }
 

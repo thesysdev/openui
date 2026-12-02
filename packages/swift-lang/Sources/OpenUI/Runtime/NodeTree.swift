@@ -53,7 +53,7 @@ final class NodeTree {
         var objectSlots: [ObjectSlot] = []
         props.reserveCapacity(names.count)
         for name in names {
-            guard node.kind != .placeholder, let raw = element.props[name], !raw.isAbsent else {
+            guard let raw = element.props[name], !raw.isAbsent else {
                 props.append(.absent)
                 continue
             }
@@ -191,11 +191,8 @@ final class NodeTree {
     private func makeNode(_ element: OpenUIElement) -> Node {
         Self.nextId += 1
         let definition = library.components[element.typeName]
-        let kind: NodeKind = switch definition?.role {
-        case .part?: .part
-        case .some: .view
-        case nil: .placeholder
-        }
+        let kind: NodeKind
+        if case .part? = definition?.role { kind = .part } else { kind = .view }
         return Node(id: Self.nextId, typeName: element.typeName, kind: kind, definition: definition, element: element,
                     content: NodeContent(names: [], props: []), state: state)
     }

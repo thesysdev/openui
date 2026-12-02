@@ -50,10 +50,10 @@ public struct OpenUIValueScope {
     public static var none: OpenUIValueScope { OpenUIValueScope(context: nil, path: "") }
 
     /// The scope of a field of an object at this path.
-    public func field(_ name: String) -> OpenUIValueScope { OpenUIValueScope(context: context, path: path + "." + name) }
+    func field(_ name: String) -> OpenUIValueScope { OpenUIValueScope(context: context, path: path + "." + name) }
 
     /// The scope of an item of an array at this path.
-    public var item: OpenUIValueScope { OpenUIValueScope(context: context, path: path + "[]") }
+    var item: OpenUIValueScope { OpenUIValueScope(context: context, path: path + "[]") }
 
     /// The context of the child component `element` (a component the prop holds), nil when it is
     /// not one of this component's children (a value from state or a tool is data).

@@ -5,7 +5,7 @@
 /// Identity is reference identity. No node is taller than the depth budget (the freeze step and the
 /// materializer cut deeper parts), so dropping a tree never recurses deeper than the budget.
 public final class ASTNode: Sendable, Hashable {
-    @frozen public enum Kind: Sendable {
+    enum Kind: Sendable {
         /// A call: component, built-in, library function, action step, Query or Mutation.
         case comp(CallNode)
         case str(LangText)
@@ -32,7 +32,7 @@ public final class ASTNode: Sendable, Hashable {
         /// lang-core re-mints it with `toLiteralAST`).
         case value(PropValue)
     }
-    public let kind: Kind
+    let kind: Kind
     let height: Int
     /// The kind without payload, for cheap dispatch in deep recursive walks.
     enum Tag: UInt8, Sendable { case comp, str, num, bool, null, arr, obj, ref, ph, stateRef, runtimeRef, binOp, unaryOp, ternary, member, index, assign, value }
@@ -117,15 +117,15 @@ public final class ASTNode: Sendable, Hashable {
 }
 
 /// lang-core `CallNode` / the `Comp` node: `Name(args...)`.
-public struct CallNode: Sendable {
-    public let name: String
-    public let args: [ASTNode]
+struct CallNode: Sendable {
+    let name: String
+    let args: [ASTNode]
     /// The args by parameter name, once the materializer mapped them (nil before).
-    public let mappedProps: [(String, ASTNode)]?
+    let mappedProps: [(String, ASTNode)]?
     /// lang-core `fn`: an `@Name(...)` call whose name is not a built-in or action step.
-    public let isFunctionCall: Bool
+    let isFunctionCall: Bool
     /// lang-core `componentId`.
-    public let componentId: String?
+    let componentId: String?
 
     init(name: String, args: [ASTNode], mappedProps: [(String, ASTNode)]? = nil, isFunctionCall: Bool = false, componentId: String? = nil) {
         self.name = name; self.args = args; self.mappedProps = mappedProps

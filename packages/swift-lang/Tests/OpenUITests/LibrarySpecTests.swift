@@ -89,20 +89,11 @@ struct MakeLeg {
 
     static func spec(_ library: OpenUILibrary) throws -> OpenUIValue { try OpenUIValue(json: library.specJSON) }
 
-    @Test func noStubForUnregisteredNames() throws {
-        let library = try OpenUILibrary(components: [Self.box, Self.card, Self.label], root: "Box", unsupported: .placeholder)
-        let spec = try Self.spec(library)
-        #expect(spec[key: "components"]?[key: "Missing"] == nil)
-        #expect(spec[key: "schema"]?[key: "$defs"]?[key: "Missing"] == nil)
-        #expect(library.componentNames.sorted() == ["Box", "Label", "Panel"])
-        #expect(spec[key: "components"]?[key: "Panel"]?[key: "signature"]?.stringValue == "Panel(children: Label[])")
-    }
-
     @Test func extendOnlyListsTheComponent() throws {
-        let base = try OpenUILibrary(components: [Self.box, Self.card, Self.label], root: "Box", unsupported: .placeholder)
+        let base = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
         let library = base.extend(definitions: [Self.flight])
         #expect(library.componentNames.contains("FlightCard"))
-        #expect(try Self.spec(library)[key: "components"]?[key: "Panel"]?[key: "signature"]?.stringValue == "Panel(children: Label[])")
+        #expect(try Self.spec(library)[key: "components"]?[key: "Box"]?[key: "signature"]?.stringValue == "Box(children: any[])")
     }
 
     @Test func strictLibraryStillRejectsUnknownNames() {
@@ -149,7 +140,8 @@ struct MakeLeg {
     /// `$defs` follow zod's depth-first order; `ActionExpression` only when a prop takes an action.
     @Test func defsInLangCoreOrder() throws {
         let button = OpenUIComponentDefinition(name: "Go", props: [.string("label", required: true), .action("action")]) { _ in EmptyView() }
-        let plain = try Self.spec(try OpenUILibrary(components: [Self.card, Self.label], root: "Panel", unsupported: .placeholder))
+        let panel = OpenUIComponentDefinition(name: "Panel", props: [.children("children", of: ["Label"], required: true)]) { _ in EmptyView() }
+        let plain = try Self.spec(try OpenUILibrary(components: [panel, Self.label], root: "Panel"))
         #expect(Self.defNames(plain) == ["Panel", "Label"])
         let withAction = try Self.spec(try OpenUILibrary(components: [button, Self.label], root: "Go"))
         #expect(Self.defNames(withAction) == ["Go", "ActionExpression", "Label"])

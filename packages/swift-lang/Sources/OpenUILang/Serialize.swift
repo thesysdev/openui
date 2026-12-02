@@ -7,7 +7,7 @@ extension ParseResult {
     /// lang-core serialize.ts `jsonToOpenUI`: the program as OpenUI Lang source, one statement per
     /// line. Every operator is grouped and object keys are JSON-quoted, so the text parses back to the
     /// same statements. Nil when there are no statements.
-    public func serialize() -> LangText? {
+    func serialize() -> LangText? {
         guard !program.isEmpty else { return nil }
         let lines = program.map { s -> String in
             // A pending statement the stream has not parsed yet is parsed here, as the batch parser would.

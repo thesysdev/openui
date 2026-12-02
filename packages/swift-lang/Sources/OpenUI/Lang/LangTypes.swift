@@ -16,7 +16,7 @@ public typealias OpenUIElement = ElementNode
 /// An action plan (lang-core `ActionPlan`): the steps a press runs.
 public typealias OpenUIActionPlanValue = ActionPlan
 /// A library function's host implementation (react-lang `defineFunction(...).fn`).
-public typealias OpenUIFunctionImplementation = LibraryFunction
+typealias OpenUIFunctionImplementation = LibraryFunction
 
 // MARK: Internal aliases for the runtime
 

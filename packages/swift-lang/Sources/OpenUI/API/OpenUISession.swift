@@ -258,8 +258,6 @@ public struct OpenUIQueryState: Sendable, Equatable {
     public let isLoading: Bool
     /// Failed queries: their fallback values are not current data.
     public let errors: [OpenUIError]
-    /// A failed query is being fetched again.
-    public var isRetrying: Bool { isLoading && !errors.isEmpty }
 }
 
 /// The latest provider and callbacks, read at call time.

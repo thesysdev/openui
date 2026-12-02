@@ -93,9 +93,3 @@
 //     the canonical output of a shared tree is encoded in full.
 // 18. `meta.unresolved` lists each name once (lang-core repeats a name per occurrence, which grows
 //     exponentially on a shared chain; the verifier compares it as a set).
-
-/// The lang-core release and checkout this library follows.
-public enum Provenance {
-    public static let langCoreVersion = "1.2.0"
-    public static let langCoreCommit = "535359c3507c4cf7e3c1d45ec6b624b141828d78"
-}

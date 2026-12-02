@@ -51,10 +51,8 @@ public struct Library: Sendable {
     public var componentNames: [String] { storage.schema.componentOrder }
     /// A component's params; their order is the positional order.
     public func params(ofComponent name: String) -> [ParamDef] { storage.schema.components[name] ?? [] }
-    /// A library action's params.
-    public func params(ofAction name: String) -> [ParamDef] { storage.schema.actions[name]?.params ?? [] }
     /// lang-core reactive.ts isReactiveSchema: whether a `$state` passed to the prop is a two-way binding.
-    public func isBindable(component: String, prop: String) -> Bool { storage.bindable[component]?.contains(prop) ?? false }
+    func isBindable(component: String, prop: String) -> Bool { storage.bindable[component]?.contains(prop) ?? false }
 
     /// lang-core `createParser(schema).parse`: one batch parse.
     public func parse(_ source: LangText) -> ParseResult { parseProgram(source.utf16, library: self, streaming: false, complete: true) }
