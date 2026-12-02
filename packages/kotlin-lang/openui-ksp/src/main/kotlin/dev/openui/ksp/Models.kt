@@ -412,7 +412,7 @@ internal fun OpenUIProcessor.fieldDefault(p: KSValueParameter, m: TypeModel): Ty
             else TypeModel.Default(m.wrap("listOf<${m.itemKotlin}>(${items.joinToString { it!!.kotlin }})"), "OpenUIArray(listOf(${items.joinToString { it!!.json }}))")
         }
         c == SourceDefaults.Constant.EmptyMap && m is TypeModel.MapOf ->
-            TypeModel.Default(Codecs().empty(m, false)!!, "OpenUIObject.EMPTY")
+            TypeModel.Default(Codecs(propText = true).empty(m, false)!!, "OpenUIObject.EMPTY")
         else -> constantOf(c, m)
     }
     if (d == null) badDefault(p, SourceDefaults.text(defaultTokens(p)!!), ex)

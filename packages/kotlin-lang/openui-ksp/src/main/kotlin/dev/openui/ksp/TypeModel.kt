@@ -156,9 +156,11 @@ internal sealed class TypeModel {
 
 /**
  * Writes the read and write code of [TypeModel]s for one generated file: private helper functions
- * (`__openui_read_N`, `__openui_write_N`), each written once per type.
+ * (`__openui_read_N`, `__openui_write_N`), each written once per type. [propText]: the file reads component props,
+ * where a union with a String case reads a number or boolean as text; a function's, action's or tool's arguments do not
+ * (react hands those to the function as written).
  */
-internal class Codecs {
+internal class Codecs(private val propText: Boolean) {
     private val helpers = StringBuilder()
     private val names = HashMap<String, String>()
     private var next = 0
@@ -222,8 +224,8 @@ internal class Codecs {
     fun unionValueCases(u: TypeModel.Union, v: String): String = u.cases.filter { !it.type.holdsComponents }.joinToString("") { c ->
         if (c.property == null) "    ${read(c.type, v)}?.let { return it }\n"
         else "    ${read(c.type, v)}?.let { return ${c.kotlin}(it) }\n"
-    } + u.cases.firstOrNull { c -> c.property != null && (c.type as? TypeModel.Scalar)?.simple == "String" }?.let { c ->
-        // No case fits a number or boolean: the String case reads it as text (JavaScript String(x)).
+    } + u.cases.firstOrNull { c -> propText && c.property != null && (c.type as? TypeModel.Scalar)?.simple == "String" }?.let { c ->
+        // A prop: no case fits a number or boolean, so the String case reads it as text (JavaScript String(x)).
         "    if ($v.numberOrNull() != null || $v.boolOrNull() != null) return ${c.kotlin}($v.toJsString())\n"
     }.orEmpty()
 

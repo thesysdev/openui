@@ -42,7 +42,7 @@ internal fun OpenUIProcessor.generateAction(c: KSClassDeclaration) {
     if (!claim(name, c)) return
     val d = doc(c)
     val qn = c.qualifiedName!!.asString()
-    val codecs = Codecs()
+    val codecs = Codecs(propText = false)
     val decode = "__openui_decode_$simple"
     val value = "${simple}Action"
     val body = StringBuilder()
@@ -96,7 +96,7 @@ internal fun OpenUIProcessor.generateTool(c: KSClassDeclaration) {
     if (!toolNames.add(name)) { log.error("OpenUI: two @OpenUITool classes are called \"$name\"; set `@OpenUIName(\"...\")` on one.", c); return }
     val ret = if (r.qn() == "kotlin.Unit") null else model(r.makeNotNullable(), c, "tool `$simple` result", Where.Data, decoded = false) ?: return
     val d = doc(c)
-    val codecs = Codecs()
+    val codecs = Codecs(propText = false)
     val decode = "__openui_decode_$simple"
     val value = "${simple}Tool"
     val encode = when {
@@ -136,7 +136,7 @@ internal fun OpenUIProcessor.generateFunction(f: KSFunctionDeclaration) {
     val rt = f.returnType?.resolve()
     if (rt == null || rt.qn() == "kotlin.Unit") { log.error("OpenUI: @OpenUIFunction `$fn` returns a value (the result of `@$name(...)`).", f); return }
     val ret = model(rt.makeNotNullable(), f, "function `$fn` result", Where.Data, decoded = false) ?: return
-    val codecs = Codecs()
+    val codecs = Codecs(propText = false)
     val call = "__openui_call_$name"
     val pkg = f.packageName.asString()
     val target = if (pkg.isEmpty()) fn else "$pkg.$fn"

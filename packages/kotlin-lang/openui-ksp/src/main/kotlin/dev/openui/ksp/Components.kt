@@ -146,7 +146,7 @@ internal fun OpenUIProcessor.generateComponent(f: KSFunctionDeclaration) {
     if (!claim(name, f)) return
     val d = doc(f)
     val owner = "`$fn`"
-    val codecs = Codecs()
+    val codecs = Codecs(propText = true)
     val props = ArrayList<Prop>()
     var ok = true
     for (p in f.parameters) {

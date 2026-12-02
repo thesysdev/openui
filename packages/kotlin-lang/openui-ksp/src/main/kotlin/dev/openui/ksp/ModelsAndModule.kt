@@ -38,7 +38,7 @@ internal fun OpenUIProcessor.generateModel(c: KSClassDeclaration) {
     val (name, _) = modelOf(c) ?: return
     if (!claim(name, c)) return
     val d = doc(c)
-    val codecs = Codecs()
+    val codecs = Codecs(propText = true)
     val props = ArrayList<Prop>()
     var ok = true
     for (p in c.primaryConstructor?.parameters ?: emptyList()) {

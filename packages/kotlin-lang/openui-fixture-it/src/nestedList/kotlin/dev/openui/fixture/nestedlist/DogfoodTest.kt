@@ -97,6 +97,19 @@ sealed interface SizeArg {
 @OpenUIFunction
 fun size(v: SizeArg): Double = when (v) { is SizeArg.Numbers -> v.v.size.toDouble(); is SizeArg.Flag -> 1.0 }
 
+/** `any[] | string` (open-intelligent-ui's `@Includes`). */
+sealed interface ListOrText {
+    @JvmInline value class Items(val v: List<OpenUIValue>) : ListOrText
+    @JvmInline value class Text(val v: String) : ListOrText
+}
+
+/** True if the list has the item, or the text contains it. */
+@OpenUIFunction
+fun includes(list: ListOrText, item: OpenUIValue): Boolean = when (list) {
+    is ListOrText.Items -> list.v.any { it.toJson() == item.toJson() }
+    is ListOrText.Text -> list.v.contains(item.toJsString())
+}
+
 /** Not written yet: Kotlin's TODO() throws an Error (NotImplementedError), not an Exception. */
 @OpenUIFunction
 fun boom(x: String): String = TODO("kaput")
@@ -105,7 +118,7 @@ class DogfoodTest {
     private val lib = OpenUILibrary(
         root = ColComponent,
         components = listOf(ColComponent, ColTextComponent, TagComponent, PopComponent, ParentComponent, TitleComponent, TriggerComponent, CardComponent),
-        functions = listOf(LenFunction, EchoFunction, SizeFunction, BoomFunction),
+        functions = listOf(LenFunction, EchoFunction, SizeFunction, BoomFunction, IncludesFunction),
     )
 
     private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
@@ -193,5 +206,28 @@ class DogfoodTest {
         val last = r.errors.last()
         assertEquals(listOf("runtime-error"), last.map { it.code.wire })
         assertTrue("@Size threw: " in last.single().message, last.single().message)
+    }
+
+    /**
+     * react (open-intelligent-ui's `@Includes`, `list: z.union([z.array(z.any()), z.string()])`): `@Includes(17, 1)`
+     * calls the function with 17, whose `list.some` throws: Card "A", one runtime-error "... @Includes threw:
+     * list.some is not a function". A number is text only in a component prop (owner verdict a), never in a
+     * function argument: the same runtime-error here, not `"17".contains("1")`. Text given as text still works.
+     */
+    @Test
+    fun aNumberIsNotTextInAFunctionArgument() {
+        val r = drawn("root = Col([Card(\"A\", @Includes(17, 1)), Card(\"B\", @Includes(\"217\", 1))])\n") ?: return
+        assertEquals("ABtrue", r.text)
+        val last = r.errors.last()
+        assertEquals(listOf("runtime-error"), last.map { it.code.wire })
+        assertTrue("@Includes threw: " in last.single().message, last.single().message)
+    }
+
+    /** react draws `Pop(17)`'s trigger with renderNode: "17", onError `[]`. In a prop, the union's String case reads it as text. */
+    @Test
+    fun aNumberIsTextInAUnionProp() {
+        val r = drawn("\$n = 17\nroot = Col([Pop(\$n), Pop(17)])\n") ?: return
+        assertEquals("1717", r.text)
+        assertTrue(r.errors.all { it.isEmpty() }, r.errors.toString())
     }
 }
