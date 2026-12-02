@@ -1,0 +1,149 @@
+// Renderer.tsx:82-141: per-element error boundary, and render errors in onError.
+import type { OpenUIError } from "@openuidev/lang-core";
+import { flushPromises, mount } from "@vue/test-utils";
+import { beforeEach, expect, it, vi } from "vitest";
+import { h, ref } from "vue";
+import { z } from "zod/v4";
+import { createLibrary, defineComponent, defineRenderer } from "../library.js";
+import { Renderer } from "../Renderer.js";
+import { Field, Stack, Text } from "./fixtures.js";
+
+// Throws for the text "boom", while `failing` is set (except for the text "new"), or after a
+// click while `broken` is set
+const failing = ref(false);
+const broken = ref(false);
+const Fragile = defineComponent({
+  name: "Fragile",
+  props: z.object({ text: z.string() }),
+  description: "fragile",
+  component: defineRenderer<{ text: string }>((p) => {
+    const clicked = ref(false);
+    return () => {
+      if (p.props.text === "boom") throw new Error("bad text");
+      if (failing.value && p.props.text !== "new") throw new Error("bad state");
+      if (clicked.value && broken.value) throw new Error("bad state");
+      return h("b", { onClick: () => (clicked.value = true) }, p.props.text);
+    };
+  }),
+});
+const library = createLibrary({ root: "Stack", components: [Stack, Text, Field, Fragile] });
+
+beforeEach(() => {
+  failing.value = false;
+  broken.value = false;
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+function view(response: string, isStreaming: boolean, toolProvider = {}) {
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: { library, response, isStreaming, toolProvider, onError: (e) => errors.push(e) },
+  });
+  const codes = () => (errors.at(-1) ?? []).map((e) => e.code);
+  return { wrapper, errors, codes };
+}
+
+it("keeps the last good element, and recovers when the element changes", async () => {
+  const { wrapper } = view('root = Stack([Fragile("ok"), Text("sibling")])', true);
+  expect(wrapper.find("b").text()).toBe("ok");
+  await wrapper.setProps({ response: 'root = Stack([Fragile("boom"), Text("sibling")])' });
+  await flushPromises();
+  expect(wrapper.find("b").text()).toBe("ok");
+  expect(wrapper.find(".text").text()).toBe("sibling");
+  await wrapper.setProps({ response: 'root = Stack([Fragile("fine"), Text("sibling")])' });
+  expect(wrapper.find("b").text()).toBe("fine");
+});
+
+it("reports render-error when not streaming, including on first mount", async () => {
+  const done = view('root = Stack([Fragile("boom")])', false);
+  await flushPromises();
+  expect(done.errors.at(-1)).toEqual([
+    {
+      source: "runtime",
+      code: "render-error",
+      component: "Fragile",
+      message: "Component Fragile render failed: bad text",
+    },
+  ]);
+});
+
+it("retries an element that failed while streaming, and reports it once the stream ends", async () => {
+  const { wrapper, errors, codes } = view('root = Stack([Fragile("boom")])', true);
+  await flushPromises();
+  expect(errors.flat()).toEqual([]);
+  await wrapper.setProps({ isStreaming: false });
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+});
+
+it("reports an element failing on its own update, and keeps it until the element renders again", async () => {
+  const { wrapper, errors, codes } = view(
+    '$q = ""\nroot = Stack([Fragile("ok"), Field("q", $q)])',
+    false,
+  );
+  await flushPromises();
+  failing.value = true;
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  const failedAt = errors.length;
+  // An unrelated state change retries it; still failing, so no onError([])
+  await wrapper.find("input").setValue("a");
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  expect(errors.slice(failedAt - 1).every((e) => e.length > 0)).toBe(true);
+  // Fixed: the next retry renders it and clears the error
+  failing.value = false;
+  await wrapper.find("input").setValue("ab");
+  await flushPromises();
+  expect(codes()).toEqual([]);
+  expect(wrapper.find("b").text()).toBe("ok");
+});
+
+it("remounts an element whose own update threw, so it shows again", async () => {
+  broken.value = true;
+  const { wrapper, codes } = view('root = Stack([Fragile("ok")])', false);
+  await flushPromises();
+  // Only the clicked instance throws; the remounted one starts unclicked
+  await wrapper.find("b").trigger("click");
+  await flushPromises();
+  expect(wrapper.find("b").text()).toBe("ok");
+  expect(codes()).toEqual(["render-error"]);
+});
+
+it("retries a failed element when query results arrive", async () => {
+  let resolve: (value: unknown) => void = () => {};
+  const load = () => new Promise((r) => (resolve = r));
+  const { wrapper, errors, codes } = view(
+    'd = Query("load", {}, {n: 0})\nroot = Stack([Fragile("ok"), Text("n=" + d.n)])',
+    false,
+    { load },
+  );
+  await flushPromises();
+  failing.value = true;
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  const failedAt = errors.length;
+  // Fixed, but nothing has retried it yet
+  failing.value = false;
+  await flushPromises();
+  expect(errors.slice(failedAt - 1).every((e) => e.length > 0)).toBe(true);
+  resolve({ n: 1 });
+  await flushPromises();
+  expect(codes()).toEqual([]);
+  expect(wrapper.find("b").text()).toBe("ok");
+  expect(wrapper.find(".text").text()).toBe("n=1");
+});
+
+it("renders a new element after an element failed on its own update", async () => {
+  const { wrapper, errors, codes } = view('root = Stack([Fragile("ok")])', false);
+  await flushPromises();
+  failing.value = true;
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  const failedAt = errors.length;
+  await wrapper.setProps({ response: 'root = Stack([Fragile("new")])' });
+  await flushPromises();
+  expect(wrapper.find("b").text()).toBe("new");
+  expect(codes()).toEqual([]);
+  expect(errors.slice(failedAt - 1, -1).every((e) => e.length > 0)).toBe(true);
+});

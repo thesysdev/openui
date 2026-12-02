@@ -1,43 +1,41 @@
 // ─── Component definition ───
 
-export { tagSchemaId } from "@openuidev/lang-core";
-export { createLibrary, defineComponent } from "./library.js";
+export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openuidev/lang-core";
+export type { ActionRef, DefinedAction, DefinedFunction } from "@openuidev/lang-core";
+export { componentRenderProps, createLibrary, defineComponent, defineRenderer } from "./library.js";
 export type {
   ComponentGroup,
-  ComponentRenderer,
   ComponentRenderProps,
+  ComponentRenderer,
   DefinedComponent,
   Library,
   LibraryDefinition,
+  LibraryExtension,
+  LibraryJSONSchema,
   PromptOptions,
   RenderNodeResult,
   SubComponentOf,
+  ToolDescriptor,
 } from "./library.js";
 
-// ─── Renderer ───
+// ─── Renderer and slots ───
 
-import type { ActionEvent, McpClientLike, OpenUIError, ParseResult } from "@openuidev/lang-core";
-import type { Library } from "./library.js";
-
-export { default as Renderer } from "./Renderer.vue";
-
-/** Props accepted by the Renderer component. */
-export interface RendererProps {
-  response: string | null;
-  library: Library;
-  isStreaming?: boolean;
-  onAction?: (event: ActionEvent) => void;
-  onStateUpdate?: (state: Record<string, any>) => void;
-  initialState?: Record<string, any>;
-  onParseResult?: (result: ParseResult | null) => void;
-  toolProvider?:
-    Record<string, (args: Record<string, unknown>) => Promise<unknown>> | McpClientLike | null;
-  queryLoader?: any;
-  onError?: (errors: OpenUIError[]) => void;
-}
+export type { ResponseMetadata, ToolProviderInput } from "@openuidev/lang-core/runtime";
+export {
+  Renderer,
+  RendererContent,
+  RendererDefaultContent,
+  RendererQueryError,
+  RendererQueryLoading,
+  RendererRetry,
+  RendererRoot,
+  useRendererQuery,
+} from "./Renderer.js";
+export type { RendererComponent, RendererProps, RendererQueryState } from "./Renderer.js";
 
 // ─── Context (composables for use inside component renderers) ───
 
+export type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 export {
   provideFormName,
   provideOpenUIContext,
@@ -53,19 +51,36 @@ export {
 } from "./context.js";
 export type { ActionConfig, OpenUIContextValue } from "./context.js";
 
+// ─── State fields and reactive props ───
+
+export { isReactiveAssign } from "@openuidev/lang-core";
+export type { ReactiveAssign, StateField } from "@openuidev/lang-core";
+export { reactive } from "./reactiveSchema.js";
+export { useStateField } from "./useStateField.js";
+
 // ─── Form validation ───
 
+export type { FieldErrors } from "@openuidev/lang-core/runtime";
 export { createFormValidation, provideFormValidation, useFormValidation } from "./validation.js";
 export type { FormValidationContextValue } from "./validation.js";
 
-export { builtInValidators, parseRules, parseStructuredRules, validate } from "./validation.js";
-export type { ParsedRule, ValidatorFn } from "./validation.js";
+export {
+  builtInValidators,
+  parseRules,
+  parseStructuredRules,
+  validate,
+} from "@openuidev/lang-core";
+export type { ParsedRule, ValidatorFn } from "@openuidev/lang-core";
 
-// ─── Re-exports from lang-core (parser, types) ───
+// ─── Actions ───
 
-export { BuiltinActionType, extractToolResult, ToolNotFoundError } from "@openuidev/lang-core";
+export { ACTION_STEPS, BuiltinActionType } from "@openuidev/lang-core";
+export type { ActionEvent, ActionPlan, ActionStep, LibraryActionEvent } from "@openuidev/lang-core";
+
+// ─── Runtime re-exports from lang-core ───
+
+export { ToolNotFoundError, extractToolResult } from "@openuidev/lang-core";
 export type {
-  ActionEvent,
   ElementNode,
   EvaluationContext,
   McpClientLike,
@@ -74,4 +89,24 @@ export type {
   ToolProvider,
 } from "@openuidev/lang-core";
 
-export { createParser, createStreamingParser, type LibraryJSONSchema } from "@openuidev/lang-core";
+// ─── Parser, message protocol, prompts and edits ───
+
+export {
+  buildMessage,
+  createParser,
+  createStreamingParser,
+  generatePrompt,
+  generateSystemPrompt,
+  mergeStatements,
+  parseMessage,
+} from "@openuidev/lang-core";
+export type {
+  BuildMessageInput,
+  ComponentPromptSpec,
+  ParseMessageOptions,
+  ParsedMessage,
+  PromptSpec,
+  SystemPromptOptions,
+  SystemPromptSpec,
+  ToolSpec,
+} from "@openuidev/lang-core";

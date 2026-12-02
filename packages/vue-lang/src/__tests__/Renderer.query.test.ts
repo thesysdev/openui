@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent as defineVueComponent, h, nextTick } from "vue";
 import { z } from "zod/v4";
-import Renderer from "../Renderer.vue";
+import { Renderer } from "../Renderer.js";
 import { useOpenUI } from "../context.js";
 import { createLibrary, defineComponent } from "../library.js";
 
@@ -93,7 +93,9 @@ describe("Renderer Query and Mutation Support", () => {
       },
     });
 
-    // Before query resolves, it should render the default value (empty list)
+    // Before query resolves, it should render the default value (empty list).
+    // React timing: queries are submitted after mount (an effect), so loading shows on the next render.
+    await nextTick();
     expect(wrapper.find("#loading").text()).toBe("loading");
     expect(wrapper.findAll(".ticket").length).toBe(0);
 
@@ -165,6 +167,8 @@ describe("Renderer Query and Mutation Support", () => {
       },
     });
 
+    // React timing: queries are submitted after mount (an effect), so loading shows on the next render.
+    await nextTick();
     expect(wrapper.find("#custom-loader").exists()).toBe(true);
     expect(wrapper.find("#custom-loader").text()).toBe("Loading tickets...");
   });

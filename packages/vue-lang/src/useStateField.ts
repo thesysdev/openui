@@ -1,0 +1,70 @@
+import {
+  resolveStateField,
+  type InferStateFieldValue,
+  type StateField,
+} from "@openuidev/lang-core";
+import { computed, isRef, toValue, type MaybeRefOrGetter, type Ref } from "vue";
+import { useFormName, useOpenUI } from "./context.js";
+
+// Bundlers replace process.env.NODE_ENV in this package's consumers (as Vue's own builds expect).
+declare const process: { env: { NODE_ENV?: string } };
+
+/**
+ * A component's field: bound to a `$variable` when `value` is a reactive binding (a prop
+ * marked with `reactive()`), else a form field under the enclosing Form (react-lang
+ * `useStateField`). Pass props as getters or refs so the field follows them (a constant
+ * `name` such as "visible" may be a plain string):
+ *
+ * ```ts
+ * const field = useStateField(() => p.props.name, () => p.props.value);
+ * field.value; // the current value (tracked)
+ * field.setValue("x");
+ * ```
+ *
+ * The returned object's members are live: reading them in a render re-renders on change of
+ * the store, query results or the arguments.
+ */
+export function useStateField<T = unknown>(
+  name: MaybeRefOrGetter<string>,
+  value?: Ref<T> | (() => T),
+): StateField<InferStateFieldValue<T>> {
+  if (
+    typeof process !== "undefined" &&
+    process.env.NODE_ENV !== "production" &&
+    value !== undefined &&
+    !isRef(value) &&
+    typeof value !== "function"
+  ) {
+    console.warn(
+      "[openui] useStateField: pass the value as a getter (() => props.props.value) or a ref; a plain value does not follow prop changes.",
+    );
+  }
+  const ctx = useOpenUI();
+  const formName = useFormName();
+
+  const field = computed(() => {
+    // A bound field reads the store, and its expression may read query results: track both
+    void ctx.epoch.value;
+    return resolveStateField<InferStateFieldValue<T>>(
+      toValue(name),
+      toValue(value as MaybeRefOrGetter<unknown>),
+      ctx.store,
+      ctx.evaluationContext,
+      (fieldName) => ctx.getFieldValue(formName?.value, fieldName),
+      (fieldName, nextValue) => ctx.setFieldValue(formName?.value, undefined, fieldName, nextValue),
+    );
+  });
+
+  return {
+    get name() {
+      return field.value.name;
+    },
+    get value() {
+      return field.value.value;
+    },
+    get isReactive() {
+      return field.value.isReactive;
+    },
+    setValue: (next) => field.value.setValue(next),
+  };
+}
