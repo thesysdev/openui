@@ -12,7 +12,7 @@ import styles from "./page.module.css";
 
 export const metadata = createPageMetadata(page);
 
-const DISCORD_URL = "https://discord.com/invite/Pbv5PsqUSv";
+const DISCORD_URL = "https://discord.gg/jkHbYXuCuz";
 
 /* The real marks, from the same sources as the site's GitHub button and footer. */
 const GITHUB_PATH =
@@ -47,19 +47,20 @@ const FAQS: MarketingFaq[] = [
     question: "How do I get listed as a Champion?",
     answer: [
       "You don't need to contribute to the OpenUI repo. If you've built something with OpenUI, such as a package, a repo, a demo, or a blog post, you can apply.",
-      "Share what you built in the OpenUI Discord. The team reviews requests and adds new Champions to this page.",
+      "Share what you built in the Champions channel on the OpenUI Discord. The team reviews requests, adds new Champions to this page, and gives them the Champion role. The channel also has the full details on perks and what Champions do.",
     ],
   },
   {
-    question: "Do I need to contribute code?",
+    question: "Can I nominate someone?",
     answer: [
-      "No. Code helps, but so do projects built on OpenUI, tutorials, talks, product feedback, and answering questions from the community.",
+      "Yes. If someone has been building with OpenUI or helping others, mention them in the Champions channel and tell us what they have done.",
     ],
   },
   {
-    question: "What do Champions get?",
+    question: "Is there an ongoing commitment?",
     answer: [
-      "Early access to new features, a direct line to the OpenUI team, and a spot on this page.",
+      "There's no quota. Keep building, sharing, or helping when you can, and tag @openuidev on X when you post about your work so we can reshare it.",
+      "Profiles may be retired after a long quiet stretch.",
     ],
   },
   {
@@ -67,12 +68,6 @@ const FAQS: MarketingFaq[] = [
     answer: [
       "Scaffold an app with npx @openuidev/cli@latest create and follow the Getting Started guide in the docs.",
       "To contribute, browse the open issues in the OpenUI GitHub repo, and ask in Discord if you want help picking one.",
-    ],
-  },
-  {
-    question: "Can I nominate someone?",
-    answer: [
-      "Yes. If someone has been building with OpenUI or helping others, mention them in Discord and tell us what they have done.",
     ],
   },
 ];
@@ -172,7 +167,22 @@ export default function ChampionsPage() {
         </section>
 
         <div className={styles.faq}>
-          <FaqSection faqs={FAQS} titleId="champions-faq" firstOpen />
+          <FaqSection
+            faqs={FAQS}
+            titleId="champions-faq"
+            firstOpen
+            contact={
+              <>
+                Have another question?
+                <br />
+                Ask in the{" "}
+                <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
+                  Champions channel
+                </a>
+                .
+              </>
+            }
+          />
         </div>
       </main>
       <Footer />
