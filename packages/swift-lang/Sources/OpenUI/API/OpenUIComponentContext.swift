@@ -24,9 +24,11 @@ public struct OpenUIComponentContext {
     // MARK: Props
 
     /// A prop's evaluated value; a `$binding` reads its variable. Null when absent (and for an
-    /// explicit null: tell them apart with `has(_:)`).
+    /// explicit null: tell them apart with `has(_:)`). A change inside one of the prop's child
+    /// components redraws this view too (react re-renders the parent with the child's new props).
     func value(_ prop: String) -> OpenUIValue {
         _ = node.content
+        for group in node.slot(prop) ?? [] { for case .child(let n) in group { _ = n.content } }
         guard let v = node.values[prop] else { return .null }
         if case .binding(let b) = v.kind { return session.values.read(b.target) ?? .null }
         return v

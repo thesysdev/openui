@@ -168,7 +168,9 @@ struct SchemaValidator {
         if value.isNullish || value.isASTNode { return .value(value) }
         if depth >= nestingLimit { depthLimit(); return .value(value) }
         if let element = elementOf(value) {
-            if isComposite(s) { return .value(value) }
+            // A component in a union of values (`string | any[]`) fits none of its cases; one with a
+            // component or `any` case fits (a wrong child in a component slot is left to the slot).
+            if isComposite(s) { return s.has("anyOf") || s.has("oneOf") ? validateUnion(value, s, component, path, depth) : .value(value) }
             if s.has("enum") && s.get("enum")?.arrayValue != nil || s.get("type")?.stringValue != nil || s.has("const") {
                 report(component, path, .typeMismatch(expected: s.get("type")?.stringValue?.string ?? "a literal value",
                                                       actual: "component \"\(element.typeName)\""))
