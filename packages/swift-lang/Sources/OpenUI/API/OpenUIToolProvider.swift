@@ -9,6 +9,22 @@ public protocol OpenUIToolProvider: Sendable {
     func call(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue
 }
 
+/// The `.openUITool` handlers (main-actor closures): the renderer calls them without leaving the
+/// main actor, so a handler runs up to its first suspension inside the fetch that called it, as
+/// react-lang calls a tool function synchronously inside its query effect. A provider of
+/// `.openUITools` is called through `call` (it may run elsewhere).
+protocol MainActorToolProvider: OpenUIToolProvider {
+    @MainActor func callOnMainActor(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue
+}
+
+extension OpenUIToolProvider {
+    /// How the renderer calls a provider.
+    @MainActor func callFromMainActor(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue {
+        if let onMain = self as? any MainActorToolProvider { return try await onMain.callOnMainActor(name, arguments: arguments) }
+        return try await call(name, arguments: arguments)
+    }
+}
+
 /// lang-core `ToolNotFoundError`: reported as `tool-not-found`, with the available tools as the hint.
 public struct OpenUIToolNotFound: Error, Sendable {
     public let name: String

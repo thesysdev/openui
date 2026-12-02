@@ -10,9 +10,35 @@ extension OpenUISession: QueryHost {
         invalidate()
     }
 
-    /// Publishes the current errors to `onError` when they changed.
+    /// Publishes the current errors to `onError` when they changed (held while the query effect is
+    /// due: `holdErrors`).
     func publishErrors(_ parsed: LangParseResult?) {
-        if isStreaming {
+        let next = isStreaming ? nil : errorList(parsed)
+        if heldErrors != nil {
+            heldErrors?.append(next)
+            return
+        }
+        send(next)
+    }
+
+    /// react-lang runs its query effect before its onError effect, in the same commit: the fetches
+    /// that effect starts call the provider (and a result already there is recorded) before the
+    /// render's errors reach onError. A refresh of a program with queries holds the errors; the
+    /// end of the refresh releases them unless a query effect is due (Session+Refresh.swift).
+    func holdErrors() {
+        if heldErrors == nil { heldErrors = [] }
+    }
+
+    /// Sends the held lists in order (each only when it changed), then nothing is held.
+    func releaseErrors() {
+        guard let held = heldErrors else { return }
+        heldErrors = nil
+        for next in held { send(next) }
+    }
+
+    /// nil: the message streams (one empty list clears what was shown).
+    private func send(_ next: [OpenUIError]?) {
+        guard let list = next else {
             if lastPublished != nil {
                 lastPublished = nil
                 setPublishedErrors([])
@@ -20,6 +46,13 @@ extension OpenUISession: QueryHost {
             }
             return
         }
+        guard list != lastPublished else { return }
+        lastPublished = list
+        setPublishedErrors(list)
+        inputs.onError(list)
+    }
+
+    private func errorList(_ parsed: LangParseResult?) -> [OpenUIError] {
         var list: [OpenUIError] = []
         if let textLimitError { list.append(textLimitError) }
         if !text.isEmpty && (parsed?.meta.statementCount ?? 0) == 0 {
@@ -31,10 +64,7 @@ extension OpenUISession: QueryHost {
         list.append(contentsOf: limitErrors)
         list.append(contentsOf: componentReportErrors)
         list.append(contentsOf: queries.snapshot.errors)
-        guard list != lastPublished else { return }
-        lastPublished = list
-        setPublishedErrors(list)
-        inputs.onError(list)
+        return list
     }
 }
 

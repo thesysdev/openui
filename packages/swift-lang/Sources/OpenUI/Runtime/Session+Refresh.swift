@@ -72,6 +72,8 @@ extension OpenUISession {
     /// Called only by the outermost transaction, which clears `refreshNeeded` afterwards.
     func refresh() {
         let parsed = currentResult
+        // react-lang runs its query effect before its onError effect (Runtime/Errors.swift holdErrors).
+        if let parsed, !blocked, isActive, !queryEffectDue, !parsed.queryStatements.isEmpty { holdErrors() }
         if let parsed, !isStreaming, declarationsChanged(parsed.stateDeclarations) {
             // react-lang initializes the store in an effect after the render: that render (state
             // not yet declared) is evaluated and its errors published first, so a function that
@@ -86,6 +88,7 @@ extension OpenUISession {
         evaluateTree(parsed)
         let queriesDue = queryEffectDue
         queryEffectDue = false
+        let fetchesBefore = queries.nextFetch
         if parsed != nil, !blocked, isActive, [resultVersion, values.version, generation] != lastQueryInputs, !queriesDue {
             // react-lang evaluates queries in an effect, after the render: the tree is drawn first
             // (not loading), then the fetch starts (loading) on the next main-actor turn.
@@ -104,6 +107,20 @@ extension OpenUISession {
                                        errors: queries.snapshot.errors.filter { $0.source == .query },
                                        retry: query.onRetry))
         publishErrors(parsed)
+        // Held errors wait for a query effect that is due; after it, for the fetch tasks it started
+        // (main-actor tasks run in order): a provider is called, and an answer it has at once is
+        // recorded, before onError, as react-lang calls the tool inside its query effect.
+        if heldErrors != nil && !queryEffectScheduled && !errorReleaseScheduled {
+            if queriesDue && queries.nextFetch != fetchesBefore {
+                errorReleaseScheduled = true
+                Task { @MainActor [weak self] in
+                    self?.errorReleaseScheduled = false
+                    self?.releaseErrors()
+                }
+            } else {
+                releaseErrors()
+            }
+        }
     }
 
     /// Runs the query evaluation on the next main-actor turn (react-lang's query effect).

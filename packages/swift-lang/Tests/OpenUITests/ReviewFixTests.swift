@@ -559,5 +559,29 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
         _ = w
     }
+
+    // MARK: Round 2
+
+    /// react-lang calls a query's tool inside its query effect, before its onError effect: the
+    /// call, and an answer the tool has at once, come before the mount's onError; a failure's
+    /// error comes after the mount's empty list; a query that waits on it is called after.
+    func testQueryToolIsCalledBeforeTheMountErrors() {
+        var events: [String] = []
+        var setup = OpenUISetupTools()
+        setup.named["user"] = { _ in events.append("call user"); return .object(["id": .string("u7")]) }
+        setup.named["orders"] = { _ in events.append("call orders"); return .number(3) }
+        setup.named["bad"] = { _ in events.append("call bad"); throw URLError(.badServerResponse) }
+        let session = OpenUISession(library: Self.library, toolProvider: setup.toolProvider,
+                                    onError: { events.append("onError \($0.map(\.code.rawValue))") })
+        session.update(source: """
+            u = Query("user", {}, {id: ""})
+            o = Query("orders", {uid: u.id}, 0)
+            b = Query("bad", {}, 0)
+            root = Stack([Text("" + o)])
+            """, isStreaming: false)
+        settle()
+        XCTAssertEqual(Array(events.prefix(3)), ["call user", "call bad", "onError []"])
+        XCTAssertEqual(Set(events.dropFirst(3)), ["onError [\"tool-error\"]", "call orders"])
+    }
 }
 #endif

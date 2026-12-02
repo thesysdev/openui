@@ -57,11 +57,15 @@ struct OpenUISetupTools: Sendable {
     var toolProvider: (any OpenUIToolProvider)? { isEmpty ? nil : SetupToolProvider(named: named, provider: provider) }
 }
 
-private struct SetupToolProvider: OpenUIToolProvider {
+private struct SetupToolProvider: MainActorToolProvider {
     let named: [String: @MainActor @Sendable (OpenUIValue) async throws -> OpenUIValue]
     let provider: (any OpenUIToolProvider)?
 
     func call(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue {
+        try await callOnMainActor(name, arguments: arguments)
+    }
+
+    @MainActor func callOnMainActor(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue {
         if let tool = named[name] { return try await tool(arguments) }
         if let provider { return try await provider.call(name, arguments: arguments) }
         throw OpenUIToolNotFound(name: name, available: named.keys.sorted())

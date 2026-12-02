@@ -62,7 +62,8 @@ final class QueryManager {
     private var mutationOrder: [String] = []
     private var cache: [String: CacheEntry] = [:]
     private var fetches: [Int: Task<Void, Never>] = [:]
-    private var nextFetch = 0
+    /// Counts the fetches started so far.
+    private(set) var nextFetch = 0
     private var disposed = false
     /// The message's view is off screen (still alive): polling timers skip their fetches.
     var pollingPaused = false
@@ -134,7 +135,7 @@ final class QueryManager {
         let generation = self.generation
         fetches[token] = Task { @MainActor [weak self] in
             let outcome: Result<OpenUIValue, any Error>
-            do { outcome = .success(try await provider.call(toolName, arguments: args)) } catch { outcome = .failure(error) }
+            do { outcome = .success(try await provider.callFromMainActor(toolName, arguments: args)) } catch { outcome = .failure(error) }
             self?.finishFetch(outcome, cacheKey: cacheKey, sid: sid, toolName: toolName, token: token, generation: generation)
         }
     }
@@ -373,7 +374,7 @@ final class QueryManager {
         let outcome: Result<OpenUIValue, any Error>
         // A mutation runs to the end once it started (a JavaScript promise is never cancelled): its
         // own task, so the plan's task being cancelled (the message went away) does not reach it.
-        let call = Task { try await provider.call(toolName, arguments: args) }
+        let call = Task { @MainActor in try await provider.callFromMainActor(toolName, arguments: args) }
         do { outcome = .success(try await call.value) } catch { outcome = .failure(error) }
         guard !disposed, generation == self.generation else { return false }
         var success = false

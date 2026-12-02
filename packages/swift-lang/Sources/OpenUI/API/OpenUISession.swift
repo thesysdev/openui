@@ -59,6 +59,11 @@ final class OpenUISession {
     @ObservationIgnored var reportPublishScheduled = false
     /// nil until something was published (react's empty error key).
     @ObservationIgnored var lastPublished: [OpenUIError]?
+    /// The lists `publishErrors` computed while errors are held (nil = not held; a nil entry is the
+    /// streaming clear). Runtime/Errors.swift `holdErrors`.
+    @ObservationIgnored var heldErrors: [[OpenUIError]?]?
+    /// The held errors go out after the fetch tasks the query effect started.
+    @ObservationIgnored var errorReleaseScheduled = false
     /// Plan continuations waiting on a mutation (cancelled when the session goes).
     @ObservationIgnored var planTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored var nextPlanTask = 0
