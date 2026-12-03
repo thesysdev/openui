@@ -121,7 +121,7 @@ function componentOf(library: Library | null | undefined, name: string): Type<ob
  * Renders a value (element, array, primitive) like react-lang's renderDeep + RenderNode: keyed by
  * statement id (else index path) as in 0.4; an unchanged element is skipped (rendersSame); every element re-renders when state,
  * query results or streaming change; and each element has its own error boundary that shows the
- * last good element afresh and retries on the next change (PORTING.md, the boundary rule).
+ * last good element afresh and retries on the next change.
  */
 @Component({
   selector: "openui-render-node",
