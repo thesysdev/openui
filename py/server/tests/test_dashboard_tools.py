@@ -1,4 +1,4 @@
-"""Dashboard agent tools, the dashboards' MCP server, and MCP servers as data tools."""
+"""Dashboard agent tools, and MCP servers as data tools."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from mcp.client.client import Client
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
-from support import GOLDEN, FakeCloud, settle
+from support import GOLDEN, FakeCloud, drain, settle, sse
 
 from openui_server import DataTool, McpConfig, OpenUIApiError, ToolExecutionError
 
@@ -109,50 +109,28 @@ async def test_failures_raise_openui_clouds_error_as_is(
     assert (str(error.value), error.value.status) == failure
 
 
-async def test_a_resolver_finds_the_user_per_call(
+async def test_streamed_tools_show_the_build_at_once_and_remind_the_model_last(
     cloud: FakeCloud, kind: str, library: dict[str, Any]
 ) -> None:
-    tools = await settle(board(cloud, kind, library).tools(lambda call: {"user_id": call["user"]}))
-    await settle(tools["create_dashboard"].execute({"title": "t", "prompt": "p"}, {"user": "u9"}))
-    assert cloud.last.body["user_id"] == "u9"
+    texts = ["Building art_1", "Halfway", "Saved art_1"]
+    events = [{"artifact_id": "art_1", "choices": [{"delta": {"content": t}}]} for t in texts]
+    events[-1]["choices"][0]["finish_reason"] = "stop"
+    cloud.on("POST", ROUTE, lambda _: sse(*events))
+    tools = await settle(board(cloud, kind, library).tools({"user_id": "u1"}, stream=True))
+    assert {name: t.description for name, t in tools.items()} == {
+        name: t["description"] for name, t in COPY["tools"].items()
+    }
 
+    messages = await drain(tools["create_dashboard"].execute({"title": "Q3", "prompt": "Sales"}))
+    assert messages[:2] == ["Building art_1", "Halfway"]
+    assert messages[2].startswith("Saved art_1\n\nReply to the user in ONE short sentence")
+    assert len(messages) == 3
+    read = await settle(tools["get_dashboard"].execute({"id": "art_1"}))
+    assert read.startswith('{"name":"Sales"')
 
-async def test_mcp_server_matches_typescript(cloud: FakeCloud, library: dict[str, Any]) -> None:
-    server = board(cloud, "async", library).mcp_server({"user_id": "u1", "group_ids": ["g1"]})
-    async with Client(server) as client:
-        assert client.instructions == COPY["mcp_instructions"]
-        listed = await client.list_tools()
-        assert [
-            t.model_dump(mode="json", by_alias=True, exclude_none=True) for t in listed.tools
-        ] == COPY["mcp_tools"]
-
-        created = await client.call_tool("create_dashboard", {"title": "Q3", "prompt": "Sales"})
-        assert created.content[0].text == "[dashboard art_1] Sales"
-        assert len(created.content) == 2 and not created.is_error
-
-        missing = await client.call_tool("delete_dashboard", {"id": "art_1"})
-        assert missing.is_error
-        assert (
-            missing.content[0].text
-            == 'Unknown tool "delete_dashboard". Use create_dashboard, edit_dashboard or get_dashboard.'
-        )
-
-        # A failed call's error result holds OpenUI Cloud's message.
-        refused = await client.call_tool("edit_dashboard", {"id": "art_1", "prompt": "STATUS409"})
-        assert refused.is_error
-        assert [part.text for part in refused.content] == ["No"]
-
-
-async def test_mcp_server_resolves_the_user_per_request(
-    cloud: FakeCloud, library: dict[str, Any]
-) -> None:
-    server = board(cloud, "async", library).mcp_server(
-        lambda request: None if request is None else {"user_id": "u1"}
-    )
-    async with Client(server) as client:  # In process there's no HTTP request, so no user.
-        refused = await client.call_tool("create_dashboard", {"title": "t", "prompt": "p"})
-    assert refused.is_error and refused.content[0].text == "No signed-in user for this request."
-    assert not [s for s in cloud.sent if s.path == ROUTE]
+    with pytest.raises(OpenUIApiError, match="prompt is required"):
+        await drain(tools["edit_dashboard"].execute({"id": "art_1"}))
+    assert [s.path for s in cloud.sent] == [ROUTE, "/v1/artifacts/art_1"]
 
 
 def orders_server() -> MCPServer:

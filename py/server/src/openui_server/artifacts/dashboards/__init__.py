@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import Any, Literal, overload
 
 from ...core.act_as import acting_user
 from ...core.cloud_config import PromptOptions
@@ -17,19 +17,16 @@ from ...interpreter.types import DataTool, ExecutionContext, ToolExecutionError,
 from .. import ArtifactCalls
 from ..types import Artifact
 from .config import artifact_config
-from .dashboard_mcp import dashboard_mcp_server
 from .dashboard_tools import (
+    AsyncDashboardStreamTool,
     AsyncDashboardTool,
+    DashboardStreamTool,
     DashboardTool,
-    ToolUser,
     async_dashboard_tools,
     dashboard_tools,
 )
 from .tool_round import round_request, tool_error_content, tool_message
 from .types import ReasoningEffort
-
-if TYPE_CHECKING:
-    from mcp.server.lowlevel import Server
 
 # OpenUI Cloud's route that builds and edits dashboards, round by round.
 DASHBOARD_ROUTE = "/v1/dashboard/chat/completions"
@@ -283,13 +280,24 @@ class Dashboard:
         calls = ArtifactCalls(self._options.app_id)
         return self._http.call(calls.get(id, context["user_id"], context.get("group_ids")))
 
-    def tools(self, context: ToolUser) -> dict[str, DashboardTool]:
+    @overload
+    def tools(
+        self, context: ExecutionContext, *, stream: Literal[False] = False
+    ) -> dict[str, DashboardTool]: ...
+    @overload
+    def tools(
+        self, context: ExecutionContext, *, stream: Literal[True]
+    ) -> dict[str, DashboardTool | DashboardStreamTool]: ...
+    def tools(self, context: ExecutionContext, *, stream: bool = False) -> dict[str, Any]:
         """`create_dashboard`, `edit_dashboard` and `get_dashboard` for agent frameworks, as
-        `context`'s user, or a function that finds the user from the framework's call context on
-        each call. We own the names, descriptions and schemas: the descriptions carry the rules
-        (no numbers in prompts, edit over create, a one-sentence reply). Each tool has `name`,
-        `description`, `input_schema` (JSON Schema) and `execute(input, call_context=None)`."""
-        return dashboard_tools(self, tool_definitions(self._tools), context)
+        `context`'s user. We own the names, descriptions and schemas: the descriptions carry the
+        rules (no numbers in prompts, edit over create, a one-sentence reply). Each tool has
+        `name`, `description`, `input_schema` (JSON Schema) and `execute(input)`.
+
+        With `stream=True`, create and edit yield each message as `create(stream=True)` does: the
+        first once the dashboard has an id, the last, with the reply reminder, once it's saved or
+        failed."""
+        return dashboard_tools(self, tool_definitions(self._tools), context, stream)
 
     def _build(self, context: ExecutionContext, prompt: str, **call: str) -> Build:
         return Build(self._options, context, prompt, tool_definitions(self._tools), **call)
@@ -392,22 +400,19 @@ class AsyncDashboard:
         except ToolExecutionError as error:
             raise OpenUIApiError(error.message, error.code, error.status) from error
 
-    async def tools(self, context: ToolUser) -> dict[str, AsyncDashboardTool]:
-        """`Dashboard.tools`, with `async` `execute`s; the user function may be async too."""
-        return async_dashboard_tools(self, tool_definitions(await self._tools()), context)
-
-    def mcp_server(self, context: ToolUser) -> Server[Any]:
-        """The same tools as an MCP server: Python's MCP SDK `Server`, so
-        `mcp.client.Client(server)` connects to it in this process, and
-        `server.streamable_http_app()` serves it over HTTP. `context` is a user, or
-        `resolve(request)` finding each call's user from the HTTP request (None in process);
-        returning None refuses the call. It returns at once, so you can mount it at import time;
-        the data tools load when a client first lists the tools. Needs `openui-server[mcp]`."""
-
-        async def data() -> list[JsonObject]:
-            return tool_definitions(await self._tools())
-
-        return dashboard_mcp_server(self, data, context)
+    @overload
+    async def tools(
+        self, context: ExecutionContext, *, stream: Literal[False] = False
+    ) -> dict[str, AsyncDashboardTool]: ...
+    @overload
+    async def tools(
+        self, context: ExecutionContext, *, stream: Literal[True]
+    ) -> dict[str, AsyncDashboardTool | AsyncDashboardStreamTool]: ...
+    async def tools(self, context: ExecutionContext, *, stream: bool = False) -> dict[str, Any]:
+        """`Dashboard.tools`, with `async` `execute`s: a coroutine, or an async iterator with
+        `stream=True`."""
+        definitions = tool_definitions(await self._tools())
+        return async_dashboard_tools(self, definitions, context, stream)
 
     async def _build(self, context: ExecutionContext, prompt: str, **call: str) -> Build:
         assert_context(context)

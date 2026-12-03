@@ -2,7 +2,12 @@
 and Autofix. The Python twin of `@openuidev/server`, released at the same version."""
 
 from .artifacts.dashboards import AsyncDashboard, Dashboard
-from .artifacts.dashboards.dashboard_tools import AsyncDashboardTool, DashboardTool
+from .artifacts.dashboards.dashboard_tools import (
+    AsyncDashboardStreamTool,
+    AsyncDashboardTool,
+    DashboardStreamTool,
+    DashboardTool,
+)
 from .artifacts.types import Artifact, ArtifactKind, ArtifactShare, ShareAccess
 from .autofix.create_autofix import AsyncAutofix, Autofix
 from .autofix.stream import AsyncAutofixStream, AutofixStream
@@ -31,6 +36,7 @@ __all__ = [
     "AsyncAutofixStream",
     "AsyncChatAutofix",
     "AsyncDashboard",
+    "AsyncDashboardStreamTool",
     "AsyncDashboardTool",
     "AsyncOpenUIClient",
     "Autofix",
@@ -44,6 +50,7 @@ __all__ = [
     "ConversationItemInput",
     "ConversationItemStatus",
     "Dashboard",
+    "DashboardStreamTool",
     "DashboardTool",
     "DataTool",
     "ExecutionContext",

@@ -27,11 +27,11 @@ poetry add openui-server
 
 Python 3.11 or later. The package needs only `httpx`. Some parts use another package. Install it only if you use that part:
 
-| Package                                   | Used by                                                                             |
-| :---------------------------------------- | :---------------------------------------------------------------------------------- |
-| `openai`                                  | `openui.chat`, for its Chat Completions types                                       |
-| `langchain-core`                          | `openui.langgraph`, for its LangChain message types                                 |
-| `mcp` 2.0 or later (`openui-server[mcp]`) | An MCP client to pass as `mcp` to `define_dashboard`, and `dashboards.mcp_server()` |
+| Package          | Used by                                                       |
+| :--------------- | :------------------------------------------------------------ |
+| `openai`         | `openui.chat`, for its Chat Completions types                 |
+| `langchain-core` | `openui.langgraph`, for its LangChain message types           |
+| `mcp`            | An MCP `ClientSession` to pass as `mcp` to `define_dashboard` |
 
 `openai` and `langchain-core` are only for type checkers: the SDK never imports them.
 
@@ -309,8 +309,8 @@ class Dashboard:  # AsyncDashboard: the same methods, awaited
     def edit(self, *, id: str, prompt: str, context: ExecutionContext,
              stream: bool = False) -> str  # Iterator[str] with stream=True
     def get(self, *, id: str, context: ExecutionContext) -> Artifact
-    def tools(self, context: ExecutionContext | Callable[[Any], ExecutionContext]
-              ) -> dict[str, DashboardTool]
+    def tools(self, context: ExecutionContext, *, stream: bool = False
+              ) -> dict[str, DashboardTool]  # create and edit are DashboardStreamTool with stream=True
     interpreter: Interpreter  # interpreter.execute(request, context, *, timeout=None)
 
 ExecutionContext = Mapping[str, Any]  # {"user_id": str, "group_ids": list[str], ...your fields}
@@ -320,14 +320,14 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
     name: str
     description: str
     input_schema: dict[str, Any]  # JSON Schema: every property a required string
-    execute: Callable[[Mapping[str, Any], Any], str]  # execute(input, call_context=None)
+    execute: Callable[[Mapping[str, Any]], str]  # DashboardStreamTool: returns Iterator[str]
 ```
 
 - **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds. Once generation starts, they return the tool response: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. Later failures show in the renderer. With `stream=True`, they yield a message once the dashboard has an id, and a last one once it's saved or failed: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
 - `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
-- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. Pass a function to find the user from your framework's call context: `execute(input, call_context)` passes `call_context` to it, and on `AsyncOpenUIClient` it may be `async`. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. A failure raises OpenUI Cloud's `OpenUIApiError` as is.
+- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, create and edit yield each message as `create` with `stream=True` does, for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message, which carries the reminder. A failure raises OpenUI Cloud's `OpenUIApiError` as is.
 - **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeout` covers the whole run, in seconds: default 60. The sync client checks it between tool calls, since a running sync tool can't be stopped. Failures raise `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
 
 For LangChain, wrap each tool, since LangChain passes keyword arguments:
@@ -347,43 +347,6 @@ agent_tools = [
 ```
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
-
-### `dashboards.mcp_server(context)`
-
-The same dashboard tools over MCP, for agents that connect to MCP servers. It's on `AsyncOpenUIClient`.
-
-```python title="app/main.py"
-from contextlib import asynccontextmanager
-from fastapi import FastAPI
-
-def resolve(request):
-    user = request.state.user if request is not None else None  # set by your auth middleware
-    return {"user_id": user.id} if user else None
-
-mcp = dashboards.mcp_server(resolve)
-
-@asynccontextmanager
-async def lifespan(app):
-    async with mcp.session_manager.run():
-        yield
-
-app = FastAPI(lifespan=lifespan)
-app.mount("/dashboards", mcp.streamable_http_app(stateless_http=True))  # serves /dashboards/mcp
-```
-
-```python
-def mcp_server(
-    context: ExecutionContext | Callable[[Request | None], ExecutionContext | None],
-) -> mcp.server.lowlevel.Server
-```
-
-- It returns the MCP SDK's own `Server`. Serve it over Streamable HTTP with `streamable_http_app()`, or connect a client in the same process with `mcp.client.Client(server)`.
-- `context` is one user, or `resolve(request)`, which finds each call's user from the HTTP request (`None` in process). Returning `None` refuses the call. Reject unauthenticated requests in your auth middleware too.
-- Results match `tools()`: the response is the first text part and the reply reminder the second, so renderers read the first. A failed call is an `isError` result holding OpenUI Cloud's error message as is.
-- The server's `instructions` repeat the tools' rules, for MCP clients that read them.
-- Mounted inside another app, start its session manager in that app's lifespan, as above. Behind a real host name, pass `transport_security` to `streamable_http_app()`: the SDK's DNS rebinding protection only allows local hosts by default.
-- It returns at once, so you can build and mount it at import time. Your data tools are loaded when a client first lists the tools.
-- It needs `pip install 'openui-server[mcp]'`. Without it, the call raises `OpenUIApiError` with code `missing_dependency`.
 
 ## SDK integrations
 
@@ -600,14 +563,13 @@ Every error has a `code` string, and `status` when there's an HTTP status to rep
 | `ToolExecutionError` | `interpreter.execute`, and a bad `context` on any dashboard call                  |
 | `AutofixError`       | Autofix; see [Autofix errors](#autofix-errors)                                    |
 
-| `code`               | `status`      | When                                                                                     |
-| :------------------- | :------------ | :--------------------------------------------------------------------------------------- |
-| `missing_api_key`    | none          | No API key: pass `api_key` or set `THESYS_API_KEY`                                       |
-| `invalid_input`      | none or `400` | A bad argument, caught before any request                                                |
-| `invalid_library`    | none          | `define_dashboard` couldn't build a prompt from `library`                                |
-| `missing_dependency` | none          | A package the call needs isn't installed                                                 |
-| `invalid_response`   | `502`         | The Gateway's response couldn't be read                                                  |
-| the Gateway's        | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |
+| `code`             | `status`      | When                                                                                     |
+| :----------------- | :------------ | :--------------------------------------------------------------------------------------- |
+| `missing_api_key`  | none          | No API key: pass `api_key` or set `THESYS_API_KEY`                                       |
+| `invalid_input`    | none or `400` | A bad argument, caught before any request                                                |
+| `invalid_library`  | none          | `define_dashboard` couldn't build a prompt from `library`                                |
+| `invalid_response` | `502`         | The Gateway's response couldn't be read                                                  |
+| the Gateway's      | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |
 
 Return the `code` and `status` from your routes:
 
@@ -637,6 +599,6 @@ Types:
 - **Client:** `FrontendToken`, `Page`.
 - **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.
 - **Artifacts:** `Artifact`, `ArtifactKind`, `ArtifactShare`, `ShareAccess`.
-- **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`.
+- **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`, `DashboardStreamTool`, `AsyncDashboardStreamTool`.
 - **SDK integrations:** `LangGraphHistoryMessage`.
 - **Autofix:** `ChatAutofix`, `AsyncChatAutofix`, `Autofix`, `AsyncAutofix`, `AutofixStream`, `AsyncAutofixStream`, `AutofixResult`, `AutofixDiagnostic`.

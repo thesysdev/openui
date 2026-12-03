@@ -327,7 +327,7 @@
   "tools": {
    "create_dashboard": {
     "name": "create_dashboard",
-    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
+    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change, such as \"Your sales by region dashboard is on its way. Want a filter by quarter too?\" Don't list its sections, charts or numbers, and don't repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -337,7 +337,7 @@
       },
       "prompt": {
        "type": "string",
-       "description": "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. No numbers."
+       "description": "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. If the request is vague, pick a sensible set and say so. No numbers."
       }
      },
      "required": [
@@ -359,7 +359,7 @@
       },
       "prompt": {
        "type": "string",
-       "description": "The change, written to stand alone: what to add, remove or change, and which data it uses. No numbers."
+       "description": "The change, written to stand alone since the builder sees only this, not the chat: what to add, remove or change, and which data it uses. No numbers."
       }
      },
      "required": [
@@ -386,92 +386,7 @@
      "additionalProperties": false
     }
    }
-  },
-  "mcp_instructions": "Build and change live dashboards for the signed-in user. A dashboard loads its own data every time it opens, so you never see its numbers and must not state any.\n- Call create_dashboard only when the user asks for a new dashboard. \"It\" or \"this\" means the dashboard you made or changed last: change it with edit_dashboard and its id.\n- Write each prompt as a complete brief. The builder sees only the prompt, not this conversation.\n- Build what the user asked for. Don't add sections they didn't ask for; if the request is vague, pick a sensible set and say so.\n- To answer a question about a dashboard, or before changing one from an earlier conversation, read it with get_dashboard.\n- The user watches the dashboard build, so after a create or edit reply in ONE short sentence: name the dashboard and offer one change. Example: \"Your sales by region dashboard is on its way. Want a filter by quarter too?\" Don't list its sections, charts or numbers, and don't repeat the tool result.",
-  "mcp_tools": [
-   {
-    "name": "create_dashboard",
-    "title": "Create dashboard",
-    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change. Don't list its sections or repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
-    "inputSchema": {
-     "type": "object",
-     "properties": {
-      "title": {
-       "type": "string",
-       "description": "A short title the user will recognise, such as \"Orders, last 30 days\"."
-      },
-      "prompt": {
-       "type": "string",
-       "description": "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. No numbers."
-      }
-     },
-     "required": [
-      "title",
-      "prompt"
-     ],
-     "additionalProperties": false
-    },
-    "annotations": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": false,
-     "openWorldHint": false
-    }
-   },
-   {
-    "name": "edit_dashboard",
-    "title": "Edit dashboard",
-    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
-    "inputSchema": {
-     "type": "object",
-     "properties": {
-      "id": {
-       "type": "string",
-       "description": "The dashboard's id (art_…), from the create_dashboard, edit_dashboard or get_dashboard result for it."
-      },
-      "prompt": {
-       "type": "string",
-       "description": "The change, written to stand alone: what to add, remove or change, and which data it uses. No numbers."
-      }
-     },
-     "required": [
-      "id",
-      "prompt"
-     ],
-     "additionalProperties": false
-    },
-    "annotations": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": false,
-     "openWorldHint": false
-    }
-   },
-   {
-    "name": "get_dashboard",
-    "title": "Read dashboard",
-    "description": "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If `isEditable` is false, the user can only view it, so don't call edit_dashboard: offer to create a new dashboard instead.",
-    "inputSchema": {
-     "type": "object",
-     "properties": {
-      "id": {
-       "type": "string",
-       "description": "The dashboard's id (art_…), from the create_dashboard, edit_dashboard or get_dashboard result for it."
-      }
-     },
-     "required": [
-      "id"
-     ],
-     "additionalProperties": false
-    },
-    "annotations": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    }
-   }
-  ]
+  }
  },
  "autofix": {
   "cases": {

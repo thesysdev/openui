@@ -15,10 +15,6 @@ classifiers = [
   "Typing :: Typed",
 ]
 
-[project.optional-dependencies]
-# Dashboards over MCP: `AsyncDashboard.mcp_server()`.
-mcp = ["mcp>=2.0"]
-
 [project.urls]
 Homepage = "https://openui.com"
 Documentation = "https://openui.com/docs/api-reference/server-python"
