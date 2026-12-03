@@ -25,7 +25,7 @@ pnpm add @openuidev/lang-core
 - **Evaluate** reactive expressions, `$variables`, and query results at runtime
 - **Merge** incremental edits into existing programs
 
-For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. `@openuidev/vue-lang`, `@openuidev/svelte-lang` and `@openuidev/angular-lang` stay on lang-core 0.4 for now.
+For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. `@openuidev/vue-lang`, `@openuidev/svelte-lang` and `@openuidev/angular-lang` run on the same lang-core runtime (`@openuidev/lang-core/runtime`).
 
 ## Quick Start
 
