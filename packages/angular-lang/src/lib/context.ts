@@ -11,7 +11,7 @@ import {
 } from "@openuidev/lang-core";
 import type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 import type { Library } from "./library";
-import type { MessageRuntimeRef } from "./message-runtime";
+import type { RendererRuntimeRef } from "./renderer-runtime";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
 /** A component's default value (react-lang useSetDefaultValue); the runtime decides the write. */
@@ -75,11 +75,11 @@ export interface OpenUiContextValue {
 }
 
 /**
- * The context a Renderer provides, over its message runtime. Every member reads the current
+ * The context a Renderer provides, over its renderer runtime. Every member reads the current
  * view; each signal notifies only when what it reads changes identity (not on every chunk).
  * Members only called from handlers or read untracked read `untracked(view)` directly.
  */
-export function createOpenUiContext(message: MessageRuntimeRef): OpenUiContextValue {
+export function createOpenUiContext(message: RendererRuntimeRef): OpenUiContextValue {
   const { runtime, view, tree, epoch } = message;
   const library = computed(() => view().library as Library);
   const isStreaming = computed(() => view().isStreaming);

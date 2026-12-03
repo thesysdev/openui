@@ -12,21 +12,21 @@ import {
   type Signal,
 } from "@angular/core";
 import {
-  createMessageRuntime,
-  type MessageCallbacks,
-  type MessageInputs,
-  type MessageRuntime,
-  type MessageTree,
-  type MessageView,
+  createRendererRuntime,
+  type RendererCallbacks,
+  type RendererInputs,
+  type RendererRuntime,
+  type RendererTree,
+  type RendererView,
 } from "@openuidev/lang-core/runtime";
 
 /** One message's runtime bridged into Angular signals (PORTING.md timing table, Angular column). */
-export interface MessageRuntimeRef {
-  readonly runtime: MessageRuntime;
+export interface RendererRuntimeRef {
+  readonly runtime: RendererRuntime;
   /** `derive` of the current inputs. */
-  readonly view: Signal<MessageView>;
+  readonly view: Signal<RendererView>;
   /** `evaluate(view)`; re-runs when the view or the epoch (store and query changes) changes. */
-  readonly tree: Signal<MessageTree>;
+  readonly tree: Signal<RendererTree>;
   /** Store and query notifications. */
   readonly epoch: Signal<number>;
 }
@@ -41,12 +41,12 @@ export interface MessageRuntimeRef {
  * - server only: `reportOnServer` once, from the first effect run (nothing is mounted there).
  * The glue never branches on runtime state: every gate is inside the runtime.
  */
-export function injectMessageRuntime(
-  inputs: () => MessageInputs,
-  callbacks: () => MessageCallbacks,
-): MessageRuntimeRef {
+export function injectRendererRuntime(
+  inputs: () => RendererInputs,
+  callbacks: () => RendererCallbacks,
+): RendererRuntimeRef {
   const injector = inject(Injector);
-  const runtime = createMessageRuntime(callbacks);
+  const runtime = createRendererRuntime(callbacks);
   const epoch = signal(runtime.epoch());
   const stopEpoch = runtime.subscribe(() => epoch.set(runtime.epoch()));
 

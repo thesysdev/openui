@@ -14,7 +14,7 @@ import type { ActionEvent, OpenUIError, ParseResult } from "@openuidev/lang-core
 import type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 import { createOpenUiContext, type OpenUiContextValue } from "./context";
 import { createLibrary, type Library } from "./library";
-import { injectMessageRuntime } from "./message-runtime";
+import { injectRendererRuntime } from "./renderer-runtime";
 import {
   OPENUI_RENDERER,
   OpenUiRendererDefaultContent,
@@ -105,7 +105,7 @@ export class OpenUiRendererComponent {
   /** The current errors (`[]` once they clear). Without a listener they go to console.error. */
   @Output() readonly error = new EventEmitter<OpenUIError[]>();
 
-  private readonly message = injectMessageRuntime(
+  private readonly message = injectRendererRuntime(
     () => {
       // No library yet (`lib$ | async`): render nothing, as 0.4 did.
       const library = this.libraryIn();
