@@ -3,7 +3,12 @@ title: SwiftUI
 description: Render streamed OpenUI Lang with your own SwiftUI views on iOS and macOS.
 ---
 
-The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views while the model streams it. It follows `@openuidev/react-lang` 1.2 and prints the same prompt for the same library. For the concepts, start with the [React-first OpenUI Lang docs](/docs/openui-lang/overview); this page shows the Swift side.
+The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views while the model streams it. It follows `@openuidev/react-lang` 1.3 and prints the same prompt for the same library. To learn more about OpenUI Lang, see [OpenUI Lang](/docs/openui-lang/overview).
+
+<Callout type="tip">
+  **Using a coding agent?** The OpenUI skill can help your agent set up OpenUI in your SwiftUI app.
+  [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
+</Callout>
 
 ## Install
 
@@ -273,19 +278,5 @@ message.state = try OpenUIState(json: saved)
 ```
 
 `error.code.rawValue` is the wire code (`type-mismatch`); `error.code` alone prints the case name (`typeMismatch`). `onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means resolved. The `state` binding replaces React's `initialState` and `onStateUpdate`: every user change writes it, and setting it restores a saved state.
-
-## Differences from React
-
-The renderer is typed, so it is stricter where React passes values through unchecked:
-
-- A value of the wrong type reads as `nil`. A required prop without a value drops its component; a wrong child in a typed slot is dropped.
-- A value that fits no case of a union is a `type-mismatch` and is dropped. A number or boolean given to a union with a string case becomes its text.
-- An `Int` prop given `2.6` reads `3`, with a `type-mismatch` warning.
-- An inline object keeps only its declared keys. Tool data shaped like a component stays data.
-- A typed enum or a typed number list cannot hold a partial value or `null`; declare `[Double?]` for gaps.
-- A query does not run while the message streams, so a required prop that reads its result draws nothing until the stream ends.
-- A form submits only its own values (`{}` when untouched), never the whole page state. A shown literal value is submitted. A form renamed by an edit drops its old values.
-- `mergeStatements` skips an incomplete patch statement instead of merging it.
-- Views cannot throw, so there is no `render-error`. There is no `library.prompt()`: the backend builds the prompt from the spec.
 
 See the [`OpenUI` Swift API reference](/docs/api-reference/swift-lang).

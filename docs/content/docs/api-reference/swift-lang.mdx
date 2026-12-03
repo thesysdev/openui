@@ -3,7 +3,7 @@ title: "OpenUI for SwiftUI"
 description: API reference for the Swift package that renders streamed OpenUI Lang with SwiftUI views.
 ---
 
-Use this package to define SwiftUI views a model can render, export their spec for the backend prompt, and render streamed OpenUI Lang. It follows `@openuidev/react-lang` 1.2. You supply your views, chat interface, and model transport. For a walkthrough, see [SwiftUI](/docs/platforms/swiftui).
+Use this package to define SwiftUI views a model can render, export their spec for the backend prompt, and render streamed OpenUI Lang. It follows `@openuidev/react-lang` 1.3. You supply your views, chat interface, and model transport. For a walkthrough, see [SwiftUI](/docs/platforms/swiftui).
 
 ## Install
 
@@ -18,7 +18,7 @@ It requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two 
 | Product      | Contents                                                                                |
 | :----------- | :-------------------------------------------------------------------------------------- |
 | `OpenUI`     | The SwiftUI runtime and the macros. Apps link this.                                     |
-| `OpenUILang` | The parser and headless runtime, a port of `@openuidev/lang-core` 1.2. Foundation only. |
+| `OpenUILang` | The parser and headless runtime, a port of `@openuidev/lang-core` 1.3. Foundation only. |
 
 ## Macros
 
@@ -190,5 +190,3 @@ var stream = library.stream()
 _ = stream.push("root = Stack([])\n")
 let result = stream.finish()
 ```
-
-See [Differences from React](/docs/platforms/swiftui#differences-from-react).
