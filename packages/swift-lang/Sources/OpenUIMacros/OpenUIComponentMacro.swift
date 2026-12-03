@@ -211,6 +211,7 @@ public struct OpenUIModelMacro: ExtensionMacro, MemberMacro {
             }
             let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
             if inherits.contains(where: { ["String", "Int"].contains($0) }), let name = openUIName(e.attributes) {
+                if !GeneratedMembers.check(e.memberBlock, GeneratedMembers.choice, macro: "@OpenUIModel", context) { return nil }
                 let access = accessPrefix(e.modifiers)
                 return .choice(name: name, access: access)
             }
@@ -361,6 +362,12 @@ struct ComponentModel {
             context.error("\(macroName) needs the memberwise initializer; move your init into an extension", at: s.name)
             return nil
         }
+        let generated = switch owner {
+        case .component: GeneratedMembers.component
+        case .object: GeneratedMembers.object
+        default: GeneratedMembers.model
+        }
+        if !GeneratedMembers.check(s.memberBlock, generated, macro: macroName, context) { return nil }
 
         var failed = false
         var props: [PropModel] = []
@@ -564,6 +571,7 @@ struct UnionModel {
             context.error("a union enum cannot be generic", at: e.name)
             return nil
         }
+        if !GeneratedMembers.check(e.memberBlock, GeneratedMembers.union, macro: "@OpenUIModel", context) { return nil }
         let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
         if let raw = inherits.first(where: { ["String", "Int"].contains($0) }) {
             context.error(

@@ -332,6 +332,70 @@ enum PropReader {
     }
 }
 
+/// The members a macro adds that a declaration in the type could also declare: one of the same name
+/// gives Swift's "invalid redeclaration" inside the expansion, so the macro reports it on the
+/// declaration instead. A static member and an instance member may share a name; the generated
+/// functions (`openUIMake`, `_openUIDecode`) take parameters, so a property never collides with them.
+enum GeneratedMembers {
+    struct Member {
+        enum Kind { case staticProperty, property, type }
+        let name: String
+        let kind: Kind
+    }
+
+    static let component: [Member] = [.init(name: "openUIComponent", kind: .staticProperty),
+                                      .init(name: "openUIComponentName", kind: .staticProperty),
+                                      .init(name: "_openUIOwner", kind: .property)]
+    static let model: [Member] = [.init(name: "openUIComponent", kind: .staticProperty),
+                                  .init(name: "openUIComponentName", kind: .staticProperty)]
+    static let object: [Member] = [.init(name: "openUIPropType", kind: .staticProperty), .init(name: "openUIValue", kind: .property)]
+    static let union: [Member] = [.init(name: "openUIPropType", kind: .staticProperty), .init(name: "openUIEmpty", kind: .staticProperty),
+                                  .init(name: "openUIValue", kind: .property)]
+    static let choice: [Member] = [.init(name: "openUITypeName", kind: .staticProperty)]
+    static let action: [Member] = [.init(name: "openUIAction", kind: .staticProperty)]
+    static let function: [Member] = [.init(name: "openUIFunction", kind: .staticProperty)]
+    static let tool: [Member] = [.init(name: "openUITool", kind: .staticProperty), .init(name: "OpenUIResult", kind: .type)]
+
+    /// Reports the first declaration in `members` that one of `generated` would redeclare (`macro`
+    /// names the macro in the message); true when there is none.
+    static func check(_ members: MemberBlockSyntax, _ generated: [Member], macro: String,
+                      _ context: some MacroExpansionContext) -> Bool {
+        for member in members.members {
+            if let v = member.decl.as(VariableDeclSyntax.self) {
+                let isStatic = v.modifiers.contains { ["static", "class"].contains($0.name.text) }
+                // A wrapped property (`@State var x`, `@OpenUIBinding var x`) also declares `_x`.
+                let wrapper = v.attributes.compactMap { $0.as(AttributeSyntax.self) }.first { !$0.isNamed("OpenUIName") }.map(PropReader.baseName)
+                for binding in v.bindings {
+                    guard let id = binding.pattern.as(IdentifierPatternSyntax.self) else { continue }
+                    let name = id.identifier.text.filter { $0 != "`" }
+                    for g in generated {
+                        switch g.kind {
+                        case .staticProperty where isStatic && g.name == name, .property where !isStatic && g.name == name:
+                            context.error("`\(name)` is reserved by \(macro); rename the property", at: binding.pattern)
+                            return false
+                        case .property where !isStatic && g.name == "_" + name:
+                            guard let wrapper else { continue }
+                            context.error("`@\(wrapper) var \(name)` stores its value as `\(g.name)`, which is reserved by "
+                                          + "\(macro); rename the property", at: binding.pattern)
+                            return false
+                        default:
+                            continue
+                        }
+                    }
+                }
+            }
+            let typeName = member.decl.as(TypeAliasDeclSyntax.self)?.name ?? member.decl.as(StructDeclSyntax.self)?.name
+                ?? member.decl.as(EnumDeclSyntax.self)?.name ?? member.decl.as(ClassDeclSyntax.self)?.name
+            if let typeName, generated.contains(where: { $0.kind == .type && $0.name == typeName.text }) {
+                let hint = macro == "@OpenUITool" ? " (the result type is `@OpenUITool(returns: T.self)`)" : ""
+                context.error("`\(typeName.text)` is reserved by \(macro)\(hint); rename the type", at: typeName)
+                return false
+            }
+        }
+        return true
+    }
+}
+
 /// What a property's type is, as far as the syntax tells.
 enum TypeReader {
     enum Classified {

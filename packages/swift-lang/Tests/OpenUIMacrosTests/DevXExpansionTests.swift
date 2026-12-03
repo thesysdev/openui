@@ -720,4 +720,144 @@ final class DevXExpansionTests: XCTestCase {
             """, [DiagnosticSpec(message: "a library function runs while the program is evaluated: `callAsFunction()` cannot be async",
                                  line: 4, column: 10)])
     }
+
+    // MARK: Names the macros generate
+
+    /// A declaration with the name of a member a macro adds is reported on the declaration, not as
+    /// Swift's "invalid redeclaration" inside the expansion.
+    func testGeneratedMemberNamesAreReserved() {
+        diagnostics("""
+            @OpenUIComponent
+            struct Rating: View {
+                var value: Double
+                static let openUIComponent = 1
+                var body: some View { Text("x") }
+            }
+            """, [DiagnosticSpec(message: "`openUIComponent` is reserved by @OpenUIComponent; rename the property", line: 4, column: 16)])
+        diagnostics("""
+            @OpenUIComponent
+            struct Rating: View {
+                var _openUIOwner: String
+                var body: some View { Text("x") }
+            }
+            """, [DiagnosticSpec(message: "`_openUIOwner` is reserved by @OpenUIComponent; rename the property", line: 3, column: 9)])
+        diagnostics("""
+            @OpenUIComponent
+            struct Rating: View {
+                @State var openUIOwner = 1
+                var body: some View { Text("x") }
+            }
+            """, [DiagnosticSpec(message: "`@State var openUIOwner` stores its value as `_openUIOwner`, which is reserved by @OpenUIComponent; "
+                                 + "rename the property", line: 3, column: 16)])
+        diagnostics("""
+            @OpenUIModel
+            struct Series {
+                var name: String
+                static var openUIComponentName = "S"
+            }
+            """, [DiagnosticSpec(message: "`openUIComponentName` is reserved by @OpenUIModel; rename the property", line: 4, column: 16)])
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Size {
+                var openUIValue: Double
+            }
+            """, [DiagnosticSpec(message: "`openUIValue` is reserved by @OpenUIModel(.inline); rename the property", line: 3, column: 9)])
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Size {
+                var width: Double
+                static var openUIPropType = 0
+            }
+            """, [DiagnosticSpec(message: "`openUIPropType` is reserved by @OpenUIModel(.inline); rename the property", line: 4, column: 16)])
+        diagnostics("""
+            @OpenUIModel
+            enum Media {
+                case photo(Photo)
+                var openUIValue: Int { 0 }
+            }
+            """, [DiagnosticSpec(message: "`openUIValue` is reserved by @OpenUIModel; rename the property", line: 4, column: 9)])
+        diagnostics("""
+            @OpenUIName("Tier")
+            @OpenUIModel
+            enum Tier: String {
+                case basic
+                static let openUITypeName = "T"
+            }
+            """, [DiagnosticSpec(message: "`openUITypeName` is reserved by @OpenUIModel; rename the property", line: 5, column: 16)])
+        diagnostics("""
+            @OpenUIAction
+            struct CopyText {
+                var text: String
+                static let openUIAction = 1
+            }
+            """, [DiagnosticSpec(message: "`openUIAction` is reserved by @OpenUIAction; rename the property", line: 4, column: 16)])
+        diagnostics("""
+            @OpenUIFunction
+            struct Percent {
+                static var openUIFunction = 1
+                func callAsFunction() -> Double { 1 }
+            }
+            """, [DiagnosticSpec(message: "`openUIFunction` is reserved by @OpenUIFunction; rename the property", line: 3, column: 16)])
+        diagnostics("""
+            @OpenUITool
+            struct SearchFlights {
+                var from: String
+                static let openUITool = 1
+            }
+            """, [DiagnosticSpec(message: "`openUITool` is reserved by @OpenUITool; rename the property", line: 4, column: 16)])
+        diagnostics("""
+            @OpenUITool
+            struct SearchFlights {
+                var from: String
+                typealias OpenUIResult = [String]
+            }
+            """, [DiagnosticSpec(message: "`OpenUIResult` is reserved by @OpenUITool (the result type is `@OpenUITool(returns: T.self)`); "
+                                 + "rename the type", line: 4, column: 15)])
+    }
+
+    /// A property and a static member may share a name, and no property collides with the
+    /// generated functions (`openUIMake` takes a parameter): these are ordinary props.
+    func testPropsNamedLikeStaticMembersAreProps() {
+        assertMacroExpansion("""
+            @OpenUIAction
+            struct Open {
+                var openUIMake: String
+                var openUIAction: String
+            }
+            """, expandedSource: """
+            struct Open {
+                var openUIMake: String
+                var openUIAction: String
+
+                nonisolated static let openUIAction = OpenUIActionDefinition(
+                    name: "Open",
+                    description: "",
+                    params: [
+                        OpenUIProp._typed(String.self, "openUIMake", required: true),
+                        OpenUIProp._typed(String.self, "openUIAction", required: true)
+                    ]
+                )
+
+                nonisolated static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
+                    let openUIArguments = OpenUIObjectValues(value: openUIParams)
+                    guard let __openUI_openUIMake = openUIArguments.read(String.self, "openUIMake") else {
+                        return nil
+                    }
+                    guard let __openUI_openUIAction = openUIArguments.read(String.self, "openUIAction") else {
+                        return nil
+                    }
+                    return Self(openUIMake: __openUI_openUIMake, openUIAction: __openUI_openUIAction)
+                }
+            }
+
+            extension Open: nonisolated OpenUIActionType {
+                nonisolated init?(openUIParams: OpenUIValue) {
+                    guard let openUIMade = Self.openUIMake(openUIParams) else {
+                        return nil
+                    }
+                    self = openUIMade
+                }
+            }
+            """, macros: devxMacros)
+    }
 }
