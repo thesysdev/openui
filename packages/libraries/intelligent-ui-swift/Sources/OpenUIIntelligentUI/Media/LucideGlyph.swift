@@ -71,7 +71,7 @@ enum LucideGlyph {
     }()
     private static let longestName = catalog?.names.keys.map { $0.utf8.count }.max() ?? 0
 
-    fileprivate final class Artwork {
+    fileprivate final class Artwork: Sendable {
         let shapes: [LucideShape]
         init(_ shapes: [LucideShape]) { self.shapes = shapes }
     }

@@ -89,6 +89,14 @@ as `Sources/OpenUIIntelligentUI/Lucide/catalog.json` under the ISC licence. See
 programs in `Fixtures/Examples` (the gallery's and one for each input it had none for), which
 together use all 50 components.
 
+`scripts/check.sh` is the whole check, as CI or a reviewer runs it: it builds with `OIU_STRICT=1`,
+which makes any compiler warning in this package an error, then runs every test.
+`SourceRulesTests` reads the library's own source and fails on a pattern the library keeps out
+(`@unchecked Sendable`, `nonisolated(unsafe)`, locks by hand, force unwraps, `try!`, a component
+compared by its name as a string, `AnyView`, a new `GeometryReader`), naming the file, the line and
+what to write instead. A justified exception goes in that rule's `allowed` list in
+`SourceRulesTests.swift`. `ReviewFixTests` holds one check for each bug a code review found.
+
 ## Differences from upstream
 
 What the model sees:

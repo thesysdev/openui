@@ -29,7 +29,6 @@ struct CartesianPlot: View {
 
     @ViewBuilder
     private func drawing(_ marks: CartesianMarks.Source) -> some View {
-        let visible = marks.visible
         if data.kind == .scatter && data.legendKeys.isEmpty {
             Text(verbatim: "No data available").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if data.kind == .scatter {
@@ -174,7 +173,7 @@ struct CartesianPlot: View {
 /// update that changes neither leaves the drawing alone.
 struct CartesianMarks: View, Equatable {
     /// One body's data and geometry, compared by identity.
-    final class Source {
+    final class Source: Sendable {
         let data: CartesianChartData
         let geometry: CartesianChartGeometry
         let visible: CartesianChartData.Visibility

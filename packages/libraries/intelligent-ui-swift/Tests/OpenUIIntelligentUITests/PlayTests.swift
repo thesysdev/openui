@@ -84,7 +84,7 @@ final class CelebrationTests: XCTestCase {
             var seen: [[UUID]] = []
             let drawn = Drawn(#"root = Col([Flashcard("Q", "A"), Celebration(false)], 0)"#, width: 300, height: 400,
                               reduceMotion: reduceMotion) { environment in
-                environment.celebrationBurstsChanged = { seen.append($0) }
+                environment.celebrationBurstsChanged = CelebrationBurstsObserver { seen.append($0) }
             }
             // A press on the card (a SwiftUI button) counts.
             if press { drawn.click(150, 80) }

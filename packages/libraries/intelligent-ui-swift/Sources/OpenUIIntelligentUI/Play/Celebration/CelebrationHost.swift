@@ -15,7 +15,14 @@ extension EnvironmentValues {
     /// The presses counted by the program's root container; nil outside one.
     @Entry var celebrationActivity: CelebrationActivity? = nil
     /// Test-only: told the bursts on screen each time they change.
-    @Entry var celebrationBurstsChanged: (@MainActor @Sendable ([UUID]) -> Void)? = nil
+    @Entry var celebrationBurstsChanged: CelebrationBurstsObserver? = nil
+}
+
+/// Test-only: a closure told the bursts on screen. An object, because an environment value that
+/// is a bare closure cannot be compared and would invalidate its readers on every update.
+final class CelebrationBurstsObserver: Sendable {
+    let changed: @MainActor @Sendable ([UUID]) -> Void
+    init(_ changed: @escaping @MainActor @Sendable ([UUID]) -> Void) { self.changed = changed }
 }
 
 /// The person's presses in the program, as upstream's capture-phase
@@ -56,7 +63,7 @@ struct CelebrationHost: ViewModifier {
                     return .ignored
                 }
                 .overlay(alignment: .topLeading) {
-                    CelebrationOverlay(activity: activity, viewport: viewport, theme: theme, changed: burstsChanged)
+                    CelebrationOverlay(activity: activity, viewport: viewport, theme: theme, changed: burstsChanged?.changed)
                 }
         } else {
             content

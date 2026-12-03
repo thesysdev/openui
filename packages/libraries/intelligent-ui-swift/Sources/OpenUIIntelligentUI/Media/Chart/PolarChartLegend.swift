@@ -10,7 +10,7 @@ struct PolarChartLegend: View {
     nonisolated static let sideHeight: CGFloat = 296
     private static let rowHeight: CGFloat = 32
     private static let previewCount = 6
-    private static let space = "PolarChartLegend"
+    private nonisolated static let space = "PolarChartLegend"
 
     let data: PolarChartData
     let total: Double

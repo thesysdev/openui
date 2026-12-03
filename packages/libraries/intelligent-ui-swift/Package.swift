@@ -11,7 +11,13 @@
 //
 // The components are written with the typed API (`@OpenUIComponent`), so this package links the
 // `OpenUI` product with its macro plugin.
+import Foundation
 import PackageDescription
+
+// `OIU_STRICT=1 swift build --build-tests` fails on any compiler warning in this package's own
+// targets (`scripts/check.sh` runs it). Off by default, so a newer compiler's new warnings do not
+// break an app that depends on the library.
+let strict: [SwiftSetting] = ProcessInfo.processInfo.environment["OIU_STRICT"] == nil ? [] : [.treatAllWarnings(as: .error)]
 
 let package = Package(
     name: "intelligent-ui-swift",
@@ -26,9 +32,9 @@ let package = Package(
         .target(name: "OpenUIIntelligentUI", dependencies: [.product(name: "OpenUI", package: "swift-lang"),
                                                           .product(name: "OpenUILang", package: "swift-lang")],
                 // The Lucide icon catalog Icon and Badge draw (THIRD_PARTY.md).
-                resources: [.copy("Lucide")]),
+                resources: [.copy("Lucide")], swiftSettings: strict),
         .testTarget(name: "OpenUIIntelligentUITests", dependencies: ["OpenUIIntelligentUI", .product(name: "OpenUI", package: "swift-lang"),
                                                                  .product(name: "OpenUILang", package: "swift-lang")],
-                    resources: [.copy("Fixtures")]),
+                    resources: [.copy("Fixtures")], swiftSettings: strict),
     ]
 )

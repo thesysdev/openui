@@ -100,7 +100,18 @@ struct TableWindowedRows<Row: View>: View {
             ForEach(first..<last, id: \.self) { index in row(index) }
             if below > 0 { Color.clear.frame(height: below).accessibilityHidden(true) }
         }
-        .onGeometryChange(for: TableRowWindow.self) { proxy in
+        .modifier(TableWindowReader(heights: heights, window: $window))
+    }
+}
+
+/// Keeps `window` on the rows the scroll view shows. Its own type, not generic over the row view:
+/// the geometry closure is Sendable and may not capture a generic row type.
+private struct TableWindowReader: ViewModifier {
+    let heights: TableRowHeights
+    @Binding var window: TableRowWindow
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: TableRowWindow.self) { proxy in
             TableRowWindow.around(proxy.bounds(of: .scrollView(axis: .vertical)), heights: heights)
         } action: { window = $0 }
     }
