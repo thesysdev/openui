@@ -4,12 +4,12 @@
   import { onDestroy, untrack } from "svelte";
   import { getOpenUIContext } from "./context.svelte.js";
   import RenderElement, { type Rendered } from "./RenderElement.svelte";
-  import { getMessageState } from "./runtime.svelte.js";
+  import { getRendererState } from "./runtime.svelte.js";
 
   let { node }: { node: ElementNode } = $props();
 
   const ctx = getOpenUIContext();
-  const message = getMessageState();
+  const message = getRendererState();
 
   // Memo: an element a chunk leaves unchanged keeps its previous node object, so nothing
   // below re-renders (React.memo with rendersSame in react-lang).

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderProgram, settle } from "./fixtures/render.js";
 
-// The Svelte glue over the lang-core message runtime (runtime.svelte.ts): set-default effects,
+// The Svelte glue over the lang-core renderer runtime (runtime.svelte.ts): set-default effects,
 // store writes made before the runtime mounts, and provider changes.
 const output = (view: { container: HTMLElement }, name: string) =>
   view.container.querySelector(`output[data-name="${name}"]`)!.textContent;
 
-describe("message runtime glue", () => {
+describe("renderer runtime glue", () => {
   // PORTING.md section 5: the write is a store change, so onStateUpdate reports it like any other.
   it("persists a component default once streaming ends", async () => {
     const view = renderProgram('root = Box("", [Defaulted("d", "x")])', { isStreaming: true });
