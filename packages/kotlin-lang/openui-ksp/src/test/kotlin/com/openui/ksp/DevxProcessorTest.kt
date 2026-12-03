@@ -858,4 +858,27 @@ class DevxProcessorTest {
         assertEquals(emptyList(), run.errors.map { it.second })
         assertTrue("\"off\"" in run.generated.getValue("POpenUIComponent.kt"), run.generated.getValue("POpenUIComponent.kt"))
     }
+
+    @Test
+    fun aFileOptInBeforeThePackageKeepsTheImportsOfTheGeneratedClass() {
+        val run = process("""
+            @file:OptIn(ExperimentalStdlibApi::class)
+            @file:Suppress(
+                "FunctionName", // class
+                "UNUSED_PARAMETER",
+            )
+
+            package g
+
+            import androidx.compose.runtime.Composable
+            import com.openui.annotations.OpenUIComponent
+            import com.openui.compose.OpenUIChildren
+
+            @OpenUIComponent @Composable fun Box(kids: OpenUIChildren) {}
+        """)
+        assertEquals(emptyList(), run.errors.map { it.second })
+        val cls = run.generated.getValue("BoxComponent.kt")
+        for (s in listOf("import androidx.compose.runtime.Composable\n", "import com.openui.annotations.OpenUIComponent\n", "import com.openui.compose.OpenUIChildren\n"))
+            assertTrue(s in cls, "missing `$s` in\n$cls")
+    }
 }

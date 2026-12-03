@@ -68,10 +68,19 @@ public object SourceDefaults {
         val out = ArrayList<String>()
         val toks = tokens(src, 0)
         var i = 0
+        // File annotations come first (`@file:OptIn(ExperimentalFoundationApi::class)`, `@file:[A B("x")]`):
+        // what is inside their brackets, over any number of lines, is skipped, as is a keyword after `::`.
+        var depth = 0
         while (i < toks.size) {
+            val type = toks[i].first.type
+            when (type) {
+                KtTokens.LPAR, KtTokens.LBRACKET, KtTokens.LBRACE -> { depth++; i++; continue }
+                KtTokens.RPAR, KtTokens.RBRACKET, KtTokens.RBRACE -> { if (depth > 0) depth--; i++; continue }
+            }
+            if (depth > 0 || (i > 0 && toks[i - 1].first.type == KtTokens.COLONCOLON)) { i++; continue }
             // Imports precede the declarations: past the first one, `import` is a name (`val import = 1`).
-            if (toks[i].first.type in DECLARATION_KEYWORDS) break
-            if (toks[i].first.type == KtTokens.IMPORT_KEYWORD || (toks[i].first.type == KtTokens.IDENTIFIER && toks[i].first.text == "import")) {
+            if (type in DECLARATION_KEYWORDS) break
+            if (type == KtTokens.IMPORT_KEYWORD || (type == KtTokens.IDENTIFIER && toks[i].first.text == "import")) {
                 val start = toks[i].second
                 var j = i + 1
                 // The path, `.*` and an alias: identifiers, dots, `*` and `as` on the import's line.
