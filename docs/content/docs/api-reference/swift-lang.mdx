@@ -13,12 +13,12 @@ Use this package to define SwiftUI views a model can render, export their spec f
 .product(name: "OpenUI", package: "openui"),
 ```
 
-It requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two products:
+It requires iOS 17+ or macOS 14+ and Swift 6.4 (Xcode 27+). The package has two products:
 
-| Product      | Contents                                                                                |
-| :----------- | :-------------------------------------------------------------------------------------- |
-| `OpenUI`     | The SwiftUI runtime and the macros. Apps link this.                                     |
-| `OpenUILang` | The parser and headless runtime, a port of `@openuidev/lang-core` 1.3. Foundation only. |
+| Product      | Contents                                                                               |
+| :----------- | :------------------------------------------------------------------------------------- |
+| `OpenUI`     | The SwiftUI runtime and the macros. Apps link this.                                    |
+| `OpenUILang` | The parser and headless runtime, matching `@openuidev/lang-core` 1.3. Foundation only. |
 
 ## Macros
 
@@ -33,7 +33,7 @@ It requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two 
 | `@OpenUITool(returns:)` | a struct              | a tool for `Query()` and `Mutation()`, `search_flights` |
 | `@OpenUIName("x")`      | a type or property    | the name `x`                                            |
 
-Stored properties are props, in declaration order; add new props at the end. The summary of each `///` comment is the description in the prompt. A wrong declaration is a compile error that names the fix.
+Stored properties are props, in declaration order; add new props at the end. The summary of each type's `///` comment is its description in the prompt. An invalid declaration is a compile error that names the fix.
 
 ```swift
 /// Join amount and currency.
@@ -60,7 +60,7 @@ struct FormatPrice {
 | `OpenUIRules?`                                          | a validation rules object     |
 | `OpenUIValue?`                                          | `any`                         |
 
-`Date`, `URL`, closures, `@Binding`, and generic views are compile errors. `@State`, `@Environment`, computed properties, and constants are not props. Return `OpenUIEmpty()` to draw nothing.
+`Date`, `URL`, closures, `@Binding`, and generic views are compile errors. `@State`, `@Environment`, computed properties, and constants are not props. Return `OpenUIEmpty()` to render nothing.
 
 ## `OpenUILibrary`
 
@@ -75,7 +75,7 @@ let library = OpenUILibrary(
 )
 ```
 
-Lists are in prompt order. Register every component and named model the prompt may use. A wrong definition stops the app with `preconditionFailure("OpenUILibrary: <reason>")`; `try OpenUILibrary.validated(...)` throws `OpenUILibraryError` instead.
+List order is prompt order. Register every component and named model the prompt may use. An invalid definition stops the app with `preconditionFailure("OpenUILibrary: <reason>")`; `try OpenUILibrary.validated(...)` throws `OpenUILibraryError` instead.
 
 | Member                                                        | Purpose                                               |
 | :------------------------------------------------------------ | :---------------------------------------------------- |
@@ -100,8 +100,8 @@ OpenUIView(text, isStreaming: isStreaming, state: $state)
 | `source`                | Accumulated OpenUI Lang text                                           |
 | `isStreaming`           | Whether the model is still writing                                     |
 | `state`                 | `Binding<OpenUIState>?`: react-lang `initialState` and `onStateUpdate` |
-| `.openUILibrary(_:)`    | The library; without it the view draws a setup error                   |
-| `.openUITool(_:_:)`     | Answer one `@OpenUITool` type                                          |
+| `.openUILibrary(_:)`    | The library; without it the view renders a setup error                 |
+| `.openUITool(_:_:)`     | Handles one `@OpenUITool` type                                         |
 | `.openUITools(_:)`      | An `OpenUIToolProvider` for a dynamic set, such as an MCP server's     |
 | `.onOpenUIAction(_:)`   | Every `OpenUIActionEvent` without a typed handler                      |
 | `.onOpenUIAction(_:_:)` | A typed handler for one `@OpenUIAction`; it consumes the action        |
@@ -109,7 +109,7 @@ OpenUIView(text, isStreaming: isStreaming, state: $state)
 
 The modifiers are environment values: set them on each view or on a container.
 
-A trailing closure composes the message with your own loading and failure UI (react-lang `Renderer` slots):
+Pass a trailing closure to compose the message with your own loading and failure UI, like `Renderer` slots in React:
 
 ```swift
 OpenUIView(text, isStreaming: isStreaming) { scope in
@@ -135,7 +135,7 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 
 ## Actions
 
-An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?()`). Steps run in order. `OpenUITrigger` presses as react-ui's Button does: `trigger(label, action, validateForm: true)`.
+An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?()`). Steps run in order. `OpenUITrigger` works like a press on the `@openuidev/react-ui` Button: `trigger(label, action, validateForm: true)`.
 
 ```swift
 public enum OpenUIActionEvent {
@@ -151,7 +151,7 @@ Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `fo
 
 | Export                                        | Purpose                                                                                  |
 | :-------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| `OpenUIFormField(name, value:rules:default:)` | Draws a field's control and gives it an `OpenUIField`                                    |
+| `OpenUIFormField(name, value:rules:default:)` | Renders a field's control and gives it an `OpenUIField`                                  |
 | `OpenUIField`                                 | `value`, `$value`, `error`, `enabled`, `focusChanged(_:)`, `validate()`                  |
 | `OpenUIForm(name) { form in ... }`            | Your own form; `form.submit(label, action)` validates, then runs                         |
 | `OpenUIRules`                                 | `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern` |
@@ -164,23 +164,23 @@ Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `fo
 | :----------------- | :-------------------------------------------------------------------------------------------- |
 | `OpenUIChildren`   | An `any[]` prop: a view and a collection of `OpenUIEntry` (`.child`, `.scalar`)               |
 | `OpenUIChild`      | One component child: `typeName`, `component(T.self)`                                          |
-| `OpenUIRender(_:)` | Draws an `OpenUIValue` as react-lang `renderNode`                                             |
+| `OpenUIRender(_:)` | Renders an `OpenUIValue`, like react-lang `renderNode`                                        |
 | `OpenUIValue`      | `stringValue`, `numberValue`, `boolValue`, `arrayValue`, `isNull`, `jsonString`, `decode(_:)` |
 | `OpenUIState`      | A message's state: `OpenUIState([:])`, `OpenUIState(json:)`, `json`, `keys`, `state[key]`     |
 
 ## Tools
 
-`.openUITool(T.self) { args in ... }` answers one tool; calls run on the main actor. `OpenUIToolProvider` answers by name, and `OpenUITools(["name": { args in ... }])` is the function-map form. Throw `OpenUIToolNotFound(name:available:)` for a name a provider does not answer. A throw is `tool-error`; an unanswered name is `tool-not-found`.
+`.openUITool(T.self) { args in ... }` handles one tool; calls run on the main actor. `OpenUIToolProvider` handles tools by name, and `OpenUITools(["name": { args in ... }])` is the function-map form. Throw `OpenUIToolNotFound(name:available:)` for a name a provider does not handle. A handler that throws reports `tool-error`; a name with no handler reports `tool-not-found`.
 
 ## Errors and limits
 
 `OpenUIError` has `code`, `message`, `hint`, `component`, `path`, `toolName`, `source`, `statementId`, and `severity`. Codes include `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`, `tool-error`, `depth-limit`, and `size-limit`; `code.rawValue` is that string.
 
-Model output is untrusted: past 128 levels of nesting, 1 MiB of text, 10,000 drawn components, or 1,000,000 evaluation steps, the view draws what fits and reports `depth-limit` or `size-limit`.
+Model output is untrusted: past 128 levels of nesting, 1 MiB of text, 10,000 rendered components, or 1,000,000 evaluation steps, the view renders what fits and reports `depth-limit` or `size-limit`.
 
 ## `OpenUILang`
 
-The parser and headless runtime alone, for another UI toolkit or a headless client:
+Use the parser and headless runtime on their own for another UI toolkit or a headless client:
 
 ```swift
 import OpenUILang

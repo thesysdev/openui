@@ -3,7 +3,7 @@ title: SwiftUI
 description: Render streamed OpenUI Lang with your own SwiftUI views on iOS and macOS.
 ---
 
-The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views while the model streams it. It follows `@openuidev/react-lang` 1.3 and prints the same prompt for the same library. To learn more about OpenUI Lang, see [OpenUI Lang](/docs/openui-lang/overview).
+The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the model streams it. It follows `@openuidev/react-lang` 1.3, and the same library gives the same prompt. For the language itself, see [OpenUI Lang](/docs/openui-lang/overview).
 
 <div className="not-prose mx-auto my-6 max-w-[280px] overflow-hidden rounded-xl border border-fd-border">
   <LazyVideo
@@ -28,7 +28,7 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views while the
 
 ## Install
 
-Requires iOS 17+ or macOS 14+ and Xcode 26 (Swift 6.2).
+Requires iOS 17+ or macOS 14+ and Xcode 27 (Swift 6.4).
 
 ```swift title="Package.swift"
 dependencies: [
@@ -38,13 +38,11 @@ dependencies: [
 .product(name: "OpenUI", package: "openui"),
 ```
 
-{/* Owner: confirm the Swift package tag scheme (plain semver tags such as 0.1.0) before release. */}
-
 In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, and add the `OpenUI` product.
 
 ## Define a component
 
-Mark a view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The type's `///` summary is the description the model reads. A property's `///` comment goes into the spec's schema, but the prompt prints only the signature and the summary, so put what the model must know about a prop (such as "from is an airport code") in the summary.
+Mark a view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The type's `///` summary is the description the model reads. The prompt shows only the signature and this summary. A property's `///` comment goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
 
 ```swift title="Components.swift"
 import OpenUI
@@ -82,9 +80,11 @@ struct Screen: View {
 }
 ```
 
-The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` takes any components; a typed list such as `[FlightCard]` takes only those. An optional type or an initial value makes a prop optional. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` accepts any component; a typed list such as `[FlightCard]` accepts only that component. An optional type or an initial value makes a prop optional. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
 
 ## Library and spec
+
+List your components in an `OpenUILibrary`:
 
 ```swift title="AppLibrary.swift"
 enum AppLibrary {
@@ -141,7 +141,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 });
 ```
 
-Write the examples with your own components. With tools, the prompt's Forms and Interactive Filters sections show React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve "tomorrow".
+Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
 Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
@@ -182,7 +182,7 @@ struct AssistantMessage: View {
 
 The modifiers are environment values, so you can also set them once on a container.
 
-Send all three as the next user turn, for example:
+Send the message, the context, and the form state as the next user turn:
 
 ```swift
 func userTurn(_ text: String, _ context: OpenUIValue?, _ formState: OpenUIState?) -> String {
@@ -195,9 +195,9 @@ func userTurn(_ text: String, _ context: OpenUIValue?, _ formState: OpenUIState?
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `.continueConversation`: send its message, its `context` (`context?.jsonString`), and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. The context is the data the model attached, such as which flight was booked; without it, the next turn does not know. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open it. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `.continueConversation`: send its message, its `context` (`context?.jsonString`), and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
 
-A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and draws its control in `OpenUIFormField`:
+A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and renders its control inside `OpenUIFormField`:
 
 ```swift
 /// Pick a seat.
@@ -221,7 +221,7 @@ struct SeatPicker: View {
 }
 ```
 
-A form and its submit button. SwiftUI owns the names `Form` and `Button`, so `@OpenUIName` gives the model those names:
+Define a form and its submit button. SwiftUI already uses the names `Form` and `Button`, so name your types differently and give the model those names with `@OpenUIName`:
 
 ```swift
 /// A form. Put its fields and its submit Button in children.
@@ -254,7 +254,7 @@ struct AppButton: View {
 }
 ```
 
-Declare tools for `Query()` and `Mutation()` as types, register them in the library (`tools: [SearchFlights.self]`), and answer them on the view:
+Declare tools for `Query()` and `Mutation()` as types, register them in the library (`tools: [SearchFlights.self]`), and handle them on the view:
 
 ```swift
 /// Search flights between two airports.
@@ -282,6 +282,8 @@ The tool is named `search_flights` in the prompt. See [Queries and Mutations](/d
 
 ## Errors and saved state
 
+Read errors with `onOpenUIError`, and keep each message's state in the `state` binding:
+
 ```swift
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .onOpenUIError { errors in
@@ -293,6 +295,6 @@ let saved = message.state.json
 message.state = try OpenUIState(json: saved)
 ```
 
-`error.code.rawValue` is the wire code (`type-mismatch`); `error.code` alone prints the case name (`typeMismatch`). `onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means resolved. The `state` binding replaces React's `initialState` and `onStateUpdate`: every user change writes it, and setting it restores a saved state.
+`error.code.rawValue` is the wire code (`type-mismatch`); `error.code` alone prints the case name (`typeMismatch`). `onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. The `state` binding does the job of React's `initialState` and `onStateUpdate`: every user change writes to it, and setting it restores a saved state.
 
-See the [`OpenUI` Swift API reference](/docs/api-reference/swift-lang).
+See the [SwiftUI API reference](/docs/api-reference/swift-lang).

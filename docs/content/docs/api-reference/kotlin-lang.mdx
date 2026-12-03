@@ -17,7 +17,7 @@ openui { library = "AppLibrary" }
 ```
 
 <Callout type="warn">
-  Not published yet. Until release, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang`
+  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang`
   and add `mavenLocal()` to your plugin and dependency repositories, or publish to a folder with
   `publishAllToLocalRepository -Popenui.localRepo=<dir>` and add `maven { url = uri("<dir>") }`.
 </Callout>
@@ -27,7 +27,7 @@ Version `0.1.0` requires Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21, Android Gradle p
 | Artifact                 | Contents                                                               |
 | :----------------------- | :--------------------------------------------------------------------- |
 | `com.openui:openui`      | The Compose runtime: rendering, state, queries, actions, forms         |
-| `com.openui:openui-lang` | The parser and headless runtime, a port of `@openuidev/lang-core` 1.3  |
+| `com.openui:openui-lang` | The parser and headless runtime, matching `@openuidev/lang-core` 1.3   |
 | `com.openui:openui-ksp`  | The KSP processor (build time only)                                    |
 | plugin `com.openui`      | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
 
@@ -111,7 +111,7 @@ fun OpenUIView(
 | `source`        | Accumulated OpenUI Lang text                                                                                |
 | `isStreaming`   | Whether the model is still writing                                                                          |
 | `state`         | `rememberOpenUIState(saved)`, or an `OpenUIStateHolder(saved)` kept in a ViewModel (`close()` it when done) |
-| `tools`         | Handlers for `Query()` and mutations: `openUITools { ... }`                                                 |
+| `tools`         | Handlers for `Query()` and `Mutation()`: `openUITools { ... }`                                              |
 | `actions`       | Typed handlers for custom actions: `openUIActions { ... }`                                                  |
 | `onAction`      | Every `OpenUIActionEvent` without a typed handler                                                           |
 | `onError`       | Structured errors after the stream ends and when the list changes                                           |
@@ -139,9 +139,9 @@ OpenUIView(text, streaming, AppLibrary) {
 
 ## Actions
 
-An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, plan, validateForm, itemContext)` presses as react-ui's Button does.
+An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, plan, validateForm, itemContext)` works like a press on the `@openuidev/react-ui` Button.
 
-`OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). The renderer opens no link: `@OpenUrl` reaches `onAction` for http and https only.
+`OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). The renderer does not open links: `@OpenUrl` reaches `onAction`, for http and https only, and your app opens the URL.
 
 ```kotlin
 val AppActions = openUIActions {
@@ -166,7 +166,7 @@ val AppActions = openUIActions {
 | :------------------------------------------- | :----------------------------------------------------------------------- |
 | `OpenUIChildren`                             | An `any[]` prop: each `OpenUIChild` has `typeName`, `value`, `Content()` |
 | `child.component(XComponent)`                | A child as a typed handle, or null                                       |
-| `OpenUIRender(value)`                        | Draws an `OpenUIValue` as react-lang `renderNode`                        |
+| `OpenUIRender(value)`                        | Renders an `OpenUIValue`, like react-lang `renderNode`                   |
 | `OpenUIValue.of(...)`, `OpenUIValue.from(x)` | Build values                                                             |
 | `OpenUIState`                                | `keys`, `state[key]`, `toJson()`, `OpenUIState.fromJson(json)`           |
 
@@ -174,7 +174,7 @@ Previews and tests: `FlightCardComponent.preview(...)`, `OpenUIBinding.preview(3
 
 ## Tools
 
-`openUITools { on(SearchFlightsTool) { args -> ... } }` answers typed tools; handlers may suspend and run on the main thread. `tool("name") { args -> ... }` answers by name. `OpenUIToolProvider { name, args -> ... }` plugs in any source, such as an MCP server, and `OpenUITools(mapOf(...))` is the function-map form. Throw `OpenUIToolNotFound(name, available)` for a name a provider does not answer.
+`openUITools { on(SearchFlightsTool) { args -> ... } }` handles typed tools; handlers may suspend and run on the main thread. `tool("name") { args -> ... }` handles a tool by name. `OpenUIToolProvider { name, args -> ... }` plugs in any source, such as an MCP server, and `OpenUITools(mapOf(...))` is the function-map form. Throw `OpenUIToolNotFound(name, available)` for a name a provider does not handle.
 
 ## Errors and limits
 
@@ -186,4 +186,4 @@ Previews and tests: `FlightCardComponent.preview(...)`, `OpenUIBinding.preview(3
 | `statementId`, `component`, `path`, `toolName` | Where, or null                                                      |
 | `severity`                                     | `Warning` when the rest still renders, else null                    |
 
-An API that rejects its input throws `OpenUIException`, whose `error` is an `OpenUIError`. Past 128 levels of nesting, 1 MiB of text, 10,000 drawn components, or 1,000,000 evaluation steps, the view draws what fits and reports `depth-limit` or `size-limit`.
+An API that rejects its input throws `OpenUIException`, whose `error` is an `OpenUIError`. Past 128 levels of nesting, 1 MiB of text, 10,000 rendered components, or 1,000,000 evaluation steps, the view renders what fits and reports `depth-limit` or `size-limit`.

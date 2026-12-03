@@ -3,7 +3,7 @@ title: Jetpack Compose
 description: Render streamed OpenUI Lang with your own composables on Android.
 ---
 
-The `com.openui:openui` library renders OpenUI Lang with your composables while the model streams it. It follows `@openuidev/react-lang` 1.3 and prints the same prompt for the same library. To learn more about OpenUI Lang, see [OpenUI Lang](/docs/openui-lang/overview).
+The `com.openui:openui` library renders OpenUI Lang with your composables as the model streams it. It follows `@openuidev/react-lang` 1.3, and the same library gives the same prompt. For the language itself, see [OpenUI Lang](/docs/openui-lang/overview).
 
 <div className="not-prose mx-auto my-6 max-w-[280px] overflow-hidden rounded-xl border border-fd-border">
   <LazyVideo
@@ -22,16 +22,16 @@ The `com.openui:openui` library renders OpenUI Lang with your composables while 
 </div>
 
 <Callout type="tip">
-  **Using a coding agent?** The OpenUI skill can help your agent set up OpenUI in your Android app.
-  [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
+  **Using a coding agent?** The OpenUI skill can help your agent set up OpenUI in your Jetpack
+  Compose app. [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
 </Callout>
 
 ## Install
 
 <Callout type="warn">
-  The libraries are not published yet; they go to Maven Central and the plugin to the Gradle Plugin
-  Portal at release. Until then, publish them to your local Maven repository from a clone of the
-  [openui repository](https://github.com/thesysdev/openui).
+  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, publish
+  them to your local Maven repository from a clone of the [openui
+  repository](https://github.com/thesysdev/openui).
 </Callout>
 
 ```bash
@@ -55,7 +55,7 @@ The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.
 
 ## Define a component
 
-Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. A `@param` description goes into the spec's schema, but the prompt prints only the signature and the summary, so put what the model must know about a prop (such as "from is an airport code") in the summary.
+Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. The prompt shows only the signature and this summary. A `@param` description goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
 
 ```kotlin title="Components.kt"
 import androidx.compose.foundation.layout.Column
@@ -95,7 +95,7 @@ fun Screen(title: String, children: OpenUIChildren, modifier: Modifier = Modifie
 }
 ```
 
-The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` takes any components; `List<FlightCardComponent>` takes only those. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` accepts any component; `List<FlightCardComponent>` accepts only that component. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
 
 ## Library and spec
 
@@ -145,7 +145,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 });
 ```
 
-Write the examples with your own components. With tools, the prompt's Forms and Interactive Filters sections show React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve "tomorrow".
+Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
 Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
@@ -183,7 +183,7 @@ fun userTurn(message: String, context: String?, formState: String?): String =
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached, such as which flight was booked; without it, the next turn does not know. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
 
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
@@ -209,7 +209,7 @@ fun SeatField(
 }
 ```
 
-A form and its submit button. Material owns the name `Button`, so `@OpenUIName` gives the model the usual names:
+Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`:
 
 ```kotlin
 /** A form. Put its fields and its submit Button in children. */
@@ -256,6 +256,8 @@ The tool is named `search_flights` in the prompt. Handlers may suspend. See [Que
 
 ## Errors and saved state
 
+Read errors with `onError`, and keep each message's state with `rememberOpenUIState`:
+
 ```kotlin
 OpenUIView(
     source = message.text,
@@ -266,6 +268,6 @@ OpenUIView(
 )
 ```
 
-`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
+`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
 
-See the [Kotlin API reference](/docs/api-reference/kotlin-lang).
+See the [Jetpack Compose API reference](/docs/api-reference/kotlin-lang).
