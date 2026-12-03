@@ -56,7 +56,13 @@ let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightC
 // In your chat, for each assistant message (text: the OpenUI Lang so far):
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(library)
-    .onOpenUIAction { event in send(event.humanFriendlyMessage) }
+    .onOpenUIAction { event in
+        switch event {
+        case .openURL(let url, _): openURL(url) // @Environment(\.openURL) private var openURL
+        case .continueConversation: send(event.humanFriendlyMessage)
+        case .custom: break
+        }
+    }
 ```
 
 The prompt lists `Screen(title: string, children: FlightCard[])` and `FlightCard(from: string, to:
@@ -77,9 +83,9 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
   saved state. Save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
-- **Links** (`@OpenUrl`, tapped markdown links) never reach `.onOpenUIAction`: they open through
-  SwiftUI's `openURL`, http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`,
-  is skipped and the plan goes on). Set your own `.environment(\.openURL, ...)` to route them.
+- **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
+  http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`, is skipped and the
+  plan goes on). OpenUI opens nothing: your handler opens it (react-lang's `onAction` too).
 - **Main-actor default isolation** (new Xcode 26 targets): the expansions compile there; write
   `nonisolated` on a library function's `callAsFunction()`.
 

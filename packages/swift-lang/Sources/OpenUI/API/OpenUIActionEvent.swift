@@ -7,7 +7,7 @@ public enum OpenUIActionEvent: Sendable {
     /// `@ToAssistant(message, context?)`, or a press with no action: send `message` as the user's
     /// next turn. `context` is the action's context value, when it has one.
     case continueConversation(message: String, context: OpenUIValue?, OpenUIActionContext)
-    /// `@OpenUrl(url)` or a tapped markdown link. Open it only after checking it.
+    /// `@OpenUrl(url)` or a tapped markdown link, http or https. OpenUI opens nothing: open it here.
     case openURL(URL, OpenUIActionContext)
     /// A library action (`defineAction`), with its evaluated params.
     case custom(name: String, params: OpenUIValue, OpenUIActionContext)
@@ -39,12 +39,6 @@ public enum OpenUIActionEvent: Sendable {
     public var formName: String? { context.formName }
     /// The form's state (`{formName: {field: {value}}}`), or the whole page state outside a form.
     public var formState: OpenUIState? { context.formState }
-
-    /// The URL, only when it is http or https (nil for every other event and scheme).
-    var allowedURL: URL? {
-        guard case .openURL(let url, _) = self, isWebURL(url) else { return nil }
-        return url
-    }
 
     /// The context every case carries.
     public var context: OpenUIActionContext {

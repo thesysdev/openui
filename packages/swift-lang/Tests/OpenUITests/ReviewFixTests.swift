@@ -495,6 +495,35 @@ final class ReviewFixTests: XCTestCase {
         _ = w
     }
 
+    // MARK: @OpenUrl
+
+    /// `@OpenUrl` reaches `.onOpenUIAction` as `.openURL` (react-lang `onAction`), with the form and
+    /// the rest of the plan; OpenUI never opens it through SwiftUI's `openURL`.
+    func testOpenUrlReachesTheActionHandlerAndOpensNothing() {
+        let log = RFLog()
+        var opened: [URL] = []
+        let view = OpenUIView("root = Stack([Button(\"Go\", Action([@OpenUrl(\"https://example.com/a?b=1\"), @OpenUrl(\"javascript:x\"), @ToAssistant(\"after\")]))])",
+                              isStreaming: false)
+            .openUILibrary(Self.library)
+            .onOpenUIAction { event in
+                switch event {
+                case .openURL(let url, let context):
+                    log.events.append("open \(url.absoluteString) params \(event.params) message '\(context.humanFriendlyMessage)'")
+                default: log.events.append(event.humanFriendlyMessage)
+                }
+            }
+            .environment(\.openURL, OpenURLAction { url in opened.append(url); return .handled })
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: view.frame(width: 358))
+        window.orderFront(nil)
+        settle(0.3)
+        RF.presses["Go"]?()
+        settle(0.2)
+        XCTAssertEqual(log.events, ["open https://example.com/a?b=1 params \(OpenUIValue.record([("url", .string("https://example.com/a?b=1"))])) message ''", "after"])
+        XCTAssertEqual(opened, [])
+        _ = window
+    }
+
     // MARK: A3
 
     static let saveProgram = "m = Mutation(\"save\", {})\nroot = Stack([Button(\"Go\", Action([@Run(m), @ToAssistant(\"done\")])), Text(\"status \" + m.status)])"

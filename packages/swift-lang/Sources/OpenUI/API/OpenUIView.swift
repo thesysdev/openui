@@ -27,7 +27,7 @@ public struct OpenUIView<Content: View>: View {
 
     /// A message from its text so far (react-lang `response`; the model's reply as it streams in).
     /// Library, tools and handlers come from the modifiers: `.openUILibrary`, `.openUITool`,
-    /// `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`; links open through `openURL`.
+    /// `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`.
     /// - `isStreaming`: the model is still writing; controls are disabled and errors held back.
     /// - `state`: the message's state, kept by the app (react-lang `initialState` and
     ///   `onStateUpdate` as one binding): every user change (an edit, `@Set`, `@Reset`) writes it;

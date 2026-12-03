@@ -19,10 +19,10 @@ extension View {
         }
     }
 
-    /// What the user asked for: continue the conversation (`.continueConversation`, send the
-    /// message as the user's next turn) or a library action (`.custom`). Links (`@OpenUrl` and
-    /// tapped markdown links) do not come here: they open through SwiftUI's `openURL` environment
-    /// value, http and https only (override it with `.environment(\.openURL, OpenURLAction { ... })`).
+    /// What the user asked for (react-lang `onAction`): continue the conversation
+    /// (`.continueConversation`, send the message as the user's next turn), open a link
+    /// (`.openURL`: `@OpenUrl` or a tapped markdown link, http and https only; OpenUI opens nothing,
+    /// so open it yourself, e.g. with SwiftUI's `openURL(url)`) or a library action (`.custom`).
     public func onOpenUIAction(_ handler: @escaping @MainActor (OpenUIActionEvent) -> Void) -> some View {
         environment(\.openUISetupAction, OpenUISetupHandler(run: handler))
     }
@@ -90,8 +90,7 @@ extension EnvironmentValues {
 
 // MARK: The message view of the environment path
 
-/// `OpenUIView(text, isStreaming:)`: the full-initializer view with its inputs from the environment, links
-/// through `openURL`.
+/// `OpenUIView(text, isStreaming:)`: the full-initializer view with its inputs from the environment.
 struct SetupMessageView<Content: View>: View {
     let source: String
     let isStreaming: Bool
@@ -104,20 +103,14 @@ struct SetupMessageView<Content: View>: View {
     @Environment(\.openUISetupAction) private var onAction
     @Environment(\.openUISetupTypedActions) private var typedActions
     @Environment(\.openUISetupErrors) private var onError: OpenUISetupHandler<[OpenUIError]>?
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let onAction = self.onAction, openURL = self.openURL, onError = self.onError, typed = self.typedActions
+        let onAction = self.onAction, onError = self.onError, typed = self.typedActions
         let state = self.state
         if let library {
         OpenUIView(source: source, isStreaming: isStreaming, library: library, toolProvider: tools.toolProvider,
                    initialState: state?.wrappedValue,
                    onAction: { event in
-                       if case .openURL = event {
-                           // http and https only (allowedURL is nil for every other scheme).
-                           if let url = event.allowedURL { openURL(url) }
-                           return
-                       }
                        // A typed handler consumes its action (`.onOpenUIAction(CopyToClipboard.self)`).
                        if case .custom(let name, let params, _) = event, let handle = typed.named[name], handle(params) { return }
                        onAction?.run(event)
