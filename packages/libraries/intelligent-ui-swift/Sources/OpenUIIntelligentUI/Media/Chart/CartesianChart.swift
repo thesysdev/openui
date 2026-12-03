@@ -27,15 +27,19 @@ struct CartesianPlot: View {
         }
     }
 
+    /// The room a scatter plot keeps between its edge and the first and last values.
+    private static var scatterEdge: CGFloat { 6 }
+
     @ViewBuilder
     private func drawing(_ marks: CartesianMarks.Source) -> some View {
         if data.kind == .scatter && data.legendKeys.isEmpty {
             Text(verbatim: "No data available").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if data.kind == .scatter {
-            plot(marks, ticks: [])
+            // A point on the first or last value of an axis keeps its whole marker inside the plot.
+            plot(marks, ticks: [], edge: Self.scatterEdge)
                 .chartXScale(domain: .automatic(includesZero: false, dataType: Double.self) {
                     $0 = data.xMagnitude.domain
-                })
+                }, range: .plotDimension(padding: Self.scatterEdge))
         } else {
             GeometryReader { bounds in
                 let count = max(1, Int(layoutPoints(bounds.size.width) / 72))
@@ -100,7 +104,7 @@ struct CartesianPlot: View {
 
     // Swift Charts supplies the scales, axes and scroll interaction. Canvas
     // takes the compressed geometry without constructing a view per mark.
-    private func plot(_ marks: CartesianMarks.Source, ticks: [Double]) -> some View {
+    private func plot(_ marks: CartesianMarks.Source, ticks: [Double], edge: CGFloat = 0) -> some View {
         let visible = marks.visible
         let yMagnitude = visible.yMagnitude
         return Chart {
@@ -109,7 +113,8 @@ struct CartesianPlot: View {
                 RuleMark(x: .value(data.category, 0.0)).foregroundStyle(.clear)
             }
         }
-        .chartYScale(domain: .automatic(includesZero: false, dataType: Double.self) { $0 = yMagnitude.domain })
+        .chartYScale(domain: .automatic(includesZero: false, dataType: Double.self) { $0 = yMagnitude.domain },
+                     range: .plotDimension(padding: edge))
         .chartLegend(.hidden)
         .chartOverlay { proxy in
             GeometryReader { bounds in
@@ -282,7 +287,8 @@ struct CartesianChartLayout<Drawing: View, Legend: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            drawing.frame(height: explicitHeight == nil ? 296 : nil)
+            // Room for the upper half of the top tick's label, which is centred on its grid line.
+            drawing.padding(.top, 8).frame(height: explicitHeight == nil ? 296 : nil)
             legend
         }
         .frame(height: explicitHeight, alignment: .top)

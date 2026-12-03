@@ -79,7 +79,7 @@ private struct OIUSegment: View {
                                     .shadow(color: layer.color.color, radius: layer.blur / 2, x: layer.x, y: layer.y)
                             }
                             Capsule().fill(fill.color)
-                                .overlay { Capsule().strokeBorder(theme.border.color, lineWidth: 1) }
+                                .overlay { Capsule(style: .circular).strokeBorder(theme.border.color, lineWidth: 1) }
                         }
                     }
                 }

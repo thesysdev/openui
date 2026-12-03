@@ -159,9 +159,9 @@ private struct RadioPill: View {
             .padding(.vertical, 9)
             .padding(.horizontal, 16)
             .frame(minHeight: 42)
-            .background((selected ? theme.ink : hovered ? theme.hover : .transparent).color, in: Capsule())
-            .overlay { Capsule().strokeBorder((selected ? theme.ink : theme.border).color, lineWidth: 1) }
-            .contentShape(.interaction, Capsule())
+            .background((selected ? theme.ink : hovered ? theme.hover : .transparent).color, in: Capsule(style: .circular))
+            .overlay { Capsule(style: .circular).strokeBorder((selected ? theme.ink : theme.border).color, lineWidth: 1) }
+            .contentShape(.interaction, Capsule(style: .circular))
             .animation(.easeOut(duration: 0.15), value: selected)
         }
         .buttonStyle(.plain)
