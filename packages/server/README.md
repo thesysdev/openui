@@ -180,7 +180,8 @@ Object.values(await dashboards.tools({ userId })).map((t) =>
 );
 ```
 
-`stream: true` works with the AI SDK and LangChain, where LangGraph's `tools` stream mode sends each
-message as an `on_tool_event`. Other frameworks take only `execute`'s final value, so leave it off.
+With `stream: true`, each `execute` is an async generator function: it yields each message as it comes
+and returns the last. Some frameworks expect `execute` to return the result, so leave it
+off.
 
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.
