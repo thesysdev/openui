@@ -23,7 +23,7 @@ struct OIUPressable: View {
     var body: some View {
         let message = PressableText.of(children)
         let look = PressableLook(selected: selected == true,
-                                 checklist: LayoutChild.items(children).contains { $0.child?.typeName == "Row" })
+                                 checklist: LayoutChild.items(children).contains { $0.child?.is(OIURow.self) == true })
         let corner = Radius(radius).map(theme.radius) ?? theme.radiusLg
         Button {
             // Needs an action: without one a press does nothing.
@@ -175,18 +175,18 @@ enum PressableText {
             case .scalar(let value):
                 add(value.displayString, inline: false)
             case .child(let child):
-                switch child.typeName {
-                case "IconButton", "Icon", "Image":
+                switch child {
+                case OIUIconButton.self, OIUIcon.self, OIUImage.self:
                     continue
-                case "Markdown":
+                case OIUMarkdown.self:
                     if let markdown = child.component(OIUMarkdown.self) { add(markdown.text, inline: true) }
-                case "ListItem":
+                case OIUListItem.self:
                     if let item = child.component(OIUListItem.self) {
                         add(item.title, inline: true)
                         if let description = item.description { add(description, inline: true) }
                         pending.append(contentsOf: (item.children ?? []).reversed())
                     }
-                case "List":
+                case OIUList.self:
                     for entry in child.component(OIUList.self)?.items ?? [] {
                         switch entry {
                         case .text(let text): add(text, inline: true)
@@ -195,11 +195,11 @@ enum PressableText {
                             if let description = item.description { add(description, inline: true) }
                         }
                     }
-                case "Grid":
+                case OIUGrid.self:
                     pending.append(contentsOf: (child.component(OIUGrid.self)?.children ?? []).reversed())
-                case "Carousel":
+                case OIUCarousel.self:
                     pending.append(contentsOf: (child.component(OIUCarousel.self)?.children ?? []).reversed())
-                case "Pressable":
+                case OIUPressable.self:
                     pending.append(contentsOf: (child.component(OIUPressable.self)?.children ?? []).reversed())
                 default:
                     if let text = child.words {
@@ -230,16 +230,16 @@ extension OpenUIChild {
     /// The label a button or a field shows (upstream's `props.label` where it is a string); nil for
     /// other components.
     var controlLabel: String? {
-        switch typeName {
-        case "Button": component(OIUButton.self)?.label
-        case "Checkbox": component(OIUCheckbox.self)?.label
-        case "Input": component(OIUInput.self)?.label
-        case "TextArea": component(OIUTextArea.self)?.label
-        case "Select": component(OIUSelect.self)?.label
-        case "Slider": component(OIUSlider.self)?.label
-        case "RadioGroup": component(OIURadioGroup.self)?.label
-        case "DatePicker": component(OIUDatePicker.self)?.label
-        case "Timer": component(OIUTimer.self)?.label
+        switch self {
+        case OIUButton.self: component(OIUButton.self)?.label
+        case OIUCheckbox.self: component(OIUCheckbox.self)?.label
+        case OIUInput.self: component(OIUInput.self)?.label
+        case OIUTextArea.self: component(OIUTextArea.self)?.label
+        case OIUSelect.self: component(OIUSelect.self)?.label
+        case OIUSlider.self: component(OIUSlider.self)?.label
+        case OIURadioGroup.self: component(OIURadioGroup.self)?.label
+        case OIUDatePicker.self: component(OIUDatePicker.self)?.label
+        case OIUTimer.self: component(OIUTimer.self)?.label
         default: nil
         }
     }

@@ -30,11 +30,12 @@ struct OIUListItem: View {
     /// Whether a child takes a line of its own: everything but the inline
     /// components, a non-block Button or SegmentedControl, and an inline Math.
     @MainActor private static func isBlock(_ child: OpenUIChild) -> Bool {
-        switch child.typeName {
-        case "Badge", "Link", "Icon", "IconButton", "Label", "Checkbox", "Popover": false
-        case "Button": child.isBlockButton
-        case "SegmentedControl": child.component(OIUSegmentedControl.self)?.block == true
-        case "Math": child.component(OIUMath.self)?.inline != true
+        switch child {
+        case OIUBadge.self, OIULink.self, OIUIcon.self, OIUIconButton.self, OIULabel.self, OIUCheckbox.self,
+             OIUPopover.self: false
+        case OIUButton.self: child.isBlockButton
+        case OIUSegmentedControl.self: child.component(OIUSegmentedControl.self)?.block == true
+        case OIUMath.self: child.component(OIUMath.self)?.inline != true
         default: true
         }
     }

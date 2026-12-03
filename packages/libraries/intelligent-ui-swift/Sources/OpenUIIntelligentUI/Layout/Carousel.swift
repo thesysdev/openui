@@ -46,8 +46,8 @@ struct OIUCarousel: View {
                 HStack(alignment: .top, spacing: gapPoints) {
                     ForEach(items) { item in
                         VStack(alignment: .leading, spacing: 0) {
-                            let type = item.child.child?.typeName
-                            item.child.drawCell(stretches: type == "Card" || type == "Pressable")
+                            let child = item.child.child
+                            item.child.drawCell(stretches: child?.is(OIUCard.self) == true || child?.is(OIUPressable.self) == true)
                         }
                         .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
                             usedItemWidth(in: width)

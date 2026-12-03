@@ -70,10 +70,14 @@ struct PopoverSlot: View {
 
     /// Upstream's INTERACTIVE components, which would draw a control inside
     /// the trigger's own button (less the two this library leaves out).
-    private static let interactive: Set<String> = [
-        "Button", "IconButton", "Link", "Pressable", "Checkbox", "Input", "TextArea", "Select", "Slider",
-        "RadioGroup", "SegmentedControl", "DatePicker", "Form", "Timer", "Flashcard", "Carousel", "Popover",
-    ]
+    private static let interactive: Set<String> = {
+        let types: [any OpenUIComponentType.Type] = [
+            OIUButton.self, OIUIconButton.self, OIULink.self, OIUPressable.self, OIUCheckbox.self, OIUInput.self,
+            OIUTextArea.self, OIUSelect.self, OIUSlider.self, OIURadioGroup.self, OIUSegmentedControl.self,
+            OIUDatePicker.self, OIUForm.self, OIUTimer.self, OIUFlashcard.self, OIUCarousel.self, OIUPopover.self,
+        ]
+        return Set(types.map { $0.openUIComponentName })
+    }()
 
     /// A trigger child as upstream's `plainTrigger` draws it: as itself, or for an interactive
     /// one, what it says instead: a Link its text, a Button its label, an IconButton its icon (kept
@@ -85,12 +89,12 @@ struct PopoverSlot: View {
     /// upstream's walk also rewrites.
     @MainActor private static func plainTrigger(_ node: OIUNode) -> [OIUNode] {
         guard case let .child(child) = node.entry, interactive.contains(child.typeName) else { return [node] }
-        switch child.typeName {
-        case "Link":
+        switch child {
+        case OIULink.self:
             return child.component(OIULink.self).map { [.entry(.scalar(.string($0.text)))] } ?? []
-        case "IconButton":
+        case OIUIconButton.self:
             return [node]
-        case "Pressable":
+        case OIUPressable.self:
             return (child.component(OIUPressable.self)?.children ?? []).flatMap(plainTrigger)
         default:
             return child.controlLabel.map { [.entry(.scalar(.string($0)))] } ?? []
@@ -125,7 +129,7 @@ struct PopoverSlot: View {
             }
         } else {
             ForEach(children) { item in
-                if plain, let icon = item.child.flatMap({ $0.typeName == "IconButton" ? $0.component(OIUIconButton.self) : nil }) {
+                if plain, let icon = item.child?.component(OIUIconButton.self) {
                     // upstream's `Icon(name: its icon, size: "sm")`.
                     OIUIcon(name: icon.icon, size: .sm)
                 } else {

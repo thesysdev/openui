@@ -47,8 +47,7 @@ struct LayoutChild: Identifiable {
             case let .child(child):
                 // Upstream's Chart returns null without rows or a category key:
                 // no box, no sibling margin, and the text around it is one run.
-                if child.typeName == "Chart", let chart = child.component(OIUChart.self),
-                   ChartRows.hasNoRowsOrCategory(chart.input) { continue }
+                if let chart = child.component(OIUChart.self), ChartRows.hasNoRowsOrCategory(chart.input) { continue }
                 flushText()
                 children.append(LayoutChild(id: key, content: .child(child), previous: previous))
                 // A Celebration renders nothing in place, so the next sibling's
@@ -104,7 +103,7 @@ private struct CarouselBoundsReporter: ViewModifier {
             content.transformAnchorPreference(key: CarouselBounds.self, value: .bounds) { bounds, anchor in
                 // CSS contains scroll overflow at nested scrollports and at Boxes
                 // with explicit radius. Their own bounds still reach the track.
-                if let child, child.typeName == "Carousel" || child.box?.radius != nil {
+                if let child, child.is(OIUCarousel.self) || child.box?.radius != nil {
                     bounds.removeAll()
                 }
                 bounds.append(anchor)
@@ -130,48 +129,55 @@ struct LayoutSlot: Sendable, Equatable {
     var cell = false
     var stretches = false
 
-    static let containers: Set<String> = ["Col", "Row", "Box", "Card"]
-
     @MainActor static func flexItem(_ child: OpenUIChild, definiteHeight: Bool) -> LayoutSlot? {
-        containers.contains(child.typeName) ? LayoutSlot(flexChild: true, definiteHeight: definiteHeight) : nil
+        child.isContainer ? LayoutSlot(flexChild: true, definiteHeight: definiteHeight) : nil
     }
 
     @MainActor static func cell(of child: OpenUIChild, stretches: Bool) -> LayoutSlot? {
-        containers.contains(child.typeName) ? LayoutSlot(cell: true, stretches: stretches) : nil
+        child.isContainer ? LayoutSlot(cell: true, stretches: stretches) : nil
     }
 }
 
 extension OpenUIChild {
+    /// Whether the child is a `T`: `child.is(OIUTitle.self)`.
+    func `is`<T: OpenUIComponentType>(_ type: T.Type) -> Bool { typeName == T.openUIComponentName }
+
+    /// A child as a case pattern: `switch child { case OIUTitle.self: ... }`.
+    static func ~= <T: OpenUIComponentType>(type: T.Type, child: OpenUIChild) -> Bool { child.is(type) }
+
+    /// A Col, Row, Box or Card.
+    var isContainer: Bool { self.is(OIUCol.self) || self.is(OIURow.self) || self.is(OIUBox.self) || self.is(OIUCard.self) }
+
     /// The child's Box props, when it is a Box.
-    var box: OIUBox? { typeName == "Box" ? component(OIUBox.self) : nil }
+    var box: OIUBox? { component(OIUBox.self) }
 
     /// Upstream's Celebration portals its confetti and renders nothing in
     /// place, so CSS sibling and child selectors never see it.
-    var rendersNothingInPlace: Bool { typeName == "Celebration" }
+    var rendersNothingInPlace: Bool { self.is(OIUCelebration.self) }
 
     /// A Row, or a Box in the row direction.
-    var isRow: Bool { typeName == "Row" || box?.direction == .row }
+    var isRow: Bool { self.is(OIURow.self) || box?.direction == .row }
 
     /// The flex items of a container child (Col, Row, Box or Card); none for
     /// anything else.
     var layoutChildren: [LayoutChild] {
-        let nodes: [OIUNode]? = switch typeName {
-        case "Col": component(OIUCol.self)?.children
-        case "Row": component(OIURow.self)?.children
-        case "Box": box?.children
-        case "Card": component(OIUCard.self)?.children
+        let nodes: [OIUNode]? = switch self {
+        case OIUCol.self: component(OIUCol.self)?.children
+        case OIURow.self: component(OIURow.self)?.children
+        case OIUBox.self: box?.children
+        case OIUCard.self: component(OIUCard.self)?.children
         default: nil
         }
         return LayoutChild.items(nodes ?? [])
     }
 
     /// A Card's border, or a Box with `border: true`.
-    var hasBorder: Bool { typeName == "Card" || box?.border == true }
+    var hasBorder: Bool { self.is(OIUCard.self) || box?.border == true }
 
     /// The padding plus border a Card or Box keeps inside its border box.
     func inset(nestedCard: Bool, compact: Bool) -> CGFloat {
         let padding: Double?, standard: CGFloat
-        if typeName == "Card" {
+        if self.is(OIUCard.self) {
             padding = component(OIUCard.self)?.padding
             standard = nestedCard || compact ? 16 : 20
         } else {
@@ -183,40 +189,40 @@ extension OpenUIChild {
 
     /// A Title at size sm or md (md is its default).
     var smallTitle: Bool {
-        guard typeName == "Title", let title = component(OIUTitle.self) else { return false }
+        guard let title = component(OIUTitle.self) else { return false }
         return [.sm, .md].contains(title.size ?? .md)
     }
 
     /// A Button with `block: true`.
     var isBlockButton: Bool {
-        typeName == "Button" && component(OIUButton.self)?.block == true
+        component(OIUButton.self)?.block == true
     }
 
     /// The square side an Icon draws at.
     var iconSide: CGFloat? {
-        typeName == "Icon" ? component(OIUIcon.self).map { OIUIcon.side($0.size) } : nil
+        component(OIUIcon.self).map { OIUIcon.side($0.size) }
     }
 
     /// The words a text component shows (Title, Text, Caption, Label, Badge,
     /// Link, Quote), for a label that names it; nil for other components.
     var words: String? {
-        switch typeName {
-        case "Title": component(OIUTitle.self)?.text
-        case "Text": component(OIUText.self)?.words
-        case "Caption": component(OIUCaption.self)?.text
-        case "Label": component(OIULabel.self)?.text
-        case "Badge": component(OIUBadge.self)?.text
-        case "Link": component(OIULink.self)?.text
-        case "Quote": component(OIUQuote.self)?.text
+        switch self {
+        case OIUTitle.self: component(OIUTitle.self)?.text
+        case OIUText.self: component(OIUText.self)?.words
+        case OIUCaption.self: component(OIUCaption.self)?.text
+        case OIULabel.self: component(OIULabel.self)?.text
+        case OIUBadge.self: component(OIUBadge.self)?.text
+        case OIULink.self: component(OIULink.self)?.text
+        case OIUQuote.self: component(OIUQuote.self)?.text
         default: nil
         }
     }
 
     /// A Text's or Title's `size` word.
     var textSize: String? {
-        switch typeName {
-        case "Text": component(OIUText.self)?.size?.rawValue
-        case "Title": component(OIUTitle.self)?.size?.rawValue
+        switch self {
+        case OIUText.self: component(OIUText.self)?.size?.rawValue
+        case OIUTitle.self: component(OIUTitle.self)?.size?.rawValue
         default: nil
         }
     }
@@ -313,7 +319,7 @@ struct CardTypography: Sendable, Equatable {
 
     @MainActor init?(child: OpenUIChild, direct: Bool, opener: Bool, subtitle: Bool) {
         let size = child.textSize
-        let bodyText = direct && child.typeName == "Text" && (size == nil || size == "md")
+        let bodyText = direct && child.is(OIUText.self) && (size == nil || size == "md")
         muted = subtitle
         if opener {
             (font, self.size, lineHeight, tracking) = (Self.openingFont, 14, 20, nil)
@@ -321,7 +327,7 @@ struct CardTypography: Sendable, Equatable {
             (font, self.size, lineHeight, tracking) = (.system(size: 15), 15, 22, nil)
         } else if subtitle {
             (font, self.size, lineHeight, tracking) = (.system(size: 13), 13, 18, nil)
-        } else if direct && child.typeName == "Title" && !child.smallTitle {
+        } else if direct && child.is(OIUTitle.self) && !child.smallTitle {
             (font, self.size, lineHeight, tracking) = (Self.largeFont, 18, 24, -0.3)
         } else {
             return nil

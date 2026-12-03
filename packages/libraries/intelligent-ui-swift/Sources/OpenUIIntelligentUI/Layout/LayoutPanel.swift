@@ -85,51 +85,51 @@ private struct LayoutPanel: View {
 
     private func margin(after previous: OpenUIChild?, before child: OpenUIChild) -> CGFloat {
         guard flow, let previous else { return 0 }
-        let title = previous.typeName == "Title"
-        if title && (child.typeName == "Text" || child.typeName == "Caption"
-            || child.isRow && child.layoutChildren.contains { $0.child?.typeName == "Badge" }) { return theme.spaceInner }
-        if previous.typeName == "Caption" && child.typeName == "Title" { return theme.spaceTight }
-        if title || nestedFlow || card || previous.typeName == "Text" && child.typeName == "Text" { return theme.spaceGroup }
+        let title = previous.is(OIUTitle.self)
+        if title && (child.is(OIUText.self) || child.is(OIUCaption.self)
+            || child.isRow && child.layoutChildren.contains { $0.child?.is(OIUBadge.self) == true }) { return theme.spaceInner }
+        if previous.is(OIUCaption.self) && child.is(OIUTitle.self) { return theme.spaceTight }
+        if title || nestedFlow || card || previous.is(OIUText.self) && child.is(OIUText.self) { return theme.spaceGroup }
         return theme.spaceSection
     }
 
     private func item(_ child: OpenUIChild, previous: OpenUIChild?, last: Bool) -> FlexItem {
         var item = FlexItem()
-        let type = child.typeName
-        item.nonwrappingCarousel = type == "Carousel"
+        let button = child.is(OIUButton.self), badge = child.is(OIUBadge.self)
+        item.nonwrappingCarousel = child.is(OIUCarousel.self)
         item.outOfFlow = child.rendersNothingInPlace
         item.margin = margin(after: previous, before: child)
         // A Form's closing action, a last Button or a last Row holding one, sits the action gap
         // under the fields (form.styles.ts).
         if props.kind == .form, last,
-           type == "Button" || type == "Row" && child.layoutChildren.contains(where: { $0.child?.typeName == "Button" }) {
+           button || child.is(OIURow.self) && child.layoutChildren.contains(where: { $0.child?.is(OIUButton.self) == true }) {
             item.margin = theme.actionGap - theme.fieldGap
         }
-        if type == "Badge" { item.selfAlignment = props.kind == .row ? .center : .start }
-        if props.row && type == "Button" { item.selfAlignment = .center }
+        if badge { item.selfAlignment = props.kind == .row ? .center : .start }
+        if props.row && button { item.selfAlignment = .center }
         // A Button keeps to the start of a column, even a centred one; block
         // stretches it, and fills a Row's width.
-        if !props.row && type == "Button" { item.selfAlignment = child.isBlockButton ? .stretch : .start }
-        if props.row && type == "Button" && child.isBlockButton { item.width = .percent(100) }
-        if props.kind == .row && type == "Badge" {
+        if !props.row && button { item.selfAlignment = child.isBlockButton ? .stretch : .start }
+        if props.row && button && child.isBlockButton { item.width = .percent(100) }
+        if props.kind == .row && badge {
             item.fixed = true
             item.maxWidth = .percent(100)
         }
-        if type == "Icon", let side = child.iconSide {
+        if let side = child.iconSide {
             item.width = .points(Double(side))
             item.height = .points(Double(side))
             item.fixed = true
         }
-        item.photo = type == "Image"
+        item.photo = child.is(OIUImage.self)
         item.boxedPhoto = photoBox && item.photo
-        if item.photo || ["Divider", "Card"].contains(type) {
+        if item.photo || child.is(OIUDivider.self) || child.is(OIUCard.self) {
             item.width = .percent(100)
         }
-        if type == "Box" || type == "Card" {
+        if child.is(OIUBox.self) || child.is(OIUCard.self) {
             item.minimum = 2 * child.inset(nestedCard: nestedCard || card, compact: viewport.map { $0.width <= 640 } ?? false)
         }
-        if type == "Divider" { item.height = .points(1) }
-        if type == "Spacer" { item.grow = 1 }
+        if child.is(OIUDivider.self) { item.height = .points(1) }
+        if child.is(OIUSpacer.self) { item.grow = 1 }
         if let box = child.box {
             item.wrapsColumn = box.direction != .row && box.wrap == true
             item.width = Length(box.width)
@@ -141,7 +141,7 @@ private struct LayoutPanel: View {
             }
             // :only-child, where a Celebration is absent from the DOM.
             let elements = child.layoutChildren.compactMap(\.child).filter { !$0.rendersNothingInPlace }
-            item.photoBox = elements.count == 1 && elements.first?.typeName == "Image"
+            item.photoBox = elements.count == 1 && elements.first?.is(OIUImage.self) == true
         }
         return item
     }
@@ -151,7 +151,7 @@ private struct LayoutPanel: View {
         let second = children.lazy.filter { $0.child.map { !$0.rendersNothingInPlace } ?? false }.dropFirst().first?.id
         let last = children.last { $0.child.map { !$0.rendersNothingInPlace } ?? false }?.id
         let row = props.row
-        let media = row && children.contains { $0.child?.typeName == "Image" }
+        let media = row && children.contains { $0.child?.is(OIUImage.self) == true }
         let align = media ? FlexAlign.start : props.align.flatMap { FlexAlign(rawValue: $0.rawValue) }
             ?? (row ? .center : .stretch)
         let gap = media ? theme.spaceGroupLg : Spacing.points(props.gap) ?? (row ? theme.spaceInner : 0)
@@ -182,7 +182,7 @@ private struct LayoutPanel: View {
             let item = item(child, previous: entry.previous, last: entry.id == last)
             let previous = entry.previous
             let openingTitle = child.smallTitle && (card && previous == nil || inOpeningRow)
-            let subtitle = (child.typeName == "Text" || child.typeName == "Caption")
+            let subtitle = (child.is(OIUText.self) || child.is(OIUCaption.self))
                 && previous?.smallTitle == true && (card && entry.id == second || inOpeningRow)
             // The post-flex main size is definite in a definite column.
             // A stretched auto cross size is definite for its descendants.
