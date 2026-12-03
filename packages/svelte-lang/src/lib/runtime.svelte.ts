@@ -1,13 +1,14 @@
 /**
- * The Svelte glue over the lang-core renderer runtime (`@openuidev/lang-core/runtime`, PORTING.md):
+ * The Svelte glue over the lang-core renderer runtime (`@openuidev/lang-core/runtime`):
  *
- * | Call             | Svelte 5                       |
- * | ---------------- | ------------------------------ |
- * | `derive`         | `$derived`                     |
- * | `evaluate(view)` | `$derived` that reads the epoch |
- * | `mount`          | `onMount`                      |
- * | `commit`         | `$effect`                      |
- * | `unmount`        | `onMount` cleanup              |
+ * | Call             | Svelte 5                                 |
+ * | ---------------- | ---------------------------------------- |
+ * | `derive`         | `$derived`                               |
+ * | `evaluate(view)` | `$derived` that calls `subscribe()`      |
+ * | `subscribe`      | `createSubscriber` (`svelte/reactivity`) |
+ * | `mount`          | `onMount`                                |
+ * | `commit`         | `$effect`                                |
+ * | `unmount`        | `onMount` cleanup                        |
  *
  * Every gate (streaming, bundle completeness, generation) lives in the runtime: nothing here
  * branches on runtime state. lang-core objects are never proxied (`$derived` keeps identity).
@@ -20,6 +21,7 @@ import {
   type RendererView,
 } from "@openuidev/lang-core/runtime";
 import { getContext, onMount, setContext, untrack } from "svelte";
+import { createSubscriber } from "svelte/reactivity";
 import type { RendererProps } from "./index.js";
 
 /** One rendered message: the runtime and its reactive reads. Internal: not exported. */
@@ -73,7 +75,9 @@ export function createRendererState(props: RendererProps): RendererState {
     })),
   );
 
-  let epoch = $state(0);
+  // Tracks store and query notifications. Listens while something reads it in an effect or
+  // derived; a read after a pause re-evaluates, so no notification is missed.
+  const subscribe = createSubscriber((update) => runtime.subscribe(update));
   const view = $derived(
     runtime.derive({
       response: props.response,
@@ -84,7 +88,7 @@ export function createRendererState(props: RendererProps): RendererState {
     }),
   );
   const tree = $derived.by(() => {
-    void epoch;
+    subscribe();
     return runtime.evaluate(view);
   });
   const isStreaming = $derived(view.isStreaming);
@@ -113,25 +117,19 @@ export function createRendererState(props: RendererProps): RendererState {
   };
   const applyDefault = $derived(view.applyDefault);
   const storeSnapshot = $derived.by(() => {
-    void epoch;
+    subscribe();
     return store.getSnapshot();
   });
   const querySnapshot = $derived.by(() => {
-    void epoch;
+    subscribe();
     return queryManager.getSnapshot();
   });
 
   onMount(() => {
-    const unsubscribe = runtime.subscribe(() => {
-      epoch++;
-    });
     // mount bumps the epoch itself when the store changed before it (a child's set-default
     // effect runs first), as useSyncExternalStore re-reads after subscribing.
     runtime.mount(view);
-    return () => {
-      unsubscribe();
-      runtime.unmount();
-    };
+    return () => runtime.unmount();
   });
 
   // After every render whose view or epoch changed. Keyed inside: re-running is a no-op.
@@ -152,7 +150,8 @@ export function createRendererState(props: RendererProps): RendererState {
       return tree;
     },
     get epoch() {
-      return epoch;
+      subscribe();
+      return runtime.epoch();
     },
     parts: {
       get isStreaming() {
