@@ -77,6 +77,7 @@ export interface OpenUiContextValue {
 /**
  * The context a Renderer provides, over its message runtime. Every member reads the current
  * view; each signal notifies only when what it reads changes identity (not on every chunk).
+ * Members only called from handlers or read untracked read `untracked(view)` directly.
  */
 export function createOpenUiContext(message: MessageRuntimeRef): OpenUiContextValue {
   const { runtime, view, tree, epoch } = message;
@@ -84,11 +85,7 @@ export function createOpenUiContext(message: MessageRuntimeRef): OpenUiContextVa
   const isStreaming = computed(() => view().isStreaming);
   const isQueryLoading = computed(() => tree().isQueryLoading);
   const store = computed(() => view().store);
-  const queryManager = computed(() => view().queryManager);
-  const evaluationContext = computed(() => view().evaluationContext);
-  const triggerAction = computed(() => view().triggerAction);
   const getFieldValue = computed(() => view().getFieldValue);
-  const setFieldValue = computed(() => view().setFieldValue);
   const applyDefault = computed(() => view().applyDefault);
   const storeSnapshot = computed(() => {
     epoch();
@@ -112,13 +109,13 @@ export function createOpenUiContext(message: MessageRuntimeRef): OpenUiContextVa
     revision,
     renderNode: (value) => value,
     triggerAction: (userMessage, formName, action) =>
-      untracked(triggerAction)(userMessage, formNameOf(formName), action),
+      untracked(view).triggerAction(userMessage, formNameOf(formName), action),
     getFieldValue: (formName, name) => {
       storeSnapshot();
       return getFieldValue()(formNameOf(formName), name);
     },
     setFieldValue: (formName, componentType, name, value, shouldTriggerSaveCallback) =>
-      untracked(setFieldValue)(
+      untracked(view).setFieldValue(
         formNameOf(formName),
         componentType,
         name,
@@ -130,13 +127,13 @@ export function createOpenUiContext(message: MessageRuntimeRef): OpenUiContextVa
       return untracked(store);
     },
     get evaluationContext() {
-      return untracked(evaluationContext);
+      return untracked(view).evaluationContext;
     },
     reportError: (error, owner) => runtime.reportRenderError(error, owner),
     clearError: (owner) => runtime.clearRenderError(owner),
     getParseResult: () => untracked(view).getParseResult(),
     get queryManager() {
-      return untracked(queryManager);
+      return untracked(view).queryManager;
     },
   };
 }
