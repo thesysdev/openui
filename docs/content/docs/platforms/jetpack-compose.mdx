@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.openui.annotations.OpenUIComponent
 import com.openui.compose.OpenUIActionPlan
+import com.openui.compose.OpenUIChildren
 
 /** A flight the user can book. */
 @OpenUIComponent
@@ -62,18 +63,18 @@ fun FlightCard(
     }
 }
 
-/** A screen with a title and flights. */
+/** A screen with a title and any components. */
 @OpenUIComponent
 @Composable
-fun Screen(title: String, children: List<FlightCardComponent>, modifier: Modifier = Modifier) {
+fun Screen(title: String, children: OpenUIChildren, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(title)
-        children.forEach { it() }
+        children.forEach { it.Content() }
     }
 }
 ```
 
-The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` takes any components; `List<FlightCardComponent>` takes only those. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
 
 ## Library and spec
 
@@ -137,7 +138,7 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `ContinueConversation`: send its message and `formState` as the next user turn. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `ContinueConversation`: send its message and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
 
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
@@ -160,6 +161,33 @@ fun SeatField(
         isError = seat.error != null,
         supportingText = seat.error?.let { { Text(it) } },
     )
+}
+```
+
+A form and its submit button. Material owns the name `Button`, so `@OpenUIName` gives the model the usual names:
+
+```kotlin
+/** A form. Put its fields and its submit Button in children. */
+@OpenUIName("Form")
+@OpenUIComponent
+@Composable
+fun AppForm(name: String, children: OpenUIChildren, modifier: Modifier = Modifier) {
+    OpenUIForm(name) {
+        Column(modifier) { children.forEach { it.Content() } }
+    }
+}
+
+/** A button. Without an action, the label is sent as the next message. */
+@OpenUIName("Button")
+@OpenUIComponent
+@Composable
+fun AppButton(label: String, action: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
+    val trigger = LocalOpenUITrigger.current
+    Button(
+        onClick = { trigger(label, action, validateForm = true) },
+        modifier = modifier,
+        enabled = !LocalOpenUIIsStreaming.current,
+    ) { Text(label) }
 }
 ```
 
@@ -193,7 +221,7 @@ OpenUIView(
 )
 ```
 
-`onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`.
+`onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
 
 ## Differences from React
 
