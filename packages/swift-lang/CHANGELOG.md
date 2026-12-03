@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.1 (unreleased)
+## 0.1.0 (unreleased)
 
 First version: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.2.
 
