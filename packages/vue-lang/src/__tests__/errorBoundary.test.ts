@@ -110,6 +110,29 @@ it("remounts an element whose own update threw, so it shows again", async () => 
   expect(codes()).toEqual(["render-error"]);
 });
 
+it("clears a remounted element's error at the next change, as react-lang drops it", async () => {
+  broken.value = true;
+  const { wrapper, codes } = view(
+    '$q = ""\nroot = Stack([Stack([Fragile("ok")]), Field("q", $q)])',
+    false,
+  );
+  await flushPromises();
+  await wrapper.find("b").trigger("click");
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  // A store change: the recovered element's error is gone
+  await wrapper.find("input").setValue("a");
+  await flushPromises();
+  expect(wrapper.find("b").text()).toBe("ok");
+  expect(codes()).toEqual([]);
+  // And stays gone after a later stream
+  await wrapper.setProps({ isStreaming: true });
+  await flushPromises();
+  await wrapper.setProps({ isStreaming: false });
+  await flushPromises();
+  expect(codes()).toEqual([]);
+});
+
 it("retries a failed element when query results arrive", async () => {
   let resolve: (value: unknown) => void = () => {};
   const load = () => new Promise((r) => (resolve = r));
