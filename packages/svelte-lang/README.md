@@ -181,6 +181,8 @@ const systemPrompt = library.prompt({ preamble: "You are a helpful assistant." }
 | `reactive(schema)`                           | Mark a prop as bindable to a `$variable` (read it with `useStateField`)                    |
 | `action()`, `defineAction`, `defineFunction` | Action props, custom actions and library functions (from lang-core)                        |
 
+Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
+
 ### Rendering
 
 | Export                                                                                                                     | Description                                                                                      |
