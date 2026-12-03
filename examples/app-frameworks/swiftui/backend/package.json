@@ -1,0 +1,14 @@
+{
+  "name": "openui-swiftui-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prompt": "node make_prompt.mjs openui-spec.json",
+    "verify": "node --check make_prompt.mjs"
+  },
+  "dependencies": {
+    "@openuidev/intelligent-ui-library": "0.0.4",
+    "@openuidev/lang-core": "1.2.0"
+  }
+}

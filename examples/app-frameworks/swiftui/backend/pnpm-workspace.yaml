@@ -1,0 +1,4 @@
+# Standalone install unit: this example backend is not part of the repo workspace.
+packages: ["."]
+minimumReleaseAgeExclude:
+  - "@openuidev/*"

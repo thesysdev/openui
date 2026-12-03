@@ -46,6 +46,7 @@ through `openui create --example <name>`.
 | [Lynx](./app-frameworks/lynx)                 | A ReactLynx chat app rendering streamed OpenUI Lang natively                    |
 | [React Native](./app-frameworks/react-native) | An Expo client rendering native OpenUI components from a Next.js backend stream |
 | [Svelte](./app-frameworks/svelte)             | OpenUI Lang parsing and rendering in SvelteKit                                  |
+| [SwiftUI](./app-frameworks/swiftui)           | A native SwiftUI chat app drawing streamed OpenUI Lang with Intelligent UI      |
 | [Vue](./app-frameworks/vue)                   | OpenUI Lang parsing and rendering in Nuxt and Vue                               |
 
 ### Cookbooks

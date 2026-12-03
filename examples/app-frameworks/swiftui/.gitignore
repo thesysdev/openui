@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+node_modules/
+backend/openui-spec.json
+backend/prompt/
+__pycache__/
+.DS_Store
