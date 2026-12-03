@@ -38,6 +38,80 @@ export interface GetDashboardParams {
   id: string;
 }
 
+/** JSON Schema that is also a Standard Schema (`~standard` is non-enumerable), so SDKs taking either accept it. */
+export type DashboardToolSchema = {
+  type: "object";
+  properties: Record<string, { type: "string"; description: string }>;
+  required: string[];
+  additionalProperties: false;
+  readonly "~standard": {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) =>
+      | { readonly value: Record<string, unknown>; readonly issues?: undefined }
+      | {
+          readonly issues: ReadonlyArray<{
+            readonly message: string;
+            readonly path?: ReadonlyArray<PropertyKey>;
+          }>;
+        };
+    readonly types?: {
+      readonly input: Record<string, unknown>;
+      readonly output: Record<string, unknown>;
+    };
+    readonly jsonSchema: {
+      readonly input: (options: { readonly target: string }) => Record<string, unknown>;
+      readonly output: (options: { readonly target: string }) => Record<string, unknown>;
+    };
+  };
+};
+
+/** A dashboard tool for agent frameworks; also an AI SDK tool as is. */
+export interface DashboardTool {
+  name: string;
+  description: string;
+  inputSchema: DashboardToolSchema;
+  /**
+   * Resolves with OpenUI Cloud's response for create and edit (render it as is), or the
+   * dashboard as JSON for get. Throws a sentence for the model. `callContext` is the framework's.
+   */
+  execute(input: Record<string, unknown>, callContext?: unknown): Promise<string>;
+}
+
+/** A type, not an interface, so it fits `Record<string, Tool>` parameters such as the AI SDK's `tools`. */
+export type DashboardTools = Record<
+  "create_dashboard" | "edit_dashboard" | "get_dashboard",
+  DashboardTool
+>;
+
+/**
+ * A tool with `{ stream: true }`: `execute` yields each message (get has one) and returns the last,
+ * which is for the model. The AI SDK reads the last yield; LangChain, the return value.
+ */
+export interface DashboardStreamTool extends Omit<DashboardTool, "execute"> {
+  execute(
+    input: Record<string, unknown>,
+    callContext?: unknown,
+  ): AsyncGenerator<string, string | undefined>;
+}
+
+/** The tools with `{ stream: true }`. A type, not an interface, so it fits `Record<string, Tool>`. */
+export type DashboardStreamTools = {
+  create_dashboard: DashboardStreamTool;
+  edit_dashboard: DashboardStreamTool;
+  get_dashboard: DashboardStreamTool;
+};
+
+export interface DashboardToolsOptions {
+  /**
+   * Makes each `execute` an async generator function: it yields each message and returns the last.
+   * Use it with frameworks that support tool streaming, such as the AI SDK and LangChain.
+   */
+  stream?: boolean;
+  /** Cancels the tools' calls, as well as the framework's own signal. */
+  signal?: AbortSignal;
+}
+
 /**
  * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s), then,
  * once generation starts, resolves with the tool response: return it from your tool as is and
@@ -81,4 +155,17 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   ): Promise<CloudArtifact>;
   /** Runs this dashboard's data tools and generated scripts on your server. */
   readonly interpreter: Interpreter<Context>;
+  /**
+   * The tools for agent frameworks, as `context`'s user. With `stream: true`, create and edit
+   * yield each message as it comes: the first once the dashboard has an id, the last once it's
+   * saved or failed.
+   */
+  tools(
+    context: Context,
+    options?: DashboardToolsOptions & { stream?: false },
+  ): Promise<DashboardTools>;
+  tools(
+    context: Context,
+    options: DashboardToolsOptions & { stream: true },
+  ): Promise<DashboardStreamTools>;
 }
