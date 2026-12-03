@@ -1,5 +1,5 @@
-import { isElementNode, type ElementNode, type OpenUIError } from "@openuidev/lang-core";
-import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
+import { isElementNode, type ElementNode } from "@openuidev/lang-core";
+import { rendersSame, type RendererRuntime } from "@openuidev/lang-core/runtime";
 import {
   camelize,
   defineComponent,
@@ -25,7 +25,7 @@ import type { RenderNodeResult } from "./library.js";
  * @internal The Renderer's render-error channel for its element boundaries: set or clear (null)
  * one boundary's error (ignored by the runtime while streaming). Not part of the public context.
  */
-export const BOUNDARY_ERRORS: InjectionKey<(boundary: object, error: OpenUIError | null) => void> =
+export const BOUNDARY_ERRORS: InjectionKey<RendererRuntime["setRenderError"]> =
   Symbol("openui-boundary-errors");
 
 // The phases a boundary catches: a component's setup, render and mounted hook (0.4 caught an
@@ -127,7 +127,7 @@ export const RenderNode = defineComponent({
         renders.value++;
       }
       failed = shown;
-      reportError(boundary, renderErrorOf(shown.typeName, error));
+      reportError(boundary, { component: shown.typeName, error });
       return false;
     });
 

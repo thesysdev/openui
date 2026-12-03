@@ -85,71 +85,65 @@ export function useRendererQuery(): ComputedRef<RendererQueryState> {
   return useRendererContext().query;
 }
 
-/** The runtime without presentation: renders its default slot. */
-export const RendererRoot = defineComponent({
-  name: "RendererRoot",
+// A runtime is created for one library: a new library starts a new message (VNode keys are
+// primitives, so each library gets a number).
+const libraryKeys = new WeakMap<Library, number>();
+let libraryCount = 0;
+function libraryKey(library: Library): number {
+  let key = libraryKeys.get(library);
+  if (key === undefined) libraryKeys.set(library, (key = ++libraryCount));
+  return key;
+}
+
+/** One message's runtime: provides the contexts and renders the default slot. */
+const RendererMessage = defineComponent({
+  name: "RendererMessage",
   props: rendererProps,
   setup(props, { slots }) {
     const { runtime, view, tree, epoch } = useRendererRuntime(props);
 
     const isStreaming = computed(() => view.value.isStreaming);
     const isQueryLoading = computed(() => tree.value.isQueryLoading);
-    // Members of the view that keep their identity while text streams in. Reading them through
-    // these computeds, never `view` itself, keeps readers (fields, getFieldValue) from
-    // re-rendering on every chunk, as react-lang's context does not change per chunk.
-    const library = computed(() => view.value.library as Library);
-    const store = computed(() => view.value.store);
-    const queryManager = computed(() => view.value.queryManager);
-    const evaluationContext = computed(() => view.value.evaluationContext);
-    const triggerAction = computed(() => view.value.triggerAction);
-    const getFieldValue = computed(() => view.value.getFieldValue);
-    const setFieldValue = computed(() => view.value.setFieldValue);
-    const applyDefault = computed(() => view.value.applyDefault);
-    // The same function for every view of a runtime (RendererView.getParseResult): no computed.
-    const getParseResult = view.value.getParseResult;
-    // One object for the Renderer's life; changing members are read through getters.
+    // One object for the Renderer's life; members of the view are read through getters. The view
+    // keeps its identity while text streams in, so readers do not re-render on every chunk, as
+    // react-lang's context does not change per chunk.
     const context: OpenUIContextValue = markRaw({
-      get library() {
-        return library.value;
-      },
+      library: props.library,
       renderNode: renderDeep,
       triggerAction: (...args: Parameters<OpenUIContextValue["triggerAction"]>) =>
-        triggerAction.value(...args),
+        view.value.triggerAction(...args),
       isStreaming,
       isQueryLoading,
       get store() {
-        return store.value;
+        return view.value.store;
       },
       epoch,
-      storeSnapshot: computed(() => (void epoch.value, store.value.getSnapshot())),
-      querySnapshot: computed(() => (void epoch.value, queryManager.value.getSnapshot())),
+      storeSnapshot: computed(() => (void epoch.value, view.value.store.getSnapshot())),
+      querySnapshot: computed(() => (void epoch.value, view.value.queryManager.getSnapshot())),
       get evaluationContext() {
-        return evaluationContext.value;
+        return view.value.evaluationContext;
       },
       getFieldValue: (formName: string | undefined, name: string) => {
         void epoch.value;
-        return getFieldValue.value(formName, name);
+        return view.value.getFieldValue(formName, name);
       },
       setFieldValue: (...args: Parameters<OpenUIContextValue["setFieldValue"]>) =>
-        setFieldValue.value(...args),
-      applyDefault: (request) => applyDefault.value(request),
-      getParseResult,
+        view.value.setFieldValue(...args),
+      applyDefault: (request) => view.value.applyDefault(request),
+      getParseResult: () => runtime.getParseResult(),
       get queryManager() {
-        return queryManager.value;
+        return view.value.queryManager;
       },
     });
     provideOpenUIContext(context);
-    provide(BOUNDARY_ERRORS, (boundary: object, error: OpenUIError | null) => {
-      if (error) runtime.reportRenderError(error, boundary);
-      else runtime.clearRenderError(boundary);
-    });
+    provide(BOUNDARY_ERRORS, (boundary, failure) => runtime.setRenderError(boundary, failure));
 
     const query = computed<RendererQueryState>(() => {
       const { isQueryLoading: isLoading, queryErrors } = tree.value;
       return {
         isLoading,
         errors: queryErrors,
-        retry: () => view.value.retryQueries(),
+        retry: () => runtime.retry(),
         isRetrying: queryErrors.length > 0 && isLoading,
       };
     });
@@ -164,6 +158,15 @@ export const RendererRoot = defineComponent({
       const children = slots["default"]?.();
       return children?.length === 1 ? children[0] : children;
     };
+  },
+});
+
+/** The runtime without presentation: renders its default slot. */
+export const RendererRoot = defineComponent({
+  name: "RendererRoot",
+  props: rendererProps,
+  setup(props, { slots }) {
+    return () => h(RendererMessage, { ...props, key: libraryKey(props.library) }, slots);
   },
 });
 

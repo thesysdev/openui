@@ -1,18 +1,18 @@
 // The Vue glue of the lang-core renderer runtime (`@openuidev/lang-core/runtime`):
 //
-//   derive    computed (raw: never proxied)
-//   evaluate  computed that reads the epoch
-//   mount     onMounted
-//   commit    watch([view, epoch], ..., { flush: "post" })
-//   unmount   onUnmounted
+//   render          computed that reads the epoch (raw: never proxied)
+//   subscribe       bumps the epoch from onMounted to onUnmounted
+//   mount           onMounted
+//   commit          watch(render output, ..., { flush: "post" })
+//   unmount         onUnmounted
 //   reportOnServer  onServerPrefetch (server rendering only)
 //
-// The runtime owns every gate (streaming, bundle, generation, mounted); this file only wires
-// its calls to Vue's reactivity and never branches on its state.
+// The library is fixed for a runtime's life: RendererRoot keys its message on it. The runtime
+// owns every gate (streaming, bundle, generation, mounted); this file only wires its calls to
+// Vue's reactivity and never branches on its state.
 import type { ActionEvent, OpenUIError, ParseResult } from "@openuidev/lang-core";
 import {
   createRendererRuntime,
-  type RendererCallbacks,
   type RendererRuntime,
   type RendererTree,
   type RendererView,
@@ -45,7 +45,7 @@ export interface RendererRuntimeProps {
 
 export interface RendererRuntimeBinding {
   runtime: RendererRuntime;
-  /** The derived view of the current props. */
+  /** Keeps its identity while text streams in. */
   view: ComputedRef<RendererView>;
   /** The evaluated message; follows the props and every store or query notification. */
   tree: ComputedRef<RendererTree>;
@@ -55,46 +55,39 @@ export interface RendererRuntimeBinding {
 
 /** One renderer runtime for the calling component's life. Call from `setup`. */
 export function useRendererRuntime(props: RendererRuntimeProps): RendererRuntimeBinding {
-  // Callbacks are read live, so new callback props never re-create anything.
-  const callbacks = (): RendererCallbacks => ({
-    onAction: props.onAction,
-    onStateUpdate: props.onStateUpdate,
-    onError: props.onError,
-    onParseResult: props.onParseResult,
-  });
-  const runtime = createRendererRuntime(callbacks);
-
-  const epoch = shallowRef(runtime.epoch());
-  let stopEpoch = () => {};
-
-  // A computed's value is never proxied, so the view keeps lang-core's raw identities.
-  const view = computed(() =>
-    runtime.derive({
-      response: props.response,
-      isStreaming: props.isStreaming,
-      library: props.library,
-      initialState: props.initialState,
-      toolProvider: props.toolProvider,
+  const runtime = createRendererRuntime({
+    library: props.library,
+    initialState: () => props.initialState,
+    toolProvider: () => props.toolProvider,
+    // Callbacks are read live, so new callback props never re-create anything.
+    callbacks: () => ({
+      onAction: props.onAction,
+      onStateUpdate: props.onStateUpdate,
+      onError: props.onError,
+      onParseResult: props.onParseResult,
     }),
-  );
-
-  const tree = computed(() => {
-    void epoch.value;
-    return runtime.evaluate(view.value);
   });
 
-  // Client only: follow the epoch for the runtime's mounted life, then mount.
+  const epoch = shallowRef(0);
+  let stop = () => {};
+  // A computed's value is never proxied, so the output keeps lang-core's raw identities.
+  const out = computed(() => (void epoch.value, runtime.render(props.response, props.isStreaming)));
+  const view = computed(() => out.value.view);
+  const tree = computed(() => out.value.tree);
+
+  // Client only: follow the runtime's notifications for its mounted life, then mount.
   onMounted(() => {
-    stopEpoch = runtime.subscribe(() => {
-      epoch.value = runtime.epoch();
-    });
-    runtime.mount(view.value);
+    stop = runtime.subscribe(() => epoch.value++);
+    runtime.mount();
   });
-  watch([view, epoch], () => runtime.commit(view.value), { flush: "post" });
-  // Server only: onParseResult and onError once, as 0.4's watchers delivered them.
-  onServerPrefetch(() => runtime.reportOnServer(view.value));
+  watch(out, () => runtime.commit(), { flush: "post" });
+  // Server only: onParseResult and onError once. Render first: prefetch runs before the template.
+  onServerPrefetch(() => {
+    void out.value;
+    runtime.reportOnServer();
+  });
   onUnmounted(() => {
-    stopEpoch();
+    stop();
     runtime.unmount();
   });
 
