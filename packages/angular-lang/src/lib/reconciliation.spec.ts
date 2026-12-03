@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, Input, OnDestroy } from "@angular/core";
+import { ApplicationRef, Component, Input, OnDestroy, ViewContainerRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ElementNode } from "@openuidev/lang-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -249,17 +249,38 @@ describe("Angular node reconciliation", () => {
   });
 
   it("places a long list in linear time", () => {
-    const time = (n: number) => {
+    // Prepending one item to n items: count the work instead of timing it. Every view lookup
+    // (viewOf) and every container scan (indexOf) is counted; placement that rescans the earlier
+    // entries for each item, as in 0.4, makes the lookups grow with n squared.
+    const work = (n: number) => {
       const items = Array.from({ length: n }, (_, i) => node(`s${i}`, String(i)));
       const { fixture } = directRenderer(items);
-      const t0 = performance.now();
+      const component = fixture.componentInstance as unknown as {
+        slot: ViewContainerRef;
+        viewOf: (entry: unknown) => unknown;
+      };
+      const counts = { lookups: 0, scans: 0, moves: 0 };
+      const viewOf = component.viewOf.bind(component);
+      component.viewOf = (entry) => (counts.lookups++, viewOf(entry));
+      const slot = component.slot;
+      const indexOf = slot.indexOf.bind(slot);
+      const move = slot.move.bind(slot);
+      slot.indexOf = (view) => (counts.scans++, indexOf(view));
+      slot.move = (view, index) => (counts.moves++, move(view, index));
       fixture.componentRef.setInput("value", [node("new", "new"), ...items]);
       fixture.detectChanges();
-      return performance.now() - t0;
+      expect(fixture.nativeElement.querySelectorAll("input")).toHaveLength(n + 1);
+      expect(fixture.nativeElement.querySelector("input").value).toBe("new");
+      return counts;
     };
-    time(500);
-    const small = time(1000);
-    const large = time(4000);
-    expect(large / small).toBeLessThan(8);
+    const small = work(100);
+    const large = work(1000);
+    // Kept views stay where they are; the new view is created in place
+    expect(small.moves).toBe(0);
+    expect(large.moves).toBe(0);
+    // Container scans do not depend on the list length
+    expect(large.scans).toBe(small.scans);
+    // Lookups grow with the list, not with its square (10x the items: at most about 10x the work)
+    expect(large.lookups).toBeLessThanOrEqual(10 * small.lookups + 10);
   });
 });
