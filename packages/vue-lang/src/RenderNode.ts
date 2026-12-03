@@ -25,7 +25,7 @@ import type { RenderNodeResult } from "./library.js";
  * @internal The Renderer's render-error channel for its element boundaries: set or clear (null)
  * one boundary's error (ignored by the runtime while streaming). Not part of the public context.
  */
-export const BOUNDARY_ERRORS: InjectionKey<RendererRuntime["setRenderError"]> =
+export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
   Symbol("openui-boundary-errors");
 
 // The phases a boundary catches: a component's setup, render and mounted hook (0.4 caught an
@@ -103,7 +103,7 @@ export const RenderNode = defineComponent({
   props: { node: { type: Object as PropType<ElementNode>, required: true } },
   setup(props) {
     const ctx = useOpenUI();
-    const reportError = inject(BOUNDARY_ERRORS)!;
+    const setRenderError = inject(SET_RENDER_ERROR)!;
     const boundary = {};
     let shown = props.node;
     let good: ElementNode | null = null;
@@ -127,7 +127,7 @@ export const RenderNode = defineComponent({
         renders.value++;
       }
       failed = shown;
-      reportError(boundary, { component: shown.typeName, error });
+      setRenderError(boundary, { component: shown.typeName, error });
       return false;
     });
 
@@ -143,17 +143,17 @@ export const RenderNode = defineComponent({
       if (!failed) {
         good = shown;
         recovered = false;
-        reportError(boundary, null);
+        setRenderError(boundary, null);
       }
     };
     onMounted(rendered);
     onUpdated(rendered);
-    onUnmounted(() => reportError(boundary, null));
+    onUnmounted(() => setRenderError(boundary, null));
 
     const clearRecovered = () => {
       if (!recovered) return;
       recovered = false;
-      reportError(boundary, null);
+      setRenderError(boundary, null);
     };
 
     // Render again, and so retry a failed element
