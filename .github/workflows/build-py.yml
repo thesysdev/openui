@@ -5,15 +5,12 @@ on:
     branches: [main]
     paths:
       - "py/**"
-      # A version bump on the npm twin must reach the Python package too.
-      - "packages/server/package.json"
       - "scripts/sync-python-version.mjs"
       - ".github/workflows/build-py.yml"
   pull_request:
     branches: [main]
     paths:
       - "py/**"
-      - "packages/server/package.json"
       - "scripts/sync-python-version.mjs"
       - ".github/workflows/build-py.yml"
 
@@ -33,8 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # openui-server releases with @openuidev/server, at the same version.
-      - name: Version matches @openuidev/server
+      # changesets sets the version in package.json; pyproject.toml and uv.lock must follow.
+      - name: Version matches package.json
         run: node ../../scripts/sync-python-version.mjs --check
 
       - uses: astral-sh/setup-uv@v6

@@ -81,7 +81,7 @@ The full reference is at [openui.com/docs/api-reference/server-python](https://o
 
 ## Versions
 
-`openui-server` and `@openuidev/server` always have the same version, so `openui-server==0.6.0` has the features of `@openuidev/server@0.6.0`. A change to one goes in the other in the same release. To release a Python change, add a changeset for `@openuidev/server`: the version step bumps both.
+`openui-server` and `@openuidev/server` always have the same version, so `openui-server==0.6.0` has the features of `@openuidev/server@0.6.0`. A change to one goes in the other in the same release. To release a Python change, add a changeset for `openui-server` (`pnpm changeset` from the repo root). The two are a changesets fixed group, so it bumps both. `package.json` here is how changesets sees this package; it isn't published to npm.
 
 ## Develop
 

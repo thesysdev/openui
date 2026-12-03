@@ -73,10 +73,10 @@ jobs:
         # publishing; each package must have this workflow registered as a
         # trusted publisher on npmjs.com.
 
-      # openui-server is @openuidev/server in Python and releases at the same version
-      # (scripts/sync-python-version.mjs). Once that version is on npm, publish it to PyPI
-      # if it isn't there yet, so a failed upload is retried on the next push to main.
-      # PyPI needs this workflow registered as a trusted publisher for openui-server.
+      # changesets versions openui-server through py/server/package.json (private, so
+      # `changeset publish` skips it), in a fixed group with @openuidev/server. Publish that
+      # version to PyPI if it isn't there yet, so a failed upload is retried on the next push
+      # to main. PyPI needs this workflow registered as a trusted publisher for openui-server.
       - name: Set up uv
         if: steps.changesets.outputs.hasChangesets == 'false'
         uses: astral-sh/setup-uv@v6
@@ -86,11 +86,9 @@ jobs:
         working-directory: py/server
         run: |
           node ../../scripts/sync-python-version.mjs --check
-          version=$(node -p 'require("../../packages/server/package.json").version')
-          if ! npm view "@openuidev/server@$version" version | grep -q .; then
-            echo "@openuidev/server@$version isn't on npm: skipping PyPI"
-          elif curl -sfo /dev/null "https://pypi.org/pypi/openui-server/$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)/json"; then
-            echo "openui-server is already on PyPI at this version"
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          if curl -sfo /dev/null "https://pypi.org/pypi/openui-server/$version/json"; then
+            echo "openui-server $version is already on PyPI"
           else
             uv build
             uv publish --trusted-publishing always

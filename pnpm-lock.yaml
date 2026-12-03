@@ -1321,6 +1321,8 @@ importers:
         specifier: ^2.0.0
         version: 2.2.12(typescript@5.9.3)
 
+  py/server: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':
