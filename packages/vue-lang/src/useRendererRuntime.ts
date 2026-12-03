@@ -3,7 +3,7 @@
 //   render          computed that reads the epoch (raw: never proxied)
 //   subscribe       bumps the epoch from onMounted to onUnmounted
 //   mount           onMounted
-//   commit          watch(render output, ..., { flush: "post" })
+//   commit          watch(render output, ..., { flush: "post" }), then nextTick
 //   unmount         onUnmounted
 //   reportOnServer  onServerPrefetch (server rendering only)
 //
@@ -20,6 +20,7 @@ import {
 } from "@openuidev/lang-core/runtime";
 import {
   computed,
+  nextTick,
   onMounted,
   onServerPrefetch,
   onUnmounted,
@@ -80,7 +81,9 @@ export function useRendererRuntime(props: RendererRuntimeProps): RendererRuntime
     stop = runtime.subscribe(() => epoch.value++);
     runtime.mount();
   });
-  watch(out, () => runtime.commit(), { flush: "post" });
+  // After the flush's other post watchers too: the elements' set-default watchers were created
+  // after this one, so they run later in the same flush; react-lang's child effects run first.
+  watch(out, () => void nextTick(() => runtime.commit()), { flush: "post" });
   // Server only: onParseResult and onError once. Render first: prefetch runs before the template.
   onServerPrefetch(() => {
     void out.value;

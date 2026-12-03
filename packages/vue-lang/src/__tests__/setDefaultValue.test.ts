@@ -55,3 +55,20 @@ it("shows a default written when a finished message mounts", async () => {
   await flushPromises();
   expect(view.wrapper.find("output").text()).toBe("large");
 });
+
+it("stores the default when streaming ends before onError and onParseResult, as react-lang's child effects run first", async () => {
+  const log: string[] = [];
+  const program = 'root = Stack([Choice("size", "large")])';
+  const view = render(program, {
+    library,
+    isStreaming: true,
+    onStateUpdate: () => log.push("onStateUpdate"),
+    onError: () => log.push("onError"),
+    onParseResult: () => log.push("onParseResult"),
+  });
+  await flushPromises();
+  log.length = 0;
+  await view.wrapper.setProps({ isStreaming: false });
+  await flushPromises();
+  expect(log).toEqual(["onStateUpdate", "onError", "onParseResult"]);
+});
