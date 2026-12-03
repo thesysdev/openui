@@ -1,0 +1,212 @@
+---
+title: Jetpack Compose
+description: Render streamed OpenUI Lang with your own composables on Android.
+---
+
+The `com.openui:openui` library renders OpenUI Lang with your composables while the model streams it. It follows `@openuidev/react-lang` 1.2 and prints the same prompt for the same library. For the concepts, start with the [React-first OpenUI Lang docs](/docs/openui-lang/overview); this page shows the Kotlin side.
+
+## Install
+
+<Callout type="warn">
+  The libraries are not published yet; they go to Maven Central and the plugin to the Gradle Plugin
+  Portal at release. Until then, publish them to your local Maven repository from a clone of the
+  [openui repository](https://github.com/thesysdev/openui).
+</Callout>
+
+```bash
+cd packages/kotlin-lang
+./gradlew publishToMavenLocal
+```
+
+Add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then apply the plugin:
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.openui") version "0.0.1"
+}
+
+openui { library = "AppLibrary" } // the library openuiExportSpec writes
+```
+
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.21, Android Gradle plugin 9.5.3, Compose 1.12, and minSdk 26.
+
+## Define a component
+
+Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads.
+
+```kotlin title="Components.kt"
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.openui.annotations.OpenUIComponent
+import com.openui.compose.OpenUIActionPlan
+
+/** A flight the user can book. */
+@OpenUIComponent
+@Composable
+fun FlightCard(
+    from: String,
+    to: String,
+    price: Double? = null,
+    onBook: OpenUIActionPlan? = null,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        Text("$from → $to")
+        if (price != null) Text("$$price")
+        Button(onClick = { onBook?.invoke() }, enabled = onBook != null) { Text("Book") }
+    }
+}
+
+/** A screen with a title and flights. */
+@OpenUIComponent
+@Composable
+fun Screen(title: String, children: List<FlightCardComponent>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title)
+        children.forEach { it() }
+    }
+}
+```
+
+The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+
+## Library and spec
+
+The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists what the module declares:
+
+```kotlin title="AppLibrary.kt"
+import com.openui.compose.OpenUILibrary
+
+val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
+```
+
+Export the spec and commit it next to your backend:
+
+```bash
+./gradlew :app:openuiExportSpec   # writes app/build/openui/openui-spec.json
+```
+
+## Backend prompt
+
+Build the system prompt from the spec with `@openuidev/lang-core`. It is the same prompt React builds for the same library.
+
+```ts title="server.ts"
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: { tools: spec.tools ?? [] },
+});
+```
+
+Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+
+## Render a streamed message
+
+Use one `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming = false` when the reply ends.
+
+```kotlin title="AssistantMessage.kt"
+@Composable
+fun AssistantMessage(message: ChatMessage, chat: Chat) {
+    val state = rememberOpenUIState(message.savedState)
+    val uriHandler = LocalUriHandler.current
+    OpenUIView(
+        source = message.text,
+        isStreaming = message.isStreaming,
+        library = AppLibrary,
+        state = state,
+        onAction = { event ->
+            when (event) {
+                is OpenUIActionEvent.ContinueConversation ->
+                    chat.send(event.humanFriendlyMessage, event.formState?.toJson())
+                is OpenUIActionEvent.OpenUrl -> uriHandler.openUri(event.url)
+                is OpenUIActionEvent.Custom -> Unit
+            }
+        },
+        onStateUpdate = { chat.saveState(message.id, state.toJson()) },
+    )
+}
+```
+
+## Actions, forms, and tools
+
+A `@ToAssistant` press arrives as `ContinueConversation`: send its message and `formState` as the next user turn. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
+
+A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
+
+```kotlin
+/** A seat number. */
+@OpenUIComponent
+@Composable
+fun SeatField(
+    name: String,
+    value: OpenUIBinding<String?>,
+    rules: OpenUIRules? = null,
+    modifier: Modifier = Modifier,
+) {
+    val seat = rememberOpenUIField(name, value, rules)
+    OutlinedTextField(
+        value = seat.value ?: "",
+        onValueChange = { seat.value = it },
+        modifier = modifier.onFocusChanged { seat.focusChanged(it.isFocused) },
+        enabled = seat.enabled,
+        isError = seat.error != null,
+        supportingText = seat.error?.let { { Text(it) } },
+    )
+}
+```
+
+Declare tools for `Query()` and `Mutation()` as data classes and pass their handlers as `tools`:
+
+```kotlin
+/** Search flights between two airports. */
+@OpenUITool
+data class SearchFlights(val from: String, val to: String) : OpenUITool.Returns<List<Flight>>
+
+data class Flight(val id: String, val price: Double)
+
+val AppTools = openUITools {
+    on(SearchFlightsTool) { args -> FlightsApi.search(args.from, args.to) }
+}
+
+OpenUIView(text, streaming, AppLibrary, tools = AppTools)
+```
+
+The tool is named `search_flights` in the prompt. Handlers may suspend. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
+
+## Errors and saved state
+
+```kotlin
+OpenUIView(
+    source = message.text,
+    isStreaming = message.isStreaming,
+    library = AppLibrary,
+    state = rememberOpenUIState(message.savedState),
+    onError = { errors -> errors.forEach { log("${it.code.wire}: ${it.message}") } },
+)
+```
+
+`onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`.
+
+## Differences from React
+
+The renderer is typed, so it is stricter where React passes values through unchecked:
+
+- A value of the wrong type reads as `null`. A required prop without a value drops its component; a wrong child in a typed slot is dropped.
+- A value that fits no case of a union is a `type-mismatch` and is dropped. A number or boolean given to a union with a `String` case becomes its text.
+- An `Int` prop given `2.6` reads `3`, with a `type-mismatch` warning.
+- A data class keeps only its declared properties. Tool data shaped like a component stays data.
+- A typed enum or a typed number list cannot hold a partial value or `null`; declare `List<Double?>` for gaps.
+- A query does not run while the message streams, so a required prop that reads its result draws nothing until the stream ends.
+- A form submits only its own values (`{}` when untouched), never the whole page state. A shown literal value is submitted. A form renamed by an edit drops its old values.
+- `mergeStatements` skips an incomplete patch statement instead of merging it.
+- Composables cannot throw into an error boundary, so there is no `render-error`. There is no `library.prompt()`: the backend builds the prompt from the spec.
+
+See the [Kotlin API reference](/docs/api-reference/kotlin-lang).

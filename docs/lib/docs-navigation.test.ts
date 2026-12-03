@@ -60,6 +60,12 @@ describe("global docs navigation", () => {
       { type: "page", name: "Channels", url: "/docs/channels", children: undefined },
       {
         type: "page",
+        name: "Platforms",
+        url: "/docs/platforms",
+        children: undefined,
+      },
+      {
+        type: "page",
         name: "Cookbooks",
         url: "/cookbooks/conversational-analytics",
         children: undefined,

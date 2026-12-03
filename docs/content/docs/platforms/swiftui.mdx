@@ -1,0 +1,218 @@
+---
+title: SwiftUI
+description: Render streamed OpenUI Lang with your own SwiftUI views on iOS and macOS.
+---
+
+The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views while the model streams it. It follows `@openuidev/react-lang` 1.2 and prints the same prompt for the same library. For the concepts, start with the [React-first OpenUI Lang docs](/docs/openui-lang/overview); this page shows the Swift side.
+
+## Install
+
+Requires iOS 17+ or macOS 14+ and Xcode 26 (Swift 6.2).
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/thesysdev/openui", from: "0.0.1"),
+],
+// in your target's dependencies:
+.product(name: "OpenUI", package: "openui"),
+```
+
+In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, and add the `OpenUI` product.
+
+## Define a component
+
+Mark a view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The `///` comments are the descriptions the model reads.
+
+```swift title="Components.swift"
+import OpenUI
+import SwiftUI
+
+/// A flight the user can book.
+@OpenUIComponent
+struct FlightCard: View {
+    var from: String
+    var to: String
+    var price: Double?
+    var onBook: OpenUIActionPlan?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("\(from) → \(to)")
+            if let price { Text(price, format: .currency(code: "USD")) }
+            Button("Book") { onBook?() }
+        }
+    }
+}
+
+/// A screen with a title and flights.
+@OpenUIComponent
+struct Screen: View {
+    var title: String
+    var children: [FlightCard]
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(title).font(.headline)
+            ForEach(children.indices, id: \.self) { children[$0] }
+        }
+    }
+}
+```
+
+The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. An optional type or an initial value makes a prop optional. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+
+## Library and spec
+
+```swift title="AppLibrary.swift"
+enum AppLibrary {
+    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
+}
+```
+
+Export the spec from a unit test and commit it next to your backend:
+
+```swift title="SpecExportTests.swift"
+import OpenUI
+import XCTest
+@testable import App
+
+final class SpecExportTests: XCTestCase {
+    @MainActor func testExportSpec() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("openui-spec.json")
+        try OpenUI.exportSpec(AppLibrary.library, to: url)
+    }
+}
+```
+
+## Backend prompt
+
+Build the system prompt from the spec with `@openuidev/lang-core`. It is the same prompt React builds for the same library.
+
+```ts title="server.ts"
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: { tools: spec.tools ?? [] },
+});
+```
+
+Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+
+## Render a streamed message
+
+Use one `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming: false` when the reply ends.
+
+```swift title="AssistantMessage.swift"
+struct AssistantMessage: View {
+    @Binding var message: ChatMessage // text, isStreaming, state
+    var send: (String, OpenUIState?) -> Void
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
+            .openUILibrary(AppLibrary.library)
+            .onOpenUIAction { event in
+                switch event {
+                case .continueConversation:
+                    send(event.humanFriendlyMessage, event.formState)
+                case .openURL(let url, _):
+                    openURL(url)
+                case .custom(let name, let params, _):
+                    print(name, params.jsonString)
+                }
+            }
+    }
+}
+```
+
+The modifiers are environment values, so you can also set them once on a container.
+
+## Actions, forms, and tools
+
+A `@ToAssistant` press arrives as `.continueConversation`: send its message and `formState` as the next user turn. `@OpenUrl` arrives as `.openURL`; your app decides whether to open it. See [Actions](/docs/openui-lang/actions).
+
+A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and draws its control in `OpenUIFormField`:
+
+```swift
+/// Pick a seat.
+@OpenUIComponent
+struct SeatPicker: View {
+    var name: String
+    var seats: [String]
+    var rules: OpenUIRules?
+    @OpenUIBinding var value: String?
+
+    var body: some View {
+        OpenUIFormField(name, value: $value, rules: rules) { field in
+            Picker("Seat", selection: field.$value) {
+                ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
+            }
+            .disabled(!field.enabled)
+            if let error = field.error { Text(error).foregroundStyle(.red) }
+        }
+    }
+}
+```
+
+Declare tools for `Query()` and `Mutation()` as types, register them in the library (`tools: [SearchFlights.self]`), and answer them on the view:
+
+```swift
+/// Search flights between two airports.
+@OpenUITool(returns: [Flight].self)
+struct SearchFlights {
+    var from: String
+    var to: String
+}
+
+/// A flight result.
+@OpenUIModel(.inline)
+struct Flight {
+    var id: String
+    var price: Double
+}
+
+OpenUIView(text, isStreaming: isStreaming)
+    .openUILibrary(AppLibrary.library)
+    .openUITool(SearchFlights.self) { args in
+        try await FlightsAPI.search(from: args.from, to: args.to)
+    }
+```
+
+The tool is named `search_flights` in the prompt. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
+
+## Errors and saved state
+
+```swift
+OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
+    .onOpenUIError { errors in
+        for error in errors { print(error.code, error.message) }
+    }
+
+// Persist and restore a message's state
+let saved = message.state.json
+message.state = try OpenUIState(json: saved)
+```
+
+`onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means resolved. The `state` binding replaces React's `initialState` and `onStateUpdate`: every user change writes it, and setting it restores a saved state.
+
+## Differences from React
+
+The renderer is typed, so it is stricter where React passes values through unchecked:
+
+- A value of the wrong type reads as `nil`. A required prop without a value drops its component; a wrong child in a typed slot is dropped.
+- A value that fits no case of a union is a `type-mismatch` and is dropped. A number or boolean given to a union with a string case becomes its text.
+- An `Int` prop given `2.6` reads `3`, with a `type-mismatch` warning.
+- An inline object keeps only its declared keys. Tool data shaped like a component stays data.
+- A typed enum or a typed number list cannot hold a partial value or `null`; declare `[Double?]` for gaps.
+- A query does not run while the message streams, so a required prop that reads its result draws nothing until the stream ends.
+- A form submits only its own values (`{}` when untouched), never the whole page state. A shown literal value is submitted. A form renamed by an edit drops its old values.
+- `mergeStatements` skips an incomplete patch statement instead of merging it.
+- Views cannot throw, so there is no `render-error`. There is no `library.prompt()`: the backend builds the prompt from the spec.
+
+See the [`OpenUI` Swift API reference](/docs/api-reference/swift-lang).
