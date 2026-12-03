@@ -127,8 +127,10 @@ A component's stored properties are the props the model writes, in declaration o
 | `var data: OpenUIValue?` | `data?: any` |
 
 - **Order matters**: add new props at the end. Any order of required and optional props works.
-- **`///` comments are prompt text**: the summary paragraph of the type's and each property's doc
-  comment is sent with every request.
+- **`///` comments**: the summary paragraph of the type's doc comment is prompt text, sent with
+  every request. A property's doc comment becomes that prop's `description` in the spec's JSON
+  schema; lang-core's prompt prints only the signature and the type's summary, so put what the
+  model must know about a prop in the type's summary.
 - **Optional** means an optional type or an initial value (a two-way prop: only an optional type).
   Optional props are `nil` until they arrive; strings grow while streaming. A component draws once
   its required props arrived. The initial value is copied into the spec the model reads, so it is a
