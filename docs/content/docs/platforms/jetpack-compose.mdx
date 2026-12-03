@@ -3,7 +3,12 @@ title: Jetpack Compose
 description: Render streamed OpenUI Lang with your own composables on Android.
 ---
 
-The `com.openui:openui` library renders OpenUI Lang with your composables while the model streams it. It follows `@openuidev/react-lang` 1.2 and prints the same prompt for the same library. For the concepts, start with the [React-first OpenUI Lang docs](/docs/openui-lang/overview); this page shows the Kotlin side.
+The `com.openui:openui` library renders OpenUI Lang with your composables while the model streams it. It follows `@openuidev/react-lang` 1.3 and prints the same prompt for the same library. To learn more about OpenUI Lang, see [OpenUI Lang](/docs/openui-lang/overview).
+
+<Callout type="tip">
+  **Using a coding agent?** The OpenUI skill can help your agent set up OpenUI in your Android app.
+  [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
+</Callout>
 
 ## Install
 
@@ -246,19 +251,5 @@ OpenUIView(
 ```
 
 `code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
-
-## Differences from React
-
-The renderer is typed, so it is stricter where React passes values through unchecked:
-
-- A value of the wrong type reads as `null`. A required prop without a value drops its component; a wrong child in a typed slot is dropped.
-- A value that fits no case of a union is a `type-mismatch` and is dropped. A number or boolean given to a union with a `String` case becomes its text.
-- An `Int` prop given `2.6` reads `3`, with a `type-mismatch` warning.
-- A data class keeps only its declared properties. Tool data shaped like a component stays data.
-- A typed enum or a typed number list cannot hold a partial value or `null`; declare `List<Double?>` for gaps.
-- A query does not run while the message streams, so a required prop that reads its result draws nothing until the stream ends.
-- A form submits only its own values (`{}` when untouched), never the whole page state. A shown literal value is submitted. A form renamed by an edit drops its old values.
-- `mergeStatements` skips an incomplete patch statement instead of merging it.
-- Composables cannot throw into an error boundary, so there is no `render-error`. There is no `library.prompt()`: the backend builds the prompt from the spec.
 
 See the [Kotlin API reference](/docs/api-reference/kotlin-lang).
