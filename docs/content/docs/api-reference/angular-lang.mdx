@@ -96,14 +96,14 @@ export class AssistantMessageComponent {
 
 ### Inputs
 
-| Input          | Type                                   | Purpose                                                               |
-| :------------- | :------------------------------------- | :-------------------------------------------------------------------- |
-| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                      |
+| Input          | Type                                   | Purpose                                                                                                                                               |
+| :------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                                                                                                      |
 | `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing. A new library starts a new message: its state resets and its queries run again |
-| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`        |
-| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                           |
-| `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`             |
-| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                  |
+| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`                                                                                        |
+| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                                                                                                           |
+| `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`                                                                                             |
+| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                                                                                                  |
 
 ### Outputs
 
@@ -254,7 +254,7 @@ const result = parser.parse('root = Greeting("Alice")');
 console.log(result.root, result.meta.errors, result.meta.unresolved);
 ```
 
-Other exports include `createStreamingParser`, `parse`, `mergeStatements`, `generatePrompt`, and `generateSystemPrompt`. In server-only code, import these directly from `@openuidev/lang-core`.
+Other exports include `createStreamingParser`, `mergeStatements`, `generatePrompt`, and `generateSystemPrompt`. In server-only code, import these directly from `@openuidev/lang-core`.
 
 Inspect `ParseResult.meta.errors` and the renderer's `(error)` output. `OpenUIError.code` distinguishes `missing-required`, `null-required`, `unknown-component`, `excess-args`, `tool-not-found`, `tool-error`, `mcp-error`, and `render-error`. Check unresolved references and the presence of a root before treating a complete model response as valid.
 
