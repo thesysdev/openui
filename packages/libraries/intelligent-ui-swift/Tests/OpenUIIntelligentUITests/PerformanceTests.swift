@@ -133,6 +133,13 @@ final class PerformanceTests: XCTestCase {
 
     /// One long Markdown answer: headings, paragraphs, lists, code and a table.
     static func markdown(_ sections: Int) -> String {
+        let escaped = markdownText(sections).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+        return #"root = Col([Markdown("\#(escaped)")])"#
+    }
+
+    /// The Markdown text of `markdown(_:)`.
+    static func markdownText(_ sections: Int) -> String {
         var text = ""
         for index in 0..<sections {
             text += "## Section \(index)\n\nThis paragraph explains part \(index) with **bold**, *italic* and `code` spans, "
@@ -142,9 +149,7 @@ final class PerformanceTests: XCTestCase {
                 text += "```swift\nlet value = \(index)\nprint(value)\n```\n\n| A | B |\n|---|---|\n| \(index) | two |\n\n"
             }
         }
-        let escaped = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "\n", with: "\\n")
-        return #"root = Col([Markdown("\#(escaped)")])"#
+        return text
     }
 
     // MARK: Budgets (looser in a debug build; the release numbers are in each comment)

@@ -14,7 +14,7 @@ struct OIUMarkdown: View {
     @State private var parser = MarkdownParser()
 
     var body: some View {
-        // A streamed answer only grows at its end: the parser re-reads the last block and keeps
+        // A streamed answer only grows at its end: the parser re-reads the last two blocks and keeps
         // the others with their versions, and each block is an equatable view compared by its
         // version, so a chunk redraws the one block that changed.
         let blocks = parser.blocks(of: text)
@@ -30,7 +30,7 @@ struct OIUMarkdown: View {
 }
 
 /// A parsed block and its version: a number that changes whenever the block is read again.
-private struct ParsedMarkdownBlock {
+struct ParsedMarkdownBlock {
     let block: MarkdownBlock
     let start: Int
     let version: Int
@@ -39,7 +39,7 @@ private struct ParsedMarkdownBlock {
 /// The blocks of the text last parsed, so the next prefix re-reads only from the last block on.
 /// The source is compared by its UTF-8 bytes, so an equivalent respelling still parses again
 /// (and redraws) where `String` equality would call it unchanged.
-private final class MarkdownParser {
+final class MarkdownParser {
     private var source = ""
     private var normalized = ""
     private var parsed: [ParsedMarkdownBlock] = []
@@ -48,21 +48,27 @@ private final class MarkdownParser {
     func blocks(of text: String) -> [ParsedMarkdownBlock] {
         if text.utf8.count == source.utf8.count, text.utf8.elementsEqual(source.utf8) { return parsed }
         let next = MarkdownBlock.normalize(text)
-        // Re-read from the last block's line when the new text extends the old (a CR at the
-        // old end may join a following LF, so the old text must end on something else).
+        // Re-read from the block before the last when the new text extends the old (a CR at the
+        // old end may join a following LF, so the old text must end on something else). The
+        // last block may join the one before it once it grows: a lone "-" after a list is a
+        // paragraph until its text arrives and makes it the list's next item.
         var kept = parsed
+        var reread: [ParsedMarkdownBlock] = []
         var from = 0
-        if let last = parsed.last, source.utf8.last != UInt8(ascii: "\r"),
+        if !parsed.isEmpty, source.utf8.last != UInt8(ascii: "\r"),
            next.utf8.count >= normalized.utf8.count, next.utf8.starts(with: normalized.utf8) {
-            kept.removeLast()
-            from = last.start
+            reread = Array(kept.suffix(2))
+            kept.removeLast(reread.count)
+            from = reread[0].start
         } else {
             kept = []
         }
         version += 1
         let version = version
-        parsed = kept + MarkdownBlock.parseLocated(next, from: from).map {
-            ParsedMarkdownBlock(block: $0.block, start: $0.start, version: version)
+        parsed = kept + MarkdownBlock.parseLocated(next, from: from).map { new in
+            // A block read again and found the same keeps its version, and so its drawn views.
+            let same = reread.first { $0.start == new.start && $0.block == new.block }
+            return ParsedMarkdownBlock(block: new.block, start: new.start, version: same?.version ?? version)
         }
         source = text
         normalized = next

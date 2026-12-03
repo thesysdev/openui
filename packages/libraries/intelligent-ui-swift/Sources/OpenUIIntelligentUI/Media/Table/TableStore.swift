@@ -56,7 +56,10 @@ final class TableStore {
         // The first row that changed; rows before it keep their parse.
         var first = 0
         let shared = min(source.count, newRows.count)
-        while first < shared, source[first].prefix(count).elementsEqual(newRows[first].prefix(count)) { first += 1 }
+        while first < shared, source[first].prefix(count).elementsEqual(newRows[first].prefix(count)) {
+            refreshElements(row: first, from: newRows[first])
+            first += 1
+        }
         let removed = first < rows.count
         if removed {
             for index in first..<rows.count {
@@ -101,6 +104,26 @@ final class TableStore {
         if removed { recountWidths() }
         let right = (0..<count).map { numbers[$0] > 0 && others[$0] == 0 }
         return Model(header: header, rows: rows, textWidths: textWidths, rightAligned: right)
+    }
+
+    /// An unchanged row's components, taken from the new values. The runtime draws a component
+    /// cell by the element object itself (`OpenUIRender`), and an update that re-evaluates the
+    /// rows makes new objects for equal components: a row kept with its old ones would draw
+    /// nothing there. The row keeps its parsed text and widths, and redraws.
+    private func refreshElements(row index: Int, from values: [OpenUIValue]) {
+        guard rows[index].hasElements else { return }
+        var cells = rows[index].cells
+        var changed = false
+        for (column, value) in values.prefix(cells.count).enumerated() {
+            guard case let .element(new) = value.kind, case let .element(old) = cells[column],
+                  case let .element(drawn) = old.kind, drawn !== new else { continue }
+            cells[column] = .element(value)
+            changed = true
+        }
+        guard changed else { return }
+        revision += 1
+        source[index] = Array(values.prefix(columns.count))
+        rows[index] = Row(revision: revision, cells: cells, hasElements: true)
     }
 
     private func tally(_ vote: TableData.Alignment, column: Int, by step: Int) {

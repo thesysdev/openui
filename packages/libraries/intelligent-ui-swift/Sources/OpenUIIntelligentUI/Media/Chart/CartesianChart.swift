@@ -143,7 +143,9 @@ struct CartesianPlot: View {
                     AxisTick()
                     if let index = tick.as(Double.self).flatMap(Int.init(exactly:)),
                        let row = data.row(forCategory: index) {
-                        AxisValueLabel { Text(verbatim: row.label).id(ExactText(text: row.label)) }
+                        // At its own size: Swift Charts keeps a tick's label box across updates, so
+                        // a longer label arriving at the same tick (rows reordered) was cut short.
+                        AxisValueLabel { Text(verbatim: row.label).id(ExactText(text: row.label)).fixedSize() }
                     }
                 }
             }

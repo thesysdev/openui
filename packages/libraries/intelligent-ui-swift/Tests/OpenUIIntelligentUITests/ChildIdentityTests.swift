@@ -30,5 +30,29 @@ final class ChildIdentityTests: XCTestCase {
                            ["DELTA four", "alpha one", "charlie three"], container)  // sorted: a Grid's cells are read in no fixed order
         }
     }
+
+    /// thesys #128: a row kept from the last update drew nothing where its component cell was.
+    func testATableKeepsAComponentCellWhenARowIsAdded() throws {
+        let first = #"root = Table(["Fruit", "Count", "Status"], [["Apples", 3, Badge("In stock", "success")]])"#
+        let second = #"root = Table(["Fruit", "Count", "Status"], [["Apples", 3, Badge("In stock", "success")], ["Pears", 12, Badge("Lowish", "warning")]])"#
+        let drawn = try texts(first, then: second)
+        XCTAssert(drawn.contains("In stock"), "\(drawn)")
+        XCTAssert(drawn.contains("Lowish"), "\(drawn)")
+        // The rows swapped, then one removed.
+        let swapped = #"root = Table(["Fruit", "Count", "Status"], [["Pears", 12, Badge("Lowish", "warning")], ["Apples", 3, Badge("In stock", "success")]])"#
+        let afterSwap = try texts(second, then: swapped)
+        XCTAssert(afterSwap.contains("In stock") && afterSwap.contains("Lowish"), "\(afterSwap)")
+        let afterRemoval = try texts(second, then: first)
+        XCTAssert(afterRemoval.contains("In stock") && !afterRemoval.contains("Lowish"), "\(afterRemoval)")
+    }
+
+    /// thesys #129: Swift Charts kept a tick's label box, so a longer label there was cut ("Febr…").
+    func testAChartDrawsItsAxisLabelsInFullWhenRowsAreReordered() throws {
+        let chart = { (rows: String) in "root = Chart(\"bar\", [\(rows)])" }
+        let january = #"{month: "January", sales: 30}"#, february = #"{month: "February", sales: 45}"#, march = #"{month: "March", sales: 38}"#
+        let drawn = try texts(chart([january, february, march].joined(separator: ", ")),
+                              then: chart([january, march, february].joined(separator: ", ")))
+        XCTAssert(drawn.contains { $0.contains("February") }, "\(drawn)")
+    }
 }
 #endif
