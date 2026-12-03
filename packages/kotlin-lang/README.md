@@ -1,4 +1,4 @@
-# OpenUI for Kotlin and Jetpack Compose 0.0.1
+# OpenUI for Kotlin and Jetpack Compose 0.1.0
 
 Render OpenUI Lang, the compact UI language an LLM streams, as native Compose views. Text renders while the model
 writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.2 with `react-ui`.
@@ -30,7 +30,7 @@ Then add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolu
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")   // required; the build says so when it is missing
-    id("com.openui") version "0.0.1"            // adds com.openui:openui, KSP and openui-ksp
+    id("com.openui") version "0.1.0"            // adds com.openui:openui, KSP and openui-ksp
 }
 openui { library = "AppLibrary" }               // the library openuiExportSpec writes
 ```

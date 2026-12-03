@@ -4,4 +4,4 @@
 // libraries at the same coordinates); the plugin
 // compiles both values in, so it adds the runtime and the processor at its own coordinates.
 group = providers.gradleProperty("openui.group").getOrElse("com.openui")
-version = "0.0.1"
+version = "0.1.0"
