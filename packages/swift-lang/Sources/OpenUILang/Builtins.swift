@@ -56,6 +56,10 @@ func isStep(_ name: String) -> Bool { builtinCalls[name]?.kind == .action }
 /// lang-core builtins.ts: RESERVED_CALLS / isReservedCall (Query, Mutation).
 func isReservedCall(_ name: String) -> Bool { name == "Query" || name == "Mutation" }
 
+/// A name a library function or action may not take: a built-in call or a reserved one (OpenUI's
+/// library checks; the macro plugin, which cannot link this module, keeps its own copy).
+package func isBuiltinOrReservedCall(_ name: String) -> Bool { isBuiltin(name) || isReservedCall(name) }
+
 /// lang-core builtins.ts: resolveField (a dot path read with own-property reads).
 func resolveField(_ value: PropValue, _ path: String) -> PropValue {
     if path.isEmpty || value.isNullish { return .undefined }

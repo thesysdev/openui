@@ -57,11 +57,9 @@ extension View {
     /// Answers one tool with no result (`@OpenUITool` without `returns`).
     public func openUITool<T: OpenUIToolType>(_ type: T.Type, _ run: @escaping @MainActor @Sendable (T) async throws -> Void) -> some View
         where T.OpenUIResult == OpenUINoResult {
-        transformEnvironment(\.openUISetupTools) { tools in
-            tools.named[T.openUITool.name] = { @MainActor arguments in
-                try await run(openUIToolArguments(T.self, arguments))
-                return .null
-            }
+        openUITool(type) { arguments in
+            try await run(arguments)
+            return OpenUINoResult()
         }
     }
 }

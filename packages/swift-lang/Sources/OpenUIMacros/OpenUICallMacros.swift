@@ -10,6 +10,8 @@ import SwiftSyntax
 import SwiftSyntaxMacros
 
 /// lang-core's built-in calls and reserved names (a library action or function may not use them).
+/// A copy of OpenUILang's `builtinCalls` keys plus Query and Mutation (a compiler plugin cannot link
+/// OpenUILang): keep them equal.
 let reservedCallNames: Set<String> = [
     "Count", "First", "Last", "Sum", "Avg", "Min", "Max", "Sort", "Filter", "Round", "Abs", "Floor", "Ceil", "Each",
     "Run", "ToAssistant", "OpenUrl", "Set", "Reset", "Action", "Query", "Mutation",
@@ -28,7 +30,7 @@ struct CallModel {
         // do not apply to it.
         let calledWithAt = kind != "Tool"
         guard let s = decl.as(StructDeclSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error("@OpenUI\(kind) applies to a struct")))
+            context.error("@OpenUI\(kind) applies to a struct", at: node)
             return nil
         }
         // `@OpenUIName("x")` names it instead of the type (its peer macro reports a bad argument).
@@ -37,24 +39,21 @@ struct CallModel {
         if renamed != nil && given == nil { return nil }
         let name = given ?? s.name.text
         let at: Syntax = renamed.map(Syntax.init) ?? Syntax(s.name)
-        guard !calledWithAt || name.unicodeScalars.first.map(CharacterSet.uppercase) == true else {
+        guard !calledWithAt || name.unicodeScalars.first?.properties.isUppercase == true else {
             let fix = given == nil ? "rename `\(name)` to `\(name.capitalizedFirst)`" : "`@OpenUIName(\"\(name.capitalizedFirst)\")`"
-            context.diagnose(Diagnostic(node: at, message: OpenUIDiagnostic.error(
-                "the model calls a library \(kind.lowercased()) by its name in PascalCase: \(fix)")))
+            context.error("the model calls a library \(kind.lowercased()) by its name in PascalCase: \(fix)", at: at)
             return nil
         }
         if calledWithAt && reservedCallNames.contains(name) {
-            context.diagnose(Diagnostic(node: at, message: OpenUIDiagnostic.error(
-                "`\(name)` is a built-in of OpenUI Lang (@\(name)); give the \(kind.lowercased()) another name")))
+            context.error("`\(name)` is a built-in of OpenUI Lang (@\(name)); give the \(kind.lowercased()) another name", at: at)
             return nil
         }
         if s.genericParameterClause != nil {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error("a library \(kind.lowercased()) cannot be generic")))
+            context.error("a library \(kind.lowercased()) cannot be generic", at: s.name)
             return nil
         }
         if s.memberBlock.members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error(
-                "@OpenUI\(kind) needs the memberwise initializer; move your init into an extension")))
+            context.error("@OpenUI\(kind) needs the memberwise initializer; move your init into an extension", at: s.name)
             return nil
         }
         var failed = false
@@ -68,14 +67,13 @@ struct CallModel {
             }
         }
         if failed || !PropReader.checkUniqueNames(params, context) { return nil }
-        let modifiers = s.modifiers.map(\.name.text)
-        let access = modifiers.first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
+        let access = accessPrefix(s.modifiers)
         return (CallModel(name: name, description: Docs.summary(s.leadingTrivia), params: params, access: access), s)
     }
 
     /// The `@OpenUIName` attribute among `attributes`.
     static func callNameAttribute(_ attributes: AttributeListSyntax) -> AttributeSyntax? {
-        attributes.compactMap { $0.as(AttributeSyntax.self) }.first { PropReader.nameAttributes.contains($0.attributeName.trimmedDescription) }
+        attributes.named("OpenUIName")
     }
 
     func with(name: String) -> CallModel { CallModel(name: name, description: description, params: params, access: access) }
@@ -179,22 +177,20 @@ public struct OpenUIFunctionMacro: ExtensionMacro, MemberMacro {
         let calls = s.memberBlock.members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }
             .filter { $0.name.text == "callAsFunction" && !$0.modifiers.contains { $0.name.text == "static" } }
         guard let call = calls.first(where: { $0.signature.parameterClause.parameters.isEmpty }) else {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error(
-                "declare the function's result as `func callAsFunction() -> Result` (no parameters: the stored properties are the params)")))
+            context.error(
+                "declare the function's result as `func callAsFunction() -> Result` (no parameters: the stored properties are the params)", at: s.name)
             return nil
         }
         guard let returns = call.signature.returnClause?.type else {
-            context.diagnose(Diagnostic(node: call.name, message: OpenUIDiagnostic.error(
-                "`callAsFunction()` returns the function's result: add its type (`-> Double`)")))
+            context.error("`callAsFunction()` returns the function's result: add its type (`-> Double`)", at: call.name)
             return nil
         }
         if call.signature.effectSpecifiers?.asyncSpecifier != nil {
-            context.diagnose(Diagnostic(node: call.name, message: OpenUIDiagnostic.error(
-                "a library function runs while the program is evaluated: `callAsFunction()` cannot be async")))
+            context.error("a library function runs while the program is evaluated: `callAsFunction()` cannot be async", at: call.name)
             return nil
         }
         if call.modifiers.contains(where: { $0.name.text == "mutating" }) {
-            context.diagnose(Diagnostic(node: call.name, message: OpenUIDiagnostic.error("`callAsFunction()` cannot be mutating")))
+            context.error("`callAsFunction()` cannot be mutating", at: call.name)
             return nil
         }
         return (model, returns.trimmedDescription, call.signature.effectSpecifiers?.throwsClause != nil)
@@ -238,8 +234,7 @@ public struct OpenUIToolMacro: ExtensionMacro, MemberMacro {
         for arg in node.arguments?.as(LabeledExprListSyntax.self) ?? [] where arg.label?.text == "returns" {
             guard let member = arg.expression.as(MemberAccessExprSyntax.self), member.declName.baseName.text == "self",
                   let base = member.base else {
-                context.diagnose(Diagnostic(node: arg.expression, message: OpenUIDiagnostic.error(
-                    "write the result type as `returns: Type.self` (`returns: [Flight].self`)")))
+                context.error("write the result type as `returns: Type.self` (`returns: [Flight].self`)", at: arg.expression)
                 return nil
             }
             returns = base.trimmedDescription
@@ -276,8 +271,4 @@ func snakeCase(_ name: String) -> String {
         out += c.lowercased()
     }
     return out
-}
-
-private enum CharacterSet {
-    static func uppercase(_ c: Unicode.Scalar) -> Bool { c.properties.isUppercase }
 }

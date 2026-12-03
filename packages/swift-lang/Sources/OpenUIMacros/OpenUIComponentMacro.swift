@@ -54,8 +54,7 @@ public struct OpenUIComponentMacro: ExtensionMacro, MemberMacro, MemberAttribute
                 context.diagnose(replaceAttribute(node, with: "OpenUIModel",
                                                   "@OpenUIComponent is for views; an enum is a union (data): use @OpenUIModel"))
             } else {
-                context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                    "@OpenUIComponent applies to a SwiftUI View struct; use @OpenUIModel for data (a struct or an enum)")))
+                context.error("@OpenUIComponent applies to a SwiftUI View struct; use @OpenUIModel for data (a struct or an enum)", at: node)
             }
             return nil
         }
@@ -92,62 +91,65 @@ public struct OpenUINameMacro: PeerMacro {
                 return owners.contains(name.split(separator: ".").last.map(String.init) ?? name)
             } ?? false
             if !read {
-                context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                    "@OpenUIName on a property names a prop of an @OpenUIComponent, @OpenUIModel, @OpenUIAction, @OpenUIFunction or @OpenUITool struct; nothing reads it here")))
+                context.error(
+                    "@OpenUIName on a property names a prop of an @OpenUIComponent, @OpenUIModel, @OpenUIAction, @OpenUIFunction or @OpenUITool struct; nothing reads it here", at: node)
             }
             return []
         }
         if declaration.is(EnumCaseDeclSyntax.self) {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                "a choice's wire value is the case's raw value: `case premiumEconomy = \"premium-economy\"`, not @OpenUIName")))
+            context.error("a choice's wire value is the case's raw value: `case premiumEconomy = \"premium-economy\"`, not @OpenUIName", at: node)
             return []
         }
         guard declaration.is(StructDeclSyntax.self) || declaration.is(EnumDeclSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                "@OpenUIName goes on a component, a model, an action, a function, a tool, an inline object, a union, a choice enum or a prop")))
+            context.error(
+                "@OpenUIName goes on a component, a model, an action, a function, a tool, an inline object, a union, a choice enum or a prop", at: node)
             return []
         }
         let attributes = Syntax(declaration).asProtocol(DeclGroupSyntax.self)?.attributes ?? []
-        func has(_ macro: String) -> Bool {
-            attributes.contains { [macro, "OpenUI." + macro].contains($0.as(AttributeSyntax.self)?.attributeName.trimmedDescription ?? "") }
-        }
+        func has(_ macro: String) -> Bool { attributes.named(macro) != nil }
         if has("OpenUITool") {
             // A tool's name is its own (`find_flights`), not a name written after `@`.
             if toolNameArgument(node) == nil {
-                context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                    "@OpenUIName on a tool takes its name as a string literal of letters, digits, `_`, `.` or `-` (`@OpenUIName(\"find_flights\")`)")))
+                context.error(
+                    "@OpenUIName on a tool takes its name as a string literal of letters, digits, `_`, `.` or `-` (`@OpenUIName(\"find_flights\")`)", at: node)
             }
             return []
         }
         if has("OpenUIAction") || has("OpenUIFunction") {
             if PropReader.promptNameArgument(node) == nil {
-                context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(PropReader.nameMessage)))
+                context.error(PropReader.nameMessage, at: node)
             }
             return []
         }
         if PropReader.promptNameArgument(node) == nil {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(PropReader.nameMessage)))
-        } else if let d = Syntax(declaration).asProtocol(DeclGroupSyntax.self), openUIModelAttribute(d.attributes) == nil,
-                  !d.attributes.contains(where: { ["OpenUIComponent", "OpenUI.OpenUIComponent"].contains($0.as(AttributeSyntax.self)?.attributeName.trimmedDescription ?? "") }) {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                "@OpenUIName names an @OpenUIComponent, @OpenUIModel, @OpenUIAction, @OpenUIFunction or @OpenUITool type; add @OpenUIModel (on a choice enum it writes the name into the type)")))
+            context.error(PropReader.nameMessage, at: node)
+        } else if !has("OpenUIModel"), !has("OpenUIComponent") {
+            context.error(
+                "@OpenUIName names an @OpenUIComponent, @OpenUIModel, @OpenUIAction, @OpenUIFunction or @OpenUITool type; add @OpenUIModel (on a choice enum it writes the name into the type)", at: node)
         }
         return []
     }
 }
 
+/// `public ` or `package ` when the declaration has that access, else "": the access of the members
+/// the macros add.
+func accessPrefix(_ modifiers: DeclModifierListSyntax) -> String {
+    modifiers.map(\.name.text).first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
+}
+
+/// `type` (the text of an `OpenUIPropType`) named `typeName` in the prompt, when it has one.
+func namedPropType(_ typeName: String?, _ type: String) -> String {
+    typeName.map { "OpenUIPropType.named(\($0.swiftLiteral), \(type))" } ?? type
+}
+
 /// The `@OpenUIModel` attribute among `attributes`.
 func openUIModelAttribute(_ attributes: AttributeListSyntax) -> AttributeSyntax? {
-    attributes.compactMap { $0.as(AttributeSyntax.self) }.first {
-        ["OpenUIModel", "OpenUI.OpenUIModel"].contains($0.attributeName.trimmedDescription)
-    }
+    attributes.named("OpenUIModel")
 }
 
 /// The name an `@OpenUIName("x")` among `attributes` gives (nil: none, or not a valid name).
 func openUIName(_ attributes: AttributeListSyntax) -> String? {
-    attributes.compactMap { $0.as(AttributeSyntax.self) }
-        .first { PropReader.nameAttributes.contains($0.attributeName.trimmedDescription) }
-        .flatMap(PropReader.promptNameArgument)
+    attributes.named("OpenUIName").flatMap(PropReader.promptNameArgument)
 }
 
 /// `@OpenUIModel`: a type the model writes as data, not a drawn view. On a struct a named model
@@ -196,8 +198,7 @@ public struct OpenUIModelMacro: ExtensionMacro, MemberMacro {
         if let args = node.arguments?.as(LabeledExprListSyntax.self), !args.isEmpty {
             let text = args.first?.expression.trimmedDescription
             guard args.count == 1, args.first?.label == nil, [".inline", "OpenUIModelKind.inline"].contains(text) else {
-                context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                    "@OpenUIModel takes no arguments (a named model) or `.inline` (an object written inline)")))
+                context.error("@OpenUIModel takes no arguments (a named model) or `.inline` (an object written inline)", at: node)
                 return nil
             }
             inline = true
@@ -210,14 +211,13 @@ public struct OpenUIModelMacro: ExtensionMacro, MemberMacro {
             }
             let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
             if inherits.contains(where: { ["String", "Int"].contains($0) }), let name = openUIName(e.attributes) {
-                let access = e.modifiers.map(\.name.text).first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
+                let access = accessPrefix(e.modifiers)
                 return .choice(name: name, access: access)
             }
             return UnionModel.read(node, e, context).map(Model.union)
         }
         guard let s = decl.as(StructDeclSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: OpenUIDiagnostic.error(
-                "@OpenUIModel applies to a struct (an object type) or an enum (a union)")))
+            context.error("@OpenUIModel applies to a struct (an object type) or an enum (a union)", at: node)
             return nil
         }
         if s.isView {
@@ -347,22 +347,18 @@ struct ComponentModel {
                                               "@OpenUIComponent is for views; `\(s.name.text)` is not a View, so it is data: use @OpenUIModel"))
             return nil
         }
-        if object, s.genericParameterClause != nil {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error("\(macroName) struct cannot be generic")))
-            return nil
-        }
         // A view parameter (`struct Panel<Content: View>` with `@ViewBuilder var content: Content`)
         // cannot be filled by the model: children are `OpenUIChildren`.
         if s.genericParameterClause != nil {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error(
-                "\(macroName) cannot be generic: a component's children are `var content: OpenUIChildren` (any components), not @ViewBuilder content; use OpenUIChildren")))
+            context.error(object ? "\(macroName) struct cannot be generic"
+                : "\(macroName) cannot be generic: a component's children are `var content: OpenUIChildren` (any components), not @ViewBuilder content; use OpenUIChildren",
+                at: s.name)
             return nil
         }
         // The expansion builds the value with the memberwise initializer, which Swift leaves out
         // when the struct declares an init of its own (an init in an extension keeps it).
         if s.memberBlock.members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) {
-            context.diagnose(Diagnostic(node: s.name, message: OpenUIDiagnostic.error(
-                "\(macroName) needs the memberwise initializer; move your init into an extension")))
+            context.error("\(macroName) needs the memberwise initializer; move your init into an extension", at: s.name)
             return nil
         }
 
@@ -380,13 +376,12 @@ struct ComponentModel {
         // An inline object's type is written out in full wherever it is used, so one that holds
         // itself would be infinite. A named model or a component is referred to by name instead.
         if object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
-            context.diagnose(Diagnostic(node: own.node, message: OpenUIDiagnostic.error(
-                "an inline object cannot hold itself (`\(own.label): \(own.declaredType)`): drop `.inline` to make `\(s.name.text)` a named model, which is referred to by name")))
+            context.error(
+                "an inline object cannot hold itself (`\(own.label): \(own.declaredType)`): drop `.inline` to make `\(s.name.text)` a named model, which is referred to by name", at: own.node)
             return nil
         }
 
-        let modifiers = s.modifiers.map(\.name.text)
-        let access = modifiers.first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
+        let access = accessPrefix(s.modifiers)
         return ComponentModel(name: name, typeName: owner == .object ? given : nil,
                               description: Docs.summary(s.leadingTrivia), props: props, access: access)
     }
@@ -506,9 +501,7 @@ struct ComponentModel {
         [
             """
             nonisolated \(raw: access)static var openUIPropType: OpenUIPropType {
-                \(raw: typeName.map { "OpenUIPropType.named(\($0.swiftLiteral), " } ?? "")OpenUIPropType.object([
-                    \(raw: propDeclarations)
-                ])\(raw: typeName == nil ? "" : ")")
+                \(raw: namedPropType(typeName, "OpenUIPropType.object([\n        \(propDeclarations)\n    ])"))
             }
             """,
             """
@@ -568,13 +561,13 @@ struct UnionModel {
 
     static func read(_ node: AttributeSyntax, _ e: EnumDeclSyntax, _ context: some MacroExpansionContext) -> UnionModel? {
         if e.genericParameterClause != nil {
-            context.diagnose(Diagnostic(node: e.name, message: OpenUIDiagnostic.error("a union enum cannot be generic")))
+            context.error("a union enum cannot be generic", at: e.name)
             return nil
         }
         let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
         if let raw = inherits.first(where: { ["String", "Int"].contains($0) }) {
-            context.diagnose(Diagnostic(node: e.name, message: OpenUIDiagnostic.error(
-                "a \(raw) enum is a choice, not a union: drop @OpenUIModel and conform it to OpenUIChoice (or name it with @OpenUIName)")))
+            context.error(
+                "a \(raw) enum is a choice, not a union: drop @OpenUIModel and conform it to OpenUIChoice (or name it with @OpenUIName)", at: e.name)
             return nil
         }
         var cases: [Case] = []
@@ -583,12 +576,12 @@ struct UnionModel {
             for element in decl.elements {
                 guard let params = element.parameterClause?.parameters, params.count == 1, let only = params.first,
                       only.firstName == nil || only.firstName?.text == "_" else {
-                    context.diagnose(Diagnostic(node: element, message: OpenUIDiagnostic.error(
-                        "each case of a union holds one value of its type: `case \(element.name.text)(\(element.name.text.capitalizedFirst))`")))
+                    context.error(
+                        "each case of a union holds one value of its type: `case \(element.name.text)(\(element.name.text.capitalizedFirst))`", at: element)
                     return nil
                 }
                 if only.defaultValue != nil {
-                    context.diagnose(Diagnostic(node: element, message: OpenUIDiagnostic.error("a union case has no default value")))
+                    context.error("a union case has no default value", at: element)
                     return nil
                 }
                 let type = only.type
@@ -599,26 +592,24 @@ struct UnionModel {
                 case .value: nil
                 }
                 if let problem {
-                    context.diagnose(Diagnostic(node: only.type, message: OpenUIDiagnostic.error(
-                        "case `\(element.name.text)`: \(problem)")))
+                    context.error("case `\(element.name.text)`: \(problem)", at: only.type)
                     return nil
                 }
                 // A union's cases are written out in full wherever it is used: one that holds itself
                 // (other than through a component or named model) would be infinite.
                 if mentions(type.trimmedDescription, e.name.text) {
-                    context.diagnose(Diagnostic(node: only.type, message: OpenUIDiagnostic.error(
-                        "case `\(element.name.text)`: a union cannot hold itself; hold a component or a named model (@OpenUIModel struct) that holds it")))
+                    context.error(
+                        "case `\(element.name.text)`: a union cannot hold itself; hold a component or a named model (@OpenUIModel struct) that holds it", at: only.type)
                     return nil
                 }
                 cases.append(Case(name: element.name.text, type: type.trimmedDescription))
             }
         }
         guard !cases.isEmpty else {
-            context.diagnose(Diagnostic(node: e.name, message: OpenUIDiagnostic.error("a union needs at least one case")))
+            context.error("a union needs at least one case", at: e.name)
             return nil
         }
-        let modifiers = e.modifiers.map(\.name.text)
-        let access = modifiers.first { ["public", "package"].contains($0) }.map { $0 + " " } ?? ""
+        let access = accessPrefix(e.modifiers)
         return UnionModel(cases: cases, access: access, typeName: openUIName(e.attributes))
     }
 
@@ -636,7 +627,7 @@ struct UnionModel {
         return [
             """
             nonisolated \(raw: access)static var openUIPropType: OpenUIPropType {
-                \(raw: typeName.map { "OpenUIPropType.named(\($0.swiftLiteral), " } ?? "")OpenUIPropType.union(flattening: [\(raw: types)])\(raw: typeName == nil ? "" : ")")
+                \(raw: namedPropType(typeName, "OpenUIPropType.union(flattening: [\(types)])"))
             }
             """,
             """

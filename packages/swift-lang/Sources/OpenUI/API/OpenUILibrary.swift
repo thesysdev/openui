@@ -91,7 +91,7 @@ public struct OpenUILibrary: Sendable {
         // call, a component or another function or action.
         var claimed = Set(components.map(\.name))
         for (kind, name) in typedFunctions.map({ ("Function", $0.name) }) + actions.map({ ("Action", $0.name) }) {
-            guard !openUIReservedCallNames.contains(name), claimed.insert(name).inserted else {
+            guard !langIsReservedCall(name), claimed.insert(name).inserted else {
                 throw OpenUILibraryError("\(kind) \"\(name)\" collides with a built-in, component, function, or action of the same name. Rename it.")
             }
         }

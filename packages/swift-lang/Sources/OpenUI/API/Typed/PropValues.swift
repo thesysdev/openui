@@ -438,20 +438,11 @@ extension OpenUIProp {
     /// - `required`: the property is not optional and has no initial value.
     /// - `default`: the property's initial value (written to the spec, used when the model leaves
     ///   the prop out).
-    /// - `of`: the component names a child prop accepts (nil: any).
     @_documentation(visibility: internal)
     public static func _typed<T: OpenUIPropValue>(_ type: T.Type, _ name: String, required: Bool = false, default value: T? = nil,
-                                                 bindable: Bool = false, of types: [String]? = nil,
-                                                 description: String? = nil) -> OpenUIProp {
-        var propType = T.openUIPropType
-        if let types {
-            switch propType {
-            case .array: propType = .array(.component(types))
-            default: propType = .component(types)
-            }
-        }
+                                                 bindable: Bool = false, description: String? = nil) -> OpenUIProp {
         let defaultValue = value.map(\.openUIValue).flatMap { $0.isNull ? nil : $0 }
-        return OpenUIProp(name, propType, required: required && defaultValue == nil, default: defaultValue, bindable: bindable,
+        return OpenUIProp(name, T.openUIPropType, required: required && defaultValue == nil, default: defaultValue, bindable: bindable,
                           description: description)
     }
 }
@@ -526,10 +517,4 @@ public struct OpenUIObjectValues: Sendable {
     public static func record(_ pairs: [(String, OpenUIValue)]) -> OpenUIValue {
         .record(pairs.filter { !$0.1.isNull })
     }
-}
-
-/// Helpers the typed layer shares.
-enum OpenUITyped {
-    /// The signature text of a type (`number`, `"a" | "b"`, `Series[]`).
-    static func typeText(_ type: OpenUIPropType) -> String { LibrarySpec.typeText(type) }
 }
