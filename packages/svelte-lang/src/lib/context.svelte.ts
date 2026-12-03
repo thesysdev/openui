@@ -9,7 +9,7 @@ import type {
 import type { ActionConfig } from "@openuidev/lang-core/runtime";
 import { getContext, setContext, untrack } from "svelte";
 import type { Library } from "./library.js";
-import { getMessageState, type MessageState } from "./runtime.svelte.js";
+import { getRendererState, type RendererState } from "./runtime.svelte.js";
 
 export type { ActionConfig };
 
@@ -190,7 +190,7 @@ export function useSetDefaultValue({
   shouldTriggerSaveCallback?: boolean;
 }): void {
   const ctx = getOpenUIContext();
-  const message = getMessageState();
+  const message = getRendererState();
 
   // The runtime decides whether to write (never while streaming, only over undefined); this
   // effect re-runs when any input changes, as react-lang's useEffect dependencies do.
@@ -211,11 +211,11 @@ export function useSetDefaultValue({
 // ─── The context a Renderer provides ───
 
 /**
- * The context value over one message runtime; every field reads the current view. A form name
+ * The context value over one renderer runtime; every field reads the current view. A form name
  * may also be the getter `getFormName()` returns (0.4 code passed its result on as the name).
  */
 export function createOpenUIContext(
-  message: MessageState,
+  message: RendererState,
   library: () => Library,
 ): OpenUIContextValue {
   return {

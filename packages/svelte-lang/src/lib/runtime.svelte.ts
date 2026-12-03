@@ -1,5 +1,5 @@
 /**
- * The Svelte glue over the lang-core message runtime (`@openuidev/lang-core/runtime`, PORTING.md):
+ * The Svelte glue over the lang-core renderer runtime (`@openuidev/lang-core/runtime`, PORTING.md):
  *
  * | Call             | Svelte 5                       |
  * | ---------------- | ------------------------------ |
@@ -14,21 +14,21 @@
  */
 import type { ActionEvent, QuerySnapshot } from "@openuidev/lang-core";
 import {
-  createMessageRuntime,
-  type MessageRuntime,
-  type MessageTree,
-  type MessageView,
+  createRendererRuntime,
+  type RendererRuntime,
+  type RendererTree,
+  type RendererView,
 } from "@openuidev/lang-core/runtime";
 import { getContext, onMount, setContext, untrack } from "svelte";
 import type { RendererProps } from "./index.js";
 
 /** One rendered message: the runtime and its reactive reads. Internal: not exported. */
-export interface MessageState {
-  readonly runtime: MessageRuntime;
+export interface RendererState {
+  readonly runtime: RendererRuntime;
   /** The view of the current props (`rt.derive`). */
-  readonly view: MessageView;
+  readonly view: RendererView;
   /** The evaluated message (`rt.evaluate(view)`). */
-  readonly tree: MessageTree;
+  readonly tree: RendererTree;
   /** Changes on every store or query notification: read it to track them. */
   readonly epoch: number;
   /**
@@ -36,7 +36,7 @@ export interface MessageState {
    * `view` keeps readers (fields, boundaries) from re-running on every chunk.
    */
   readonly parts: Pick<
-    MessageView,
+    RendererView,
     | "isStreaming"
     | "store"
     | "queryManager"
@@ -51,10 +51,10 @@ export interface MessageState {
 }
 
 /**
- * Creates the message runtime for one Renderer. Call during component init with the `$props()`
+ * Creates the renderer runtime for one Renderer. Call during component init with the `$props()`
  * object: its fields are read live.
  */
-export function createMessageState(props: RendererProps): MessageState {
+export function createRendererState(props: RendererProps): RendererState {
   // setFieldValue(..., shouldTriggerSaveCallback = false) changes the store without saving, as
   // svelte-lang 0.4 did: the store listener's onStateUpdate is held back and the next saving write
   // sends the latest state.
@@ -64,7 +64,7 @@ export function createMessageState(props: RendererProps): MessageState {
   };
 
   // Callbacks are read when the runtime calls them, never tracked by the caller's effect.
-  const runtime = createMessageRuntime(() =>
+  const runtime = createRendererRuntime(() =>
     untrack(() => ({
       onAction: props.onAction as ((event: ActionEvent) => void) | undefined,
       onStateUpdate,
@@ -93,9 +93,9 @@ export function createMessageState(props: RendererProps): MessageState {
   const evaluationContext = $derived(view.evaluationContext);
   const getFieldValue = $derived(view.getFieldValue);
   // Handlers call these: they read the current view when called and need no $derived.
-  const triggerAction: MessageView["triggerAction"] = (...args) =>
+  const triggerAction: RendererView["triggerAction"] = (...args) =>
     untrack(() => view).triggerAction(...args);
-  const setFieldValue: MessageView["setFieldValue"] = (
+  const setFieldValue: RendererView["setFieldValue"] = (
     formName,
     componentType,
     name,
@@ -185,15 +185,15 @@ export function createMessageState(props: RendererProps): MessageState {
   };
 }
 
-const MESSAGE_CONTEXT_KEY = Symbol("openui-message");
+const RENDERER_CONTEXT_KEY = Symbol("openui-renderer");
 
-export function setMessageState(state: MessageState): void {
-  setContext(MESSAGE_CONTEXT_KEY, state);
+export function setRendererState(state: RendererState): void {
+  setContext(RENDERER_CONTEXT_KEY, state);
 }
 
-/** The message runtime of the nearest Renderer (internal: element boundaries, set-default). */
-export function getMessageState(): MessageState {
-  const state = getContext<MessageState | undefined>(MESSAGE_CONTEXT_KEY);
+/** The renderer runtime of the nearest Renderer (internal: element boundaries, set-default). */
+export function getRendererState(): RendererState {
+  const state = getContext<RendererState | undefined>(RENDERER_CONTEXT_KEY);
   if (!state) throw new Error("OpenUI components must be rendered within a <Renderer />.");
   return state;
 }
