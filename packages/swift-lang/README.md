@@ -3,7 +3,7 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.2. iOS 17+, macOS 14+, Swift 6.2 (Xcode 26+). Version 0.0.1.
+follows `@openuidev/react-lang` 1.2. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 0.0.1.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
 parser and headless runtime, a port of `@openuidev/lang-core` 1.2). The API matches the Android
@@ -22,6 +22,10 @@ plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 600 
 of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
 are visible with Xcode's member import visibility on.
+
+Xcode 27 (Swift 6.4) or later: `@OpenUIComponent` puts a body macro on your view's `var body`, which
+Swift accepts on a property from 6.4. Xcode 26 (Swift 6.2, 6.3) reports the package's tools version
+6.4 when it resolves it.
 
 To work on the SDK: `swift build` and `swift test` in `packages/swift-lang`. The prompt half of the
 shared fixture runs lang-core in Node from this repository's `packages/react-lang` (after

@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 // OpenUI for Swift: the OpenUI Lang parser (OpenUILang, a port of @openuidev/lang-core) and the
 // SwiftUI runtime with its macros (OpenUI). The repository's root Package.swift exposes the same
 // products for installs by URL.
