@@ -101,7 +101,7 @@ export class AssistantMessageComponent {
 | `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                                                                                                      |
 | `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing. A new library starts a new message: its state resets and its queries run again |
 | `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`                                                                                        |
-| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                                                                                                           |
+| `initialState` | `Record<string, unknown> \| undefined` | State to hydrate; a new object adds or overwrites state                                                                                               |
 | `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`                                                                                             |
 | `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                                                                                                  |
 

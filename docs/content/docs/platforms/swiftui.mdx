@@ -265,6 +265,8 @@ func userTurn(_ text: String, _ context: OpenUIValue?, _ formState: OpenUIState?
 
 A `@ToAssistant` press arrives as `.continueConversation`: send its message, its `context` (`context?.jsonString`), and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
 
+Like react-lang, two fast presses of a button send two events; guard double submits in your `.onOpenUIAction` handler (or your button) if each press costs a model turn.
+
 A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and renders its control inside `OpenUIFormField`:
 
 ```swift
