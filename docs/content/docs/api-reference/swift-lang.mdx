@@ -174,7 +174,7 @@ Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `fo
 
 ## Errors and limits
 
-`OpenUIError` has `code`, `message`, `hint`, `component`, `path`, `toolName`, `source`, `statementId`, and `severity`. Codes include `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`, `tool-error`, `depth-limit`, and `size-limit`.
+`OpenUIError` has `code`, `message`, `hint`, `component`, `path`, `toolName`, `source`, `statementId`, and `severity`. Codes include `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`, `tool-error`, `depth-limit`, and `size-limit`; `code.rawValue` is that string.
 
 Model output is untrusted: past 128 levels of nesting, 1 MiB of text, 10,000 drawn components, or 1,000,000 evaluation steps, the view draws what fits and reports `depth-limit` or `size-limit`.
 
