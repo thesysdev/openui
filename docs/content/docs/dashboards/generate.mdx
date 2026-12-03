@@ -3,7 +3,7 @@ title: Generate a dashboard
 description: Create a dashboard from a title and a prompt with dashboards.create.
 ---
 
-`dashboards.create()` starts building a dashboard from a title and a prompt. It returns as soon as the dashboard has an id, and generation continues in the background. The renderer streams the dashboard while it's built.
+`dashboards.create()` builds a dashboard from a title and a prompt. It returns once the dashboard is saved or failed, often a minute or more. To show the dashboard while it's built, pass `{ stream: true }`: see [Dashboard methods](/docs/api-reference/server#dashboard-methods).
 
 ```ts tab="Server"
 import { dashboards } from "@/lib/openui";
@@ -61,4 +61,4 @@ For example, "revenue by plan for the last 90 days as a stacked bar chart, with 
 
 The dashboard is saved as soon as its build starts, with its title and no content yet. From then on, it's in the [dashboard list](/docs/dashboards/list), and it can be [shared](/docs/dashboards/sharing), renamed, or [rendered](/docs/dashboards/render) by id, which streams the build. Its content is saved when generation finishes. Until then, an [edit](/docs/dashboards/edit) is rejected with a 409.
 
-If generation fails, the renderer shows the error in its `Error` slot, and the new dashboard is deleted. Errors before generation starts, such as a missing `userId`, reject the `create` call with an `OpenUIApiError` that has a `code` and an HTTP `status`.
+If generation fails, `create` resolves with a response that says why, the renderer shows the error in its `Error` slot, and the new dashboard is deleted. Errors before generation starts, such as a missing `userId`, reject the `create` call with an `OpenUIApiError` that has a `code` and an HTTP `status`.
