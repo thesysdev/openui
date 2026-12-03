@@ -13,8 +13,9 @@ struct TableRowView: View, @MainActor Equatable {
     let ruled: Bool
     let style: TableStyle
     let theme: IntelligentTheme
-    /// Reports a component cell's width, so its column can grow to it.
-    var measured: ((Int, CGFloat) -> Void)? = nil
+    /// Reports a component cell's width (its column, the component, the width), so its column
+    /// can be as wide as it.
+    var measured: ((Int, OpenUIValue, CGFloat) -> Void)? = nil
     /// Reports the height of a row with a component, rule included.
     var measuredHeight: ((CGFloat) -> Void)? = nil
 
@@ -64,7 +65,7 @@ struct TableRowView: View, @MainActor Equatable {
         case let .element(value):
             HStack(spacing: 0) { OpenUIRender(value) }
                 .fixedSize()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured?(column, $0) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured?(column, value, $0) }
         case .empty:
             EmptyView()
         }

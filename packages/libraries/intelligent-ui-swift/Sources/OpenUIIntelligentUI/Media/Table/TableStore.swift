@@ -47,6 +47,36 @@ final class TableStore {
     private var others: [Int] = []
     private var textWidths: [CGFloat] = []
     private var revision = 0
+    /// Each component cell's width as drawn, by column then row. A cell that is no longer a
+    /// component keeps its entry, which `componentWidths()` passes over.
+    private var drawnWidths: [Int: [Int: CGFloat]] = [:]
+
+    /// The widest drawn component in each column, among the cells that are components now.
+    func componentWidths() -> [Int: CGFloat] {
+        drawnWidths.compactMapValuesWithKeys { column, byRow in widest(byRow, column: column) }
+    }
+
+    /// Records a component cell's width as drawn. True when its column's widest component changed.
+    /// A view on its way out reports too, after the view that replaced it and with no width: only
+    /// the component the cell holds now counts.
+    func measured(_ component: OpenUIValue, row: Int, column: Int, width: CGFloat) -> Bool {
+        guard row < rows.count, column < rows[row].cells.count, case let .element(current) = rows[row].cells[column],
+              case let .element(held) = current.kind, case let .element(reported) = component.kind, held === reported
+        else { return false }
+        let before = widest(drawnWidths[column] ?? [:], column: column)
+        drawnWidths[column, default: [:]][row] = width
+        let after = widest(drawnWidths[column] ?? [:], column: column)
+        return abs((before ?? 0) - (after ?? 0)) > 0.5
+    }
+
+    private func widest(_ byRow: [Int: CGFloat], column: Int) -> CGFloat? {
+        var widest: CGFloat? = nil
+        for (row, width) in byRow where row < rows.count && column < rows[row].cells.count {
+            guard case .element = rows[row].cells[column], width > widest ?? -1 else { continue }
+            widest = width
+        }
+        return widest
+    }
 
     func update(columns: [String], rows newRows: [[OpenUIValue]], theme: IntelligentTheme) -> Model {
         if columns != self.columns || theme != self.theme {
@@ -159,5 +189,13 @@ final class TableStore {
         votes = []
         numbers = Array(repeating: 0, count: columns.count)
         others = Array(repeating: 0, count: columns.count)
+    }
+}
+
+private extension Dictionary {
+    func compactMapValuesWithKeys<T>(_ transform: (Key, Value) -> T?) -> [Key: T] {
+        var result: [Key: T] = [:]
+        for (key, value) in self { if let new = transform(key, value) { result[key] = new } }
+        return result
     }
 }
