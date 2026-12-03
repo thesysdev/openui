@@ -39,6 +39,7 @@ internal fun OpenUIProcessor.generateAction(c: KSClassDeclaration) {
     val vis = visibility(c) ?: run { log.error("OpenUI: @OpenUIAction class `$simple` is private; make it internal or public.", c); return }
     if (name in BUILTIN_CALLS) { log.error("OpenUI: action `$name` collides with the built-in `@$name`. Rename it.", c); return }
     val fields = classParams(c, "OpenUIAction") ?: return
+    if (nameTaken(c.packageName.asString(), "${simple}Action", "@OpenUIAction `$simple`", c)) return
     if (!claim(name, c)) return
     val d = doc(c)
     val qn = c.qualifiedName!!.asString()
@@ -93,6 +94,7 @@ internal fun OpenUIProcessor.generateTool(c: KSClassDeclaration) {
     val r = returns.arguments.firstOrNull()?.type?.resolve()
     if (r == null) { log.error("OpenUI: @OpenUITool class `$simple`: `OpenUITool.Returns` needs its result type.", c); return }
     val fields = classParams(c, "OpenUITool") ?: return
+    if (nameTaken(c.packageName.asString(), "${simple}Tool", "@OpenUITool `$simple`", c)) return
     if (!toolNames.add(name)) { log.error("OpenUI: two @OpenUITool classes are called \"$name\"; set `@OpenUIName(\"...\")` on one.", c); return }
     val ret = if (r.qn() == "kotlin.Unit") null else model(r.makeNotNullable(), c, "tool `$simple` result", Where.Data, decoded = false) ?: return
     val d = doc(c)
@@ -130,6 +132,7 @@ internal fun OpenUIProcessor.generateFunction(f: KSFunctionDeclaration) {
     if (f.typeParameters.isNotEmpty() || f.extensionReceiver != null) { log.error("OpenUI: @OpenUIFunction `$fn` cannot be generic or an extension function.", f); return }
     if (Modifier.SUSPEND in f.modifiers || f.annotations.any { it.shortName.asString() == "Composable" }) { log.error("OpenUI: @OpenUIFunction `$fn` is a plain function (not suspend, not @Composable).", f); return }
     if (name in BUILTIN_CALLS) { log.error("OpenUI: function `$fn` is called `@$name`, which is a built-in. Rename it.", f); return }
+    if (nameTaken(f.packageName.asString(), value, "@OpenUIFunction `$fn`", f)) return
     if (!claim(name, f)) return
     val d = doc(f)
     val fields = fieldsOf(f.parameters, d, "function `$fn`", emptySet()) ?: return

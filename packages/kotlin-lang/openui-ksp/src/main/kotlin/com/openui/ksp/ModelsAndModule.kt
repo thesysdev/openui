@@ -36,6 +36,7 @@ internal fun OpenUIProcessor.generateModel(c: KSClassDeclaration) {
     if (Modifier.DATA !in c.modifiers || c.classKind != ClassKind.CLASS) { log.error("OpenUI: @OpenUIModel goes on a data class (its constructor parameters are the props).", c); return }
     if (c.typeParameters.isNotEmpty()) { log.error("OpenUI: @OpenUIModel class `$simple` cannot be generic.", c); return }
     val (name, _) = modelOf(c) ?: return
+    if (nameTaken(c.packageName.asString(), "${simple}Model", "@OpenUIModel `$simple`", c)) return
     if (!claim(name, c)) return
     val d = doc(c)
     val codecs = Codecs(propText = true)

@@ -881,4 +881,64 @@ class DevxProcessorTest {
         for (s in listOf("import androidx.compose.runtime.Composable\n", "import com.openui.annotations.OpenUIComponent\n", "import com.openui.compose.OpenUIChildren\n"))
             assertTrue(s in cls, "missing `$s` in\n$cls")
     }
+
+    @Test
+    fun aDeclarationNamedLikeAGeneratedValueIsReportedAtTheAnnotatedDeclaration() {
+        val annotated = """
+            package n
+
+            import androidx.compose.runtime.Composable
+            import com.openui.annotations.OpenUIAction
+            import com.openui.annotations.OpenUIComponent
+            import com.openui.annotations.OpenUIFunction
+            import com.openui.annotations.OpenUIModel
+            import com.openui.annotations.OpenUITool
+
+            @OpenUIComponent @Composable fun Card(title: String) {}
+            @OpenUIModel data class Series(val name: String)
+            @OpenUIAction data class Copy(val text: String)
+            @OpenUITool data class Search(val q: String) : OpenUITool.Returns<Unit>
+            @OpenUIFunction fun formatPrice(v: Double): String = v.toString()
+        """
+        // The app's own declarations of those names, in the same package: a class, object or property
+        // clashes with a generated class, object or `val` alike (Kotlin: conflicting declarations).
+        val own = """
+            package n
+
+            class CardComponent
+            val SeriesModel = 1
+            class CopyAction
+            val SearchTool = 2
+            object FormatPriceFunction
+        """
+        val run = process(mapOf("src/n/A.kt" to annotated, "src/n/Own.kt" to own), emptyMap())
+        fun taken(owner: String, simple: String, line: Int, rename: String) =
+            "OpenUI: $owner generates `$simple`, which Own.kt:$line already declares in package `n`; rename that declaration or $rename."
+        assertEquals(listOf(
+            10 to taken("@OpenUIComponent `Card`", "CardComponent", 3, "`Card`"),
+            11 to taken("@OpenUIModel `Series`", "SeriesModel", 4, "`Series`"),
+            12 to taken("@OpenUIAction `Copy`", "CopyAction", 5, "`Copy`"),
+            13 to taken("@OpenUITool `Search`", "SearchTool", 6, "`Search`"),
+            14 to taken("@OpenUIFunction `formatPrice`", "FormatPriceFunction", 7, "`formatPrice`"),
+        ), run.errors.sortedBy { it.first })
+        assertTrue(run.generated.keys.none { it.startsWith("Card") || it.startsWith("Series") || it.startsWith("Copy") || it.startsWith("Search") || it.startsWith("FormatPrice") },
+            run.generated.keys.toString())
+    }
+
+    @Test
+    fun aComponentParameterNamedModifierIsTheCallersModifier() {
+        val run = process("""
+            package n
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import com.openui.annotations.OpenUIComponent
+
+            @OpenUIComponent @Composable fun Badge(text: String, modifier: String = "") {}
+            @OpenUIComponent @Composable fun Chip(text: String, modifier: Modifier? = null) {}
+        """)
+        assertEquals(listOf(7 to "OpenUI: `Badge` parameter `modifier`: a component's `modifier` is the caller's `Modifier` (`BadgeComponent` passes it on by that name); " +
+            "rename this parameter or make it `modifier: Modifier`."), run.errors)
+        assertTrue("ChipComponent.kt" in run.generated, run.generated.keys.toString())
+    }
 }

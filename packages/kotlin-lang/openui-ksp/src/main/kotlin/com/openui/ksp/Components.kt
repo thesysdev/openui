@@ -17,6 +17,7 @@ import com.google.devtools.ksp.symbol.KSFunctionDeclaration
  */
 internal fun OpenUIProcessor.generateComponentClass(f: KSFunctionDeclaration) {
     val c = componentClassParams(f) ?: return
+    if (nameTaken(c.pkg, c.cls, "@OpenUIComponent `${c.fn}`", f)) return
     classFailures.remove(c.qn)
     componentClasses.add(c.qn)
     componentByQn[c.clsQn] = c.name
@@ -64,6 +65,12 @@ private fun OpenUIProcessor.componentClassParams(f: KSFunctionDeclaration): Comp
     for (p in f.parameters) {
         val n = p.name!!.asString()
         if (p.type.resolve().qn() == "androidx.compose.ui.Modifier") { takesModifier = true; continue }
+        // `<Fn>Component.invoke(modifier: Modifier)` passes the caller's modifier on as `modifier`.
+        if (n == "modifier") {
+            log.error("OpenUI: `$fn` parameter `modifier`: a component's `modifier` is the caller's `Modifier` (`$cls` passes it on by that name); " +
+                "rename this parameter or make it `modifier: Modifier`.", p)
+            return null
+        }
         val written = (p.location as? FileLocation)?.let { SourceDefaults.param(src, it.lineNumber, n) } ?: run {
             log.error("OpenUI: `$fn` parameter `$n`: openui-ksp could not read its type from the source (it repeats the type as written in `$cls`). " +
                 "Write the parameter on its own as `$n: Type` (or `$n: Type = default`).", p)
