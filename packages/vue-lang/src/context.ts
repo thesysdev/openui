@@ -5,16 +5,10 @@ import type {
   QuerySnapshot,
   Store,
 } from "@openuidev/lang-core";
-import type {
-  ActionConfig,
-  DefaultValueRequest,
-  TriggerAction,
-} from "@openuidev/lang-core/runtime";
+import type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 import type { InjectionKey, MaybeRefOrGetter, Ref } from "vue";
 import { inject, onMounted, provide, toValue, watch } from "vue";
 import type { Library, RenderNodeResult } from "./library.js";
-
-export type { ActionConfig };
 
 // ─── OpenUI context ───
 

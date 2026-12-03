@@ -11,7 +11,6 @@ export type {
   Library,
   LibraryDefinition,
   LibraryExtension,
-  LibraryJSONSchema,
   PromptOptions,
   RenderNodeResult,
   SubComponentOf,
@@ -35,7 +34,6 @@ export type { RendererComponent, RendererProps, RendererQueryState } from "./Ren
 
 // ─── Context (composables for use inside component renderers) ───
 
-export type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 export {
   provideFormName,
   provideOpenUIContext,
@@ -49,7 +47,7 @@ export {
   useSetFieldValue,
   useTriggerAction,
 } from "./context.js";
-export type { ActionConfig, OpenUIContextValue } from "./context.js";
+export type { OpenUIContextValue } from "./context.js";
 
 // ─── State fields and reactive props ───
 
@@ -60,7 +58,6 @@ export { useStateField } from "./useStateField.js";
 
 // ─── Form validation ───
 
-export type { FieldErrors } from "@openuidev/lang-core/runtime";
 export { createFormValidation, provideFormValidation, useFormValidation } from "./validation.js";
 export type { FormValidationContextValue } from "./validation.js";
 
