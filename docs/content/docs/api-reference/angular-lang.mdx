@@ -99,7 +99,7 @@ export class AssistantMessageComponent {
 | Input          | Type                                   | Purpose                                                               |
 | :------------- | :------------------------------------- | :-------------------------------------------------------------------- |
 | `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                      |
-| `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing |
+| `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing. A new library starts a new message: its state resets and its queries run again |
 | `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`        |
 | `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                           |
 | `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`             |

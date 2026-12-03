@@ -92,7 +92,7 @@ Pass the accumulated response text as it streams. Callbacks are ordinary props.
 | `onError`       | `(errors: OpenUIError[]) => void`       | Structured errors; `[]` when resolved                          |
 | `queryLoader`   | `Snippet`                               | Loading indicator while queries fetch; defaults to a spinner   |
 
-Changing `library` re-parses with the new library. Create each library once at module scope; its schema and parser are cached per library object.
+Changing `library` starts a new message: its state resets and its queries run again. Create each library once at module scope.
 
 A program renders from its `root =` statement. Without one, the first statement that calls the library's root component is used, with a `no-root` warning.
 
