@@ -119,45 +119,13 @@ export function defineDashboard<Context extends ExecutionContext>(
     ...actAsFields(api, { userId: context.userId, groupIds: edit ? context.groupIds : undefined }),
   });
 
-  /** How a round ended: the dashboard started, or the model's tool calls to run. */
+  /** How a round ended: the dashboard saved or failed, or the model's tool calls to run. */
   type Round = { done: true } | { calls: ModelToolCall[]; artifactId: string; version?: string };
   /** The dashboard's id and the build's version, as far as the build has them. */
   type Ids = { artifactId?: string; version?: string };
 
   const notStarted = () =>
     new OpenUIApiError("OpenUI Cloud didn't start a background artifact", "invalid_response", 502);
-
-  /**
-   * One round, not streamed. Once the dashboard starts, yields OpenUI Cloud's tool response
-   * while it keeps generating. Each tool-call reply names the id and version.
-   */
-  async function* readReply(
-    body: unknown,
-    _ids: Ids,
-    signal?: AbortSignal,
-  ): AsyncGenerator<string, Round> {
-    const reply = await api.send("POST", DASHBOARD_ROUTE, { body, signal });
-    const choice: unknown = Array.isArray(reply["choices"]) ? reply["choices"][0] : undefined;
-    const message = isRecord(choice) ? choice["message"] : undefined;
-    // The dashboard started: the message is the tool response for your agent's model.
-    if (
-      isRecord(choice) &&
-      choice["finish_reason"] === "stop" &&
-      isRecord(message) &&
-      typeof message["content"] === "string" &&
-      message["content"]
-    ) {
-      yield message["content"];
-      return { done: true };
-    }
-    const toolCalls = isRecord(message) ? message["tool_calls"] : undefined;
-    if (!Array.isArray(toolCalls) || !toolCalls.length) throw notStarted();
-    return {
-      calls: toolCalls,
-      artifactId: reply["artifact_id"] as string,
-      version: reply["artifact_version"] as string | undefined,
-    };
-  }
 
   /**
    * One round, streamed: yields each whole message OpenUI Cloud sends. The id and version
@@ -201,9 +169,8 @@ export function defineDashboard<Context extends ExecutionContext>(
     return { calls, artifactId, version };
   }
 
-  /** Runs the tool rounds until the dashboard starts generating; yields what `readRound` does. */
+  /** Runs the tool rounds and the generation; yields each message OpenUI Cloud sends. */
   async function* build(
-    readRound: typeof readReply,
     context: Context,
     prompt: string,
     call: { title?: string; id?: string },
@@ -215,7 +182,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     // OpenUI Cloud ends the rounds: the model writes once it's done, or at maxToolRounds.
     for (;;) {
       const body = request(context, messages, ids.artifactId, call.id !== undefined);
-      const round = yield* readRound(body, ids, signal);
+      const round = yield* readStream(body, ids, signal);
       if ("done" in round) return;
       const { calls, artifactId, version } = round;
       ids = { artifactId, version };
@@ -233,26 +200,24 @@ export function defineDashboard<Context extends ExecutionContext>(
     }
   }
 
-  /** Runs a build plain or streamed. `args` is read inside, so bad ones fail like any error. */
+  /**
+   * Runs a build streamed, or plain: then it waits until the dashboard is saved or failed and
+   * resolves with the last message. `args` is read inside, so bad ones fail like any error.
+   */
   function run(
     options: (RequestOptions & { stream?: boolean }) | undefined,
     context: Context,
     args: () => { prompt: string; call: { title?: string; id?: string } },
   ) {
-    const signal = options?.signal;
-    if (options?.stream) {
-      return (async function* () {
-        const { prompt, call } = args();
-        yield* build(readStream, context, prompt, call, signal);
-      })();
-    }
-    return (async () => {
+    const messages = (async function* () {
       const { prompt, call } = args();
-      let started = "";
-      for await (const message of build(readReply, context, prompt, call, signal)) {
-        started = message;
-      }
-      return started;
+      yield* build(context, prompt, call, options?.signal);
+    })();
+    if (options?.stream) return messages;
+    return (async () => {
+      let last = "";
+      for await (const message of messages) last = message;
+      return last;
     })();
   }
 

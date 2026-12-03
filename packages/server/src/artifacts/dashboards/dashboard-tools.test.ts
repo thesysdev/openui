@@ -36,19 +36,15 @@ function sse(...messages: string[]) {
   return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
 }
 
-/** A dashboard on a fake OpenUI Cloud that starts every build and serves art_1, or answers `status`. */
+/** A dashboard on a fake OpenUI Cloud that streams every build and serves art_1, or answers `status`. */
 function setup(status = 200) {
-  const { fetch, requests } = fakeFetch(({ method, headers }) => {
+  const { fetch, requests } = fakeFetch(({ method }) => {
     if (status !== 200) return json({ error: { message: "Refused" } }, status);
-    if (headers["Accept"] === "text/event-stream") return sse(STARTED, CLOUD_REPLY);
     if (method === "GET") {
       const { name, content } = DASHBOARD;
       return json({ id: "art_1", kind: "dashboard", name, content, is_editable: true });
     }
-    return json({
-      artifact_id: "art_1",
-      choices: [{ message: { role: "assistant", content: CLOUD_REPLY }, finish_reason: "stop" }],
-    });
+    return sse(STARTED, CLOUD_REPLY);
   });
   const api = createCloudApi({ apiKey: "k", baseUrl: "https://cloud.test", fetch });
   const dashboard = defineDashboard<Context>(api, {
@@ -93,7 +89,7 @@ describe("dashboard.tools()", () => {
     });
   });
 
-  it("creates as the user, returning OpenUI Cloud's response and then the reply reminder", async () => {
+  it("creates as the user, returning OpenUI Cloud's last message and then the reply reminder", async () => {
     const { dashboard, requests } = setup();
     const tools = await dashboard.tools(context);
     const result = await tools.create_dashboard.execute({ title: "Sales", prompt: "By region" });
