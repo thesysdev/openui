@@ -18,7 +18,7 @@ pnpm add @openuidev/vue-lang zod
 
 **Peer dependencies:** `vue >=3.5.0`, `zod ^3.25.0 || ^4.0.0`
 
-This package runs on `@openuidev/lang-core` 1.3 (OpenUI Lang 1.0), at parity with `@openuidev/react-lang`: reactive `$state`, queries and mutations, action plans, custom actions and library functions. Parsing, state, queries, actions and error collection run in lang-core's message runtime (`@openuidev/lang-core/runtime`); this package is the Vue view layer over it.
+This package runs on `@openuidev/lang-core` 1.3 (OpenUI Lang 1.0), at parity with `@openuidev/react-lang`: reactive `$state`, queries and mutations, action plans, custom actions and library functions. Parsing, state, queries, actions and error collection run in lang-core's renderer runtime (`@openuidev/lang-core/runtime`); this package is the Vue view layer over it.
 
 ## Overview
 
@@ -270,7 +270,7 @@ silently (react-lang reports it as `parse-failed`).
 
 ### From 0.4 to 1.3
 
-1.3 runs on `@openuidev/lang-core` `~1.3.0` and its message runtime, and follows
+1.3 runs on `@openuidev/lang-core` `~1.3.0` and its renderer runtime, and follows
 `@openuidev/react-lang` 1.3:
 
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.

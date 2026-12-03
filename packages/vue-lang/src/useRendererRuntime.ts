@@ -1,4 +1,4 @@
-// The Vue glue of the lang-core message runtime (lang-core runtime/PORTING.md, timing table):
+// The Vue glue of the lang-core renderer runtime (lang-core runtime/PORTING.md, timing table):
 //
 //   derive    computed (raw: never proxied)
 //   evaluate  computed that reads the epoch
@@ -11,11 +11,11 @@
 // its calls to Vue's reactivity and never branches on its state.
 import type { ActionEvent, OpenUIError, ParseResult } from "@openuidev/lang-core";
 import {
-  createMessageRuntime,
-  type MessageCallbacks,
-  type MessageRuntime,
-  type MessageTree,
-  type MessageView,
+  createRendererRuntime,
+  type RendererCallbacks,
+  type RendererRuntime,
+  type RendererTree,
+  type RendererView,
   type ToolProviderInput,
 } from "@openuidev/lang-core/runtime";
 import {
@@ -31,7 +31,7 @@ import {
 import type { Library } from "./library.js";
 
 /** The Renderer props the runtime reads (a Vue props object, so reads are tracked). */
-export interface MessageRuntimeProps {
+export interface RendererRuntimeProps {
   response: string | null;
   library: Library;
   isStreaming: boolean;
@@ -43,26 +43,26 @@ export interface MessageRuntimeProps {
   onParseResult?: (result: ParseResult | null) => void;
 }
 
-export interface MessageRuntimeBinding {
-  runtime: MessageRuntime;
+export interface RendererRuntimeBinding {
+  runtime: RendererRuntime;
   /** The derived view of the current props. */
-  view: ComputedRef<MessageView>;
+  view: ComputedRef<RendererView>;
   /** The evaluated message; follows the props and every store or query notification. */
-  tree: ComputedRef<MessageTree>;
+  tree: ComputedRef<RendererTree>;
   /** Bumped on every store or query notification. */
   epoch: Readonly<ShallowRef<number>>;
 }
 
-/** One message runtime for the calling component's life. Call from `setup`. */
-export function useMessageRuntime(props: MessageRuntimeProps): MessageRuntimeBinding {
+/** One renderer runtime for the calling component's life. Call from `setup`. */
+export function useRendererRuntime(props: RendererRuntimeProps): RendererRuntimeBinding {
   // Callbacks are read live, so new callback props never re-create anything.
-  const callbacks = (): MessageCallbacks => ({
+  const callbacks = (): RendererCallbacks => ({
     onAction: props.onAction,
     onStateUpdate: props.onStateUpdate,
     onError: props.onError,
     onParseResult: props.onParseResult,
   });
-  const runtime = createMessageRuntime(callbacks);
+  const runtime = createRendererRuntime(callbacks);
 
   const epoch = shallowRef(runtime.epoch());
   let stopEpoch = () => {};
