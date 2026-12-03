@@ -6,7 +6,6 @@ import Field from "./Field.svelte";
 import Group from "./Group.svelte";
 import LegacyField from "./LegacyField.svelte";
 import Probe from "./Probe.svelte";
-import Row from "./Row.svelte";
 import Setter from "./Setter.svelte";
 import Thrower from "./Thrower.svelte";
 
@@ -48,12 +47,6 @@ export const library = createLibrary({
       props: z.object({ name: z.string(), initial: z.string().optional() }),
       description: "Persists a default value",
       component: Defaulted,
-    }),
-    defineComponent({
-      name: "Row",
-      props: z.object({ label: z.string() }),
-      description: "A table row",
-      component: Row,
     }),
     defineComponent({
       name: "Setter",
