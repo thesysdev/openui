@@ -25,7 +25,7 @@
     "@openuidev/react-headless": "0.20.0",
     "@openuidev/react-lang": "1.2.0",
     "@openuidev/react-ui": "0.20.0",
-    "@openuidev/server": "0.6.0",
+    "@openuidev/server": "0.6.1",
     "ai": "^7.0.162",
     "assistant-stream": "^0.3.55",
     "class-variance-authority": "^0.7.1",
