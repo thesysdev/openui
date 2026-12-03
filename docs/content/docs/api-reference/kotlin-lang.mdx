@@ -176,7 +176,7 @@ Previews and tests: `FlightCardComponent.preview(...)`, `OpenUIBinding.preview(3
 
 ## Tools
 
-`openUITools { on(SearchFlightsTool) { args -> ... } }` handles typed tools; handlers may suspend and run on the main thread. `tool("name") { args -> ... }` handles a tool by name. `OpenUIToolProvider { name, args -> ... }` plugs in any source, such as an MCP server, and `OpenUITools(mapOf(...))` is the function-map form. Throw `OpenUIToolNotFound(name, available)` for a name a provider does not handle.
+`openUITools { on(SearchFlightsTool) { args -> ... } }` handles typed tools; handlers may suspend and run on the main thread. `tool("name") { args -> ... }` handles a tool by name. `OpenUIToolProvider { name, args -> ... }` plugs in any source, such as an MCP server, and `OpenUITools(mapOf(...))` is the function-map form. Throw `OpenUIToolNotFound(name, available)` for a name a provider does not handle. With `tools` passed, a name nothing handles reports `tool-not-found`; without `tools`, as in react-lang without a `toolProvider`, queries keep their defaults and nothing is reported.
 
 ## Errors and limits
 

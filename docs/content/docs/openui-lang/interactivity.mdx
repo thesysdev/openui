@@ -153,7 +153,7 @@ Use `onStateUpdate` to persist field state (e.g. to a message in your thread sto
 // One binding replaces initialState and onStateUpdate: every user change writes it,
 // and setting it restores a saved state. Persist `message.state.json`;
 // restore it with `try OpenUIState(json: saved)`.
-OpenUIView(message.content, isStreaming: message.isStreaming, state: $message.state)
+OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(myLibrary)
 ```
 

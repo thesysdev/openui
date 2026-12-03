@@ -13,7 +13,7 @@ Use this package to define SwiftUI views a model can render, export their spec f
 .product(name: "OpenUI", package: "openui"),
 ```
 
-It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). On the first build, Xcode asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. The package has two products:
+The package has no release tag yet; until it has, add a clone of the repository by path or pin a branch. See [Install](/docs/platforms/swiftui#install). It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). On the first build, Xcode asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. The package has two products:
 
 | Product      | Contents                                                                               |
 | :----------- | :------------------------------------------------------------------------------------- |
@@ -22,16 +22,16 @@ It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). On the first
 
 ## Macros
 
-| Macro                   | On                    | The model sees                                          |
-| :---------------------- | :-------------------- | :------------------------------------------------------ |
-| `@OpenUIComponent`      | a `View` struct       | a component, `FlightCard(from: string, ...)`            |
-| `@OpenUIModel`          | a struct              | named data a parent reads, `Series(name: string)`       |
-| `@OpenUIModel(.inline)` | a struct              | an inline object, `{src: string, alt?: string}`         |
-| `@OpenUIModel`          | an enum with payloads | a union, `string \| ImageRef \| FlightCard`             |
-| `@OpenUIAction`         | a struct              | a custom action, `@CopyToClipboard(text: string)`       |
-| `@OpenUIFunction`       | a struct              | a function, `@FormatPrice(amount: number, ...)`         |
-| `@OpenUITool(returns:)` | a struct              | a tool for `Query()` and `Mutation()`, `search_flights` |
-| `@OpenUIName("x")`      | a type or property    | the name `x`                                            |
+| Macro                   | On                    | The model sees                                                 |
+| :---------------------- | :-------------------- | :------------------------------------------------------------- |
+| `@OpenUIComponent`      | a `View` struct       | a component, `FlightCard(from: string, ...)`                   |
+| `@OpenUIModel`          | a struct              | named data a parent reads, `Series(name: string)`              |
+| `@OpenUIModel(.inline)` | a struct              | an inline object, `{src: string, alt?: string}`                |
+| `@OpenUIModel`          | an enum with payloads | a union, `string \| {src: string, alt?: string} \| FlightCard` |
+| `@OpenUIAction`         | a struct              | a custom action, `@CopyToClipboard(text: string)`              |
+| `@OpenUIFunction`       | a struct              | a function, `@FormatPrice(amount: number, ...)`                |
+| `@OpenUITool(returns:)` | a struct              | a tool for `Query()` and `Mutation()`, `search_flights`        |
+| `@OpenUIName("x")`      | a type or property    | the name `x`                                                   |
 
 Stored properties are props, in declaration order; add new props at the end. The summary of each type's `///` comment is its description in the prompt. An invalid declaration is a compile error that names the fix.
 
@@ -170,7 +170,7 @@ Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `fo
 
 ## Tools
 
-`.openUITool(T.self) { args in ... }` handles one tool; calls run on the main actor. `OpenUIToolProvider` handles tools by name, and `OpenUITools(["name": { args in ... }])` is the function-map form. Throw `OpenUIToolNotFound(name:available:)` for a name a provider does not handle. A handler that throws reports `tool-error`; a name with no handler reports `tool-not-found`.
+`.openUITool(T.self) { args in ... }` handles one tool; calls run on the main actor. `OpenUIToolProvider` handles tools by name, and `OpenUITools(["name": { args in ... }])` is the function-map form. Throw `OpenUIToolNotFound(name:available:)` for a name a provider does not handle. A handler that throws reports `tool-error`. With a handler or provider attached, a name nothing handles reports `tool-not-found`; with none attached, as in react-lang without a `toolProvider`, queries keep their defaults and nothing is reported.
 
 ## Errors and limits
 
