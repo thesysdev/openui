@@ -15,8 +15,7 @@ struct LayoutChild: Identifiable {
         case text(String)
     }
 
-    /// The component's node identity; a text run's first position (negative),
-    /// as `OpenUIEntry.keyed` keys them.
+    /// The item's position in the list, as upstream's `key={i}`; a text run's first position.
     let id: Int
     let content: Content
     /// The component before this one, skipping text and components that
@@ -43,7 +42,7 @@ struct LayoutChild: Identifiable {
             }
             text = ""
         }
-        for (key, entry) in OpenUIEntry.keyed(nodes.map(\.entry)) {
+        for (key, entry) in nodes.map(\.entry).enumerated() {
             switch entry {
             case let .child(child):
                 // Upstream's Chart returns null without rows or a category key:

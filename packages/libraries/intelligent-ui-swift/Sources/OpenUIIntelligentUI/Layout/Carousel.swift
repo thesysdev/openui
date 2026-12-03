@@ -25,7 +25,8 @@ struct OIUCarousel: View {
     /// Each child is an item, a string too: upstream's wrapper renders each
     /// list entry on its own.
     private var items: [CarouselItem] {
-        OpenUIEntry.keyed(children.map(\.entry)).map { key, entry in
+        // Keyed by position, as upstream's `key={i}`.
+        children.map(\.entry).enumerated().map { key, entry in
             switch entry {
             case let .child(child):
                 CarouselItem(id: key, child: LayoutChild(id: key, content: .child(child), previous: nil))

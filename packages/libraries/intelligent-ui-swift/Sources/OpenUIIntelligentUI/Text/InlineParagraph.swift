@@ -20,7 +20,8 @@ struct InlinePart: Identifiable {
 
     /// The list's items, as upstream's `str(part)` gives each scalar.
     @MainActor static func parts(_ nodes: [OIUNode]) -> [InlinePart] {
-        OpenUIEntry.keyed(nodes.map(\.entry)).map { key, entry in
+        // Keyed by position, as upstream's `key={i}`.
+        nodes.map(\.entry).enumerated().map { key, entry in
             switch entry {
             case let .child(child): InlinePart(id: key, content: .child(child))
             case let .scalar(value): InlinePart(id: key, content: .text(value.displayString))

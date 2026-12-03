@@ -133,6 +133,9 @@ What the app draws:
   upstream passes some such values through (`@Pad(true, 6)` is "00true"). A number or boolean is
   read as text only in a component's prop, not in a function's argument.
   `FunctionReplayTests` counts these evaluations by reason.
+- A tapped Link or Markdown link opens nothing by itself: it arrives at the app's
+  `.onOpenUIAction` as `.openURL(url, _)` (http and https only), and the app opens it, for example
+  with SwiftUI's `openURL`. Upstream opens a new tab.
 - Light or dark follows the system by default; upstream draws light when no mode is set.
 - The system font replaces Inter (its OFL licence is not approved here); monospaced text uses the
   system's monospaced font.

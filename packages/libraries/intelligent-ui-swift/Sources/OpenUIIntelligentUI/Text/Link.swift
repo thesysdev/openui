@@ -1,7 +1,7 @@
-// Link: upstream's lib/Link over components/Link. An absolute http(s) URL
-// (shared/url.ts, WebURL.swift) opens through the environment's `openURL`;
-// anything else draws the text alone. It takes the type and ink of the
-// paragraph it sits in.
+// Link: upstream's lib/Link over components/Link. A tap on an absolute http(s) URL
+// (shared/url.ts, WebURL.swift) goes through the environment's `openURL`, which the
+// runtime delivers to the app's `.onOpenUIAction` as `.openURL`: the app opens it.
+// Anything else draws the text alone. It takes the type and ink of the paragraph it sits in.
 import OpenUI
 import SwiftUI
 
