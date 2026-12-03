@@ -271,12 +271,10 @@ func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
 
 @MainActor
 func layoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
-    FontCache.shared.font(FontCache.Key(size: size, weight: weight, layout: true)) {
-        makeLayoutPlatformFont(size: size, weight: weight)
-    }
+    FontCache.shared.font(FontCache.Key(size: size, weight: weight, layout: true))
 }
 
-private func makeLayoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
+func makeLayoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
     let system = CTFontCreateUIFontForLanguage(.system, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
     let descriptor = CTFontDescriptorCreateCopyWithVariation(
         CTFontCopyFontDescriptor(system), 0x77676874 as CFNumber, weight

@@ -47,10 +47,7 @@ struct TextMetrics: Equatable, Sendable {
 @MainActor
 func textPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool = false, mono: Bool = false,
                       tabular: Bool = false) -> CTFont {
-    let size = size.isFinite && size > 0 ? size : 16
-    return FontCache.shared.font(FontCache.Key(size: size, weight: weight, italic: italic, mono: mono, tabular: tabular)) {
-        makeTextPlatformFont(size: size, weight: weight, italic: italic, mono: mono, tabular: tabular)
-    }
+    FontCache.shared.font(.text(size: size, weight: weight, italic: italic, mono: mono, tabular: tabular))
 }
 
 /// Fonts by their parameters: a CTFont with a variation axis is costly to make, and every
@@ -58,6 +55,10 @@ func textPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool = false, mono
 @MainActor
 final class FontCache {
     static let shared = FontCache()
+    /// The most fonts kept. The library's own type takes a few dozen, but an SvgText's size is
+    /// the model's, so a drawing can ask for any number of them.
+    static let limit = 256
+
     struct Key: Hashable {
         var size: CGFloat
         var weight: CGFloat
@@ -65,12 +66,24 @@ final class FontCache {
         var mono = false
         var tabular = false
         var layout = false
-    }
-    private var fonts: [Key: CTFont] = [:]
 
-    func font(_ key: Key, make: () -> CTFont) -> CTFont {
+        /// A text font's key (a size that is not a positive number is 16).
+        static func text(size: CGFloat, weight: CGFloat, italic: Bool = false, mono: Bool = false,
+                         tabular: Bool = false) -> Self {
+            Self(size: size.isFinite && size > 0 ? size : 16, weight: weight, italic: italic, mono: mono, tabular: tabular)
+        }
+    }
+
+    private var fonts: [Key: CTFont] = [:]
+    var count: Int { fonts.count }
+
+    func font(_ key: Key) -> CTFont {
         if let font = fonts[key] { return font }
-        let font = make()
+        let font = key.layout ? makeLayoutPlatformFont(size: key.size, weight: key.weight)
+            : makeTextPlatformFont(size: key.size, weight: key.weight, italic: key.italic, mono: key.mono,
+                                   tabular: key.tabular)
+        // Past the limit start over: the fonts in use come back on their next use.
+        if fonts.count >= Self.limit { fonts.removeAll(keepingCapacity: true) }
         fonts[key] = font
         return font
     }
@@ -125,6 +138,8 @@ final class LineHeightCache {
     func height(of font: CTFont) -> CGFloat {
         let key = ObjectIdentifier(font)
         if let entry = heights[key] { return entry.height }
+        // FontCache makes a font again after it starts over, so bound this the same way.
+        if heights.count >= FontCache.limit { heights.removeAll(keepingCapacity: true) }
         // One line of the font as SwiftUI's Text sets it (its own leading and rounding).
         #if canImport(UIKit)
         let height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
@@ -191,10 +206,15 @@ struct WordStyle: Equatable, Sendable {
     /// A run's font: strong runs at the strong weight, code at 0.88em in the
     /// monospaced face, emphasis italic.
     @MainActor func ctFont(for intent: InlinePresentationIntent) -> CTFont {
+        FontCache.shared.font(fontKey(for: intent))
+    }
+
+    /// The parameters of a run's font.
+    func fontKey(for intent: InlinePresentationIntent) -> FontCache.Key {
         let code = intent.contains(.code)
-        return textPlatformFont(size: code ? metrics.size * 0.88 : metrics.size,
-                                weight: intent.contains(.stronglyEmphasized) ? strong : metrics.weight,
-                                italic: italic || intent.contains(.emphasized), mono: code, tabular: tabular)
+        return .text(size: code ? metrics.size * 0.88 : metrics.size,
+                     weight: intent.contains(.stronglyEmphasized) ? strong : metrics.weight,
+                     italic: italic || intent.contains(.emphasized), mono: code, tabular: tabular)
     }
 }
 

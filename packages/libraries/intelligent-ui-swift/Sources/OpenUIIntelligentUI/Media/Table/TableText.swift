@@ -52,9 +52,10 @@ struct TableText {
             previousSpace = space
         }
         if previousSpace && !source.isEmpty { return nil }
-        let font = style.ctFont(for: [])
+        let key = style.fontKey(for: [])
+        let font = FontCache.shared.font(key)
         return Self(text: SwiftUI.Text(verbatim: source).font(Font(font)).tracking(style.metrics.tracking),
-                    width: WidthCache.shared.width(source, font: font, tracking: style.metrics.tracking),
+                    width: WidthCache.shared.width(source, font: key, tracking: style.metrics.tracking),
                     isEmpty: source.isEmpty,
                     measurable: NSAttributedString(string: source, attributes: [.init(kCTFontAttributeName as String): font]))
     }
@@ -100,17 +101,17 @@ private final class WidthCache {
     static let shared = WidthCache()
     private struct Key: Hashable {
         let text: String
-        let font: ObjectIdentifier
+        let font: FontCache.Key
         let tracking: CGFloat
     }
     private var widths: [Key: CGFloat] = [:]
 
-    func width(_ text: String, font: CTFont, tracking: CGFloat) -> CGFloat {
-        // Fonts come from FontCache and live as long as the process, so their identity is stable.
-        let key = Key(text: text, font: ObjectIdentifier(font), tracking: tracking)
+    /// Keyed by the font's parameters: FontCache may let a font go and make it again.
+    func width(_ text: String, font: FontCache.Key, tracking: CGFloat) -> CGFloat {
+        let key = Key(text: text, font: font, tracking: tracking)
         if let width = widths[key] { return width }
-        let width = measure(NSAttributedString(string: text, attributes: [.init(kCTFontAttributeName as String): font]),
-                            tracking: tracking)
+        let attributes: [NSAttributedString.Key: Any] = [.init(kCTFontAttributeName as String): FontCache.shared.font(font)]
+        let width = measure(NSAttributedString(string: text, attributes: attributes), tracking: tracking)
         if widths.count >= 4096 { widths.removeAll(keepingCapacity: true) }
         widths[key] = width
         return width

@@ -278,6 +278,14 @@ final class SvgDrawingTests: XCTestCase {
         try assertColor(drawn, 130, 30, try hex(0xff0000), "Moved by the expression")
     }
 
+    func testSvgTextAtAThousandSizesKeepsTheFontCacheBounded() throws {
+        // An SvgText's size is the model's; each new one is a font, and the cache keeps a bounded number.
+        let labels = (0..<1000).map { ##"SvgText("W", 120, 150, \##(8 + Double($0) / 10), "#0000ff", "middle")"## }
+        let drawn = try draw(#"root = Col([Svg([\#(labels.joined(separator: ", "))], "0 0 240 160")], 0)"#)
+        XCTAssert(try drawn.hasInk(CGRect(x: 100, y: 120, width: 40, height: 28)), "the labels draw")
+        XCTAssertLessThanOrEqual(FontCache.shared.count, FontCache.limit)
+    }
+
     func testExtremeValuesDrawWithoutCrashing() throws {
         let huge = "1e300"
         let drawn = try draw(#"""
