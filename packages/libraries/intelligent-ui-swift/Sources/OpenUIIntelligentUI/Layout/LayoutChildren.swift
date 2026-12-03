@@ -238,20 +238,48 @@ extension OpenUIChild {
     }
 }
 
+/// What a container tells one of its children (`EnvironmentValues.childContext`).
+struct ChildContext: Sendable, Equatable {
+    var cardTypography: CardTypography?
+    var layoutSlot: LayoutSlot?
+    var inOpeningRow = false
+    var photoBox = false
+    var usesMediaPhotoRatio = false
+}
+
 extension EnvironmentValues {
     /// The CSS viewport: the root container's size, or a host's export size.
     @Entry var intelligentViewport: CGSize? = nil
     /// The font size the containers set, in points (a CSS `em`). The
     /// library's containers set it with their font; elsewhere it is 16.
     @Entry var layoutFontSize: CGFloat = 16
+    /// What a container tells one child, as one value: a container writes it once for each
+    /// child (five separate writes cost each streamed chunk of a long answer five times the
+    /// environment bookkeeping). The five below read and write its fields.
+    @Entry var childContext = ChildContext()
     // A leaf which sets its own font or line height reads these overrides.
-    @Entry var cardTypography: CardTypography?
-    @Entry var layoutSlot: LayoutSlot? = nil
+    var cardTypography: CardTypography? {
+        get { childContext.cardTypography }
+        set { childContext.cardTypography = newValue }
+    }
+    var layoutSlot: LayoutSlot? {
+        get { childContext.layoutSlot }
+        set { childContext.layoutSlot = newValue }
+    }
+    var inOpeningRow: Bool {
+        get { childContext.inOpeningRow }
+        set { childContext.inOpeningRow = newValue }
+    }
+    var photoBox: Bool {
+        get { childContext.photoBox }
+        set { childContext.photoBox = newValue }
+    }
+    var usesMediaPhotoRatio: Bool {
+        get { childContext.usesMediaPhotoRatio }
+        set { childContext.usesMediaPhotoRatio = newValue }
+    }
     @Entry var insideFlow = false
     @Entry var insideCard = false
-    @Entry var inOpeningRow = false
-    @Entry var photoBox = false
-    @Entry var usesMediaPhotoRatio = false
     /// Set by Carousel on its track: its descendants report their bounds to it.
     @Entry var insideCarousel = false
 }

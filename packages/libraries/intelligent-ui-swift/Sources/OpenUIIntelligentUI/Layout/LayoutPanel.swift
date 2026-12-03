@@ -276,14 +276,24 @@ private struct FlexChild: View, Equatable {
             && lhs.slot == rhs.slot && lhs.photoBox == rhs.photoBox && lhs.mediaRatio == rhs.mediaRatio
     }
 
+    @Environment(\.insideCarousel) private var insideCarousel
+
     var body: some View {
-        LayoutChild(id: 0, content: .child(child), previous: nil).draw()
-            .modifier(CardText(typography: typography))
-            .environment(\.cardTypography, typography)
-            .padding(.top, subtitlePadding)
-            .environment(\.inOpeningRow, openingRow)
-            .environment(\.layoutSlot, slot)
-            .environment(\.photoBox, photoBox)
-            .environment(\.usesMediaPhotoRatio, mediaRatio)
+        let context = ChildContext(cardTypography: typography, layoutSlot: slot, inOpeningRow: openingRow,
+                                   photoBox: photoBox, usesMediaPhotoRatio: mediaRatio)
+        // Most children take no card type, no subtitle padding and sit outside a Carousel: they
+        // are drawn bare, with the one environment write. Each wrapper a child does not need
+        // would still cost every streamed chunk of a long answer.
+        if typography == nil, subtitlePadding == 0, !insideCarousel {
+            child.environment(\.childContext, context)
+        } else if subtitlePadding == 0, !insideCarousel {
+            // A Card's direct child: its type only.
+            child.modifier(CardText(typography: typography)).environment(\.childContext, context)
+        } else {
+            LayoutChild(id: 0, content: .child(child), previous: nil).draw()
+                .modifier(CardText(typography: typography))
+                .padding(.top, subtitlePadding)
+                .environment(\.childContext, context)
+        }
     }
 }
