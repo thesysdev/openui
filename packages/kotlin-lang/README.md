@@ -256,8 +256,9 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
 - Types as props, encoded by OpenUI (no `@Serializable` needed; an existing one works). A handler of the wrong
   return type does not compile. Use string IDs: numbers lose precision above 2^53.
 - Handlers run on the main thread. An exception is `tool-error` with the handler's own message appended, as
-  react-lang (`Query "x" failed: connection refused`; OpenUI never adds the arguments or results); a call nothing answers is `tool-not-found` (hint: the
-  answered names), only when called. `tool("name") { ... }` answers by name (not in
+  react-lang (`Query "x" failed: connection refused`; OpenUI never adds the arguments or results); with `tools` passed, a call nothing answers is `tool-not-found`
+  (hint: the answered names), only when called. With no `tools` (react-lang without a `toolProvider`), queries
+  keep their defaults and nothing is reported. `tool("name") { ... }` answers by name (not in
   the spec); `OpenUIToolProvider { name, args -> ... }` plugs in any source (MCP).
 - `OpenUITools(mapOf("search" to { args -> ... }))` is the function-map provider (react Renderer's function map,
   Swift `OpenUITools`); `names` lists its tools. A provider throws `OpenUIToolNotFound(name, available)` for a
