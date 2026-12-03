@@ -92,7 +92,9 @@ export function createMessageState(props: RendererProps): MessageState {
   const queryManager = $derived(view.queryManager);
   const evaluationContext = $derived(view.evaluationContext);
   const getFieldValue = $derived(view.getFieldValue);
-  const setViewFieldValue = $derived(view.setFieldValue);
+  // Handlers call these: they read the current view when called and need no $derived.
+  const triggerAction: MessageView["triggerAction"] = (...args) =>
+    untrack(() => view).triggerAction(...args);
   const setFieldValue: MessageView["setFieldValue"] = (
     formName,
     componentType,
@@ -102,7 +104,7 @@ export function createMessageState(props: RendererProps): MessageState {
   ) => {
     holdSave = true;
     try {
-      setViewFieldValue(formName, componentType, name, value, false);
+      untrack(() => view).setFieldValue(formName, componentType, name, value, false);
     } finally {
       holdSave = false;
     }
@@ -110,7 +112,6 @@ export function createMessageState(props: RendererProps): MessageState {
     if (shouldTriggerSaveCallback) onStateUpdate(store.getSnapshot());
   };
   const applyDefault = $derived(view.applyDefault);
-  const triggerAction = $derived(view.triggerAction);
   const storeSnapshot = $derived.by(() => {
     void epoch;
     return store.getSnapshot();
@@ -169,15 +170,11 @@ export function createMessageState(props: RendererProps): MessageState {
       get getFieldValue() {
         return getFieldValue;
       },
-      get setFieldValue() {
-        return setFieldValue;
-      },
+      setFieldValue,
       get applyDefault() {
         return applyDefault;
       },
-      get triggerAction() {
-        return triggerAction;
-      },
+      triggerAction,
     },
     get storeSnapshot() {
       return storeSnapshot;

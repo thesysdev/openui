@@ -11,7 +11,6 @@
 
 <script lang="ts">
   import { isElementNode } from "@openuidev/lang-core";
-  import { untrack } from "svelte";
   import RenderNode from "./RenderNode.svelte";
 
   interface Props extends Rendered {
@@ -31,7 +30,6 @@
 
   let { el, Comp, token, onattempt, onrender }: Props = $props();
 
-  untrack(() => onattempt?.(token));
   $effect.pre(() => {
     onattempt?.(token);
   });
