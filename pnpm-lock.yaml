@@ -611,7 +611,7 @@ importers:
         specifier: workspace:>=1.1.1
         version: link:../../lang-core
       '@openuidev/react-components':
-        specifier: workspace:>=0.0.5
+        specifier: workspace:>=0.0.6
         version: link:../../react-components
       '@openuidev/react-lang':
         specifier: workspace:>=1.1.1

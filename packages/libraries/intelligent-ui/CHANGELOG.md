@@ -1,5 +1,16 @@
 # @openuidev/intelligent-ui-library
 
+## 0.0.4
+
+### Patch Changes
+
+- [#1766](https://github.com/thesysdev/openui/pull/1766) [`7a6869b`](https://github.com/thesysdev/openui/commit/7a6869b1f8b3eee4df3725a63078a4a2d7f9d658) Thanks [@synergiator](https://github.com/synergiator)! - Photo accepts `data:` URIs as image sources, so a source that react-ui's `Image` renders no longer silently shows the empty placeholder on the Photo path. `http(s)` stays required for everything else and non-media protocols (`javascript:`, `ftp:` …) stay rejected; `Link` keeps the stricter http(s)-only `webUrl()` — src is not href.
+
+  A `src` that is absent or rejected reports `data-state="empty"` instead of `"loaded"`. Previously `loaded === current` was `null === null` when nothing was served, so a rejected image labelled itself as successfully displayed. The host-supplied `alt` remains the accessibility disclosure on both the `img` and the empty placeholder.
+
+- Updated dependencies [[`8654024`](https://github.com/thesysdev/openui/commit/8654024195cfdf042aea71cb92a3b9ac6065707c)]:
+  - @openuidev/react-components@0.0.6
+
 ## 0.0.3
 
 ### Patch Changes

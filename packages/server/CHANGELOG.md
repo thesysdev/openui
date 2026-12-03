@@ -1,5 +1,11 @@
 # @openuidev/server
 
+## 0.6.1
+
+### Patch Changes
+
+- [#1736](https://github.com/thesysdev/openui/pull/1736) [`72f3f77`](https://github.com/thesysdev/openui/commit/72f3f77e7bae97f77863ebf6347484408180acea) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboards ship their agent tools: `dashboards.tools()` returns `create_dashboard`, `edit_dashboard` and `get_dashboard`, ready for your agent (the AI SDK takes them as is; LangChain, Mastra and OpenAI Agents in one line). `{ stream: true }` makes each `execute` an async generator function, for frameworks that support tool streaming such as the AI SDK and LangChain. `signal` cancels the calls.
+
 ## 0.6.0
 
 ### Minor Changes
