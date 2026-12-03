@@ -133,7 +133,9 @@ final class ChartDrawingTests: XCTestCase {
         let size = min(300, frame.width / 2 - 10)
         let center = CGPoint(x: frame.minX + (frame.width - 20) / 4, y: frame.midY)
         let slice = try drawn.pixel(center.x + size * 0.3, center.y)
-        XCTAssert(slice.isClose(to: first, within: 6), "\(slice)")
+        // Swift Charts and a plain fill convert colours for the display separately: on a wide-gamut
+        // display they read up to 9 apart, and the next slice colour is over 30 away.
+        XCTAssert(slice.isClose(to: first, within: 16), "\(slice) for \(first)")
     }
 
     func testAChartWithNoRowsDrawsNothingAndTakesNoSpacing() throws {

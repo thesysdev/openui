@@ -121,7 +121,7 @@ final class TextDrawingTests: XCTestCase {
         let icon = try drawn.frame(0, 0)
         XCTAssertEqual(icon.size, CGSize(width: 32, height: 32))
         let paint = try drawn.pixel(icon.midX, icon.midY)
-        XCTAssert(paint.isClose(to: Pixel(r: 0, g: 128, b: 0, a: 255), within: 16), "\(paint)")
+        XCTAssert(paint.isClose(to: try swatch(.hex(0x008000), over: .white), within: 16), "\(paint)")
     }
 
     func testBadgeTonesAndLeadingGlyphUseTheirThemeAndPillMetrics() throws {

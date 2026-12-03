@@ -23,9 +23,9 @@ final class LayoutDrawingTests: XCTestCase {
         XCTAssertEqual(try drawn.frame(0, 0, 2).maxX, 231)
         XCTAssertEqual(try drawn.frame(0, 0, 1).width, 166, "the Spacer takes the free space")
         XCTAssertEqual(try drawn.frame(1), CGRect(x: 0, y: 32, width: 240, height: 1))
+        // Against a swatch, not 255: a wide-gamut display reads #ff0000 back as about (241, 75, 60).
         let red = try drawn.pixel(15, 14)
-        XCTAssertEqual(red.r, 255)
-        XCTAssertLessThan(red.g, 60)
+        XCTAssert(red.isClose(to: try swatch(.hex(0xff0000), over: .white)), "\(red)")
     }
 
     func testFlowSpacesBlocksLikeAnArticleAndExplicitGapWins() throws {
@@ -133,8 +133,10 @@ final class LayoutDrawingTests: XCTestCase {
             let box = try drawn.frame(2)
             let y = box.minY
             XCTAssertEqual(try drawn.pixel(0.5, y + 0.5), blank, "\(scheme) the md radius rounds the corner")
-            XCTAssertEqual(try drawn.pixel(20, y + 2).r, 255, "\(scheme) the padding shows the red background")
-            XCTAssertGreaterThan(try drawn.pixel(20, y + 10).b, 250, "\(scheme) the tile")
+            XCTAssert(try drawn.pixel(20, y + 2).isClose(to: swatch(.hex(0xff0000), over: backdrop)),
+                      "\(scheme) the padding shows the red background")
+            XCTAssert(try drawn.pixel(20, y + 10).isClose(to: swatch(.hex(0x0000ff), over: backdrop)),
+                      "\(scheme) the tile")
             XCTAssertEqual(try drawn.pixel(41, y + 15), blank, "\(scheme) the Box clips its 50-point tile")
         }
     }
