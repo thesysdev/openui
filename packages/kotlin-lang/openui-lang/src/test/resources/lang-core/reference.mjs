@@ -29,7 +29,7 @@ const out = process.argv[4];
 const require = createRequire(join(langCore, "package.json"));
 const { createStreamingParser, createParser, evaluate, parseExpression, tokenize } = require("@openuidev/lang-core");
 const langCoreVersion = JSON.parse(readFileSync(join(dirname(require.resolve("@openuidev/lang-core")), "../package.json"), "utf8")).version;
-if (langCoreVersion !== "1.2.0") throw new Error(`lang-core 1.2.0 expected, found ${langCoreVersion}`);
+if (!/^1\.[23]\./.test(langCoreVersion)) throw new Error(`lang-core 1.2 or 1.3 expected, found ${langCoreVersion}`);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { openuiLibrary } = createRequire(join(reactUi, "package.json"))("@openuidev/react-ui/genui-lib");
