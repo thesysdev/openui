@@ -197,7 +197,7 @@ export function useSetDefaultValue({
   $effect(() => {
     const form = read(formName);
     const field = read(name);
-    message.parts.applyDefault({
+    message.view.applyDefault({
       formName: form,
       componentType,
       name: field,
@@ -222,10 +222,11 @@ export function createOpenUIContext(
     get library() {
       return library();
     },
+    // Handlers call these: they read the current view without tracking it.
     triggerAction: (userMessage, formName, action) =>
-      message.parts.triggerAction(userMessage, read(formName), action),
+      untrack(() => message.view).triggerAction(userMessage, read(formName), action),
     get isStreaming() {
-      return message.parts.isStreaming;
+      return message.view.isStreaming;
     },
     get isQueryLoading() {
       return message.tree.isQueryLoading;
@@ -233,10 +234,12 @@ export function createOpenUIContext(
     getFieldValue: (formName, name) => {
       // Track store changes: the runtime's store is not reactive
       void message.storeSnapshot;
-      return message.parts.getFieldValue(read(formName), name);
+      return message.view.getFieldValue(read(formName), name);
     },
+    // As in react-lang: every store write fires onStateUpdate through the store listener, and
+    // shouldTriggerSaveCallback = true fires it once more.
     setFieldValue: (formName, componentType, name, value, shouldTriggerSaveCallback) =>
-      message.parts.setFieldValue(
+      untrack(() => message.view).setFieldValue(
         read(formName),
         componentType,
         name,
@@ -244,7 +247,7 @@ export function createOpenUIContext(
         shouldTriggerSaveCallback,
       ),
     get store() {
-      return message.parts.store;
+      return message.view.store;
     },
     get storeSnapshot() {
       return message.storeSnapshot;
@@ -253,11 +256,11 @@ export function createOpenUIContext(
       return message.querySnapshot;
     },
     get evaluationContext() {
-      return message.parts.evaluationContext;
+      return message.view.evaluationContext;
     },
-    getParseResult: () => untrack(() => message.view).getParseResult(),
+    getParseResult: () => message.runtime.getParseResult(),
     get queryManager() {
-      return message.parts.queryManager;
+      return message.view.queryManager;
     },
   };
 }

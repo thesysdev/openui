@@ -28,11 +28,7 @@ import type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 import type { Snippet } from "svelte";
 import type { Library } from "./library.js";
 
-export type {
-  DefaultValueRequest,
-  ResponseMetadata,
-  TriggerAction,
-} from "@openuidev/lang-core/runtime";
+export type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 export type { ToolProviderInput };
 
 export { getRendererQuery } from "./renderer-context.js";

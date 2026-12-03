@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ElementNode } from "@openuidev/lang-core";
-  import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
+  import { rendersSame } from "@openuidev/lang-core/runtime";
   import { onDestroy, untrack } from "svelte";
   import { getOpenUIContext } from "./context.svelte.js";
   import RenderElement, { type Rendered } from "./RenderElement.svelte";
@@ -28,7 +28,7 @@
   // Error boundary (react-lang's ElementErrorBoundary). A render attempt
   // is keyed by what React would render again on: the element, its component, the streaming
   // flag and the epoch (store and query changes).
-  const token = $derived({ el, Comp, streaming: message.parts.isStreaming, epoch: message.epoch });
+  const token = $derived({ el, Comp, streaming: message.view.isStreaming, epoch: message.epoch });
   type Token = typeof token;
 
   // The token of the latest render attempt, recorded by the RenderElement that renders it.
@@ -43,13 +43,12 @@
     const failed = attempt;
     // The fallback threw too, with nothing changed: show nothing instead of retrying it.
     if (failure && failure.token === failed) lastGood = null;
-    // A previous report is replaced: the runtime ignores a report while streaming, so a
-    // failure during the stream leaves no error behind.
-    message.runtime.clearRenderError(owner);
     // Report only a failure of the current inputs: when they changed since the attempt, the
-    // effect below retries instead (React would render again before reporting).
+    // effect below retries instead (React would render again before reporting). The runtime
+    // ignores a report while streaming, so a failure during the stream leaves no error behind.
+    message.runtime.setRenderError(owner, null);
     if (failed === untrack(() => token)) {
-      message.runtime.reportRenderError(renderErrorOf(failed.el.typeName, error), owner);
+      message.runtime.setRenderError(owner, { component: failed.el.typeName, error });
     }
     failure = { token: failed, reset };
   }
@@ -59,7 +58,7 @@
   $effect(() => {
     if (!Comp) {
       failure = null;
-      untrack(() => message.runtime.clearRenderError(owner));
+      untrack(() => message.runtime.setRenderError(owner, null));
     } else if (failure && failure.token !== token) {
       const { reset } = failure;
       failure = null;
@@ -70,12 +69,12 @@
   // After every successful render, including a recovery: the last good element, and no error.
   function onrender(rendered: Rendered) {
     lastGood = rendered;
-    message.runtime.clearRenderError(owner);
+    message.runtime.setRenderError(owner, null);
   }
 
   onDestroy(() => {
     failure = null;
-    message.runtime.clearRenderError(owner);
+    message.runtime.setRenderError(owner, null);
   });
 </script>
 

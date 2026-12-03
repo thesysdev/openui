@@ -423,8 +423,9 @@ const schema = library.toJSONSchema();
 | Error boundaries   | Class-based, preserves last valid render         | `svelte:boundary`, preserves last valid render, retries when the element, streaming, store or query results change |
 | Slots              | `Renderer.Root`, `Renderer.Content`, ...         | Named exports `RendererRoot`, `RendererContent`, ...                                                               |
 | Store updates      | Re-render every node                             | Re-run only what reads the changed value                                                                           |
-| Runtime timing     | Hook slots (`useMemo`/`useEffect`)               | One keyed `commit` per render (`$effect`); `derive` and `evaluate` in `$derived`                                   |
+| Runtime timing     | Hook slots (`useMemo`/`useEffect`)               | One keyed `commit` per render (`$effect`); `render` in `$derived`                                                  |
 | Reactivity         | Hooks re-run on every render                     | Runes (`$state`, `$derived`, `$effect`)                                                                            |
+| A new `library`    | Kept state; schema and parser re-derived         | A new message: state resets and queries run again                                                                  |
 
 ## Migration from 0.4
 

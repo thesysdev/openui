@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { library } from "./fixtures/library.js";
 import { renderProgram, settle } from "./fixtures/render.js";
 
 // The Svelte glue over the lang-core renderer runtime (runtime.svelte.ts): set-default effects,
@@ -58,5 +59,43 @@ describe("renderer runtime glue", () => {
     await view.update({ onAction: vi.fn() });
     await settle();
     expect(view.onParseResult.mock.calls.length).toBe(calls);
+  });
+
+  it("keeps typed state when the app echoes each state update back as initialState", async () => {
+    const view = renderProgram('root = Box("", [Field("d")])');
+    await settle();
+    await view.type("d", "typed");
+    const state = view.onStateUpdate.mock.lastCall![0];
+    await view.update({ initialState: { ...state } });
+    await settle();
+    expect(view.container.querySelector<HTMLInputElement>('input[name="d"]')!.value).toBe("typed");
+    expect(view.onParseResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("switches to no tool provider and back without a toolProvider-is-null error", async () => {
+    const program = 'root = Box("", [Box(data.v)])\ndata = Query("fetch", {}, {v: "none"})';
+    const fetch = vi.fn(async () => ({ v: "fetched" }));
+    const view = renderProgram(program, { toolProvider: { fetch } });
+    await settle();
+    await view.update({ toolProvider: null });
+    await settle();
+    await view.update({ toolProvider: { fetch } });
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(view.container.textContent).toContain("fetched");
+    const messages = view.onError.mock.calls.flatMap(([errors]) =>
+      errors.map((e: any) => e.message),
+    );
+    expect(messages.filter((m: string) => m.includes("toolProvider is null"))).toEqual([]);
+  });
+
+  it("a new library starts a new message: typed state resets", async () => {
+    const view = renderProgram('root = Box("", [Field("d")])');
+    await settle();
+    await view.type("d", "typed");
+    await view.update({ library: library.extend({}) });
+    await settle();
+    expect(view.container.querySelector<HTMLInputElement>('input[name="d"]')!.value).toBe("");
+    expect(view.onParseResult).toHaveBeenCalledTimes(2);
   });
 });
