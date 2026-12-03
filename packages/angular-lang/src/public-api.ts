@@ -1,5 +1,3 @@
-import { isElementNode as coreIsElementNode, type ElementNode } from "@openuidev/lang-core";
-
 // @openuidev/angular-lang: Angular views over the lang-core runtime kit
 // (@openuidev/lang-core/runtime). Names map to react-lang's exports.ts; see README "API parity".
 
@@ -8,16 +6,14 @@ export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openu
 export type { ActionRef, DefinedAction, DefinedFunction } from "@openuidev/lang-core";
 export { createLibrary, defineComponent } from "./lib/library";
 export type {
-  AcceptsSchema,
   ComponentGroup,
-  ComponentRenderer,
   ComponentRenderProps,
+  ComponentRenderer,
   DefinedComponent,
   Library,
   LibraryDefinition,
   LibraryExtension,
   PromptOptions,
-  PropsOf,
   SubComponentOf,
   ToolDescriptor,
 } from "./lib/library";
@@ -34,13 +30,13 @@ export {
   OpenUiRenderNodeComponent as RenderNode,
 } from "./lib/render-node.component";
 export {
-  injectRendererQuery,
   OPENUI_RENDERER,
   OpenUiRendererContent,
   OpenUiRendererDefaultContent,
   OpenUiRendererQueryError,
   OpenUiRendererQueryLoading,
   OpenUiRendererRetry,
+  injectRendererQuery,
 } from "./lib/renderer-slots";
 export type { RendererQueryState, RendererSlotContext } from "./lib/renderer-slots";
 export {
@@ -60,7 +56,6 @@ export type {
   ElementNode,
   LibraryActionEvent,
   OpenUIError,
-  OpenUIErrorCode,
   ParseResult,
 } from "@openuidev/lang-core";
 
@@ -72,15 +67,14 @@ export {
   generatePrompt,
   generateSystemPrompt,
   mergeStatements,
-  parse,
   parseMessage,
 } from "@openuidev/lang-core";
 export type {
   BuildMessageInput,
   ComponentPromptSpec,
   LibraryJSONSchema,
-  ParsedMessage,
   ParseMessageOptions,
+  ParsedMessage,
   PromptSpec,
   SystemPromptOptions,
   SystemPromptSpec,
@@ -103,29 +97,20 @@ export {
   injectTriggerAction,
 } from "./lib/context";
 export type { FormNameArg, OpenUiContextValue, SetDefaultValueOptions } from "./lib/context";
-export { injectOpenUiForm, OPENUI_FORM, provideOpenUiForm } from "./lib/form";
+export { OPENUI_FORM, injectOpenUiForm, provideOpenUiForm } from "./lib/form";
 export type { OpenUiForm } from "./lib/form";
 export { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./lib/tokens";
 
 // ── Runtime: reactive bindings, tools, field binding ──
-export {
-  extractToolResult,
-  isReactiveAssign,
-  resolveStateField,
-  stripReactiveAssign,
-  ToolNotFoundError,
-} from "@openuidev/lang-core";
+export { ToolNotFoundError, extractToolResult, isReactiveAssign } from "@openuidev/lang-core";
 export type {
   EvaluationContext,
-  InferStateFieldValue,
   McpClientLike,
   ReactiveAssign,
   StateField,
   ToolProvider,
 } from "@openuidev/lang-core";
 export { reactive } from "@openuidev/lang-core/runtime";
-/** Whether a value is an element (renders as a component). */
-export const isElementNode: (value: unknown) => value is ElementNode = coreIsElementNode;
 
 // ── Form validation ──
 export {
@@ -134,12 +119,12 @@ export {
   parseStructuredRules,
   validate,
 } from "@openuidev/lang-core";
-export type { ParsedRule, ValidationErrorCode, ValidatorFn } from "@openuidev/lang-core";
+export type { ParsedRule, ValidatorFn } from "@openuidev/lang-core";
 export type { FieldErrors } from "@openuidev/lang-core/runtime";
 export {
+  OPENUI_FORM_VALIDATION,
   createFormValidation,
   injectFormValidation,
-  OPENUI_FORM_VALIDATION,
   provideFormValidation,
 } from "./lib/validation";
 export type { FormValidationContextValue } from "./lib/validation";
