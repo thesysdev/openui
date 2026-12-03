@@ -91,7 +91,7 @@ private class FormTrigger(private val owner: OpenUIOwner?, private val form: For
     override fun invoke(label: String, action: OpenUIActionPlan?, validateForm: Boolean, itemContext: OpenUIValue?) {
         // Outside a message (a preview, a test): the action's preview handler.
         if (owner == null) { action?.invoke(); return }
-        val validate = validateForm && dev.openui.compose.runtime.Actions.validates(null, action?.plan)
+        val validate = validateForm && dev.openui.compose.runtime.Actions.validates(action?.plan)
         if (action != null) action.run(label, validate, form, itemContext)
         else owner.session.actions.press(owner.node, label, null, validate, true, itemContext, form = form)
     }

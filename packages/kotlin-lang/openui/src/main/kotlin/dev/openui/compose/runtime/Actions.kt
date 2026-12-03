@@ -201,11 +201,10 @@ internal class Actions(private val session: OpenUISession) {
         }
 
         /**
-         * react-ui Button: a primary button (the default) validates its form before a plan with
-         * @ToAssistant, a custom action or a mutation @Run, and always when it has no plan.
+         * react-ui Button: a button validates its form before a plan with @ToAssistant, a custom action
+         * or a mutation @Run, and always when it has no plan.
          */
-        fun validates(variant: OpenUIValue?, action: OpenUIActionPlanValue?): Boolean {
-            if (variant != null && !variant.isNull && variant.stringOrNull() != "primary" && isTruthy(variant)) return false
+        fun validates(action: OpenUIActionPlanValue?): Boolean {
             val steps = action?.steps ?: return true
             return steps.any { it is StepContinue || it is StepCustom || (it is StepRun && it.refType == LangRefType.Mutation) }
         }

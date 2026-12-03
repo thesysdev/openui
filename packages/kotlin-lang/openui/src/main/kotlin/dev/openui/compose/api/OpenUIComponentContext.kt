@@ -299,7 +299,7 @@ public class OpenUIComponentContext internal constructor(
 /** A component's [OpenUITrigger]: equal for the same component instance, so providing it again changes nothing. */
 private class NodeTrigger(private val session: OpenUISession, private val node: Node) : OpenUITrigger {
     override fun invoke(label: String, action: OpenUIActionPlan?, validateForm: Boolean, itemContext: OpenUIValue?) {
-        val validate = validateForm && dev.openui.compose.runtime.Actions.validates(null, action?.plan)
+        val validate = validateForm && dev.openui.compose.runtime.Actions.validates(action?.plan)
         if (action != null) action.run(label, validate, itemContext = itemContext)
         else session.actions.press(node, label, null, validate, true, itemContext)
     }
