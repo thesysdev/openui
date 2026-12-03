@@ -20,7 +20,7 @@ export type { ActionConfig };
 
 /**
  * Shared context provided by <Renderer /> to all rendered components. One object for the
- * Renderer's life: members that change (library, evaluationContext, queryManager) are getters
+ * Renderer's life: members that change (evaluationContext, queryManager) are getters
  * over the current value, and the refs are live.
  */
 export interface OpenUIContextValue {

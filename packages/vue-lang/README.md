@@ -283,7 +283,7 @@ silently (react-lang reports it as `parse-failed`).
   `div`, as in 0.4 (with a default slot, there is no root `div` and they are not applied).
 - `OpenUIContextValue` adds `epoch` (bumped on every store or query notification),
   `storeSnapshot`, `querySnapshot`, `applyDefault`, `getParseResult` and `queryManager`;
-  `library`, `evaluationContext`, `queryManager` and `store` are live getters. Element boundaries
+  `evaluationContext`, `queryManager` and `store` are live getters. Element boundaries
   report render errors through the runtime.
 - `triggerAction` returns a Promise and accepts an action plan, a legacy `{ type, params }` or nothing.
 - `isStreaming` (context and `useIsStreaming()`) is true while streaming or while a stored
@@ -296,14 +296,14 @@ silently (react-lang reports it as `parse-failed`).
 - Query loading shows on the render after mount (queries are submitted in an effect, as in
   react-lang), not in the first render.
 - Errors reach `onError` aggregated (warnings included); without `onError`, one `console.error`.
-- `ToolProviderInput`, `TriggerAction`, `DefaultValueRequest`, `FieldErrors` and
-  `ResponseMetadata` are lang-core's types.
+- `ToolProviderInput`, `TriggerAction`, `DefaultValueRequest` and `FieldErrors` are lang-core's
+  types. `ResponseMetadata` is no longer exported.
 - A stored message without a `root =` statement does not render, as in react-lang.
 
 ## Rules for apps
 
-- **Keep the library at module scope.** Build it once; a new library per render rebuilds its
-  schema and parser.
+- **Keep the library at module scope.** Build it once: a new library starts a new message, so its
+  state resets and its queries run again.
 
 ## Errors and the correction loop
 

@@ -20,7 +20,7 @@ export type {
 
 // ─── Renderer and slots ───
 
-export type { ResponseMetadata, ToolProviderInput } from "@openuidev/lang-core/runtime";
+export type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 export {
   Renderer,
   RendererContent,
