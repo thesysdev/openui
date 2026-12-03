@@ -108,6 +108,13 @@ final class RenderValueTests: XCTestCase {
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
+    /// Runs the main run loop until `done` holds, for at most `timeout` seconds (a hang check, not a
+    /// timing assumption: a slow runner only takes longer).
+    func settle(until done: () -> Bool, timeout: Double = 5) {
+        let end = Date().addingTimeInterval(timeout)
+        while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+    }
+
     func host(_ session: OpenUISession, _ observer: RVObserver) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
@@ -240,15 +247,14 @@ final class RenderValueTests: XCTestCase {
         settle(0.2)
         XCTAssertTrue(RV.query.last?.hasPrefix("loading=false retrying=false errors=[]") == true, "\(RV.query)")
         session.update(source: source, isStreaming: false)
-        settle(0.1)
+        let failed = #"loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0"#
+        settle(until: { RV.query.last == failed })
         XCTAssertTrue(RV.query.contains("loading=true retrying=false errors=[] value=0"), "the first fetch: \(RV.query)")
-        settle(0.4)
-        XCTAssertEqual(RV.query.last, #"loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0"#)
+        XCTAssertEqual(RV.query.last, failed)
         XCTAssertEqual(session.query.errors.map(\.statementId), ["q"])
         RV.retry?()
-        settle(0.03)
-        XCTAssertEqual(RV.query.last, #"loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0"#)
-        settle(0.4)
+        settle(until: { RV.query.last == "loading=false retrying=false errors=[] value=2" })
+        XCTAssertTrue(RV.query.contains(#"loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0"#), "the retry: \(RV.query)")
         XCTAssertEqual(RV.query.last, "loading=false retrying=false errors=[] value=2")
         // Nothing failed: retry does nothing (react-lang's retry calls `invalidate([])` here, which
         // refetches every query; Kotlin returns early too).
