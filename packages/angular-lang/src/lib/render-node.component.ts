@@ -33,16 +33,23 @@ interface TextContext {
   $implicit: string;
 }
 
-/** A rendered value at one index path: a text view or a component. */
-interface Entry {
+/** A rendered text item at one index path. */
+interface TextEntry {
+  kind: "text";
   key: string;
-  /** A text item's view. */
-  text?: EmbeddedViewRef<TextContext>;
-  type?: Type<object>;
+  /** Its view; undefined once destroyed. */
+  view?: EmbeddedViewRef<TextContext>;
+}
+
+/** A rendered element at one index path: its component and error boundary state. */
+interface ElementEntry {
+  kind: "element";
+  key: string;
+  type: Type<object>;
   /** The context its component was created with: another context needs a new instance. */
-  context?: OpenUiContextValue;
+  context: OpenUiContextValue;
   /** The element to render. */
-  node?: ElementNode;
+  node: ElementNode;
   /**
    * The last element that rendered: what the live instance shows. When it is not `node`, the
    * element is failing and the instance is the fallback (React's lastValidChildren).
@@ -54,8 +61,10 @@ interface Entry {
   /** The last render threw: `ref` (if any) is the fallback, and retries go to a probe instance. */
   failing?: boolean;
   /** The context revision it last rendered (or failed) with: refresh skips it until it changes. */
-  revision?: unknown;
+  revision: unknown;
 }
+
+type Entry = TextEntry | ElementEntry;
 
 type Item = string | ElementNode;
 
@@ -156,8 +165,6 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   private readonly formNameInput = signal<string | undefined>(undefined);
   private formNameBound = false;
   private entries: Entry[] = [];
-  /** While ngOnChanges places the entries: the container index of the entry being placed. */
-  private placing: number | null = null;
 
   constructor() {
     // React re-renders every element on a context change; here every entry not yet rendered
@@ -178,13 +185,16 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     for (const { key, item } of flatten(this.value)) {
       const old = previous.get(key);
       if (typeof item === "string") {
-        plan.push({ key, item, reuse: old?.text ? old : undefined });
+        plan.push({ key, item, reuse: old?.kind === "text" && old.view ? old : undefined });
         continue;
       }
       const type = componentOf(library, item.typeName);
       if (!type || !ctx) continue;
       const reuse =
-        old?.type === type && old.node?.typeName === item.typeName && old.context === ctx
+        old?.kind === "element" &&
+        old.type === type &&
+        old.node.typeName === item.typeName &&
+        old.context === ctx
           ? old
           : undefined;
       plan.push({ key, item, type, reuse });
@@ -198,28 +208,37 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     // The views placed so far: each entry is placed right after them, with no scan per entry
     let placed = 0;
     for (const { key, item, type, reuse } of plan) {
-      this.placing = placed;
       let entry: Entry;
       if (typeof item === "string") {
-        entry = reuse ?? { key };
-        next.push(entry);
-        this.renderText(entry, item);
+        const text: TextEntry = reuse?.kind === "text" ? reuse : { kind: "text", key };
+        next.push(text);
+        this.renderText(text, item, placed);
+        entry = text;
+      } else if (reuse?.kind !== "element") {
+        const element: ElementEntry = {
+          kind: "element",
+          key,
+          type: type!,
+          context: ctx!,
+          node: item,
+          revision,
+        };
+        next.push(element);
+        this.render(element, ctx!, placed);
+        entry = element;
       } else {
-        entry = reuse ?? { key, type, context: ctx!, revision };
-        next.push(entry);
-        if (!reuse) {
-          entry.node = item;
-          this.render(entry, ctx!);
-        } else if (!rendersSame(entry.node, item)) {
+        const element = reuse;
+        next.push(element);
+        if (!rendersSame(element.node, item)) {
           // A new element at a kept position: skipped when it renders the same (React.memo)
-          entry.node = item;
-          entry.revision = revision;
-          this.render(entry, ctx!);
+          element.node = item;
+          element.revision = revision;
+          this.render(element, ctx!, placed);
         }
+        entry = element;
       }
-      if (this.place(entry)) placed++;
+      if (this.place(entry, placed)) placed++;
     }
-    this.placing = null;
   }
 
   ngOnDestroy(): void {
@@ -227,24 +246,21 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     this.entries = [];
   }
 
-  private renderText(entry: Entry, text: string): void {
-    if (!entry.text) {
-      entry.text = this.slot.createEmbeddedView(
-        this.textTemplate,
-        { $implicit: text },
-        this.indexOf(entry),
-      );
-      entry.text.detectChanges();
-    } else if (entry.text.context.$implicit !== text) {
-      entry.text.context.$implicit = text;
-      entry.text.detectChanges();
+  /** `index`: where a new view goes in the container. */
+  private renderText(entry: TextEntry, text: string, index: number): void {
+    if (!entry.view) {
+      entry.view = this.slot.createEmbeddedView(this.textTemplate, { $implicit: text }, index);
+      entry.view.detectChanges();
+    } else if (entry.view.context.$implicit !== text) {
+      entry.view.context.$implicit = text;
+      entry.view.detectChanges();
     }
   }
 
   /** The context changed: render every entry not yet rendered with `revision` again. */
   private refresh(ctx: OpenUiContextValue, revision: unknown): void {
     for (const entry of this.entries) {
-      if (!entry.type || entry.revision === revision) continue;
+      if (entry.kind === "text" || entry.revision === revision) continue;
       entry.revision = revision;
       this.render(entry, ctx);
     }
@@ -258,17 +274,21 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
    * while retries fail (one remount per failure episode). When a healthy instance throws, it is
    * destroyed and a fresh one renders the last good element in its place, or nothing if that
    * throws too.
+   *
+   * `index` (from ngOnChanges, which places entries in order): where a new instance goes in the
+   * container. Without it, the entry's place is counted.
    */
-  private render(entry: Entry, ctx: OpenUiContextValue): void {
+  private render(entry: ElementEntry, ctx: OpenUiContextValue, index?: number): void {
+    const healthy = !!entry.ref && !entry.failing;
     try {
-      if (entry.ref && !entry.failing) {
-        this.setInputs(entry.ref, entry.type!, ctx, entry.node!);
-        entry.ref.changeDetectorRef.detectChanges();
+      if (healthy) {
+        this.setInputs(entry.ref!, entry.type, ctx, entry.node);
+        entry.ref!.changeDetectorRef.detectChanges();
       } else {
-        this.create(entry, ctx, entry.node!);
+        this.create(entry, ctx, entry.node, index);
       }
     } catch (error) {
-      if (entry.ref && !entry.failing) this.fallBack(entry, ctx);
+      if (healthy) this.fallBack(entry, ctx, index);
       entry.failing = true;
       this.report(entry, error);
       return;
@@ -279,10 +299,10 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   }
 
   /** Destroy the failed instance, then show the last good element afresh (or nothing). */
-  private fallBack(entry: Entry, ctx: OpenUiContextValue): void {
+  private fallBack(entry: ElementEntry, ctx: OpenUiContextValue, index?: number): void {
     this.destroy(entry);
     try {
-      this.create(entry, ctx, entry.lastGood!);
+      this.create(entry, ctx, entry.lastGood!, index);
     } catch {
       // The last good element throws now too: nothing shows until a render succeeds
     }
@@ -300,7 +320,12 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
    * Both make the host element from the component's selector (`ng-component` without one) and
    * give it no box, so the two paths produce the same DOM.
    */
-  private create(entry: Entry, ctx: OpenUiContextValue, node: ElementNode): void {
+  private create(
+    entry: ElementEntry,
+    ctx: OpenUiContextValue,
+    node: ElementNode,
+    index?: number,
+  ): void {
     const providers: StaticProvider[] = [];
     if (this.context) providers.push({ provide: OPENUI_CONTEXT, useValue: this.context });
     if (this.formNameBound) {
@@ -313,26 +338,26 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     let ref: ComponentRef<object> | undefined;
     try {
       ref = inPlace
-        ? this.slot.createComponent(entry.type!, {
-            index: this.indexOf(entry),
+        ? this.slot.createComponent(entry.type, {
+            index: index ?? this.slotIndex(entry),
             injector: injector ?? this.injector,
             environmentInjector: this.environmentInjector,
           })
-        : createComponent(entry.type!, {
+        : createComponent(entry.type, {
             environmentInjector: this.environmentInjector,
             elementInjector: injector ?? this.injector,
           });
       (ref.location.nativeElement as HTMLElement).style.display = "contents";
-      this.setInputs(ref, entry.type!, ctx, node);
+      this.setInputs(ref, entry.type, ctx, node);
       ref.changeDetectorRef.detectChanges();
     } catch (error) {
       this.dispose(ref, injector);
       throw error;
     }
     if (!inPlace) {
-      const index = this.indexOf(entry);
+      const at = this.slot.indexOf(entry.ref!.hostView);
       this.destroy(entry);
-      this.slot.insert(ref.hostView, index);
+      this.slot.insert(ref.hostView, at);
     }
     Object.assign(entry, { ref, injector, context: ctx });
   }
@@ -349,20 +374,16 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     if (inputs.has("statementId")) ref.setInput("statementId", node.statementId);
   }
 
-  private report(entry: Entry, error: unknown): void {
-    entry.context?.reportError?.(renderErrorOf(entry.node!.typeName, error), entry);
+  private report(entry: ElementEntry, error: unknown): void {
+    entry.context.reportError?.(renderErrorOf(entry.node.typeName, error), entry);
   }
 
   private viewOf(entry: Entry): ViewRef | undefined {
-    return entry.text ?? entry.ref?.hostView;
+    return entry.kind === "text" ? entry.view : entry.ref?.hostView;
   }
 
   /** Where `entry` belongs in the container: after the views of the entries before it. */
   private slotIndex(entry: Entry): number {
-    // In ngOnChanges the entry being placed is the last one, after `placing` views
-    if (this.placing !== null && entry === this.entries[this.entries.length - 1]) {
-      return this.placing;
-    }
     let index = 0;
     for (const other of this.entries) {
       if (other === entry) break;
@@ -371,20 +392,13 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     return index;
   }
 
-  /** The container index of `entry`: its view's index, or where it belongs. */
-  private indexOf(entry: Entry): number {
-    const view = this.viewOf(entry);
-    return view ? this.slot.indexOf(view) : this.slotIndex(entry);
-  }
-
   /**
-   * Keep the container in entry order (kept views only move if something went out of order).
-   * Returns whether the entry has a view in the container.
+   * Keep the container in entry order (kept views only move if something went out of order):
+   * `index` is where ngOnChanges places it. Returns whether the entry has a view in the container.
    */
-  private place(entry: Entry): boolean {
+  private place(entry: Entry, index: number): boolean {
     const view = this.viewOf(entry);
     if (!view) return false;
-    const index = this.slotIndex(entry);
     if (this.slot.get(index) !== view) this.slot.move(view, index);
     return true;
   }
@@ -394,12 +408,16 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
    * stops the teardown of other entries or the reconciliation (nor masks a render error).
    */
   private destroy(entry: Entry): void {
-    const { ref, injector, text } = entry;
+    if (entry.kind === "text") {
+      const { view } = entry;
+      entry.view = undefined;
+      view?.destroy();
+      return;
+    }
+    const { ref, injector } = entry;
     entry.ref = undefined;
     entry.injector = undefined;
-    entry.text = undefined;
-    text?.destroy();
-    entry.context?.clearError?.(entry);
+    entry.context.clearError?.(entry);
     this.dispose(ref, injector);
   }
 
