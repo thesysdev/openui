@@ -15,17 +15,17 @@ enum OIUShape {
     case polygon(OIUPolygon)
     case svgText(OIUSvgText)
 
-    /// The shape component the case holds.
-    @MainActor var component: any SvgShapeComponent {
+    /// What the shape the case holds paints.
+    @MainActor var svgShape: SvgShape {
         switch self {
-        case let .circle(shape): shape
-        case let .ellipse(shape): shape
-        case let .rect(shape): shape
-        case let .line(shape): shape
-        case let .path(shape): shape
-        case let .polyline(shape): shape
-        case let .polygon(shape): shape
-        case let .svgText(shape): shape
+        case let .circle(shape): shape.svgShape
+        case let .ellipse(shape): shape.svgShape
+        case let .rect(shape): shape.svgShape
+        case let .line(shape): shape.svgShape
+        case let .path(shape): shape.svgShape
+        case let .polyline(shape): shape.svgShape
+        case let .polygon(shape): shape.svgShape
+        case let .svgText(shape): shape.svgShape
         }
     }
 }
@@ -42,7 +42,7 @@ struct OIUG: View {
     /// browser cannot read, leaves the group untransformed.
     var svgItem: SvgItem {
         .group(transform: SvgAttributes.transform(transform), opacity: SvgAttributes.opacity(opacity),
-               shapes: children.map(\.component.svgShape))
+               shapes: children.map(\.svgShape))
     }
 
     var body: some View { StandaloneSvg(svgItem) }

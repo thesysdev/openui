@@ -87,6 +87,8 @@ extension CSSPaint {
 enum ASCII {
     static func isDigit(_ s: Unicode.Scalar) -> Bool { s.value >= 0x30 && s.value <= 0x39 }
 
+    static func isDigit(_ byte: UInt8) -> Bool { byte >= UInt8(ascii: "0") && byte <= UInt8(ascii: "9") }
+
     /// An ASCII capital lowered; anything else as it is.
     static func lowercased(_ s: Unicode.Scalar) -> Unicode.Scalar {
         s.value >= 0x41 && s.value <= 0x5A ? Unicode.Scalar(s.value + 32) ?? s : s

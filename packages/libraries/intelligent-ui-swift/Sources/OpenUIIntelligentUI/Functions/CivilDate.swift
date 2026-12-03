@@ -108,27 +108,28 @@ extension OIUFn {
                 + "." + padded(millisecond, 3) + "Z"
         }
 
-        private static let months = [1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
-                                     7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December"]
-        private static let weekdays = [0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday",
-                                       4: "Thursday", 5: "Friday", 6: "Saturday"]
+        private static let months = ["January", "February", "March", "April", "May", "June", "July", "August",
+                                     "September", "October", "November", "December"]
+        private static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
-        func format(style: String) -> String {
+        func format(style: OIUFnDateStyle) -> String {
             let year = date.year > 0 ? date.year : 1 - date.year
-            let month = Self.months[date.month, default: ""]
-            let weekday = Self.weekdays[floorMod(day + 4, 7), default: ""]
+            let month = Self.months[date.month - 1]
+            // Day 0 (1970-01-01) was a Thursday.
+            let weekday = Self.weekdays[floorMod(day + 4, 7)]
             let short = "\(month.prefix(3)) \(date.date)"
             let clock = "\(hour % 12 == 0 ? 12 : hour % 12):\(padded(minute, 2))"
             let period = hour < 12 ? " AM" : " PM"
             switch style {
-            case "date": return "\(short), \(year)"
-            case "short": return short
-            case "long": return "\(weekday), \(month) \(date.date), \(year)"
-            case "weekday": return String(weekday.prefix(3))
-            case "month": return "\(month.prefix(3)) \(year)"
-            case "time": return clock + period
-            case "datetime": return short + " at " + clock + period
-            default: return "\(date.month)/\(date.date)/\(year), \(clock):\(padded(second, 2))" + period
+            case .date: return "\(short), \(year)"
+            case .short: return short
+            case .long: return "\(weekday), \(month) \(date.date), \(year)"
+            case .weekday: return String(weekday.prefix(3))
+            case .month: return "\(month.prefix(3)) \(year)"
+            case .time: return clock + period
+            case .datetime: return short + " at " + clock + period
+            // Upstream's fallback, toLocaleString(). FormatDate answers "iso" before it formats.
+            case .iso: return "\(date.month)/\(date.date)/\(year), \(clock):\(padded(second, 2))" + period
             }
         }
     }

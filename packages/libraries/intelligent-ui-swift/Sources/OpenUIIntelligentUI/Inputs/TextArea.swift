@@ -19,7 +19,7 @@ struct OIUTextArea: View {
     /// `Math.min(20, Math.max(2, Math.round(rows ?? 3)))`; 3 for a count that is not finite.
     static func lines(_ rows: Double?) -> Int {
         let count = rows ?? 3
-        return count.isFinite ? Int(min(20, max(2, OIUFn.round(count)))) : 3
+        return count.isFinite ? Int(min(20, max(2, OIUFn.jsRound(count)))) : 3
     }
 
     var body: some View {

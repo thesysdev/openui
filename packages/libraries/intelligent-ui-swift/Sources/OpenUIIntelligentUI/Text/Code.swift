@@ -15,7 +15,8 @@ struct OIUCode: View {
     @Environment(\.codePasteboard) private var pasteboard
     @Environment(\.codeFeedbackClock) private var clock
     @State private var feedback = CopyFeedback.idle
-    @State private var reset: Task<Void, Never>? = nil
+    /// Copies so far: each restarts the feedback's reset.
+    @State private var copies = 0
     @State private var hovering = false
 
     private enum CopyFeedback {
@@ -32,14 +33,7 @@ struct OIUCode: View {
 
     private func copyCode() {
         feedback = pasteboard.write(code) ? .copied : .failed
-        reset?.cancel()
-        let clock = clock
-        reset = Task {
-            try? await clock.sleep(for: .milliseconds(1500))
-            guard !Task.isCancelled else { return }
-            feedback = .idle
-            reset = nil
-        }
+        copies += 1
     }
 
     /// The language with CSS-collapsible whitespace collapsed, at most
@@ -48,7 +42,7 @@ struct OIUCode: View {
         var bytes: [UInt8] = []
         var space = false
         for byte in language.utf8 {
-            if byte == 32 || byte == 9 || byte == 10 || byte == 13 {
+            if " \t\n\r".utf8.contains(byte) {
                 space = !bytes.isEmpty
             } else {
                 if bytes.count >= 4096 && byte & 0xc0 != 0x80 { break }
@@ -109,10 +103,12 @@ struct OIUCode: View {
         .clipContainer(to: shape.inset(by: 1))
         .background(theme.surface.color, in: shape)
         .overlay { shape.strokeBorder(theme.border.color, lineWidth: 1).allowsHitTesting(false) }
-        .onDisappear {
-            reset?.cancel()
-            reset = nil
+        .task(id: copies) {
+            guard feedback != .idle else { return }
+            try? await clock.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
             feedback = .idle
         }
+        .onDisappear { feedback = .idle }
     }
 }

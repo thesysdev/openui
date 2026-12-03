@@ -104,8 +104,8 @@ enum CivilDay {
     /// `/^\d{4}-\d{2}-\d{2}$/`.
     static func isDate(_ text: String) -> Bool {
         let units = Array(text.utf8)
-        guard units.count == 10, units[4] == 45, units[7] == 45 else { return false }
-        return units.enumerated().allSatisfy { index, unit in index == 4 || index == 7 || (48...57).contains(unit) }
+        guard units.count == 10, units[4] == UInt8(ascii: "-"), units[7] == UInt8(ascii: "-") else { return false }
+        return units.enumerated().allSatisfy { index, unit in index == 4 || index == 7 || ASCII.isDigit(unit) }
     }
 
     /// The local midnight of a "YYYY-MM-DD" text; nil when it is not one or names no day (2026-02-30).

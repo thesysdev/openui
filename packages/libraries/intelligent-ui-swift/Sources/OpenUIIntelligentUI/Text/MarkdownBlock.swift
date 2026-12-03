@@ -19,7 +19,7 @@ enum MarkdownBlock: Equatable {
 
     /// CRLF and lone CR as one newline.
     static func normalize(_ source: String) -> String {
-        guard source.utf8.contains(13) else { return source }
+        guard source.utf8.contains(UInt8(ascii: "\r")) else { return source }
         return source.replacingOccurrences(of: "\r\n", with: "\n", options: .literal)
             .replacingOccurrences(of: "\r", with: "\n", options: .literal)
     }
@@ -121,7 +121,7 @@ enum MarkdownBlock: Equatable {
         if let marker = rest.first, marker == "-" || marker == "*" || marker == "+" {
             return followingSpace(rest.dropFirst()).map { (nil, $0) }
         }
-        let digits = rest.prefix { (48...57).contains($0.value) }
+        let digits = rest.prefix(while: ASCII.isDigit)
         guard !digits.isEmpty else { return nil }
         let suffix = rest[digits.endIndex...]
         guard let marker = suffix.first, marker == "." || marker == ")",

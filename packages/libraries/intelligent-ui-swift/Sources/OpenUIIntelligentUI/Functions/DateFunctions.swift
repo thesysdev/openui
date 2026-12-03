@@ -47,7 +47,7 @@ struct OIUFormatDate {
         let style = self.style ?? .date
         if style == .iso { return try parsed.isoDay() }
         // A calendar date formats in UTC, so its day never shifts with the viewer's zone.
-        return parsed.local.format(style: style.rawValue)
+        return parsed.local.format(style: style)
     }
 }
 

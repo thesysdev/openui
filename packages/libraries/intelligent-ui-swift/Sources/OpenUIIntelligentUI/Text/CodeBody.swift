@@ -32,8 +32,8 @@ struct CodeBody: View {
     /// expanded to the next eight-column stop, no row after a final newline.
     static func display(_ source: String) -> String {
         // Most source has no tab or carriage return: then only a final newline goes.
-        if !source.utf8.contains(where: { $0 == 9 || $0 == 13 }) {
-            return source.utf8.last == 10 ? String(source.dropLast()) : source
+        if !source.utf8.contains(where: { $0 == UInt8(ascii: "\t") || $0 == UInt8(ascii: "\r") }) {
+            return source.utf8.last == UInt8(ascii: "\n") ? String(source.dropLast()) : source
         }
         var out = ""
         var column = 0

@@ -27,7 +27,7 @@ extension OIUFn {
         let k = jsMin(1, jsMax(0, t))
         var out = "#"
         for (v, w) in zip(a, b) {
-            guard let channel = Int(exactly: round(v + (w - v) * k)) else {
+            guard let channel = Int(exactly: jsRound(v + (w - v) * k)) else {
                 out += "NaN"
                 continue
             }

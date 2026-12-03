@@ -9,15 +9,10 @@ import SwiftUI
 /// upstream's `useFieldName(label, statementId)`: the statement name, else a non-empty label, else
 /// a generated id (react's `useId`). A statement name is unique in a program; a label is not, so
 /// two inline fields labelled "Name" in one Form share a key.
-@MainActor
 enum OIUFieldName {
-    private static var next = 0
-
-    /// A fresh key for a field with neither a statement name nor a label.
-    static func generated() -> String {
-        next += 1
-        return ":oiu\(next):"
-    }
+    /// A fresh key for a field with neither a statement name nor a label. `@State` evaluates its
+    /// initial value on every init of the view and keeps the first, so this has no side effect.
+    static func generated() -> String { ":oiu\(UUID().uuidString):" }
 
     static func resolve(statementId: String?, label: String?, generated: String) -> String {
         if let statementId, !statementId.isEmpty { return statementId }

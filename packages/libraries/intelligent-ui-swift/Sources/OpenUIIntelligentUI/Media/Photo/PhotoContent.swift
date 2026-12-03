@@ -44,15 +44,13 @@ struct PhotoContent: View {
 
     var body: some View {
         let admission = admission
-        GeometryReader { proxy in
-            Group {
-                if let loaded {
-                    bitmap(loaded).opacity(opacity)
-                } else if admission != nil {
-                    shimmer
-                }
+        // Clear fills what the photo is offered; the bitmap or shimmer sits centred on it.
+        Color.clear.overlay {
+            if let loaded {
+                bitmap(loaded).opacity(opacity)
+            } else if admission != nil {
+                shimmer
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: Bool.self, of: Self.intersectsScrollViewport) { intersectsScrollViewport = $0 }

@@ -31,7 +31,8 @@ struct OIUList: View {
 
     private static func isStep(_ custom: String) -> Bool {
         (1...2).contains(custom.utf8.count) && custom.utf8.allSatisfy {
-            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+            ASCII.isDigit($0) || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains($0)
+                || (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0)
         }
     }
 

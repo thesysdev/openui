@@ -93,7 +93,8 @@ struct OIUPad {
         let width = Int(Swift.max(0, Swift.min(1000, length.rounded(.towardZero))))
         let missing = width - text.count
         guard missing > 0 else { return OIUFn.string(text) }
-        let fill = Array((char?.isEmpty == false ? char! : "0").utf16)
+        let char = char ?? ""
+        let fill = Array((char.isEmpty ? "0" : char).utf16)
         var prefix: [UInt16] = []
         while prefix.count < missing { prefix.append(contentsOf: fill.prefix(missing - prefix.count)) }
         return OIUFn.string(prefix + text)
@@ -182,7 +183,7 @@ struct OIUSplit {
             // split("") gives the code units; trimming drops the white space ones.
             for unit in units where !JSWhitespace.isWhitespace(unit) { try append([unit]) }
         } else {
-            for part in OIUFn.split(units, by: separator) { try append(OIUFn.trim(part)) }
+            for part in units.split(separator: separator, omittingEmptySubsequences: false) { try append(OIUFn.trim(part)) }
         }
         return out
     }
@@ -197,8 +198,7 @@ struct OIUReplace {
     var replacement: String
     nonisolated func callAsFunction() -> String {
         guard !find.isEmpty else { return text }
-        let parts = OIUFn.split(Array(text.utf16), by: Array(find.utf16))
-        return OIUFn.string(Array(parts.joined(separator: Array(replacement.utf16))))
+        return OIUFn.string(Array(text.utf16).replacing(Array(find.utf16), with: Array(replacement.utf16)))
     }
 }
 
@@ -211,7 +211,7 @@ struct OIUDuration {
     nonisolated func callAsFunction() throws -> String {
         guard seconds.isFinite else { throw OIUFunctionError("seconds is not a finite number") }
         let sign = seconds < 0 ? "-" : ""
-        let total = OIUFn.round(abs(seconds))
+        let total = OIUFn.jsRound(abs(seconds))
         let h = (total / 3600).rounded(.down)
         let m = Int(total.truncatingRemainder(dividingBy: 3600) / 60)
         let s = Int(total.truncatingRemainder(dividingBy: 60))
@@ -238,27 +238,5 @@ struct OIUDefault {
         case .number(let n) where n.isNaN: return fallback
         default: return value
         }
-    }
-}
-
-// MARK: Shared by the text functions
-
-extension OIUFn {
-    /// `text.split(separator)` for a non-empty literal separator, on code units.
-    static func split(_ text: [UInt16], by separator: [UInt16]) -> [ArraySlice<UInt16>] {
-        var parts: [ArraySlice<UInt16>] = []
-        var start = 0
-        var i = 0
-        while i + separator.count <= text.count {
-            if text[i..<(i + separator.count)].elementsEqual(separator) {
-                parts.append(text[start..<i])
-                i += separator.count
-                start = i
-            } else {
-                i += 1
-            }
-        }
-        parts.append(text[start...])
-        return parts
     }
 }

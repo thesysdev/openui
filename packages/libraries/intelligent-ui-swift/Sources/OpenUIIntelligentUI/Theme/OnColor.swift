@@ -9,7 +9,10 @@ func onColor(_ background: String) -> ThemeColor? {
     if text.hasPrefix("#") {
         let digits = text.utf8.dropFirst()
         guard digits.count == 3 || digits.count == 6,
-              digits.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
+              digits.allSatisfy({
+                  ASCII.isDigit($0) || (UInt8(ascii: "A")...UInt8(ascii: "F")).contains($0)
+                      || (UInt8(ascii: "a")...UInt8(ascii: "f")).contains($0)
+              }),
               case let .color(color)? = CSSPaint.parse(text) else { return nil }
         rgb = color
     } else {

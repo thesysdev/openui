@@ -37,15 +37,16 @@ public enum IntelligentUI {
 
     /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order). Upstream's
     /// HtmlView is left out (README, Differences from upstream).
-    static var drawing: [any OpenUIComponentType.Type] { [
-        OIUSvg.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self, OIUPolyline.self,
-        OIUPolygon.self, OIUSvgText.self, OIUG.self,
-    ] }
+    static var drawing: [any OpenUIComponentType.Type] { [OIUSvg.self] + svgShapes + [OIUG.self] }
 
     /// The Drawing group lists G right after Svg (upstream's lib/library.ts).
-    static var drawingGroup: [any OpenUIComponentType.Type] { [
-        OIUSvg.self, OIUG.self, OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self,
-        OIUPolyline.self, OIUPolygon.self, OIUSvgText.self,
+    static var drawingGroup: [any OpenUIComponentType.Type] { [OIUSvg.self, OIUG.self] + svgShapes }
+
+    /// The shapes an Svg or a G holds. The groups are computed, not stored: an array of component
+    /// metatypes is not Sendable, as the runtime's OpenUIComponentType is not a SendableMetatype.
+    private static var svgShapes: [any OpenUIComponentType.Type] { [
+        OIUCircle.self, OIUEllipse.self, OIURect.self, OIULine.self, OIUPath.self, OIUPolyline.self,
+        OIUPolygon.self, OIUSvgText.self,
     ] }
 
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with

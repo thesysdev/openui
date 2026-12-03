@@ -18,7 +18,7 @@ func webURL(_ source: String) -> URL? {
     // Foundation returns a nil port for an integer too large to represent.
     if let colon = hostPort.lastIndex(of: ":"), !hostPort[colon...].contains("]") {
         let port = hostPort[hostPort.index(after: colon)...]
-        guard port.isEmpty || port.allSatisfy({ (48...57).contains($0.value) }) && UInt16(String(port)) != nil else { return nil }
+        guard port.isEmpty || port.allSatisfy(ASCII.isDigit) && UInt16(String(port)) != nil else { return nil }
     }
     let path = rest[authority.endIndex...].prefix { $0 != "?" && $0 != "#" }
     let suffix = rest[path.endIndex...]
@@ -43,7 +43,7 @@ func webURL(_ source: String) -> URL? {
         let domain = host.hasSuffix(".") ? host.dropLast() : host[...]
         let last = domain.split(separator: ".", omittingEmptySubsequences: false).last ?? ""
         let hex = last.lowercased().hasPrefix("0x") && last.dropFirst(2).allSatisfy(\.isHexDigit)
-        if !last.isEmpty && (hex || last.utf8.allSatisfy({ (48...57).contains($0) })) {
+        if !last.isEmpty && (hex || last.utf8.allSatisfy(ASCII.isDigit)) {
             var ip = in_addr()
             // A hexadecimal IPv4 component with no digits is zero in the
             // browser URL parser. inet_aton requires at least one digit.

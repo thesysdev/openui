@@ -46,9 +46,6 @@ extension Length {
     }
 }
 
-enum FlexAlign: String { case start, center, end, stretch }
-enum FlexJustify: String { case start, center, end, between }
-
 struct FlexItem: LayoutValueKey, Equatable {
     static let defaultValue = FlexItem()
     var width: Length?
@@ -61,14 +58,14 @@ struct FlexItem: LayoutValueKey, Equatable {
     var photo = false
     var photoBox = false
     var boxedPhoto = false
-    var selfAlignment: FlexAlign?
+    var selfAlignment: OIUAlign?
     var margin: CGFloat = 0
     var minimum: CGFloat = 0
     /// Takes no part in the flex line, as a component that renders nothing
     /// in place (Celebration's portal) has no box: no size, no gap.
     var outOfFlow = false
 
-    func stretches(inRow row: Bool, align: FlexAlign) -> Bool {
+    func stretches(inRow row: Bool, align: OIUAlign) -> Bool {
         let length = row ? height : width
         return (selfAlignment ?? align) == .stretch && (length?.isAuto ?? true)
     }
@@ -86,8 +83,8 @@ extension VerticalAlignment {
 
 struct FlexLayout: Layout {
     var row: Bool
-    var align: FlexAlign
-    var justify: FlexJustify
+    var align: OIUAlign
+    var justify: OIUJustify
     var wrap: Bool
     var gap: CGFloat
     var inset: CGFloat
@@ -118,7 +115,7 @@ struct FlexLayout: Layout {
         let grow: CGFloat
         let margin: CGFloat
         let stretches: Bool
-        let align: FlexAlign
+        let align: OIUAlign
         /// The size measured for the basis (at no main size), when the basis is that size's main
         /// extent: a line that neither grows nor shrinks it reuses it instead of measuring again.
         let ideal: CGSize?

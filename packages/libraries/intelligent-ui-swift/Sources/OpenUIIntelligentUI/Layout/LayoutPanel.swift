@@ -152,7 +152,7 @@ private struct LayoutPanel: View {
         let last = children.last { $0.child.map { !$0.rendersNothingInPlace } ?? false }?.id
         let row = props.row
         let media = row && children.contains { $0.child?.is(OIUImage.self) == true }
-        let align = media ? FlexAlign.start : props.align.flatMap { FlexAlign(rawValue: $0.rawValue) }
+        let align = media ? OIUAlign.start : props.align
             ?? (row ? .center : .stretch)
         let gap = media ? theme.spaceGroupLg : Spacing.points(props.gap) ?? (row ? theme.spaceInner : 0)
         let border = props.border
@@ -168,7 +168,7 @@ private struct LayoutPanel: View {
             : stretchedCell || ownHeight?.isDefinite(in: true) == true
         let inset = insetOf(nestedCard: nestedCard, compact: false)
         let layout = FlexLayout(row: row, align: align,
-                                justify: props.justify.flatMap { FlexJustify(rawValue: $0.rawValue) } ?? .start,
+                                justify: props.justify ?? .start,
                                 wrap: props.wrap, gap: layoutPoints(gap),
                                 inset: inset, viewport: viewport, em: em,
                                 acceptsHeight: flexChild || stretchedCell, definiteHeight: definiteHeight,

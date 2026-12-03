@@ -52,7 +52,7 @@ private final class MarkdownParser {
         // old end may join a following LF, so the old text must end on something else).
         var kept = parsed
         var from = 0
-        if let last = parsed.last, source.utf8.last != 13,
+        if let last = parsed.last, source.utf8.last != UInt8(ascii: "\r"),
            next.utf8.count >= normalized.utf8.count, next.utf8.starts(with: normalized.utf8) {
             kept.removeLast()
             from = last.start

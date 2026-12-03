@@ -136,8 +136,15 @@ struct OIUBetween {
         return try rows.filter { row in
             guard let value = read(row), !value.isNull else { return false }
             var item = OIUFn.CompareSide(value, zone: zone)
-            if low != nil, try !(item.compare(to: &low!) >= 0) { return false }
-            if high != nil, try !(item.compare(to: &high!) <= 0) { return false }
+            // A bound keeps what it parsed for the next row.
+            if var bound = low {
+                defer { low = bound }
+                guard try item.compare(to: &bound) >= 0 else { return false }
+            }
+            if var bound = high {
+                defer { high = bound }
+                guard try item.compare(to: &bound) <= 0 else { return false }
+            }
             return true
         }
     }

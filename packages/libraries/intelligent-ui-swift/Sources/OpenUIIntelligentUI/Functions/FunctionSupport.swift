@@ -30,7 +30,7 @@ extension OIUFn {
     static func numberText(_ n: Double) -> String { OpenUIValue.number(n).toJSString().string }
 
     /// `Math.round`: the nearest integer, halves toward +∞ (-2.5 gives -2; -0.4 gives -0).
-    static func round(_ x: Double) -> Double {
+    static func jsRound(_ x: Double) -> Double {
         guard x.isFinite else { return x }
         let down = x.rounded(.down)
         let up = x - down >= 0.5 ? down + 1 : down
@@ -52,7 +52,7 @@ extension OIUFn {
     }
 
     /// `Math.trunc`.
-    static func trunc(_ x: Double) -> Double { x.rounded(.towardZero) }
+    static func jsTrunc(_ x: Double) -> Double { x.rounded(.towardZero) }
 
     /// helpers.ts `finite`: a finite number or a throw.
     static func finite(_ value: Double) throws -> Double {

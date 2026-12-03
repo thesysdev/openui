@@ -67,7 +67,7 @@ struct OIURemoveAt {
     var list: [OpenUIValue]
     var index: Double
     nonisolated func callAsFunction() -> [OpenUIValue] {
-        let at = OIUFn.trunc(index)
+        let at = OIUFn.jsTrunc(index)
         let i = at < 0 ? Double(list.count) + at : at
         return list.enumerated().compactMap { Double($0.offset) == i ? nil : $0.element }
     }
@@ -161,7 +161,7 @@ struct OIUTake {
     var n: Double
     nonisolated func callAsFunction() -> [OpenUIValue] {
         // JavaScript keeps -0 a non-negative count: Math.trunc(-0.5) takes nothing.
-        let k = OIUFn.trunc(n)
+        let k = OIUFn.jsTrunc(n)
         let count = OIUFn.count(k, length: list.count)
         return k >= 0 ? Array(list.prefix(count)) : Array(list.suffix(-count))
     }
@@ -287,7 +287,7 @@ struct OIUChunk {
     var list: [OpenUIValue]
     var size: Double
     nonisolated func callAsFunction() throws -> [[OpenUIValue]] {
-        let n = OIUFn.trunc(size)
+        let n = OIUFn.jsTrunc(size)
         guard n >= 1 else { throw OIUFunctionError("size must be 1 or more") }
         let width = OIUFn.count(n, length: list.count)
         var chunks: [[OpenUIValue]] = []

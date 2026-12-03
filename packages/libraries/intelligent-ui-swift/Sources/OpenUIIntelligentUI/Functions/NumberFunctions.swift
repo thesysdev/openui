@@ -96,8 +96,8 @@ struct OIUAllocate {
         guard sum != 0 else { return weights.map { _ in 0 } }
         // Whole units (cents for 2 decimals); the leftover units go to the largest remainders.
         let places = decimals ?? 2
-        let scale = OIUFn.power(10, Swift.min(6, Swift.max(0, OIUFn.round(places))))
-        let units = OIUFn.round(abs(total) * scale)
+        let scale = OIUFn.power(10, Swift.min(6, Swift.max(0, OIUFn.jsRound(places))))
+        let units = OIUFn.jsRound(abs(total) * scale)
         let shares = weights.map { units * $0 / sum }
         var parts = shares.map { $0.rounded(.down) }
         let left = units - parts.reduce(0, +)
