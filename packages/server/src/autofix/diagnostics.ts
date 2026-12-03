@@ -128,6 +128,22 @@ export function splitClosedFence(text: string): { body: string; closing: string 
   return { body: text.slice(0, close), closing: text.slice(close) };
 }
 
+/**
+ * How much of streamed text can be shown: all of it, except a closed UI block's closer and what
+ * follows, or, in an open block, a trailing start of its closer (a "``" the next delta may finish).
+ */
+export function showableLength(text: string): number {
+  const split = splitClosedFence(text);
+  if (split) return split.body.length;
+  const content = text.includes(CONTENT_OPEN);
+  if (!content && text.search(OPENUI_FENCE) < 0) return text.length;
+  const closers = content ? [FENCE_CLOSE_WITH_END, CONTENT_END] : [FENCE_CLOSE];
+  for (let n = Math.min(text.length, FENCE_CLOSE_WITH_END.length); n > 0; n--) {
+    if (closers.some((closer) => closer.startsWith(text.slice(-n)))) return text.length - n;
+  }
+  return text.length;
+}
+
 /** Inner OpenUI program, without a wrapping markdown fence or Cloud markers. */
 export function unwrapOpenUIFence(text: string): string {
   const fence = text.search(OPENUI_FENCE);

@@ -19,6 +19,7 @@ export type {
 } from "./autofix/types";
 export { OpenUIClient } from "./client";
 export type {
+  AIConversations,
   ChatConversations,
   CloudConversation,
   CloudConversationList,
@@ -41,5 +42,7 @@ export type { CloudList } from "./core/resource";
 export type { McpConfig, McpToolClient } from "./interpreter/mcp";
 export { ToolExecutionError } from "./interpreter/types";
 export type { DataTool, ExecutionContext, InterpreterRequest } from "./interpreter/types";
+export type { LangGraphMessageChunk } from "./langgraph/adapter";
+export type { LangGraphAutofix } from "./langgraph/autofix";
 export type { ChatAutofix } from "./openai/autofix";
 export type { AIAutofix } from "./vercel/autofix";

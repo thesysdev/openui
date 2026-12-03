@@ -363,15 +363,16 @@ The client has a namespace for each SDK it works with. Each takes and returns th
 | Namespace          | SDK                     | Has                                 | Types from        |
 | :----------------- | :---------------------- | :---------------------------------- | :---------------- |
 | `openui.chat`      | OpenAI Chat Completions | `conversations` and `createAutofix` | `openai`          |
-| `openui.langgraph` | LangGraph               | `conversations`                     | `@langchain/core` |
-| `openui.ai`        | Vercel AI SDK           | `createAutofix`                     | `ai`              |
+| `openui.langgraph` | LangGraph               | `conversations` and `createAutofix` | `@langchain/core` |
+| `openui.ai`        | Vercel AI SDK           | `conversations` and `createAutofix` | `ai`              |
 
 ### Conversation messages
 
-`openui.chat.conversations` and `openui.langgraph.conversations` have the same calls as [`openui.conversations`](#conversations), but their items go in and come out as your SDK's messages:
+`openui.chat.conversations`, `openui.langgraph.conversations` and `openui.ai.conversations` have the same calls as [`openui.conversations`](#conversations), but their items go in and come out as your SDK's messages:
 
 - `openui.chat.conversations` takes and returns Chat Completions messages.
 - `openui.langgraph.conversations` takes LangChain messages, or the plain ones it returns, and returns plain `{ role, content }` messages that `graph.invoke` takes.
+- `openui.ai.conversations` takes and returns AI SDK model messages, which `streamText` and `generateText` take.
 
 #### `items.create(id, messages, options?)`
 
@@ -390,15 +391,28 @@ const { messages } = await graph.invoke({ messages: [...history, new HumanMessag
 await openui.langgraph.conversations.items.create(threadId, messages.slice(history.length));
 ```
 
+```ts tab="Vercel AI SDK" tab-group="history-sdk"
+const result = streamText({
+  model,
+  messages: [...history, question],
+  onEnd: async ({ responseMessages }) => {
+    await openui.ai.conversations.items.create(threadId, [question, ...responseMessages]);
+  },
+});
+```
+
 ```ts
 function create(
   id: string,
-  messages: readonly ChatCompletionMessageParam[], // LangGraph: readonly (BaseMessage | LangGraphHistoryMessage)[]
+  messages: readonly ChatCompletionMessageParam[],
   options?: { signal?: AbortSignal },
-): Promise<ChatCompletionMessageParam[]>; // LangGraph: Promise<LangGraphHistoryMessage[]>
+): Promise<ChatCompletionMessageParam[]>;
+// LangGraph: messages are readonly (BaseMessage | LangGraphHistoryMessage)[], and it resolves with LangGraphHistoryMessage[].
+// AI SDK: messages are readonly ModelMessage[], and it resolves with ModelMessage[].
 ```
 
 - Pass only the new turn. Earlier messages are already stored, so the full history would duplicate them.
+- For the AI SDK, that's the user's message and the run's response messages: `responseMessages` in AI SDK 7, `response.messages` before. Tools the provider ran are skipped.
 - System and developer messages are skipped.
 - A tool call is stored only together with its result, so a turn stopped mid tool call leaves the thread valid for the next request.
 - What's skipped isn't stored, so it isn't in the result. With nothing to store, it resolves with `[]` and sends no request.
@@ -422,11 +436,18 @@ const history = await openui.langgraph.conversations.items.list(threadId);
 await graph.invoke({ messages: [...history, new HumanMessage(text)] });
 ```
 
+```ts tab="Vercel AI SDK" tab-group="history-sdk"
+const history = await openui.ai.conversations.items.list(threadId);
+
+const result = streamText({ model, messages: [...history, question] });
+```
+
 ```ts
 function list(
   id: string,
   options?: { signal?: AbortSignal },
-): Promise<ChatCompletionMessageParam[]>; // LangGraph: Promise<LangGraphHistoryMessage[]>
+): Promise<ChatCompletionMessageParam[]>;
+// LangGraph: resolves with LangGraphHistoryMessage[]. AI SDK: resolves with ModelMessage[].
 
 type LangGraphHistoryMessage =
   | { role: "human"; content: MessageContent }
@@ -434,8 +455,9 @@ type LangGraphHistoryMessage =
   | { role: "tool"; content: string; tool_call_id: string };
 ```
 
-- User images come back as `image_url` parts. Other stored items, such as `reasoning`, are skipped.
+- User images come back as `image_url` parts, or for the AI SDK as `file` parts with `mediaType: "image/*"`. Other stored items, such as `reasoning`, are skipped.
 - LangGraph messages are plain objects. `graph.invoke`, or `coerceMessageLikeToMessage` from `@langchain/core/messages`, turns them into LangChain messages.
+- AI SDK tool results come back as text: `{ type: "text", value }`.
 
 ### Autofix
 
@@ -443,7 +465,7 @@ Autofix checks generated OpenUI Lang against your library and repairs invalid ou
 
 #### `createAutofix(params)`
 
-Creates the Autofix helpers for your SDK: `openui.chat.createAutofix` for Chat Completions, `openui.ai.createAutofix` for the Vercel AI SDK.
+Creates the Autofix helpers for your SDK: `openui.chat.createAutofix` for Chat Completions, `openui.ai.createAutofix` for the Vercel AI SDK, `openui.langgraph.createAutofix` for LangGraph.
 
 ```ts tab="Chat Completions" tab-group="autofix-sdk"
 import library from "./openui.spec.json";
@@ -455,6 +477,12 @@ export const autofix = openui.chat.createAutofix({ library });
 import library from "./openui.spec.json";
 
 export const autofix = openui.ai.createAutofix({ library });
+```
+
+```ts tab="LangGraph" tab-group="autofix-sdk"
+import library from "./openui.spec.json";
+
+export const autofix = openui.langgraph.createAutofix({ library });
 ```
 
 ```ts
@@ -484,7 +512,7 @@ if (result.content !== null) {
 ```ts
 function fix(input: {
   generation: string;
-  messages?: ChatCompletionMessageParam[];
+  messages?: ChatCompletionMessageParam[]; // LangGraph: (BaseMessage | LangGraphHistoryMessage)[]
   signal?: AbortSignal;
 }): Promise<AutofixResult>;
 
@@ -505,7 +533,7 @@ interface AutofixDiagnostic {
 }
 ```
 
-- `generation` is the completed OpenUI text, up to 100,000 characters. `messages` is the conversation before it.
+- `generation` is the completed OpenUI text, up to 100,000 characters. `messages` is the conversation before it, as Chat Completions messages. For `openui.langgraph`, pass LangChain messages, or the plain ones `openui.langgraph.conversations` returns.
 - On `fixed`, `content` is the program the Autofix API returned.
 - Valid output needs no request, so it needs no API key.
 
@@ -549,10 +577,27 @@ export async function POST(request: Request) {
 }
 ```
 
+```ts title="app/api/chat/route.ts" tab="LangGraph" tab-group="autofix-sdk"
+import { coerceMessageLikeToMessage } from "@langchain/core/messages";
+import { graph } from "@/agent";
+import { autofix } from "@/lib/autofix";
+
+export async function POST(request: Request) {
+  const { messages: input } = await request.json();
+  const messages = input.map(coerceMessageLikeToMessage);
+  const stream = await graph.stream(
+    { messages },
+    { streamMode: "messages", signal: request.signal },
+  );
+
+  return autofix.stream({ stream, messages, signal: request.signal }).toResponse();
+}
+```
+
 ```ts
 function stream(input: {
   stream: AsyncIterable<Chunk> & { controller?: AbortController };
-  messages?: ChatCompletionMessageParam[];
+  messages?: ChatCompletionMessageParam[]; // LangGraph: (BaseMessage | LangGraphHistoryMessage)[]
   signal?: AbortSignal;
 }): AutofixStream<Chunk>;
 
@@ -561,9 +606,13 @@ interface AutofixStream<Chunk> {
   toResponse(): Response;
   result: Promise<AutofixResult | null>;
 }
+
+// LangGraph's Chunk: what graph.stream(input, { streamMode: "messages" }) yields.
+type LangGraphMessageChunk = [message: BaseMessage, metadata: Record<string, unknown>];
 ```
 
 - From `openui.chat`, pass a Chat Completions stream; `toResponse()` is the SSE the frontend `openAIAdapter()` reads. From `openui.ai`, pass `toUIMessageStream({ stream: result.stream })`, not `result.stream`; `toResponse()` is the UI message stream `useChat` reads.
+- From `openui.langgraph`, pass `graph.stream(input, { streamMode: "messages" })`, without `encoding`. `toResponse()` writes the same SSE as LangGraph's `encoding: "text/event-stream"`, which the frontend `langGraphAdapter()` reads. Each AI message is checked once it finishes, when the next message starts or the run ends. Messages that call tools are skipped.
 - Read `chunks` or call `toResponse()`, once. `result` settles after that.
 - Save `result.content` when it's a string: that's the final program, not the joined stream text. `result` is `null` when Autofix didn't run.
 - A failed repair throws `AutofixError` with code `fix_failed`.
@@ -642,5 +691,5 @@ Types:
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
 - **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`.
-- **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
-- **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.
+- **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `AIConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
+- **Autofix:** `ChatAutofix`, `AIAutofix`, `LangGraphAutofix`, `LangGraphMessageChunk`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

@@ -1,6 +1,7 @@
 import type { ChatCompletionChunk } from "openai/resources/chat/completions";
-import { isUIOutput, splitClosedFence, unwrapOpenUIFence } from "../autofix/diagnostics";
-import { MAX_AUTOFIX_GENERATION_LENGTH, type StreamAdapter } from "../autofix/types";
+import { isUIOutput, unwrapOpenUIFence } from "../autofix/diagnostics";
+import { HeldText } from "../autofix/held-text";
+import type { StreamAdapter } from "../autofix/types";
 
 /** Create a correction or stop chunk with the original completion's routing fields. */
 export function correctionChunk(
@@ -24,36 +25,33 @@ export function correctionChunk(
   };
 }
 
-type Held = { id: string; index: number; repair: boolean };
+type Held = { id: string; index: number; repair: boolean; text: HeldText };
 
 /** Preserve Chat Completions chunks and repair text before a successful final choice closes. */
 export const openAIAdapter: StreamAdapter<ChatCompletionChunk> = {
   protocol: "openai-chat-completions",
   async *transform(source, fix) {
-    const texts = new Map<string, string | null>();
-    const closings = new Map<string, string>();
+    const texts = new Map<string, HeldText>();
     const hasTools = new Set<string>();
     const failed = new Set<string>();
     const done = new Set<string>();
 
-    // Release deferred endings, optionally inserting a repair before a held closing fence.
+    // Release deferred endings, optionally inserting a repair before the held text.
     async function* release(
       template: ChatCompletionChunk,
       held: Held[],
     ): AsyncGenerator<ChatCompletionChunk> {
-      for (const { id, index, repair } of held) {
-        const text = texts.get(id);
-        if (repair && text != null && isUIOutput(text)) {
-          const result = await fix(text);
+      for (const { id, index, repair, text } of held) {
+        if (repair && text.text != null && isUIOutput(text.text)) {
+          const result = await fix(text.text);
           if (result.status === "fixed") {
             yield correctionChunk(template, index, `\n${unwrapOpenUIFence(result.content)}\n`);
           }
         }
-        const closing = closings.get(id);
-        if (closing) yield correctionChunk(template, index, closing);
+        const rest = text.release();
+        if (rest) yield correctionChunk(template, index, rest);
         done.add(id);
         texts.delete(id);
-        closings.delete(id);
         yield correctionChunk(template, index, null);
       }
     }
@@ -63,50 +61,28 @@ export const openAIAdapter: StreamAdapter<ChatCompletionChunk> = {
       const choices = chunk.choices.map((choice) => {
         const id = JSON.stringify([chunk.id, choice.index]);
         if (done.has(id)) return choice;
-        if (!texts.has(id)) texts.set(id, "");
+        let text = texts.get(id);
+        if (!text) texts.set(id, (text = new HeldText()));
 
         // Tools mean this choice is not the final UI answer.
         if (choice.delta.tool_calls?.length || choice.delta.function_call) hasTools.add(id);
         if (choice.delta.refusal != null) failed.add(id);
 
-        const previous = texts.get(id);
+        // Hold the closing fence so a later repair stays inside it.
         const incoming = choice.delta.content ?? "";
-        if (previous != null) {
-          const combined = previous + incoming;
-          // Too large to send to Autofix; stop holding.
-          if (combined.length > MAX_AUTOFIX_GENERATION_LENGTH) {
-            texts.set(id, null);
-            const closing = closings.get(id);
-            closings.delete(id);
-            if (closing) {
-              choice = { ...choice, delta: { ...choice.delta, content: closing + incoming } };
-            }
-          } else {
-            texts.set(id, combined);
-            const split = splitClosedFence(combined);
-            // Hold the closing fence so a later repair stays inside it.
-            if (split) {
-              closings.set(id, split.closing);
-              const emit = split.body.slice(previous.length);
-              // Always strip the closer from this delta; it is re-emitted in release.
-              choice = { ...choice, delta: { ...choice.delta, content: emit } };
-            } else {
-              closings.delete(id);
-            }
-          }
-        }
+        const shown = text.push(incoming);
+        if (shown !== incoming) choice = { ...choice, delta: { ...choice.delta, content: shown } };
 
         if (!choice.finish_reason) return choice;
-        const text = texts.get(id);
         const repair =
           choice.finish_reason === "stop" &&
           !hasTools.has(id) &&
           !failed.has(id) &&
-          text != null &&
-          isUIOutput(text);
-        // Hold endings until repair and/or the closer are emitted.
-        if (repair || closings.has(id)) {
-          held.push({ id, index: choice.index, repair });
+          text.text != null &&
+          isUIOutput(text.text);
+        // Hold endings until repair and/or the held text are emitted.
+        if (repair || text.holding) {
+          held.push({ id, index: choice.index, repair, text });
           return { ...choice, finish_reason: null };
         }
         done.add(id);

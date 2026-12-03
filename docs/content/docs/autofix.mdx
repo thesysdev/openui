@@ -24,7 +24,7 @@ flowchart LR
 
 ## Use the server package
 
-Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions or `openui.ai.createAutofix` for the Vercel AI SDK. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
+Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions, `openui.ai.createAutofix` for the Vercel AI SDK, or `openui.langgraph.createAutofix` for LangGraph. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
 
 ```ts title="lib/autofix.ts" tab="OpenAI" tab-group="autofix-sdk"
 import { OpenUIClient } from "@openuidev/server";
@@ -44,6 +44,15 @@ const openui = new OpenUIClient();
 export const autofix = openui.ai.createAutofix({ library });
 ```
 
+```ts title="lib/autofix.ts" tab="LangGraph" tab-group="autofix-sdk"
+import { OpenUIClient } from "@openuidev/server";
+import library from "./openui.spec.json";
+
+const openui = new OpenUIClient();
+
+export const autofix = openui.langgraph.createAutofix({ library });
+```
+
 ```ts title="lib/autofix.ts" tab="Non-streaming" tab-group="autofix-sdk"
 import { OpenUIClient } from "@openuidev/server";
 import library from "./openui.spec.json";
@@ -52,6 +61,7 @@ const openui = new OpenUIClient();
 
 export const autofix = openui.chat.createAutofix({ library });
 // export const autofix = openui.ai.createAutofix({ library });
+// export const autofix = openui.langgraph.createAutofix({ library });
 ```
 
 ```ts title="app/api/chat/route.ts" tab="OpenAI" tab-group="autofix-sdk"
@@ -93,6 +103,23 @@ export async function POST(request: Request) {
 }
 ```
 
+```ts title="app/api/chat/route.ts" tab="LangGraph" tab-group="autofix-sdk"
+import { coerceMessageLikeToMessage } from "@langchain/core/messages";
+import { graph } from "../../../agent";
+import { autofix } from "../../../lib/autofix";
+
+export async function POST(request: Request) {
+  const { messages: input } = await request.json();
+  const messages = input.map(coerceMessageLikeToMessage);
+  const stream = await graph.stream(
+    { messages },
+    { streamMode: "messages", signal: request.signal },
+  );
+
+  return autofix.stream({ stream, messages, signal: request.signal }).toResponse();
+}
+```
+
 ```ts title="server.ts" tab="Non-streaming" tab-group="autofix-sdk"
 import { autofix } from "./lib/autofix";
 
@@ -108,6 +135,8 @@ if (result.status === "fix_failed") {
 OpenAI: return SSE for the frontend `openAIAdapter()`.
 
 Vercel: pass `toUIMessageStream({ stream: result.stream })`. `toResponse()` is the UI message SSE protocol used by `useChat`.
+
+LangGraph: pass `graph.stream(input, { streamMode: "messages" })`, without `encoding`. `toResponse()` writes the same SSE as LangGraph's `encoding: "text/event-stream"`, so the frontend `langGraphAdapter()` reads it. `messages` takes LangChain messages. Each AI message is checked once it finishes, when the next message starts or the run ends. Messages that call tools are skipped.
 
 Non-streaming: `generation` is the completed OpenUI text. Optional `messages` is the conversation before that generation.
 

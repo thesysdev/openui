@@ -6,7 +6,7 @@ Server utilities for OpenUI & OpenUI Gateway.
 
 ## Autofix
 
-Prefer this package over calling the endpoint yourself. Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions or `openui.ai.createAutofix` for the Vercel AI SDK. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
+Prefer this package over calling the endpoint yourself. Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions, `openui.ai.createAutofix` for the Vercel AI SDK, or `openui.langgraph.createAutofix` for LangGraph. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
 
 ### Configure once
 
@@ -82,6 +82,21 @@ return autofix
 
 Pass `toUIMessageStream({ stream: result.stream })`. `toResponse()` is the UI message SSE protocol used by `useChat`.
 
+### Wrap a LangGraph stream
+
+```ts
+import { OpenUIClient } from "@openuidev/server";
+import library from "./openui.spec.json";
+
+const autofix = new OpenUIClient().langgraph.createAutofix({ library });
+
+const stream = await graph.stream({ messages }, { streamMode: "messages", signal });
+
+return autofix.stream({ stream, messages, signal }).toResponse();
+```
+
+Pass the `messages` stream mode, without `encoding`. `toResponse()` writes the same SSE as LangGraph's `encoding: "text/event-stream"`, which the frontend `langGraphAdapter()` reads. Each AI message is checked once it finishes; messages that call tools are skipped.
+
 ### Consume the stream
 
 Use either `chunks` or `toResponse()` once. `result` settles after that consumer finishes.
@@ -127,12 +142,14 @@ conversation too, and `list({ userId })` lists only theirs.
 `items.create` resolves with the turn as stored, in the same messages. `openui.langgraph.conversations`
 does the same with LangChain messages: `items.create` takes `BaseMessage`s or the plain messages it
 returns, and both `items.create` and `items.list` return `{ role, content }` messages that
-`graph.invoke({ messages })` takes. Their conversation calls (`list`, `create`, `get`, `update`,
-`delete`) are `openui.conversations`' own.
+`graph.invoke({ messages })` takes. `openui.ai.conversations` takes and returns AI SDK model
+messages: store the user's message and the run's `responseMessages`, and pass `items.list` to
+`streamText`. Their conversation calls (`list`, `create`, `get`, `update`, `delete`) are
+`openui.conversations`' own.
 
 System and developer messages are skipped. A tool call is stored only together with its
 result, so a turn stopped mid tool call leaves the thread valid for the next request.
-Types come from the optional `openai` and `@langchain/core` peers: install the one you use.
+Types come from the optional `openai`, `@langchain/core` and `ai` peers: install the one you use.
 
 ## Showing a dashboard while it builds
 
