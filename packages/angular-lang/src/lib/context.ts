@@ -3,13 +3,16 @@ import {
   resolveStateField,
   type EvaluationContext,
   type InferStateFieldValue,
-  type OpenUIError,
   type ParseResult,
   type QueryManager,
   type StateField,
   type Store,
 } from "@openuidev/lang-core";
-import type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
+import type {
+  DefaultValueRequest,
+  RendererRuntime,
+  TriggerAction,
+} from "@openuidev/lang-core/runtime";
 import type { Library } from "./library";
 import type { RendererRuntimeRef } from "./renderer-runtime";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
@@ -60,15 +63,11 @@ export interface OpenUiContextValue {
   readonly store: Store;
   readonly evaluationContext: EvaluationContext;
   /**
-   * Report a render error of `owner` (an error boundary); ignored while streaming.
+   * Set (or clear with null) the render failure of `owner` (an error boundary); a failure is
+   * ignored while streaming.
    * @internal Used by RenderNode's error boundaries; not part of the public API.
    */
-  reportError?: (error: OpenUIError, owner: object) => void;
-  /**
-   * `owner` rendered again, or unmounted: its render error is resolved.
-   * @internal Used by RenderNode's error boundaries; not part of the public API.
-   */
-  clearError?: (owner: object) => void;
+  setRenderError?: RendererRuntime["setRenderError"];
   /** The current parse result. A function, so the context doesn't change on every parse. */
   getParseResult: () => ParseResult | null;
   readonly queryManager: QueryManager;
@@ -76,20 +75,24 @@ export interface OpenUiContextValue {
 
 /**
  * The context a Renderer provides, over its renderer runtime. Every member reads the current
- * view; each signal notifies only when what it reads changes identity (not on every chunk).
- * Members only called from handlers or read untracked read `untracked(view)` directly.
+ * runtime and view; each signal notifies only when what it reads changes identity (not on every
+ * chunk). Members only called from handlers or read untracked read `untracked(view)` directly.
+ * Components render only once there is a library, so their members read a non-null view.
  */
-export function createOpenUiContext(message: RendererRuntimeRef): OpenUiContextValue {
+export function createOpenUiContext(
+  message: RendererRuntimeRef,
+  library: Signal<Library | null>,
+): OpenUiContextValue {
   const { runtime, view, tree, epoch } = message;
-  const library = computed(() => view().library as Library);
-  const isStreaming = computed(() => view().isStreaming);
-  const isQueryLoading = computed(() => tree().isQueryLoading);
-  const store = computed(() => view().store);
-  const getFieldValue = computed(() => view().getFieldValue);
-  const applyDefault = computed(() => view().applyDefault);
+  const current = () => untracked(view)!;
+  const isStreaming = computed(() => view()?.isStreaming ?? false);
+  const isQueryLoading = computed(() => tree()?.isQueryLoading ?? false);
+  const store = computed(() => view()?.store);
+  const getFieldValue = computed(() => view()?.getFieldValue);
+  const applyDefault = computed(() => view()?.applyDefault);
   const storeSnapshot = computed(() => {
     epoch();
-    return store().getSnapshot();
+    return store()?.getSnapshot() ?? {};
   });
   const revision = computed(() => ({ epoch: epoch(), streaming: isStreaming() }), {
     equal: (a, b) => a.epoch === b.epoch && a.streaming === b.streaming,
@@ -109,31 +112,30 @@ export function createOpenUiContext(message: RendererRuntimeRef): OpenUiContextV
     revision,
     renderNode: (value) => value,
     triggerAction: (userMessage, formName, action) =>
-      untracked(view).triggerAction(userMessage, formNameOf(formName), action),
+      current().triggerAction(userMessage, formNameOf(formName), action),
     getFieldValue: (formName, name) => {
       storeSnapshot();
-      return getFieldValue()(formNameOf(formName), name);
+      return getFieldValue()!(formNameOf(formName), name);
     },
     setFieldValue: (formName, componentType, name, value, shouldTriggerSaveCallback) =>
-      untracked(view).setFieldValue(
+      current().setFieldValue(
         formNameOf(formName),
         componentType,
         name,
         value,
         shouldTriggerSaveCallback,
       ),
-    applyDefault: (request) => applyDefault()(request),
+    applyDefault: (request) => applyDefault()!(request),
     get store() {
-      return untracked(store);
+      return untracked(store)!;
     },
     get evaluationContext() {
-      return untracked(view).evaluationContext;
+      return current().evaluationContext;
     },
-    reportError: (error, owner) => runtime.reportRenderError(error, owner),
-    clearError: (owner) => runtime.clearRenderError(owner),
-    getParseResult: () => untracked(view).getParseResult(),
+    setRenderError: (owner, failure) => untracked(runtime)?.setRenderError(owner, failure),
+    getParseResult: () => untracked(runtime)?.getParseResult() ?? null,
     get queryManager() {
-      return untracked(view).queryManager;
+      return current().queryManager;
     },
   };
 }
