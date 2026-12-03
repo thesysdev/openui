@@ -167,6 +167,24 @@ describe("createRendererRuntime", () => {
   });
 });
 
+describe("the commit reports what the render saw (react-lang's effect order)", () => {
+  it("an edit that removes a failed query reports the old query error, then []", async () => {
+    const log: string[] = [];
+    const msg = createHeadlessRenderer({
+      onError: (errors) => log.push(`onError ${errors.map((e) => e.code).join(",")}`),
+      onParseResult: () => log.push("onParseResult"),
+    });
+    msg.update(inputs({ response: 'q = Query("missing", {}, {n: 0})', toolProvider: {} }));
+    await vi.waitFor(() => expect(log.at(-1)).toBe("onError no-root,tool-not-found"));
+    log.length = 0;
+    msg.update(inputs({ response: "root = Stack([])", toolProvider: {} }));
+    await msg.settled();
+    // The edit's render still read the query error; the commit clears it, the next render reports [].
+    expect(log).toEqual(["onError tool-not-found", "onParseResult", "onError "]);
+    msg.unmount();
+  });
+});
+
 describe("createHeadlessRenderer", () => {
   it("applies state defaults at mount without firing onStateUpdate", () => {
     const onStateUpdate = vi.fn();

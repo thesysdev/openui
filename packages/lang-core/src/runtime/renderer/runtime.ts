@@ -79,7 +79,17 @@ interface Frame {
   bundleBlocked: boolean;
   scriptDeps: (toolName: string) => Record<string, unknown> | undefined;
   initialState: Record<string, unknown> | undefined;
+  /**
+   * What this render evaluated and the query snapshot it read. The commit reports these, as
+   * react-lang's effects report what its render saw: a change the commit makes reaches onError
+   * at the next render.
+   */
+  evaluated: Evaluated;
+  querySnapshot: QuerySnapshot;
 }
+
+/** A frame before its evaluation. */
+type FrameInputs = Omit<Frame, "evaluated" | "querySnapshot">;
 
 export function createRendererRuntime(options: RendererOptions): RendererRuntime {
   const { library } = options;
@@ -121,7 +131,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   };
 
   /** Unmemoized prop evaluation. */
-  function evaluateTree(frame: Frame): Evaluated {
+  function evaluateTree(frame: FrameInputs): Evaluated {
     const { result } = frame;
     if (!result?.root && !result?.rootExpression) {
       return { root: result?.root ?? null, result, runtimeErrors };
@@ -149,7 +159,11 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   // The store and query snapshots the last evaluation read, compared again at mount.
   let evaluatedSnapshots: { store: unknown; queries: unknown } | null = null;
 
-  function evaluateFrame(frame: Frame): { evaluated: Evaluated; tree: RendererTree } {
+  function evaluateFrame(frame: FrameInputs): {
+    evaluated: Evaluated;
+    tree: RendererTree;
+    snapshot: QuerySnapshot;
+  } {
     const { queryManager, evaluationContext } = frame.view;
     const snapshot = queryManager.getSnapshot();
     evaluatedSnapshots = { store: store.getSnapshot(), queries: snapshot };
@@ -168,7 +182,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       isQueryLoading,
       queryErrors,
     }));
-    return { evaluated, tree };
+    return { evaluated, tree, snapshot };
   }
 
   // ─── render: one memo slot per part (react-lang 1.2's dependency lists) ───
@@ -236,7 +250,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       setFieldValue: fields.setFieldValue,
       applyDefault,
     };
-    const frame: Frame = {
+    const inputs: FrameInputs = {
       view: memo.view(Object.values(view), () => view),
       program: bundle.program,
       result: parsed.result,
@@ -246,8 +260,9 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       scriptDeps,
       initialState: options.initialState?.(),
     };
+    const { evaluated, tree, snapshot } = evaluateFrame(inputs);
+    const frame: Frame = { ...inputs, evaluated, querySnapshot: snapshot };
     last = frame;
-    const { tree } = evaluateFrame(frame);
     // A new pair whenever anything commit reads changed, so the port commits again.
     return memo.out([tree, ...Object.values(frame)], () => ({ view: frame.view, tree }));
   }
@@ -330,16 +345,9 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
         view.queryManager.registerMutations(nodes);
       },
     );
-    const { evaluated } = evaluateFrame(frame);
     committed = frame;
     steps.errors(
-      [
-        frame.inputStreaming,
-        frame.program,
-        result,
-        evaluated.result,
-        view.queryManager.getSnapshot(),
-      ],
+      [frame.inputStreaming, frame.program, result, frame.evaluated.result, frame.querySnapshot],
       () => reportFor(frame),
     );
     steps.parseResult([result], () => deliverParseResult(frame));
@@ -347,7 +355,6 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
 
   /** The commit's error report for `frame`, also re-run when render errors change. */
   function reportFor(frame: Frame): void {
-    const { evaluated } = evaluateFrame(frame);
     reporter.report(
       {
         response: frame.program,
@@ -355,8 +362,8 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
         result: frame.result,
         library,
         parseError: frame.parseError,
-        runtimeErrors: evaluated.runtimeErrors,
-        queryErrors: frame.view.queryManager.getSnapshot().__openui_errors,
+        runtimeErrors: frame.evaluated.runtimeErrors,
+        queryErrors: frame.querySnapshot.__openui_errors,
       },
       callbacks().onError,
     );
