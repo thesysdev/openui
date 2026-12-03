@@ -8,7 +8,7 @@ import OpenUI
 import XCTest
 @testable import OpenUIIntelligentUI
 
-/// Where this library's spec and prompt differ from upstream's because of the runtime (README,
+/// Where this library's spec differs from upstream's because of the runtime (README,
 /// Differences from upstream). The fixtures stay upstream's; the parity tests check that each
 /// place holds exactly `upstream` there and exactly `swift` here, and that nothing else differs.
 enum UpstreamDifferences {
@@ -16,13 +16,6 @@ enum UpstreamDifferences {
     /// writes it) upstream and this library have there.
     struct Place {
         let path: [String]
-        let upstream: String
-        let swift: String
-    }
-
-    /// One piece of a prompt line: upstream's text, which occurs once in its prompt, and this
-    /// library's in its place.
-    struct Line {
         let upstream: String
         let swift: String
     }
@@ -56,13 +49,6 @@ enum UpstreamDifferences {
         Place(path: ["schema", "$defs", "Chart", "properties", "data"], upstream: recordRows, swift: anyRows),
         Place(path: ["functions", "Pivot", "signature"], upstream: quoted(pivotSignature.upstream), swift: quoted(pivotSignature.swift)),
         Place(path: ["schema", "functions", "Pivot", "returns"], upstream: recordRows, swift: anyRows),
-    ]
-
-    static let prompt: [Line] = [
-        Line(upstream: "Popover(trigger: string | Node[], content: string | Node[]) — " + popoverUpstream,
-             swift: "Popover(trigger: string | Node[], content: string | Node[]) — " + popoverSwift),
-        Line(upstream: chartSignature.upstream + " — ", swift: chartSignature.swift + " — "),
-        Line(upstream: "@" + pivotSignature.upstream + " — ", swift: "@" + pivotSignature.swift + " — "),
     ]
 }
 

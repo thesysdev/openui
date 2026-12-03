@@ -8,9 +8,9 @@ The model sees the same library less two components, YouTube and HtmlView (see
 [Differences from upstream](#differences-from-upstream)): 50 components in the same six groups
 (Layout, Text, Inputs, Media and data, Play, Drawing) with root `Col`, the same props in the same
 order, the same descriptions and notes, and the same 59 `@functions`. The tests check that the
-exported spec equals upstream's with those two taken out, and that lang-core's prompt for it equals
-upstream's, so adjusted, byte for byte, except the three places the runtime's typed API prints
-another type or needs another example (see [Differences from upstream](#differences-from-upstream)).
+exported spec equals upstream's with those two taken out, except the three places the runtime's
+typed API prints another type or needs another example (see
+[Differences from upstream](#differences-from-upstream)).
 
 iOS 17 and macOS 14 or later.
 
@@ -43,21 +43,19 @@ actions or tools. The views follow the system's light or dark setting; force one
 
 ## Build the prompt on your backend
 
-The runtime writes no prompt; the backend builds it with lang-core, as for any OpenUI library.
+The runtime writes no prompt: the backend builds it from the exported spec with lang-core's
+`generateSystemPrompt`, as for any OpenUI library. Export the spec with
+`IntelligentUI.library.specJSON` (or `OpenUI.exportSpec(IntelligentUI.library, to:)`):
 
-1. Export the spec: `IntelligentUI.library.specJSON` (or `OpenUI.exportSpec(IntelligentUI.library,
-   to:)`).
-2. Pass upstream's prompt options. `IntelligentUI.promptOptions` holds them as Swift data
-   (`bindings: true`, the 19 `additionalRules`, the 3 `examples`), and
-   `IntelligentUI.promptOptionsJSON` gives them in lang-core's `PromptOptions` shape:
+```js
+import { generateSystemPrompt } from "@openuidev/lang-core";
+const prompt = generateSystemPrompt({ library: spec });           // your own model
+const cloud = generateSystemPrompt({ library: spec, cloud: true }); // OpenUI Cloud
+```
 
-   ```js
-   import { generateSystemPrompt } from "@openuidev/lang-core";
-   const prompt = generateSystemPrompt({ library: spec, promptOptions });
-   ```
-
-Use this library's spec and options, not upstream's JS package: upstream's spec and prompt offer
-YouTube and HtmlView, which this library does not draw.
+Use this library's spec, not upstream's JS package, which offers YouTube and HtmlView. This library
+holds no prompt options: take upstream's `promptOptions`, less the clause naming HtmlView (see
+`Tests/OpenUIIntelligentUITests/Fixtures/reference.mjs`).
 
 ## Function environment
 
@@ -84,10 +82,8 @@ as `Sources/OpenUIIntelligentUI/Lucide/catalog.json` under the ISC licence. See
 
 `swift test` in this folder. `SpecParityTests` compares the whole spec with upstream's
 (`Tests/OpenUIIntelligentUITests/Fixtures/expected-spec.json`, written by `Fixtures/reference.mjs`);
-`PromptTests` runs lang-core's `generateSystemPrompt` with node and this repository's built
-`packages/react-lang` (skipped when either is missing); `ExamplesTests` draws the 66 example
-programs in `Fixtures/Examples` (the gallery's and one for each input it had none for), which
-together use all 50 components.
+`ExamplesTests` draws the 66 example programs in `Fixtures/Examples` (the gallery's and one for each
+input it had none for), which together use all 50 components.
 
 `scripts/check.sh` is the whole check, as CI or a reviewer runs it: it builds with `OIU_STRICT=1`,
 which makes any compiler warning in this package an error, then runs every test.
@@ -105,15 +101,12 @@ What the model sees:
   maintainer's decision. `Fixtures/reference.mjs` removes them from upstream's spec (`components`,
   the "Media and data" and "Drawing" groups, and the schema's `properties`, `required` and `$defs`)
   before writing `expected-spec.json`.
-- The prompt option rule "Pick the medium that shows the idea: ..." ends "...Flashcard and
-  Celebration for learning and games." Upstream's adds "; HtmlView only for a game or animation
-  that needs a loop." `reference.mjs` makes the same edit before writing `expected-prompt.txt`.
 - Each spec `$defs` entry carries an `id` (react-lang's zod 4 writes one; the reference does not).
   The prompt never reads it.
 
-The runtime's typed API makes three more, each in the spec and in the prompt. The fixtures stay
-upstream's; `SpecParityTests` and `PromptTests` check each one exactly, on both sides
-(`UpstreamDifferences` in `SpecParityTests.swift`), and that nothing else differs:
+The runtime's typed API makes three more. The fixtures stay upstream's; `SpecParityTests` checks
+each one exactly, on both sides (`UpstreamDifferences` in `SpecParityTests.swift`), and that
+nothing else differs:
 
 - Popover's description ends "...details behind an `[Icon("info", "sm")]`." where upstream's has
   `Icon("info", "sm")`: a lone component is not a slot here (see below), so the example is a
