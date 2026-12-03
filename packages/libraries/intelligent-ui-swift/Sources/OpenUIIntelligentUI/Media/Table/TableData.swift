@@ -96,14 +96,14 @@ struct TableData {
         func digit(_ unit: UInt16) -> Bool { (0x30...0x39).contains(unit) }
         _ = take { $0 == 0x2D || $0 == 0x2B || $0 == 0x2212 }
         _ = take { [0x24, 0x20AC, 0xA3, 0xA5, 0x20B9].contains($0) }
-        _ = take(OIUFn.isWhitespace)
+        _ = take(JSWhitespace.isWhitespace)
         guard take(digit) else { return false }
         while take({ digit($0) || $0 == 0x2C }) {}
         if rest.first == 0x2E, rest.dropFirst().first.map(digit) == true {
             rest.removeFirst()
             while take(digit) {}
         }
-        _ = take(OIUFn.isWhitespace)
+        _ = take(JSWhitespace.isWhitespace)
         switch Array(rest) {
         case [], [0x25], [0x6B], [0x4B], [0x6D], [0x4D], [0x62], [0x42], [0x62, 0x6E]: return true
         default: return false

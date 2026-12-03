@@ -81,7 +81,7 @@ struct OIUPivot {
             if name == "key" { hasKeyColumn = true }
             if name != "__proto__", seen.insert(name).inserted { names.append(name) }
         }
-        names = OIUFn.jsOrdered(names.map { (key: $0, value: ()) }).map(\.key)
+        names = OIUFn.jsOrdered(names, key: \.self)
         return try OIUFn.groups(rows, by: OIUFn.fieldReader(rowKey, methods: true)).map { key, members in
             var cells: [String: OpenUIValue] = [:]
             for (k, cell) in try OIUFn.groups(members, by: column) { cells[k.spelling] = .number(aggregate(cell)) }
@@ -391,7 +391,7 @@ extension OIUFn {
             } else {
                 entries.append((field, .number(n)))
             }
-            return .record(jsOrdered(entries).map { ($0.key, $0.value) })
+            return .record(jsOrdered(entries, key: \.key).map { ($0.key, $0.value) })
         }
     }
 

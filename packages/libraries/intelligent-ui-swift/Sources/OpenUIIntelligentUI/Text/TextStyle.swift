@@ -187,6 +187,10 @@ struct ExactText: Hashable {
     }
 }
 
+extension ExactText {
+    init(_ text: String) { self.init(text: text) }
+}
+
 /// How a run of words draws: its metrics and colour, the marks the whole
 /// text has (italic, line-through, tabular figures), and the weight its
 /// `**strong**` runs take (upstream's `--_openui-intelligent-strong-weight`).

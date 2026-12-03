@@ -5,7 +5,8 @@ import Foundation
 import OpenUI
 
 struct PolarChartData {
-    typealias Label = ChartRows.Name
+    // JavaScript compares category labels by code units, not canonical equivalence.
+    typealias Label = ExactText
 
     struct Slice: Identifiable, Equatable {
         let id: Int
@@ -19,7 +20,7 @@ struct PolarChartData {
 
     init?(_ input: ChartInput) {
         guard let row = input.rows.first else { return nil }
-        let first = ChartRows.objectKeys(row.fields, key: \.name)
+        let first = OIUFn.jsOrdered(row.fields, key: \.name)
         let category = Label(ChartRows.category(input, first: first))
         guard !category.text.isEmpty else { return nil }
 

@@ -205,7 +205,7 @@ extension IntelligentTheme {
             canvas: canvas,
             ink: ink,
             inkHover: ink.mixed(inOKLCH: 0.82, with: canvas),
-            onInk: contrast.map { $0 == .hex(0xffffff) ? .hex(0x0d0d0d) : .hex(0xffffff) } ?? canvas,
+            onInk: contrast?.flippedInk ?? canvas,
             muted: contrast?.mixedWithTransparent(0.72) ?? base.secondary,
             faint: contrast?.mixedWithTransparent(0.55) ?? base.secondary,
             hover: ink.mixedWithTransparent(0.05),

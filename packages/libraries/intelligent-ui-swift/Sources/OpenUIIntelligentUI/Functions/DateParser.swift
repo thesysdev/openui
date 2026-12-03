@@ -310,7 +310,7 @@ extension OIUFn {
         }
 
         private func isSpace(_ c: UInt16) -> Bool {
-            OIUFn.isWhitespace(c) && c != 0x0b && c != 0x2028 && c != 0x2029
+            JSWhitespace.isWhitespace(c) && c != 0x0b && c != 0x2028 && c != 0x2029
         }
 
         private mutating func read() -> DateToken {

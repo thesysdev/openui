@@ -117,11 +117,6 @@ struct OIUFieldBox: ViewModifier {
     }
 }
 
-extension ThemeColor {
-    /// CSS `transparent`.
-    static let transparent = ThemeColor(red: 0, green: 0, blue: 0, alpha: 0)
-}
-
 extension View {
     /// CSS `line-height` for text of `size`: the extra space goes between lines and half of it above
     /// the first line and below the last, so a one-line text is `points` tall.

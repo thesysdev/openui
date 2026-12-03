@@ -157,7 +157,7 @@ struct OIUCapitalize {
                 result.unicodeScalars.append(scalar)
             }
             atStart = scalar == "-" || scalar == "(" || scalar == "/" || scalar == "\""
-                || UInt16(exactly: scalar.value).map(OIUFn.isWhitespace) == true
+                || JSWhitespace.isWhitespace(scalar)
         }
         return result
     }
@@ -180,7 +180,7 @@ struct OIUSplit {
         }
         if separator.isEmpty {
             // split("") gives the code units; trimming drops the white space ones.
-            for unit in units where !OIUFn.isWhitespace(unit) { try append([unit]) }
+            for unit in units where !JSWhitespace.isWhitespace(unit) { try append([unit]) }
         } else {
             for part in OIUFn.split(units, by: separator) { try append(OIUFn.trim(part)) }
         }

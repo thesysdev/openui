@@ -124,8 +124,13 @@ enum CSSGuard {
 /// JavaScript's whitespace, as `String.prototype.trim` and a regular
 /// expression's `\s` know it: WhiteSpace and LineTerminator.
 enum JSWhitespace {
-    static func isWhitespace(_ s: Unicode.Scalar) -> Bool {
-        switch s.value {
+    static func isWhitespace(_ s: Unicode.Scalar) -> Bool { isWhitespace(s.value) }
+
+    /// A UTF-16 code unit, as `trim` reads text.
+    static func isWhitespace(_ unit: UInt16) -> Bool { isWhitespace(UInt32(unit)) }
+
+    private static func isWhitespace(_ value: UInt32) -> Bool {
+        switch value {
         case 0x09...0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
             true
         default:

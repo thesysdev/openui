@@ -208,7 +208,8 @@ enum SvgAttributes {
     static func viewBox(_ value: String?) -> ViewBox {
         guard let text = shortText(value), matchesViewBox(text) else { return .hundred }
         let fields = JSWhitespace.trim(text).unicodeScalars.split { $0 == "," || JSWhitespace.isWhitespace($0) }
-        let natural = fields.count > 2 ? decimalNumber(String(String.UnicodeScalarView(fields[2]))) : nil
+        let third = fields.count > 2 ? OIUFn.jsNumber(String(String.UnicodeScalarView(fields[2])).utf16) : .nan
+        let natural = third.isFinite ? third : nil
         var input = SVGNumberInput(text)
         var numbers: [Double] = []
         for index in 0..<4 {
@@ -243,13 +244,5 @@ enum SvgAttributes {
         }
         spaces()
         return i == scalars.count
-    }
-
-    /// JavaScript's `Number(text)` for a token of digits, dots and minus
-    /// signs: finite decimal text gives its value, anything else NaN (nil).
-    static func decimalNumber(_ text: String) -> Double? {
-        var input = SVGNumberInput(text)
-        guard let number = input.strictNumber(svgGrammar: false), input.atEndOfInput else { return nil }
-        return number
     }
 }

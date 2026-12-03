@@ -112,21 +112,10 @@ extension OIUFn {
 // MARK: JavaScript strings
 
 extension OIUFn {
-    /// WhiteSpace and LineTerminator in ECMA-262 (what `trim` removes).
-    static func isWhitespace(_ unit: UInt16) -> Bool {
-        switch unit {
-        case 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F,
-             0x3000, 0xFEFF:
-            return true
-        default:
-            return false
-        }
-    }
-
     /// `String.prototype.trim` on UTF-16 code units.
     static func trim<C: BidirectionalCollection>(_ units: C) -> C.SubSequence where C.Element == UInt16 {
-        let start = units.firstIndex { !isWhitespace($0) } ?? units.endIndex
-        let end = units[start...].lastIndex { !isWhitespace($0) }.map { units.index(after: $0) } ?? start
+        let start = units.firstIndex { !JSWhitespace.isWhitespace($0) } ?? units.endIndex
+        let end = units[start...].lastIndex { !JSWhitespace.isWhitespace($0) }.map { units.index(after: $0) } ?? start
         return units[start..<end]
     }
 
@@ -218,7 +207,7 @@ extension OIUFn {
             case .object(let object):
                 out.append(123)
                 var pieces: [Step] = []
-                for (i, entry) in jsOrdered(object.entries).enumerated() {
+                for (i, entry) in jsOrdered(object.entries, key: \.key).enumerated() {
                     var head: [UInt16] = i > 0 ? [44] : []
                     head.append(contentsOf: OpenUIValue.string(entry.key).json().utf16)
                     head.append(58)
@@ -240,18 +229,16 @@ extension OIUFn {
         return n
     }
 
-    /// Object entries in JavaScript's own-key order.
-    static func jsOrdered<V>(_ entries: [(key: String, value: V)]) -> [(key: String, value: V)] {
-        guard entries.contains(where: { arrayIndex($0.key) != nil }) else { return entries }
-        let indexed = entries.enumerated().map { (offset: $0.offset, index: arrayIndex($0.element.key), entry: $0.element) }
-        return indexed.sorted { a, b in
-            switch (a.index, b.index) {
-            case let (x?, y?): return x < y
-            case (.some, nil): return true
-            case (nil, .some): return false
-            case (nil, nil): return a.offset < b.offset
-            }
-        }.map(\.entry)
+    /// Items in JavaScript's own-key order (`Object.keys`): canonical array indices ascending,
+    /// then the other keys in insertion order.
+    static func jsOrdered<T>(_ items: [T], key: (T) -> String) -> [T] {
+        guard items.contains(where: { arrayIndex(key($0)) != nil }) else { return items }
+        var indices: [(index: UInt32, item: T)] = []
+        var names: [T] = []
+        for item in items {
+            if let index = arrayIndex(key(item)) { indices.append((index, item)) } else { names.append(item) }
+        }
+        return indices.sorted { $0.index < $1.index }.map(\.item) + names
     }
 }
 
@@ -263,13 +250,18 @@ extension OIUFn {
         guard let value else { return nil }
         if case .number(let n) = value.kind { return n.isFinite ? n : nil }
         guard let text = units(value) else { return nil }
-        return numberOfString(trim(text))
+        let trimmed = trim(text)
+        let n = jsNumber(trimmed)
+        return !trimmed.isEmpty && n.isFinite ? n : nil
     }
 
-    /// `Number(text)` for trimmed text; nil when it is not a finite number.
-    private static func numberOfString(_ trimmed: ArraySlice<UInt16>) -> Double? {
-        guard let first = trimmed.first, trimmed.allSatisfy({ $0 < 128 }) else { return nil }
+    /// `Number(text)` for trimmed text: 0 when it is empty, NaN when it is not a number.
+    static func jsNumber<C: Collection<UInt16>>(_ trimmed: C) -> Double {
+        guard let first = trimmed.first else { return 0 }
+        guard trimmed.allSatisfy({ $0 < 128 }) else { return .nan }
         let bytes = trimmed.map { UInt8($0) }
+        let unsigned = first == 43 || first == 45 ? bytes.dropFirst() : bytes[...]
+        if unsigned.elementsEqual("Infinity".utf8) { return first == 45 ? -.infinity : .infinity }
         if first == 48, let prefix = bytes.dropFirst().first {
             let bits: Int
             switch prefix {
@@ -280,7 +272,7 @@ extension OIUFn {
             }
             if bits > 0 {
                 let digits = bytes.dropFirst(2)
-                guard !digits.isEmpty else { return nil }
+                guard !digits.isEmpty else { return .nan }
                 // The leading significand, a guard bit and a sticky bit, for correct rounding of
                 // strings longer than an integer register.
                 var leading: UInt64 = 0
@@ -292,9 +284,9 @@ extension OIUFn {
                     case 48...57: digit = byte - 48
                     case 65...70: digit = byte - 55
                     case 97...102: digit = byte - 87
-                    default: return nil
+                    default: return .nan
                     }
-                    guard digit < 1 << bits else { return nil }
+                    guard digit < 1 << bits else { return .nan }
                     for shift in (0..<bits).reversed() {
                         let bit = UInt64((digit >> shift) & 1)
                         if length == 0 && bit == 0 { continue }
@@ -304,12 +296,11 @@ extension OIUFn {
                 }
                 if length <= 53 { return Double(leading) }
                 let roundUp = leading & 1 != 0 && (sticky || leading & 2 != 0)
-                let n = Double(sign: .plus, exponent: length - 53, significand: Double((leading >> 1) + (roundUp ? 1 : 0)))
-                return n.isFinite ? n : nil
+                return Double(sign: .plus, exponent: length - 53, significand: Double((leading >> 1) + (roundUp ? 1 : 0)))
             }
         }
         guard bytes.allSatisfy({ (48...57).contains($0) || [43, 45, 46, 69, 101].contains($0) }),
-              let n = Double(String(decoding: bytes, as: UTF8.self)), n.isFinite else { return nil }
+              let n = Double(String(decoding: bytes, as: UTF8.self)) else { return .nan }
         return n
     }
 

@@ -9,7 +9,8 @@ enum CartesianChartKind: String {
 }
 
 struct CartesianChartData {
-    typealias Name = ChartRows.Name
+    // JavaScript compares keys and category labels by code units, not canonical equivalence.
+    typealias Name = ExactText
 
     struct Row {
         let id: Int
@@ -128,14 +129,14 @@ struct CartesianChartData {
 
     init?(_ input: ChartInput) {
         guard let kind = CartesianChartKind(rawValue: input.type.rawValue), let row = input.rows.first else { return nil }
-        let first = ChartRows.objectKeys(row.fields, key: \.name)
+        let first = OIUFn.jsOrdered(row.fields, key: \.name)
         let category = ChartRows.category(input, first: first)
         guard !category.isEmpty else { return nil }
 
         let categoryKey = Name(category)
         var keys: [Name] = []
         if let series = input.series {
-            keys = series.map(Name.init)
+            keys = series.map { Name($0) }
         }
         if keys.isEmpty {
             keys = first.compactMap { field in
@@ -146,7 +147,7 @@ struct CartesianChartData {
         // narrow writes one object property per key. Assigning __proto__ to a
         // number does not create a property, unless the computed category did.
         var seen = Set<Name>()
-        let names = kind == .scatter ? keys : ChartRows.objectKeys(keys.filter {
+        let names = kind == .scatter ? keys : OIUFn.jsOrdered(keys.filter {
             seen.insert($0).inserted && $0 != categoryKey && $0.text != "__proto__"
         }, key: \.text)
         legendKeys = names

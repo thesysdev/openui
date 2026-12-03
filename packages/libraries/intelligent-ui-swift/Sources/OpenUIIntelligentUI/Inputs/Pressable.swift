@@ -95,8 +95,7 @@ private struct PressableStyle: ButtonStyle {
             let look = style.look
             let badgeInk = style.ink ?? style.theme.ink
             // On a raw background the tick contrasts with the flipped ink.
-            let tickInk = style.ink.map { $0 == .hex(0xffffff) ? ThemeColor.hex(0x0d0d0d) : ThemeColor.hex(0xffffff) }
-                ?? style.theme.onInk
+            let tickInk = style.ink?.flippedInk ?? style.theme.onInk
             let pressed = configuration.isPressed
             configuration.label
                 .overlay {

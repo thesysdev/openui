@@ -46,6 +46,12 @@ public struct ThemeColor: Sendable, Equatable {
                    blue: Double(value & 0xff) / 255)
     }
 
+    /// CSS `transparent`.
+    static let transparent = ThemeColor(red: 0, green: 0, blue: 0, alpha: 0)
+
+    /// Ink drawn on a fill of this colour: near-black on white, white on anything else.
+    var flippedInk: ThemeColor { self == .hex(0xffffff) ? .hex(0x0d0d0d) : .hex(0xffffff) }
+
     /// `color-mix(in srgb, self <fraction * 100>%, transparent)`: the same
     /// colour, its alpha scaled.
     func mixedWithTransparent(_ fraction: Double) -> ThemeColor {
@@ -402,7 +408,7 @@ struct CSSColorParser {
         case let .hash(digits): return Self.hex(digits).map(CSSPaint.color)
         case let .ident(name):
             if name == "currentcolor" { return .currentColor }
-            if name == "transparent" { return .color(ThemeColor(red: 0, green: 0, blue: 0, alpha: 0)) }
+            if name == "transparent" { return .color(.transparent) }
             return namedColors[name].map { .color(.hex($0)) }
         case let .function(name, args):
             if name == "color-mix" { return mix(args).map(CSSPaint.color) }
