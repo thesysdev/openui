@@ -96,14 +96,14 @@ export class AssistantMessageComponent {
 
 ### Inputs
 
-| Input          | Type                                   | Purpose                                                             |
-| :------------- | :------------------------------------- | :------------------------------------------------------------------ |
-| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                    |
-| `library`      | `Library \| null`                      | Library returned by `createLibrary`; supply it to render components |
-| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`      |
-| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                         |
-| `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`           |
-| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                |
+| Input          | Type                                   | Purpose                                                               |
+| :------------- | :------------------------------------- | :-------------------------------------------------------------------- |
+| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                      |
+| `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing |
+| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`        |
+| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                           |
+| `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`             |
+| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                  |
 
 ### Outputs
 
@@ -260,6 +260,6 @@ Inspect `ParseResult.meta.errors` and the renderer's `(error)` output. `OpenUIEr
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<unknown>`), `ComponentRenderProps`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, schema, and error types.
+The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, schema, and error types.
 
 See all [integrations](/docs/integrations).

@@ -85,16 +85,16 @@ Pass the accumulated response text as it streams. Callbacks are ordinary props.
 | `library`       | `Library`                               | Library returned by `createLibrary`                            |
 | `isStreaming`   | `boolean`                               | Whether the model is still producing text; defaults to `false` |
 | `onAction`      | `(event: ActionEvent) => void`          | Continuation or URL action dispatched by a component           |
-| `onStateUpdate` | `(state: Record<string, any>) => void`  | Updated form state map                                         |
-| `initialState`  | `Record<string, any>`                   | State to hydrate; a new object adds or overwrites keys         |
+| `onStateUpdate` | `(state: Record<string, any>) => void`  | Updated store snapshot                                         |
+| `initialState`  | `Record<string, any>`                   | State to hydrate; a new object adds or overwrites state        |
 | `onParseResult` | `(result: ParseResult \| null) => void` | Current parse result                                           |
 | `toolProvider`  | function map \| MCP client              | Runs `Query()` and `Mutation()` tools                          |
 | `onError`       | `(errors: OpenUIError[]) => void`       | Structured errors; `[]` when resolved                          |
 | `queryLoader`   | `Snippet`                               | Loading indicator while queries fetch; defaults to a spinner   |
 
-The renderer builds its parser from `library` once when it mounts. To switch libraries, wrap the `Renderer` in a `{#key library}` block.
+Changing `library` re-parses with the new library. Create each library once at module scope; its schema and parser are cached per library object.
 
-A program renders from its `root =` statement.
+A program renders from its `root =` statement. Without one, the first statement that calls the library's root component is used, with a `no-root` warning.
 
 `initialState` and `onStateUpdate` use the shape `{ [formName]: { [fieldName]: { value, componentType } } }`. Fields set without a form name are stored at the top level.
 
@@ -123,7 +123,7 @@ A component that throws while rendering keeps its last good render and reports a
 
 Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. `renderNode` is passed as a prop rather than through context, so forward it explicitly if a child Svelte component needs to render nested nodes.
 
-A form component can call `setFormNameContext(name)` so descendants can read it with `getFormName()`.
+A form component can call `setFormNameContext(() => props.name)` so descendants can read it with `getFormName()`.
 
 ## Context helpers
 
@@ -183,7 +183,7 @@ setFieldValue(
 
 Text inputs should pass `false` for `shouldTriggerSaveCallback` on change and `true` on blur. Discrete inputs such as selects and radio groups should pass `true`.
 
-`useSetDefaultValue({ formName?, componentType, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`. Call it during component initialization; it uses `$effect`.
+`useSetDefaultValue({ formName?, componentType?, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`. Pass getters for props (`name: () => props.name`) so values that stream in later are used. Call it during component initialization; it uses `$effect`.
 
 ## Form validation
 

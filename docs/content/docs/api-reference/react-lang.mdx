@@ -7,6 +7,14 @@ Use this package for OpenUI Lang authoring and rendering.
 
 In development (`NODE_ENV` is `"development"`), importing the package mounts the [OpenUI DevTools](/docs/api-reference/devtools) widget: an Inspect button and a one-time deploy hint. Production builds leave it out. To configure it, mount `<OpenUIDevtools />` yourself.
 
+## Install
+
+```bash
+npm install @openuidev/react-lang zod
+```
+
+Version `1.3.0` requires React and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas. `react-dom`, `react-native`, and `@modelcontextprotocol/sdk` are optional peers.
+
 ## Import
 
 ```ts
@@ -31,7 +39,9 @@ import {
 Defines a single component with name, Zod schema, description, and React renderer. Returns a `DefinedComponent` with a `.ref` for cross-referencing in parent schemas.
 
 ```ts
-function defineComponent<T extends z.ZodObject<any>>(config: {
+import type { $ZodObject } from "zod/v4/core";
+
+function defineComponent<T extends $ZodObject>(config: {
   name: string;
   props: T;
   description: string;
@@ -40,7 +50,7 @@ function defineComponent<T extends z.ZodObject<any>>(config: {
 ```
 
 ```ts
-interface DefinedComponent<T extends z.ZodObject<any> = z.ZodObject<any>> {
+interface DefinedComponent<T extends $ZodObject = $ZodObject> {
   name: string;
   props: T;
   description: string;
