@@ -18,7 +18,7 @@ pnpm add @openuidev/svelte-lang zod
 
 **Peer dependencies:** `svelte >=5.20.4` (the lowest version the test suite passes on), `zod ^3.25.0 || ^4.0.0`
 
-This package is a thin Svelte layer over the `@openuidev/lang-core` 1.3 runtime (`@openuidev/lang-core/runtime`), the same runtime `@openuidev/react-lang` uses: parsing, `$state`, queries and mutations, action plans and structured errors all run in lang-core. svelte-lang supplies the views (components, slots, the element error boundary) and wires one message runtime per `Renderer` into Svelte's reactivity.
+This package is a thin Svelte layer over the `@openuidev/lang-core` 1.3 runtime (`@openuidev/lang-core/runtime`): parsing, `$state`, queries and mutations, action plans and structured errors all run in lang-core. svelte-lang supplies the views (components, slots, the element error boundary) and wires one message runtime per `Renderer` into Svelte's reactivity.
 
 ## Query failures
 
