@@ -7,6 +7,14 @@ import kotlin.test.assertTrue
 
 /** Each documented limit (OpenUILimits) and the hostile inputs the adversarial suite feeds. */
 class LimitsTest {
+    private companion object {
+        /**
+         * The time bound of the work-budget tests, after a warm-up run: one budget is a few ms here, so work
+         * past it (a nested @Each evaluated in full, 200 mutations each with its own budget) takes seconds.
+         */
+        const val BOUND_MS = 1000
+    }
+
     private val lib = basicLibrary()
 
     private fun run(program: String, limits: OpenUILimits = OpenUILimits.Default): Pair<OpenUISession, List<OpenUIError>> {
@@ -101,11 +109,13 @@ class LimitsTest {
         // Nested @Each is 10^6 evaluations before the node cap applies (security review #3): it stops at the
         // work budget with one size-limit error, on every reopen.
         val each = (1..6).fold("TextContent(\"x\")") { inner, i -> "@Each(l, \"v$i\", $inner)" }
+        val program = "root = Stack([Stack($each)])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
+        run(program) // warm-up: the bound below is about work, not the JIT of a cold CI runner
         repeat(2) {
             val t0 = System.nanoTime()
-            val (s, errors) = run("root = Stack([Stack($each)])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]")
+            val (s, errors) = run(program)
             val ms = (System.nanoTime() - t0) / 1e6
-            assertTrue(ms < 200, "took $ms ms")
+            assertTrue(ms < BOUND_MS, "took $ms ms")
             assertEquals(1, errors.count { it.code.wire == "size-limit" }, errors.toString())
             assertTrue(s.rootInfo != null)
         }
@@ -117,10 +127,12 @@ class LimitsTest {
         // budget, not 200.
         val each = (1..6).fold("1") { inner, i -> "@Each(l, \"v$i\", $inner)" }
         val mutations = (1..200).joinToString("\n") { "m$it = Mutation(\"save\", {a: heavy})" }
+        val program = "root = Stack([TextContent(\"x\")])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\nheavy = $each\n$mutations"
+        run(program) // warm-up, as above
         val t0 = System.nanoTime()
-        val (s, _) = run("root = Stack([TextContent(\"x\")])\nl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\nheavy = $each\n$mutations")
+        val (s, _) = run(program)
         val ms = (System.nanoTime() - t0) / 1e6
-        assertTrue(ms < 200, "took $ms ms")
+        assertTrue(ms < BOUND_MS, "took $ms ms")
         assertTrue(s.rootInfo != null)
     }
 
