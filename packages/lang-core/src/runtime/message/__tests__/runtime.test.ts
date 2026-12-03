@@ -4,7 +4,6 @@ import { createLibrary, defineComponent } from "../../../library";
 import { action } from "../../../parser/builtins";
 import type { ElementNode, OpenUIError } from "../../../parser/types";
 import { isReactiveSchema, markReactive } from "../../../reactive";
-import { phasesOf } from "../../internal-react";
 import {
   createFieldValidator,
   createMessageRuntime,
@@ -97,11 +96,6 @@ describe("createMessageRuntime", () => {
     onParseResult = () => calls++;
     rt.commit(rt.derive(inputs({ response: COUNTER + "\n" })));
     expect(calls).toBe(1);
-  });
-
-  it("phasesOf only accepts runtimes it created", () => {
-    expect(() => phasesOf({} as never)).toThrow(/not a runtime/);
-    expect(phasesOf(createMessageRuntime(() => ({})))).toBeTypeOf("object");
   });
 
   it("ignores render errors while streaming and reports them after", () => {

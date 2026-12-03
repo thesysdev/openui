@@ -2,14 +2,14 @@
  * A framework-free driver for one message: the reference for ports (PORTING.md). Test-only, not
  * exported.
  */
-import {
-  createMessageRuntime,
-  type MessageCallbacks,
-  type MessageInputs,
-  type MessageRuntime,
-  type MessageTree,
-  type MessageView,
-} from "../runtime";
+import { createMessageRuntime } from "../runtime";
+import type {
+  MessageCallbacks,
+  MessageInputs,
+  MessageRuntime,
+  MessageTree,
+  MessageView,
+} from "../types";
 
 export interface HeadlessMessage {
   readonly runtime: MessageRuntime;

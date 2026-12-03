@@ -106,7 +106,7 @@ export {
 } from "@openuidev/lang-core";
 export type { ParsedRule, ValidatorFn } from "@openuidev/lang-core";
 
-export type { ResponseMetadata } from "@openuidev/lang-core/runtime";
+export type { ResponseMetadata } from "./responseBundle";
 export { WithPreviewRenderer, useRendererPreview } from "./WithPreviewRenderer";
 export type {
   PreviewButtonProps,

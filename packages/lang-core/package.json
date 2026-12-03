@@ -14,9 +14,6 @@
       ],
       "runtime": [
         "dist/runtime.d.cts"
-      ],
-      "internal/react": [
-        "dist/internal-react.d.cts"
       ]
     }
   },
@@ -25,7 +22,6 @@
     "dist",
     "postinstall.cjs",
     "runtime",
-    "internal",
     "README.md"
   ],
   "exports": {
@@ -57,16 +53,6 @@
       "require": {
         "types": "./dist/runtime.d.cts",
         "default": "./dist/runtime.cjs"
-      }
-    },
-    "./internal/react": {
-      "import": {
-        "types": "./dist/internal-react.d.mts",
-        "default": "./dist/internal-react.mjs"
-      },
-      "require": {
-        "types": "./dist/internal-react.d.cts",
-        "default": "./dist/internal-react.cjs"
       }
     }
   },

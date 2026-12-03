@@ -30,7 +30,7 @@ export type TriggerAction = (
   action?: ActionPlan | ActionConfig,
 ) => Promise<void>;
 
-export interface TriggerActionDeps {
+interface TriggerActionDeps {
   /** A framed response still streaming: actions wait for the finished bundle. */
   bundleBlocked: boolean;
   queryManager: QueryManager;

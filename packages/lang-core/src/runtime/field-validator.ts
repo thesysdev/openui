@@ -5,7 +5,7 @@ import { validate, type ParsedRule } from "../utils/validation";
 export type FieldErrors = Record<string, string | undefined>;
 
 /** Where a framework keeps the errors: read the current value, replace it (or update it). */
-export interface FieldErrorsCell {
+interface FieldErrorsCell {
   get(): FieldErrors;
   update(next: FieldErrors | ((prev: FieldErrors) => FieldErrors)): void;
 }

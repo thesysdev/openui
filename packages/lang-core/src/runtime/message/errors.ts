@@ -6,7 +6,7 @@ import { enrichErrors } from "../../parser/enrich-errors";
 import type { OpenUIError, ParseResult } from "../../parser/types";
 
 /** Everything one error report reads, in the order errors are listed. */
-export interface ErrorInput {
+interface ErrorInput {
   /** The program (protocol markers stripped). */
   response: string | null;
   /** The raw streaming flag: while streaming, errors are cleared, not reported. */
@@ -18,11 +18,6 @@ export interface ErrorInput {
   runtimeErrors: readonly OpenUIError[];
   /** The query manager's `__openui_errors`. */
   queryErrors: readonly OpenUIError[] | undefined;
-}
-
-/** The outcome of one report: the current list. */
-export interface ErrorReport {
-  errors: OpenUIError[];
 }
 
 /** The `render-error` an element boundary reports for a component that failed to render. */
@@ -47,25 +42,23 @@ function formatErrorsMessage(errors: OpenUIError[]): string {
   ].join("\n");
 }
 
-export interface ErrorReporter {
+interface ErrorReporter {
   /**
    * Collect, deduplicate against the last delivery, and deliver to `onError` (or one
    * `console.error` without it). `drainRenderErrors` runs only on the non-streaming path.
-   * `onChanged` runs before delivery when the list changed.
    */
   report(
     input: ErrorInput,
     drainRenderErrors: () => readonly OpenUIError[],
     onError: ((errors: OpenUIError[]) => void) | undefined,
-    onChanged?: () => void,
-  ): ErrorReport;
+  ): void;
 }
 
 export function createErrorReporter(): ErrorReporter {
   let lastErrorKey = "";
 
   return {
-    report(input, drainRenderErrors, onError, onChanged) {
+    report(input, drainRenderErrors, onError) {
       if (input.isStreaming) {
         // Clear stale errors so correction-loop consumers receive a clean signal
         // while the next response is being generated.
@@ -73,7 +66,7 @@ export function createErrorReporter(): ErrorReporter {
           lastErrorKey = "";
           onError?.([]);
         }
-        return { errors: [] };
+        return;
       }
 
       const errors: OpenUIError[] = [];
@@ -108,16 +101,14 @@ export function createErrorReporter(): ErrorReporter {
       errors.push(...(input.queryErrors ?? []));
 
       const errorKey = JSON.stringify(errors);
-      if (errorKey === lastErrorKey) return { errors };
+      if (errorKey === lastErrorKey) return;
 
       lastErrorKey = errorKey;
-      onChanged?.();
       if (onError) {
         onError(errors);
       } else if (errors.length > 0) {
         console.error(formatErrorsMessage(errors));
       }
-      return { errors };
     },
   };
 }

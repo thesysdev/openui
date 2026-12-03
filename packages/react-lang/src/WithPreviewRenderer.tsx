@@ -1,4 +1,3 @@
-import { parseResponseBundle, type ResponseMetadata } from "@openuidev/lang-core/runtime";
 import {
   createContext,
   useCallback,
@@ -11,6 +10,7 @@ import {
 } from "react";
 import { Button, Section, type ButtonProps, type SectionProps } from "./components";
 import { Renderer, type RendererProps } from "./Renderer";
+import { parseResponseBundle, type ResponseMetadata } from "./responseBundle";
 
 export interface RendererPreviewState {
   metadata: ResponseMetadata;

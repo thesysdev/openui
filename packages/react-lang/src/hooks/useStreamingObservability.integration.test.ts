@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import type { OpenUIError, ParseResult, QuerySnapshot } from "@openuidev/lang-core";
-import { createMessageRuntime } from "@openuidev/lang-core/runtime";
 import { observability, type ObservabilityEvent } from "@openuidev/observability";
-import { act, createElement, StrictMode, useRef, useState } from "react";
+import { act, createElement, StrictMode, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Library } from "../library";
@@ -49,7 +48,7 @@ function Harness({
 }) {
   const parseExceptionRef = useRef<OpenUIError | null>(null);
   const runtimeErrorsRef = useRef<OpenUIError[]>([]);
-  const [runtime] = useState(() => createMessageRuntime(() => ({})));
+  const renderErrorsRef = useRef<OpenUIError[]>([]);
   const querySnapshot = {
     __openui_loading: [],
     __openui_refetching: [],
@@ -65,7 +64,7 @@ function Harness({
     querySnapshot,
     parseExceptionRef,
     runtimeErrorsRef,
-    runtime,
+    renderErrorsRef,
   });
 
   useStreamingObservability({

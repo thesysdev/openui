@@ -1,6 +1,9 @@
-import { type OpenUIError, type ParseResult, type QuerySnapshot } from "@openuidev/lang-core";
-import { phasesOf } from "@openuidev/lang-core/internal/react";
-import type { MessageRuntime } from "@openuidev/lang-core/runtime";
+import {
+  enrichErrors,
+  type OpenUIError,
+  type ParseResult,
+  type QuerySnapshot,
+} from "@openuidev/lang-core";
 import { useEffect, useRef, useState } from "react";
 import type { Library } from "../library";
 
@@ -20,14 +23,22 @@ export interface UseOpenUIErrorsOptions {
   querySnapshot: QuerySnapshot;
   parseExceptionRef: CurrentRef<OpenUIError | null>;
   runtimeErrorsRef: CurrentRef<OpenUIError[]>;
-  /** The message runtime: it drains render errors and delivers to its `onError` callback. */
-  runtime: MessageRuntime;
+  renderErrorsRef: CurrentRef<OpenUIError[]>;
+  onError?: (errors: OpenUIError[]) => void;
 }
 
-/**
- * React's error slot: one effect that asks the runtime to report, with React's dependency list.
- * The runtime collects, deduplicates and delivers to `onError` (see `@openuidev/lang-core/runtime`).
- */
+const RELIABILITY_DOCS_URL = "https://www.openui.com/docs/openui-lang/reliability";
+
+function formatErrorsMessage(errors: OpenUIError[]): string {
+  const lines = errors.map((error) => `  - ${error.source}/${error.code}: ${error.message}`);
+  return [
+    `[openui] Rendered with ${errors.length} error${errors.length === 1 ? "" : "s"}:`,
+    ...lines,
+    `See ${RELIABILITY_DOCS_URL} for how to fix and prevent these errors.`,
+  ].join("\n");
+}
+
+/** Aggregates Renderer errors and owns the public onError callback behavior. */
 export function useOpenUIErrors({
   response,
   isStreaming,
@@ -37,25 +48,70 @@ export function useOpenUIErrors({
   querySnapshot,
   parseExceptionRef,
   runtimeErrorsRef,
-  runtime,
+  renderErrorsRef,
+  onError,
 }: UseOpenUIErrorsOptions): OpenUIErrorsResult {
   const errorsRef = useRef<OpenUIError[]>([]);
   const [errorRevision, setErrorRevision] = useState(0);
+  const lastErrorKeyRef = useRef("");
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useEffect(() => {
-    const report = phasesOf(runtime).reportErrors(
-      {
-        response,
-        isStreaming,
-        result,
-        library,
-        parseError: parseExceptionRef.current,
-        runtimeErrors: runtimeErrorsRef.current,
-        queryErrors: querySnapshot.__openui_errors,
-      },
-      () => setErrorRevision((revision) => revision + 1),
-    );
-    errorsRef.current = report.errors;
+    if (isStreaming) {
+      errorsRef.current = [];
+
+      // Clear stale errors so correction-loop consumers receive a clean signal
+      // while the next response is being generated.
+      if (lastErrorKeyRef.current !== "") {
+        lastErrorKeyRef.current = "";
+        onErrorRef.current?.([]);
+      }
+      return;
+    }
+
+    const errors: OpenUIError[] = [];
+
+    if (parseExceptionRef.current) {
+      errors.push(parseExceptionRef.current);
+    }
+
+    // A missing or unusable entry is reported by the parser as `no-root`.
+    if (response && !result?.meta.statementCount && !parseExceptionRef.current) {
+      errors.push({
+        source: "parser",
+        code: "parse-failed",
+        message: "Response could not be parsed as valid openui-lang",
+        hint: `The entire response must be valid openui-lang code starting with root = ${library.root ?? "Root"}(...)`,
+      });
+    }
+
+    if (result?.meta.errors.length) {
+      errors.push(
+        ...enrichErrors(
+          result.meta.errors,
+          library.toJSONSchema(),
+          Object.keys(library.components),
+        ),
+      );
+    }
+
+    errors.push(...runtimeErrorsRef.current);
+    errors.push(...renderErrorsRef.current);
+    renderErrorsRef.current = [];
+    errors.push(...(querySnapshot.__openui_errors ?? []));
+    errorsRef.current = errors;
+
+    const errorKey = JSON.stringify(errors);
+    if (errorKey === lastErrorKeyRef.current) return;
+
+    lastErrorKeyRef.current = errorKey;
+    setErrorRevision((revision) => revision + 1);
+    if (onErrorRef.current) {
+      onErrorRef.current(errors);
+    } else if (errors.length > 0) {
+      console.error(formatErrorsMessage(errors));
+    }
   }, [
     isStreaming,
     response,
@@ -65,6 +121,7 @@ export function useOpenUIErrors({
     library,
     parseExceptionRef,
     runtimeErrorsRef,
+    renderErrorsRef,
   ]);
 
   return { errorsRef, errorRevision };

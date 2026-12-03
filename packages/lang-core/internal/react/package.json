@@ -1,5 +1,0 @@
-{
-  "main": "../../dist/internal-react.cjs",
-  "module": "../../dist/internal-react.mjs",
-  "types": "../../dist/internal-react.d.cts"
-}

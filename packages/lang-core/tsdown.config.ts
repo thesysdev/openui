@@ -7,7 +7,6 @@ export default defineConfig({
     postinstall: "src/postinstall.ts",
     cloud: "src/cloud.ts",
     runtime: "src/runtime/runtime.ts",
-    "internal-react": "src/runtime/internal-react.ts",
   },
   format: ["esm", "cjs"],
   dts: true,

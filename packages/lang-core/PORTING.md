@@ -87,9 +87,3 @@ existingValue, defaultValue })` from an effect whenever any of those inputs chan
 whether to write: never while streaming, and only when `existingValue` is `undefined` and
 `defaultValue` is not. The write is a store change, so `onStateUpdate` reports it like any other;
 declared `$var` defaults and restored `initialState` never fire it.
-
-## 6. React
-
-react-lang does not use `derive`/`commit`. It calls the same building blocks through
-`phasesOf(rt)` (from the `@internal` entry `@openuidev/lang-core/internal/react`, which ports may not import) from its own `useMemo`/`useEffect` slots with their original dependency lists, so React
-stays the only memo authority for React and its timing is unchanged (StrictMode included).

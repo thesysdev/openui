@@ -105,7 +105,7 @@ export function createApplyDefault(
 }
 
 /** The store's lifecycle: declared defaults and restored state, and the onStateUpdate listener. */
-export interface StoreLifecycle {
+interface StoreLifecycle {
   /**
    * Adopt the declarations and initialState. Declared defaults are not a user change, so they do
    * not fire onStateUpdate: a saved default read from a half-streamed statement would come back

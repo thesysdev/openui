@@ -3,30 +3,17 @@
  *
  * One runtime per message. It owns every gate (blocked, bundle, streaming) and every lifetime
  * (store, query manager, error list). Views call it; they never branch on its state.
- *
- * - Ports call `derive`, `evaluate`, `mount`, `commit`, `unmount` (see PORTING.md).
- * - React calls the unkeyed phases (`phasesOf`) from its own hook slots, so React's dependency
- *   lists stay the only memo authority for React and its timing is unchanged.
+ * Ports call `derive`, `evaluate`, `mount`, `commit`, `unmount` (see PORTING.md).
  */
-import type { Library, LibraryJSONSchema } from "../../library";
+import type { LibraryJSONSchema } from "../../library";
 import { createStreamingParser, type StreamParser } from "../../parser/parser";
-import {
-  type ActionEvent,
-  type ElementNode,
-  type OpenUIError,
-  type ParseResult,
-} from "../../parser/types";
+import type { OpenUIError, ParseResult } from "../../parser/types";
 import { evaluateRoot, type EvalContext } from "../evaluate-tree";
 import { evaluate, type EvaluationContext, type RuntimeFunction } from "../evaluator";
-import {
-  createQueryManager,
-  type QueryManager,
-  type QuerySnapshot,
-  type ToolProvider,
-} from "../queryManager";
+import { createQueryManager, type QueryManager, type QuerySnapshot } from "../queryManager";
 import { createStore, type Store } from "../store";
 import { createTriggerAction, type TriggerAction } from "./actions";
-import { createErrorReporter, type ErrorInput, type ErrorReport } from "./errors";
+import { createErrorReporter } from "./errors";
 import { libraryFunctions } from "./library-cache";
 import { parseResponseBundle, type ResponseBundle } from "./response";
 import {
@@ -36,180 +23,15 @@ import {
   unwrapFieldValue,
   type DefaultValueRequest,
   type FieldAccess,
-  type GetFieldValue,
-  type SetFieldValue,
 } from "./state";
-import { createToolProviderResolver, type ToolProviderInput } from "./tools";
-
-// ─── Public types ───
-
-/** What a message renders: the props a Renderer receives. */
-export interface MessageInputs {
-  /** Raw response: openui-lang code, or a stored message with protocol markers. */
-  response: string | null;
-  /** Whether the LLM is still streaming this response. */
-  isStreaming: boolean;
-  library: Library<any, any>;
-  /** State restored from a previous session: `$`-keys are bindings, other keys forms. */
-  initialState?: Record<string, any>;
-  toolProvider?: ToolProviderInput;
-}
-
-/** The app's callbacks. Read live on every call, so a new function never re-creates anything. */
-export interface MessageCallbacks {
-  onAction?(event: ActionEvent): void;
-  onStateUpdate?(state: Record<string, unknown>): void;
-  onError?(errors: OpenUIError[]): void;
-  /** The raw (unevaluated) parse result, once per new result. */
-  onParseResult?(result: ParseResult | null): void;
-}
-
-/** The response's parse: the result, and the parser failure when it crashed. */
-export interface ParsedResponse {
-  result: ParseResult | null;
-  parseError: OpenUIError | null;
-}
-
-/** The last completed Cloud script revision (kept while an edit streams its base and patches). */
-export interface SettledScripts {
-  revision: string | null;
-  names: Set<string>;
-}
-
-/** Everything a view reads for one message, derived from its inputs. */
-export interface MessageView {
-  /** The program: the response without protocol markers. */
-  readonly program: string;
-  readonly result: ParseResult | null;
-  readonly parseError: OpenUIError | null;
-  /**
-   * What components see as streaming: the input is streaming, or a framed response is not complete
-   * yet. Components disable interactions on it.
-   */
-  readonly isStreaming: boolean;
-  /**
-   * The `isStreaming` input as given. The runtime gates error reports on it; components read
-   * `isStreaming`.
-   */
-  readonly inputStreaming: boolean;
-  readonly bundleBlocked: boolean;
-  readonly library: Library<any, any>;
-  readonly initialState: Record<string, any> | undefined;
-  readonly store: Store;
-  readonly queryManager: QueryManager;
-  readonly evaluationContext: EvaluationContext;
-  readonly scriptDeps: (toolName: string) => Record<string, unknown> | undefined;
-  readonly triggerAction: TriggerAction;
-  readonly getFieldValue: GetFieldValue;
-  readonly setFieldValue: SetFieldValue;
-  /** The set-default rule (call from an effect whenever its inputs change); the gate is inside. */
-  readonly applyDefault: (request: DefaultValueRequest) => void;
-  /** The current raw parse result. A function, so it never changes identity. */
-  readonly getParseResult: () => ParseResult | null;
-  /** Refetch the failed queries (reads the current query errors). */
-  readonly retryQueries: () => void;
-}
-
-/** The evaluated message. */
-export interface MessageTree {
-  root: ElementNode | null;
-  /** The parse result with its root evaluated. */
-  result: ParseResult | null;
-  /** Errors from the last prop evaluation. */
-  runtimeErrors: OpenUIError[];
-  /** Whether any query is waiting for generation or fetching. */
-  isQueryLoading: boolean;
-  /** Failed queries whose fallback values must not be shown as current data. */
-  queryErrors: OpenUIError[];
-}
-
-/** A tree before its query state is added. */
-export type EvaluatedTree = Omit<MessageTree, "isQueryLoading" | "queryErrors">;
-
-/** The port-facing runtime. */
-export interface MessageRuntime {
-  /** Pure for ports: no store write, no notification. */
-  derive(inputs: MessageInputs): MessageView;
-  /** Memoized on (result, context, library, store and query snapshots). */
-  evaluate(view: MessageView): MessageTree;
-  /** Client only: attach the query manager, listen to the store, then commit. */
-  mount(view: MessageView): void;
-  /** Keyed and idempotent: every step runs only when its inputs changed. */
-  commit(view: MessageView): void;
-  /** Release what the message holds. */
-  unmount(): void;
-  /**
-   * Server rendering only (nothing is mounted): calls `onParseResult` with `view`'s parse result
-   * and reports its errors to `onError`. Call it once per server render, in a port whose 0.4
-   * server render called those callbacks (vue-lang, angular-lang).
-   */
-  reportOnServer(view: MessageView): void;
-  /** Store and query notifications (not errors). */
-  subscribe(listener: () => void): () => void;
-  epoch(): number;
-  /** Ignored while streaming. Without an owner, the error is reported once. */
-  reportRenderError(error: OpenUIError, owner?: object): void;
-  clearRenderError(owner: object): void;
-}
-
-/** The pieces `derive` is made of, for a framework that memoizes them itself (React). */
-export interface MessagePhases {
-  // ─── Derive parts: each is called from the framework's own memo slot ───
-  readBundle(response: string | null, isStreaming: boolean): ResponseBundle;
-  /** Records the settled scripts when not blocked; returns the settled ones. */
-  settleScripts(bundle: ResponseBundle, blocked: boolean): SettledScripts;
-  isBlocked(bundle: ResponseBundle, isStreaming: boolean): boolean;
-  isBundleBlocked(bundle: ResponseBundle, blocked: boolean): boolean;
-  schemaOf(library: Library<any, any>): LibraryJSONSchema;
-  createParser(schema: LibraryJSONSchema, root: string | undefined): StreamParser;
-  functionsOf(
-    schema: LibraryJSONSchema,
-    functions: Library<any, any>["functions"],
-  ): Record<string, RuntimeFunction>;
-  parse(parser: StreamParser, bundle: ResponseBundle, isStreaming: boolean): ParsedResponse;
-  createStore(): Store;
-  /** The provider the query manager is built from: one stable adapter per runtime (null for none). */
-  resolveToolProvider(input: ToolProviderInput | undefined): ToolProvider | null;
-  createQueryManager(provider: ToolProvider | null): QueryManager;
-  evaluationContext(
-    store: Store,
-    queryManager: QueryManager,
-    functions: Record<string, RuntimeFunction>,
-    actions: LibraryJSONSchema["actions"],
-  ): EvaluationContext;
-  scriptDeps(settled: SettledScripts): (toolName: string) => Record<string, unknown> | undefined;
-  fieldAccess(store: Store): FieldAccess;
-  triggerAction(parts: {
-    bundleBlocked: boolean;
-    queryManager: QueryManager;
-    evaluationContext: EvaluationContext;
-    store: Store;
-    fields: FieldAccess;
-    actions: LibraryJSONSchema["actions"];
-  }): TriggerAction;
-  applyDefault(
-    blocked: boolean,
-    setFieldValue: SetFieldValue,
-  ): (request: DefaultValueRequest) => void;
-  /** Assemble the view of this render; records the live result and streaming flag. */
-  view(parts: Omit<MessageView, "getParseResult" | "retryQueries">): MessageView;
-
-  // ─── Effects ───
-  attachQueries(view: MessageView): () => void;
-  initState(view: MessageView): void;
-  syncQueries(view: MessageView): void;
-  syncMutations(view: MessageView): void;
-  listen(view: MessageView): () => void;
-  reportErrors(input: ErrorInput, onChanged?: () => void): ErrorReport;
-  deliverParseResult(view: MessageView): void;
-
-  // ─── Render reads ───
-  /** Unmemoized prop evaluation (the tree without its query state). */
-  evaluate(view: MessageView): EvaluatedTree;
-  isQueryLoading(view: MessageView, snapshot: QuerySnapshot): boolean;
-  queryErrors(snapshot: QuerySnapshot): OpenUIError[];
-  retryQueries(view: MessageView, queryErrors: readonly OpenUIError[]): void;
-}
+import { createToolProviderResolver } from "./tools";
+import type {
+  MessageCallbacks,
+  MessageInputs,
+  MessageRuntime,
+  MessageTree,
+  MessageView,
+} from "./types";
 
 // ─── Helpers ───
 
@@ -246,20 +68,46 @@ function step() {
   };
 }
 
-const phasesKey = new WeakMap<MessageRuntime, MessagePhases>();
-
-/** The React-only phases of a runtime. */
-export function phasesOf(runtime: MessageRuntime): MessagePhases {
-  const phases = phasesKey.get(runtime);
-  if (!phases) throw new Error("[openui] phasesOf: not a runtime from createMessageRuntime");
-  return phases;
+/** The response's parse: the result, and the parser failure when it crashed. */
+function parse(
+  parser: StreamParser,
+  bundle: ResponseBundle,
+  isStreaming: boolean,
+): { result: ParseResult | null; parseError: OpenUIError | null } {
+  let parseError: OpenUIError | null = bundle.error
+    ? { source: "parser", code: "parse-failed", message: bundle.error }
+    : null;
+  if (!bundle.program) return { result: null, parseError };
+  try {
+    return { result: parser.set(bundle.program, !isStreaming), parseError };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    parseError = {
+      source: "parser",
+      code: "parse-exception",
+      message: `Parser crashed: ${msg}`,
+      hint: "The response may contain syntax the parser cannot handle",
+    };
+    return { result: null, parseError };
+  }
 }
+
+const queryErrorsOf = (snapshot: QuerySnapshot) =>
+  snapshot.__openui_errors.filter((error) => error.source === "query");
+
+/** A tree before its query state is added. */
+type EvaluatedTree = Omit<MessageTree, "isQueryLoading" | "queryErrors">;
 
 // ─── Runtime ───
 
 export function createMessageRuntime(callbacks: () => MessageCallbacks): MessageRuntime {
   // Live reads, written by each derive (a render), as react-lang 1.2's refs were.
-  let settled: SettledScripts = { revision: null, names: new Set<string>() };
+  // `settled` is the last completed Cloud script revision (kept while an edit streams its base
+  // and patches).
+  let settled: { revision: string | null; names: Set<string> } = {
+    revision: null,
+    names: new Set<string>(),
+  };
   let currentResult: ParseResult | null = null;
   let rawStreaming = false;
   const resolveToolProvider = createToolProviderResolver();
@@ -274,207 +122,49 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
 
   const onStateUpdate = () => callbacks().onStateUpdate;
 
-  const phases: MessagePhases = {
-    readBundle: (response, isStreaming) => parseResponseBundle(response, isStreaming),
-
-    settleScripts(bundle, blocked) {
-      if (!blocked) {
-        settled = {
-          revision: "scriptRevision" in bundle ? (bundle.scriptRevision ?? null) : null,
-          names: bundle.scripts,
-        };
-      }
-      return settled;
-    },
-
-    isBlocked: (bundle, isStreaming) => isStreaming || !bundle.complete || !!bundle.error,
-    // Bare DSL keeps its existing manager, cached results and imperative actions while streaming.
-    isBundleBlocked: (bundle, blocked) => bundle.isBundle && blocked,
-
-    schemaOf: (library) => library.toJSONSchema(),
-    createParser: (schema, root) => createStreamingParser(schema, root),
-    functionsOf: (schema, functions) => libraryFunctions(schema, functions),
-
-    parse(parser, bundle, isStreaming) {
-      let parseError: OpenUIError | null = bundle.error
-        ? { source: "parser", code: "parse-failed", message: bundle.error }
-        : null;
-      if (!bundle.program) return { result: null, parseError };
-      try {
-        return { result: parser.set(bundle.program, !isStreaming), parseError };
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        parseError = {
-          source: "parser",
-          code: "parse-exception",
-          message: `Parser crashed: ${msg}`,
-          hint: "The response may contain syntax the parser cannot handle",
-        };
-        return { result: null, parseError };
-      }
-    },
-
-    createStore: () => createStore(),
-
-    // One stable adapter that reads the current provider on every call: a new provider object
-    // keeps the query manager and its results.
-    resolveToolProvider: (input) => resolveToolProvider(input),
-
-    createQueryManager: (provider) => createQueryManager(provider),
-
-    evaluationContext: (store, queryManager, functions, actions) => ({
-      getState: (name: string) => unwrapFieldValue(store.get(name)),
-      resolveRef: (name: string) => {
-        const mutResult = queryManager.getMutationResult(name);
-        if (mutResult) return mutResult;
-        return queryManager.getResult(name);
-      },
-      functions,
-      actions,
-    }),
-
-    // A query calling a Cloud script refetches when the settled scripts change.
-    scriptDeps:
-      ({ revision, names }) =>
-      (toolName: string) =>
-        names.has(toolName) ? { __openuiScriptRevision: revision } : undefined,
-
-    fieldAccess: (store) => createFieldAccess(store, onStateUpdate),
-
-    triggerAction: ({ bundleBlocked, queryManager, evaluationContext, store, fields, actions }) =>
-      createTriggerAction({
-        bundleBlocked,
-        queryManager,
-        evaluationContext,
-        store,
-        actions,
-        getFormPayload: fields.getFormPayload,
-        onAction: () => callbacks().onAction,
-        getParseResult,
-      }),
-
-    applyDefault: (blocked, setFieldValue) => createApplyDefault(blocked, setFieldValue),
-
-    view(parts) {
-      currentResult = parts.result;
-      rawStreaming = parts.inputStreaming;
-      const view: MessageView = {
-        ...parts,
-        getParseResult,
-        retryQueries: () => {
-          const snapshot = view.queryManager.getSnapshot();
-          phases.retryQueries(view, phases.queryErrors(snapshot));
-        },
+  /** Unmemoized prop evaluation (the tree without its query state). */
+  function evaluateTree(view: MessageView): EvaluatedTree {
+    const result = view.result;
+    if (!result?.root && !result?.rootExpression) {
+      return { root: result?.root ?? null, result, runtimeErrors };
+    }
+    // Fresh errors array each pass — avoids mutating memoized context
+    const errors: OpenUIError[] = [];
+    const evalCtx: EvalContext = {
+      ctx: view.evaluationContext,
+      library: view.library,
+      store: view.store,
+      errors,
+    };
+    try {
+      const evaluatedRoot = evaluateRoot(result, evalCtx);
+      runtimeErrors = errors;
+      return {
+        root: evaluatedRoot,
+        result: { ...result, root: evaluatedRoot },
+        runtimeErrors,
       };
-      return view;
-    },
+    } catch (e) {
+      // Safety net — per-prop catch in evaluateElementProps handles most cases
+      const msg = e instanceof Error ? e.message : String(e);
+      errors.push({
+        source: "runtime",
+        code: "runtime-error",
+        message: `Prop evaluation failed: ${msg}`,
+      });
+      runtimeErrors = errors;
+      return { root: result.root, result, runtimeErrors };
+    }
+  }
 
-    attachQueries(view) {
-      const queryManager = view.queryManager;
-      queryManager.activate();
-      return () => queryManager.dispose();
-    },
-
-    initState(view) {
-      lifecycle.initialize(view.store, view.result?.stateDeclarations, view.initialState);
-    },
-
-    syncQueries(view) {
-      // Keep the existing query lifecycle until streaming finishes and the bundle is ready.
-      if (view.isStreaming) return;
-      // Always call: an empty list clears removed queries and their errors. The context reads the
-      // store and query results live: the manager evaluates a query again after a fetch it waits on.
-      view.queryManager.evaluateStatements(
-        view.result?.queryStatements ?? [],
-        view.evaluationContext,
-        { extraDeps: view.scriptDeps },
-      );
-    },
-
-    syncMutations(view) {
-      if (view.isStreaming) return;
-      const mutStmts = view.result?.mutationStatements ?? [];
-      const nodes = mutStmts.map((mn) => ({
-        statementId: mn.statementId,
-        toolName: mn.toolAST ? (evaluate(mn.toolAST, view.evaluationContext) as string) : "",
-      }));
-      // Always call — empty array clears removed mutations and their errors
-      view.queryManager.registerMutations(nodes);
-    },
-
-    listen: (view) => lifecycle.listen(view.store, onStateUpdate),
-
-    reportErrors(input, onChanged) {
-      return reporter.report(
-        input,
-        () => {
-          const drained = [...renderErrors, ...ownedRenderErrors.values()];
-          renderErrors.length = 0;
-          return drained;
-        },
-        callbacks().onError,
-        onChanged,
-      );
-    },
-
-    deliverParseResult(view) {
-      callbacks().onParseResult?.(view.result);
-    },
-
-    evaluate(view) {
-      const result = view.result;
-      if (!result?.root && !result?.rootExpression) {
-        return { root: result?.root ?? null, result, runtimeErrors };
-      }
-      // Fresh errors array each pass — avoids mutating memoized context
-      const errors: OpenUIError[] = [];
-      const evalCtx: EvalContext = {
-        ctx: view.evaluationContext,
-        library: view.library,
-        store: view.store,
-        errors,
-      };
-      try {
-        const evaluatedRoot = evaluateRoot(result, evalCtx);
-        runtimeErrors = errors;
-        return {
-          root: evaluatedRoot,
-          result: { ...result, root: evaluatedRoot },
-          runtimeErrors,
-        };
-      } catch (e) {
-        // Safety net — per-prop catch in evaluateElementProps handles most cases
-        const msg = e instanceof Error ? e.message : String(e);
-        errors.push({
-          source: "runtime",
-          code: "runtime-error",
-          message: `Prop evaluation failed: ${msg}`,
-        });
-        runtimeErrors = errors;
-        return { root: result.root, result, runtimeErrors };
-      }
-    },
-
-    isQueryLoading: (view, snapshot) =>
-      snapshot.__openui_loading.length > 0 ||
-      (view.inputStreaming && view.bundleBlocked && (view.result?.queryStatements.length ?? 0) > 0),
-
-    queryErrors: (snapshot) => snapshot.__openui_errors.filter((error) => error.source === "query"),
-
-    retryQueries(view, queryErrors) {
-      if (view.bundleBlocked) return;
-      view.queryManager.invalidate(queryErrors.map((error) => error.statementId!));
-    },
-  };
-
-  // ─── derive: the phases composed with one memo slot each (React's dependency lists) ───
+  // ─── derive: one memo slot per part (react-lang 1.2's dependency lists) ───
 
   const memo = {
     bundle: slot<ResponseBundle>(),
     schema: slot<LibraryJSONSchema>(),
     parser: slot<StreamParser>(),
     functions: slot<Record<string, RuntimeFunction>>(),
-    parsed: slot<ParsedResponse>(),
+    parsed: slot<ReturnType<typeof parse>>(),
     store: slot<Store>(),
     queryManager: slot<QueryManager>(),
     context: slot<EvaluationContext>(),
@@ -491,64 +181,70 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
   function derive(inputs: MessageInputs): MessageView {
     const { response, isStreaming, library, initialState } = inputs;
     const bundle = memo.bundle([response, isStreaming], () =>
-      phases.readBundle(response, isStreaming),
+      parseResponseBundle(response, isStreaming),
     );
-    const blocked = phases.isBlocked(bundle, isStreaming);
-    const bundleBlocked = phases.isBundleBlocked(bundle, blocked);
-    const scripts = phases.settleScripts(bundle, blocked);
-    const schema = memo.schema([library], () => phases.schemaOf(library));
+    const blocked = isStreaming || !bundle.complete || !!bundle.error;
+    // Bare DSL keeps its existing manager, cached results and imperative actions while streaming.
+    const bundleBlocked = bundle.isBundle && blocked;
+    if (!blocked) {
+      settled = {
+        revision: "scriptRevision" in bundle ? (bundle.scriptRevision ?? null) : null,
+        names: bundle.scripts,
+      };
+    }
+    const scripts = settled;
+    const schema = memo.schema([library], () => library.toJSONSchema());
     const parser = memo.parser([schema, library.root], () =>
-      phases.createParser(schema, library.root),
+      createStreamingParser(schema, library.root),
     );
     const functions = memo.functions([schema, library.functions], () =>
-      phases.functionsOf(schema, library.functions),
+      libraryFunctions(schema, library.functions),
     );
     const parsed = memo.parsed([parser, bundle.program, bundle.error, isStreaming], () =>
-      phases.parse(parser, bundle, isStreaming),
+      parse(parser, bundle, isStreaming),
     );
-    const store = memo.store([], () => phases.createStore());
-    const provider = phases.resolveToolProvider(inputs.toolProvider);
-    const queryManager = memo.queryManager([provider], () => phases.createQueryManager(provider));
-    const evaluationContext = memo.context([store, queryManager, functions, schema.actions], () =>
-      phases.evaluationContext(store, queryManager, functions, schema.actions),
+    const store = memo.store([], () => createStore());
+    // One stable adapter that reads the current provider on every call: a new provider object
+    // keeps the query manager and its results.
+    const provider = resolveToolProvider(inputs.toolProvider);
+    const queryManager = memo.queryManager([provider], () => createQueryManager(provider));
+    const evaluationContext = memo.context(
+      [store, queryManager, functions, schema.actions],
+      (): EvaluationContext => ({
+        getState: (name: string) => unwrapFieldValue(store.get(name)),
+        resolveRef: (name: string) => {
+          const mutResult = queryManager.getMutationResult(name);
+          if (mutResult) return mutResult;
+          return queryManager.getResult(name);
+        },
+        functions,
+        actions: schema.actions,
+      }),
     );
-    const scriptDeps = memo.scriptDeps([scripts.revision, scripts.names], () =>
-      phases.scriptDeps(scripts),
-    );
-    const fields = memo.fields([store], () => phases.fieldAccess(store));
+    // A query calling a Cloud script refetches when the settled scripts change.
+    const scriptDeps = memo.scriptDeps([scripts.revision, scripts.names], () => {
+      const { revision, names } = scripts;
+      return (toolName: string) =>
+        names.has(toolName) ? { __openuiScriptRevision: revision } : undefined;
+    });
+    const fields = memo.fields([store], () => createFieldAccess(store, onStateUpdate));
     const triggerAction = memo.trigger(
       [bundleBlocked, queryManager, evaluationContext, fields, store, schema.actions],
       () =>
-        phases.triggerAction({
+        createTriggerAction({
           bundleBlocked,
           queryManager,
           evaluationContext,
           store,
-          fields,
           actions: schema.actions,
+          getFormPayload: fields.getFormPayload,
+          onAction: () => callbacks().onAction,
+          getParseResult,
         }),
     );
     const applyDefault = memo.applyDefault([blocked, fields.setFieldValue], () =>
-      phases.applyDefault(blocked, fields.setFieldValue),
+      createApplyDefault(blocked, fields.setFieldValue),
     );
-    const parts = {
-      program: bundle.program,
-      result: parsed.result,
-      parseError: parsed.parseError,
-      isStreaming: blocked,
-      inputStreaming: isStreaming,
-      bundleBlocked,
-      library,
-      initialState,
-      store,
-      queryManager,
-      evaluationContext,
-      scriptDeps,
-      triggerAction,
-      getFieldValue: fields.getFieldValue,
-      setFieldValue: fields.setFieldValue,
-      applyDefault,
-    };
     return memo.view(
       [
         bundle.program,
@@ -568,7 +264,36 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
         fields.setFieldValue,
         applyDefault,
       ],
-      () => phases.view(parts),
+      () => {
+        // The live result and streaming flag of this render.
+        currentResult = parsed.result;
+        rawStreaming = isStreaming;
+        const view: MessageView = {
+          program: bundle.program,
+          result: parsed.result,
+          parseError: parsed.parseError,
+          isStreaming: blocked,
+          inputStreaming: isStreaming,
+          bundleBlocked,
+          library,
+          initialState,
+          store,
+          queryManager,
+          evaluationContext,
+          scriptDeps,
+          triggerAction,
+          getFieldValue: fields.getFieldValue,
+          setFieldValue: fields.setFieldValue,
+          applyDefault,
+          getParseResult,
+          retryQueries: () => {
+            const queryErrors = queryErrorsOf(view.queryManager.getSnapshot());
+            if (view.bundleBlocked) return;
+            view.queryManager.invalidate(queryErrors.map((error) => error.statementId!));
+          },
+        };
+        return view;
+      },
     );
   }
 
@@ -589,11 +314,13 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
         view.store.getSnapshot(),
         view.queryManager.getSnapshot(),
       ],
-      () => phases.evaluate(view),
+      () => evaluateTree(view),
     );
     const snapshot = view.queryManager.getSnapshot();
-    const isQueryLoading = phases.isQueryLoading(view, snapshot);
-    const queryErrors = memo.queryErrors([snapshot], () => phases.queryErrors(snapshot));
+    const isQueryLoading =
+      snapshot.__openui_loading.length > 0 ||
+      (view.inputStreaming && view.bundleBlocked && (view.result?.queryStatements.length ?? 0) > 0);
+    const queryErrors = memo.queryErrors([snapshot], () => queryErrorsOf(snapshot));
     return memo.tree([evaluated, isQueryLoading, queryErrors], () => ({
       ...evaluated,
       isQueryLoading,
@@ -625,22 +352,24 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     if (attached?.queryManager === view.queryManager) return;
     attached?.release();
     const queryManager = view.queryManager;
-    const detach = phases.attachQueries(view);
+    queryManager.activate();
     const unsubscribe = queryManager.subscribe(bump);
     attached = {
       queryManager,
       release: () => {
         unsubscribe();
-        detach();
+        queryManager.dispose();
       },
     };
   }
+
+  const deliverParseResult = (view: MessageView) => callbacks().onParseResult?.(view.result);
 
   function commit(view: MessageView): void {
     if (!mounted) return;
     reconcileQueries(view);
     steps.initState([view.result?.stateDeclarations, view.store, view.initialState], () =>
-      phases.initState(view),
+      lifecycle.initialize(view.store, view.result?.stateDeclarations, view.initialState),
     );
     const storeSnapshot = view.store.getSnapshot();
     steps.syncQueries(
@@ -652,7 +381,18 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
         view.scriptDeps,
         storeSnapshot,
       ],
-      () => phases.syncQueries(view),
+      () => {
+        // Keep the existing query lifecycle until streaming finishes and the bundle is ready.
+        if (view.isStreaming) return;
+        // Always call: an empty list clears removed queries and their errors. The context reads
+        // the store and query results live: the manager evaluates a query again after a fetch it
+        // waits on.
+        view.queryManager.evaluateStatements(
+          view.result?.queryStatements ?? [],
+          view.evaluationContext,
+          { extraDeps: view.scriptDeps },
+        );
+      },
     );
     steps.syncMutations(
       [
@@ -661,7 +401,16 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
         view.evaluationContext,
         view.queryManager,
       ],
-      () => phases.syncMutations(view),
+      () => {
+        if (view.isStreaming) return;
+        const mutStmts = view.result?.mutationStatements ?? [];
+        const nodes = mutStmts.map((mn) => ({
+          statementId: mn.statementId,
+          toolName: mn.toolAST ? (evaluate(mn.toolAST, view.evaluationContext) as string) : "",
+        }));
+        // Always call — empty array clears removed mutations and their errors
+        view.queryManager.registerMutations(nodes);
+      },
     );
     const tree = evaluateView(view);
     const querySnapshot = view.queryManager.getSnapshot();
@@ -670,27 +419,34 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       [view.inputStreaming, view.program, view.result, tree.result, querySnapshot, view.library],
       () => reportFor(view),
     );
-    steps.parseResult([view.result], () => phases.deliverParseResult(view));
+    steps.parseResult([view.result], () => deliverParseResult(view));
   }
 
-  /** The commit's error report for `view` (step 6), also re-run when owned render errors change. */
+  /** The commit's error report for `view`, also re-run when owned render errors change. */
   function reportFor(view: MessageView): void {
     const tree = evaluateView(view);
-    phases.reportErrors({
-      response: view.program,
-      isStreaming: view.inputStreaming,
-      result: view.result,
-      library: view.library,
-      parseError: view.parseError,
-      runtimeErrors: tree.runtimeErrors,
-      queryErrors: view.queryManager.getSnapshot().__openui_errors,
-    });
+    reporter.report(
+      {
+        response: view.program,
+        isStreaming: view.inputStreaming,
+        result: view.result,
+        library: view.library,
+        parseError: view.parseError,
+        runtimeErrors: tree.runtimeErrors,
+        queryErrors: view.queryManager.getSnapshot().__openui_errors,
+      },
+      () => {
+        const drained = [...renderErrors, ...ownedRenderErrors.values()];
+        renderErrors.length = 0;
+        return drained;
+      },
+      callbacks().onError,
+    );
   }
 
   // A boundary reports or clears its (owned) render error after the commit's errors step has
   // run. Re-run the report against the last committed view, once per microtask, so onError
-  // sees the change with no other input change. Unowned errors (React) are drained
-  // by React's own report and are unaffected.
+  // sees the change with no other input change. Unowned errors are drained by the next report.
   let committed: MessageView | null = null;
   let reportQueued = false;
   function ownedErrorsChanged(): void {
@@ -719,7 +475,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     commit(view);
     // After the commit's initialization, as react-lang's listener effect runs after its
     // initialization effect: restored state and declared defaults fire no onStateUpdate.
-    stopListening = phases.listen(view);
+    stopListening = lifecycle.listen(view.store, onStateUpdate);
   }
 
   function unmount(): void {
@@ -740,14 +496,14 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     ownedRenderErrors.clear();
   }
 
-  const runtime: MessageRuntime = {
+  return {
     derive,
     evaluate: evaluateView,
     mount,
     commit,
     unmount,
     reportOnServer(view) {
-      phases.deliverParseResult(view);
+      deliverParseResult(view);
       reportFor(view);
     },
     subscribe(listener) {
@@ -772,6 +528,4 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       if (ownedRenderErrors.delete(owner)) ownedErrorsChanged();
     },
   };
-  phasesKey.set(runtime, phases);
-  return runtime;
 }
