@@ -46,6 +46,7 @@ jobs:
         run: pnpm install --frozen-lockfile --filter "@openuidev/react-lang..."
       - name: Build and test
         working-directory: packages/swift-lang
-        run: swift test
+        # The contract suite (when present) runs in native-contract.yml.
+        run: swift test --skip OpenUIContractTests
       - name: Build the root manifest (installs by URL)
         run: swift build
