@@ -1,4 +1,4 @@
-// The Vue view layer over lang-core's message runtime: boundary phases, render props, renderNode's
+// The Vue view layer over lang-core's renderer runtime: boundary phases, render props, renderNode's
 // result, context refs, field validation and the brand rule.
 import { mount } from "@vue/test-utils";
 import { expect, it } from "vitest";

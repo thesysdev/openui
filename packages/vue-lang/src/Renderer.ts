@@ -17,7 +17,7 @@ import { provideOpenUIContext, type OpenUIContextValue } from "./context.js";
 import type { Library } from "./library.js";
 import { Button, Spinner, View } from "./parts.js";
 import { BOUNDARY_ERRORS, renderDeep, RenderNode } from "./RenderNode.js";
-import { useMessageRuntime } from "./useMessageRuntime.js";
+import { useRendererRuntime } from "./useRendererRuntime.js";
 
 export interface RendererQueryState {
   /** Whether any query is waiting for generation or fetching data. */
@@ -90,7 +90,7 @@ export const RendererRoot = defineComponent({
   name: "RendererRoot",
   props: rendererProps,
   setup(props, { slots }) {
-    const { runtime, view, tree, epoch } = useMessageRuntime(props);
+    const { runtime, view, tree, epoch } = useRendererRuntime(props);
 
     const isStreaming = computed(() => view.value.isStreaming);
     const isQueryLoading = computed(() => tree.value.isQueryLoading);
@@ -105,7 +105,7 @@ export const RendererRoot = defineComponent({
     const getFieldValue = computed(() => view.value.getFieldValue);
     const setFieldValue = computed(() => view.value.setFieldValue);
     const applyDefault = computed(() => view.value.applyDefault);
-    // The same function for every view of a runtime (MessageView.getParseResult): no computed.
+    // The same function for every view of a runtime (RendererView.getParseResult): no computed.
     const getParseResult = view.value.getParseResult;
     // One object for the Renderer's life; changing members are read through getters.
     const context: OpenUIContextValue = markRaw({
