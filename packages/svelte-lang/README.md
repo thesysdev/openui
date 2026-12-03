@@ -451,7 +451,7 @@ See [Reliability](https://www.openui.com/docs/openui-lang/reliability) for how t
 ## Documentation
 
 - [OpenUI Lang guide](https://openui.com/docs/openui-lang)
-- [Language specification 0.5](https://openui.com/docs/openui-lang/specification/v0.5)
+- [Language specification 1.0](https://openui.com/docs/openui-lang/specification)
 - [Source on GitHub](https://github.com/thesysdev/openui/tree/main/packages/svelte-lang)
 
 ## License
