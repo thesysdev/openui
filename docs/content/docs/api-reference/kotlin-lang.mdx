@@ -17,12 +17,14 @@ openui { library = "AppLibrary" }
 ```
 
 <Callout type="warn">
-  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang`
-  and add `mavenLocal()` to your plugin and dependency repositories, or publish to a folder with
-  `publishAllToLocalRepository -Popenui.localRepo=<dir>` and add `maven { url = uri("<dir>") }`.
+  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, clone the
+  [openui repository](https://github.com/thesysdev/openui), run `./gradlew publishToMavenLocal` in
+  `packages/kotlin-lang`, and add `mavenLocal()` to `pluginManagement` and
+  `dependencyResolutionManagement` repositories in `settings.gradle.kts`. See
+  [Install](/docs/platforms/jetpack-compose#install) for the full steps.
 </Callout>
 
-Version `0.1.0` requires Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later, and minSdk 26.
+Version `0.1.0` requires Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later, compileSdk 37.2, and minSdk 26.
 
 | Artifact                 | Contents                                                               |
 | :----------------------- | :--------------------------------------------------------------------- |

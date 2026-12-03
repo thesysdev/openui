@@ -34,12 +34,45 @@ The `com.openui:openui` library renders OpenUI Lang with your composables as the
   repository](https://github.com/thesysdev/openui).
 </Callout>
 
+Requires JDK 17+:
+
 ```bash
-cd packages/kotlin-lang
+git clone https://github.com/thesysdev/openui
+cd openui/packages/kotlin-lang
 ./gradlew publishToMavenLocal
 ```
 
-Add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then apply the plugin. To publish to a folder instead, run `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo` and add `maven { url = uri("/path/to/repo") }` in place of `mavenLocal()`.
+Add `mavenLocal()` to your app's repositories:
+
+```kotlin title="settings.gradle.kts"
+pluginManagement {
+    repositories {
+        mavenLocal()
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        google()
+        mavenCentral()
+    }
+}
+```
+
+To publish to a folder instead, run `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo` and add `maven { url = uri("/path/to/repo") }` in place of `mavenLocal()`.
+
+Declare the Compose compiler plugin at your Kotlin version. Android Studio's Compose template already does.
+
+```kotlin title="build.gradle.kts"
+plugins {
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+}
+```
+
+Then apply the plugins in your app module:
 
 ```kotlin title="app/build.gradle.kts"
 plugins {
@@ -51,11 +84,11 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37.2, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development.
 
 ## Define a component
 
-Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. The prompt shows only the signature and this summary. A `@param` description goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
+Annotations are in `com.openui.annotations`, and the runtime API in `com.openui.compose`. Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. The prompt shows only the signature and this summary. A `@param` description goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
 
 ```kotlin title="Components.kt"
 import androidx.compose.foundation.layout.Column
@@ -99,7 +132,7 @@ The build generates a handle per component (`FlightCardComponent`) for props, ch
 
 ## Library and spec
 
-The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists what the module declares:
+The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the package your components share; put `AppLibrary.kt` there or import it.
 
 ```kotlin title="AppLibrary.kt"
 import com.openui.compose.OpenUILibrary
@@ -107,15 +140,17 @@ import com.openui.compose.OpenUILibrary
 val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
 ```
 
-Export the spec and commit it next to your backend:
+Export the spec next to your backend, and again after you change a component:
 
 ```bash
-./gradlew :app:openuiExportSpec   # writes app/build/openui/openui-spec.json
+./gradlew :app:openuiExportSpec -Popenui.specFile=backend/openui-spec.json
 ```
+
+The path is relative to the root project. Without `-Popenui.specFile`, the spec goes to `app/build/openui/openui-spec.json`.
 
 ## Backend prompt
 
-Build the system prompt from the spec with `@openuidev/lang-core`. It is the same prompt React builds for the same library.
+Build the system prompt from the spec with `@openuidev/lang-core` (`npm install @openuidev/lang-core`). It is the same prompt React builds for the same library.
 
 ```ts title="server.ts"
 import { readFileSync } from "node:fs";
@@ -147,11 +182,11 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
-Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Render a streamed message
 
-Use one `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming = false` when the reply ends.
+Use one `OpenUIView` per assistant message. Append each streamed chunk to `message.text`, and set `isStreaming` to `false` when the reply ends. `ChatMessage` and `Chat` are your app's own.
 
 ```kotlin title="AssistantMessage.kt"
 @Composable
@@ -268,6 +303,6 @@ OpenUIView(
 )
 ```
 
-`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
+`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. A state over 4,096 characters of JSON is not saved across configuration changes (a `size-limit` warning), so persist it yourself. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
 
 See the [Jetpack Compose API reference](/docs/api-reference/kotlin-lang).

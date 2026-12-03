@@ -63,7 +63,7 @@ The SwiftUI and Jetpack Compose renderers follow `@openuidev/react-lang` 1.3. Th
 
 ## One backend prompt
 
-The system prompt is built from a library spec, not from a platform. Define the same components in React, Swift, or Kotlin and each exports the same spec, so [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds the same prompt. One backend serves every client:
+The system prompt is built from a library spec, not from a platform. Define the same components in React, Svelte, Vue, Angular, Swift, or Kotlin and each exports the same spec, so [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds the same prompt. One backend serves every client:
 
 <PlatformsFlowDiagram />
 
@@ -95,5 +95,14 @@ Add `toolExamples` written with your own components, and `additionalRules` such 
   </Card>
   <Card title="React" href="/docs/openui-lang/quickstart">
     Build a React chat app that renders OpenUI Lang.
+  </Card>
+  <Card title="Svelte" href="/docs/api-reference/svelte-lang">
+    Render OpenUI Lang with Svelte 5 components.
+  </Card>
+  <Card title="Vue" href="/docs/api-reference/vue-lang">
+    Render OpenUI Lang with Vue components.
+  </Card>
+  <Card title="Angular" href="/docs/api-reference/angular-lang">
+    Render OpenUI Lang with Angular components.
   </Card>
 </Cards>

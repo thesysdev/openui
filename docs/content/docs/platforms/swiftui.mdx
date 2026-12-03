@@ -28,7 +28,7 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the mo
 
 ## Install
 
-Requires iOS 17+ or macOS 14+ and Xcode 27 (Swift 6.4).
+Requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4).
 
 ```swift title="Package.swift"
 dependencies: [
@@ -39,6 +39,8 @@ dependencies: [
 ```
 
 In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, and add the `OpenUI` product.
+
+The package includes the `OpenUIMacros` macro. On the first build, Xcode asks you to trust it: click **Trust & Enable**.
 
 ## Define a component
 
@@ -84,11 +86,17 @@ The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: 
 
 ## Library and spec
 
-List your components in an `OpenUILibrary`:
+List your components and tools in an `OpenUILibrary`. `SeatPicker`, `AppForm`, `AppButton`, and `SearchFlights` are defined under [Actions, forms, and tools](#actions-forms-and-tools):
 
 ```swift title="AppLibrary.swift"
+import OpenUI
+
 enum AppLibrary {
-    static let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
+    static let library = OpenUILibrary(
+        root: Screen.self,
+        components: [Screen.self, FlightCard.self, SeatPicker.self, AppForm.self, AppButton.self],
+        tools: [SearchFlights.self]
+    )
 }
 ```
 
@@ -109,9 +117,11 @@ final class SpecExportTests: XCTestCase {
 }
 ```
 
+Replace `App` with your app's module name. The test writes `openui-spec.json` two folders above the test file. Run it again after you change a component.
+
 ## Backend prompt
 
-Build the system prompt from the spec with `@openuidev/lang-core`. It is the same prompt React builds for the same library.
+Build the system prompt from the spec with `@openuidev/lang-core` (`npm install @openuidev/lang-core`). It is the same prompt React builds for the same library.
 
 ```ts title="server.ts"
 import { readFileSync } from "node:fs";
@@ -143,13 +153,16 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
-Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Render a streamed message
 
-Use one `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming: false` when the reply ends.
+Use one `OpenUIView` per assistant message. Append each streamed chunk to `message.text`, and set `isStreaming` to `false` when the reply ends. `ChatMessage` and `send` are your app's own.
 
 ```swift title="AssistantMessage.swift"
+import OpenUI
+import SwiftUI
+
 struct ChatMessage: Identifiable {
     let id = UUID()
     var text = ""

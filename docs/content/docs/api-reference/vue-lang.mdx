@@ -106,7 +106,7 @@ function handleAction(event: ActionEvent) {
 | `queryLoader`   | `Component \| VNode \| null`                                          | Indicator displayed while a query is loading; defaults to a spinner |
 | `onError`       | `(errors: OpenUIError[]) => void`                                     | Structured parser, runtime, and tool errors                         |
 
-The renderer reads `library` once when it mounts. To switch libraries, give the `Renderer` a new `key` so it remounts.
+Changing `library` re-parses with the new library. Create each library once at module scope; its schema and parser are cached per library object.
 
 `onError` is called once streaming finishes and again whenever the error set changes; it is reset to `[]` when a new stream starts. Without `onError`, errors are logged once with `console.error`. A component that throws while rendering keeps its last good render and reports a `render-error`.
 
@@ -135,7 +135,7 @@ const renderNode = useRenderNode();
 
 Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. The same function is also passed to every registered component as the `renderNode` prop.
 
-A form component can call `provideFormName(ref(name))` so descendants can read it with `useFormName()`.
+A form component can call `provideFormName(toRef(() => props.name))` so descendants can read it with `useFormName()`.
 
 ## Context composables
 
@@ -174,8 +174,8 @@ const isQueryLoading = useIsQueryLoading();
 triggerAction(
   userMessage: string,
   formName?: string,
-  action?: ActionConfig,
-): void;
+  action?: ActionPlan | ActionConfig,
+): void | Promise<void>;
 ```
 
 Calling `triggerAction("Explain the chart")` emits a `BuiltinActionType.ContinueConversation` action. Handle `onAction` in the host to send a new model turn. Preserve `humanFriendlyMessage`, relevant `params.context`, and `formState` when serializing the turn. The renderer does not call an LLM itself.
@@ -198,7 +198,7 @@ setFieldValue(
 
 Text inputs should pass `false` for `shouldTriggerSaveCallback` on change and `true` on blur. Discrete inputs such as selects and radio groups should pass `true`.
 
-`useSetDefaultValue({ formName?, componentType, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`.
+`useSetDefaultValue({ formName?, componentType?, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`. Pass getters for props (`name: () => props.name`) so values that stream in later are used.
 
 ## Form validation
 
