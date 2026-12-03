@@ -20,7 +20,7 @@ import {
   type RendererView,
 } from "@openuidev/lang-core/runtime";
 
-/** One message's runtime bridged into Angular signals (PORTING.md timing table, Angular column). */
+/** One message's runtime bridged into Angular signals. */
 export interface RendererRuntimeRef {
   readonly runtime: RendererRuntime;
   /** `derive` of the current inputs. */
