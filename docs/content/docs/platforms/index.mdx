@@ -5,7 +5,7 @@ description: Render OpenUI Lang in React, Svelte, Vue, Angular, SwiftUI, and Jet
 
 import { PlatformsFlowDiagram } from "@/components/platforms-flow-diagram";
 
-OpenUI renders the same OpenUI Lang on the web and natively on iOS and Android. Each renderer draws your own components; the language, the actions, and the backend stay the same.
+OpenUI renders the same OpenUI Lang on the web, iOS, and Android. Each renderer uses your own components. The language, the actions, and the backend stay the same.
 
 Every platform renders the latest OpenUI Lang.
 
@@ -50,20 +50,20 @@ Every platform renders the latest OpenUI Lang.
   </figure>
 </div>
 
-| Platform        | Package                        | Install                                                                            | Version |
-| :-------------- | :----------------------------- | :--------------------------------------------------------------------------------- | :------ |
-| React           | `@openuidev/react-lang`        | `npm install @openuidev/react-lang zod`                                            | 1.3     |
-| Svelte          | `@openuidev/svelte-lang`       | `npm install @openuidev/svelte-lang zod`                                           | 1.3     |
-| Vue             | `@openuidev/vue-lang`          | `npm install @openuidev/vue-lang zod`                                              | 1.3     |
-| Angular         | `@openuidev/angular-lang`      | `npm install @openuidev/angular-lang zod rxjs`                                     | 1.3     |
-| SwiftUI         | `OpenUI` (Swift package)       | Swift Package Manager, [see SwiftUI](/docs/platforms/swiftui#install)              | 0.1     |
-| Jetpack Compose | `com.openui:openui` (+ plugin) | Gradle plugin `com.openui`, [see Compose](/docs/platforms/jetpack-compose#install) | 0.1     |
+| Platform        | Package                        | Install                                                                                    | Version |
+| :-------------- | :----------------------------- | :----------------------------------------------------------------------------------------- | :------ |
+| React           | `@openuidev/react-lang`        | `npm install @openuidev/react-lang zod`                                                    | 1.3     |
+| Svelte          | `@openuidev/svelte-lang`       | `npm install @openuidev/svelte-lang zod`                                                   | 1.3     |
+| Vue             | `@openuidev/vue-lang`          | `npm install @openuidev/vue-lang zod`                                                      | 1.3     |
+| Angular         | `@openuidev/angular-lang`      | `npm install @openuidev/angular-lang zod rxjs`                                             | 1.3     |
+| SwiftUI         | `OpenUI` (Swift package)       | Swift Package Manager, [see SwiftUI](/docs/platforms/swiftui#install)                      | 0.1     |
+| Jetpack Compose | `com.openui:openui` (+ plugin) | Gradle plugin `com.openui`, [see Jetpack Compose](/docs/platforms/jetpack-compose#install) | 0.1     |
 
-The SwiftUI and Compose renderers follow `@openuidev/react-lang` 1.3. The Svelte, Vue, and Angular renderers are on 1.3 and run on the same runtime as React; see [What's New in 1.0](/docs/openui-lang/whats-new#vue-svelte-and-angular).
+The SwiftUI and Jetpack Compose renderers follow `@openuidev/react-lang` 1.3. The Svelte, Vue, and Angular renderers use the same runtime as React. See [What's New in 1.0](/docs/openui-lang/whats-new#vue-svelte-and-angular).
 
 ## One backend prompt
 
-The system prompt is built from a library spec, not from a platform. Define the same components in Swift or Kotlin as in React, and the exported spec and the prompt [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds from it are byte-identical. The prompt is the same on every platform, so one backend serves every client:
+The system prompt is built from a library spec, not from a platform. Define the same components in React, Swift, or Kotlin and each exports the same spec, so [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds the same prompt. One backend serves every client:
 
 <PlatformsFlowDiagram />
 
@@ -82,7 +82,7 @@ const systemPrompt = generateSystemPrompt({
 });
 ```
 
-Add `toolExamples` written with your components and `additionalRules` such as today's date; see [Backend prompt](/docs/platforms/swiftui#backend-prompt).
+Add `toolExamples` written with your own components, and `additionalRules` such as today's date. See [Backend prompt](/docs/platforms/swiftui#backend-prompt).
 
 ## Get started
 

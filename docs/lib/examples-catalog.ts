@@ -146,7 +146,7 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     name: "jetpack-compose",
     title: "Jetpack Compose",
     description:
-      "com.openui:openui renders streamed OpenUI Lang with your own composables on Android, from the same backend prompt as the web.",
+      "The OpenUI Kotlin library renders streamed OpenUI Lang with your own composables on Android, from the same backend prompt as the web.",
     category: "app-frameworks",
     sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang",
     guideUrl: "/docs/platforms/jetpack-compose",
