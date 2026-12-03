@@ -66,7 +66,7 @@ struct OIUSelect: View {
 
 /// The open menu: the options on the canvas, 16/1.5, the chosen one ticked; a long option ends in an
 /// ellipsis.
-struct OIUSelectMenu: View {
+private struct OIUSelectMenu: View {
     let items: [OIUOptionItem]
     let chosen: String
     let pick: (OIUOptionItem) -> Void

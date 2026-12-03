@@ -233,7 +233,7 @@ private struct PanelWidth: Layout {
 
 /// The open panel: upstream's `font: 440 14px/1.5`, 12 by 14 padding, the
 /// lg radius, a border and the canvas, as a column with an 8-point gap.
-struct PopoverPanel: View {
+private struct PopoverPanel: View {
     private static let font = layoutFont(size: 14, weight: 440)
     let content: PopoverSlot
     let label: String

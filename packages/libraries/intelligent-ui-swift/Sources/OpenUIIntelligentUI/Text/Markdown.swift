@@ -30,7 +30,7 @@ struct OIUMarkdown: View {
 }
 
 /// A parsed block and its version: a number that changes whenever the block is read again.
-struct ParsedMarkdownBlock {
+private struct ParsedMarkdownBlock {
     let block: MarkdownBlock
     let start: Int
     let version: Int
@@ -39,7 +39,7 @@ struct ParsedMarkdownBlock {
 /// The blocks of the text last parsed, so the next prefix re-reads only from the last block on.
 /// The source is compared by its UTF-8 bytes, so an equivalent respelling still parses again
 /// (and redraws) where `String` equality would call it unchanged.
-final class MarkdownParser {
+private final class MarkdownParser {
     private var source = ""
     private var normalized = ""
     private var parsed: [ParsedMarkdownBlock] = []

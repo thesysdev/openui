@@ -67,7 +67,7 @@ public struct ThemeColor: Sendable, Equatable {
 }
 
 /// What a CSS colour value paints: a colour, or the text colour it sits in.
-public enum CSSPaint: Sendable, Equatable {
+enum CSSPaint: Sendable, Equatable {
     case color(ThemeColor)
     /// `currentColor`: the text colour where it is used.
     case currentColor

@@ -70,14 +70,3 @@ public enum IntelligentUI {
         ],
         functions: functions)
 }
-
-/// One child entry: a component the model wrote, or text.
-struct OIUEntryView: View {
-    let entry: OpenUIEntry
-    var body: some View {
-        switch entry {
-        case .child(let child): child
-        case .scalar(let value): SwiftUI.Text(value.displayString)
-        }
-    }
-}

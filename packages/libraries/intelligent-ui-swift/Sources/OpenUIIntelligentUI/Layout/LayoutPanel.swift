@@ -230,7 +230,7 @@ private struct LayoutPanel: View {
 }
 
 /// A child of a container and its flex item; `view` is nil for a run of text.
-struct PanelEntry: Identifiable {
+private struct PanelEntry: Identifiable {
     let entry: LayoutChild
     let item: FlexItem
     let view: FlexChild?
@@ -259,7 +259,7 @@ private struct PanelStack: View {
 /// One component in a container, with what the container tells it. Equal when it is the same
 /// node told the same things: a node redraws itself when its own content changes, so a
 /// container's update (a streamed chunk that adds a sibling) skips the children it did not touch.
-struct FlexChild: View, Equatable {
+private struct FlexChild: View, Equatable {
     /// The child's position in its container.
     let id: Int
     /// The child's component name: the runtime keeps a node while its position and type stay.

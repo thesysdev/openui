@@ -54,19 +54,6 @@ import SwiftUI
         }
     }
 
-    enum ReleaseReason {
-        /// The caller released or dropped its handle.
-        case dropped
-        /// The load returned no raster.
-        case failed
-        /// The load returned a raster larger than the reservation.
-        case oversized
-        /// The photo's scope was cancelled (it left the screen or its viewport).
-        case scope
-        /// The budget closed.
-        case closed
-    }
-
     private var waiters: [Waiter] = []
     private var holds: [UUID: Hold] = [:]
     var queued: Int { waiters.count }
@@ -79,7 +66,7 @@ import SwiftUI
     func close() {
         guard !closed else { return }
         closed = true
-        releaseAll(scope: nil, .closed)
+        releaseAll(scope: nil)
     }
 
     func reopen() { closed = false }
@@ -106,7 +93,7 @@ import SwiftUI
         func cancel() {
             guard !cancelled else { return }
             cancelled = true
-            budget.releaseAll(scope: id, .scope)
+            budget.releaseAll(scope: id)
         }
     }
 
@@ -185,11 +172,11 @@ import SwiftUI
         transition {
             guard let hold = holds[id], case .loading = hold.stage else { return false }
             guard let raster else {
-                release(id, .failed)
+                release(id)
                 return false
             }
             guard raster.bytes <= hold.reserved else {
-                release(id, .oversized)
+                release(id)
                 return false
             }
             var next = hold
@@ -206,7 +193,7 @@ import SwiftUI
     /// Any live stage → Released: returns the slot and bytes the hold still
     /// has, cancels its download and clears the handle's raster. Does nothing
     /// for a hold that was already released.
-    fileprivate func release(_ id: UUID, _ reason: ReleaseReason) {
+    fileprivate func release(_ id: UUID) {
         transition {
             // Removal is the only way out of `holds`, so this runs once per hold.
             guard let hold = holds.removeValue(forKey: id) else { return }
@@ -219,13 +206,13 @@ import SwiftUI
 
     /// Releases every hold and drops every waiter in the scope, or in the
     /// whole budget for nil, whatever stage each reservation has reached.
-    private func releaseAll(scope scopeID: UUID?, _ reason: ReleaseReason) {
+    private func releaseAll(scope scopeID: UUID?) {
         transition {
             let dropped = waiters.filter { scopeID == nil || $0.scope.id == scopeID }
             waiters.removeAll { scopeID == nil || $0.scope.id == scopeID }
             for waiter in dropped { waiter.continuation.resume(returning: nil) }
             let released = holds.compactMap { scopeID == nil || $0.value.scopeID == scopeID ? $0.key : nil }
-            for id in released { release(id, reason) }
+            for id in released { release(id) }
         }
     }
 
@@ -266,11 +253,11 @@ import SwiftUI
             return budget.finish(id, raster)
         }
 
-        func release() { budget.release(id, .dropped) }
+        func release() { budget.release(id) }
 
         deinit {
             let budget = budget, id = id
-            Task { @MainActor in budget.release(id, .dropped) }
+            Task { @MainActor in budget.release(id) }
         }
     }
 

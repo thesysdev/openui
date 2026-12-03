@@ -176,14 +176,14 @@ private struct CarouselScroll: Equatable {
 
 /// What the carousel draws from its scroll position: the track's width and whether items lie
 /// behind either edge.
-struct CarouselViewport: Equatable {
+private struct CarouselViewport: Equatable {
     var width: CGFloat = 0
     var previous = false
     var next = false
 }
 
 /// The track's latest scroll position, kept by reference outside SwiftUI's state.
-final class CarouselScrollPosition {
+private final class CarouselScrollPosition {
     var width: CGFloat = 0
     var content: CGFloat = 0
     var offset: CGFloat = 0
