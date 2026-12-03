@@ -1,5 +1,5 @@
 /**
- * Ported from react-lang 1.2.0 hooks/useOpenUIErrors.ts:30-125.
+ * Ported from react-lang 1.2.0 hooks/useOpenUIErrors.ts.
  */
 import type { Library } from "../../library";
 import { enrichErrors } from "../../parser/enrich-errors";
@@ -20,10 +20,9 @@ export interface ErrorInput {
   queryErrors: readonly OpenUIError[] | undefined;
 }
 
-/** The outcome of one report: the current list, and whether it changed (and was delivered). */
+/** The outcome of one report: the current list. */
 export interface ErrorReport {
   errors: OpenUIError[];
-  changed: boolean;
 }
 
 /** The `render-error` an element boundary reports for a component that failed to render. */
@@ -74,7 +73,7 @@ export function createErrorReporter(): ErrorReporter {
           lastErrorKey = "";
           onError?.([]);
         }
-        return { errors: [], changed: false };
+        return { errors: [] };
       }
 
       const errors: OpenUIError[] = [];
@@ -109,7 +108,7 @@ export function createErrorReporter(): ErrorReporter {
       errors.push(...(input.queryErrors ?? []));
 
       const errorKey = JSON.stringify(errors);
-      if (errorKey === lastErrorKey) return { errors, changed: false };
+      if (errorKey === lastErrorKey) return { errors };
 
       lastErrorKey = errorKey;
       onChanged?.();
@@ -118,7 +117,7 @@ export function createErrorReporter(): ErrorReporter {
       } else if (errors.length > 0) {
         console.error(formatErrorsMessage(errors));
       }
-      return { errors, changed: true };
+      return { errors };
     },
   };
 }

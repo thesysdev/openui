@@ -1,4 +1,4 @@
-/** Ported from react-lang 1.2.0 Renderer.tsx:169-215. */
+/** Ported from react-lang 1.2.0 Renderer.tsx. */
 import { isElementNode } from "../parser/types";
 
 /**

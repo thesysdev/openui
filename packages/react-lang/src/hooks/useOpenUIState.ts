@@ -3,7 +3,6 @@ import { phasesOf } from "@openuidev/lang-core/internal/react";
 import {
   createMessageRuntime,
   type MessageCallbacks,
-  type MessageTree,
   type ToolProviderInput,
 } from "@openuidev/lang-core/runtime";
 import type React from "react";
@@ -179,7 +178,7 @@ export function useOpenUIState(
   );
 
   // ─── Evaluate props ───
-  const tree = useMemo<MessageTree>(
+  const tree = useMemo(
     () => ph.evaluate(view),
     [result, evaluationContext, library, store, storeSnapshot, querySnapshot],
   );

@@ -1,5 +1,5 @@
 /**
- * Ported from react-lang 1.2.0 hooks/useOpenUIState.ts:76-546 and Renderer.tsx:276-328.
+ * Ported from react-lang 1.2.0 hooks/useOpenUIState.ts and Renderer.tsx.
  *
  * One runtime per message. It owns every gate (blocked, bundle, streaming) and every lifetime
  * (store, query manager, error list). Views call it; they never branch on its state.
@@ -123,6 +123,9 @@ export interface MessageTree {
   queryErrors: OpenUIError[];
 }
 
+/** A tree before its query state is added. */
+export type EvaluatedTree = Omit<MessageTree, "isQueryLoading" | "queryErrors">;
+
 /** The port-facing runtime. */
 export interface MessageRuntime {
   /** Pure for ports: no store write, no notification. */
@@ -136,8 +139,9 @@ export interface MessageRuntime {
   /** Release what the message holds. */
   unmount(): void;
   /**
-   * Server rendering (no mount): deliver `view`'s parse result and its errors once, for a port
-   * whose server render called `onParseResult` and `onError` before (vue-lang 0.4).
+   * Server rendering only (nothing is mounted): calls `onParseResult` with `view`'s parse result
+   * and reports its errors to `onError`. Call it once per server render, in a port whose 0.4
+   * server render called those callbacks (vue-lang, angular-lang).
    */
   reportOnServer(view: MessageView): void;
   /** Store and query notifications (not errors). */
@@ -200,8 +204,8 @@ export interface MessagePhases {
   deliverParseResult(view: MessageView): void;
 
   // ─── Render reads ───
-  /** Unmemoized evaluation (`isQueryLoading`/`queryErrors` from the live snapshot). */
-  evaluate(view: MessageView): MessageTree;
+  /** Unmemoized prop evaluation (the tree without its query state). */
+  evaluate(view: MessageView): EvaluatedTree;
   isQueryLoading(view: MessageView, snapshot: QuerySnapshot): boolean;
   queryErrors(snapshot: QuerySnapshot): OpenUIError[];
   retryQueries(view: MessageView, queryErrors: readonly OpenUIError[]): void;
@@ -229,7 +233,10 @@ function slot<T>() {
   };
 }
 
-/** One commit step: runs `run` when its key changed. */
+/**
+ * One commit step: runs `run` when its key changed. Unlike `slot`, it holds no value and records
+ * the key before running, so a step that throws is not retried with the same key.
+ */
 function step() {
   let key: Deps | null = null;
   return (next: Deps, run: () => void): void => {
@@ -351,14 +358,15 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     view(parts) {
       currentResult = parts.result;
       rawStreaming = parts.inputStreaming;
-      return {
+      const view: MessageView = {
         ...parts,
         getParseResult,
         retryQueries: () => {
-          const snapshot = parts.queryManager.getSnapshot();
-          phases.retryQueries(parts as MessageView, phases.queryErrors(snapshot));
+          const snapshot = view.queryManager.getSnapshot();
+          phases.retryQueries(view, phases.queryErrors(snapshot));
         },
       };
+      return view;
     },
 
     attachQueries(view) {
@@ -415,13 +423,8 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
 
     evaluate(view) {
       const result = view.result;
-      const snapshot = view.queryManager.getSnapshot();
-      const queryInfo = {
-        isQueryLoading: phases.isQueryLoading(view, snapshot),
-        queryErrors: phases.queryErrors(snapshot),
-      };
       if (!result?.root && !result?.rootExpression) {
-        return { root: result?.root ?? null, result, runtimeErrors, ...queryInfo };
+        return { root: result?.root ?? null, result, runtimeErrors };
       }
       // Fresh errors array each pass — avoids mutating memoized context
       const errors: OpenUIError[] = [];
@@ -438,7 +441,6 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
           root: evaluatedRoot,
           result: { ...result, root: evaluatedRoot },
           runtimeErrors,
-          ...queryInfo,
         };
       } catch (e) {
         // Safety net — per-prop catch in evaluateElementProps handles most cases
@@ -449,7 +451,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
           message: `Prop evaluation failed: ${msg}`,
         });
         runtimeErrors = errors;
-        return { root: result.root, result, runtimeErrors, ...queryInfo };
+        return { root: result.root, result, runtimeErrors };
       }
     },
 
@@ -481,7 +483,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     trigger: slot<TriggerAction>(),
     applyDefault: slot<(request: DefaultValueRequest) => void>(),
     view: slot<MessageView>(),
-    evaluated: slot<MessageTree>(),
+    evaluated: slot<EvaluatedTree>(),
     queryErrors: slot<OpenUIError[]>(),
     tree: slot<MessageTree>(),
   };
@@ -547,7 +549,27 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       setFieldValue: fields.setFieldValue,
       applyDefault,
     };
-    return memo.view(Object.values(parts), () => phases.view(parts));
+    return memo.view(
+      [
+        bundle.program,
+        parsed.result,
+        parsed.parseError,
+        blocked,
+        isStreaming,
+        bundleBlocked,
+        library,
+        initialState,
+        store,
+        queryManager,
+        evaluationContext,
+        scriptDeps,
+        triggerAction,
+        fields.getFieldValue,
+        fields.setFieldValue,
+        applyDefault,
+      ],
+      () => phases.view(parts),
+    );
   }
 
   // The store and query snapshots the last evaluate read, compared again at mount.
@@ -589,10 +611,9 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     for (const listener of [...listeners]) listener();
   };
   let attached: { queryManager: QueryManager; release: () => void } | null = null;
-  let storeSubscription: { store: Store; release: () => void } | null = null;
+  let releaseStore: (() => void) | null = null;
   let stopListening: (() => void) | null = null;
   const steps = {
-    queries: step(),
     initState: step(),
     syncQueries: step(),
     syncMutations: step(),
@@ -685,8 +706,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     if (mounted) return;
     mounted = true;
     const store = view.store;
-    const unsubscribe = store.subscribe(bump);
-    storeSubscription = { store, release: unsubscribe };
+    releaseStore = store.subscribe(bump);
     // A write made between the last evaluate and this subscription (a child's default value)
     // notified nobody; bump the epoch so the port evaluates again (as useSyncExternalStore does).
     if (
@@ -713,8 +733,8 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     steps.syncMutations = step();
     stopListening?.();
     stopListening = null;
-    storeSubscription?.release();
-    storeSubscription = null;
+    releaseStore?.();
+    releaseStore = null;
     committed = null;
     renderErrors.length = 0;
     ownedRenderErrors.clear();

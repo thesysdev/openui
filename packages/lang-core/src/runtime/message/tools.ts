@@ -1,4 +1,4 @@
-/** Ported from react-lang 1.2.0 Renderer.tsx:276-302. */
+/** Ported from react-lang 1.2.0 Renderer.tsx. */
 import { extractToolResult, type McpClientLike } from "../mcp";
 import type { ToolProvider } from "../queryManager";
 import { ToolNotFoundError } from "../toolProvider";

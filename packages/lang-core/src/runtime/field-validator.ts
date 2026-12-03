@@ -1,4 +1,4 @@
-/** Ported from react-lang 1.2.0 hooks/useFormValidation.ts:20-107. */
+/** Ported from react-lang 1.2.0 hooks/useFormValidation.ts. */
 import { validate, type ParsedRule } from "../utils/validation";
 
 /** A form's field errors by field name. */

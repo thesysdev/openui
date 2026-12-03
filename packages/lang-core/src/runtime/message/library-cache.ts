@@ -1,4 +1,4 @@
-/** Ported from react-lang 1.2.0 hooks/useOpenUIState.ts:107-120. */
+/** Ported from react-lang 1.2.0 hooks/useOpenUIState.ts. */
 import type { Library, LibraryJSONSchema } from "../../library";
 import type { RuntimeFunction } from "../evaluator";
 

@@ -1,6 +1,5 @@
 /**
- * Ported from react-lang 1.2.0 hooks/useOpenUIState.ts:28-39, 157-183, 255-318 and
- * context.ts:176-208.
+ * Ported from react-lang 1.2.0 hooks/useOpenUIState.ts and context.ts.
  */
 import type { Store } from "../store";
 

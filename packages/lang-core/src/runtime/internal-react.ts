@@ -7,6 +7,6 @@
 /** @internal */
 export { phasesOf } from "./message/runtime";
 /** @internal */
-export type { MessagePhases } from "./message/runtime";
+export type { EvaluatedTree, MessagePhases } from "./message/runtime";
 /** @internal */
 export type { ErrorReport } from "./message/errors";

@@ -1,4 +1,4 @@
-/** Ported from react-lang 1.2.0 responseBundle.ts:1-128. */
+/** Ported from react-lang 1.2.0 responseBundle.ts. */
 import { parseMessage } from "../../message";
 
 /** Metadata emitted by OpenUI Cloud. */
