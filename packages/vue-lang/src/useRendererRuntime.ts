@@ -1,4 +1,4 @@
-// The Vue glue of the lang-core renderer runtime (lang-core runtime/PORTING.md, timing table):
+// The Vue glue of the lang-core renderer runtime (`@openuidev/lang-core/runtime`):
 //
 //   derive    computed (raw: never proxied)
 //   evaluate  computed that reads the epoch
