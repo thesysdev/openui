@@ -464,6 +464,19 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: false,
   },
   {
+    name: "openui-lang-rs",
+    title: "Rust (openui-lang)",
+    description:
+      "OpenUI Lang in Rust: a streaming parser, evaluator, runtime, and edit merge, passing the 1.0 conformance fixtures, with no UI so any renderer can draw it.",
+    category: "backend-frameworks",
+    sourceUrl: "https://github.com/wenod/openui-lang",
+    packageUrl: "https://crates.io/crates/openui-lang",
+    logo: "https://cdn.simpleicons.org/rust",
+    logoIsDark: true,
+    runnable: false,
+    firstParty: false,
+  },
+  {
     name: "kamod-openui",
     title: "Kamod UI",
     description:
