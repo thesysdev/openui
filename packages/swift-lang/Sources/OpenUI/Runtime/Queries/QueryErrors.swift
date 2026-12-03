@@ -9,23 +9,15 @@ enum QueryErrors {
         return String(describing: error)
     }
 
-    static func query(_ error: any Error, toolName: String, statementId: String) -> OpenUIError {
+    /// A failed query or mutation call (`source` is `.query` or `.mutation`).
+    static func failure(_ error: any Error, of source: OpenUIError.Source, toolName: String, statementId: String) -> OpenUIError {
+        let kind = source == .query ? "Query" : "Mutation"
         if let missing = error as? OpenUIToolNotFound {
-            return OpenUIError(source: .query, code: .toolNotFound, message: "Query tool \"\(toolName)\" not found",
-                               statementId: statementId, component: "Query", toolName: toolName,
+            return OpenUIError(source: source, code: .toolNotFound, message: "\(kind) tool \"\(toolName)\" not found",
+                               statementId: statementId, component: kind, toolName: toolName,
                                hint: missing.available.isEmpty ? nil : "Available tools: " + missing.available.joined(separator: ", "))
         }
-        return OpenUIError(source: .query, code: .toolError, message: "Query \"\(toolName)\" failed: \(message(error))",
-                           statementId: statementId, component: "Query", toolName: toolName)
-    }
-
-    static func mutation(_ error: any Error, toolName: String, statementId: String) -> OpenUIError {
-        if let missing = error as? OpenUIToolNotFound {
-            return OpenUIError(source: .mutation, code: .toolNotFound, message: "Mutation tool \"\(toolName)\" not found",
-                               statementId: statementId, component: "Mutation", toolName: toolName,
-                               hint: missing.available.isEmpty ? nil : "Available tools: " + missing.available.joined(separator: ", "))
-        }
-        return OpenUIError(source: .mutation, code: .toolError, message: "Mutation \"\(toolName)\" failed: \(message(error))",
-                           statementId: statementId, component: "Mutation", toolName: toolName)
+        return OpenUIError(source: source, code: .toolError, message: "\(kind) \"\(toolName)\" failed: \(message(error))",
+                           statementId: statementId, component: kind, toolName: toolName)
     }
 }

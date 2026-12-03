@@ -99,7 +99,7 @@ private func jsType(_ v: PropValue) -> String { v.arrayValue != nil ? "array" : 
 /// lang-core validation.ts: getTypeFromSchema (for signatures).
 func typeFromSchema(_ property: PropValue?) -> String? {
     guard let p = property?.objectValue else { return nil }
-    if let ref = p.get("$ref")?.stringValue?.string { return String(ref.split(separator: "/", omittingEmptySubsequences: false).last ?? "") }
+    if let ref = p.get("$ref")?.stringValue?.string { return refName(ref) }
     let leaf = scalarTypeInfo(p)
     if let e = leaf.enumValues { return e.map { $0.json().string }.joined(separator: "|") }
     if let t = leaf.expectedType { return t }
@@ -161,7 +161,7 @@ struct SchemaValidator {
     private func isComposite(_ s: PropObject) -> Bool { s.has("$ref") || s.has("anyOf") || s.has("oneOf") || s.has("allOf") }
     private func slotRefNames(_ s: PropObject) -> [String?] {
         let options = s.get("anyOf")?.arrayValue?.items ?? s.get("oneOf")?.arrayValue?.items ?? [PropValue(storage: .object(s))]
-        return options.map { o in o.objectValue?.get("$ref")?.stringValue.map { String($0.string.split(separator: "/", omittingEmptySubsequences: false).last ?? "") } }
+        return options.map { o in o.objectValue?.get("$ref")?.stringValue.map { refName($0.string) } }
     }
     private func isOnlyComponentSlot(_ s: PropObject) -> Bool {
         let names = slotRefNames(s)
@@ -201,7 +201,7 @@ struct SchemaValidator {
     /// A union (`anyOf`/`oneOf`) is checked (native; lang-core passes any value through): the first
     /// case the value fits gives it. In a component prop, a number or boolean that fits no case becomes
     /// its JavaScript text when a case is `string`; any other value that fits no case is a `type-mismatch` and
-    /// invalid (owner verdict a). Nothing is reported while the element streams. A named type
+    /// invalid (Provenance deviation 18). Nothing is reported while the element streams. A named type
     /// (`$ref` alone) is not checked.
     private func validateUnion(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
         guard target != .literalArgument, let options = (s.get("anyOf") ?? s.get("oneOf"))?.arrayValue?.items else { return .value(value) }
@@ -307,4 +307,9 @@ func strictEquals(_ a: PropValue, _ b: PropValue) -> Bool {
     case (.number(let x), .number(let y)): return x == y || (x.isNaN && y.isNaN)
     default: return sameValue(a, b)
     }
+}
+
+/// lang-core refName: the definition name a `$ref` points at (`#/$defs/Series` → `Series`).
+private func refName(_ ref: String) -> String {
+    String(ref.split(separator: "/", omittingEmptySubsequences: false).last ?? "")
 }

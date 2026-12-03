@@ -10,10 +10,10 @@ public struct OpenUIComponentContext {
     let node: Node
     let session: OpenUISession
     let collector: RenderCollector?
-    /// The size-limit reports of the view being rendered (shared with its parts' contexts).
-    let reports: LimitReports?
+    /// The warnings the view reported while rendering (shared with its parts' contexts).
+    let reports: ComponentReports?
 
-    init(node: Node, session: OpenUISession, collector: RenderCollector?, reports: LimitReports? = nil) {
+    init(node: Node, session: OpenUISession, collector: RenderCollector?, reports: ComponentReports? = nil) {
         self.node = node; self.session = session; self.collector = collector; self.reports = reports
     }
 
@@ -114,7 +114,7 @@ public enum OpenUIEntry {
     /// Stable `ForEach` keys for a list of entries: a component by its node identity (it keeps its
     /// state while the list streams), a scalar by its position.
     @MainActor
-    public static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
+    static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
         entries.enumerated().map { i, entry in
             if case .child(let c) = entry { return (c.node.id, entry) }
             return (-(i + 1), entry)
@@ -148,7 +148,7 @@ public struct OpenUIChild: View {
     /// OIU Popover's rewrite of its children): `if let tab = child.component(TabItem.self) { tab.label }`.
     /// nil for another component, while a required prop is missing, and outside a message.
     public func component<T: OpenUIComponentType>(_ type: T.Type) -> T? {
-        guard let session, node.typeName == T.openUIComponent.name else { return nil }
+        guard let session, node.typeName == T.openUIComponentName else { return nil }
         return T(openUI: OpenUIComponentContext(node: node, session: session, collector: nil))
     }
 
@@ -156,7 +156,9 @@ public struct OpenUIChild: View {
     var nodeID: OpenUINodeID { OpenUINodeID(raw: node.id) }
 
     /// Keyed by the node, so a different node in the same place is a different view (mount/unmount).
-    public var body: some View { NodeHost(node: node).id(node.id) }
+    public var body: some View {
+        if let session { NodeHost(node: node, session: session).id(node.id) }
+    }
 }
 
 /// A control's press (react-lang `triggerAction` bound to one control).

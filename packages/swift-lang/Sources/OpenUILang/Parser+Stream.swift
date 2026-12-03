@@ -272,7 +272,7 @@ public struct StreamParser: Sendable {
         }
         if let name = unreadPending(tail, complete: complete) {
             // Nothing reads it yet: the batch parse would only list it as an orphan.
-            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), stateReads: [], deferred: true))
+            table.set(Statement(id: name, kind: .value, expr: .null, exceeded: false, pending: true, needsClosing: false, raw: Array(tail), stateReads: []))
         } else if let pending = openStringTail() {
             for s in pending where !(table.has(s.id) && s.needsClosing) { table.set(s) }
         } else if !tail.isEmpty {

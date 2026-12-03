@@ -5,7 +5,10 @@ import SwiftUI
 
 struct NodeHost: View {
     let node: Node
-    @Environment(OpenUISession.self) private var session
+    /// Passed in, not read from the environment: SwiftUI does not carry the environment into content
+    /// it hosts on its own (`ImageRenderer`, a hosting view a component makes), and a child drawn
+    /// there must still draw.
+    let session: OpenUISession
     @Environment(\.openUIRenderObserver) private var observer
     @Environment(\.openUIFormScope) private var formScope
 
@@ -40,7 +43,7 @@ struct NodeHost: View {
         // Before the view reads its fields or presses: they belong to the form it is drawn in.
         node.drawnFormScope = formScope
         let collector = observer == nil ? nil : RenderCollector()
-        let reports = LimitReports()
+        let reports = ComponentReports()
         let context = OpenUIComponentContext(node: node, session: session, collector: collector, reports: reports)
         let view = node.definition?.view?(context) ?? AnyView(EmptyView())
         session.componentReported(node, reports.errors)

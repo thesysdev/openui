@@ -24,23 +24,10 @@ extension OpenUISession {
 
     // MARK: Text
 
-    func flushText() {
-        flushScheduled = false
-        transaction { takePendingText() }
-    }
-
-    /// Parses buffered deltas now (before ending the stream, an update or a replace).
-    func takePendingText() {
-        guard !pendingText.isEmpty else { return }
-        let delta = pendingText
-        pendingText = ""
-        transaction { accept(delta) }
-    }
-
-    /// Appends text to the parse, up to `limits.messageBytes`.
+    /// Appends text to the parse, up to `OpenUILimits.messageBytes`.
     func accept(_ delta: String) {
         var delta = delta
-        let room = max(0, limits.messageBytes - text.utf8.count)
+        let room = max(0, OpenUILimits.messageBytes - text.utf8.count)
         if delta.utf8.count > room {
             // Cut at a character boundary that fits.
             var cut = delta.startIndex
@@ -55,7 +42,7 @@ extension OpenUISession {
             if textLimitError == nil {
                 refreshNeeded = true
                 textLimitError = OpenUIError(source: .parser, code: .sizeLimit,
-                                             message: "The message is longer than \(limits.messageBytes) bytes; the rest is not shown",
+                                             message: "The message is longer than \(OpenUILimits.messageBytes) bytes; the rest is not shown",
                                              hint: "Ask for a shorter response")
             }
         }
@@ -85,6 +72,8 @@ extension OpenUISession {
     /// Called only by the outermost transaction, which clears `refreshNeeded` afterwards.
     func refresh() {
         let parsed = currentResult
+        // react-lang runs its query effect before its onError effect (Runtime/Errors.swift holdErrors).
+        if let parsed, !blocked, isActive, !queryEffectDue, !parsed.queryStatements.isEmpty { holdErrors() }
         if let parsed, !isStreaming, declarationsChanged(parsed.stateDeclarations) {
             // react-lang initializes the store in an effect after the render: that render (state
             // not yet declared) is evaluated and its errors published first, so a function that
@@ -99,7 +88,8 @@ extension OpenUISession {
         evaluateTree(parsed)
         let queriesDue = queryEffectDue
         queryEffectDue = false
-        if parsed != nil, !blocked, isActive, [resultVersion, values.version, generation] != lastQueryInputs, !queriesDue {
+        let fetchesBefore = queries.nextFetch
+        if parsed != nil, !blocked, isActive, currentQueryInputs != lastQueryInputs, !queriesDue {
             // react-lang evaluates queries in an effect, after the render: the tree is drawn first
             // (not loading), then the fetch starts (loading) on the next main-actor turn.
             scheduleQueryEffect()
@@ -117,6 +107,20 @@ extension OpenUISession {
                                        errors: queries.snapshot.errors.filter { $0.source == .query },
                                        retry: query.onRetry))
         publishErrors(parsed)
+        // Held errors wait for a query effect that is due; after it, for the fetch tasks it started
+        // (main-actor tasks run in order): a provider is called, and an answer it has at once is
+        // recorded, before onError, as react-lang calls the tool inside its query effect.
+        if heldErrors != nil && !queryEffectScheduled && !errorReleaseScheduled {
+            if queriesDue && queries.nextFetch != fetchesBefore {
+                errorReleaseScheduled = true
+                Task { @MainActor [weak self] in
+                    self?.errorReleaseScheduled = false
+                    self?.releaseErrors()
+                }
+            } else {
+                releaseErrors()
+            }
+        }
     }
 
     /// Runs the query evaluation on the next main-actor turn (react-lang's query effect).
@@ -154,18 +158,23 @@ extension OpenUISession {
         let sink = ErrorSink()
         let element = parsed.evaluateRoot(evaluationContext(sink))
         evaluationErrors = sink.errors
-        let pass = LimitPass(limits: limits)
+        let pass = LimitPass()
         let node = tree.reconcile(element, pass: pass)
         limitErrors = pass.errors
         setRoot(node)
     }
 
+    /// What the query evaluation depends on now.
+    private var currentQueryInputs: QueryInputs {
+        QueryInputs(result: resultVersion, store: values.version, generation: generation)
+    }
+
     /// Evaluates query statements when their inputs changed (react-lang's query effect deps: the
     /// statements, the store snapshot, the manager) and registers mutations.
     private func runQueries(_ parsed: LangParseResult) {
-        let inputs = [resultVersion, values.version, generation]
+        let inputs = currentQueryInputs
         guard inputs != lastQueryInputs else { return }
-        let statementsChanged = lastQueryInputs.map { $0[0] != resultVersion || $0[2] != generation } ?? true
+        let statementsChanged = lastQueryInputs.map { $0.result != inputs.result || $0.generation != inputs.generation } ?? true
         lastQueryInputs = inputs
         if statementsChanged {
             let ctx = evaluationContext(ErrorSink())

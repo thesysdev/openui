@@ -11,6 +11,9 @@ extension PropValue {
 
     /// Encodes the value as `JSON.stringify` does: `undefined` object keys are dropped, a non-finite
     /// number is `null`. Elements, plans, bindings and expressions encode as lang-core's objects.
+    /// A value shared many times (`s1 = [s0, s0]`, ...) can stand for exponentially many values: past
+    /// `maxJSONUnits` UTF-16 units every value not yet written is written as `null` (the text stays
+    /// valid JSON and the work stays bounded).
     public func json() -> LangText {
         enum Piece { case value(PropValue), unit(UInt16), units([UInt16]) }
         var out: [UInt16] = []
@@ -22,6 +25,7 @@ extension PropValue {
             case .units(let t): out.append(contentsOf: t); continue
             case .value(let x): v = x
             }
+            if out.count >= maxJSONUnits { out.append(contentsOf: jsonNull); continue }
             switch v.storage {
             case .undefined, .null: out.append(contentsOf: jsonNull)
             case .bool(let b): out.append(contentsOf: b ? jsonTrue : jsonFalse)
@@ -56,6 +60,9 @@ extension PropValue {
         return LangText(utf16: out)
     }
 }
+
+/// The longest text `json()` and `stableStringify` write before cutting (the evaluation string budget).
+let maxJSONUnits = maxEvaluationStringUnits
 
 private let jsonNull = Array("null".utf16), jsonTrue = Array("true".utf16), jsonFalse = Array("false".utf16)
 

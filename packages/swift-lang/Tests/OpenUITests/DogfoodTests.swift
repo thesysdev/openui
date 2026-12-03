@@ -179,7 +179,7 @@ final class DogfoodTests: XCTestCase {
     }
 
     /// react: the lone `Tag` reaches Pop as written and is drawn ("ctde", onError `[]`). Native: a value that fits
-    /// none of the union's cases is a type-mismatch and the Pop is left out (owner verdict a), never a silent drop.
+    /// none of the union's cases is a type-mismatch and the Pop is left out (Provenance 18), never a silent drop.
     func testALoneComponentInAStringOrListUnionIsReported() {
         var errors: [OpenUIError] = []
         let (_, w) = render("root = Col([Pop(Tag(\"c\")), Pop(\"t\"), Pop([Tag(\"d\"), \"e\"])])", onError: { errors = $0 })
@@ -220,7 +220,7 @@ final class DogfoodTests: XCTestCase {
 
     /// react calls `Size(17)`, whose `v.map` throws: Card "A", one runtime-error "... @Size threw: v.map is not a
     /// function". A typed function cannot be called with 17 for `number[] | boolean`: the argument is checked (unions
-    /// are, Provenance 19) and reported as the same runtime-error, never a silent null.
+    /// are, Provenance 18) and reported as the same runtime-error, never a silent null.
     func testAnArgumentThatFitsNoneOfItsTypesIsARuntimeError() {
         var errors: [OpenUIError] = []
         let (_, w) = render("$a = 17\nroot = Col([Card(\"A\", \"\" + @Size($a))])", onError: { errors = $0 })
@@ -232,7 +232,7 @@ final class DogfoodTests: XCTestCase {
 
     /// react (open-intelligent-ui's `@Includes`, `list: z.union([z.array(z.any()), z.string()])`): `@Includes(17, 1)`
     /// calls the function with 17, whose `list.some` throws: Card "A", one runtime-error "... @Includes threw:
-    /// list.some is not a function". A number is text only in a component prop (owner verdict a), never in a
+    /// list.some is not a function". A number is text only in a component prop (Provenance 18), never in a
     /// function argument: the same runtime-error here, not `"17".contains("1")`. Text given as text still works.
     func testANumberIsNotTextInAFunctionArgument() {
         var errors: [OpenUIError] = []

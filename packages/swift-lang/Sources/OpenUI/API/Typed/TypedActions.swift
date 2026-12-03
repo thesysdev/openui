@@ -170,11 +170,3 @@ struct OpenUISetupTypedActions: @unchecked Sendable {
 extension EnvironmentValues {
     @Entry var openUISetupTypedActions = OpenUISetupTypedActions()
 }
-
-// MARK: Names
-
-/// lang-core's built-in calls and reserved names: a library function or action may not use them.
-let openUIReservedCallNames: Set<String> = [
-    "Count", "First", "Last", "Sum", "Avg", "Min", "Max", "Sort", "Filter", "Round", "Abs", "Floor", "Ceil", "Each",
-    "Run", "ToAssistant", "OpenUrl", "Set", "Reset", "Action", "Query", "Mutation",
-]

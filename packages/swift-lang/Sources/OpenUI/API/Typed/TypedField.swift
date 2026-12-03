@@ -97,7 +97,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
 
     /// react-ui `useHydrateDefaultFieldValue`: the value the field shows first is stored under `key`
     /// when no `$variable` is bound, so an untouched field submits it: the model's literal (react-ui
-    /// Input does not store it; owner verdict h: a shown value is submitted), else the initial value.
+    /// Input does not store it; here the value a field shows is the value it submits), else the initial value.
     @MainActor func writeDefault(key: String, scope: FormScope?) {
         let written = node.written(prop)
         if case .binding? = written?.kind { return }
@@ -130,7 +130,7 @@ extension OpenUIComponentContext {
 
 /// A form field (react-lang `useStateField(name, value)` + `useFormValidation`). Read the value
 /// only through `field`: the bound `$variable`, else the value stored under `name` in the form's
-/// entry (or page state), else the literal. Registers its rules with the form while on screen.
+/// entry (or page state), else the literal. Registers its rules with the form while its view is alive.
 ///
 /// Without `value` (react-lang `useStateField(name)`, as react-ui Chips and OptionCards use it) the
 /// value is only what is stored under `name`. `default` is react-ui `useHydrateDefaultFieldValue`:
@@ -190,16 +190,14 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                                               value: element.raw(key: name, scope: form))
                 })
             let key = FieldRegistration.Key(name: name, rules: rules, streaming: streaming, form: form.map(ObjectIdentifier.init))
+            // Stores the initial value once the message settled and registers the field with its form.
+            let sync = { (key: FieldRegistration.Key) in
+                if !key.streaming { element.writeDefault(key: key.name, scope: form) }
+                registration.update(key, session: session, node: node, scope: form) { element.raw(key: key.name, scope: form) }
+            }
             content(field)
-                .onAppear {
-                    if !streaming { element.writeDefault(key: name, scope: form) }
-                    registration.update(key, session: session, node: node, scope: form) { element.raw(key: name, scope: form) }
-                }
-                .onChange(of: key) { _, next in
-                    if !next.streaming { element.writeDefault(key: next.name, scope: form) }
-                    registration.update(next, session: session, node: node, scope: form) { element.raw(key: next.name, scope: form) }
-                }
-                .onDisappear { registration.remove() }
+                .onAppear { sync(key) }
+                .onChange(of: key) { _, next in sync(next) }
                 // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
                 // initial value is stored again.
                 .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in
@@ -231,10 +229,17 @@ public struct OpenUIField<Value> {
     /// Call when the control gains or loses focus: focus clears the error, leaving validates the
     /// value (react-ui Input `onFocus` / `onBlur`).
     public func focusChanged(_ focused: Bool) { focus(focused) }
+
+    /// Validates the value now (react-lang `validateField`, which react-ui's choice controls call
+    /// after each pick, where a text field validates on blur): shows the error, or clears it when the
+    /// value passes. Nothing outside a form or without rules.
+    public func validate() { focus(false) }
 }
 
 /// One `OpenUIFormField`'s registration with its form (react-lang `registerField` /
-/// `unregisterField`), kept while the field is on screen.
+/// `unregisterField`), kept while the field's view is alive (react: while it is mounted): also off
+/// screen in a lazy list or another tab, where SwiftUI keeps the view's state. It goes with that
+/// state (`deinit`), not on `onDisappear`.
 @MainActor
 final class FieldRegistration {
     struct Key: Equatable {
@@ -267,4 +272,6 @@ final class FieldRegistration {
         forms?.unregister(id)
         forms = nil
     }
+
+    isolated deinit { remove() }
 }

@@ -8,17 +8,23 @@ import SwiftUI
 public struct OpenUIView<Content: View>: View {
     /// The owned session, created on first draw (not per init: a parent redraw rebuilds this struct).
     @State private var holder = SessionHolder()
-    private let external: OpenUISession?
-    private let inputs: Inputs?
-    /// The environment path: the text so far, the rest from the environment modifiers.
-    private let message: (source: String, isStreaming: Bool, state: Binding<OpenUIState>?)?
+    private let source: Source
     private let content: (OpenUIViewScope) -> Content
+
+    /// Where the message comes from.
+    private enum Source {
+        /// The environment path: the text so far, the rest from the environment modifiers.
+        case message(source: String, isStreaming: Bool, state: Binding<OpenUIState>?)
+        /// Every input given (what the modifiers fill in).
+        case inputs(Inputs)
+        /// A session the caller owns.
+        case session(OpenUISession)
+    }
 
     fileprivate struct Inputs {
         let source: String
         let isStreaming: Bool
         let library: OpenUILibrary
-        let limits: OpenUILimits
         let toolProvider: (any OpenUIToolProvider)?
         let initialState: OpenUIState?
         let onAction: @MainActor (OpenUIActionEvent) -> Void
@@ -28,7 +34,7 @@ public struct OpenUIView<Content: View>: View {
 
     /// A message from its text so far (react-lang `response`; the model's reply as it streams in).
     /// Library, tools and handlers come from the modifiers: `.openUILibrary`, `.openUITool`,
-    /// `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`; links open through `openURL`.
+    /// `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`.
     /// - `isStreaming`: the model is still writing; controls are disabled and errors held back.
     /// - `state`: the message's state, kept by the app (react-lang `initialState` and
     ///   `onStateUpdate` as one binding): every user change (an edit, `@Set`, `@Reset`) writes it;
@@ -38,41 +44,36 @@ public struct OpenUIView<Content: View>: View {
     ///   is what the view shows without it. The slots stack in a `VStack(alignment: .leading, spacing: 0)`.
     public init(_ source: String, isStreaming: Bool, state: Binding<OpenUIState>? = nil,
                 @ViewBuilder content: @escaping (OpenUIViewScope) -> Content) {
-        external = nil
-        inputs = nil
-        message = (source, isStreaming, state)
+        self.source = .message(source: source, isStreaming: isStreaming, state: state)
         self.content = content
     }
 
     /// Every input given here (what the modifiers fill in).
-    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
-         initialState: OpenUIState? = nil, limits: OpenUILimits = .default,
-         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
-         onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
-         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in },
+    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)?,
+         initialState: OpenUIState?,
+         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void,
+         onError: @escaping @MainActor ([OpenUIError]) -> Void,
+         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void,
          content: @escaping (OpenUIViewScope) -> Content) {
-        external = nil
-        inputs = Inputs(source: source, isStreaming: isStreaming, library: library, limits: limits,
-                        toolProvider: toolProvider, initialState: initialState,
-                        onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
-        message = nil
+        self.source = .inputs(Inputs(source: source, isStreaming: isStreaming, library: library,
+                                     toolProvider: toolProvider, initialState: initialState,
+                                     onAction: onAction, onError: onError, onStateUpdate: onStateUpdate))
         self.content = content
     }
 
     /// A message whose session the caller owns (tests).
     init(session: OpenUISession, @ViewBuilder content: @escaping (OpenUIViewScope) -> Content) {
-        external = session
-        inputs = nil
-        message = nil
+        source = .session(session)
         self.content = content
     }
 
     public var body: some View {
-        if let session = external {
+        switch source {
+        case .session(let session):
             SessionView(session: session, content: content)
-        } else if let message {
-            SetupMessageView(source: message.source, isStreaming: message.isStreaming, state: message.state, content: content)
-        } else if let inputs {
+        case .message(let text, let isStreaming, let state):
+            SetupMessageView(source: text, isStreaming: isStreaming, state: state, content: content)
+        case .inputs(let inputs):
             let session = holder.session(inputs)
             // The latest provider and callbacks (react-lang's refs): not observed, nothing reruns.
             let _ = session.setInputs(provider: inputs.toolProvider, onAction: inputs.onAction, onError: inputs.onError,
@@ -83,22 +84,23 @@ public struct OpenUIView<Content: View>: View {
             // (the last text with isStreaming false) would leave the message streaming for good.
             let _ = holder.receive(source: inputs.source, isStreaming: inputs.isStreaming)
             SessionView(session: session, content: content)
-                // The first text is drawn in the first frame; a view shown again evaluates its
-                // queries again (react-lang `activate`).
+                // The first text is drawn in the first frame; polling goes on when it is shown again.
                 .onAppear {
-                    session.activate()
+                    session.setPollingPaused(false)
                     holder.apply()
                 }
-                // The view left the screen: pending plans stop (a mutation in flight completes, the
-                // steps after it do not run), fetches and timers stop; the cache is kept
-                // (react-lang `dispose` on unmount, Kotlin's DisposableEffect).
-                .onDisappear { session.deactivate() }
+                // Off screen is not unmounted: SwiftUI keeps the view and its state alive in another
+                // tab, under a navigation push, or scrolled out of a lazy list, so only polling
+                // pauses. Plans, fetches and mutation results go on; the session is torn down when
+                // the view is really gone (the holder's deinit, react-lang `dispose` on unmount).
+                .onDisappear { session.setPollingPaused(true) }
                 // react-lang recreates its query manager only when the provider goes to or from null.
                 .onChange(of: inputs.toolProvider == nil) {
                     session.toolProvider = inputs.toolProvider
                 }
+                // A state the message itself reported (the app saving onStateUpdate) is not restored.
                 .onChange(of: inputs.initialState) { _, state in
-                    if let state { session.restoreState(state) }
+                    if let state, state != session.state { session.restoreState(state) }
                 }
         }
     }
@@ -111,17 +113,6 @@ extension OpenUIView where Content == OpenUIDefaultContent {
         self.init(source, isStreaming: isStreaming, state: state) { $0.defaultContent }
     }
 
-    /// Every input given here, shown with the default content.
-    init(source: String, isStreaming: Bool, library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil,
-         initialState: OpenUIState? = nil, limits: OpenUILimits = .default,
-         onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
-         onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
-         onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
-        self.init(source: source, isStreaming: isStreaming, library: library, toolProvider: toolProvider,
-                  initialState: initialState, limits: limits, onAction: onAction, onError: onError,
-                  onStateUpdate: onStateUpdate, content: { $0.defaultContent })
-    }
-
     /// A message whose session the caller owns, shown with the default content (tests).
     init(session: OpenUISession) {
         self.init(session: session) { $0.defaultContent }
@@ -129,14 +120,17 @@ extension OpenUIView where Content == OpenUIDefaultContent {
 }
 
 /// Holds the owned session. Not observed: creating the session in `body` invalidates nothing.
-/// The session is deactivated when the view disappears (plans, fetches and timers stop) and
-/// activated again when it reappears; it is released with the view's state.
+/// Released with the view's state, when the view is really gone: the session is deactivated then
+/// (pending plans stop, a mutation in flight completes but the steps after it do not run, fetches
+/// and timers stop), even while a task still holds it.
 @MainActor
 private final class SessionHolder {
     private var session: OpenUISession?
     /// The newest text and streaming flag the view was drawn with, applied together.
     private var latest: (source: String, isStreaming: Bool)?
     private var applyScheduled = false
+
+    isolated deinit { session?.deactivate() }
 
     /// Called from `body` with the view's inputs: keeps them and applies them on the next main-actor
     /// turn (a body must not change observed state while it runs). Updates of one turn are applied
@@ -159,7 +153,7 @@ private final class SessionHolder {
     func session<C: View>(_ inputs: OpenUIView<C>.Inputs) -> OpenUISession {
         if let session { return session }
         let made = OpenUISession(library: inputs.library, toolProvider: inputs.toolProvider, initialState: inputs.initialState,
-                                 limits: inputs.limits, onAction: inputs.onAction, onError: inputs.onError,
+                                 onAction: inputs.onAction, onError: inputs.onError,
                                  onStateUpdate: inputs.onStateUpdate)
         session = made
         return made

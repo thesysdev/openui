@@ -78,9 +78,6 @@ extension Evaluator {
         }
     }
 
-
-    /// lang-core evaluator.ts: ownSteps on a plan read from data (`{steps: [...]}` built by the program):
-    /// steps typed `custom_action` were not made by a call and are dropped.
     /// lang-core isReactiveAssign on program data (host data is inert).
     private func reactiveAssignData(_ v: PropValue, depth: Int) -> ReactiveAssign? {
         guard let o = v.objectValue, o.origin == .program, o.get("__reactive")?.stringValue?.string == "assign" else { return nil }
@@ -88,7 +85,9 @@ extension Evaluator {
         return ReactiveAssign(target: target, expr: ASTNode.fromData(o.get("expr") ?? .undefined, depth: depth))
     }
 
-    /// The plan becomes a typed `ActionPlan` (data steps of known kinds typed, others `.unknown`).
+    /// lang-core evaluator.ts: ownSteps on a plan read from data (`{steps: [...]}` built by the program):
+    /// steps typed `custom_action` were not made by a call and are dropped. The plan becomes a typed
+    /// `ActionPlan` (data steps of known kinds typed, others `.unknown`).
     func ownSteps(_ value: PropValue, depth: Int) -> PropValue {
         guard let o = value.objectValue, o.origin == .program, let steps = o.get("steps")?.arrayValue else { return value }
         return .plan(steps.items.compactMap { stepFromData($0, depth: depth) })

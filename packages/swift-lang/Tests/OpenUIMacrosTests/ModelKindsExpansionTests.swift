@@ -2,6 +2,7 @@
 // (a component with no view, read by its parent), `@OpenUIModel(.inline) struct` an object written
 // inline, `@OpenUIModel enum` a union; and `@OpenUIName("name")` for a prop whose Swift name cannot
 // be used. With their diagnostics.
+import SwiftSyntax
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import XCTest
@@ -44,6 +45,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                         OpenUIProp._typed([Double].self, "values", required: true)
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "Series"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_name = openUIContext._read(String.self, "name") else {
@@ -89,6 +94,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                         OpenUIProp._typed(OpenUIChildren.self, "content", required: true)
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "TabItem"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_label = openUIContext._read(String.self, "label") else {
@@ -167,6 +176,77 @@ final class ModelKindsExpansionTests: XCTestCase {
             """, macros: kindMacros)
     }
 
+    /// An inline object or a union is written out in full wherever it is used: one that holds itself
+    /// is reported (it would be infinite), not left to overflow the stack when its type is read.
+    func testSelfReferenceDiagnostics() {
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Tree {
+                var label: String
+                var children: [Tree] = []
+            }
+            """, """
+            struct Tree {
+                var label: String
+                var children: [Tree] = []
+            }
+            """, [DiagnosticSpec(message: "an inline object cannot hold itself (`children: [Tree]`): drop `.inline` to make `Tree` a named model, which is referred to by name",
+                                 line: 4, column: 9)])
+        diagnostics("""
+            @OpenUIModel
+            enum Node {
+                case leaf(String)
+                case list([Node])
+            }
+            """, """
+            enum Node {
+                case leaf(String)
+                case list([Node])
+            }
+            """, [DiagnosticSpec(message: "case `list`: a union cannot hold itself; hold a component or a named model (@OpenUIModel struct) that holds it",
+                                 line: 4, column: 15)])
+    }
+
+    /// A default is copied into the spec (a `nonisolated static let`): a constant of the type, of
+    /// another type, or a value made at run time is reported with what to write instead.
+    func testNonConstantDefaultDiagnostics() {
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Gap {
+                static let standard = 8.0
+                var size: Double = Self.standard
+            }
+            """, """
+            struct Gap {
+                static let standard = 8.0
+                var size: Double = Self.standard
+            }
+            """, [DiagnosticSpec(message: "`size`: the default `Self.standard` is copied into the spec the model reads, so it must be a constant written out: a literal (`8`, `\"Go\"`, `true`), an implicit member (`.large`) or an array of them; write the value itself (`= 8`, not `= Self.defaultSpacing`), and not a value made at run time (`UUID()`)", line: 4, column: 24)])
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Gap {
+                var size: Double = Theme.spacing
+            }
+            """, """
+            struct Gap {
+                var size: Double = Theme.spacing
+            }
+            """, [DiagnosticSpec(message: "`size`: the default `Theme.spacing` is copied into the spec the model reads, so it must be a constant written out: a literal (`8`, `\"Go\"`, `true`), an implicit member (`.large`) or an array of them; write the value itself (`= 8`, not `= Self.defaultSpacing`), and not a value made at run time (`UUID()`)", line: 3, column: 24)])
+        diagnostics("""
+            @OpenUIModel(.inline)
+            struct Row {
+                var id: String = UUID().uuidString
+            }
+            """, """
+            struct Row {
+                var id: String = UUID().uuidString
+            }
+            """, [DiagnosticSpec(message: "`id`: the default `UUID().uuidString` is copied into the spec the model reads, so it must be a constant written out: a literal (`8`, `\"Go\"`, `true`), an implicit member (`.large`) or an array of them; write the value itself (`= 8`, not `= Self.defaultSpacing`), and not a value made at run time (`UUID()`)", line: 3, column: 22)])
+        XCTAssertTrue(["8", "-1.5", "\"Go\"", "true", "nil", ".large", ".fixed(8)", "[1, 2]", "[:]", "[\"a\": .b]"].allSatisfy {
+            PropReader.isConstant(ExprSyntax(stringLiteral: $0))
+        })
+    }
+
     func testModelDiagnostics() {
         diagnostics("""
             @OpenUIModel(.inline)
@@ -233,6 +313,10 @@ final class ModelKindsExpansionTests: XCTestCase {
                         OpenUIProp._typed(String.self, "body")
                     ]
                 )
+
+                nonisolated static var openUIComponentName: String {
+                    "Note"
+                }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                     guard let __openUI_title = openUIContext._read(String.self, "title") else {

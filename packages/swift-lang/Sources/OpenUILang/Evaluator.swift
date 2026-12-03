@@ -48,7 +48,8 @@ final class Evaluator {
     /// evaluateElementProps): the message, until the prop is reported.
     var aborted: String?
     private var depthFailures = 0
-    private var reportCount = 0
+    /// Reports, depth failures and budget cuts so far (a memoized result must not hide any).
+    private(set) var marksNow = 0
     /// The work and string budget this evaluation draws from (shared by the calls of one pass).
     let budget: EvaluationBudget
     /// Charges refused by the spent budget (a memoized result must not hide a cut).
@@ -81,6 +82,7 @@ final class Evaluator {
     func depthFailure() -> PropValue {
         hitDepthLimit = true
         depthFailures += 1
+        marksNow += 1
         if !depthReported {
             depthReported = true
             sink?(.depthLimit(.runtime, statementId: depthElement.map { $0.statementId } ?? currentStatementId, component: depthElement?.typeName))
@@ -99,6 +101,7 @@ final class Evaluator {
     /// which have no sink, report it from the parser).
     func budgetSpent() {
         budgetCuts &+= 1
+        marksNow += 1
         guard let sink, let message = budget.takeReport() else { return }
         sink(OpenUIError(source: .runtime, code: .sizeLimit, message: message,
                          statementId: depthElement.map { $0.statementId } ?? currentStatementId, component: depthElement?.typeName,
@@ -126,7 +129,7 @@ final class Evaluator {
             if queryStack.contains(name) {
                 // lang-core recurses until the JavaScript stack overflows; the RangeError ends the prop.
                 aborted = "Maximum call stack size exceeded"
-                reportCount += 1
+                marksNow += 1
                 return .null
             }
             queryStack.insert(name)
@@ -143,7 +146,7 @@ final class Evaluator {
 
     /// lang-core `reportError(message)`, counted so memoized results never hide a report.
     func reportError(_ message: String) {
-        reportCount += 1
+        marksNow += 1
         report?(message)
     }
 
@@ -169,8 +172,6 @@ final class Evaluator {
 
     private var memoUsable: Bool { extraScope.isEmpty && queryStack.isEmpty }
 
-    /// Reports and depth failures so far (a memoized result must not hide either).
-    var marksNow: Int { reportCount &+ depthFailures &* 1_000_003 &+ budgetCuts &* 998_244_353 }
 
     /// Prop results of shared plain containers, by (container, bindable, recursion).
     private var propMemo: [PropMemoKey: (container: AnyObject, value: PropValue, depth: Int)] = [:]
@@ -275,12 +276,12 @@ final class Evaluator {
             if left.stringValue != nil || right.stringValue != nil {
                 guard let sa = left.isNullish ? LangText.empty : left.jsString(limit: maxStringUnits),
                       let sb = right.isNullish ? LangText.empty : right.jsString(limit: maxStringUnits) else {
-                    aborted = "Invalid string length"; reportCount += 1; return .null
+                    aborted = "Invalid string length"; marksNow += 1; return .null
                 }
                 let a = sa.utf16, b = sb.utf16
                 // Past the size limit `+` fails the prop as V8's RangeError does past its own limit (V8 allows
                 // 2^29 units; 2^24 keeps a doubling chain from allocating gigabytes on a phone).
-                if a.count + b.count > maxStringUnits { aborted = "Invalid string length"; reportCount += 1; return .null }
+                if a.count + b.count > maxStringUnits { aborted = "Invalid string length"; marksNow += 1; return .null }
                 guard budget.built(a.count + b.count) else { budgetSpent(); return .null }
                 return .text(LangText(utf16: a + b))
             }
@@ -360,11 +361,10 @@ final class Evaluator {
     /// lang-core evaluator.ts: callArgs (an explicit null for an optional param is omitted).
     private func callArgs(_ c: CallNode, _ def: CallDef, depth: Int) -> PropObject {
         let named = c.mappedProps ?? nameArgs(c.args, def.params)
-        let required = Set(def.schema?.get("required")?.arrayValue?.items.compactMap { $0.stringValue?.string } ?? [])
         var b = ObjectBuilder()
         for (k, n) in named {
             let v = evaluate(n, depth: depth + 1)
-            if case .null = v.storage, !required.contains(k) { continue }
+            if case .null = v.storage, !def.required.contains(k) { continue }
             b.set(k, v)
         }
         return b.build()
@@ -372,9 +372,8 @@ final class Evaluator {
 
     /// lang-core evaluator.ts: missesRequired (a required arg is null with no default).
     private func missesRequired(_ args: PropObject, _ def: CallDef) -> Bool {
-        let required = def.schema?.get("required")?.arrayValue?.items.compactMap { $0.stringValue?.string } ?? []
         let properties = def.schema?.get("properties")?.objectValue
-        return required.contains { key in (args.get(key)?.isNullish ?? true) && schemaDefaultValue(properties?.get(key)) == nil }
+        return def.required.contains { key in (args.get(key)?.isNullish ?? true) && schemaDefaultValue(properties?.get(key)) == nil }
     }
 
     /// lang-core evaluator.ts: checkValue (each issue reported as `@Name: <message>`).

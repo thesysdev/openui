@@ -147,9 +147,9 @@ enum LibrarySpec {
     static func callSchemas(_ key: String, _ calls: [CallSpec]) -> [(String, PropValue)] {
         guard !calls.isEmpty else { return [] }
         return [(key, .record(calls.map { c in
-            var pairs: [(String, PropValue)] = [("description", .string(c.description)), ("params", schema(.object(c.params)))]
+            var pairs: [(String, PropValue)] = [("description", .string(c.description)), ("params", schema(.object(c.params), inline: true))]
             if let returns = c.returns {
-                let type = schema(returns)
+                let type = schema(returns, inline: true)
                 pairs.append(("returns", c.nullable ? .record([("anyOf", .list([type, .record([("type", .string("null"))])]))]) : type))
             }
             return (c.name, .record(pairs))
@@ -176,8 +176,8 @@ enum LibrarySpec {
 
     /// One prop's schema; a default comes first, as zod writes it;
     /// a description (zod `.describe()`) last.
-    static func schema(_ p: OpenUIProp) -> PropValue {
-        let body = schema(p.type)
+    static func schema(_ p: OpenUIProp, inline: Bool = false) -> PropValue {
+        let body = schema(p.type, inline: inline)
         guard p.defaultValue != nil || p.description != nil, case .object(let o) = body.kind else { return body }
         var head: [(String, PropValue)] = []
         if let value = p.defaultValue { head.append(("default", value)) }
@@ -186,7 +186,9 @@ enum LibrarySpec {
         return .record(head + o.entries.map { ($0.key, $0.value) } + tail)
     }
 
-    static func schema(_ type: OpenUIPropType) -> PropValue {
+    /// `inline`: a named type is written out where it is used, not `$ref`ed (lang-core writes the
+    /// schemas of functions and actions with the components' registry only).
+    static func schema(_ type: OpenUIPropType, inline: Bool = false) -> PropValue {
         switch type {
         case .string: return .record([("type", .string("string"))])
         case .number: return .record([("type", .string("number"))])
@@ -200,19 +202,19 @@ enum LibrarySpec {
         case .component(let names):
             let refs = names.map(ref)
             return refs.count == 1 ? refs[0] : .record([("anyOf", .list(refs))])
-        case .array(let item): return .record([("type", .string("array")), ("items", schema(item))])
-        case .union(let types): return .record([("anyOf", .list(types.map { schema($0) }))])
+        case .array(let item): return .record([("type", .string("array")), ("items", schema(item, inline: inline))])
+        case .union(let types): return .record([("anyOf", .list(types.map { schema($0, inline: inline) }))])
         case .record(let value):
             return .record([("type", .string("object")), ("propertyNames", .record([("type", .string("string"))])),
-                            ("additionalProperties", schema(value))])
+                            ("additionalProperties", schema(value, inline: inline))])
         case .object(let fields):
             var pairs: [(String, PropValue)] = [("type", .string("object")),
-                                                ("properties", .record(fields.map { ($0.name, schema($0)) }))]
+                                                ("properties", .record(fields.map { ($0.name, schema($0, inline: inline)) }))]
             let required = fields.filter { $0.isRequired || $0.defaultValue != nil }.map { PropValue.string($0.name) }
             if !required.isEmpty { pairs.append(("required", .list(required))) }
             pairs.append(("additionalProperties", .bool(false)))
             return .record(pairs)
-        case .named(let name, _): return ref(name)
+        case .named(let name, let inner): return inline ? schema(inner, inline: true) : ref(name)
         }
     }
 

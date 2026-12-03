@@ -50,3 +50,8 @@ func langValidate(_ value: OpenUIValue, rules: OpenUIValue) -> String? {
 func langHasRules(_ rules: OpenUIValue) -> Bool {
     !parseStructuredRules(rules).isEmpty
 }
+
+/// A name a library function or action may not take: a built-in call or a reserved one.
+func langIsReservedCall(_ name: String) -> Bool {
+    isBuiltinOrReservedCall(name)
+}

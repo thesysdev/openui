@@ -227,7 +227,7 @@ public struct MutationStatementInfo: Sendable {
 
 /// lang-core `ParseResult`: the output of one parse (batch or streamed). Immutable and shareable;
 /// the runtime entry points (Evaluator.swift, EvaluateTree.swift, StateField.swift,
-/// QueryManager.swift, Serialize.swift) are methods on it.
+/// QueryManager.swift) are methods on it.
 public struct ParseResult: Sendable {
     public struct Meta: Sendable {
         /// True when the input was truncated (strings or brackets were closed automatically).
@@ -254,8 +254,6 @@ public struct ParseResult: Sendable {
     public let queryStatements: [QueryStatementInfo]
     public let mutationStatements: [MutationStatementInfo]
     let library: Library
-    /// The statements as parsed, for `serialize()`.
-    let program: [Statement]
     /// Values the program uses in several places (evaluation evaluates each once).
     let shared: Set<ObjectIdentifier>
     /// The work budget the evaluations after the last `evaluateRoot` share (native).

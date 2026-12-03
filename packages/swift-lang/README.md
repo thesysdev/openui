@@ -56,7 +56,13 @@ let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightC
 // In your chat, for each assistant message (text: the OpenUI Lang so far):
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(library)
-    .onOpenUIAction { event in send(event.humanFriendlyMessage) }
+    .onOpenUIAction { event in
+        switch event {
+        case .openURL(let url, _): openURL(url) // @Environment(\.openURL) private var openURL
+        case .continueConversation: send(event.humanFriendlyMessage)
+        case .custom: break
+        }
+    }
 ```
 
 The prompt lists `Screen(title: string, children: FlightCard[])` and `FlightCard(from: string, to:
@@ -77,9 +83,9 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
   saved state. Save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
-- **Links** (`@OpenUrl`, tapped markdown links) never reach `.onOpenUIAction`: they open through
-  SwiftUI's `openURL`, http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`,
-  is skipped and the plan goes on). Set your own `.environment(\.openURL, ...)` to route them.
+- **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
+  http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`, is skipped and the
+  plan goes on). OpenUI opens nothing: your handler opens it (react-lang's `onAction` too).
 - **Main-actor default isolation** (new Xcode 26 targets): the expansions compile there; write
   `nonisolated` on a library function's `callAsFunction()`.
 
@@ -118,7 +124,9 @@ A component's stored properties are the props the model writes, in declaration o
   comment is sent with every request.
 - **Optional** means an optional type or an initial value (a two-way prop: only an optional type).
   Optional props are `nil` until they arrive; strings grow while streaming. A component draws once
-  its required props arrived.
+  its required props arrived. The initial value is copied into the spec the model reads, so it is a
+  constant written out: a literal, an implicit member (`.large`) or an array of them (write `= 8`,
+  not `= Self.defaultSpacing` or `= UUID().uuidString`; the macro says so).
 - **Not props**: `@State`, `@Environment` and other wrapped properties, `private` properties with a
   value, computed properties, `static` and `let` constants with a value.
 - **Compile errors name the fix**: closures (use `OpenUIActionPlan?` or `OpenUIChildren`),
@@ -128,6 +136,12 @@ A component's stored properties are the props the model writes, in declaration o
 - **Values**: a value of the wrong type (from a `$variable` or a tool) reads as nil; an `Int`
   written as 2.6 reads as 3 with a `type-mismatch` warning.
 - **Keyword names** work with backticks: `` var `default`: String `` is the prop `default`.
+- **Drawing nothing**: a view returns `OpenUIEmpty()` (react's `null`).
+
+**Values**: `OpenUIValue` (an `OpenUIValue` prop, a tool's arguments, an event's params) reads with
+`stringValue`, `numberValue`, `boolValue` and `arrayValue` (nil for another type), `isNull`,
+`value[key: "name"]` (an object's own key), `displayString` (JavaScript `String(value)`),
+`jsonString` and `decode(T.self)` (any `Decodable`, through JSON).
 
 ### `@OpenUIName`
 
@@ -151,7 +165,7 @@ skips it. Your own button can press as react-ui's Button does, with `@Environmen
 mutation or is a library action (react-ui's primary Button). The event carries the form's name
 and state. For an item of a list, `trigger(label, action, itemContext: .record([("itemIndex", .number(i))]))`
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
-their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure.
+their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure, and `OpenUITrigger()` a trigger that runs it.
 `@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`) is true while any query fetches, refetches included: for a placeholder, check it and that there is no data yet (react-ui Table: loading and no rows).
 `@Environment(\.openUIQuery)` (react-lang `useRendererQuery()`) gives `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, for an error and Retry UI.
 
@@ -172,7 +186,11 @@ OpenUIView(text, isStreaming: isStreaming)
     }
 ```
 
-Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`.
+Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`; the last three
+are also `event.context` (`OpenUIActionContext`), the same for every case.
+
+The message state is `OpenUIState`: `OpenUIState(["$count": .number(2)])` builds one (previews,
+tests), `state.keys` lists its keys in order and `state["$count"]` reads one.
 
 ## Two-way values
 
@@ -218,8 +236,10 @@ struct SeatPicker: View {
 Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url`, `numeric`,
 `min`/`max` (numbers), `minLength`/`maxLength` (characters or items), `pattern` (a regex).
 
-- `field` has `value`, `$value`, `error`, `enabled` (false while streaming) and
-  `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input).
+- `field` has `value`, `$value`, `error`, `enabled` (false while streaming),
+  `focusChanged(_:)` (focus clears the error, leaving validates, as react-ui Input) and
+  `validate()` (react-lang `validateField`: a choice control validates after each pick, as
+  react-ui Select).
 - The value follows lang-core `resolveStateField`: the bound `$variable`, else the value stored
   under `name` in the enclosing form's entry (outside a form, at page level), else the literal.
   The value the field shows first (the model's literal, else the initial value) is stored once the
@@ -228,7 +248,10 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 - A field with no value prop (react-lang `useStateField(name)`, as react-ui Chips) leaves out
   `value`: `OpenUIFormField(name, rules: rules, default: "a") { (field: OpenUIField<String?>) in ... }`
   reads only what is stored under `name`; `default` is stored once the message is done.
-- A field registers its rules while on screen; a field not on screen is not validated (as react).
+- A field registers its rules while its view is alive (react: while it is mounted), off screen
+  included: scrolled out of a lazy list or on another tab. A field SwiftUI has not drawn yet (rows
+  of a `List`, `LazyVStack` or paged `TabView` never shown) is not registered and not validated,
+  where react validates every mounted field: do not put a form's fields in a lazy container.
   A change clears its error.
 - `$count.clear()` sets it to null as react's `setValue(null)` (a `$variable` stores undefined; a
   literal one reads its literal again); a nullable form field's `field.value = nil` does the same.
@@ -236,7 +259,7 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 
 `OpenUIForm(name) { form in ... }` opens a form around what its block draws (react-lang
 FormNameContext): fields and presses inside belong to it, and `form.submit(label, action)`
-validates the fields on screen before it runs the action (or continues with the label). Nested
+validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
 form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
@@ -249,7 +272,8 @@ drops its old entry.
 (`OpenUIEntry` is `.child(_)` or `.scalar(_)`): one entry per item the model wrote (react's
 `props.children`); `entry.value` is a non-component item as written, nulls, plain objects and
 nested arrays included, which draw as react-lang `renderNode` draws them (nothing, nothing, the
-items in place). A child tells its type, `child.typeName`, and its
+items in place). `OpenUIChildren` is also a collection (`content.isEmpty`,
+`ForEach(content.indices, id: \.self) { content[$0] }`). A child tells its type, `child.typeName`, and its
 props as a typed component, `child.component(TabItem.self)?.label` (react's `child.typeName`,
 `child.props`). An exact type (`[FlightCard]`) takes those only.
 
@@ -281,7 +305,9 @@ String; var alt: String? }` prints `{src: string, alt?: string}`.
 Models work in arrays, optionals, records and each other; a named model may hold components and
 `OpenUIChildren`, an inline object may not. A model cannot be the root or a tool's or action's data
 (use inline objects). Existing `Codable` structs can take `@OpenUIModel(.inline)` (Codable is not
-used); a struct from another package needs a mirror.
+used); a struct from another package needs a mirror. A component or named model may hold itself
+(`var replies: [Comment]`, a tree); an inline object or a union may not (it is written out in full
+where it is used), and the macro says so.
 
 ## Functions
 
@@ -307,13 +333,14 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
 ```
 
 - The name is the type's in snake_case (`search_flights`), or `@OpenUIName`. The `///` comments
-  are the descriptions in the spec's schemas. Leave out `returns:` for no result.
+  are the descriptions in the spec's schemas. Leave out `returns:` for no result (its result type
+  is `OpenUINoResult`).
 - Register it (`tools: [SearchFlights.self]`): the spec lists it as a lang-core `ToolSpec`
   (`{name, description, inputSchema, outputSchema}`).
 - Answer it with `.openUITool(SearchFlights.self) { args in try await api.flights(...) }`. A
   dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`
   (`OpenUITools(["name": { args in ... }])` is the function-map form); throw
-  `OpenUIToolNotFound` for an unknown name.
+  `OpenUIToolNotFound(name:available:)` for an unknown name (`available` becomes the hint).
 - Calls run on the main actor. A throw is `tool-error`; a name nothing answers is
   `tool-not-found` when the model calls it. A mutation runs to the end even if the message goes
   away; the rest of its plan does not.
@@ -340,9 +367,9 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 ```
 
 - `scope.query` is `OpenUIQueryState`, the same value as `@Environment(\.openUIQuery)`.
-- `scope.content` (`Renderer.Content`): dimmed while a query loads; hidden while one has failed,
+- `scope.content` (`OpenUIContent`, react-lang `Renderer.Content`): dimmed while a query loads; hidden while one has failed,
   but kept mounted with its state.
-- `scope.defaultContent` (`Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:
+- `scope.defaultContent` (`OpenUIDefaultContent`, react-lang `Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:
   dimmed under a spinner while a query loads; a failed query shows its defaults.
 
 ## The library
@@ -377,7 +404,7 @@ enum AppLibrary {
 
 ## Spec export and backend
 
-`library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
+`library.componentNames` lists every component name in spec order; `library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
 
 `library.specJSON` is what the backend builds the prompt from. Export it from a unit test and
 commit it beside the backend:
@@ -437,16 +464,20 @@ lang-core are listed in `Sources/OpenUILang/Provenance.swift`. `Tests/OpenUILang
 ## Errors and limits
 
 `.onOpenUIError { errors in ... }` gets every problem as `OpenUIError` (`code`, `message`, `hint`,
-`component`, `path`, `toolName`), published when the list changes and after the stream ends; an
+`component`, `path`, `toolName`, `source`, `statementId`, `severity`), published when the list changes and after the stream ends; an
 empty list clears it. Send the list to the model to repair its reply, or log it. Codes include
 `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`,
 `tool-error`, `depth-limit` and `size-limit`.
 
 Model output is untrusted; what does not fit is cut and reported: nesting deeper than 128 levels
-(`depth-limit`), text beyond 1 MiB, more than 10,000 components and values per message,
-evaluation past 1,000,000 steps or 4,194,304 UTF-16 units of built strings, more than 20 polling
-queries (later ones are fetched once) (`size-limit`). Tool results are data, never components or
-bindings.
+(`depth-limit`), text beyond 1 MiB, more than 10,000 components and values drawn as children
+per message (data a component reads itself does not count),
+evaluation past 1,000,000 steps or 4,194,304 UTF-16 units of built strings, more than 200,000
+values searched for components in data props, more than 20 polling
+queries (later ones are fetched once) (`size-limit`). A statement used twice is one shared value,
+so a few lines can stand for exponentially many values: comparing them visits each shared part
+once, and `json()` (and a query's cache key) writes the values past 4,194,304 UTF-16 units as
+`null`. Tool results are data, never components or bindings.
 
 ## v1 gaps
 
@@ -459,13 +490,16 @@ bindings.
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
 - A field's literal value is stored and submitted (react-ui Input only shows it); a form with
-  nothing stored submits `{}` (react-lang: the whole page state); a renamed form's old entry is
-  dropped (react-lang keeps it and submits it).
-- Plans and fetches stop when the message is replaced, and when its view disappears (`onDisappear`,
-  as react-lang's unmount: a mutation in flight completes, the steps after it do not run); a view
-  that appears again evaluates its queries again from the kept cache.
+  nothing stored submits `{}` (react-lang: the whole page state); a form renamed by an edit of the
+  message drops its old entry (react-lang keeps it and submits it); a program that shows one form
+  or another keeps both entries.
+- Plans and fetches stop when the message is replaced, and when its view is really gone (its state
+  is released, as react-lang's unmount: a mutation in flight completes, the steps after it do not
+  run). A view that is only off screen (another tab, under a navigation push, scrolled out of a lazy
+  list) stays alive: its plans, fetches and mutation results go on, and only polling pauses until
+  it is shown again.
 - Names are own keys (`constructor`, `__proto__` are ordinary); no `render-error` (views cannot
-  throw); fields not on screen are not validated; no `prompt()` (the backend builds it); the
+  throw); a field in a lazy container that was never drawn is not validated; no `prompt()` (the backend builds it); the
   resource limits are native; `mcp-error` is never reported.
 
 ## The same on iOS/Android

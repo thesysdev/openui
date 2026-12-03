@@ -3,13 +3,13 @@
 // runs on the main actor.
 import Observation
 
-/// One message's runtime, owned by its `OpenUIView`. Fed with `update` (or `append`/`finish`).
+/// One message's runtime, owned by its `OpenUIView`. Fed with `update`.
 @MainActor
 @Observable
 final class OpenUISession {
     // MARK: Observed by views
 
-    /// True until `finish()` (or an update with `isStreaming: false`). Buttons and inputs are disabled.
+    /// True until an update with `isStreaming: false`. Buttons and inputs are disabled.
     private(set) var isStreaming = true
     /// The last list passed to `onError` (react-lang `useOpenUIErrors`).
     private(set) var errors: [OpenUIError] = []
@@ -21,7 +21,6 @@ final class OpenUISession {
     // MARK: Runtime parts
 
     @ObservationIgnored let library: OpenUILibrary.Storage
-    @ObservationIgnored let limits: OpenUILimits
     /// The latest provider and callbacks (react's ref idiom): replaced freely, never observed.
     @ObservationIgnored let inputs: SessionInputs
     @ObservationIgnored let values: StateStore
@@ -34,20 +33,21 @@ final class OpenUISession {
     @ObservationIgnored var finishedResult: (version: Int, result: LangParseResult)?
     /// Moves whenever `result` is replaced.
     @ObservationIgnored var resultVersion = 0
-    /// The text accepted so far (at most `limits.messageBytes` UTF-8 bytes).
+    /// The text accepted so far (at most `OpenUILimits.messageBytes` UTF-8 bytes).
     @ObservationIgnored var text = ""
-    @ObservationIgnored var pendingText = ""
-    @ObservationIgnored var flushScheduled = false
     /// `$` keys of a restored state: passed to every store initialization (they win over defaults).
     @ObservationIgnored var persisted: LangObject = .empty
     @ObservationIgnored var lastDeclarations: LangObject?
+    /// Counts `replace` calls (an edited or regenerated message): a form drawn with a new name after
+    /// one was renamed by the edit.
+    @ObservationIgnored var edits = 0
     /// Moves on replace, deactivate and a provider swap; plans and fetches check it after awaiting.
     @ObservationIgnored var generation = 0
     @ObservationIgnored var isActive = true
     @ObservationIgnored var transactionDepth = 0
     @ObservationIgnored var refreshNeeded = false
-    /// (result version, store version, generation) of the last query evaluation.
-    @ObservationIgnored var lastQueryInputs: [Int]?
+    /// The inputs of the last query evaluation.
+    @ObservationIgnored var lastQueryInputs: QueryInputs?
     /// The query evaluation waits for the next main-actor turn (react-lang's effect after render).
     @ObservationIgnored var queryEffectScheduled = false
     @ObservationIgnored var queryEffectDue = false
@@ -59,6 +59,11 @@ final class OpenUISession {
     @ObservationIgnored var reportPublishScheduled = false
     /// nil until something was published (react's empty error key).
     @ObservationIgnored var lastPublished: [OpenUIError]?
+    /// The lists `publishErrors` computed while errors are held (nil = not held; a nil entry is the
+    /// streaming clear). Runtime/Errors.swift `holdErrors`.
+    @ObservationIgnored var heldErrors: [[OpenUIError]?]?
+    /// The held errors go out after the fetch tasks the query effect started.
+    @ObservationIgnored var errorReleaseScheduled = false
     /// Plan continuations waiting on a mutation (cancelled when the session goes).
     @ObservationIgnored var planTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored var nextPlanTask = 0
@@ -68,12 +73,10 @@ final class OpenUISession {
     /// - `initialState`: a state saved from `onStateUpdate`, to restore (react-lang `initialState`).
     /// - `onAction`, `onError`, `onStateUpdate`: react-lang's callbacks, on the main actor.
     init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
-                limits: OpenUILimits = .default,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
                 onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
         self.library = library.storage
-        self.limits = limits
         inputs = SessionInputs(provider: toolProvider, onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
         let store = StateStore()
         values = store
@@ -91,27 +94,9 @@ final class OpenUISession {
 
     // MARK: Text
 
-    /// Appends streamed text. Deltas that arrive in one main-queue turn are parsed once.
-    func append(_ delta: String) {
-        pendingText += delta
-        guard !flushScheduled else { return }
-        flushScheduled = true
-        Task { @MainActor [weak self] in self?.flushText() }
-    }
-
-    /// Ends the stream: the final program renders, buttons enable, queries run.
-    func finish() {
-        transaction {
-            takePendingText()
-            isStreaming = false
-            refreshNeeded = true
-        }
-    }
-
     /// Sets the whole text so far: text that extends the previous text is appended, anything else
     /// replaces the message (`replace`).
     func update(source: String, isStreaming streaming: Bool) {
-        takePendingText()
         if source.utf8.count >= text.utf8.count, source.utf8.starts(with: text.utf8) {
             transaction {
                 let delta = String(source.utf8.dropFirst(text.utf8.count)) ?? ""
@@ -127,9 +112,9 @@ final class OpenUISession {
     /// State, query results and mutation results are kept (react-lang keeps the store and the query
     /// manager): a query whose tool and args did not change is not fetched again, and statements
     /// the new text no longer has are dropped when the new text is evaluated.
-    func replace(_ source: String, isStreaming streaming: Bool = false) {
+    func replace(_ source: String, isStreaming streaming: Bool) {
         transaction {
-            pendingText = ""
+            edits += 1
             lastQueryInputs = nil
             forms.clearAll()
             textLimitError = nil
@@ -167,9 +152,6 @@ final class OpenUISession {
     /// The current state (what `onStateUpdate` delivers).
     var state: OpenUIState { OpenUIState(values.snapshot) }
 
-    /// The root component, for tests and observers.
-    var rootNode: OpenUINodeInfo? { root.map(OpenUINodeInfo.init) }
-
     /// Runs failed queries again (react-lang `retryQueries`); nothing while the message streams or
     /// when no query failed (react-lang's `invalidate([])` would refetch every query).
     func retryQueries() {
@@ -178,14 +160,19 @@ final class OpenUISession {
         transaction { queries.invalidate(failed) }
     }
 
-    /// The message left the screen for good: pending plans stop, fetches and timers stop. The cache
-    /// is kept, so `activate()` shows it again without refetching (react-lang `dispose`).
+    /// The message's view is gone (its state was released, not just off screen): pending plans stop,
+    /// fetches and timers stop. The cache is kept, so `activate()` shows it again without
+    /// refetching (react-lang `dispose`).
     func deactivate() {
         guard isActive else { return }
         isActive = false
         moveGeneration()
         queries.dispose()
     }
+
+    /// The view is off screen but alive (another tab, a navigation push, a lazy list): polling
+    /// queries stop fetching until it is shown again; nothing else stops.
+    func setPollingPaused(_ paused: Bool) { queries.pollingPaused = paused }
 
     /// Shows a deactivated message again: queries are evaluated again (react-lang `activate`).
     func activate() {
@@ -273,4 +260,12 @@ final class SessionInputs {
          onError: @escaping @MainActor ([OpenUIError]) -> Void, onStateUpdate: @escaping @MainActor (OpenUIState) -> Void) {
         self.provider = provider; self.onAction = onAction; self.onError = onError; self.onStateUpdate = onStateUpdate
     }
+}
+
+/// What a query evaluation depends on: the parse result's version, the store's version and the
+/// session's generation.
+struct QueryInputs: Equatable {
+    let result: Int
+    let store: Int
+    let generation: Int
 }

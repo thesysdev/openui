@@ -13,13 +13,13 @@ final class FormScope {
     var name: String = ""
     /// The `OpenUIForm` left the screen.
     var removed = false
+    /// The session's `edits` when the form last drew: a new name seen after an edit is a rename.
+    var edits = 0
 
     init(name: String) {
         Self.nextID += 1
         id = Self.nextID; self.name = name
     }
-
-    var detached: Bool { removed }
 
     /// The form's name; nil when empty.
     var currentName: String? { name.isEmpty ? nil : name }
@@ -28,7 +28,7 @@ final class FormScope {
 @MainActor
 final class Forms {
     /// Fields by registration id (creation order).
-    private var typed: [Int: TypedRegistration] = [:]
+    private var fields: [Int: FieldRegistrationEntry] = [:]
     /// Validation messages by form scope id, then field name.
     private var errors: [Int: [String: String]] = [:]
     private var cells: [Int: [String: VersionCell]] = [:]
@@ -37,16 +37,16 @@ final class Forms {
 
     /// react-lang `registerField(name, rules, getValue)` for the form scope `scope`.
     func register(_ id: Int, scope: FormScope, name: String, rules: OpenUIValue, value: @escaping @MainActor () -> OpenUIValue) {
-        typed[id] = TypedRegistration(scope: scope, name: name, rules: rules, value: value)
+        fields[id] = FieldRegistrationEntry(scope: scope, name: name, rules: rules, value: value)
     }
 
     /// react-lang `unregisterField`.
-    func unregister(_ id: Int) { typed[id] = nil }
+    func unregister(_ id: Int) { fields[id] = nil }
 
-    /// Typed fields registered with `scope`, in registration order (a later one with the same name
+    /// Fields registered with `scope`, in registration order (a later one with the same name
     /// wins, as in react-lang's map).
-    func typedFields(in scope: FormScope) -> [TypedRegistration] {
-        typed.keys.sorted().compactMap { typed[$0] }.filter { $0.scope === scope && !$0.scope.detached }
+    func fields(in scope: FormScope) -> [FieldRegistrationEntry] {
+        fields.keys.sorted().compactMap { fields[$0] }.filter { $0.scope === scope && !$0.scope.removed }
     }
 
     // MARK: Errors
@@ -59,17 +59,22 @@ final class Forms {
     }
 
     func set(scope: FormScope, field: String, _ message: String?) {
-        guard errors[scope.id]?[field] != message else { return }
-        errors[scope.id, default: [:]][field] = message
-        cells[scope.id]?[field]?.version += 1
+        var next = errors[scope.id] ?? [:]
+        next[field] = message
+        replace(scope.id, with: next)
     }
 
     /// `validateForm`: replaces the scope's messages.
     func replace(scope: FormScope, with next: [String: String]) {
-        let old = errors[scope.id] ?? [:]
+        replace(scope.id, with: next)
+    }
+
+    /// Stores the messages of scope `id` and bumps the cells of the fields whose message changed.
+    private func replace(_ id: Int, with next: [String: String]) {
+        let old = errors[id] ?? [:]
         guard old != next else { return }
-        errors[scope.id] = next
-        for name in Set(old.keys).union(next.keys) where old[name] != next[name] { cells[scope.id]?[name]?.version += 1 }
+        errors[id] = next
+        for name in Set(old.keys).union(next.keys) where old[name] != next[name] { cells[id]?[name]?.version += 1 }
     }
 
     /// An `OpenUIForm` left the screen: its messages go (its fields unregister themselves).
@@ -79,9 +84,7 @@ final class Forms {
 
     /// Drops every message (a replaced message starts clean).
     func clearAll() {
-        let old = errors
-        errors = [:]
-        for (scope, names) in old { for name in names.keys { cells[scope]?[name]?.version += 1 } }
+        for id in errors.keys { replace(id, with: [:]) }
     }
 
     private func cell(_ scope: Int, _ field: String) -> VersionCell {
@@ -92,9 +95,9 @@ final class Forms {
     }
 }
 
-/// A typed field's registration: its form scope, name, rules and how to read its value now.
+/// A field's registration: its form scope, name, rules and how to read its value now.
 @MainActor
-struct TypedRegistration {
+struct FieldRegistrationEntry {
     let scope: FormScope
     let name: String
     let rules: OpenUIValue
