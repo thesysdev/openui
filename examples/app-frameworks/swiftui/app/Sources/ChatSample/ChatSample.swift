@@ -102,16 +102,20 @@ struct ChatView: View {
                     if message.role == .user {
                         Text(message.text).bold()
                     } else {
-                        OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
-                            .openUILibrary(IntelligentUI.library)           // the components the model may use
-                            .onOpenUIAction { event in
-                                switch event {
-                                case .continueConversation: model.send(event)  // a button's next turn
-                                case .openURL(let url, _): openURL(url)        // a tapped link
-                                case .custom: break
+                        // One view per row. A List on iOS counts a row's views from its type, and
+                        // OpenUIView's type refers to itself, so a bare OpenUIView row never returns.
+                        VStack(alignment: .leading, spacing: 0) {
+                            OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
+                                .openUILibrary(IntelligentUI.library)           // the components the model may use
+                                .onOpenUIAction { event in
+                                    switch event {
+                                    case .continueConversation: model.send(event)  // a button's next turn
+                                    case .openURL(let url, _): openURL(url)        // a tapped link
+                                    case .custom: break
+                                    }
                                 }
-                            }
-                            .onChange(of: message.state) { model.save() }   // every user change
+                                .onChange(of: message.state) { model.save() }   // every user change
+                        }
                     }
                 }
                 .defaultScrollAnchor(.bottom)                                // opens at the newest message
