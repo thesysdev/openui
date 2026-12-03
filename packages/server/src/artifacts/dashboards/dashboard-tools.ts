@@ -148,14 +148,22 @@ async function runTool<Context extends ExecutionContext>(
   return `${text}\n\n${RESULT_REMINDER[name]}`;
 }
 
-/** Streams a create or edit as `context`'s user: each message as it comes, the last with the reminder. */
+/**
+ * Streams one tool as `context`'s user: create and edit yield each message as it comes, the last with
+ * the reminder; get yields its one result. The AI SDK reads the last yield; LangChain, the return value.
+ */
 async function* streamTool<Context extends ExecutionContext>(
-  dashboard: Pick<Dashboard<Context>, "create" | "edit">,
-  name: BuildName,
+  dashboard: Pick<Dashboard<Context>, "create" | "edit" | "get">,
+  name: ToolName,
   input: Record<string, unknown>,
   context: Context,
   signal?: AbortSignal,
-): AsyncGenerator<string> {
+): AsyncGenerator<string, string | undefined> {
+  if (name === TOOL_NAMES.get) {
+    const result = await runTool(dashboard, name, input, context, signal);
+    yield result;
+    return result;
+  }
   checkInput(name, input);
   const options = { stream: true as const, signal };
   const messages =
@@ -172,7 +180,10 @@ async function* streamTool<Context extends ExecutionContext>(
     if (!held) yield message;
     last = message;
   }
-  if (last !== undefined) yield `${last}\n\n${RESULT_REMINDER[name]}`;
+  if (last === undefined) return undefined;
+  const final = `${last}\n\n${RESULT_REMINDER[name]}`;
+  yield final;
+  return final;
 }
 
 /** The framework's abort signal, whatever it calls it. */
@@ -212,20 +223,19 @@ export async function dashboardTools<Context extends ExecutionContext>(
     ...spec(name),
     execute: (args, callContext) => runTool(dashboard, name, args, context, signal(callContext)),
   });
-  const streamed = (name: BuildName): DashboardStreamTool => ({
+  const streamed = (name: ToolName): DashboardStreamTool => ({
     ...spec(name),
     execute: (args, callContext) => streamTool(dashboard, name, args, context, signal(callContext)),
   });
-  const get_dashboard = tool(TOOL_NAMES.get);
   return options.stream
     ? {
         create_dashboard: streamed(TOOL_NAMES.create),
         edit_dashboard: streamed(TOOL_NAMES.edit),
-        get_dashboard,
+        get_dashboard: streamed(TOOL_NAMES.get),
       }
     : {
         create_dashboard: tool(TOOL_NAMES.create),
         edit_dashboard: tool(TOOL_NAMES.edit),
-        get_dashboard,
+        get_dashboard: tool(TOOL_NAMES.get),
       };
 }

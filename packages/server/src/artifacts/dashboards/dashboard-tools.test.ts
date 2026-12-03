@@ -115,12 +115,19 @@ describe("dashboard.tools()", () => {
     const tools = await setup().dashboard.tools(context, { stream: true });
     const messages: string[] = [];
     const build = tools.create_dashboard.execute({ title: "Sales", prompt: "By region" });
-    for await (const message of build) messages.push(message);
+    let step = await build.next();
+    for (; !step.done; step = await build.next()) messages.push(step.value);
     expect(messages).toHaveLength(2);
     expect(messages[0]).toBe(STARTED);
     const [response, reminder] = messages[1]!.split("\n\n");
     expect(response).toBe(CLOUD_REPLY);
     expect(reminder).toMatch(REMINDER);
+    // LangChain takes the return value as the result.
+    expect(step.value).toBe(messages[1]);
+    // Get yields its one result, so all three tools share a type.
+    const read = tools.get_dashboard.execute({ id: "art_1" });
+    const result = await read.next();
+    expect(await read.next()).toEqual({ done: true, value: result.value });
   });
 
   it("cancels a call with the options' signal, as well as the framework's", async () => {

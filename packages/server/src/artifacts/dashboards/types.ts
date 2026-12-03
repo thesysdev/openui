@@ -84,20 +84,26 @@ export type DashboardTools = Record<
   DashboardTool
 >;
 
-/** A create or edit tool with `{ stream: true }`: `execute` yields each message; the last is for the model. */
+/**
+ * A tool with `{ stream: true }`: `execute` yields each message (get has one) and returns the last,
+ * which is for the model. The AI SDK reads the last yield; LangChain, the return value.
+ */
 export interface DashboardStreamTool extends Omit<DashboardTool, "execute"> {
-  execute(input: Record<string, unknown>, callContext?: unknown): AsyncIterable<string>;
+  execute(
+    input: Record<string, unknown>,
+    callContext?: unknown,
+  ): AsyncGenerator<string, string | undefined>;
 }
 
 /** The tools with `{ stream: true }`. A type, not an interface, so it fits `Record<string, Tool>`. */
 export type DashboardStreamTools = {
   create_dashboard: DashboardStreamTool;
   edit_dashboard: DashboardStreamTool;
-  get_dashboard: DashboardTool;
+  get_dashboard: DashboardStreamTool;
 };
 
 export interface DashboardToolsOptions {
-  /** Create and edit yield each message as it comes, for frameworks that stream tool output. */
+  /** Create and edit yield each message as it comes, for the AI SDK and LangChain. */
   stream?: boolean;
   /** Cancels the tools' calls, as well as the framework's own signal. */
   signal?: AbortSignal;
