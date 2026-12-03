@@ -135,7 +135,7 @@ private struct MarkdownBlockView: View, Equatable {
             .accessibilityElement(children: .contain)
         case let .code(text):
             let shape = RoundedRectangle(cornerRadius: theme.radiusMd)
-            ScrollView(.horizontal) {
+            OIUScrollView(.horizontal) {
                 var literal = AttributedString(text)
                 let _ = literal.font = Font(textPlatformFont(size: 13, weight: 400, mono: true))
                 StyledWords(literal, style: WordStyle(metrics: TextMetrics(13, 1.6), color: theme.ink), preserveLines: nil)

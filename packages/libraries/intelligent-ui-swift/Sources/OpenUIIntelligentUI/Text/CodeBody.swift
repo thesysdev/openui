@@ -90,7 +90,7 @@ struct CodeBody: View {
             ?? naturalLineHeight(of: font).rounded(.up)
         let display = Self.display(source)
         let blocks = display.isEmpty ? [] : Self.blocks(display)
-        ScrollView(.horizontal) {
+        OIUScrollView(.horizontal) {
             Group {
                 if blocks.isEmpty {
                     Color.clear.frame(width: 0, height: 0)

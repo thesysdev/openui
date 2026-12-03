@@ -60,3 +60,30 @@ final class DrawingEdgeTests: XCTestCase {
     }
 }
 #endif
+
+#if os(macOS)
+extension DrawingEdgeTests {
+    /// A chat list that opens at its newest message sets `.defaultScrollAnchor(.bottom)`, the
+    /// point (0.5, 1). The anchor reached the library's own scroll views, so anything wider than
+    /// the page first drew scrolled to its middle, its start cut off.
+    func testAHostsBottomScrollAnchorDoesNotMoveTheLibrarysScrollViews() throws {
+        let note = "A long note that makes this table much wider than the page it is drawn in"
+        let programs = [
+            "Table": #"root = Col([Table(["Fruit", "Count", "Notes"], [["Apples", 3, "\#(note)"], ["Cherries", 140, "\#(note)"]])])"#,
+            "Markdown table": #"root = Col([Markdown("| Fruit | Count | Price | State | Origin | Season | Colour | Weight | Grade | Buyer |\n|---|---|---|---|---|---|---|---|---|---|\n| Apples | 120 | 2.40 | Ready | Orchard | Autumn | Crimson | Medium | First | Market |")])"#,
+            "Code": #"root = Col([Code("let line = \"\#(note) \#(note)\"", "swift")])"#,
+            "Markdown code": #"root = Col([Markdown("```\n\#(note) \#(note)\n```")])"#,
+            "Carousel": #"root = Col([Carousel([Card([Text("One")]), Card([Text("Two")]), Card([Text("Three")]), Card([Text("Four")]), Card([Text("Five")])])])"#,
+            "SegmentedControl": #"root = Col([SegmentedControl($pick, ["A first long choice", "A second long choice", "A third long choice", "A fourth long choice", "A fifth long choice"])])"# + "\n$pick = \"A first long choice\"",
+        ]
+        for (name, source) in programs {
+            let drawn = Drawn(source, width: 398, height: 420, scrollAnchor: .bottom)
+            let wide = try drawn.scrollViews().filter { ($0.documentView?.frame.width ?? 0) > $0.contentSize.width + 1 }
+            XCTAssertFalse(wide.isEmpty, "\(name): nothing scrolls sideways")
+            for scroll in wide {
+                XCTAssertEqual(scroll.contentView.bounds.origin.x, 0, accuracy: 0.5, "\(name) starts scrolled sideways")
+            }
+        }
+    }
+}
+#endif

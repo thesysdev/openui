@@ -42,7 +42,7 @@ struct OIUCarousel: View {
     var body: some View {
         let items = items
         ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
+            OIUScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gapPoints) {
                     ForEach(items) { item in
                         VStack(alignment: .leading, spacing: 0) {

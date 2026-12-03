@@ -48,6 +48,7 @@ final class Drawn {
     let recorder: Recorder
     init(_ source: String, library: OpenUILibrary = IntelligentUI.library, width: CGFloat = 390, height: CGFloat = 800,
          colorScheme: ColorScheme = .light, streaming: Bool = false, reduceMotion: Bool? = nil,
+         scrollAnchor: UnitPoint? = nil,
          environment: @escaping (inout EnvironmentValues) -> Void = { _ in }) {
         recorder = Recorder()
         let box = EventBox()
@@ -57,7 +58,10 @@ final class Drawn {
                            backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)
+        // `scrollAnchor`: the default scroll anchor of the host around the page, as a chat list that
+        // opens at its newest message sets (`.defaultScrollAnchor(.bottom)`).
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).openUIRenderObserver(recorder)
+            .defaultScrollAnchor(scrollAnchor)
             .frame(width: width, height: height, alignment: .topLeading)
             .coordinateSpace(.named(OpenUILayoutReport.coordinateSpace))
             .background(colorScheme == .dark ? SwiftUI.Color.black : SwiftUI.Color.white)

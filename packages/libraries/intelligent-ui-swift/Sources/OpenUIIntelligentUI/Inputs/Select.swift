@@ -74,7 +74,7 @@ private struct OIUSelectMenu: View {
 
     var body: some View {
         let theme = IntelligentTheme.forScheme(colorScheme)
-        ScrollView(.vertical) {
+        OIUScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(items.indices, id: \.self) { index in
                     OIUSelectRow(item: items[index], selected: items[index].value == chosen, theme: theme) {

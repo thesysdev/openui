@@ -42,7 +42,7 @@ struct OIUTable: View {
         let shape = RoundedRectangle(cornerRadius: 14)
         Group {
             if let inner, tracks.width > inner + 0.5 {
-                ScrollView(.horizontal) {
+                OIUScrollView(.horizontal) {
                     grid(model, widths: tracks.widths, style: style).padding(1)
                 }
             } else {

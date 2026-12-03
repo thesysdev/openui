@@ -39,7 +39,7 @@ struct OIUSegmentedControl: View {
             } else {
                 ViewThatFits(in: .horizontal) {
                     track.fixedSize()
-                    ScrollView(.horizontal, showsIndicators: false) { track.fixedSize() }
+                    OIUScrollView(.horizontal, showsIndicators: false) { track.fixedSize() }
                 }
             }
         }

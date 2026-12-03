@@ -68,7 +68,7 @@ struct CartesianPlot: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            ScrollView(.horizontal) {
+            OIUScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
                     legendButtons(visibleCount: visibleCount)
                 }

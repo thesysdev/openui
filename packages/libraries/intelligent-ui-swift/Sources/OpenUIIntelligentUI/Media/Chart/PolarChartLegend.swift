@@ -35,7 +35,7 @@ struct PolarChartLegend: View {
                 ScrollViewReader { reader in
                     VStack(spacing: 0) {
                         scrollHeader(reader)
-                        ScrollView(.vertical) {
+                        OIUScrollView(.vertical) {
                             LazyVStack(spacing: 0) { rows(data.slices[...]) }
                                 .onGeometryChange(for: CGFloat.self) { proxy in
                                     max(0, -proxy.frame(in: .named(Self.space)).minY)
