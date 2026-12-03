@@ -16,7 +16,7 @@ import {
 import { provideOpenUIContext, type OpenUIContextValue } from "./context.js";
 import type { Library } from "./library.js";
 import { Button, Spinner, View } from "./parts.js";
-import { BOUNDARY_ERRORS, renderDeep, RenderNode } from "./RenderNode.js";
+import { renderDeep, RenderNode, SET_RENDER_ERROR } from "./RenderNode.js";
 import { useRendererRuntime } from "./useRendererRuntime.js";
 
 export interface RendererQueryState {
@@ -136,7 +136,7 @@ const RendererMessage = defineComponent({
       },
     });
     provideOpenUIContext(context);
-    provide(BOUNDARY_ERRORS, (boundary, failure) => runtime.setRenderError(boundary, failure));
+    provide(SET_RENDER_ERROR, (boundary, failure) => runtime.setRenderError(boundary, failure));
 
     const query = computed<RendererQueryState>(() => {
       const { isQueryLoading: isLoading, queryErrors } = tree.value;
