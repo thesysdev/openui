@@ -100,7 +100,7 @@ function handleAction(event: ActionEvent) {
 | `isStreaming`   | `boolean`                                                             | Whether the model is still producing text; defaults to `false`      |
 | `onAction`      | `(event: ActionEvent) => void`                                        | Continuation or URL action dispatched by a component                |
 | `onStateUpdate` | `(state: Record<string, any>) => void`                                | Updated store snapshot                                              |
-| `initialState`  | `Record<string, any>`                                                 | State for initial hydration                                         |
+| `initialState`  | `Record<string, any>`                                                 | State to hydrate; a new object adds or overwrites state             |
 | `onParseResult` | `(result: ParseResult \| null) => void`                               | Current parse result                                                |
 | `toolProvider`  | `Record<string, (args) => Promise<unknown>> \| McpClientLike \| null` | Async function map or MCP-like client for `Query()` and mutations   |
 | `queryLoader`   | `Component \| VNode \| null`                                          | Indicator displayed while a query is loading; defaults to a spinner |

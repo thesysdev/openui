@@ -280,6 +280,8 @@ suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> U
 
 A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
 
+Like react-lang, two fast presses of a button send two events; guard double submits in your `onAction` handler (or your button) if each press costs a model turn.
+
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
 ```kotlin
