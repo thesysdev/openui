@@ -138,10 +138,10 @@ class StreamingParityTest {
             is ElementNode, is ActionPlan, is ReactiveAssign -> write(sb, PropValue.fromJson(OrderedJson.encode(v)))
             is Boolean -> sb.append(v)
             is Int -> sb.append(v)
-            is String -> quote(sb, v)
+            is String -> OrderedJson.quote(v, sb)
             is PropValue.Bool -> sb.append(v.value)
             is PropValue.Num -> sb.append(v.toJsString())
-            is PropValue.Str -> quote(sb, v.value)
+            is PropValue.Str -> OrderedJson.quote(v.value, sb)
             is PropArray -> { sb.append('['); for (i in 0 until v.size) { if (i > 0) sb.append(','); write(sb, v[i]) }; sb.append(']') }
             is PropObject -> writeObject(sb, v.keys.associateWith { v[it] })
             is List<*> -> { sb.append('['); v.forEachIndexed { i, x -> if (i > 0) sb.append(','); write(sb, x ?: NULL) }; sb.append(']') }
@@ -157,32 +157,11 @@ class StreamingParityTest {
             val x = m[k] ?: continue
             if (!first) sb.append(',')
             first = false
-            quote(sb, k)
+            OrderedJson.quote(k, sb)
             sb.append(':')
             write(sb, x)
         }
         sb.append('}')
-    }
-
-    /** `JSON.stringify` of a string. */
-    private fun quote(sb: StringBuilder, s: String) {
-        sb.append('"')
-        for ((i, c) in s.withIndex()) {
-            when {
-                c == '"' -> sb.append("\\\"")
-                c == '\\' -> sb.append("\\\\")
-                c == '\b' -> sb.append("\\b")
-                c == '\u000C' -> sb.append("\\f")
-                c == '\n' -> sb.append("\\n")
-                c == '\r' -> sb.append("\\r")
-                c == '\t' -> sb.append("\\t")
-                c < ' ' -> sb.append("\\u").append(String.format("%04x", c.code))
-                c.isHighSurrogate() && !(i + 1 < s.length && s[i + 1].isLowSurrogate()) -> sb.append("\\u").append(String.format("%04x", c.code))
-                c.isLowSurrogate() && !(i > 0 && s[i - 1].isHighSurrogate()) -> sb.append("\\u").append(String.format("%04x", c.code))
-                else -> sb.append(c)
-            }
-        }
-        sb.append('"')
     }
 
     private fun sha(s: String): String =
