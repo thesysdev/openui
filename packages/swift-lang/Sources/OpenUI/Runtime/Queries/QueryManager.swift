@@ -160,7 +160,7 @@ final class QueryManager {
             }
         case .failure(let error):
             for id in queryOrder where queries[id]?.cacheKey == cacheKey {
-                queries[id]?.error = QueryErrors.query(error, toolName: toolName, statementId: id)
+                queries[id]?.error = QueryErrors.failure(error, of: .query, toolName: toolName, statementId: id)
                 cache[cacheKey]?.failed = true
             }
         }
@@ -386,7 +386,7 @@ final class QueryManager {
             success = true
         case .failure(let error):
             mutations[sid]?.result = LangMutationResult(status: .error, error: .string(QueryErrors.message(error)))
-            mutations[sid]?.error = QueryErrors.mutation(error, toolName: toolName, statementId: sid)
+            mutations[sid]?.error = QueryErrors.failure(error, of: .mutation, toolName: toolName, statementId: sid)
         }
         rebuildSnapshot()
         notify()

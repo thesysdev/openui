@@ -146,6 +146,15 @@ struct OpenUINodeInfo {
     enum Entry {
         case scalar(OpenUIValue)
         case child(OpenUINodeInfo)
+
+        /// The entry of a slot entry; nil for one that is never drawn (null, an object, an action).
+        @MainActor init?(_ entry: SlotEntry) {
+            switch entry {
+            case .scalar(let v): self = .scalar(v)
+            case .child(let n): self = .child(OpenUINodeInfo(n))
+            case .other: return nil
+            }
+        }
     }
 
     var id: OpenUINodeID { OpenUINodeID(raw: node.id) }
@@ -171,13 +180,7 @@ struct OpenUINodeInfo {
         zip(node.content.names, node.content.props).compactMap { name, prop in
             guard case .slot(let items) = prop else { return nil }
             return (name, items.map { group in
-                group.compactMap { entry -> Entry? in
-                    switch entry {
-                    case .scalar(let v): return .scalar(v)
-                    case .child(let n): return .child(OpenUINodeInfo(n))
-                    case .other: return nil
-                    }
-                }
+                group.compactMap(Entry.init)
             })
         }
     }
@@ -189,13 +192,7 @@ extension OpenUINodeInfo {
     /// objects, but they are mounted and observed like any child when their parent draws them.
     var objectSlots: [(path: String, entries: [Entry])] {
         node.content.objectSlots.map { slot in
-            (slot.path, slot.entries.compactMap { entry -> Entry? in
-                switch entry {
-                case .scalar(let v): return .scalar(v)
-                case .child(let n): return .child(OpenUINodeInfo(n))
-                case .other: return nil
-                }
-            })
+            (slot.path, slot.entries.compactMap(Entry.init))
         }
     }
 }

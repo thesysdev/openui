@@ -96,8 +96,7 @@ public struct OpenUILibrary: Sendable {
             }
         }
         // Tools, actions and functions take and return data only (a component or an action would never decode).
-        func checkData(_ kind: String, _ name: String, _ params: [OpenUIProp], _ returns: OpenUIPropType?) throws(OpenUILibraryError) {
-            let what = "\(kind.prefix(1).lowercased() == "a" ? "an" : "a") \(kind.lowercased())"
+        func checkData(_ kind: String, _ what: String, _ name: String, _ params: [OpenUIProp], _ returns: OpenUIPropType?) throws(OpenUILibraryError) {
             let rule = "(no components, models or actions; data structs are @OpenUIModel(.inline))"
             for p in params where !p.type.isData {
                 throw OpenUILibraryError("\(kind) \"\(name)\": param \"\(p.name)\" is \(LibrarySpec.typeText(p.type)); \(what) takes data only \(rule)")
@@ -109,10 +108,10 @@ public struct OpenUILibrary: Sendable {
         var toolNames = Set<String>()
         for tool in tools {
             guard toolNames.insert(tool.name).inserted else { throw OpenUILibraryError("Tool \"\(tool.name)\" is registered twice") }
-            try checkData("Tool", tool.name, tool.params, tool.returns)
+            try checkData("Tool", "a tool", tool.name, tool.params, tool.returns)
         }
-        for action in actions { try checkData("Action", action.name, action.params, nil) }
-        for function in typedFunctions { try checkData("Function", function.name, function.params, function.returns) }
+        for action in actions { try checkData("Action", "an action", action.name, action.params, nil) }
+        for function in typedFunctions { try checkData("Function", "a function", function.name, function.params, function.returns) }
         var byName: [String: OpenUIComponentDefinition] = [:]
         for c in components {
             guard byName[c.name] == nil else { throw OpenUILibraryError("Component \"\(c.name)\" is registered twice") }

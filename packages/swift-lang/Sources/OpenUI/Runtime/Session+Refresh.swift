@@ -89,7 +89,7 @@ extension OpenUISession {
         let queriesDue = queryEffectDue
         queryEffectDue = false
         let fetchesBefore = queries.nextFetch
-        if parsed != nil, !blocked, isActive, [resultVersion, values.version, generation] != lastQueryInputs, !queriesDue {
+        if parsed != nil, !blocked, isActive, currentQueryInputs != lastQueryInputs, !queriesDue {
             // react-lang evaluates queries in an effect, after the render: the tree is drawn first
             // (not loading), then the fetch starts (loading) on the next main-actor turn.
             scheduleQueryEffect()
@@ -164,12 +164,17 @@ extension OpenUISession {
         setRoot(node)
     }
 
+    /// What the query evaluation depends on now.
+    private var currentQueryInputs: QueryInputs {
+        QueryInputs(result: resultVersion, store: values.version, generation: generation)
+    }
+
     /// Evaluates query statements when their inputs changed (react-lang's query effect deps: the
     /// statements, the store snapshot, the manager) and registers mutations.
     private func runQueries(_ parsed: LangParseResult) {
-        let inputs = [resultVersion, values.version, generation]
+        let inputs = currentQueryInputs
         guard inputs != lastQueryInputs else { return }
-        let statementsChanged = lastQueryInputs.map { $0[0] != resultVersion || $0[2] != generation } ?? true
+        let statementsChanged = lastQueryInputs.map { $0.result != inputs.result || $0.generation != inputs.generation } ?? true
         lastQueryInputs = inputs
         if statementsChanged {
             let ctx = evaluationContext(ErrorSink())

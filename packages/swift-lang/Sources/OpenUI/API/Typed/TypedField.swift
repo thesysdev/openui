@@ -190,15 +190,14 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                                               value: element.raw(key: name, scope: form))
                 })
             let key = FieldRegistration.Key(name: name, rules: rules, streaming: streaming, form: form.map(ObjectIdentifier.init))
+            // Stores the initial value once the message settled and registers the field with its form.
+            let sync = { (key: FieldRegistration.Key) in
+                if !key.streaming { element.writeDefault(key: key.name, scope: form) }
+                registration.update(key, session: session, node: node, scope: form) { element.raw(key: key.name, scope: form) }
+            }
             content(field)
-                .onAppear {
-                    if !streaming { element.writeDefault(key: name, scope: form) }
-                    registration.update(key, session: session, node: node, scope: form) { element.raw(key: name, scope: form) }
-                }
-                .onChange(of: key) { _, next in
-                    if !next.streaming { element.writeDefault(key: next.name, scope: form) }
-                    registration.update(next, session: session, node: node, scope: form) { element.raw(key: next.name, scope: form) }
-                }
+                .onAppear { sync(key) }
+                .onChange(of: key) { _, next in sync(next) }
                 // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
                 // initial value is stored again.
                 .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in

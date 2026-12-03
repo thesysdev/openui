@@ -59,17 +59,22 @@ final class Forms {
     }
 
     func set(scope: FormScope, field: String, _ message: String?) {
-        guard errors[scope.id]?[field] != message else { return }
-        errors[scope.id, default: [:]][field] = message
-        cells[scope.id]?[field]?.version += 1
+        var next = errors[scope.id] ?? [:]
+        next[field] = message
+        replace(scope.id, with: next)
     }
 
     /// `validateForm`: replaces the scope's messages.
     func replace(scope: FormScope, with next: [String: String]) {
-        let old = errors[scope.id] ?? [:]
+        replace(scope.id, with: next)
+    }
+
+    /// Stores the messages of scope `id` and bumps the cells of the fields whose message changed.
+    private func replace(_ id: Int, with next: [String: String]) {
+        let old = errors[id] ?? [:]
         guard old != next else { return }
-        errors[scope.id] = next
-        for name in Set(old.keys).union(next.keys) where old[name] != next[name] { cells[scope.id]?[name]?.version += 1 }
+        errors[id] = next
+        for name in Set(old.keys).union(next.keys) where old[name] != next[name] { cells[id]?[name]?.version += 1 }
     }
 
     /// An `OpenUIForm` left the screen: its messages go (its fields unregister themselves).
@@ -79,9 +84,7 @@ final class Forms {
 
     /// Drops every message (a replaced message starts clean).
     func clearAll() {
-        let old = errors
-        errors = [:]
-        for (scope, names) in old { for name in names.keys { cells[scope]?[name]?.version += 1 } }
+        for id in errors.keys { replace(id, with: [:]) }
     }
 
     private func cell(_ scope: Int, _ field: String) -> VersionCell {

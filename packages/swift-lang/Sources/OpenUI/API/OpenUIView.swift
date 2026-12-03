@@ -8,11 +8,18 @@ import SwiftUI
 public struct OpenUIView<Content: View>: View {
     /// The owned session, created on first draw (not per init: a parent redraw rebuilds this struct).
     @State private var holder = SessionHolder()
-    private let external: OpenUISession?
-    private let inputs: Inputs?
-    /// The environment path: the text so far, the rest from the environment modifiers.
-    private let message: (source: String, isStreaming: Bool, state: Binding<OpenUIState>?)?
+    private let source: Source
     private let content: (OpenUIViewScope) -> Content
+
+    /// Where the message comes from.
+    private enum Source {
+        /// The environment path: the text so far, the rest from the environment modifiers.
+        case message(source: String, isStreaming: Bool, state: Binding<OpenUIState>?)
+        /// Every input given (what the modifiers fill in).
+        case inputs(Inputs)
+        /// A session the caller owns.
+        case session(OpenUISession)
+    }
 
     fileprivate struct Inputs {
         let source: String
@@ -37,9 +44,7 @@ public struct OpenUIView<Content: View>: View {
     ///   is what the view shows without it. The slots stack in a `VStack(alignment: .leading, spacing: 0)`.
     public init(_ source: String, isStreaming: Bool, state: Binding<OpenUIState>? = nil,
                 @ViewBuilder content: @escaping (OpenUIViewScope) -> Content) {
-        external = nil
-        inputs = nil
-        message = (source, isStreaming, state)
+        self.source = .message(source: source, isStreaming: isStreaming, state: state)
         self.content = content
     }
 
@@ -50,28 +55,25 @@ public struct OpenUIView<Content: View>: View {
          onError: @escaping @MainActor ([OpenUIError]) -> Void,
          onStateUpdate: @escaping @MainActor (OpenUIState) -> Void,
          content: @escaping (OpenUIViewScope) -> Content) {
-        external = nil
-        inputs = Inputs(source: source, isStreaming: isStreaming, library: library,
-                        toolProvider: toolProvider, initialState: initialState,
-                        onAction: onAction, onError: onError, onStateUpdate: onStateUpdate)
-        message = nil
+        self.source = .inputs(Inputs(source: source, isStreaming: isStreaming, library: library,
+                                     toolProvider: toolProvider, initialState: initialState,
+                                     onAction: onAction, onError: onError, onStateUpdate: onStateUpdate))
         self.content = content
     }
 
     /// A message whose session the caller owns (tests).
     init(session: OpenUISession, @ViewBuilder content: @escaping (OpenUIViewScope) -> Content) {
-        external = session
-        inputs = nil
-        message = nil
+        source = .session(session)
         self.content = content
     }
 
     public var body: some View {
-        if let session = external {
+        switch source {
+        case .session(let session):
             SessionView(session: session, content: content)
-        } else if let message {
-            SetupMessageView(source: message.source, isStreaming: message.isStreaming, state: message.state, content: content)
-        } else if let inputs {
+        case .message(let text, let isStreaming, let state):
+            SetupMessageView(source: text, isStreaming: isStreaming, state: state, content: content)
+        case .inputs(let inputs):
             let session = holder.session(inputs)
             // The latest provider and callbacks (react-lang's refs): not observed, nothing reruns.
             let _ = session.setInputs(provider: inputs.toolProvider, onAction: inputs.onAction, onError: inputs.onError,

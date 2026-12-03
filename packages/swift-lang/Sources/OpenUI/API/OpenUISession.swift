@@ -46,8 +46,8 @@ final class OpenUISession {
     @ObservationIgnored var isActive = true
     @ObservationIgnored var transactionDepth = 0
     @ObservationIgnored var refreshNeeded = false
-    /// (result version, store version, generation) of the last query evaluation.
-    @ObservationIgnored var lastQueryInputs: [Int]?
+    /// The inputs of the last query evaluation.
+    @ObservationIgnored var lastQueryInputs: QueryInputs?
     /// The query evaluation waits for the next main-actor turn (react-lang's effect after render).
     @ObservationIgnored var queryEffectScheduled = false
     @ObservationIgnored var queryEffectDue = false
@@ -260,4 +260,12 @@ final class SessionInputs {
          onError: @escaping @MainActor ([OpenUIError]) -> Void, onStateUpdate: @escaping @MainActor (OpenUIState) -> Void) {
         self.provider = provider; self.onAction = onAction; self.onError = onError; self.onStateUpdate = onStateUpdate
     }
+}
+
+/// What a query evaluation depends on: the parse result's version, the store's version and the
+/// session's generation.
+struct QueryInputs: Equatable {
+    let result: Int
+    let store: Int
+    let generation: Int
 }

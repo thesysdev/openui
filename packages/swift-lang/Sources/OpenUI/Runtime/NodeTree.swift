@@ -55,13 +55,12 @@ final class NodeTree {
         var objectSlots: [ObjectSlot] = []
         props.reserveCapacity(names.count)
         for name in names {
-            guard let raw = element.props[name], !raw.isAbsent else {
+            guard let value = element.props[name], !value.isAbsent else {
                 props.append(.absent)
                 continue
             }
             let declared = node.definition?.props.first { $0.name == name }
             let drawn = declared.map { Self.drawsScalars($0.type) } ?? true
-            let value = raw
             values[name] = value
             switch value.kind {
             case .element, .array:
