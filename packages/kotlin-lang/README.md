@@ -263,11 +263,11 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
   Swift `OpenUITools`); `names` lists its tools. A provider throws `OpenUIToolNotFound(name, available)` for a
   name it does not answer: the message reports `tool-not-found`, its hint the `available` names.
 - A failed query reads its defaults. A query refetches when its args change, at most once per burst; a stale answer
-  never overwrites a newer one; fetches stop when the message leaves. New text (an edit, a regenerated message)
+  never overwrites a newer one; fetches stop when the message leaves (and nothing keeps its holder). New text (an edit, a regenerated message)
   keeps the query results and mutation results: an unchanged query is not fetched again. While streaming a
   query has not run: `q.x` reads null (react).
 - A mutation step awaits its tool; a failure halts the plan (`mutation/tool-error`). The call itself is not
-  cancelled when the view leaves; the rest of the plan stops.
+  cancelled when the view leaves; the rest of the plan stops unless the holder is kept.
 
 ## The library
 
@@ -293,6 +293,13 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore.
+- Hoist the holder per message to keep its query and mutation results too (in memory, never in the Bundle). A
+  holder from `rememberOpenUIState` called above the `LazyColumn` (in a `key(message.id)` per message), or one
+  the app keeps in a ViewModel (`OpenUIStateHolder(saved)`, registered with `addCloseable(holder)`), keeps the
+  message's runtime while the view is away: a message scrolled back (or, from a ViewModel, rotated) shows its
+  results without fetching again, a mutation that finished meanwhile shows its result and its plan's later steps
+  ran, and only polling pauses. A holder remembered next to the view leaves with it: the message starts fresh
+  (react-lang remounting a Renderer) and a plan waiting on a mutation stops. `close()` releases an app holder.
 - `OpenUIState.fromJson(json)` throws `OpenUIException` (`parse-failed`) on invalid JSON or JSON that is not an
   object (Swift `OpenUIState(json:)`); `rememberOpenUIState(saved)` starts empty for such a `saved`. An
   `OpenUIState` has `keys`, `state[key]`, `toJson()` and `OpenUIState.EMPTY`; `holder.state` is the state now

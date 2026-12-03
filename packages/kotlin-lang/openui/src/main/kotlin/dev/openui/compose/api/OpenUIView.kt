@@ -27,7 +27,8 @@ import dev.openui.compose.view.NodeHost
  * Parameters follow the Compose order: required, [modifier], then the optional ones.
  *
  * - [state]: the message's state (`rememberOpenUIState(saved)`), restored when the view starts and
- *   updated on every change; persist `state.toJson()`. Without one the state lives as long as the view.
+ *   updated on every change; persist `state.toJson()`. The holder also keeps the message's query and
+ *   mutation results while it is kept (see [OpenUIStateHolder]). Without one they live as long as the view.
  * - [tools]: your tool handlers (`openUITools { ... }`), for `Query` and `Mutation`. A call to a tool
  *   they do not answer is a `tool-not-found` error in [onError]. A mutation's tool call is not
  *   cancelled when the view goes away.
@@ -43,9 +44,10 @@ import dev.openui.compose.view.NodeHost
  *
  * The renderer has no theme: the component library draws its own look. The latest callbacks and
  * provider are used when they fire, so passing new lambdas on every recomposition costs nothing; a
- * provider reset happens only when it goes to or from null. The view owns its message's runtime: when
- * it leaves the composition its fetches and plans stop. The first composition parses [source] at once,
- * so the first frame already shows the message.
+ * provider reset happens only when it goes to or from null. The message's runtime lives with [state]
+ * while that holder is kept, else with the view: when the view leaves the composition and nothing keeps
+ * its holder, its fetches and plans stop. The first composition parses [source] at once, so the first
+ * frame already shows the message.
  */
 @Composable
 public fun OpenUIView(
@@ -84,7 +86,11 @@ public interface OpenUIViewScope {
     public fun DefaultContent(modifier: Modifier = Modifier)
 }
 
-/** A session for [library] (a new library makes a new session), deactivated when this call leaves the composition. */
+/**
+ * A session for [library] (a new library makes a new session): the one [state] keeps when it has one
+ * for that library, else a new one. When this call leaves the composition the session stops, unless
+ * its holder is still kept ([OpenUISession.lastViewLeft]).
+ */
 @Composable
 internal fun rememberOpenUISession(
     library: OpenUILibrary,
@@ -117,9 +123,11 @@ private fun rememberSession(
     val stableTools = remember { LatestTools(latestTools) }
     val passedTools = if (tools == null) null else stableTools
     val session = remember(library) {
-        val initial = state?.state?.takeIf { it.keys.isNotEmpty() }
-        OpenUISession(library, passedTools, initial, OpenUILimits.Default, onAction, onError, onStateUpdate, dispatcher)
-            .also {
+        // A view that comes back with the same holder (a lazy list scrolled it away and back) gets the
+        // message's runtime back: no fetch again, mutation results kept.
+        state?.session?.takeIf { it.library === library }?.also { it.actionHandlersState = latestActions }
+            ?: OpenUISession(library, passedTools, state?.state?.takeIf { it.keys.isNotEmpty() }, OpenUILimits.Default,
+                onAction, onError, onStateUpdate, dispatcher).also {
                 it.stateHolder = state
                 it.actionHandlersState = latestActions
                 if (source != null) it.prime(source, isStreaming)
@@ -130,13 +138,20 @@ private fun rememberSession(
         // A new holder (a saved state the app loaded late): its state is the message's, unless the
         // user has edited it already.
         if (state != null && state !== session.stateHolder) session.loadSavedState(state.state)
+        // The session moves to a new holder with its state (a holder per saved value).
+        session.stateHolder?.let { if (it !== state && it.session === session) it.session = null }
         session.stateHolder = state
+        if (state != null && state.session !== session) {
+            // A new library replaced the holder's session: the old one is no view's any more.
+            state.session?.let { if (it.ownerViews == 0) it.deactivate() }
+            state.session = session
+        }
         session.actionHandlersState = latestActions
         session.release()
     }
     DisposableEffect(session) {
-        session.activate()
-        onDispose { session.deactivate() }
+        session.viewAttached()
+        onDispose { if (--session.ownerViews == 0) session.lastViewLeft() }
     }
     return session
 }

@@ -84,6 +84,8 @@ internal class QueryManager(private val host: QueryHost) {
     private val mutations = LinkedHashMap<String, MutationEntry>()
     private val cache = HashMap<String, CacheEntry>()
     private var disposed = false
+    /** No view shows the message, but its holder keeps it (a list scrolled it away): timers skip their fetches. */
+    var pollingPaused = false
     /** Moves on dispose and reset: a fetch or mutation from before is stale. */
     private var epoch = 0
 
@@ -245,7 +247,7 @@ internal class QueryManager(private val host: QueryHost) {
     private fun startTimer(q: Entry, sid: String, seconds: Double): Job = host.scope.launch {
         while (true) {
             delay((seconds * 1000).toLong())
-            if (disposed || host.provider == null || q.waiting) continue
+            if (disposed || pollingPaused || host.provider == null || q.waiting) continue
             if (cache[q.cacheKey]?.inFlight != true) {
                 executeFetch(q.cacheKey, sid)
                 changed()

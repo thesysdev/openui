@@ -655,6 +655,26 @@ public class OpenUISession internal constructor(
     /** The holder [OpenUIView] keeps the state in (`rememberOpenUIState`), updated with every reported change. */
     internal var stateHolder: OpenUIStateHolder? = null
 
+    /** [OpenUIView]s that own this session now (not the harness's `OpenUIView(session)`). */
+    internal var ownerViews = 0
+
+    /**
+     * The last owning view left. A holder that is still kept (hoisted above a lazy list, or held by a
+     * ViewModel) keeps the session going: only polling pauses, so plans, fetches and mutation results
+     * go on and a view that comes back with the holder shows them. Otherwise the message is gone and
+     * the session stops (react-lang unmount): pending plans stop, fetches and timers stop.
+     */
+    internal fun lastViewLeft() {
+        if (stateHolder?.isKept == true) queries.pollingPaused = true else deactivate()
+    }
+
+    /** A view owns the session again. */
+    internal fun viewAttached() {
+        ownerViews++
+        queries.pollingPaused = false
+        activate()
+    }
+
     /** The state is past [OpenUIStateHolder.MAX_SAVED_CHARS]: the holder's Bundle copy no longer follows it. */
     private var stateTooLarge = false
 
