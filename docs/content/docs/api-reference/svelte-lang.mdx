@@ -13,23 +13,9 @@ For a runnable SvelteKit chat integration with the Vercel AI SDK, see the [Svelt
 npm install @openuidev/svelte-lang zod
 ```
 
-Version `0.4.1` requires Svelte `>=5.0.0` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas.
+Version `0.5.0` requires Svelte `>=5.3.0` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas.
 
-<Callout type="info">
-  This renderer is on 0.4. Keep `@openuidev/lang-core` at `^0.4` with it. The OpenUI Lang 1.0
-  features (single-step actions, custom functions, custom actions) need the [React
-  renderer](/docs/api-reference/react-lang) for now. See [What's New in
-  1.0](/docs/openui-lang/whats-new#vue-svelte-and-angular).
-</Callout>
-
-<Callout type="info">
-  The Svelte renderer covers component rendering, simple actions, and form state. It does not yet
-  evaluate prop expressions (ternaries, built-ins, `Each`, references), execute `Action([...])` step
-  plans, run `Query()` calls or mutations, or manage `$variable` state, and it has no
-  `toolProvider`, `queryLoader`, or `onError` props. The [React](/docs/api-reference/react-lang),
-  [Vue](/docs/api-reference/vue-lang), and [Angular](/docs/api-reference/angular-lang) runtimes
-  support them.
-</Callout>
+It runs on the `@openuidev/lang-core` 1.3 runtime, the same runtime as [`@openuidev/react-lang`](/docs/api-reference/react-lang), so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
 ## Define a library
 
@@ -71,7 +57,7 @@ const schema = library.toJSONSchema();
 
 `createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`.
 
-The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a SvelteKit server route, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing `.svelte` files.
+The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a SvelteKit server route, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing `.svelte` files. `openui generate` cannot load a library that imports `.svelte` files; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt`.
 
 ## `Renderer`
 
@@ -102,14 +88,17 @@ Pass the accumulated response text as it streams. Callbacks are ordinary props.
 | `onStateUpdate` | `(state: Record<string, any>) => void`  | Updated form state map                                         |
 | `initialState`  | `Record<string, any>`                   | State to hydrate; a new object adds or overwrites keys         |
 | `onParseResult` | `(result: ParseResult \| null) => void` | Current parse result                                           |
+| `toolProvider`  | function map \| MCP client              | Runs `Query()` and `Mutation()` tools                          |
+| `onError`       | `(errors: OpenUIError[]) => void`       | Structured errors; `[]` when resolved                          |
+| `queryLoader`   | `Snippet`                               | Loading indicator while queries fetch; defaults to a spinner   |
 
 The renderer builds its parser from `library` once when it mounts. To switch libraries, wrap the `Renderer` in a `{#key library}` block.
 
-The renderer does not pass `library.root` to its parser. It renders the `root` statement when one exists, and otherwise the first component statement; `root` still shapes the generated prompt.
+A program renders from its `root =` statement.
 
 `initialState` and `onStateUpdate` use the shape `{ [formName]: { [fieldName]: { value, componentType } } }`. Fields set without a form name are stored at the top level.
 
-A component that throws while rendering is logged to the console and renders nothing until its node or props change. Parse exceptions are also logged, and the renderer shows nothing until the response parses again.
+A component that throws while rendering keeps its last good render and reports a `render-error`. Without `onError`, errors are logged once with `console.error`.
 
 ## Nested components with `renderNode`
 
@@ -147,7 +136,7 @@ Call these helpers during component initialization, in the `<script>` block of a
 | `getIsStreaming()`     | `() => boolean` getter                        |
 | `getGetFieldValue()`   | Runtime `getFieldValue` function              |
 | `getSetFieldValue()`   | Runtime `setFieldValue` function              |
-| `getFormName()`        | Current form name, or `undefined`             |
+| `getFormName()`        | `() => string \| undefined` getter            |
 | `useSetDefaultValue()` | Nothing; persists a default value (see below) |
 
 `setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
@@ -223,7 +212,7 @@ const result = parser.parse('root = Greeting("Alice")');
 console.log(result.root, result.meta.errors, result.meta.unresolved);
 ```
 
-In server-only code, import parser and prompt utilities directly from `@openuidev/lang-core`. Because the Svelte renderer has no `onError` prop, use `onParseResult` and inspect `result.meta.errors` to surface parser validation errors.
+In server-only code, import parser and prompt utilities directly from `@openuidev/lang-core`. The renderer's `onError` receives parser, runtime, and tool errors as `OpenUIError[]`.
 
 ## Types
 
