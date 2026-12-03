@@ -25,7 +25,9 @@ pnpm add @openuidev/lang-core
 - **Evaluate** reactive expressions, `$variables`, and query results at runtime
 - **Merge** incremental edits into existing programs
 
-For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. `@openuidev/vue-lang`, `@openuidev/svelte-lang` and `@openuidev/angular-lang` run on the lang-core runtime (`@openuidev/lang-core/runtime`).
+For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. To render with another framework, use its OpenUI package (`@openuidev/vue-lang`, `@openuidev/svelte-lang` or `@openuidev/angular-lang`).
+
+`@openuidev/lang-core/runtime` is for authors of framework renderers, not for apps: `createRendererRuntime` holds what one rendered message needs (parsing, state, queries, mutations, actions and errors), ported from react-lang's hooks. A renderer drives it and renders the tree it evaluates. react-lang does not use it.
 
 ## Quick Start
 
