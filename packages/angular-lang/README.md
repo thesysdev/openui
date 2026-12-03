@@ -367,7 +367,6 @@ these are expected forward references.
 | :------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
 | `createParser(schema, rootName?)`                        | A one-shot parser: `parse(text)` returns a `ParseResult`                                   |
 | `createStreamingParser(schema, rootName?)`               | An incremental parser: `push(chunk, complete?)`, `set(fullText, complete?)`, `getResult()` |
-| `parse(input, paramMap, rootName?)`                      | The low-level parser behind them, taking a component param map                             |
 | `generatePrompt(spec)` / `generateSystemPrompt(spec)`    | Prompt text from a prompt spec (`library.prompt()` builds one from a library)              |
 | `mergeStatements(existing, patch, rootId?)`              | Merge a patch into a program; patch statements replace existing ones by name               |
 | `buildMessage({ content, context?, attributes?, end? })` | Write a stored message with its marker lines                                               |
@@ -440,7 +439,6 @@ import type {
   ElementNode,
   ParseResult,
   OpenUIError,
-  OpenUIErrorCode,
   LibraryExtension,
   LibraryJSONSchema,
   McpClientLike,
@@ -448,7 +446,6 @@ import type {
   RendererQueryState,
   StateField,
   ToolProvider,
-  ValidationErrorCode,
 } from "@openuidev/angular-lang";
 ```
 
@@ -499,6 +496,7 @@ The renderer accepts either:
   the rule (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no
   longer has `isStreaming`.
 - **`OpenUiToolProvider` is now `ToolProviderInput`** (the old name stays for one minor).
+- `parse`, `resolveStateField`, `stripReactiveAssign`, `OpenUIErrorCode` and `ValidationErrorCode` are no longer re-exported; import them from `@openuidev/lang-core`.
 - **`injectFormName()` returns a `Signal<string | undefined>`** (read it as `formName()`). 0.4
   code that passes its result on as the form name (`getFieldValue`, `setFieldValue`,
   `triggerAction`) keeps working: the context reads the signal. `<openui-render-node
