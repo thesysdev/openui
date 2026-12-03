@@ -31,14 +31,20 @@ describe("Renderer slots", () => {
 });
 
 describe("default content markup", () => {
-  it("a root rendering <tr> inside the host's <tbody> is a direct child", async () => {
-    const tbody = document.createElement("tbody");
-    document.createElement("table").append(tbody);
-    render(Renderer, {
-      target: tbody,
-      props: { library, response: 'root = Row("a")', isStreaming: false },
+  it("anchors the spinner to a positioned wrapper, as react-lang does", async () => {
+    const view = render(Renderer, {
+      props: {
+        library,
+        response: 'root = Box(data.v)\ndata = Query("fetch", {}, {v: "fallback"})',
+        toolProvider: { fetch: () => new Promise(() => {}) },
+        isStreaming: false,
+      },
     });
     await settle();
-    expect(tbody.firstElementChild?.tagName).toBe("TR");
+    const spinner = view.getByRole("status");
+    const wrapper = spinner.parentElement!;
+    expect(wrapper.style.position).toBe("relative");
+    expect(wrapper.getAttribute("aria-busy")).toBe("true");
+    expect(wrapper.contains(view.getByText("fallback"))).toBe(true);
   });
 });
