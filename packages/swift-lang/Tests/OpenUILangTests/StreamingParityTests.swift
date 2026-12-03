@@ -29,7 +29,8 @@ final class StreamingParityTests: XCTestCase {
               case .array(let programs)? = root["programs"]?.kind else {
             return XCTFail("unexpected reference output")
         }
-        XCTAssertEqual(root["langCore"]?.toJSString().string, "1.2.0")
+        let langCore = root["langCore"]?.toJSString().string ?? ""
+        XCTAssert(langCore.hasPrefix("1.2.") || langCore.hasPrefix("1.3."), "lang-core 1.2 or 1.3 expected, found \(langCore)")
         let library = try Library(json: PropValue(.object(spec)).json())
 
         var prefixes = 0

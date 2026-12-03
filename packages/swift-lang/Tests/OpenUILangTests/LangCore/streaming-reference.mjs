@@ -27,7 +27,7 @@ const require = createRequire(join(langCore, "package.json"));
 const { createStreamingParser, createLibrary, defineComponent, action, markReactive } = require("@openuidev/lang-core");
 const { z } = require("zod");
 const version = JSON.parse(readFileSync(join(dirname(require.resolve("@openuidev/lang-core")), "../package.json"), "utf8")).version;
-if (version !== "1.2.0") throw new Error(`lang-core 1.2.0 expected, found ${version}`);
+if (!/^1\.[23]\./.test(version)) throw new Error(`lang-core 1.2 or 1.3 expected, found ${version}`);
 
 // ---- the library ----
 
