@@ -63,6 +63,16 @@ struct LayoutChild: Identifiable {
     }
 }
 
+extension OpenUIChild {
+    /// Whether the two are the same component instance. A flattened list's position does not say
+    /// so: `[@Each(...), Text("z")]` puts another node of the same type at a position when the
+    /// list grows. The runtime's node identity is not public, and an `OpenUIChild` is its
+    /// references to the node and the session, so the two are the same when their bytes are.
+    nonisolated func isSameInstance(as other: OpenUIChild) -> Bool {
+        withUnsafeBytes(of: self) { mine in withUnsafeBytes(of: other) { mine.elementsEqual($0) } }
+    }
+}
+
 extension OIUNode {
     /// The entry: a component or a scalar.
     var entry: OpenUIEntry {

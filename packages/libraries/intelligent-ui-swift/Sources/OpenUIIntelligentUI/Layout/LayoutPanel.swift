@@ -190,7 +190,7 @@ private struct LayoutPanel: View {
             let stretches = row && item.stretches(inRow: true, align: align)
             let definite = childHeight || (!row && definiteHeight) || stretches || row && item.photo
             let typography = CardTypography(child: child, direct: cardSizedType, opener: openingTitle, subtitle: subtitle)
-            let view = FlexChild(id: entry.id, typeName: child.typeName, child: child, typography: typography,
+            let view = FlexChild(id: entry.id, child: child, typography: typography,
                                  subtitlePadding: subtitle && !flow ? 2 : 0,
                                  openingRow: inOpeningRow || card && previous == nil && child.isRow,
                                  slot: LayoutSlot.flexItem(child, definiteHeight: definite),
@@ -262,8 +262,6 @@ private struct PanelStack: View {
 private struct FlexChild: View, Equatable {
     /// The child's position in its container.
     let id: Int
-    /// The child's component name: the runtime keeps a node while its position and type stay.
-    let typeName: String
     let child: OpenUIChild
     let typography: CardTypography?
     let subtitlePadding: CGFloat
@@ -273,7 +271,7 @@ private struct FlexChild: View, Equatable {
     let mediaRatio: Bool
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.typeName == rhs.typeName && lhs.typography == rhs.typography
+        lhs.id == rhs.id && lhs.child.isSameInstance(as: rhs.child) && lhs.typography == rhs.typography
             && lhs.subtitlePadding == rhs.subtitlePadding && lhs.openingRow == rhs.openingRow
             && lhs.slot == rhs.slot && lhs.photoBox == rhs.photoBox && lhs.mediaRatio == rhs.mediaRatio
     }
