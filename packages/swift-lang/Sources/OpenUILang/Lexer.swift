@@ -52,7 +52,7 @@ func tokenize(_ src: [UInt16]) -> [Token] {
                 default: break
                 }
             }
-            if afterValue || !isDigitUnit(at(i + 1)) || i + 1 >= n { push(.minus, 1); continue }
+            if afterValue || !isDigitUnit(at(i + 1)) { push(.minus, 1); continue }
         }
         if isDigitUnit(c) || (c == 45 && i + 1 < n && isDigitUnit(src[i + 1])) {
             let start = i

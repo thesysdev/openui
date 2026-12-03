@@ -19,6 +19,14 @@ final class Materializer {
     /// The statements being lowered, outermost first (lang-core `visited`), with their positions.
     var visited = [String: Int]()
     var currentStatementId: String?
+
+    /// lang-core withStatement: runs `body` with `id` as the current statement, then restores it.
+    func withStatement<T>(_ id: String?, _ body: () -> T) -> T {
+        let previous = currentStatementId
+        currentStatementId = id
+        defer { currentStatementId = previous }
+        return body()
+    }
     /// The state declaration whose own default text is being lowered: an unknown component called
     /// there belongs to it (deviation 6; lang-core attributes it to the entry).
     var ownState: String?

@@ -15,6 +15,14 @@ struct CallDef: Sendable {
     /// A library function's or action's params schema, and a function's `returns` schema.
     let schema: PropObject?
     let returns: PropValue?
+    /// The schema's `required` names.
+    let required: Set<String>
+
+    init(kind: Kind, params: [ParamDef], builtin: Bool, lazy: Bool, schema: PropObject?, returns: PropValue?) {
+        self.kind = kind; self.params = params; self.builtin = builtin; self.lazy = lazy
+        self.schema = schema; self.returns = returns
+        required = Set(schema?.get("required")?.arrayValue?.items.compactMap { $0.stringValue?.string } ?? [])
+    }
 }
 
 private func builtinDef(_ kind: CallDef.Kind, _ names: [String], lazy: Bool = false) -> CallDef {

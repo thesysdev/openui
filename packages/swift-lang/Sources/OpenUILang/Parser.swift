@@ -286,29 +286,20 @@ func buildResult(_ table: StatementView, incomplete: Bool, statementCount: Int, 
                 m.errors.append(OpenUIError(source: .parser, code: .sizeLimit, message: message, statementId: s.id))
             }
         case .query:
-            let previous = m.currentStatementId
-            m.currentStatementId = s.id
-            let args = s.expr.call!.args.map { m.materializeExpr($0, scoped: [], depth: 0) }
-            m.currentStatementId = previous
+            let args = m.withStatement(s.id) { s.expr.call!.args.map { m.materializeExpr($0, scoped: [], depth: 0) } }
             let deps = collectQueryDeps(args.count > 1 ? args[1] : nil)
             let waitFor = collectQueryReads([args.first, args.count > 1 ? args[1] : nil])
             queries.append(QueryStatementInfo(statementId: s.id, toolAST: args.first, argsAST: args.count > 1 ? args[1] : nil,
                                               defaultsAST: args.count > 2 ? args[2] : nil, refreshAST: args.count > 3 ? args[3] : nil,
                                               deps: deps.isEmpty ? nil : deps, waitFor: waitFor.isEmpty ? nil : waitFor, complete: true))
         case .mutation:
-            let previous = m.currentStatementId
-            m.currentStatementId = s.id
-            let args = s.expr.call!.args.map { m.materializeExpr($0, scoped: [], depth: 0) }
-            m.currentStatementId = previous
+            let args = m.withStatement(s.id) { s.expr.call!.args.map { m.materializeExpr($0, scoped: [], depth: 0) } }
             mutations.append(MutationStatementInfo(statementId: s.id, toolAST: args.first, argsAST: args.count > 1 ? args[1] : nil))
         case .value: break
         }
     }
     for cycle in findQueryCycles(queries) {
-        let previous = m.currentStatementId
-        m.currentStatementId = cycle[0]
-        m.issue("Query", "", .queryCycle(cycle))
-        m.currentStatementId = previous
+        m.withStatement(cycle[0]) { m.issue("Query", "", .queryCycle(cycle)) }
     }
     // Auto-declare: a $name read anywhere but not declared defaults to null.
     for dep in table.stateReads(excluding: partialRef) where state.get(dep) == nil { state.set(dep, .null) }

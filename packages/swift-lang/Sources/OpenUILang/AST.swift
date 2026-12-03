@@ -313,9 +313,7 @@ extension ASTNode {
         func name(_ key: String) -> String { o.get(key).map { $0.jsString().string } ?? "undefined" }
         func list(_ key: String) -> [ASTNode] { o.get(key)?.arrayValue?.items.map { fromData($0, depth: depth + 1, memo: memo) } ?? [] }
         switch o.get("k")!.stringValue!.string {
-        case "Str": return o.get("v").map { ASTNode(.value($0)) } ?? ASTNode(.value(.undefined))
-        case "Num": return o.get("v").map { ASTNode(.value($0)) } ?? ASTNode(.value(.undefined))
-        case "Bool": return o.get("v").map { ASTNode(.value($0)) } ?? ASTNode(.value(.undefined))
+        case "Str", "Num", "Bool": return o.get("v").map { ASTNode(.value($0)) } ?? ASTNode(.value(.undefined))
         case "Null": return .null
         case "Ph": return ASTNode(.ph(name("n")))
         case "Ref": return ASTNode(.ref(name("n")))
