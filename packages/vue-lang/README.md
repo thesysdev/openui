@@ -268,10 +268,10 @@ silently (react-lang reports it as `parse-failed`).
 
 ## Migrating
 
-### From 0.4 to 0.5
+### From 0.4 to 1.3
 
-0.5 runs on `@openuidev/lang-core` `~1.3.0` and its message runtime, and follows
-`@openuidev/react-lang` 1.2:
+1.3 runs on `@openuidev/lang-core` `~1.3.0` and its message runtime, and follows
+`@openuidev/react-lang` 1.3:
 
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
 - `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
