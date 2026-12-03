@@ -196,6 +196,8 @@ export class QuickStartView {
 | `action()`                  | Schema for an action prop (one step, or `Action([...])`)                                                                                                                                           |
 | `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read it with `injectStateField()`                                                                                                                       |
 
+Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
+
 ```ts
 import {
   action,
