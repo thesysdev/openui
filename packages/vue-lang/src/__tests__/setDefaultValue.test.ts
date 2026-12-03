@@ -45,7 +45,7 @@ it("applies the latest default once streaming ends, and not again on other store
   await view.type("other", "x");
   expect(shown()).toBe("large");
   // An emptied field gets its default again: the field's value is an input of the effect, as in
-  // react-lang's useSetDefaultValue (deps include existingValue). 0.4 skipped this; 0.5 matches React.
+  // react-lang's useSetDefaultValue (deps include existingValue). 0.4 skipped this; 1.3 matches React.
   await view.click("Empty");
   expect(shown()).toBe("large");
 });
