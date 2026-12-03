@@ -440,7 +440,6 @@ import type {
   ParseResult,
   OpenUIError,
   LibraryExtension,
-  LibraryJSONSchema,
   McpClientLike,
   OpenUiContextValue,
   RendererQueryState,
@@ -489,13 +488,17 @@ The renderer accepts either:
   `@openuidev/lang-core/runtime`. Nothing to change in templates.
 - **`defineComponent` checks props.** A component's `props` input must accept the schema's output
   type (`z.infer`); the compiler names both types when it does not. Fix the component's props type
-  (for an `action()` prop, type it `ActionPlan | ActionConfig`: the schema's static type is the
+  (for an `action()` prop, type it `ActionPlan | ActionConfig`, with `ActionConfig` from
+  `@openuidev/lang-core/runtime`: the schema's static type is the
   v0.1 config, the evaluated value an `ActionPlan`). A component without a `props` input accepts
   any schema.
 - **`setDefaultValue` is removed.** Use `injectSetDefaultValue(() => options)`; the runtime holds
   the rule (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no
   longer has `isStreaming`.
 - **`OpenUiToolProvider` is now `ToolProviderInput`** (the old name stays for one minor).
+- `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
+  `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
+  `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - `parse`, `resolveStateField`, `stripReactiveAssign`, `OpenUIErrorCode` and `ValidationErrorCode` are no longer re-exported; import them from `@openuidev/lang-core`.
 - **`injectFormName()` returns a `Signal<string | undefined>`** (read it as `formName()`). 0.4
   code that passes its result on as the form name (`getFieldValue`, `setFieldValue`,

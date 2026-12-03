@@ -19,12 +19,7 @@ export type {
 } from "./lib/library";
 
 // ── Renderer (react-lang Renderer, Renderer.Root = <openui-renderer> with projected slots) ──
-export type {
-  ActionConfig,
-  DefaultValueRequest,
-  ToolProviderInput,
-  TriggerAction,
-} from "@openuidev/lang-core/runtime";
+export type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 export {
   OpenUiRenderNodeComponent,
   OpenUiRenderNodeComponent as RenderNode,
@@ -72,7 +67,6 @@ export {
 export type {
   BuildMessageInput,
   ComponentPromptSpec,
-  LibraryJSONSchema,
   ParseMessageOptions,
   ParsedMessage,
   PromptSpec,
@@ -120,7 +114,6 @@ export {
   validate,
 } from "@openuidev/lang-core";
 export type { ParsedRule, ValidatorFn } from "@openuidev/lang-core";
-export type { FieldErrors } from "@openuidev/lang-core/runtime";
 export {
   OPENUI_FORM_VALIDATION,
   createFormValidation,
