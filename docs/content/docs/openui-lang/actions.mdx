@@ -247,7 +247,12 @@ struct CopyToClipboard {
 
 OpenUIView(content, isStreaming: isStreaming)
     .onOpenUIAction(CopyToClipboard.self) { copy in
+        #if os(iOS)
         UIPasteboard.general.string = copy.text
+        #else
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(copy.text, forType: .string)
+        #endif
     }
 ```
 

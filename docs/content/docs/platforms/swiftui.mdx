@@ -28,6 +28,13 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the mo
 
 ## Install
 
+<Callout type="warn">
+  The package has no release tag yet. Until it has, clone the [openui
+  repository](https://github.com/thesysdev/openui) and add it by path, `.package(path:
+  "../openui")`, or pin a branch, `.package(url: "https://github.com/thesysdev/openui", branch:
+  "main")`.
+</Callout>
+
 Requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4).
 
 ```swift title="Package.swift"
@@ -145,15 +152,44 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
     ],
     additionalRules: [
       `Today is ${today}.`,
-      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
     ],
   },
 });
 ```
 
-Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
+Write the examples with your own components. When the library has tools, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
-Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a route in `server.ts` that sends each chunk as an SSE `data: {"delta": ...}` frame:
+
+```ts title="server.ts"
+import OpenAI from "openai";
+
+const client = new OpenAI();
+
+export async function POST(req: Request) {
+  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
+  const stream = await client.chat.completions.create({
+    model: "gpt-5",
+    stream: true,
+    messages: [{ role: "system", content: systemPrompt }, ...messages],
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
+```
+
+See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Render a streamed message
 
@@ -179,6 +215,9 @@ struct AssistantMessage: View {
     var body: some View {
         OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
             .openUILibrary(AppLibrary.library)
+            .openUITool(SearchFlights.self) { args in
+                try await FlightsAPI.search(from: args.from, to: args.to)
+            }
             .onOpenUIAction { event in
                 switch event {
                 case .continueConversation(let text, let context, _):
@@ -193,7 +232,23 @@ struct AssistantMessage: View {
 }
 ```
 
-The modifiers are environment values, so you can also set them once on a container.
+The modifiers are environment values, so you can also set them once on a container. `SearchFlights` is defined under [Actions, forms, and tools](#actions-forms-and-tools).
+
+Read the route's frames into the message:
+
+```swift
+struct Delta: Decodable { let delta: String? }
+
+@MainActor
+func receive(_ request: URLRequest, into message: Binding<ChatMessage>) async throws {
+    defer { message.wrappedValue.isStreaming = false }
+    let (bytes, _) = try await URLSession.shared.bytes(for: request)
+    for try await line in bytes.lines where line.hasPrefix("data: ") {
+        let chunk = try JSONDecoder().decode(Delta.self, from: Data(line.dropFirst(6).utf8))
+        if let delta = chunk.delta { message.wrappedValue.text += delta }
+    }
+}
+```
 
 Send the message, the context, and the form state as the next user turn:
 
@@ -291,7 +346,7 @@ OpenUIView(text, isStreaming: isStreaming)
     }
 ```
 
-The tool is named `search_flights` in the prompt. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
+The tool is named `search_flights` in the prompt. With a tool handler attached, a query of a tool nothing handles reports `tool-not-found`. With none attached, as in React without a `toolProvider`, the query keeps its default and nothing is reported. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
 
 ## Errors and saved state
 

@@ -78,11 +78,18 @@ import { generateSystemPrompt } from "@openuidev/lang-core";
 const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
 const systemPrompt = generateSystemPrompt({
   library: spec,
-  promptOptions: { tools: spec.tools ?? [] },
+  promptOptions: {
+    tools: spec.tools ?? [],
+    toolExamples: [/* programs written with your own components */],
+    additionalRules: [
+      `Today is ${new Date().toISOString().slice(0, 10)}.`,
+      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app.",
+    ],
+  },
 });
 ```
 
-Add `toolExamples` written with your own components, and `additionalRules` such as today's date. See [Backend prompt](/docs/platforms/swiftui#backend-prompt).
+`toolExamples` and `additionalRules` are required for a native library: with tools, the prompt also teaches React components that the library does not have, and the rule tells the model they do not exist. See [Backend prompt](/docs/platforms/swiftui#backend-prompt) for complete examples.
 
 ## Get started
 

@@ -84,13 +84,15 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37.2, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37.2, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
 
 ## Define a component
 
 Annotations are in `com.openui.annotations`, and the runtime API in `com.openui.compose`. Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. The prompt shows only the signature and this summary. A `@param` description goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
 
 ```kotlin title="Components.kt"
+package com.example.app
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -132,9 +134,11 @@ The build generates a handle per component (`FlightCardComponent`) for props, ch
 
 ## Library and spec
 
-The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the package your components share; put `AppLibrary.kt` there or import it.
+The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the package your components share, so give the files a `package` line and put `AppLibrary.kt` in the same package or import it.
 
 ```kotlin title="AppLibrary.kt"
+package com.example.app
+
 import com.openui.compose.OpenUILibrary
 
 val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
@@ -169,26 +173,63 @@ list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book 
       `root = Screen("Book flight BA-304", [card, bookForm])
 card = FlightCard("LHR", "CDG", 89)
 bookForm = Form("booking", [seat, confirm])
-seat = SeatField("seat", $seat, {required: true})
+seat = SeatField("seat", {required: true})
 confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
     ],
     additionalRules: [
       `Today is ${today}.`,
-      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatField and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as SeatField and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
     ],
   },
 });
 ```
 
-Write the examples with your own components. When the library has tools, the prompt's Forms and Interactive Filters sections use React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
+Write the examples with your own components. When the library has tools, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
-Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a route in `server.ts` that sends each chunk as an SSE `data: {"delta": ...}` frame:
+
+```ts title="server.ts"
+import OpenAI from "openai";
+
+const client = new OpenAI();
+
+export async function POST(req: Request) {
+  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
+  const stream = await client.chat.completions.create({
+    model: "gpt-5",
+    stream: true,
+    messages: [{ role: "system", content: systemPrompt }, ...messages],
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
+```
+
+See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Render a streamed message
 
 Use one `OpenUIView` per assistant message. Append each streamed chunk to `message.text`, and set `isStreaming` to `false` when the reply ends. `ChatMessage` and `Chat` are your app's own.
 
 ```kotlin title="AssistantMessage.kt"
+package com.example.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
+import com.openui.compose.OpenUIActionEvent
+import com.openui.compose.OpenUIView
+import com.openui.compose.rememberOpenUIState
+
 @Composable
 fun AssistantMessage(message: ChatMessage, chat: Chat) {
     val state = rememberOpenUIState(message.savedState)
@@ -198,6 +239,7 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
         isStreaming = message.isStreaming,
         library = AppLibrary,
         state = state,
+        tools = AppTools,
         onAction = { event ->
             when (event) {
                 is OpenUIActionEvent.ContinueConversation ->
@@ -216,6 +258,24 @@ fun userTurn(message: String, context: String?, formState: String?): String =
         .joinToString("\n")
 ```
 
+`AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp:
+
+```kotlin
+// Calls onDelta on the main thread with each chunk; set isStreaming to false when it returns.
+suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> Unit) =
+    withContext(Dispatchers.IO) {
+        http.newCall(request).execute().use { response ->
+            val source = response.body!!.source()
+            while (true) {
+                val line = source.readUtf8Line() ?: break
+                if (!line.startsWith("data: ")) continue
+                val delta = JSONObject(line.removePrefix("data: ")).optString("delta")
+                if (delta.isNotEmpty()) withContext(Dispatchers.Main) { onDelta(delta) }
+            }
+        }
+    }
+```
+
 ## Actions, forms, and tools
 
 A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
@@ -228,8 +288,8 @@ A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and
 @Composable
 fun SeatField(
     name: String,
-    value: OpenUIBinding<String?>,
     rules: OpenUIRules? = null,
+    value: OpenUIBinding<String?>,
     modifier: Modifier = Modifier,
 ) {
     val seat = rememberOpenUIField(name, value, rules)
@@ -244,7 +304,9 @@ fun SeatField(
 }
 ```
 
-Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`:
+The field's value is stored in its form and sent in `formState`. A field the model binds to a `$variable` stores its value in that variable instead, so the form state does not include it.
+
+Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`. The generated handle follows the function name: `AppForm` generates `AppFormComponent`.
 
 ```kotlin
 /** A form. Put its fields and its submit Button in children. */
@@ -287,7 +349,7 @@ val AppTools = openUITools {
 OpenUIView(text, streaming, AppLibrary, tools = AppTools)
 ```
 
-The tool is named `search_flights` in the prompt. Handlers may suspend. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
+The tool is named `search_flights` in the prompt. Handlers may suspend. With `tools` passed, a query of a tool nothing handles reports `tool-not-found`. Without `tools`, as in React without a `toolProvider`, the query keeps its default and nothing is reported. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
 
 ## Errors and saved state
 
