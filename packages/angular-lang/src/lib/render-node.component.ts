@@ -24,7 +24,7 @@ import {
   type ViewRef,
 } from "@angular/core";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
-import { renderErrorOf, rendersSame } from "@openuidev/lang-core/runtime";
+import { rendersSame } from "@openuidev/lang-core/runtime";
 import type { OpenUiContextValue } from "./context";
 import type { Library } from "./library";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
@@ -295,7 +295,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     }
     entry.failing = false;
     entry.lastGood = entry.node;
-    entry.context?.clearError?.(entry);
+    entry.context?.setRenderError?.(entry, null);
   }
 
   /** Destroy the failed instance, then show the last good element afresh (or nothing). */
@@ -375,7 +375,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   }
 
   private report(entry: ElementEntry, error: unknown): void {
-    entry.context.reportError?.(renderErrorOf(entry.node.typeName, error), entry);
+    entry.context.setRenderError?.(entry, { component: entry.node.typeName, error });
   }
 
   private viewOf(entry: Entry): ViewRef | undefined {
@@ -417,7 +417,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     const { ref, injector } = entry;
     entry.ref = undefined;
     entry.injector = undefined;
-    entry.context.clearError?.(entry);
+    entry.context.setRenderError?.(entry, null);
     this.dispose(ref, injector);
   }
 

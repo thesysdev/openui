@@ -13,7 +13,7 @@ import {
 import type { ActionEvent, OpenUIError, ParseResult } from "@openuidev/lang-core";
 import type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 import { createOpenUiContext, type OpenUiContextValue } from "./context";
-import { createLibrary, type Library } from "./library";
+import type { Library } from "./library";
 import { injectRendererRuntime } from "./renderer-runtime";
 import {
   OPENUI_RENDERER,
@@ -22,8 +22,7 @@ import {
 } from "./renderer-slots";
 import { OPENUI_CONTEXT } from "./tokens";
 
-/** What a renderer without a library yet (`[library]="null"`) runs on: nothing renders. */
-const NO_LIBRARY: Library = createLibrary({ components: [] });
+const NO_ERRORS: never[] = [];
 
 /**
  * Renders OpenUI Lang (react-lang Renderer). Without projected content it shows the default
@@ -58,8 +57,9 @@ export class OpenUiRendererComponent {
   }
 
   /**
-   * The component library. Build it once (module scope): its schema is cached per library. Null
-   * (for example `lib$ | async` before it emits) renders nothing.
+   * The component library. Build it once (module scope): a new library starts a new message, so
+   * its state resets and its queries run again. Null (for example `lib$ | async` before it emits)
+   * renders nothing.
    */
   @Input({ required: true }) set library(value: Library | null) {
     this.libraryIn.set(value);
@@ -105,39 +105,39 @@ export class OpenUiRendererComponent {
   /** The current errors (`[]` once they clear). Without a listener they go to console.error. */
   @Output() readonly error = new EventEmitter<OpenUIError[]>();
 
-  private readonly message = injectRendererRuntime(
-    () => {
-      // No library yet (`lib$ | async`): render nothing, as 0.4 did.
-      const library = this.libraryIn();
-      return {
-        response: library ? this.responseIn() : null,
-        isStreaming: this.isStreamingIn(),
-        library: library ?? NO_LIBRARY,
-        initialState: this.initialStateIn(),
-        toolProvider: this.toolProviderIn(),
-      };
-    },
-    () => ({
+  private readonly message = injectRendererRuntime({
+    // No library yet (`lib$ | async`): no runtime, nothing renders, as 0.4 did.
+    library: this.libraryIn,
+    response: this.responseIn,
+    isStreaming: this.isStreamingIn,
+    initialState: this.initialStateIn,
+    toolProvider: this.toolProviderIn,
+    callbacks: () => ({
       onAction: (event) => this.action.emit(event),
       onStateUpdate: (state) => this.stateUpdate.emit(state),
       onParseResult: (result) => this.parseResult.emit(result),
       onError: this.error.observed ? (errors) => this.error.emit(errors) : undefined,
     }),
-  );
+  });
 
   /** What components inject (OPENUI_CONTEXT). */
-  readonly context: OpenUiContextValue = createOpenUiContext(this.message);
+  readonly context: OpenUiContextValue = createOpenUiContext(
+    this.message,
+    this.libraryIn.asReadonly(),
+  );
 
   /** Retry the failed queries (stable, so the slot state keeps its identity). */
-  private readonly retry = (): void => untracked(this.message.view).retryQueries();
+  private readonly retry = (): void => untracked(this.message.runtime)?.retry();
 
   /** What the slots inject (OPENUI_RENDERER). */
   readonly slots: RendererSlotContext = {
-    root: computed(() => this.message.tree().root),
+    root: computed(() => this.message.tree()?.root ?? null),
     queryLoader: this.queryLoaderIn.asReadonly(),
     query: computed(
       () => {
-        const { isQueryLoading: isLoading, queryErrors: errors } = this.message.tree();
+        const tree = this.message.tree();
+        const isLoading = tree?.isQueryLoading ?? false;
+        const errors = tree?.queryErrors ?? NO_ERRORS;
         return { isLoading, errors, retry: this.retry, isRetrying: errors.length > 0 && isLoading };
       },
       { equal: (a, b) => a.isLoading === b.isLoading && a.errors === b.errors },

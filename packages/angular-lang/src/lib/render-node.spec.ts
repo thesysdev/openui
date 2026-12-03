@@ -68,8 +68,8 @@ function context() {
     library,
     revision: revision.asReadonly(),
     renderNode: (v: unknown) => v,
-    reportError: (error: { message: string }, source: object) => errors.set(source, error.message),
-    clearError: (source: object) => errors.delete(source),
+    setRenderError: (source: object, failure: { error: unknown } | null) =>
+      failure ? errors.set(source, (failure.error as Error).message) : errors.delete(source),
   } as unknown as OpenUiContextValue;
   return { value, errors, bump: () => revision.set({}) };
 }

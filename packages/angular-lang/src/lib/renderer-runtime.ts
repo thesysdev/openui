@@ -2,7 +2,6 @@ import { isPlatformServer } from "@angular/common";
 import {
   afterNextRender,
   computed,
-  DestroyRef,
   effect,
   inject,
   Injector,
@@ -13,72 +12,87 @@ import {
 } from "@angular/core";
 import {
   createRendererRuntime,
-  type RendererCallbacks,
-  type RendererInputs,
+  type RendererOptions,
   type RendererRuntime,
   type RendererTree,
   type RendererView,
 } from "@openuidev/lang-core/runtime";
+import type { Library } from "./library";
 
-/** One message's runtime bridged into Angular signals. */
+/** One message's runtime bridged into Angular signals; null while there is no library. */
 export interface RendererRuntimeRef {
-  readonly runtime: RendererRuntime;
-  /** `derive` of the current inputs. */
-  readonly view: Signal<RendererView>;
-  /** `evaluate(view)`; re-runs when the view or the epoch (store and query changes) changes. */
-  readonly tree: Signal<RendererTree>;
+  readonly runtime: Signal<RendererRuntime | null>;
+  /** Keeps its identity while text streams in. */
+  readonly view: Signal<RendererView | null>;
+  /** Re-evaluates on every store and query notification (the epoch). */
+  readonly tree: Signal<RendererTree | null>;
   /** Store and query notifications. */
   readonly epoch: Signal<number>;
 }
 
+/** What the runtime reads; signals are read live. */
+export interface RendererRuntimeInputs extends Omit<RendererOptions, "library"> {
+  library: () => Library | null;
+  response: () => string | null;
+  isStreaming: () => boolean;
+}
+
 /**
  * Call in an injection context (a Renderer's constructor). The timing table:
- * - `derive`: `computed` over the inputs;
- * - `evaluate(view)`: `computed` that reads the epoch;
- * - `mount`: `afterNextRender` (mount also commits);
- * - `commit`: an `effect` on view and epoch that schedules `afterNextRender(commit)`;
- * - `unmount`: `DestroyRef.onDestroy`;
- * - server only: `reportOnServer` once, from the first effect run (nothing is mounted there).
+ * - the runtime: a `computed` over the library, created once there is one (a new library starts
+ *   a new message);
+ * - `subscribe`, `mount` (`afterNextRender`) and `unmount`: an effect per runtime and its cleanup;
+ * - `render`: a `computed` that reads the epoch;
+ * - `commit`: an `effect` on the render output that schedules `afterNextRender(commit)`;
+ * - server only: `reportOnServer` once, from the first effect run with a render.
  * The glue never branches on runtime state: every gate is inside the runtime.
  */
-export function injectRendererRuntime(
-  inputs: () => RendererInputs,
-  callbacks: () => RendererCallbacks,
-): RendererRuntimeRef {
+export function injectRendererRuntime(inputs: RendererRuntimeInputs): RendererRuntimeRef {
   const injector = inject(Injector);
-  const runtime = createRendererRuntime(callbacks);
-  const epoch = signal(runtime.epoch());
-  const stopEpoch = runtime.subscribe(() => epoch.set(runtime.epoch()));
+  const { library: libraryIn, response, isStreaming, ...options } = inputs;
+  const runtime = computed(() => {
+    const library = libraryIn();
+    return library ? createRendererRuntime({ ...options, library }) : null;
+  });
+  const epoch = signal(0);
 
-  const view = computed(() => runtime.derive(inputs()));
-  const tree = computed(() => {
-    epoch();
-    return runtime.evaluate(view());
+  effect((onCleanup) => {
+    const rt = runtime();
+    if (!rt) return;
+    let alive = true;
+    const stop = rt.subscribe(() => epoch.update((n) => n + 1));
+    afterNextRender(() => alive && rt.mount(), { injector });
+    onCleanup(() => {
+      alive = false;
+      stop();
+      rt.unmount();
+    });
   });
 
-  afterNextRender(() => runtime.mount(untracked(view)), { injector });
+  const out = computed(() => {
+    epoch();
+    return runtime()?.render(response(), isStreaming()) ?? null;
+  });
+  // Commit what is current after the render (several schedules in one tick commit once each;
+  // commit is keyed, so the repeats are no-ops).
+  effect(() => {
+    out();
+    afterNextRender(() => untracked(runtime)?.commit(), { injector });
+  });
   // Server only: (parseResult) and (error) once, as 0.4's ngOnChanges delivered them.
   if (isPlatformServer(inject(PLATFORM_ID))) {
     let reported = false;
     effect(() => {
-      const current = view();
-      if (reported) return;
+      if (!out() || reported) return;
       reported = true;
-      untracked(() => runtime.reportOnServer(current));
+      untracked(runtime)!.reportOnServer();
     });
   }
-  effect(() => {
-    view();
-    epoch();
-    // Commit what is current after the render (several schedules in one tick commit once each;
-    // commit is keyed, so the repeats are no-ops).
-    afterNextRender(() => runtime.commit(untracked(view)), { injector });
-  });
 
-  inject(DestroyRef).onDestroy(() => {
-    stopEpoch();
-    runtime.unmount();
-  });
-
-  return { runtime, view, tree, epoch: epoch.asReadonly() };
+  return {
+    runtime,
+    view: computed(() => out()?.view ?? null),
+    tree: computed(() => out()?.tree ?? null),
+    epoch: epoch.asReadonly(),
+  };
 }

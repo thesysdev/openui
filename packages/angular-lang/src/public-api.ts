@@ -26,7 +26,6 @@ export type {
 export type {
   ActionConfig,
   DefaultValueRequest,
-  ResponseMetadata,
   ToolProviderInput,
   TriggerAction,
 } from "@openuidev/lang-core/runtime";
