@@ -48,6 +48,8 @@ interface ElementEntry {
   type: Type<object>;
   /** The context its component was created with: another context needs a new instance. */
   context: OpenUiContextValue;
+  /** The library it was rendered from: a new library starts a new message, so new instances. */
+  library: Library | null | undefined;
   /** The element to render. */
   node: ElementNode;
   /**
@@ -194,7 +196,8 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
         old?.kind === "element" &&
         old.type === type &&
         old.node.typeName === item.typeName &&
-        old.context === ctx
+        old.context === ctx &&
+        old.library === library
           ? old
           : undefined;
       plan.push({ key, item, type, reuse });
@@ -220,6 +223,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
           key,
           type: type!,
           context: ctx!,
+          library,
           node: item,
           revision,
         };

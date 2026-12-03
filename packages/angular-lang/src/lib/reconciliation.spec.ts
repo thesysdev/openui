@@ -133,6 +133,25 @@ describe("Angular node reconciliation", () => {
     expect(IdentityInput.destroyed).toBe(0);
   });
 
+  it("a new library renders new instances, as react-lang's remount does", async () => {
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", library);
+    fixture.componentRef.setInput("response", 'root = Input("a")');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    fixture.componentRef.setInput(
+      "library",
+      createLibrary({ components: [InputDefinition, OtherInputDefinition, StackDefinition] }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(IdentityInput.destroyed).toBe(1);
+    const next = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    expect(next).not.toBe(input);
+    expect(next.value).toBe("a");
+  });
+
   it("updates streamed props without replacing the component", async () => {
     const fixture = TestBed.createComponent(OpenUiRendererComponent);
     fixture.componentRef.setInput("library", library);
