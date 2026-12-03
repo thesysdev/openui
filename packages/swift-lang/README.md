@@ -19,8 +19,9 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", branch: "mai
 
 In Xcode: File > Add Package Dependencies, enter the URL, pick `main`. The macros are a compiler
 plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 600 up to 700); nothing
-of it ships in your app. Compiling the `OpenUI` module itself prints a harmless "plugin for module
-'OpenUIMacros' not found" warning per macro declaration.
+of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
+hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
+are visible with Xcode's member import visibility on.
 
 To work on the SDK: `swift build` and `swift test` in `packages/swift-lang`. The prompt half of the
 shared fixture runs lang-core in Node from this repository's `packages/react-lang` (after
@@ -53,7 +54,8 @@ struct Screen: View {
 
 let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
 
-// In your chat, for each assistant message (text: the OpenUI Lang so far):
+// In your chat, for each assistant message (text: the OpenUI Lang so far; state: an
+// OpenUIState, empty at first: `var state = OpenUIState([:])`):
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(library)
     .onOpenUIAction { event in
@@ -81,7 +83,8 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
   change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
-  saved state. Save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
+  saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
+  single view); save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
   http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`, is skipped and the
@@ -187,10 +190,12 @@ OpenUIView(text, isStreaming: isStreaming)
 ```
 
 Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`; the last three
-are also `event.context` (`OpenUIActionContext`), the same for every case.
+are also `event.context` (`OpenUIActionContext`), the same for every case. `formState` is an
+`OpenUIState?`: send `event.formState?.json` (an `OpenUIValue` serializes with `jsonString`).
 
 The message state is `OpenUIState`: `OpenUIState(["$count": .number(2)])` builds one (previews,
-tests), `state.keys` lists its keys in order and `state["$count"]` reads one.
+tests) and `OpenUIState([:])` an empty one; `state.json` serializes it, `state.keys` lists its keys
+in order and `state["$count"]` reads one.
 
 ## Two-way values
 
@@ -225,7 +230,10 @@ struct SeatPicker: View {
     @OpenUIBinding var value: String?
     var body: some View {
         OpenUIFormField(name, value: $value, rules: rules) { field in
-            Picker("Seat", selection: field.$value) { ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) } }
+            Picker("Seat", selection: field.$value) {
+                Text("None").tag(String?.none)
+                ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
+            }
                 .disabled(!field.enabled)
             if let error = field.error { Text(error).foregroundStyle(.red) }
         }
@@ -261,8 +269,8 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 FormNameContext): fields and presses inside belong to it, and `form.submit(label, action)`
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
-and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
-form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
+and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
+send them with the next turn. A form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
 drops its old entry.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
@@ -468,6 +476,13 @@ lang-core are listed in `Sources/OpenUILang/Provenance.swift`. `Tests/OpenUILang
 empty list clears it. Send the list to the model to repair its reply, or log it. Codes include
 `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`,
 `tool-error`, `depth-limit` and `size-limit`.
+
+```swift
+OpenUIView(text, isStreaming: isStreaming)
+    .onOpenUIError { errors in
+        for error in errors { print(error.code, error.message, error.hint ?? "") }
+    }
+```
 
 Model output is untrusted; what does not fit is cut and reported: nesting deeper than 128 levels
 (`depth-limit`), text beyond 1 MiB, more than 10,000 components and values drawn as children

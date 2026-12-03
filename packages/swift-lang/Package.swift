@@ -28,10 +28,12 @@ let package = Package(
         .testTarget(name: "OpenUILangTests", dependencies: ["OpenUILang"], exclude: ["LangCore"]),
         // Library and spec rules, forms, names and rendering on small test libraries.
         .testTarget(name: "OpenUITests", dependencies: ["OpenUI"]),
-        // The macros' expansions compile in a module with Xcode 26's defaults for new app targets
-        // (main-actor default isolation, inferred isolated conformances).
+        // The macros' expansions and the public API compile in a module with Xcode 26's defaults for
+        // new app targets (main-actor default isolation, inferred isolated conformances, member import
+        // visibility) that imports OpenUI alone.
         .testTarget(name: "DefaultIsolationTests", dependencies: ["OpenUI"],
-                    swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("InferIsolatedConformances")]),
+                    swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("InferIsolatedConformances"),
+                                    .enableUpcomingFeature("MemberImportVisibility")]),
         // The cross-platform fixture: the library of Fixtures/reference.mjs (react-lang + zod) written
         // with the typed API; its spec and lang-core prompt must equal the reference's.
         .testTarget(name: "SharedFixtureTests", dependencies: ["OpenUI"],

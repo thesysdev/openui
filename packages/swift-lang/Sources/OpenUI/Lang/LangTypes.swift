@@ -2,6 +2,19 @@
 // parser's types through these aliases, so a parser change touches this folder only.
 import OpenUILang
 
+// The parser types the public API hands out, re-exported so an app that imports OpenUI alone sees
+// their members (new Xcode 26 targets turn on MemberImportVisibility). Scoped, so OpenUILang's other
+// names (Library, Store, validate, ...) stay out of the app's namespace.
+@_exported import struct OpenUILang.PropValue
+@_exported import struct OpenUILang.OpenUIError
+@_exported import class OpenUILang.ElementNode
+@_exported import struct OpenUILang.ActionPlan
+@_exported import enum OpenUILang.ActionStep
+@_exported import class OpenUILang.PropArray
+@_exported import class OpenUILang.PropObject
+@_exported import struct OpenUILang.LangText
+@_exported import struct OpenUILang.ReactiveAssign
+
 // MARK: Public aliases (listed in README "Public types")
 
 /// A value as the language sees it (lang-core's `unknown`): null, bool, number, string, array,
