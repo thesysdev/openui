@@ -296,8 +296,10 @@ silently (react-lang reports it as `parse-failed`).
 - Query loading shows on the render after mount (queries are submitted in an effect, as in
   react-lang), not in the first render.
 - Errors reach `onError` aggregated (warnings included); without `onError`, one `console.error`.
-- `ToolProviderInput`, `TriggerAction`, `DefaultValueRequest` and `FieldErrors` are lang-core's
-  types. `ResponseMetadata` is no longer exported.
+- `ToolProviderInput` is lang-core's type. `ResponseMetadata` is no longer exported.
+- `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
+  `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
+  `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - A stored message without a `root =` statement does not render, as in react-lang.
 
 ## Rules for apps
@@ -421,7 +423,6 @@ import type {
   ActionEvent,
   ElementNode,
   ParseResult,
-  LibraryJSONSchema,
 } from "@openuidev/vue-lang";
 ```
 

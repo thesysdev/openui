@@ -22,7 +22,6 @@ import type { $ZodObject } from "zod/v4/core";
 // Re-export framework-agnostic types unchanged
 export type {
   ComponentGroup,
-  LibraryJSONSchema,
   PromptOptions,
   SubComponentOf,
   ToolDescriptor,
