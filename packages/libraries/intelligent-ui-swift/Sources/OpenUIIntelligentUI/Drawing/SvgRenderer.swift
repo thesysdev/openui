@@ -109,6 +109,7 @@ struct SvgFrame: Layout {
 }
 
 /// Paints a drawing's items into a Canvas.
+@MainActor
 struct SvgRenderer {
     let theme: IntelligentTheme
 

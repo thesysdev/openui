@@ -6,6 +6,7 @@ import Foundation
 import XCTest
 @testable import OpenUIIntelligentUI
 
+@MainActor
 final class MarkdownReplayTests: XCTestCase {
     private struct Recording: Decodable {
         var cases: [Sample]

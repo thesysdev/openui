@@ -109,13 +109,13 @@ enum InlineText {
     /// Parsed words by their exact bytes (NSString compares UTF-16 code units, not canonical
     /// equivalence). Text leaves parse in `body`, and a streamed list or paragraph draws the same
     /// words again on every chunk.
-    nonisolated(unsafe) private static let parsed: NSCache<NSString, Parsed> = {
+    @MainActor private static let parsed: NSCache<NSString, Parsed> = {
         let cache = NSCache<NSString, Parsed>()
         cache.countLimit = 4096
         return cache
     }()
 
-    static func parse(_ text: String, observe: ((Event) -> Void)? = nil) -> AttributedString {
+    @MainActor static func parse(_ text: String, observe: ((Event) -> Void)? = nil) -> AttributedString {
         guard observe == nil, text.utf8.count <= 4096 else { return parseUncached(text, observe: observe) }
         let key = text as NSString
         if let hit = parsed.object(forKey: key) { return hit.value }

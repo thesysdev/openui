@@ -117,6 +117,7 @@ private struct MarkdownTableRow: View, @MainActor Equatable {
 
 /// A Markdown table's cells, parsed once and kept between updates: an update
 /// reparses from the first row that changed.
+@MainActor
 final class MarkdownTableStore {
     struct Row {
         let revision: Int

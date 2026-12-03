@@ -122,34 +122,18 @@ enum CivilDay {
     }
 
     static func text(_ date: Date) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        func pad(_ n: Int, _ width: Int) -> String {
-            let digits = String(n)
-            return String(repeating: "0", count: Swift.max(0, width - digits.count)) + digits
-        }
-        return "\(pad(c.year ?? 0, 4))-\(pad(c.month ?? 1, 2))-\(pad(c.day ?? 1, 2))"
+        date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
     }
 
     /// date-fns `format(date, "MMM d, yyyy")`, as react-components' trigger and upstream's
     /// `toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})` write it.
     static func display(_ date: Date) -> String {
-        displayLock.lock()
-        defer { displayLock.unlock() }
-        displayFormatter.timeZone = .current
-        return displayFormatter.string(from: date)
+        date.formatted(Date.VerbatimFormatStyle(format: "\(month: .abbreviated) \(day: .defaultDigits), \(year: .padded(4))",
+                                                locale: posix, timeZone: .current, calendar: gregorian))
     }
 
-    /// One formatter (making one per draw costs more than formatting); the lock serialises it.
-    nonisolated(unsafe) private static let displayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = "MMM d, yyyy"
-        return formatter
-    }()
-    private static let displayLock = NSLock()
+    private static let posix = Locale(identifier: "en_US_POSIX")
+    private static let gregorian = Calendar(identifier: .gregorian)
 
     /// upstream's `outOfRange`: why a picked date falls outside min..max ("YYYY-MM-DD" strings
     /// compare in date order), or nil.

@@ -6,6 +6,7 @@
 import OpenUI
 import SwiftUI
 
+@MainActor
 final class TableStore {
     enum Cell {
         case text(TableText)

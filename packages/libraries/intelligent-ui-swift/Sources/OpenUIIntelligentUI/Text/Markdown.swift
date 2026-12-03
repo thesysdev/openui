@@ -167,6 +167,7 @@ extension MarkdownBlock {
 
 /// A Markdown span's words: its code in the monospaced face at 0.88em,
 /// semibold inside strong text.
+@MainActor
 func markdownWords(_ source: String, size: CGFloat) -> AttributedString {
     var words = InlineText.parse(source)
     for run in words.runs where run.inlinePresentationIntent?.contains(.code) == true {

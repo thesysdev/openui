@@ -264,10 +264,12 @@ public extension View {
 
 /// The system font at a CSS weight (the system font is variable: its `wght`
 /// axis takes any weight).
+@MainActor
 func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
     Font(layoutPlatformFont(size: size, weight: weight))
 }
 
+@MainActor
 func layoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
     FontCache.shared.font(FontCache.Key(size: size, weight: weight, layout: true)) {
         makeLayoutPlatformFont(size: size, weight: weight)
@@ -283,6 +285,7 @@ private func makeLayoutPlatformFont(size: CGFloat, weight: CGFloat) -> CTFont {
 }
 
 /// The system font's own line height at a size: ascent, descent and leading.
+@MainActor
 func naturalLineHeight(size: CGFloat) -> CGFloat {
     let font = layoutPlatformFont(size: size, weight: 400)
     return CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
@@ -301,8 +304,8 @@ extension View {
 /// default/md Text keeps the card-sized 15/22 body metrics even when it is a
 /// muted subtitle.
 struct CardTypography: Sendable, Equatable {
-    private static let openingFont = layoutFont(size: 14, weight: 560)
-    private static let largeFont = layoutFont(size: 18, weight: 640)
+    @MainActor private static let openingFont = layoutFont(size: 14, weight: 560)
+    @MainActor private static let largeFont = layoutFont(size: 18, weight: 640)
 
     let font: Font
     let size: CGFloat

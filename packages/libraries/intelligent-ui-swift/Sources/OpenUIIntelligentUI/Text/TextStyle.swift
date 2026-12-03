@@ -44,6 +44,7 @@ struct TextMetrics: Equatable, Sendable {
 /// The system font at a CSS weight, italic, monospaced or with tabular
 /// figures. The monospaced face is the platform's monospaced system font
 /// (upstream's `ui-monospace`) at the nearest named weight.
+@MainActor
 func textPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool = false, mono: Bool = false,
                       tabular: Bool = false) -> CTFont {
     let size = size.isFinite && size > 0 ? size : 16
@@ -53,8 +54,9 @@ func textPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool = false, mono
 }
 
 /// Fonts by their parameters: a CTFont with a variation axis is costly to make, and every
-/// text view asks for its font on each update.
-final class FontCache: @unchecked Sendable {
+/// text view asks for its font on each update. Views ask from `body`, on the main actor.
+@MainActor
+final class FontCache {
     static let shared = FontCache()
     struct Key: Hashable {
         var size: CGFloat
@@ -64,21 +66,17 @@ final class FontCache: @unchecked Sendable {
         var tabular = false
         var layout = false
     }
-    private let lock = NSLock()
     private var fonts: [Key: CTFont] = [:]
 
     func font(_ key: Key, make: () -> CTFont) -> CTFont {
-        lock.lock()
-        if let font = fonts[key] { lock.unlock(); return font }
-        lock.unlock()
+        if let font = fonts[key] { return font }
         let font = make()
-        lock.lock()
         fonts[key] = font
-        lock.unlock()
         return font
     }
 }
 
+@MainActor
 private func makeTextPlatformFont(size: CGFloat, weight: CGFloat, italic: Bool, mono: Bool, tabular: Bool) -> CTFont {
     var descriptor: CTFontDescriptor
     if mono {
@@ -112,35 +110,29 @@ private func monospacedSystemFont(size: CGFloat, weight: CGFloat) -> CTFont {
     #endif
 }
 
-/// The font's own line height: ascent, descent and leading.
 /// The height TextKit (and so SwiftUI's Text) gives one line of the font, cached by font.
+@MainActor
 func naturalLineHeight(of font: CTFont) -> CGFloat {
     LineHeightCache.shared.height(of: font)
 }
 
-final class LineHeightCache: @unchecked Sendable {
+@MainActor
+final class LineHeightCache {
     static let shared = LineHeightCache()
-    private let lock = NSLock()
-    private var heights: [ObjectIdentifier: (CTFont, CGFloat)] = [:]
+    /// Keyed by the font's identity; each entry keeps its font, so the identity is never reused.
+    private var heights: [ObjectIdentifier: (font: CTFont, height: CGFloat)] = [:]
 
     func height(of font: CTFont) -> CGFloat {
         let key = ObjectIdentifier(font)
-        lock.lock()
-        if let (_, height) = heights[key] { lock.unlock(); return height }
-        lock.unlock()
+        if let entry = heights[key] { return entry.height }
         // One line of the font as SwiftUI's Text sets it (its own leading and rounding).
-        nonisolated(unsafe) let font = font
-        let height = MainActor.assumeIsolated {
-            #if canImport(UIKit)
-            UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
-                .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
-            #else
-            NSHostingView(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize()).fittingSize.height
-            #endif
-        }
-        lock.lock()
+        #if canImport(UIKit)
+        let height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
+            .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+        #else
+        let height = NSHostingView(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize()).fittingSize.height
+        #endif
         heights[key] = (font, height)
-        lock.unlock()
         return height
     }
 }
@@ -192,13 +184,13 @@ struct WordStyle: Equatable, Sendable {
     var strong: CGFloat = 640
 
     /// The base font, with no inline marks.
-    var baseFont: CTFont {
+    @MainActor var baseFont: CTFont {
         textPlatformFont(size: metrics.size, weight: metrics.weight, italic: italic, tabular: tabular)
     }
 
     /// A run's font: strong runs at the strong weight, code at 0.88em in the
     /// monospaced face, emphasis italic.
-    func ctFont(for intent: InlinePresentationIntent) -> CTFont {
+    @MainActor func ctFont(for intent: InlinePresentationIntent) -> CTFont {
         let code = intent.contains(.code)
         return textPlatformFont(size: code ? metrics.size * 0.88 : metrics.size,
                                 weight: intent.contains(.stronglyEmphasized) ? strong : metrics.weight,

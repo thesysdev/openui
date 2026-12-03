@@ -29,7 +29,7 @@ struct TableText {
     }
 
     /// Cell text through upstream's `inline()` Markdown.
-    static func markdown(_ source: String, style: WordStyle, theme: IntelligentTheme) -> Self {
+    @MainActor static func markdown(_ source: String, style: WordStyle, theme: IntelligentTheme) -> Self {
         // Most cells are plain words: only these characters start an inline mark.
         let plain = !source.unicodeScalars.contains { "*_~`[".unicodeScalars.contains($0) }
         if plain { return Self.plain(source, style: style) ?? make(AttributedString(source), style: style, theme: theme) }
@@ -37,12 +37,12 @@ struct TableText {
     }
 
     /// Words with no Markdown (a Table header).
-    static func plain(_ source: String, style: WordStyle, theme: IntelligentTheme) -> Self {
+    @MainActor static func plain(_ source: String, style: WordStyle, theme: IntelligentTheme) -> Self {
         plain(source, style: style) ?? make(AttributedString(source), style: style, theme: theme)
     }
 
     /// Words with no marks and no whitespace to collapse, in the base font; nil for other words.
-    private static func plain(_ source: String, style: WordStyle) -> Self? {
+    @MainActor private static func plain(_ source: String, style: WordStyle) -> Self? {
         guard !style.strike else { return nil }
         var previousSpace = true
         for scalar in source.unicodeScalars {
@@ -60,7 +60,7 @@ struct TableText {
     }
 
     /// StyledWords' `rendered(theme:)`, plus a Core Text measurement of the same runs.
-    static func make(_ words: AttributedString, style: WordStyle, theme: IntelligentTheme) -> Self {
+    @MainActor static func make(_ words: AttributedString, style: WordStyle, theme: IntelligentTheme) -> Self {
         let visible = InlineText.whitespace(words, preserveLines: false)
         var styled = visible
         let measured = NSMutableAttributedString()
@@ -95,28 +95,24 @@ private func measure(_ string: NSAttributedString, tracking: CGFloat) -> CGFloat
 }
 
 /// Widths of plain words already measured: a table repeats its values (a status, a unit, a name).
-private final class WidthCache: @unchecked Sendable {
+@MainActor
+private final class WidthCache {
     static let shared = WidthCache()
     private struct Key: Hashable {
         let text: String
         let font: ObjectIdentifier
         let tracking: CGFloat
     }
-    private let lock = NSLock()
     private var widths: [Key: CGFloat] = [:]
 
     func width(_ text: String, font: CTFont, tracking: CGFloat) -> CGFloat {
         // Fonts come from FontCache and live as long as the process, so their identity is stable.
         let key = Key(text: text, font: ObjectIdentifier(font), tracking: tracking)
-        lock.lock()
-        if let width = widths[key] { lock.unlock(); return width }
-        lock.unlock()
+        if let width = widths[key] { return width }
         let width = measure(NSAttributedString(string: text, attributes: [.init(kCTFontAttributeName as String): font]),
                             tracking: tracking)
-        lock.lock()
         if widths.count >= 4096 { widths.removeAll(keepingCapacity: true) }
         widths[key] = width
-        lock.unlock()
         return width
     }
 }

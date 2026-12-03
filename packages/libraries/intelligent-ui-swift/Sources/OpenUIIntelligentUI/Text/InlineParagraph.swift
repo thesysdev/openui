@@ -4,8 +4,11 @@
 // breaks the whole paragraph into lines with a slot the width of each
 // component; the words draw as selectable text fragments at the positions
 // it chose, and each component sits centred on its line.
-import CoreText
+// CoreText has not marked CTFont Sendable; a CTFont is immutable, and the
+// layout reads the paragraph's fonts off the main actor.
+@preconcurrency import CoreText
 import OpenUI
+import os
 import SwiftUI
 
 /// One item of a Text's list: words, or a component.
@@ -41,7 +44,7 @@ private enum InlineSlot: AttributedStringKey {
     typealias Value = Int
 }
 
-private final class InlineContent: @unchecked Sendable {
+private final class InlineContent: Sendable {
     let words: AttributedString
     let fonts: [(range: NSRange, font: CTFont)]
     let tracking: CGFloat
@@ -143,22 +146,20 @@ private final class InlineContent: @unchecked Sendable {
         return source
     }
 
+    private struct Memo {
+        let width: CGFloat?
+        let sizes: [Int: CGSize]
+        let plan: Plan
+    }
+
     /// The last plan, by its width and the components' sizes: the layout and the drawn
-    /// fragments ask for the same one.
-    private var memo: (width: CGFloat?, sizes: [Int: CGSize], plan: Plan)?
-    private let lock = NSLock()
+    /// fragments ask for the same one. SwiftUI calls a Layout off the main actor, hence the lock.
+    private let memo = OSAllocatedUnfairLock<Memo?>(initialState: nil)
 
     func plan(width: CGFloat?, sizes: [Int: CGSize]) -> Plan {
-        lock.lock()
-        if let memo, memo.width == width, memo.sizes == sizes {
-            lock.unlock()
-            return memo.plan
-        }
-        lock.unlock()
+        if let memo = memo.withLock({ $0 }), memo.width == width, memo.sizes == sizes { return memo.plan }
         let plan = makePlan(width: width, sizes: sizes)
-        lock.lock()
-        memo = (width, sizes, plan)
-        lock.unlock()
+        memo.withLock { $0 = Memo(width: width, sizes: sizes, plan: plan) }
         return plan
     }
 
