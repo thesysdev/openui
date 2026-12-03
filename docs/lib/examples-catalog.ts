@@ -130,6 +130,32 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: true,
   },
   {
+    name: "swiftui",
+    title: "SwiftUI",
+    description:
+      "The OpenUI Swift package renders streamed OpenUI Lang with your own SwiftUI views on iOS and macOS, from the same backend prompt as the web.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/swift-lang",
+    guideUrl: "/docs/platforms/swiftui",
+    logo: "https://cdn.simpleicons.org/swift",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "jetpack-compose",
+    title: "Jetpack Compose",
+    description:
+      "com.openui:openui renders streamed OpenUI Lang with your own composables on Android, from the same backend prompt as the web.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang",
+    guideUrl: "/docs/platforms/jetpack-compose",
+    logo: "https://cdn.simpleicons.org/jetpackcompose",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
     name: "telegram-mini-app",
     title: "Telegram Mini App",
     description:
@@ -184,7 +210,7 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
   },
   {
     name: "openui-swiftui",
-    title: "SwiftUI",
+    title: "SwiftUI (community)",
     description:
       "A native SwiftUI renderer for iOS and macOS with the parser, streaming parser, evaluator, reactive state, and prompt generator ported from lang-core.",
     category: "app-frameworks",
