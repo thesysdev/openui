@@ -27,16 +27,38 @@ describe("0.4-style form fields", () => {
     expect(input(view).value).toBe("saved");
   });
 
-  it("shouldTriggerSaveCallback: false does not save; the next save sends the latest state", async () => {
-    const view = renderProgram(PROGRAM);
+  // The counts react-lang gives for the same component (react-ui's Input pattern): every store
+  // write fires onStateUpdate through the store listener, and a saving write fires it once more.
+  it("fires onStateUpdate as react-lang does, whatever shouldTriggerSaveCallback says", async () => {
+    const view = renderProgram(PROGRAM, { isStreaming: true });
     await settle();
-    for (const value of ["a", "ab", "abc"]) await view.type("q", value);
     expect(view.onStateUpdate).not.toHaveBeenCalled();
-    await fireEvent.blur(input(view));
+    // The default applied when streaming ends (shouldTriggerSaveCallback false)
+    await view.update({ isStreaming: false });
     await settle();
     expect(view.onStateUpdate).toHaveBeenCalledTimes(1);
     expect(view.onStateUpdate).toHaveBeenLastCalledWith({
-      f: { q: { value: "abc", componentType: "LegacyField" } },
+      f: { q: { value: "dflt", componentType: "LegacyField" } },
     });
+    // A write with shouldTriggerSaveCallback false
+    await view.type("q", "a");
+    expect(view.onStateUpdate).toHaveBeenCalledTimes(2);
+    expect(view.onStateUpdate).toHaveBeenLastCalledWith({
+      f: { q: { value: "a", componentType: "LegacyField" } },
+    });
+    // A write with shouldTriggerSaveCallback true: the listener and the save
+    await fireEvent.blur(input(view));
+    await settle();
+    expect(view.onStateUpdate).toHaveBeenCalledTimes(4);
+    expect(view.onStateUpdate).toHaveBeenLastCalledWith({
+      f: { q: { value: "a", componentType: "LegacyField" } },
+    });
+  });
+
+  it("a default applied before the renderer mounts fires no onStateUpdate, as in react-lang", async () => {
+    const view = renderProgram(PROGRAM);
+    await settle();
+    expect(input(view).value).toBe("dflt");
+    expect(view.onStateUpdate).not.toHaveBeenCalled();
   });
 });
