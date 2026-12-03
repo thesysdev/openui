@@ -111,6 +111,9 @@ export const RenderNode = defineComponent({
     let failed: ElementNode | null = null;
     // In progress: a remount of the child with the last good element, or a retry
     let attempt: "remount" | "retry" | null = null;
+    // A remount recovered: its error is reported once and cleared at the next change, as
+    // react-lang's unowned error is dropped by its next report.
+    let recovered = false;
     const childKey = ref(0);
     const renders = ref(0);
 
@@ -130,20 +133,28 @@ export const RenderNode = defineComponent({
 
     const rendered = () => {
       if (attempt === "remount") {
-        // The remounted child rendered: it recovered. Its error stays until the next retry.
+        // The remounted child rendered: it recovered. Its error stays until the next change.
         attempt = null;
         failed = null;
+        recovered = true;
         return;
       }
       attempt = null;
       if (!failed) {
         good = shown;
+        recovered = false;
         reportError(boundary, null);
       }
     };
     onMounted(rendered);
     onUpdated(rendered);
     onUnmounted(() => reportError(boundary, null));
+
+    const clearRecovered = () => {
+      if (!recovered) return;
+      recovered = false;
+      reportError(boundary, null);
+    };
 
     // Render again, and so retry a failed element
     const retry = () => {
@@ -157,10 +168,12 @@ export const RenderNode = defineComponent({
       () => props.node,
       (node) => {
         if (failed && !rendersSame(failed, node)) retry();
+        else clearRecovered();
       },
     );
     watch([ctx.isStreaming, ctx.epoch], () => {
       if (failed) retry();
+      else clearRecovered();
     });
 
     return () => {
