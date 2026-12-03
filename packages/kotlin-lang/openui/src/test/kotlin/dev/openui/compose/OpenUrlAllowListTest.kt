@@ -1,6 +1,7 @@
 package dev.openui.compose
 
-import dev.openui.compose.runtime.Actions
+import dev.openui.compose.runtime.isWebUrl
+import dev.openui.compose.runtime.webUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,8 +17,8 @@ class OpenUrlAllowListTest {
             "mailto:a@b.com", "tel:+15551234", "ftp://ftp.example.com/f", "//evil.com/path", "/relative/path", "relative",
             "?q=1", "#frag", "",
         )
-        for (u in allowed) assertEquals(true, Actions.isWebUrl(u), u)
-        for (u in blocked) assertEquals(false, Actions.isWebUrl(u), u)
+        for (u in allowed) assertEquals(true, isWebUrl(u), u)
+        for (u in blocked) assertEquals(false, isWebUrl(u), u)
     }
 
     /** What Foundation `URL(string:)` gives on macOS 26 for each (absoluteString; null: no URL), as the iOS renderer sends it. */
@@ -78,7 +79,7 @@ class OpenUrlAllowListTest {
             " https://example.com/" to null,
             "javascript:alert(1) x" to null,
         )
-        for ((written, sent) in cases) assertEquals(sent, Actions.webUrl(written), written)
+        for ((written, sent) in cases) assertEquals(sent, webUrl(written), written)
     }
 
     @Test
