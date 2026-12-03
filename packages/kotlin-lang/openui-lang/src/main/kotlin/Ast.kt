@@ -32,9 +32,10 @@ public sealed class AstNode {
         componentId: String?,
         override val shared: Boolean,
     ) : AstNode() {
-        /** The component call's id: its statement's name, or `name.n` for the nth call inside it. */
         /** Written once by the parser while the statement's AST is built, before it is shared. */
         @JvmField internal var cid: String? = componentId
+
+        /** The component call's id: its statement's name, or `name.n` for the nth call inside it. */
         public val componentId: String? get() = cid
         public val args: List<AstNode> = ArrayView(argArray)
         override val height: Int = 1 + maxOf(maxHeight(argArray), if (mappedValues == null) -1 else maxHeight(mappedValues))

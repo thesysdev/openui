@@ -135,7 +135,6 @@ internal class EvalScratch(
     /** The work and string budget this call draws from (shared by the calls of one pass, see [ParseResult]). */
     @JvmField val budget: EvaluationBudget = EvaluationBudget(),
 ) {
-    /** A report: a raw evaluator message or a wrapped prop error. */
     /**
      * A report: a raw evaluator message (with the wrapper it was reported under and the error it gave)
      * or an error raised by a prop's own failure.

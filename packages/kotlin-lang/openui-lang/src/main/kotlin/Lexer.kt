@@ -120,7 +120,6 @@ internal object Lexer {
         return tokens
     }
 
-    /** A double-quoted string: `JSON.parse` of the raw text (closed if needed), else the text without its quotes. */
     /** The end of the number literal at [from] (a leading `-`, digits, an optional fraction and exponent). */
     private fun scanNumber(src: CharSequence, from: Int): Int {
         val n = src.length
@@ -139,6 +138,7 @@ internal object Lexer {
         return i
     }
 
+    /** A double-quoted string: `JSON.parse` of the raw text (closed if needed), else the text without its quotes. */
     private fun doubleQuoted(src: CharSequence, from: Int, tokens: TokenList): Int {
         var i = from + 1
         val n = src.length

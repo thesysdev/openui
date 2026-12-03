@@ -48,8 +48,6 @@ public class OpenUIError(
     }
 
     public companion object {
-        /** The diagnostic a renderer reports when it meets an [ActionStep.Unknown] step. */
-
         internal fun sizeLimit(statementId: String?, message: String = SIZE_LIMIT_MESSAGE): OpenUIError =
             OpenUIError(Source.Runtime, Code.SizeLimit, message, statementId)
 

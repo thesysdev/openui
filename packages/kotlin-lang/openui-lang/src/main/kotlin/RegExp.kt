@@ -788,7 +788,6 @@ internal object RegExp {
             list.toArray()
         }
 
-        /** Backward dataflow: capture slots a backreference may read before a save or reset kills them. */
         /**
          * Capture slots a backreference can still read, per branch point (SPLIT, LOOP_TEST), by backward
          * dataflow over the groups some backreference reads (dense indexes). Bounded: when
