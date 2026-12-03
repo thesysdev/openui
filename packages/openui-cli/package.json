@@ -13,12 +13,13 @@
     "build:cli": "tsc -p . && node ../../scripts/copy-telemetry-state.mjs",
     "build": "pnpm run build:cli",
     "build:exec": "node dist/index.js",
+    "test": "node --test test/generate.test.cjs",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
     "format:fix": "prettier --write './src/**'",
     "format:check": "prettier --check './src/**'",
     "prepare": "pnpm run build",
-    "ci": "pnpm run lint:check && pnpm run format:check"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm test"
   },
   "devDependencies": {
     "@types/cross-spawn": "^6.0.6",

@@ -15,6 +15,7 @@ import * as path from "path";
 
 import * as esbuild from "esbuild";
 import { SEPARATION_DELIMITER } from "./delimiter";
+import { WorkerExit } from "./worker-exit";
 
 // ── Main ──
 
@@ -126,10 +127,11 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const entryPath = args[0];
   if (!entryPath) {
-    console.error(
+    fail(
+      WorkerExit.MissingEntry,
       "Usage: generate-worker <entryPath> [exportName] [--json-schema] [--prompt-options <name>]",
     );
-    process.exit(1);
+    return;
   }
 
   const jsonSchema = args.includes("--json-schema");
@@ -145,8 +147,8 @@ async function main(): Promise<void> {
   const bundleDir = fs.mkdtempSync(path.join(os.tmpdir(), "openui-generate-"));
   const bundlePath = path.join(bundleDir, "entry.cjs");
 
-  let mod: Record<string, unknown> | undefined;
-  let importError: unknown;
+  let mod: Record<string, unknown>;
+  let importFailure = WorkerExit.BundleFailed;
   try {
     await esbuild.build({
       absWorkingDir: process.cwd(),
@@ -161,29 +163,28 @@ async function main(): Promise<void> {
       write: true,
     });
 
+    importFailure = WorkerExit.ImportFailed;
     mod = require(bundlePath) as Record<string, unknown>;
+    if (!mod) throw new Error("The library module did not return any exports.");
   } catch (err) {
-    importError = err;
+    const message = err instanceof Error ? err.message : String(err);
+    fail(importFailure, `Error: Failed to import ${entryPath}\n${message}`);
+    return;
   } finally {
     fs.rmSync(bundleDir, { force: true, recursive: true });
-  }
-
-  if (!mod) {
-    console.error(`Error: Failed to import ${entryPath}`);
-    console.error(importError instanceof Error ? importError.message : importError);
-    process.exit(1);
   }
 
   const library = findLibrary(mod, exportName);
 
   if (!library) {
     const exports = Object.keys(mod).join(", ");
-    console.error(
+    fail(
+      WorkerExit.MissingLibrary,
       `Error: No Library export found.\n` +
         `Found exports: ${exports || "(none)"}\n` +
         `Export a createLibrary() result, or use --export <name> to specify which export to use.`,
     );
-    process.exit(1);
+    return;
   }
 
   let output: string;
@@ -214,4 +215,10 @@ async function main(): Promise<void> {
   process.stdout.write(output);
 }
 
-main();
+function fail(code: WorkerExit, message: string): void {
+  process.stderr.write(message + "\n", () => process.exit(code));
+}
+
+main().catch((err: unknown) => {
+  fail(WorkerExit.ExecutionFailed, err instanceof Error ? (err.stack ?? err.message) : String(err));
+});
