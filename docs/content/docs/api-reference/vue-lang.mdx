@@ -106,7 +106,7 @@ function handleAction(event: ActionEvent) {
 | `queryLoader`   | `Component \| VNode \| null`                                          | Indicator displayed while a query is loading; defaults to a spinner |
 | `onError`       | `(errors: OpenUIError[]) => void`                                     | Structured parser, runtime, and tool errors                         |
 
-Changing `library` re-parses with the new library. Create each library once at module scope; its schema and parser are cached per library object.
+Changing `library` starts a new message: its state resets and its queries run again. Create each library once at module scope.
 
 `onError` is called once streaming finishes and again whenever the error set changes; it is reset to `[]` when a new stream starts. Without `onError`, errors are logged once with `console.error`. A component that throws while rendering keeps its last good render and reports a `render-error`.
 
