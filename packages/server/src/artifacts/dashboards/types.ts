@@ -105,7 +105,7 @@ export type DashboardStreamTools = {
 export interface DashboardToolsOptions {
   /**
    * Makes each `execute` an async generator function: it yields each message and returns the last.
-   * For the AI SDK and LangChain.
+   * Use it with frameworks that support tool streaming, such as the AI SDK and LangChain.
    */
   stream?: boolean;
   /** Cancels the tools' calls, as well as the framework's own signal. */

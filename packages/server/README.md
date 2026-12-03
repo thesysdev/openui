@@ -181,7 +181,7 @@ Object.values(await dashboards.tools({ userId })).map((t) =>
 ```
 
 With `stream: true`, each `execute` is an async generator function: it yields each message as it comes
-and returns the last. Some frameworks expect `execute` to return the result, so leave it
-off.
+and returns the last. Use it with frameworks that support tool streaming; leave it off for frameworks
+that expect `execute` to return the result.
 
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.
