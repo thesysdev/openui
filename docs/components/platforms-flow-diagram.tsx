@@ -1,9 +1,9 @@
 import { AppWindow, Blocks, Bot, Server, Smartphone, type LucideIcon } from "lucide-react";
 import { Arrow, DiagramFrame, Label, Lane, Node, RowNode } from "./diagram-kit";
 
-const clients: { title: string; library: string; icon: LucideIcon }[] = [
+const clients: { title: string; library: string; icon: LucideIcon; keepCase?: boolean }[] = [
   { title: "Web app", library: "React, Svelte, Vue, Angular", icon: AppWindow },
-  { title: "iOS app", library: "SwiftUI views", icon: Smartphone },
+  { title: "iOS APP", library: "SwiftUI views", icon: Smartphone, keepCase: true },
   { title: "Android app", library: "Jetpack Compose", icon: Smartphone },
 ];
 
@@ -26,7 +26,14 @@ export function PlatformsFlowDiagram() {
         const y = 10 + index * (laneHeight + laneGap);
         return (
           <g key={client.title}>
-            <Lane x={10} y={y} width={370} height={laneHeight} title={client.title} />
+            <Lane
+              x={10}
+              y={y}
+              width={370}
+              height={laneHeight}
+              title={client.title}
+              keepCase={client.keepCase}
+            />
             <RowNode
               x={28}
               y={y + 50}
