@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core functions.ts: DefinedFunction.fn, a host implementation of a library function
@@ -12,7 +12,7 @@ public fun interface LibraryFunction {
 /**
  * OpenUI Lang for Kotlin: the library a renderer imports (lang-core 1.2: `createLibrary` (JSON part)
  * + `createParser` + `createStreamingParser`). Immutable and shareable across documents and threads;
- * every type in `dev.openui.lang` is deeply immutable except [StreamParser] and [Store], which have
+ * every type in `com.openui.lang` is deeply immutable except [StreamParser] and [Store], which have
  * one owner each.
  *
  * Quick start (run by QuickStartTest):

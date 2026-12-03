@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core ast.ts: Statement, classified at parse time. `tooDeep`: its expression was cut at the budget. */
 internal class Statement(

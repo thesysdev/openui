@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core types.ts: MaterializeCtx, plus the per-pass statement memo.

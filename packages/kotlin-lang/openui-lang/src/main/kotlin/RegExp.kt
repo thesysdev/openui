@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * JavaScript `new RegExp(pattern).test(input)` with no flags (Annex B syntax, UTF-16 code units),

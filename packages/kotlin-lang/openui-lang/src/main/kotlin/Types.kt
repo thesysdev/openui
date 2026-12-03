@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core parser/types.ts: OpenUIError, a structured diagnostic with lang-core's humanized

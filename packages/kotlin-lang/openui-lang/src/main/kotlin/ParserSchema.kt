@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core types.ts: ParamMap: catalog components in `$defs` order, plus the call registry. */
 internal class ParamMap(

@@ -1,11 +1,11 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * A value at the evaluation boundary (lang-core: the `unknown` values of evaluated props and state).
  *
  * Closed: null, bool, number, string, array, ordered object, element, action plan, binding. Every
  * instance is deeply immutable and safe to share across threads (a Compose stability configuration
- * may list `dev.openui.lang.*`). Containers record their height in O(1) at construction.
+ * may list `com.openui.lang.*`). Containers record their height in O(1) at construction.
  *
  * JavaScript `undefined` is an internal flavour of [Null]: it is kept where JS keeps it apart
  * (`JSON.stringify` drops the key, `String(undefined)`, query cache keys), and is otherwise equal

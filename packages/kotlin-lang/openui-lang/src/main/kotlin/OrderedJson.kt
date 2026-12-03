@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * JSON with JavaScript semantics (native; JS gives `JSON.parse`/`JSON.stringify` for free). Both

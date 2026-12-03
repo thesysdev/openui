@@ -40,7 +40,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("openui.reactLang", reactLang.get())
 }
 
-// What the dev.openui plugin sets up (this is the test compilation).
+// What the com.openui plugin sets up (this is the test compilation).
 ksp {
     arg("openui.moduleName", "Fixture")
     arg("openui.compilation", "test")

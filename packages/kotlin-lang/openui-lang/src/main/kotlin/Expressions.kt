@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core parser/expressions.ts: parseExpression, a Pratt parser, on the nesting budget (native).

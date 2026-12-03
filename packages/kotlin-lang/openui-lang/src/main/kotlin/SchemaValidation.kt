@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** Where validation issues go: the materialize context, or a runtime `checkValue` collector. */
 internal abstract class IssueSink {

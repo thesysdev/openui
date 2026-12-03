@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core parser/statements.ts: RawStmt. `tokens` are the expression's tokens (depth-0 newlines dropped). */
 internal class RawStmt(

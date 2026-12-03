@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core parser/enrich-errors.ts: enrichErrors, buildSignatureHint. Parser diagnostics are

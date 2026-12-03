@@ -1,7 +1,7 @@
 package t
 
 import androidx.compose.runtime.Composable
-import dev.openui.annotations.OpenUIComponent
+import com.openui.annotations.OpenUIComponent
 
 /** A box. */
 @OpenUIComponent

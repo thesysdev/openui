@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core parser/merge.ts: mergeStatements. Patch statements override existing ones by name, a

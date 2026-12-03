@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core types.ts: CallDef, a call registry entry. */
 internal class CallDef(

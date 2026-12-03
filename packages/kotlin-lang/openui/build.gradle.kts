@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // actions, forms, what generated components draw with). It ships no components: those come from
 // component libraries (yours, or a published one). Its only dependencies are the
 // JetBrains Compose common artifacts and the OpenUI Lang parser (:openui-lang), exported with
-// `api` because parser value types reach apps through typealiases in dev.openui.compose.
+// `api` because parser value types reach apps through typealiases in com.openui.compose.
 plugins {
     kotlin("jvm")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -15,7 +15,7 @@ kotlin {
     explicitApi()
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        optIn.add("dev.openui.compose.OpenUIInternalApi")
+        optIn.add("com.openui.compose.OpenUIInternalApi")
     }
 }
 java {

@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core runtime/evaluate-prop.ts: evaluatePropCore, with one direct mode switch instead of

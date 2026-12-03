@@ -1,4 +1,4 @@
-// `id("dev.openui")`: adds the runtime and the openui-ksp processor (with KSP), registers `openuiExportSpec`.
+// `id("com.openui")`: adds the runtime and the openui-ksp processor (with KSP), registers `openuiExportSpec`.
 // Written in Java so it loads on any Gradle 9 regardless of the Kotlin version Gradle embeds.
 plugins {
     `java-gradle-plugin`
@@ -6,7 +6,7 @@ plugins {
 }
 
 apply(from = rootDir.resolve("../gradle/openui-coordinates.gradle.kts"))
-description = "The dev.openui Gradle plugin: OpenUI runtime and KSP processor setup, and the openuiExportSpec task."
+description = "The com.openui Gradle plugin: OpenUI runtime and KSP processor setup, and the openuiExportSpec task."
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -34,11 +34,11 @@ val buildInfo = tasks.register("openuiBuildInfo") {
     inputs.property("version", version)
     outputs.dir(out)
     doLast {
-        val file = out.get().file("dev/openui/gradle/OpenUIBuildInfo.java").asFile
+        val file = out.get().file("com/openui/gradle/OpenUIBuildInfo.java").asFile
         file.parentFile.mkdirs()
         file.writeText(
             """
-            |package dev.openui.gradle;
+            |package com.openui.gradle;
             |
             |/** The Maven coordinates this plugin was built with (generated from openui-coordinates.gradle.kts). */
             |final class OpenUIBuildInfo {
@@ -58,8 +58,8 @@ gradlePlugin {
     vcsUrl.set("https://github.com/thesysdev/openui")
     plugins {
         create("openui") {
-            id = "dev.openui"
-            implementationClass = "dev.openui.gradle.OpenUIPlugin"
+            id = "com.openui"
+            implementationClass = "com.openui.gradle.OpenUIPlugin"
             displayName = "OpenUI"
             description = "Adds the OpenUI runtime and processor to a Compose module and registers openuiExportSpec"
             tags.set(listOf("openui", "compose", "android", "ksp", "generative-ui"))
@@ -67,7 +67,7 @@ gradlePlugin {
     }
 }
 
-// The plugin's own publication (pluginMaven) and its marker (dev.openui:dev.openui.gradle.plugin) are
+// The plugin's own publication (pluginMaven) and its marker (com.openui:com.openui.gradle.plugin) are
 // created by java-gradle-plugin; the shared script adds the POM fields, sources, javadoc and signing.
 apply(from = rootDir.resolve("../gradle/openui-publishing.gradle.kts"))
 

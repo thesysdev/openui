@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core runtime/queryManager.ts: QueryNode, a query evaluated with the current state. `cacheKey`

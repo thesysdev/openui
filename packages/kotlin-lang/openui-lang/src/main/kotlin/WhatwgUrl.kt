@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * The WHATWG URL parser, as far as deciding whether `new URL(value)` throws (native; used by the

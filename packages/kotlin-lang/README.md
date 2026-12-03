@@ -5,9 +5,9 @@ writes; buttons, forms, state, queries and mutations behave as in `@openuidev/re
 
 | Artifact | What |
 | --- | --- |
-| `dev.openui:openui-lang` | parser and headless runtime (`dev.openui.lang`), a port of `@openuidev/lang-core` 1.2; Kotlin stdlib only |
-| `dev.openui:openui` | the Compose runtime: rendering, state, queries, actions, forms, the component API |
-| `dev.openui:openui-ksp`, plugin `dev.openui` | the KSP processor (build time only); the plugin adds runtime and processor, registers `openuiExportSpec` |
+| `com.openui:openui-lang` | parser and headless runtime (`com.openui.lang`), a port of `@openuidev/lang-core` 1.2; Kotlin stdlib only |
+| `com.openui:openui` | the Compose runtime: rendering, state, queries, actions, forms, the component API |
+| `com.openui:openui-ksp`, plugin `com.openui` | the KSP processor (build time only); the plugin adds runtime and processor, registers `openuiExportSpec` |
 
 `openui` ships no components and no theme: an app registers its own components (or a component library's), and
 each library owns its look.
@@ -30,16 +30,16 @@ Then add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolu
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")   // required; the build says so when it is missing
-    id("dev.openui") version "0.0.1"            // adds dev.openui:openui, KSP and openui-ksp
+    id("com.openui") version "0.0.1"            // adds com.openui:openui, KSP and openui-ksp
 }
 openui { library = "AppLibrary" }               // the library openuiExportSpec writes
 ```
 
-Add no KSP plugin line, `dev.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
+Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
 (only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
 2.3.14 (from the plugin; a newer one your build applies wins), Compose 1.12.2 (AndroidX Compose 1.12 on Android),
-minSdk 26, compileSdk 37.2, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("dev.openui:openui")`,
-`ksp("dev.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options
+minSdk 26, compileSdk 37.2, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
+`ksp("com.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options
 `openui.library` and `openui.moduleName` (without it no module object).
 
 ## Quick start
@@ -83,8 +83,8 @@ You annotate a declaration; openui-ksp generates one value for it, which you reg
   parameter with its fix, and nothing is generated for it.
 - Each is generated in its declaration's package with its visibility. The module object is named from the Gradle
   path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`; test compilations add
-  their kind (`AppTestOpenUI`, `AppAndroidTestOpenUI`). Annotations are in `dev.openui.annotations`, the rest in
-  `dev.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
+  their kind (`AppTestOpenUI`, `AppAndroidTestOpenUI`). Annotations are in `com.openui.annotations`, the rest in
+  `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
   companion (`OpenUILibrary.Standard`).
 
 ## Components and props

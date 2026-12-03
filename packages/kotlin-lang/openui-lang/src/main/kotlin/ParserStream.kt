@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core parser/parser.ts: createStreamParser (StreamParser). Single owner, not thread-safe; the

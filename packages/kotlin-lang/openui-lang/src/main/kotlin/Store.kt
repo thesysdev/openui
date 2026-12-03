@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core runtime/store.ts: createStore, headless (subscription is the renderer's). One owner;

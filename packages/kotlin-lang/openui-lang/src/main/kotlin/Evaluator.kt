@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * lang-core runtime/evaluator.ts: EvaluationContext, the injected request-scoped values. `state`

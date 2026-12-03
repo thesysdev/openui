@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /**
  * The one nesting budget (native; lang-core has none and overflows the JS stack instead).

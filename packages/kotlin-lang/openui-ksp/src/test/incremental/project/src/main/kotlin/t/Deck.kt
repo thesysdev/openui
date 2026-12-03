@@ -1,8 +1,8 @@
 package t
 
 import androidx.compose.runtime.Composable
-import dev.openui.annotations.OpenUIComponent
-import dev.openui.annotations.OpenUIModel
+import com.openui.annotations.OpenUIComponent
+import com.openui.annotations.OpenUIModel
 import t2.*
 
 /** A deck: it names BoxComponent, generated from Box.kt, so it is processed in a later round. */

@@ -1,4 +1,4 @@
-// The OpenUI Gradle plugin `dev.openui`, an included build of packages/kotlin-lang (pluginManagement { includeBuild }).
+// The OpenUI Gradle plugin `com.openui`, an included build of packages/kotlin-lang (pluginManagement { includeBuild }).
 dependencyResolutionManagement {
     repositories {
         gradlePluginPortal()

@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** Binary operators of `BinOp` (lang-core ast.ts `op` strings). */
 public enum class BinaryOperator(internal val symbol: String) {

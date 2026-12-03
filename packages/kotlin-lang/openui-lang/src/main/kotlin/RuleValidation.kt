@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core utils/validation.ts: ParsedRule. Structural equality. */
 public class ParsedRule(public val type: String, public val arg: PropValue?) {

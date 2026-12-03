@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 import java.text.Collator
 import java.util.Locale

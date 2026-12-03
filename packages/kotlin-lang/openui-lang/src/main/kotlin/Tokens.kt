@@ -1,4 +1,4 @@
-package dev.openui.lang
+package com.openui.lang
 
 /** lang-core parser/tokens.ts: `T`, the token type discriminant. */
 internal enum class TokenKind {
