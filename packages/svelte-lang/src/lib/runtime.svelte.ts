@@ -24,7 +24,7 @@ import { getContext, onMount, setContext, untrack } from "svelte";
 import type { RendererProps } from "./index.js";
 
 /** One rendered message: the runtime and its reactive reads. Internal: not exported. */
-export interface RendererState {
+export interface RendererRuntimeBinding {
   readonly runtime: RendererRuntime;
   /** Keeps its identity while text streams in. */
   readonly view: RendererView;
@@ -39,7 +39,7 @@ export interface RendererState {
  * Creates the renderer runtime for one Renderer. Call during component init with the `$props()`
  * object: its fields are read live, except `library`.
  */
-export function createRendererState(props: RendererProps): RendererState {
+export function useRendererRuntime(props: RendererProps): RendererRuntimeBinding {
   const runtime = createRendererRuntime({
     library: props.library,
     initialState: () => props.initialState,
@@ -109,15 +109,15 @@ export function createRendererState(props: RendererProps): RendererState {
   };
 }
 
-const RENDERER_CONTEXT_KEY = Symbol("openui-renderer");
+const RUNTIME_CONTEXT_KEY = Symbol("openui-renderer-runtime");
 
-export function setRendererState(state: RendererState): void {
-  setContext(RENDERER_CONTEXT_KEY, state);
+export function setRendererRuntime(state: RendererRuntimeBinding): void {
+  setContext(RUNTIME_CONTEXT_KEY, state);
 }
 
 /** The renderer runtime of the nearest Renderer (internal: element boundaries, set-default). */
-export function getRendererState(): RendererState {
-  const state = getContext<RendererState | undefined>(RENDERER_CONTEXT_KEY);
+export function getRendererRuntime(): RendererRuntimeBinding {
+  const state = getContext<RendererRuntimeBinding | undefined>(RUNTIME_CONTEXT_KEY);
   if (!state) throw new Error("OpenUI components must be rendered within a <Renderer />.");
   return state;
 }

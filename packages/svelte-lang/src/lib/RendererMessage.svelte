@@ -3,7 +3,7 @@
   import type { RendererProps } from "./index.js";
   import type { Library } from "./library.js";
   import { setRendererContext } from "./renderer-context.js";
-  import { createRendererState, setRendererState } from "./runtime.svelte.js";
+  import { useRendererRuntime, setRendererRuntime } from "./runtime.svelte.js";
 
   let { props }: { props: RendererProps<L> } = $props();
 
@@ -11,8 +11,8 @@
   // props object itself is passed: its fields are read live. LibraryActionEvent<L> is the
   // runtime's ActionEvent, narrowed.
   // svelte-ignore state_referenced_locally
-  const message = createRendererState(props as RendererProps);
-  setRendererState(message);
+  const message = useRendererRuntime(props as RendererProps);
+  setRendererRuntime(message);
   setOpenUIContext(createOpenUIContext(message, () => props.library));
 
   const query = {

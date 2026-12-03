@@ -9,7 +9,7 @@ import type {
 import type { ActionConfig } from "@openuidev/lang-core/runtime";
 import { getContext, setContext, untrack } from "svelte";
 import type { Library } from "./library.js";
-import { getRendererState, type RendererState } from "./runtime.svelte.js";
+import { getRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelte.js";
 
 export type { ActionConfig };
 
@@ -190,7 +190,7 @@ export function useSetDefaultValue({
   shouldTriggerSaveCallback?: boolean;
 }): void {
   const ctx = getOpenUIContext();
-  const message = getRendererState();
+  const message = getRendererRuntime();
 
   // The runtime decides whether to write (never while streaming, only over undefined); this
   // effect re-runs when any input changes, as react-lang's useEffect dependencies do.
@@ -215,7 +215,7 @@ export function useSetDefaultValue({
  * may also be the getter `getFormName()` returns (0.4 code passed its result on as the name).
  */
 export function createOpenUIContext(
-  message: RendererState,
+  message: RendererRuntimeBinding,
   library: () => Library,
 ): OpenUIContextValue {
   return {
