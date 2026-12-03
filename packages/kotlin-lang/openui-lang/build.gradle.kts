@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // OpenUI Lang for Kotlin (:openui-lang, package com.openui.lang): the native parser and headless
-// runtime, a file-for-file port of @openuidev/lang-core 1.2. Kotlin standard library only.
+// runtime, a file-for-file port of @openuidev/lang-core 1.3. Kotlin standard library only.
 plugins {
     kotlin("jvm")
 }
