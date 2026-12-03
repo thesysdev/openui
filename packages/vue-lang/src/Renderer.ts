@@ -105,7 +105,8 @@ export const RendererRoot = defineComponent({
     const getFieldValue = computed(() => view.value.getFieldValue);
     const setFieldValue = computed(() => view.value.setFieldValue);
     const applyDefault = computed(() => view.value.applyDefault);
-    const getParseResult = computed(() => view.value.getParseResult);
+    // The same function for every view of a runtime (MessageView.getParseResult): no computed.
+    const getParseResult = view.value.getParseResult;
     // One object for the Renderer's life; changing members are read through getters.
     const context: OpenUIContextValue = markRaw({
       get library() {
@@ -132,7 +133,7 @@ export const RendererRoot = defineComponent({
       setFieldValue: (...args: Parameters<OpenUIContextValue["setFieldValue"]>) =>
         setFieldValue.value(...args),
       applyDefault: (request) => applyDefault.value(request),
-      getParseResult: () => getParseResult.value(),
+      getParseResult,
       get queryManager() {
         return queryManager.value;
       },
