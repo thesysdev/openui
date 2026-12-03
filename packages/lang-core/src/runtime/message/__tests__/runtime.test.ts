@@ -119,6 +119,27 @@ describe("createMessageRuntime", () => {
     rt.commit(rt.derive(inputs({ response: COUNTER + "\n" })));
     expect(onError).toHaveBeenLastCalledWith(expect.arrayContaining([error]));
   });
+
+  it("a remount with the same view registers mutations and queries again", async () => {
+    const program = [
+      "root = Stack([t])",
+      'q = Query("load", {}, {n: 0})',
+      'm = Mutation("save", {})',
+      't = Text("n=" + q.n)',
+    ].join("\n");
+    const load = vi.fn(async () => ({ n: 1 }));
+    const save = vi.fn(async () => ({ ok: true }));
+    const rt = createMessageRuntime(() => ({}));
+    const view = rt.derive(inputs({ response: program, toolProvider: { load, save } }));
+    rt.mount(view);
+    rt.unmount();
+    rt.mount(view);
+    expect(await view.queryManager.fireMutation("m", {})).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+    view.queryManager.invalidate();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    rt.unmount();
+  });
 });
 
 describe("createHeadlessMessage", () => {

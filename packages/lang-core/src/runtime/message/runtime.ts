@@ -701,6 +701,10 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     mounted = false;
     attached?.release();
     attached = null;
+    // Releasing the query manager dropped its mutations and stopped its queries: a later mount
+    // with the same view must sync both again.
+    steps.syncQueries = step();
+    steps.syncMutations = step();
     stopListening?.();
     stopListening = null;
     storeSubscription?.release();
