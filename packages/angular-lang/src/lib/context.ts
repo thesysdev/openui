@@ -14,7 +14,7 @@ import type {
   TriggerAction,
 } from "@openuidev/lang-core/runtime";
 import type { Library } from "./library";
-import type { RendererRuntimeRef } from "./renderer-runtime";
+import type { RendererRuntimeBinding } from "./renderer-runtime";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
 /** A component's default value (react-lang useSetDefaultValue); the runtime decides the write. */
@@ -80,7 +80,7 @@ export interface OpenUiContextValue {
  * Components render only once there is a library, so their members read a non-null view.
  */
 export function createOpenUiContext(
-  message: RendererRuntimeRef,
+  message: RendererRuntimeBinding,
   library: Signal<Library | null>,
 ): OpenUiContextValue {
   const { runtime, view, tree, epoch } = message;

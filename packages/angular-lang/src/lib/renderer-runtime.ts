@@ -20,7 +20,7 @@ import {
 import type { Library } from "./library";
 
 /** One message's runtime bridged into Angular signals; null while there is no library. */
-export interface RendererRuntimeRef {
+export interface RendererRuntimeBinding {
   readonly runtime: Signal<RendererRuntime | null>;
   /** Keeps its identity while text streams in. */
   readonly view: Signal<RendererView | null>;
@@ -47,7 +47,7 @@ export interface RendererRuntimeInputs extends Omit<RendererOptions, "library"> 
  * - server only: `reportOnServer` once, from the first effect run with a render.
  * The glue never branches on runtime state: every gate is inside the runtime.
  */
-export function injectRendererRuntime(inputs: RendererRuntimeInputs): RendererRuntimeRef {
+export function injectRendererRuntime(inputs: RendererRuntimeInputs): RendererRuntimeBinding {
   const injector = inject(Injector);
   const { library: libraryIn, response, isStreaming, ...options } = inputs;
   const runtime = computed(() => {
