@@ -389,13 +389,11 @@ import type {
   // Rendering
   RendererProps,
   OpenUIContextValue,
-  ActionConfig,
 
   // Parser & core
   ActionEvent,
   ElementNode,
   ParseResult,
-  LibraryJSONSchema,
 
   // Validation
   FormValidationContextValue,
@@ -431,6 +429,7 @@ const schema = library.toJSONSchema();
 
 - The runtime moved into `@openuidev/lang-core/runtime` (1.3). The package depends on `@openuidev/lang-core ~1.3.0`; the public svelte-lang API keeps its names.
 - `ToolProviderInput` is exported (the type of `toolProvider`).
+- `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang: `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - Validators (`validate`, `parseRules`, `parseStructuredRules`, `builtInValidators`) are re-exported from the package index only.
 - `createFormValidation()` runs lang-core's field validator.
 - `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working: the context reads the getter.
