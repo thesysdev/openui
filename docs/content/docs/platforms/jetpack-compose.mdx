@@ -23,7 +23,7 @@ cd packages/kotlin-lang
 ./gradlew publishToMavenLocal
 ```
 
-Add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then apply the plugin:
+Add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then apply the plugin. To publish to a folder instead, run `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo` and add `maven { url = uri("/path/to/repo") }` in place of `mavenLocal()`.
 
 ```kotlin title="app/build.gradle.kts"
 plugins {
@@ -35,7 +35,7 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.21, Android Gradle plugin 9.5.3, Compose 1.12, and minSdk 26.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development.
 
 ## Define a component
 
