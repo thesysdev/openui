@@ -1,6 +1,5 @@
 /**
- * A framework-free driver for one message: the reference for ports (PORTING.md). Test-only, not
- * exported.
+ * A framework-free driver for one message: the reference for ports. Test-only, not exported.
  */
 import { createRendererRuntime } from "../runtime";
 import type {

@@ -3,7 +3,8 @@
  *
  * One runtime per message. It owns every gate (blocked, bundle, streaming) and every lifetime
  * (store, query manager, error list). Views call it; they never branch on its state.
- * Ports call `derive`, `evaluate`, `mount`, `commit`, `unmount` (see PORTING.md).
+ * Ports call `derive`, `evaluate`, `mount`, `commit`, `unmount`; `__tests__/headless.ts` is the
+ * reference driver.
  */
 import type { LibraryJSONSchema } from "../../library";
 import { createStreamingParser, type StreamParser } from "../../parser/parser";

@@ -1,4 +1,4 @@
-// @openuidev/lang-core/runtime — the kit a framework renderer is built on (see PORTING.md).
+// @openuidev/lang-core/runtime — the kit a framework renderer is built on.
 
 // ── Renderer runtime ──
 export type { ActionConfig, TriggerAction } from "./renderer/actions";
