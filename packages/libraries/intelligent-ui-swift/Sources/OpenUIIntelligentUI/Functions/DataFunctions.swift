@@ -101,7 +101,8 @@ struct OIUTop {
     var direction: OIUFnDirection?
     nonisolated func callAsFunction() -> [OpenUIValue] {
         let read = OIUFn.fieldReader(field, methods: true)
-        let count = Int(Swift.max(0, Swift.min(Double(rows.count), n.rounded(.towardZero))))
+        // JavaScript's `slice(0, NaN)` is empty; `min` and `max` would let a NaN through as every row.
+        let count = n.isNaN ? 0 : Int(Swift.max(0, Swift.min(Double(rows.count), n.rounded(.towardZero))))
         guard count > 0 else { return [] }
         let sign: Double = direction == .asc ? 1 : -1
         // Rows without a number go last; ties keep the input order.

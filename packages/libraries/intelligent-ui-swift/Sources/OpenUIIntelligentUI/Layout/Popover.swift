@@ -139,81 +139,48 @@ struct PopoverSlot: View {
         }
     }
 
-    // Adjacent text nodes share a flex item, including text from a link
-    // fragment. Only a rendered element starts a new item.
+    /// A string slot's flex items, read as a Text reads the same string (upstream's `renderSlot`
+    /// calls the same `inline()`): adjacent text is one item, and each formatted span or link at
+    /// the top level is its own.
     static func inline(_ string: String, allowsLinks: Bool) -> [AttributedString] {
-        let whitespace = #/[ \t\r\n\u{c}]+/#.matchingSemantics(.unicodeScalar)
         var items: [AttributedString] = []
-        var pendingText = ""
+        var text = ""
+        var element = AttributedString()
+        var open: [(intent: InlinePresentationIntent, link: URL?)] = []
         func flushText() {
-            guard !pendingText.isEmpty else { return }
-            items.append(AttributedString(pendingText.replacing(whitespace, with: " ")))
-            pendingText = ""
+            guard !text.isEmpty else { return }
+            items.append(AttributedString(collapsed(text)))
+            text = ""
         }
-        walkInline(string[...], text: { pendingText.append(contentsOf: $0) }, element: { source in
-            flushText()
-            items.append(formatted(String(source).replacing(whitespace, with: " "), allowsLinks: allowsLinks))
-        })
+        _ = InlineText.parse(string) { event in
+            switch event {
+            case let .text(words):
+                guard let span = open.last else { text += words; return }
+                var words = collapsed(words)
+                // One space where two parts of the element meet at whitespace.
+                if words.first == " ", element.characters.last == " " { words.removeFirst() }
+                var part = AttributedString(words)
+                if !span.intent.isEmpty { part.inlinePresentationIntent = span.intent }
+                part.link = span.link
+                element.append(part)
+            case let .open(intent, target):
+                if open.isEmpty { flushText() }
+                let link = allowsLinks ? target.flatMap(webURL) ?? open.last?.link : nil
+                open.append((open.last?.intent.union(intent) ?? intent, link))
+            case .close:
+                open.removeLast()
+                guard open.isEmpty else { return }
+                items.append(element)
+                element = AttributedString()
+            }
+        }
         flushText()
         return items
     }
 
-    private static func walkInline(_ string: Substring, text: (Substring) -> Void, element: (Substring) -> Void) {
-        let token = #/`[^`\n]+`|\*\*[^*\n]+?\*\*|__[^_\n]+?__|~~[^~\n]+?~~|\*[^*\s][^*\n]*?\*|_[^_\s][^_\n]*?_|\[/#
-        var plain = string.startIndex
-        var cursor = plain
-        var labelEnd = plain
-        var urlEnd = plain
-        while let match = string[cursor...].firstMatch(of: token) {
-            cursor = match.range.upperBound
-            var fragment: Substring?
-            if match.output == "[" {
-                // All opening brackets before the same closing bracket share
-                // a candidate destination. Scan each suffix only once.
-                if labelEnd < cursor {
-                    labelEnd = string[cursor...].firstIndex { $0 == "]" || $0.isNewline } ?? string.endIndex
-                }
-                guard cursor < labelEnd, string[labelEnd...].hasPrefix("](") else { continue }
-                let urlStart = string.index(labelEnd, offsetBy: 2)
-                if urlEnd < urlStart {
-                    urlEnd = string[urlStart...].firstIndex { $0 == ")" || $0.isWhitespace } ?? string.endIndex
-                }
-                guard urlStart < urlEnd, urlEnd < string.endIndex, string[urlEnd] == ")" else { continue }
-                if !isWebURL(string[urlStart..<urlEnd]) {
-                    fragment = string[cursor..<labelEnd]
-                }
-                cursor = string.index(after: urlEnd)
-            }
-            text(string[plain..<match.range.lowerBound])
-            if let fragment {
-                // A label ends at the first ']', so it cannot contain a complete link.
-                walkInline(fragment, text: text, element: element)
-            } else {
-                element(string[match.range.lowerBound..<cursor])
-            }
-            plain = cursor
-        }
-        text(string[plain...])
-    }
-
-    /// An absolute http or https URL with a host; any other destination
-    /// (relative, mailto:, javascript:) leaves only its label.
-    static func isWebURL(_ href: Substring) -> Bool {
-        let scheme = href.prefix { $0 != ":" }.lowercased()
-        guard ["http", "https"].contains(scheme), let url = URL(string: String(href)),
-              let host = url.host, !host.isEmpty else { return false }
-        return true
-    }
-
-    private static func formatted(_ string: String, allowsLinks: Bool) -> AttributedString {
-        var result = (try? AttributedString(markdown: string,
-            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(string)
-        for run in result.runs {
-            if let url = run.link, !allowsLinks || !["https", "http"].contains(url.scheme?.lowercased()) {
-                result[run.range].link = nil
-            }
-        }
-        return result
+    /// CSS's collapsed whitespace: each run of spaces, tabs and line breaks is one space.
+    private static func collapsed(_ text: String) -> String {
+        text.replacing(#/[ \t\r\n\u{c}]+/#.matchingSemantics(.unicodeScalar), with: " ")
     }
 }
 

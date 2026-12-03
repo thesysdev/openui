@@ -93,7 +93,7 @@ private struct PolarPlot: View {
             let geometry = PolarChartGeometry(donut: donut, visible: visible)
             let hit = pointer.flatMap { geometry.hit(at: $0, size: size) }
             let activeID = hit?.slice.id ?? activeLabel.flatMap { label in visible.first { $0.label == label }?.id }
-            PolarSectorDrawing(geometry: geometry, radius: size * 0.45, activeID: activeID)
+            PolarSectorDrawing(geometry: geometry, size: size, activeID: activeID)
                 .equatable()
                 .frame(width: size, height: size)
                 .accessibilityElement(children: .ignore)
@@ -172,12 +172,13 @@ private struct PolarSectorDrawing: View, Equatable {
     }
 
     let geometry: PolarChartGeometry
-    let radius: CGFloat
+    /// The side of the plot's square frame.
+    let size: CGFloat
     let activeID: PolarChartData.Slice.ID?
     @Environment(\.intelligentTheme) private var theme
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.radius == rhs.radius && lhs.activeID == rhs.activeID && lhs.geometry == rhs.geometry
+        lhs.size == rhs.size && lhs.activeID == rhs.activeID && lhs.geometry == rhs.geometry
     }
 
     var body: some View {
@@ -220,12 +221,13 @@ private struct PolarSectorDrawing: View, Equatable {
     }
 
     private func sectors(_ sectors: [PolarChartGeometry.Sector], highlight: Bool) -> some View {
+        let radius = PolarChartGeometry.outerRadius(size: size)
         let inset = geometry.inset(radius: radius)
         let donut = geometry.donut
         let band = donut ? radius * PolarChartGeometry.bandInner : 0
         let hole = radius * PolarChartGeometry.hole
         let track = theme.surface.color.opacity(!highlight && activeID != nil ? 0.4 : 1)
-        let center = CGPoint(x: radius / 0.45, y: radius / 0.45)
+        let center = PolarChartGeometry.center(size: size)
         var bands: [(sector: PolarChartGeometry.Sector, colour: Color, inset: CGFloat)] = []
         var tracks: [(sector: PolarChartGeometry.Sector, colour: Color, inset: CGFloat)] = []
         var tapered: [(Path, Color)] = []

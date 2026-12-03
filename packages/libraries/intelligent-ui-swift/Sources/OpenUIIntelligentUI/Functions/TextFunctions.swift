@@ -90,7 +90,8 @@ struct OIUPad {
         case .text(let s): text = Array(s.utf16)
         case .number(let n): text = Array(OIUFn.numberText(n).utf16)
         }
-        let width = Int(Swift.max(0, Swift.min(1000, length.rounded(.towardZero))))
+        // JavaScript's `padStart(NaN)` pads nothing; `min` and `max` would let a NaN through as 1000.
+        let width = length.isNaN ? 0 : Int(Swift.max(0, Swift.min(1000, length.rounded(.towardZero))))
         let missing = width - text.count
         guard missing > 0 else { return OIUFn.string(text) }
         let char = char ?? ""

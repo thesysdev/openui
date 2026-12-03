@@ -36,6 +36,12 @@ struct PolarChartGeometry: Equatable {
 
     static let turn = 2 * Double.pi
     static let bandInner = 0.9
+    /// The plot's outer radius as a share of its square frame.
+    static let outerRatio = 0.45
+
+    static func outerRadius(size: CGFloat) -> CGFloat { size * outerRatio }
+    /// The middle of the plot's square frame: every sector and pointer is measured from it.
+    static func center(size: CGFloat) -> CGPoint { CGPoint(x: size / 2, y: size / 2) }
     static let hole = bandInner * 0.28
 
     let donut: Bool
@@ -73,10 +79,11 @@ struct PolarChartGeometry: Equatable {
     func inset(radius: Double) -> Double { sin(pad / 2) * radius }
 
     func hit(at point: CGPoint, size: CGFloat) -> Sector? {
-        let x = point.x - size / 2
-        let y = point.y - size / 2
+        let center = Self.center(size: size)
+        let x = point.x - center.x
+        let y = point.y - center.y
         let radius = hypot(x, y)
-        let outer = size * 0.45
+        let outer = Self.outerRadius(size: size)
         let inner = donut ? outer * Self.hole : 0
         guard radius <= outer, radius >= inner else { return nil }
         if radius == 0 { return sectors.last }

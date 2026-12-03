@@ -14,9 +14,12 @@ struct OIUForm: View {
     var children: [OIUNode]
     @Environment(\.openUIStatementId) private var statementId
     @Environment(\.intelligentTheme) private var theme
+    /// The name of a Form written inline (upstream's `statementId ?? useId()`): its own, so two
+    /// inline Forms keep separate values.
+    @State private var generatedName = OIUFieldName.generated()
 
     var body: some View {
-        OpenUIForm(statementId ?? "form") { _ in
+        OpenUIForm(statementId ?? generatedName) { _ in
             LayoutContainer(props: PanelProps(kind: .form, children: children, gap: theme.fieldGap / 4))
         }
     }
