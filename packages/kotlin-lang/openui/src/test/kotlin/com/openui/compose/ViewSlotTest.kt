@@ -1,6 +1,13 @@
 package com.openui.compose
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +43,24 @@ class ViewSlotTest {
             assertEquals(2, calls, "retry fetches the failed query again")
             assertTrue(seen!!.errors.isEmpty())
             assertFalse(seen!!.isRetrying)
+        } finally { scene.close() }
+    }
+
+    @Test
+    fun theSlotsStackSoRetryDoesNotCoverTheMessage() {
+        if (!skiaAvailable) return
+        var first: Rect? = null
+        var second: Rect? = null
+        val scene = ImageComposeScene(300, 300, Density(1f)) {
+            OpenUIView("root = Stack([TextContent(\"hi\")])", false, basicLibrary()) {
+                Box(Modifier.size(40.dp).onGloballyPositioned { first = it.boundsInRoot() })
+                Box(Modifier.size(30.dp).onGloballyPositioned { second = it.boundsInRoot() })
+            }
+        }
+        try {
+            scene.render(16_000_000)
+            assertEquals(0f, first!!.top)
+            assertEquals(first!!.bottom, second!!.top, "the second slot starts below the first, as react block layout does")
         } finally { scene.close() }
     }
 }

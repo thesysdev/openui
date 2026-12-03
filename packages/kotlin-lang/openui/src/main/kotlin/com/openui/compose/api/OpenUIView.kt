@@ -1,6 +1,6 @@
 package com.openui.compose
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,7 +40,7 @@ import com.openui.compose.view.NodeHost
  * - [onStateUpdate] (RendererProps): every change of the state, to persist it yourself.
  * - [content]: react-lang Renderer's slots. Without it the view shows [OpenUIViewScope.DefaultContent];
  *   with it, compose [OpenUIViewScope.Content] with your own loading and failure UI from
- *   [OpenUIViewScope.query] (`useRendererQuery`, `Renderer.Retry`).
+ *   [OpenUIViewScope.query] (`useRendererQuery`, `Renderer.Retry`). The slots stack top to bottom in a column.
  *
  * The renderer has no theme: the component library draws its own look. The latest callbacks and
  * provider are used when they fire, so passing new lambdas on every recomposition costs nothing; a
@@ -181,8 +181,10 @@ private fun SessionView(session: OpenUISession, modifier: Modifier, content: (@C
         LocalOpenUIIsStreaming provides session.isStreaming, LocalOpenUIQueryLoading provides session.query.isLoading,
         LocalOpenUIQuery provides session.query,
     ) {
+        // The slots stack top to bottom, as react Renderer's children do in block layout, so a Retry
+        // next to Content() is not drawn over the failure message.
         if (content == null) scope.DefaultContent(modifier)
-        else Box(modifier) { scope.content() }
+        else Column(modifier) { scope.content() }
     }
 }
 
