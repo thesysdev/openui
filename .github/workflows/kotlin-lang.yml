@@ -1,0 +1,59 @@
+name: Kotlin
+
+# packages/kotlin-lang: build and tests (parser, runtime, processor, shared fixture; the parity tests
+# against lang-core and react-lang run in Node from this repository's built packages) and the KSP
+# incremental check. JVM only, no secrets. The strict DevX contract suite is native-contract.yml.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/kotlin-lang/**"
+      - ".github/workflows/kotlin-lang.yml"
+  pull_request:
+    paths:
+      - "packages/kotlin-lang/**"
+      - "packages/lang-core/**"
+      - "packages/react-lang/**"
+      - "packages/react-ui/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/kotlin-lang.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: kotlin-lang-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: v24.22.1
+          cache: pnpm
+          cache-dependency-path: "pnpm-lock.yaml"
+      - name: Install and build the reference packages
+        run: pnpm install --frozen-lockfile --filter "@openuidev/react-lang..." --filter "@openuidev/react-ui..."
+      - name: Build and test
+        working-directory: packages/kotlin-lang
+        run: ./gradlew build
+      - name: KSP incremental check
+        run: packages/kotlin-lang/openui-ksp/src/test/incremental/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-lang-test-reports
+          path: packages/kotlin-lang/*/build/reports/tests
+          if-no-files-found: ignore
