@@ -6,7 +6,6 @@ export type {
   ComponentGroup,
   DefinedAction,
   DefinedFunction,
-  LibraryJSONSchema,
   PromptOptions,
   SubComponentOf,
   ToolDescriptor,
@@ -28,7 +27,6 @@ import type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 import type { Snippet } from "svelte";
 import type { Library } from "./library.js";
 
-export type { DefaultValueRequest, TriggerAction } from "@openuidev/lang-core/runtime";
 export type { ToolProviderInput };
 
 export { getRendererQuery } from "./renderer-context.js";
@@ -92,7 +90,7 @@ export {
   setOpenUIContext,
   useSetDefaultValue,
 } from "./context.svelte.js";
-export type { ActionConfig, OpenUIContextValue } from "./context.svelte.js";
+export type { OpenUIContextValue } from "./context.svelte.js";
 
 // ─── Reactive bindings and field state ───
 
@@ -109,7 +107,6 @@ export { useStateField } from "./state-field.svelte.js";
 
 // ─── Form validation ───
 
-export type { FieldErrors } from "@openuidev/lang-core/runtime";
 export {
   createFormValidation,
   getFormValidation,

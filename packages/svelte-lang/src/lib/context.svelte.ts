@@ -11,8 +11,6 @@ import { getContext, setContext, untrack } from "svelte";
 import type { Library } from "./library.js";
 import { getRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelte.js";
 
-export type { ActionConfig };
-
 // ─── OpenUI context ───
 
 /**
