@@ -53,6 +53,24 @@ describe("checkoutSource", () => {
     expect(fs.existsSync(path.join(targetDir, ".vscode", "settings.json"))).toBe(true);
   });
 
+  it("stops before copying when the example ships a file already in an allowed folder", async () => {
+    fs.mkdirSync(path.join(source, "examples", "demo", ".vscode"));
+    fs.writeFileSync(path.join(source, "examples", "demo", ".vscode", "settings.json"), "{}");
+    fs.mkdirSync(path.join(work, ".vscode"));
+    fs.writeFileSync(path.join(work, ".vscode", "settings.json"), '{"mine":true}');
+    process.chdir(work);
+
+    const { targetDir } = resolveCurrentDirTarget();
+    await expect(checkoutSource("examples/demo", { dest: targetDir })).rejects.toMatchObject({
+      errorCode: "TARGET_NOT_EMPTY",
+    });
+
+    expect(fs.readFileSync(path.join(targetDir, ".vscode", "settings.json"), "utf8")).toBe(
+      '{"mine":true}',
+    );
+    expect(fs.existsSync(path.join(targetDir, "package.json"))).toBe(false);
+  });
+
   it("stops `create .` before checkout when the current folder has files an example could overwrite", () => {
     fs.writeFileSync(path.join(work, "README.md"), "# mine\n");
     fs.writeFileSync(path.join(work, "tsconfig.json"), "{}");
