@@ -1,6 +1,6 @@
 // Runs alone (vitest.ssr.config.ts): the browser testing platform of the other specs would
 // claim Angular's DOM adapter first.
-// Server render smoke test: only derive and evaluate run. State is initialized after mount,
+// Server render smoke test: only render runs. State is initialized after mount,
 // as in react-lang, so declared defaults are not in the server HTML; no tool is called, no query
 // is scheduled and nothing is left running.
 import "@angular/compiler";
