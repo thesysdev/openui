@@ -29,6 +29,16 @@ For a React app, use `@openuidev/react-lang`, which re-exports the parts you nee
 
 `@openuidev/lang-core/runtime` is for authors of framework renderers, not for apps: `createRendererRuntime` holds what one rendered message needs (parsing, state, queries, mutations, actions and errors), ported from react-lang's hooks. A renderer drives it and renders the tree it evaluates. react-lang does not use it.
 
+```ts
+// One runtime per message and library. Getters are read live.
+const runtime = createRendererRuntime({ library, initialState: () => props.initialState,
+  toolProvider: () => props.toolProvider, callbacks: () => props });
+runtime.subscribe(rerender);                                // store and query changes
+const { view, tree } = runtime.render(response, isStreaming); // memoized; read it in a tracked scope
+runtime.mount();  // once, after the first render (client only)
+runtime.commit(); // after every render
+```
+
 ## Quick Start
 
 ### Parse OpenUI Lang

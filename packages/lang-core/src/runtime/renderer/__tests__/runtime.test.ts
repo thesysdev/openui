@@ -8,13 +8,13 @@ import {
   createFieldValidator,
   createRendererRuntime,
   reactive,
-  renderErrorOf,
   rendersSame,
   type FieldErrors,
-  type RendererInputs,
+  type RendererCallbacks,
+  type ToolProviderInput,
 } from "../../runtime";
 import { resolveStateField } from "../../state-field";
-import { createHeadlessRenderer } from "./headless";
+import { createHeadlessRenderer, type HeadlessInputs } from "./headless";
 
 const Text = defineComponent({
   name: "Text",
@@ -43,78 +43,109 @@ const COUNTER = [
   'b = Button("Add", @Set($count, $count + 1))',
 ].join("\n");
 
-const inputs = (over: Partial<RendererInputs> = {}): RendererInputs => ({
+const inputs = (over: Partial<HeadlessInputs> = {}): HeadlessInputs => ({
   response: COUNTER,
   isStreaming: false,
   library,
   ...over,
 });
 
+/** A runtime over the test library; the provider is read through `tools.current`. */
+function create(
+  callbacks: RendererCallbacks = {},
+  tools: { current?: ToolProviderInput } = {},
+  initialState?: Record<string, unknown>,
+) {
+  return createRendererRuntime({
+    library,
+    initialState: () => initialState,
+    toolProvider: () => tools.current,
+    callbacks: () => callbacks,
+  });
+}
+
 function child(root: ElementNode | null, i: number): ElementNode {
   return (root!.props.children as ElementNode[])[i]!;
 }
 
 describe("createRendererRuntime", () => {
-  it("derive is pure and memoized on input identity", () => {
+  it("render is pure and memoized", () => {
     const onStateUpdate = vi.fn();
-    const rt = createRendererRuntime(() => ({ onStateUpdate }));
+    const rt = create({ onStateUpdate });
     const notified = vi.fn();
     rt.subscribe(notified);
-    const props = inputs();
-    const a = rt.derive(props);
-    const b = rt.derive(props);
+    const a = rt.render(COUNTER, false);
+    const b = rt.render(COUNTER, false);
     expect(b).toBe(a);
-    expect(a.store.getSnapshot()).toEqual({});
+    expect(a.view.store.getSnapshot()).toEqual({});
     expect(notified).not.toHaveBeenCalled();
     expect(onStateUpdate).not.toHaveBeenCalled();
-    expect(rt.epoch()).toBe(0);
+  });
+
+  it("keeps the view while text streams in and after a store change", () => {
+    const rt = create();
+    const first = rt.render(COUNTER.slice(0, 30), true);
+    const second = rt.render(COUNTER.slice(0, 60), true);
+    expect(second).not.toBe(first);
+    expect(second.view).toBe(first.view);
+    const done = rt.render(COUNTER, false);
+    expect(done.view).not.toBe(first.view); // isStreaming changed
+    done.view.setFieldValue(undefined, undefined, "$count", 5, false);
+    const after = rt.render(COUNTER, false);
+    expect(after.view).toBe(done.view);
+    expect(after.tree).not.toBe(done.tree);
   });
 
   it("does nothing on commit before mount", () => {
     const onParseResult = vi.fn();
-    const rt = createRendererRuntime(() => ({ onParseResult }));
-    rt.commit(rt.derive(inputs()));
+    const rt = create({ onParseResult });
+    rt.render(COUNTER, false);
+    rt.commit();
     expect(onParseResult).not.toHaveBeenCalled();
   });
 
   it("commit is keyed: a repeated commit delivers the parse result once", () => {
     const onParseResult = vi.fn();
-    const rt = createRendererRuntime(() => ({ onParseResult }));
-    const view = rt.derive(inputs());
-    rt.mount(view);
-    rt.commit(view);
-    rt.commit(view);
+    const rt = create({ onParseResult });
+    rt.render(COUNTER, false);
+    rt.mount();
+    rt.commit();
+    rt.commit();
     expect(onParseResult).toHaveBeenCalledTimes(1);
-    expect(onParseResult.mock.calls[0]![0]).toBe(view.result);
+    expect(onParseResult.mock.calls[0]![0]).toBe(rt.getParseResult());
   });
 
   it("reads callbacks live", () => {
     let calls = 0;
-    let onParseResult = () => {};
-    const rt = createRendererRuntime(() => ({ onParseResult }));
-    rt.mount(rt.derive(inputs()));
-    onParseResult = () => calls++;
-    rt.commit(rt.derive(inputs({ response: COUNTER + "\n" })));
+    const callbacks: RendererCallbacks = { onParseResult: () => {} };
+    const rt = create(callbacks);
+    rt.render(COUNTER, false);
+    rt.mount();
+    callbacks.onParseResult = () => calls++;
+    rt.render(COUNTER + "\n", false);
+    rt.commit();
     expect(calls).toBe(1);
   });
 
   it("ignores render errors while streaming and reports them after", () => {
     const onError = vi.fn();
-    const rt = createRendererRuntime(() => ({ onError }));
-    const error: OpenUIError = { source: "runtime", code: "render-error", message: "boom" };
-    const streaming = rt.derive(inputs({ isStreaming: true }));
-    rt.mount(streaming);
-    rt.reportRenderError(error);
-    const done = rt.derive(inputs({ isStreaming: false }));
-    rt.commit(done);
+    const rt = create({ onError });
+    const failure = { component: "Chart", error: new Error("boom") };
+    const error = expect.objectContaining({ message: "Component Chart render failed: boom" });
+    rt.render(COUNTER, true);
+    rt.mount();
+    rt.setRenderError({}, failure);
+    rt.render(COUNTER, false);
+    rt.commit();
     expect(onError).not.toHaveBeenCalledWith(expect.arrayContaining([error]));
 
-    rt.reportRenderError(error, { owner: 1 });
-    rt.commit(rt.derive(inputs({ response: COUNTER + "\n" })));
+    rt.setRenderError({}, failure);
+    rt.render(COUNTER + "\n", false);
+    rt.commit();
     expect(onError).toHaveBeenLastCalledWith(expect.arrayContaining([error]));
   });
 
-  it("a remount with the same view registers mutations and queries again", async () => {
+  it("a remount registers mutations and queries again", async () => {
     const program = [
       "root = Stack([t])",
       'q = Query("load", {}, {n: 0})',
@@ -123,11 +154,11 @@ describe("createRendererRuntime", () => {
     ].join("\n");
     const load = vi.fn(async () => ({ n: 1 }));
     const save = vi.fn(async () => ({ ok: true }));
-    const rt = createRendererRuntime(() => ({}));
-    const view = rt.derive(inputs({ response: program, toolProvider: { load, save } }));
-    rt.mount(view);
+    const rt = create({}, { current: { load, save } });
+    const { view } = rt.render(program, false);
+    rt.mount();
     rt.unmount();
-    rt.mount(view);
+    rt.mount();
     expect(await view.queryManager.fireMutation("m", {})).toBe(true);
     expect(save).toHaveBeenCalledTimes(1);
     view.queryManager.invalidate();
@@ -296,73 +327,79 @@ describe("tool lookup", () => {
   });
 });
 
-describe("owned render errors re-report", () => {
-  const boom: OpenUIError = { source: "runtime", code: "render-error", message: "boom" };
-  const bang: OpenUIError = { source: "runtime", code: "render-error", message: "bang" };
+describe("render errors re-report", () => {
+  const boom = { component: "Chart", error: new Error("boom") };
+  const bang = { component: "Table", error: "bang" };
+  const boomError: OpenUIError = {
+    source: "runtime",
+    code: "render-error",
+    component: "Chart",
+    message: "Component Chart render failed: boom",
+  };
+  const bangError: OpenUIError = {
+    source: "runtime",
+    code: "render-error",
+    component: "Table",
+    message: "Component Table render failed: bang",
+  };
   const flush = () => new Promise<void>((r) => queueMicrotask(r));
 
-  it("an owned error added after the commit reaches onError", async () => {
+  it("a render error set after the commit reaches onError", async () => {
     const onError = vi.fn();
     const msg = createHeadlessRenderer({ onError });
     msg.update(inputs());
     const rt = msg.runtime;
     const calls = onError.mock.calls.length;
     const owner = {};
-    rt.reportRenderError(boom, owner);
-    rt.reportRenderError(bang, {});
+    rt.setRenderError(owner, boom);
+    rt.setRenderError({}, bang);
     expect(onError).toHaveBeenCalledTimes(calls);
     await flush();
     expect(onError).toHaveBeenCalledTimes(calls + 1);
-    expect(onError).toHaveBeenLastCalledWith(expect.arrayContaining([boom, bang]));
+    expect(onError).toHaveBeenLastCalledWith([boomError, bangError]);
 
-    rt.reportRenderError(boom, owner); // same error, same owner: nothing to re-report
+    rt.setRenderError(owner, { ...boom }); // the same failure again: nothing to re-report
     await flush();
     expect(onError).toHaveBeenCalledTimes(calls + 1);
 
-    rt.clearRenderError(owner);
+    rt.setRenderError(owner, null);
     await flush();
-    expect(onError).toHaveBeenLastCalledWith([bang]);
+    expect(onError).toHaveBeenLastCalledWith([bangError]);
     msg.unmount();
   });
 
-  it("unowned errors and unmounted runtimes are unchanged", async () => {
+  it("an unmounted runtime reports nothing", async () => {
     const onError = vi.fn();
     const msg = createHeadlessRenderer({ onError });
     msg.update(inputs());
     const calls = onError.mock.calls.length;
-    msg.runtime.reportRenderError(boom);
-    await flush();
-    expect(onError).toHaveBeenCalledTimes(calls);
     msg.unmount();
-    msg.runtime.reportRenderError(bang, {});
+    msg.runtime.setRenderError({}, bang);
     await flush();
     expect(onError).toHaveBeenCalledTimes(calls);
   });
 });
 
 describe("mount sees writes made before it subscribed", () => {
-  it("bumps the epoch when the store changed between evaluate and mount", () => {
-    const rt = createRendererRuntime(() => ({}));
-    // No declarations, so mount's initState writes nothing: only a write seen at mount can bump.
-    const view = rt.derive(inputs({ response: 'root = Stack([Text("static")])' }));
-    rt.evaluate(view);
+  it("notifies when the store changed between render and mount", () => {
+    const rt = create();
+    // No declarations, so mount's initState writes nothing: only a write seen at mount can notify.
+    const { view } = rt.render('root = Stack([Text("static")])', false);
     view.setFieldValue("f", "Input", "x", "default"); // a child's default, before mount
     const notified = vi.fn();
     rt.subscribe(notified);
-    rt.mount(view);
+    rt.mount();
     expect(notified).toHaveBeenCalled();
-    expect(rt.epoch()).toBeGreaterThan(0);
     expect(view.getFieldValue("f", "x")).toBe("default");
     rt.unmount();
   });
 
-  it("does not bump when nothing changed before mount", () => {
-    const rt = createRendererRuntime(() => ({}));
-    const view = rt.derive(inputs({ response: 'root = Stack([Text("static")])' }));
-    rt.evaluate(view);
+  it("does not notify when nothing changed before mount", () => {
+    const rt = create();
+    rt.render('root = Stack([Text("static")])', false);
     const notified = vi.fn();
     rt.subscribe(notified);
-    rt.mount(view);
+    rt.mount();
     expect(notified).not.toHaveBeenCalled();
     rt.unmount();
   });
@@ -479,12 +516,11 @@ describe("server rendering", () => {
     const onParseResult = vi.fn();
     const onError = vi.fn();
     const onStateUpdate = vi.fn();
-    const rt = createRendererRuntime(() => ({ onParseResult, onError, onStateUpdate }));
-    const view = rt.derive(inputs({ response: 'root = Stack([Nope("x")])' }));
-    rt.evaluate(view);
-    rt.reportOnServer(view);
+    const rt = create({ onParseResult, onError, onStateUpdate });
+    const { view } = rt.render('root = Stack([Nope("x")])', false);
+    rt.reportOnServer();
     expect(onParseResult).toHaveBeenCalledTimes(1);
-    expect(onParseResult).toHaveBeenCalledWith(view.result);
+    expect(onParseResult).toHaveBeenCalledWith(rt.getParseResult());
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.lastCall?.[0].length).toBeGreaterThan(0);
     expect(onStateUpdate).not.toHaveBeenCalled();
@@ -498,14 +534,113 @@ describe("port helpers", () => {
     expect(reactive(schema)).toBe(schema);
     expect(isReactiveSchema(schema)).toBe(true);
   });
+});
 
-  it("renderErrorOf builds the render-error for an Error and for any other thrown value", () => {
-    expect(renderErrorOf("Chart", new Error("boom"))).toEqual({
-      source: "runtime",
-      code: "render-error",
-      component: "Chart",
-      message: "Component Chart render failed: boom",
+describe("refetch and retry", () => {
+  const program = 'root = Stack([t])\nq = Query("load", {}, {n: 0})\nt = Text("n=" + q.n)';
+
+  it("refetch builds a new query manager: results clear and every query fetches once", async () => {
+    let n = 0;
+    let release = () => {};
+    const load = vi.fn(() => {
+      n++;
+      if (n === 1) return Promise.resolve({ n });
+      return new Promise((resolve) => (release = () => resolve({ n })));
     });
-    expect(renderErrorOf("Chart", "bad").message).toBe("Component Chart render failed: bad");
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: program, toolProvider: { load } }));
+    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=1"));
+    const manager = msg.view()!.queryManager;
+    msg.runtime.refetch();
+    await msg.settled();
+    expect(msg.view()!.queryManager).not.toBe(manager);
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(child(msg.tree()!.root, 0).props.text).toBe("n=0");
+    release();
+    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=2"));
+    expect(load).toHaveBeenCalledTimes(2);
+    msg.unmount();
+  });
+
+  it("retry refetches the failed queries", async () => {
+    let fail = true;
+    const load = vi.fn(async () => {
+      if (fail) throw new Error("down");
+      return { n: 4 };
+    });
+    const msg = createHeadlessRenderer({ onError: () => {} });
+    msg.update(inputs({ response: program, toolProvider: { load } }));
+    await vi.waitFor(() => expect(msg.tree()!.queryErrors).toHaveLength(1));
+    fail = false;
+    msg.runtime.retry();
+    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=4"));
+    expect(msg.tree()!.queryErrors).toEqual([]);
+    expect(load).toHaveBeenCalledTimes(2);
+    msg.unmount();
+  });
+});
+
+describe("live getters", () => {
+  const program = 'root = Stack([t])\nq = Query("load", {}, {n: 0})\nt = Text("n=" + q.n)';
+
+  it("a provider switched to null and back gets a new manager in the same render, with no error", async () => {
+    const onError = vi.fn();
+    const load = vi.fn(async () => ({ n: 1 }));
+    const msg = createHeadlessRenderer({ onError });
+    msg.update(inputs({ response: program, toolProvider: { load } }));
+    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=1"));
+    const first = msg.view()!.queryManager;
+    msg.update(inputs({ response: program, toolProvider: null }));
+    const none = msg.view()!.queryManager;
+    expect(none).not.toBe(first);
+    msg.update(inputs({ response: program, toolProvider: { load } }));
+    expect(msg.view()!.queryManager).not.toBe(none);
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await msg.settled();
+    const reported = onError.mock.calls.flatMap(([errors]) => errors as OpenUIError[]);
+    expect(reported.filter((e) => /toolProvider is null/.test(e.message))).toEqual([]);
+    msg.unmount();
+  });
+
+  it("an initialState echoed back from onStateUpdate keeps the view and the typed state", async () => {
+    let initialState: Record<string, unknown> | undefined = { $count: 3 };
+    const msg = createHeadlessRenderer({
+      // The chat pattern: every state update comes back as a new initialState object.
+      onStateUpdate: (state) => (initialState = { ...state }),
+    });
+    const update = () => msg.update(inputs({ initialState }));
+    update();
+    const view = msg.view()!;
+    await view.triggerAction("Add", undefined, child(msg.tree()!.root, 1).props.action as never);
+    await msg.settled();
+    expect(initialState).toMatchObject({ $count: 4 });
+    update();
+    expect(msg.view()).toBe(view);
+    expect(child(msg.tree()!.root, 0).props.text).toBe("Count: 4");
+    msg.unmount();
+  });
+
+  it("an initialState with new content is applied again", () => {
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ initialState: { form: { f: { value: 1 } } } }));
+    msg.update(inputs({ initialState: { form: { f: { value: 2 } } } }));
+    expect(msg.view()!.store.get("form")).toEqual({ f: { value: 2 } });
+    msg.unmount();
+  });
+
+  it("a new library starts a new runtime with a fresh store (the port re-creates it)", async () => {
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs());
+    const first = msg.runtime;
+    await msg
+      .view()!
+      .triggerAction("Add", undefined, child(msg.tree()!.root, 1).props.action as never);
+    await msg.settled();
+    expect(child(msg.tree()!.root, 0).props.text).toBe("Count: 1");
+    const next = createLibrary({ root: "Stack", components: [Stack, Text, Button] });
+    msg.update(inputs({ library: next }));
+    expect(msg.runtime).not.toBe(first);
+    expect(child(msg.tree()!.root, 0).props.text).toBe("Count: 0");
+    msg.unmount();
   });
 });

@@ -1,11 +1,6 @@
 /** Ported from react-lang 1.2.0 responseBundle.ts. */
 import { parseMessage } from "../../message";
 
-/** Metadata emitted by OpenUI Cloud. */
-export interface ResponseMetadata {
-  name?: string;
-}
-
 // OpenUI Cloud writes its scripts after the program: `]]>openui:scripts {"count":1}`, then
 // `[{"name":"sales_total","code":"async ({ tools }) => …"}]`. This file cuts that section out;
 // parseMessage reads the rest (content, attributes, end).
@@ -75,7 +70,7 @@ export function parseResponseBundle(response: string | null, streaming: boolean)
   // Framed once a content line is in. A line still streaming does not count yet.
   const line = CONTENT_LINE.exec(text);
   const framed = !!line && (!streaming || line[1] === "\n");
-  const { content, attributes, end } = parseMessage(text.replace(BARE_SCRIPTS, "$& "), {
+  const { content, end } = parseMessage(text.replace(BARE_SCRIPTS, "$& "), {
     streaming,
   });
   let program = content;
@@ -101,23 +96,19 @@ export function parseResponseBundle(response: string | null, streaming: boolean)
     program = after ? `${before}\n${after}` : before;
   }
 
-  const metadata: ResponseMetadata = {};
   if (!framed && !section && !end) {
     const error: string | undefined = undefined;
     return {
       program,
-      metadata,
       scripts: new Set<string>(),
       complete: true,
       isBundle: false,
       error,
     };
   }
-  if (framed && attributes.name !== undefined) metadata.name = attributes.name;
   const error = section && !scripts ? "Invalid scripts bundle" : undefined;
   return {
     program,
-    metadata,
     scripts: scripts?.names ?? new Set<string>(),
     // The end line only says the response is finished, so a stored message renders without one.
     // While streaming, a framed response is complete at its end line.

@@ -21,7 +21,6 @@
   "files": [
     "dist",
     "postinstall.cjs",
-    "runtime",
     "README.md"
   ],
   "exports": {

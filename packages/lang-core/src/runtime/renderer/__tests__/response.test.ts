@@ -18,7 +18,6 @@ describe("parseResponseBundle", () => {
         for (const streaming of [false, true]) {
           expect(parseResponseBundle(response, streaming)).toEqual({
             program: response ?? "",
-            metadata: {},
             scripts: new Set(),
             complete: true,
             isBundle: false,
@@ -29,13 +28,12 @@ describe("parseResponseBundle", () => {
     );
   });
 
-  describe("content and metadata", () => {
-    it("decodes the optional name and separates the program from its envelope", () => {
+  describe("content", () => {
+    it("separates the program from its envelope", () => {
       const response = ` \n]]>openui:content?v=2&name=Sales+%26+Growth+%E2%82%AC\n${program}]]>openui:end\n`;
 
       expect(parseResponseBundle(response, false)).toEqual({
         program: body,
-        metadata: { name: "Sales & Growth €" },
         scripts: new Set(),
         complete: true,
         isBundle: true,
@@ -43,12 +41,11 @@ describe("parseResponseBundle", () => {
       });
     });
 
-    it("accepts a bundle without metadata or scripts", () => {
+    it("accepts a bundle without scripts", () => {
       const response = `]]>openui:content\n${program}]]>openui:end`;
 
       expect(parseResponseBundle(response, false)).toMatchObject({
         program: body,
-        metadata: {},
         complete: true,
         error: undefined,
       });
@@ -59,21 +56,19 @@ describe("parseResponseBundle", () => {
 
       expect(parseResponseBundle(response, false)).toMatchObject({
         program: body.replaceAll("\n", "\r\n"),
-        metadata: { name: "Sales" },
         scripts: new Set(["sales_total"]),
         complete: true,
         error: undefined,
       });
     });
 
-    it("uses the latest content section without retaining old scripts or metadata", () => {
+    it("uses the latest content section without retaining old scripts", () => {
       const previous = `]]>openui:content?name=Previous\n${program}${scriptsSection([script])}]]>openui:end\n`;
       const replacement = 'root = Text("Updated")\n';
       const response = `${previous}]]>openui:content\n${replacement}]]>openui:end`;
 
       expect(parseResponseBundle(response, false)).toEqual({
         program: replacement.trimEnd(),
-        metadata: {},
         scripts: new Set(),
         complete: true,
         isBundle: true,
@@ -193,7 +188,6 @@ describe("parseResponseBundle", () => {
     it("reads a header without a body as an empty program", () => {
       expect(parseResponseBundle("]]>openui:content?name=Sales", false)).toMatchObject({
         program: "",
-        metadata: { name: "Sales" },
         complete: true,
         error: undefined,
       });

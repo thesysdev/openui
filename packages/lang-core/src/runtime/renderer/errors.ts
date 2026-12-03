@@ -20,8 +20,13 @@ interface ErrorInput {
   queryErrors: readonly OpenUIError[] | undefined;
 }
 
-/** The `render-error` an element boundary reports for a component that failed to render. */
-export function renderErrorOf(component: string, error: unknown): OpenUIError {
+/** A component that failed to render, as an element boundary reports it. */
+export interface RenderFailure {
+  component: string;
+  error: unknown;
+}
+
+function renderErrorOf({ component, error }: RenderFailure): OpenUIError {
   const detail = error instanceof Error ? error.message : String(error);
   return {
     source: "runtime",
@@ -45,20 +50,21 @@ function formatErrorsMessage(errors: OpenUIError[]): string {
 interface ErrorReporter {
   /**
    * Collect, deduplicate against the last delivery, and deliver to `onError` (or one
-   * `console.error` without it). `drainRenderErrors` runs only on the non-streaming path.
+   * `console.error` without it).
    */
-  report(
-    input: ErrorInput,
-    drainRenderErrors: () => readonly OpenUIError[],
-    onError: ((errors: OpenUIError[]) => void) | undefined,
-  ): void;
+  report(input: ErrorInput, onError: ((errors: OpenUIError[]) => void) | undefined): void;
+  /** Record or clear a boundary's render failure. True when the reported list changes. */
+  setRenderError(owner: object, failure: RenderFailure | null): boolean;
+  clearRenderErrors(): void;
 }
 
 export function createErrorReporter(): ErrorReporter {
   let lastErrorKey = "";
+  // One render error per element boundary, listed after the runtime errors.
+  const renderErrors = new Map<object, OpenUIError>();
 
   return {
-    report(input, drainRenderErrors, onError) {
+    report(input, onError) {
       if (input.isStreaming) {
         // Clear stale errors so correction-loop consumers receive a clean signal
         // while the next response is being generated.
@@ -97,7 +103,7 @@ export function createErrorReporter(): ErrorReporter {
       }
 
       errors.push(...input.runtimeErrors);
-      errors.push(...drainRenderErrors());
+      errors.push(...renderErrors.values());
       errors.push(...(input.queryErrors ?? []));
 
       const errorKey = JSON.stringify(errors);
@@ -109,6 +115,18 @@ export function createErrorReporter(): ErrorReporter {
       } else if (errors.length > 0) {
         console.error(formatErrorsMessage(errors));
       }
+    },
+
+    setRenderError(owner, failure) {
+      if (!failure) return renderErrors.delete(owner);
+      const error = renderErrorOf(failure);
+      if (renderErrors.get(owner)?.message === error.message) return false;
+      renderErrors.set(owner, error);
+      return true;
+    },
+
+    clearRenderErrors() {
+      renderErrors.clear();
     },
   };
 }

@@ -1,103 +1,82 @@
-/** The renderer runtime's public interfaces (implementation in runtime.ts). */
+/** The renderer runtime's public types (implementation in runtime.ts). */
 import type { Library } from "../../library";
 import type { ActionEvent, ElementNode, OpenUIError, ParseResult } from "../../parser/types";
 import type { EvaluationContext } from "../evaluator";
 import type { QueryManager } from "../queryManager";
 import type { Store } from "../store";
 import type { TriggerAction } from "./actions";
-import type { DefaultValueRequest, GetFieldValue, SetFieldValue } from "./state";
+import type { DefaultValueRequest } from "./state";
 import type { ToolProviderInput } from "./tools";
 
-/** What a message renders: the props a Renderer receives. */
-export interface RendererInputs {
-  /** Raw response: openui-lang code, or a stored message with protocol markers. */
-  response: string | null;
-  /** Whether the LLM is still streaming this response. */
-  isStreaming: boolean;
+/** What one message's runtime is created with. Getters are read live. */
+export interface RendererOptions {
+  /** Fixed for the runtime's life: a new library needs a new runtime. */
   library: Library<any, any>;
-  /** State restored from a previous session: `$`-keys are bindings, other keys forms. */
-  initialState?: Record<string, any>;
-  toolProvider?: ToolProviderInput;
+  /** Restored state (`$`-keys are bindings, other keys forms); re-applied when its content changes. */
+  initialState?: () => Record<string, unknown> | undefined;
+  /** The app's tool provider; switching to or from null builds a new query manager. */
+  toolProvider?: () => ToolProviderInput | undefined;
+  /** The app's callbacks, read on every call. */
+  callbacks?: () => RendererCallbacks;
 }
 
-/** The app's callbacks. Read live on every call, so a new function never re-creates anything. */
 export interface RendererCallbacks {
   onAction?(event: ActionEvent): void;
   onStateUpdate?(state: Record<string, unknown>): void;
+  /** Current errors; `[]` once they clear. Without it, one console.error. */
   onError?(errors: OpenUIError[]): void;
   /** The raw (unevaluated) parse result, once per new result. */
   onParseResult?(result: ParseResult | null): void;
 }
 
-/** Everything a view reads for one message, derived from its inputs. */
+/** What components read. Keeps its identity while text streams in. */
 export interface RendererView {
-  /** The program: the response without protocol markers. */
-  readonly program: string;
-  readonly result: ParseResult | null;
-  readonly parseError: OpenUIError | null;
-  /**
-   * What components see as streaming: the input is streaming, or a framed response is not complete
-   * yet. Components disable interactions on it.
-   */
+  /** Streaming, or a framed response not complete yet: components disable interactions. */
   readonly isStreaming: boolean;
-  /**
-   * The `isStreaming` input as given. The runtime gates error reports on it; components read
-   * `isStreaming`.
-   */
-  readonly inputStreaming: boolean;
-  readonly bundleBlocked: boolean;
-  readonly library: Library<any, any>;
-  readonly initialState: Record<string, any> | undefined;
   readonly store: Store;
   readonly queryManager: QueryManager;
   readonly evaluationContext: EvaluationContext;
-  readonly scriptDeps: (toolName: string) => Record<string, unknown> | undefined;
   readonly triggerAction: TriggerAction;
-  readonly getFieldValue: GetFieldValue;
-  readonly setFieldValue: SetFieldValue;
-  /** The set-default rule (call from an effect whenever its inputs change); the gate is inside. */
+  readonly getFieldValue: (formName: string | undefined, name: string) => unknown;
+  readonly setFieldValue: (
+    formName: string | undefined,
+    componentType: string | undefined,
+    name: string,
+    value: unknown,
+    shouldTriggerSaveCallback?: boolean,
+  ) => void;
+  /** Persist a component's default (call from an effect when its inputs change); gated inside. */
   readonly applyDefault: (request: DefaultValueRequest) => void;
-  /** The current raw parse result. A function, so it never changes identity. */
-  readonly getParseResult: () => ParseResult | null;
-  /** Refetch the failed queries (reads the current query errors). */
-  readonly retryQueries: () => void;
 }
 
-/** The evaluated message. */
+/** What the renderer draws. */
 export interface RendererTree {
-  root: ElementNode | null;
-  /** The parse result with its root evaluated. */
-  result: ParseResult | null;
-  /** Errors from the last prop evaluation. */
-  runtimeErrors: OpenUIError[];
-  /** Whether any query is waiting for generation or fetching. */
-  isQueryLoading: boolean;
-  /** Failed queries whose fallback values must not be shown as current data. */
-  queryErrors: OpenUIError[];
+  readonly root: ElementNode | null;
+  /** A query is waiting for generation or fetching. */
+  readonly isQueryLoading: boolean;
+  /** Failed queries: their fallback values must not be shown as current data. */
+  readonly queryErrors: OpenUIError[];
 }
 
-/** The port-facing runtime. */
 export interface RendererRuntime {
-  /** Pure for ports: no store write, no notification. */
-  derive(inputs: RendererInputs): RendererView;
-  /** Memoized on (result, context, library, store and query snapshots). */
-  evaluate(view: RendererView): RendererTree;
-  /** Client only: attach the query manager, listen to the store, then commit. */
-  mount(view: RendererView): void;
-  /** Keyed and idempotent: every step runs only when its inputs changed. */
-  commit(view: RendererView): void;
-  /** Release what the message holds. */
+  /** Pure and memoized: the same objects back while nothing changed. Read in a tracked scope. */
+  render(response: string | null, isStreaming: boolean): { view: RendererView; tree: RendererTree };
+  /** Client only, after the first render: attach queries, listen to the store, commit. */
+  mount(): void;
+  /** After each render: sync state, queries, mutations, errors, parse result. Keyed; repeats are no-ops. */
+  commit(): void;
+  /** Release the store listeners and the query manager. */
   unmount(): void;
-  /**
-   * Server rendering only (nothing is mounted): calls `onParseResult` with `view`'s parse result
-   * and reports its errors to `onError`. Call it once per server render, in a port whose 0.4
-   * server render called those callbacks (vue-lang, angular-lang).
-   */
-  reportOnServer(view: RendererView): void;
-  /** Store and query notifications (not errors). */
+  /** Store and query notifications: render again. */
   subscribe(listener: () => void): () => void;
-  epoch(): number;
-  /** Ignored while streaming. Without an owner, the error is reported once. */
-  reportRenderError(error: OpenUIError, owner?: object): void;
-  clearRenderError(owner: object): void;
+  /** Rebuild the query manager: every query runs again without cached results. */
+  refetch(): void;
+  /** Refetch the failed queries. */
+  retry(): void;
+  /** The current raw parse result (for action handlers). */
+  getParseResult(): ParseResult | null;
+  /** A boundary's render failure, or null when it rendered. Ignored while streaming. */
+  setRenderError(owner: object, failure: { component: string; error: unknown } | null): void;
+  /** Server render only: deliver onParseResult and onError for the last render. */
+  reportOnServer(): void;
 }
