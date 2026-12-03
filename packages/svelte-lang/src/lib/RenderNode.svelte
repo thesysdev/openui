@@ -25,7 +25,7 @@
       : undefined,
   );
 
-  // Error boundary (PORTING.md section 4, react-lang's ElementErrorBoundary). A render attempt
+  // Error boundary (react-lang's ElementErrorBoundary). A render attempt
   // is keyed by what React would render again on: the element, its component, the streaming
   // flag and the epoch (store and query changes).
   const token = $derived({ el, Comp, streaming: message.parts.isStreaming, epoch: message.epoch });
