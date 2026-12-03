@@ -433,7 +433,7 @@ const schema = library.toJSONSchema();
 - Validators (`validate`, `parseRules`, `parseStructuredRules`, `builtInValidators`) are re-exported from the package index only.
 - `createFormValidation()` runs lang-core's field validator.
 - `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working: the context reads the getter.
-- `setFieldValue(..., shouldTriggerSaveCallback = false)` still changes the state without calling `onStateUpdate`; the next saving write sends the latest state.
+- `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
 - A stored message without a `root =` statement does not render, as in react-lang.
 - A new `initialState` adds or overwrites state, as in react-lang; it no longer clears the forms it does not list. To show another message with a clean form state, give each message its own `<Renderer>` (for example inside a keyed `{#each}` or `{#key}` block).
 - The peer range is `svelte >=5.20.4` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later.

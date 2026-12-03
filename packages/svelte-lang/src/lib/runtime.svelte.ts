@@ -57,19 +57,11 @@ export interface RendererState {
  * object: its fields are read live.
  */
 export function createRendererState(props: RendererProps): RendererState {
-  // setFieldValue(..., shouldTriggerSaveCallback = false) changes the store without saving, as
-  // svelte-lang 0.4 did: the store listener's onStateUpdate is held back and the next saving write
-  // sends the latest state.
-  let holdSave = false;
-  const onStateUpdate = (state: Record<string, unknown>) => {
-    if (!holdSave) props.onStateUpdate?.(state);
-  };
-
   // Callbacks are read when the runtime calls them, never tracked by the caller's effect.
   const runtime = createRendererRuntime(() =>
     untrack(() => ({
       onAction: props.onAction as ((event: ActionEvent) => void) | undefined,
-      onStateUpdate,
+      onStateUpdate: props.onStateUpdate,
       onError: props.onError,
       onParseResult: props.onParseResult,
     })),
@@ -99,22 +91,10 @@ export function createRendererState(props: RendererProps): RendererState {
   // Handlers call these: they read the current view when called and need no $derived.
   const triggerAction: RendererView["triggerAction"] = (...args) =>
     untrack(() => view).triggerAction(...args);
-  const setFieldValue: RendererView["setFieldValue"] = (
-    formName,
-    componentType,
-    name,
-    value,
-    shouldTriggerSaveCallback = true,
-  ) => {
-    holdSave = true;
-    try {
-      untrack(() => view).setFieldValue(formName, componentType, name, value, false);
-    } finally {
-      holdSave = false;
-    }
-    // One save per saving write, with the latest state (held-back writes included).
-    if (shouldTriggerSaveCallback) onStateUpdate(store.getSnapshot());
-  };
+  // As in react-lang: every store write fires onStateUpdate through the store listener, and
+  // shouldTriggerSaveCallback = true fires it once more.
+  const setFieldValue: RendererView["setFieldValue"] = (...args) =>
+    untrack(() => view).setFieldValue(...args);
   const applyDefault = $derived(view.applyDefault);
   const storeSnapshot = $derived.by(() => {
     subscribe();
