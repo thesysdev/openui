@@ -207,6 +207,55 @@ final class ModelKindsExpansionTests: XCTestCase {
                                  line: 4, column: 15)])
     }
 
+    /// A named model is referred to by name, so it may hold itself (a comment and its replies).
+    func testNamedModelMayHoldItself() {
+        diagnostics("""
+            @OpenUIModel
+            struct Comment {
+                var text: String
+                var replies: [Comment]
+            }
+            """, """
+            struct Comment {
+                var text: String
+                var replies: [Comment]
+
+                nonisolated static let openUIComponent = OpenUIComponentDefinition._typedModel(
+                    name: "Comment",
+                    description: "",
+                    props: [
+                        OpenUIProp._typed(String.self, "text", required: true),
+                        OpenUIProp._typed([Comment].self, "replies", required: true)
+                    ]
+                )
+
+                nonisolated static var openUIComponentName: String {
+                    "Comment"
+                }
+
+                @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
+                    guard let __openUI_text = openUIContext._read(String.self, "text") else {
+                        return nil
+                    }
+                    guard let __openUI_replies = openUIContext._read([Comment].self, "replies") else {
+                        return nil
+                    }
+                    let openUIMade = Self(text: __openUI_text, replies: __openUI_replies)
+                    return openUIMade
+                }
+            }
+
+            extension Comment: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
+                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
+                    guard let openUIMade = Self.openUIMake(openUIContext) else {
+                        return nil
+                    }
+                    self = openUIMade
+                }
+            }
+            """, [])
+    }
+
     /// A default is copied into the spec (a `nonisolated static let`): a constant of the type, of
     /// another type, or a value made at run time is reported with what to write instead.
     func testNonConstantDefaultDiagnostics() {

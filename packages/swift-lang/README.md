@@ -353,8 +353,9 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
   dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`
   (`OpenUITools(["name": { args in ... }])` is the function-map form); throw
   `OpenUIToolNotFound(name:available:)` for an unknown name (`available` becomes the hint).
-- Calls run on the main actor. A throw is `tool-error`; a name nothing answers is
-  `tool-not-found` when the model calls it. A mutation runs to the end even if the message goes
+- Calls run on the main actor. A throw is `tool-error`; with a tool handler or provider attached, a
+  name nothing answers is `tool-not-found` when the model calls it. With none attached (react-lang
+  without a `toolProvider`), queries keep their defaults and nothing is reported. A mutation runs to the end even if the message goes
   away; the rest of its plan does not.
 - Results are cached per message by tool name and arguments; a new closure or provider value on a
   redraw refetches nothing. Queries run after the stream ends, on the turn after the message is

@@ -375,7 +375,7 @@ struct ComponentModel {
         if failed || !PropReader.checkUniqueNames(props, context) { return nil }
         // An inline object's type is written out in full wherever it is used, so one that holds
         // itself would be infinite. A named model or a component is referred to by name instead.
-        if object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
+        if owner == .object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
             context.error(
                 "an inline object cannot hold itself (`\(own.label): \(own.declaredType)`): drop `.inline` to make `\(s.name.text)` a named model, which is referred to by name", at: own.node)
             return nil
