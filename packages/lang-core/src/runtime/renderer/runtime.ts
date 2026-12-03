@@ -26,11 +26,11 @@ import {
 } from "./state";
 import { createToolProviderResolver } from "./tools";
 import type {
-  MessageCallbacks,
-  MessageInputs,
-  MessageRuntime,
-  MessageTree,
-  MessageView,
+  RendererCallbacks,
+  RendererInputs,
+  RendererRuntime,
+  RendererTree,
+  RendererView,
 } from "./types";
 
 // ─── Helpers ───
@@ -96,11 +96,11 @@ const queryErrorsOf = (snapshot: QuerySnapshot) =>
   snapshot.__openui_errors.filter((error) => error.source === "query");
 
 /** A tree before its query state is added. */
-type EvaluatedTree = Omit<MessageTree, "isQueryLoading" | "queryErrors">;
+type EvaluatedTree = Omit<RendererTree, "isQueryLoading" | "queryErrors">;
 
 // ─── Runtime ───
 
-export function createMessageRuntime(callbacks: () => MessageCallbacks): MessageRuntime {
+export function createRendererRuntime(callbacks: () => RendererCallbacks): RendererRuntime {
   // Live reads, written by each derive (a render), as react-lang 1.2's refs were.
   // `settled` is the last completed Cloud script revision (kept while an edit streams its base
   // and patches).
@@ -123,7 +123,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
   const onStateUpdate = () => callbacks().onStateUpdate;
 
   /** Unmemoized prop evaluation (the tree without its query state). */
-  function evaluateTree(view: MessageView): EvaluatedTree {
+  function evaluateTree(view: RendererView): EvaluatedTree {
     const result = view.result;
     if (!result?.root && !result?.rootExpression) {
       return { root: result?.root ?? null, result, runtimeErrors };
@@ -172,13 +172,13 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     fields: slot<FieldAccess>(),
     trigger: slot<TriggerAction>(),
     applyDefault: slot<(request: DefaultValueRequest) => void>(),
-    view: slot<MessageView>(),
+    view: slot<RendererView>(),
     evaluated: slot<EvaluatedTree>(),
     queryErrors: slot<OpenUIError[]>(),
-    tree: slot<MessageTree>(),
+    tree: slot<RendererTree>(),
   };
 
-  function derive(inputs: MessageInputs): MessageView {
+  function derive(inputs: RendererInputs): RendererView {
     const { response, isStreaming, library, initialState } = inputs;
     const bundle = memo.bundle([response, isStreaming], () =>
       parseResponseBundle(response, isStreaming),
@@ -268,7 +268,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
         // The live result and streaming flag of this render.
         currentResult = parsed.result;
         rawStreaming = isStreaming;
-        const view: MessageView = {
+        const view: RendererView = {
           program: bundle.program,
           result: parsed.result,
           parseError: parsed.parseError,
@@ -300,7 +300,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
   // The store and query snapshots the last evaluate read, compared again at mount.
   let evaluatedSnapshots: { store: unknown; queries: unknown } | null = null;
 
-  function evaluateView(view: MessageView): MessageTree {
+  function evaluateView(view: RendererView): RendererTree {
     evaluatedSnapshots = {
       store: view.store.getSnapshot(),
       queries: view.queryManager.getSnapshot(),
@@ -348,7 +348,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     parseResult: step(),
   };
 
-  function reconcileQueries(view: MessageView) {
+  function reconcileQueries(view: RendererView) {
     if (attached?.queryManager === view.queryManager) return;
     attached?.release();
     const queryManager = view.queryManager;
@@ -363,9 +363,9 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     };
   }
 
-  const deliverParseResult = (view: MessageView) => callbacks().onParseResult?.(view.result);
+  const deliverParseResult = (view: RendererView) => callbacks().onParseResult?.(view.result);
 
-  function commit(view: MessageView): void {
+  function commit(view: RendererView): void {
     if (!mounted) return;
     reconcileQueries(view);
     steps.initState([view.result?.stateDeclarations, view.store, view.initialState], () =>
@@ -423,7 +423,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
   }
 
   /** The commit's error report for `view`, also re-run when owned render errors change. */
-  function reportFor(view: MessageView): void {
+  function reportFor(view: RendererView): void {
     const tree = evaluateView(view);
     reporter.report(
       {
@@ -447,7 +447,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
   // A boundary reports or clears its (owned) render error after the commit's errors step has
   // run. Re-run the report against the last committed view, once per microtask, so onError
   // sees the change with no other input change. Unowned errors are drained by the next report.
-  let committed: MessageView | null = null;
+  let committed: RendererView | null = null;
   let reportQueued = false;
   function ownedErrorsChanged(): void {
     if (!mounted || reportQueued) return;
@@ -458,7 +458,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     });
   }
 
-  function mount(view: MessageView): void {
+  function mount(view: RendererView): void {
     if (mounted) return;
     mounted = true;
     const store = view.store;

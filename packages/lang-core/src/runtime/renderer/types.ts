@@ -1,4 +1,4 @@
-/** The message runtime's public interfaces (implementation in runtime.ts). */
+/** The renderer runtime's public interfaces (implementation in runtime.ts). */
 import type { Library } from "../../library";
 import type { ActionEvent, ElementNode, OpenUIError, ParseResult } from "../../parser/types";
 import type { EvaluationContext } from "../evaluator";
@@ -9,7 +9,7 @@ import type { DefaultValueRequest, GetFieldValue, SetFieldValue } from "./state"
 import type { ToolProviderInput } from "./tools";
 
 /** What a message renders: the props a Renderer receives. */
-export interface MessageInputs {
+export interface RendererInputs {
   /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
   /** Whether the LLM is still streaming this response. */
@@ -21,7 +21,7 @@ export interface MessageInputs {
 }
 
 /** The app's callbacks. Read live on every call, so a new function never re-creates anything. */
-export interface MessageCallbacks {
+export interface RendererCallbacks {
   onAction?(event: ActionEvent): void;
   onStateUpdate?(state: Record<string, unknown>): void;
   onError?(errors: OpenUIError[]): void;
@@ -30,7 +30,7 @@ export interface MessageCallbacks {
 }
 
 /** Everything a view reads for one message, derived from its inputs. */
-export interface MessageView {
+export interface RendererView {
   /** The program: the response without protocol markers. */
   readonly program: string;
   readonly result: ParseResult | null;
@@ -64,7 +64,7 @@ export interface MessageView {
 }
 
 /** The evaluated message. */
-export interface MessageTree {
+export interface RendererTree {
   root: ElementNode | null;
   /** The parse result with its root evaluated. */
   result: ParseResult | null;
@@ -77,15 +77,15 @@ export interface MessageTree {
 }
 
 /** The port-facing runtime. */
-export interface MessageRuntime {
+export interface RendererRuntime {
   /** Pure for ports: no store write, no notification. */
-  derive(inputs: MessageInputs): MessageView;
+  derive(inputs: RendererInputs): RendererView;
   /** Memoized on (result, context, library, store and query snapshots). */
-  evaluate(view: MessageView): MessageTree;
+  evaluate(view: RendererView): RendererTree;
   /** Client only: attach the query manager, listen to the store, then commit. */
-  mount(view: MessageView): void;
+  mount(view: RendererView): void;
   /** Keyed and idempotent: every step runs only when its inputs changed. */
-  commit(view: MessageView): void;
+  commit(view: RendererView): void;
   /** Release what the message holds. */
   unmount(): void;
   /**
@@ -93,7 +93,7 @@ export interface MessageRuntime {
    * and reports its errors to `onError`. Call it once per server render, in a port whose 0.4
    * server render called those callbacks (vue-lang, angular-lang).
    */
-  reportOnServer(view: MessageView): void;
+  reportOnServer(view: RendererView): void;
   /** Store and query notifications (not errors). */
   subscribe(listener: () => void): () => void;
   epoch(): number;

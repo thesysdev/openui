@@ -1,18 +1,18 @@
 // @openuidev/lang-core/runtime — the kit a framework renderer is built on (see PORTING.md).
 
-// ── Message runtime ──
-export type { ActionConfig, TriggerAction } from "./message/actions";
-export { renderErrorOf } from "./message/errors";
-export { createMessageRuntime } from "./message/runtime";
-export type { DefaultValueRequest } from "./message/state";
-export type { ToolProviderInput } from "./message/tools";
+// ── Renderer runtime ──
+export type { ActionConfig, TriggerAction } from "./renderer/actions";
+export { renderErrorOf } from "./renderer/errors";
+export { createRendererRuntime } from "./renderer/runtime";
+export type { DefaultValueRequest } from "./renderer/state";
+export type { ToolProviderInput } from "./renderer/tools";
 export type {
-  MessageCallbacks,
-  MessageInputs,
-  MessageRuntime,
-  MessageTree,
-  MessageView,
-} from "./message/types";
+  RendererCallbacks,
+  RendererInputs,
+  RendererRuntime,
+  RendererTree,
+  RendererView,
+} from "./renderer/types";
 
 // ── View helpers ──
 export { reactive } from "../reactive";
@@ -21,4 +21,4 @@ export type { FieldErrors, FieldValidator } from "./field-validator";
 export { rendersSame } from "./renders-same";
 
 // ── Stored responses (OpenUI Cloud bundles) ──
-export type { ResponseMetadata } from "./message/response";
+export type { ResponseMetadata } from "./renderer/response";

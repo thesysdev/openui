@@ -1,14 +1,14 @@
 # Porting OpenUI to a view framework
 
 `@openuidev/lang-core/runtime` is the kit a renderer is built on. A port supplies views (components,
-slots, an error boundary) and wires one **message runtime** per rendered message into its framework's
+slots, an error boundary) and wires one **renderer runtime** per `Renderer` (one rendered message) into its framework's
 reactivity. Everything else — parsing, the Cloud bundle gate, state, queries, mutations, actions,
 error collection — lives in the runtime.
 
 ```ts
-import { createMessageRuntime } from "@openuidev/lang-core/runtime";
+import { createRendererRuntime } from "@openuidev/lang-core/runtime";
 
-const rt = createMessageRuntime(() => ({ onAction, onStateUpdate, onError, onParseResult }));
+const rt = createRendererRuntime(() => ({ onAction, onStateUpdate, onError, onParseResult }));
 ```
 
 The callbacks function is read on every call, so passing new callback functions never re-creates
@@ -35,7 +35,7 @@ anything.
   through its own reactivity on `view`.
 - Render errors never bump the epoch, so a failing boundary cannot retrigger itself.
 
-`createHeadlessMessage` in `src/runtime/message/__tests__/headless.ts` (a test helper, not exported) is
+`createHeadlessRenderer` in `src/runtime/renderer/__tests__/headless.ts` (a test helper, not exported) is
 the reference driver: derive, evaluate, mount or
 commit on each input, and a re-render in a microtask after each epoch change. Read it before writing a
 port.

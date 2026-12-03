@@ -2,40 +2,40 @@
  * A framework-free driver for one message: the reference for ports (PORTING.md). Test-only, not
  * exported.
  */
-import { createMessageRuntime } from "../runtime";
+import { createRendererRuntime } from "../runtime";
 import type {
-  MessageCallbacks,
-  MessageInputs,
-  MessageRuntime,
-  MessageTree,
-  MessageView,
+  RendererCallbacks,
+  RendererInputs,
+  RendererRuntime,
+  RendererTree,
+  RendererView,
 } from "../types";
 
-export interface HeadlessMessage {
-  readonly runtime: MessageRuntime;
+export interface HeadlessRenderer {
+  readonly runtime: RendererRuntime;
   /** Render new inputs: derive, evaluate, then mount (first time) or commit. */
-  update(inputs: MessageInputs): MessageTree;
-  view(): MessageView | null;
-  tree(): MessageTree | null;
+  update(inputs: RendererInputs): RendererTree;
+  view(): RendererView | null;
+  tree(): RendererTree | null;
   /** Resolves after the re-render a store or query change scheduled, if any. */
   settled(): Promise<void>;
   /** Release the message. Later updates do nothing. */
   unmount(): void;
 }
 
-export function createHeadlessMessage(
-  callbacks: MessageCallbacks | (() => MessageCallbacks),
-): HeadlessMessage {
+export function createHeadlessRenderer(
+  callbacks: RendererCallbacks | (() => RendererCallbacks),
+): HeadlessRenderer {
   const read = typeof callbacks === "function" ? callbacks : () => callbacks;
-  const runtime = createMessageRuntime(read);
-  let inputs: MessageInputs | null = null;
-  let view: MessageView | null = null;
-  let tree: MessageTree | null = null;
+  const runtime = createRendererRuntime(read);
+  let inputs: RendererInputs | null = null;
+  let view: RendererView | null = null;
+  let tree: RendererTree | null = null;
   let mounted = false;
   let ended = false;
   let pending: Promise<void> | null = null;
 
-  function render(): MessageTree {
+  function render(): RendererTree {
     view = runtime.derive(inputs!);
     tree = runtime.evaluate(view);
     if (!mounted) {

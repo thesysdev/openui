@@ -6,15 +6,15 @@ import type { ElementNode, OpenUIError } from "../../../parser/types";
 import { isReactiveSchema, markReactive } from "../../../reactive";
 import {
   createFieldValidator,
-  createMessageRuntime,
+  createRendererRuntime,
   reactive,
   renderErrorOf,
   rendersSame,
   type FieldErrors,
-  type MessageInputs,
+  type RendererInputs,
 } from "../../runtime";
 import { resolveStateField } from "../../state-field";
-import { createHeadlessMessage } from "./headless";
+import { createHeadlessRenderer } from "./headless";
 
 const Text = defineComponent({
   name: "Text",
@@ -43,7 +43,7 @@ const COUNTER = [
   'b = Button("Add", @Set($count, $count + 1))',
 ].join("\n");
 
-const inputs = (over: Partial<MessageInputs> = {}): MessageInputs => ({
+const inputs = (over: Partial<RendererInputs> = {}): RendererInputs => ({
   response: COUNTER,
   isStreaming: false,
   library,
@@ -54,10 +54,10 @@ function child(root: ElementNode | null, i: number): ElementNode {
   return (root!.props.children as ElementNode[])[i]!;
 }
 
-describe("createMessageRuntime", () => {
+describe("createRendererRuntime", () => {
   it("derive is pure and memoized on input identity", () => {
     const onStateUpdate = vi.fn();
-    const rt = createMessageRuntime(() => ({ onStateUpdate }));
+    const rt = createRendererRuntime(() => ({ onStateUpdate }));
     const notified = vi.fn();
     rt.subscribe(notified);
     const props = inputs();
@@ -72,14 +72,14 @@ describe("createMessageRuntime", () => {
 
   it("does nothing on commit before mount", () => {
     const onParseResult = vi.fn();
-    const rt = createMessageRuntime(() => ({ onParseResult }));
+    const rt = createRendererRuntime(() => ({ onParseResult }));
     rt.commit(rt.derive(inputs()));
     expect(onParseResult).not.toHaveBeenCalled();
   });
 
   it("commit is keyed: a repeated commit delivers the parse result once", () => {
     const onParseResult = vi.fn();
-    const rt = createMessageRuntime(() => ({ onParseResult }));
+    const rt = createRendererRuntime(() => ({ onParseResult }));
     const view = rt.derive(inputs());
     rt.mount(view);
     rt.commit(view);
@@ -91,7 +91,7 @@ describe("createMessageRuntime", () => {
   it("reads callbacks live", () => {
     let calls = 0;
     let onParseResult = () => {};
-    const rt = createMessageRuntime(() => ({ onParseResult }));
+    const rt = createRendererRuntime(() => ({ onParseResult }));
     rt.mount(rt.derive(inputs()));
     onParseResult = () => calls++;
     rt.commit(rt.derive(inputs({ response: COUNTER + "\n" })));
@@ -100,7 +100,7 @@ describe("createMessageRuntime", () => {
 
   it("ignores render errors while streaming and reports them after", () => {
     const onError = vi.fn();
-    const rt = createMessageRuntime(() => ({ onError }));
+    const rt = createRendererRuntime(() => ({ onError }));
     const error: OpenUIError = { source: "runtime", code: "render-error", message: "boom" };
     const streaming = rt.derive(inputs({ isStreaming: true }));
     rt.mount(streaming);
@@ -123,7 +123,7 @@ describe("createMessageRuntime", () => {
     ].join("\n");
     const load = vi.fn(async () => ({ n: 1 }));
     const save = vi.fn(async () => ({ ok: true }));
-    const rt = createMessageRuntime(() => ({}));
+    const rt = createRendererRuntime(() => ({}));
     const view = rt.derive(inputs({ response: program, toolProvider: { load, save } }));
     rt.mount(view);
     rt.unmount();
@@ -136,10 +136,10 @@ describe("createMessageRuntime", () => {
   });
 });
 
-describe("createHeadlessMessage", () => {
+describe("createHeadlessRenderer", () => {
   it("applies state defaults at mount without firing onStateUpdate", () => {
     const onStateUpdate = vi.fn();
-    const msg = createHeadlessMessage({ onStateUpdate });
+    const msg = createHeadlessRenderer({ onStateUpdate });
     const tree = msg.update(inputs());
     expect(child(tree.root, 0).props.text).toBe("Count: 0");
     expect(onStateUpdate).not.toHaveBeenCalled();
@@ -148,7 +148,7 @@ describe("createHeadlessMessage", () => {
 
   it("runs an action through the view and re-renders after the store change", async () => {
     const onStateUpdate = vi.fn();
-    const msg = createHeadlessMessage({ onStateUpdate });
+    const msg = createHeadlessRenderer({ onStateUpdate });
     const tree = msg.update(inputs());
     const button = child(tree.root, 1);
     await msg.view()!.triggerAction("Add", undefined, button.props.action as never);
@@ -160,7 +160,7 @@ describe("createHeadlessMessage", () => {
   });
 
   it("keeps static elements identical across a store change", async () => {
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     const before = msg.update(inputs());
     const button = child(before.root, 1);
     await msg.view()!.triggerAction("Add", undefined, button.props.action as never);
@@ -179,7 +179,7 @@ describe("createHeadlessMessage", () => {
     ].join("\n");
     const first = vi.fn(async () => ({ n: 1 }));
     const second = vi.fn(async () => ({ n: 2 }));
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program, toolProvider: { load: first } }));
     await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=1"));
     expect(first).toHaveBeenCalledTimes(1);
@@ -198,7 +198,7 @@ describe("createHeadlessMessage", () => {
 
   it("ignores updates after unmount", () => {
     const onParseResult = vi.fn();
-    const msg = createHeadlessMessage({ onParseResult });
+    const msg = createHeadlessRenderer({ onParseResult });
     const tree = msg.update(inputs());
     msg.unmount();
     expect(msg.update(inputs({ response: COUNTER + "\n" }))).toBe(tree);
@@ -209,8 +209,8 @@ describe("createHeadlessMessage", () => {
 describe("applyDefault", () => {
   it("writes a default once and never while streaming", () => {
     const onStateUpdate = vi.fn();
-    const msg = createHeadlessMessage({ onStateUpdate });
-    const streaming = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({ onStateUpdate });
+    const streaming = createHeadlessRenderer({});
     const request = {
       formName: "f",
       componentType: "Input",
@@ -277,7 +277,7 @@ describe("tool lookup", () => {
         return { n: 7 };
       }
     }
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program("load"), toolProvider: new Tools() as never }));
     await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=7"));
     msg.unmount();
@@ -289,7 +289,7 @@ describe("tool lookup", () => {
       value: constructor,
       enumerable: true,
     });
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program("constructor"), toolProvider: provider }));
     await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=3"));
     msg.unmount();
@@ -303,7 +303,7 @@ describe("owned render errors re-report", () => {
 
   it("an owned error added after the commit reaches onError", async () => {
     const onError = vi.fn();
-    const msg = createHeadlessMessage({ onError });
+    const msg = createHeadlessRenderer({ onError });
     msg.update(inputs());
     const rt = msg.runtime;
     const calls = onError.mock.calls.length;
@@ -327,7 +327,7 @@ describe("owned render errors re-report", () => {
 
   it("unowned errors and unmounted runtimes are unchanged", async () => {
     const onError = vi.fn();
-    const msg = createHeadlessMessage({ onError });
+    const msg = createHeadlessRenderer({ onError });
     msg.update(inputs());
     const calls = onError.mock.calls.length;
     msg.runtime.reportRenderError(boom);
@@ -342,7 +342,7 @@ describe("owned render errors re-report", () => {
 
 describe("mount sees writes made before it subscribed", () => {
   it("bumps the epoch when the store changed between evaluate and mount", () => {
-    const rt = createMessageRuntime(() => ({}));
+    const rt = createRendererRuntime(() => ({}));
     // No declarations, so mount's initState writes nothing: only a write seen at mount can bump.
     const view = rt.derive(inputs({ response: 'root = Stack([Text("static")])' }));
     rt.evaluate(view);
@@ -357,7 +357,7 @@ describe("mount sees writes made before it subscribed", () => {
   });
 
   it("does not bump when nothing changed before mount", () => {
-    const rt = createMessageRuntime(() => ({}));
+    const rt = createRendererRuntime(() => ({}));
     const view = rt.derive(inputs({ response: 'root = Stack([Text("static")])' }));
     rt.evaluate(view);
     const notified = vi.fn();
@@ -375,7 +375,7 @@ describe("provider identity", () => {
     const provider: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
       load: vi.fn(async () => ({ n: 1 })),
     };
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program, toolProvider: provider }));
     await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=1"));
     const manager = msg.view()!.queryManager;
@@ -391,7 +391,7 @@ describe("provider identity", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const calls = vi.fn();
-      const msg = createHeadlessMessage({});
+      const msg = createHeadlessRenderer({});
       const provider = () => ({
         load: async () => {
           calls();
@@ -416,7 +416,7 @@ describe("provider identity", () => {
   });
 
   it("a provider that becomes null and back gets a new query manager (as react-lang 1.2)", async () => {
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program, toolProvider: { load: async () => ({ n: 1 }) } }));
     const manager = msg.view()!.queryManager;
     msg.update(inputs({ response: program, toolProvider: null }));
@@ -440,7 +440,7 @@ describe("a $var-bound field", () => {
     ['{value: "USD", label: "US Dollar"}', { value: "USD", label: "US Dollar" }],
     ["{value: true, other: false}", { value: true, other: false }],
   ])("reads a value with a `value` key as stored: %s", (literal, stored) => {
-    const msg = createHeadlessMessage({});
+    const msg = createHeadlessRenderer({});
     const tree = msg.update({
       response: `$choice = ${literal}\nroot = Choice("c", $choice)`,
       isStreaming: false,
@@ -464,7 +464,7 @@ describe("a $var-bound field", () => {
 describe("state restored at mount", () => {
   it("restored form entries and declared defaults fire no onStateUpdate (react-lang's effect order)", () => {
     const onStateUpdate = vi.fn();
-    const msg = createHeadlessMessage({ onStateUpdate });
+    const msg = createHeadlessRenderer({ onStateUpdate });
     msg.update(inputs({ initialState: { $count: 3, form: { f: { value: 1 } } } }));
     expect(onStateUpdate).not.toHaveBeenCalled();
     expect(msg.view()!.store.get("form")).toEqual({ f: { value: 1 } });
@@ -479,7 +479,7 @@ describe("server rendering", () => {
     const onParseResult = vi.fn();
     const onError = vi.fn();
     const onStateUpdate = vi.fn();
-    const rt = createMessageRuntime(() => ({ onParseResult, onError, onStateUpdate }));
+    const rt = createRendererRuntime(() => ({ onParseResult, onError, onStateUpdate }));
     const view = rt.derive(inputs({ response: 'root = Stack([Nope("x")])' }));
     rt.evaluate(view);
     rt.reportOnServer(view);
