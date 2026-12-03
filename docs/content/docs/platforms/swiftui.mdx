@@ -11,11 +11,13 @@ Requires iOS 17+ or macOS 14+ and Xcode 26 (Swift 6.2).
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/thesysdev/openui", from: "0.0.1"),
+    .package(url: "https://github.com/thesysdev/openui", from: "0.1.0"),
 ],
 // in your target's dependencies:
 .product(name: "OpenUI", package: "openui"),
 ```
+
+{/* Owner: confirm the Swift package tag scheme (plain semver tags such as 0.1.0) before release. */}
 
 In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, and add the `OpenUI` product.
 
@@ -44,22 +46,22 @@ struct FlightCard: View {
     }
 }
 
-/// A screen with a title and flights.
+/// A screen with a title and any components.
 @OpenUIComponent
 struct Screen: View {
     var title: String
-    var children: [FlightCard]
+    var children: OpenUIChildren
 
     var body: some View {
         VStack(alignment: .leading) {
             Text(title).font(.headline)
-            ForEach(children.indices, id: \.self) { children[$0] }
+            children
         }
     }
 }
 ```
 
-The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. An optional type or an initial value makes a prop optional. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` takes any components; a typed list such as `[FlightCard]` takes only those. An optional type or an initial value makes a prop optional. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
 
 ## Library and spec
 
@@ -108,9 +110,16 @@ Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs
 Use one `OpenUIView` per assistant message. Pass the whole text so far on every chunk, and `isStreaming: false` when the reply ends.
 
 ```swift title="AssistantMessage.swift"
+struct ChatMessage: Identifiable {
+    let id = UUID()
+    var text = ""
+    var isStreaming = true
+    var state = OpenUIState([:]) // one state per message
+}
+
 struct AssistantMessage: View {
-    @Binding var message: ChatMessage // text, isStreaming, state
-    var send: (String, OpenUIState?) -> Void
+    @Binding var message: ChatMessage
+    var send: (String, OpenUIState?) -> Void // the message, and the form state of a press
 
     @Environment(\.openURL) private var openURL
 
@@ -135,7 +144,7 @@ The modifiers are environment values, so you can also set them once on a contain
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `.continueConversation`: send its message and `formState` as the next user turn. `@OpenUrl` arrives as `.openURL`; your app decides whether to open it. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `.continueConversation`: send its message and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open it. See [Actions](/docs/openui-lang/actions).
 
 A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and draws its control in `OpenUIFormField`:
 
@@ -151,11 +160,45 @@ struct SeatPicker: View {
     var body: some View {
         OpenUIFormField(name, value: $value, rules: rules) { field in
             Picker("Seat", selection: field.$value) {
+                Text("None").tag(String?.none)
                 ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
             }
             .disabled(!field.enabled)
             if let error = field.error { Text(error).foregroundStyle(.red) }
         }
+    }
+}
+```
+
+A form and its submit button. SwiftUI owns the names `Form` and `Button`, so `@OpenUIName` gives the model those names:
+
+```swift
+/// A form. Put its fields and its submit Button in children.
+@OpenUIName("Form")
+@OpenUIComponent
+struct AppForm: View {
+    var name: String
+    var children: OpenUIChildren
+
+    var body: some View {
+        OpenUIForm(name) { _ in
+            VStack(alignment: .leading) { children }
+        }
+    }
+}
+
+/// A button. Without an action, the label is sent as the next message.
+@OpenUIName("Button")
+@OpenUIComponent
+struct AppButton: View {
+    var label: String
+    var action: OpenUIActionPlan?
+    @Environment(\.openUITrigger) private var trigger
+    @Environment(\.openUIIsStreaming) private var isStreaming
+
+    var body: some View {
+        Button(label) { trigger(label, action, validateForm: true) }
+            .disabled(isStreaming)
     }
 }
 ```

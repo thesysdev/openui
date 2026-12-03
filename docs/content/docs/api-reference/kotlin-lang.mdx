@@ -105,17 +105,17 @@ fun OpenUIView(
 )
 ```
 
-| Parameter       | Purpose                                                           |
-| :-------------- | :---------------------------------------------------------------- |
-| `source`        | Accumulated OpenUI Lang text                                      |
-| `isStreaming`   | Whether the model is still writing                                |
-| `state`         | `rememberOpenUIState(saved)`; survives rotation and process death |
-| `tools`         | Handlers for `Query()` and mutations: `openUITools { ... }`       |
-| `actions`       | Typed handlers for custom actions: `openUIActions { ... }`        |
-| `onAction`      | Every `OpenUIActionEvent` without a typed handler                 |
-| `onError`       | Structured errors after the stream ends and when the list changes |
-| `onStateUpdate` | Every user change of the state, to persist `state.toJson()`       |
-| `content`       | Renderer slots: `query`, `Content()`, `DefaultContent()`          |
+| Parameter       | Purpose                                                                                                     |
+| :-------------- | :---------------------------------------------------------------------------------------------------------- |
+| `source`        | Accumulated OpenUI Lang text                                                                                |
+| `isStreaming`   | Whether the model is still writing                                                                          |
+| `state`         | `rememberOpenUIState(saved)`, or an `OpenUIStateHolder(saved)` kept in a ViewModel (`close()` it when done) |
+| `tools`         | Handlers for `Query()` and mutations: `openUITools { ... }`                                                 |
+| `actions`       | Typed handlers for custom actions: `openUIActions { ... }`                                                  |
+| `onAction`      | Every `OpenUIActionEvent` without a typed handler                                                           |
+| `onError`       | Structured errors after the stream ends and when the list changes                                           |
+| `onStateUpdate` | Every user change of the state, to persist `state.toJson()`                                                 |
+| `content`       | Renderer slots: `query`, `Content()`, `DefaultContent()`                                                    |
 
 ```kotlin
 OpenUIView(text, streaming, AppLibrary) {
@@ -140,7 +140,7 @@ OpenUIView(text, streaming, AppLibrary) {
 
 An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, plan, validateForm, itemContext)` presses as react-ui's Button does.
 
-`OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params`, `humanFriendlyMessage`, `formName`, and `formState`. The renderer opens no link: `@OpenUrl` reaches `onAction` for http and https only.
+`OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). The renderer opens no link: `@OpenUrl` reaches `onAction` for http and https only.
 
 ```kotlin
 val AppActions = openUIActions {

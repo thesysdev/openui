@@ -8,12 +8,12 @@ Use this package to define SwiftUI views a model can render, export their spec f
 ## Install
 
 ```swift title="Package.swift"
-.package(url: "https://github.com/thesysdev/openui", from: "0.0.1"),
+.package(url: "https://github.com/thesysdev/openui", from: "0.1.0"),
 // target dependency:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-Version `0.0.1` requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two products:
+It requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two products:
 
 | Product      | Contents                                                                                |
 | :----------- | :-------------------------------------------------------------------------------------- |
@@ -145,7 +145,7 @@ public enum OpenUIActionEvent {
 }
 ```
 
-Every event has `type`, `params`, `humanFriendlyMessage`, `formName`, and `formState`. `@OpenUrl` and tapped markdown links arrive as `.openURL`, for http and https only; the app opens them.
+Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). `@OpenUrl` and tapped markdown links arrive as `.openURL`, for http and https only; the app opens them.
 
 ## Forms
 
@@ -166,8 +166,7 @@ Every event has `type`, `params`, `humanFriendlyMessage`, `formName`, and `formS
 | `OpenUIChild`      | One component child: `typeName`, `component(T.self)`                                          |
 | `OpenUIRender(_:)` | Draws an `OpenUIValue` as react-lang `renderNode`                                             |
 | `OpenUIValue`      | `stringValue`, `numberValue`, `boolValue`, `arrayValue`, `isNull`, `jsonString`, `decode(_:)` |
-| `OpenUIRecord`     | An ordered record: an object whose keys keep the order they were written                      |
-| `OpenUIState`      | A message's state: `OpenUIState(json:)`, `json`, `keys`, `state[key]`                         |
+| `OpenUIState`      | A message's state: `OpenUIState([:])`, `OpenUIState(json:)`, `json`, `keys`, `state[key]`     |
 
 ## Tools
 
