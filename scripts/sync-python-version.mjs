@@ -1,13 +1,15 @@
-// The Python SDKs ship with their npm twin's version: py/server (openui-server on PyPI) is
-// @openuidev/server in Python, and they release together. `changeset version` bumps the npm
-// package; this copies that version to the Python package's pyproject.toml and uv.lock.
+// Each Python SDK in py/ has a private package.json so changesets versions it (py/server is in a
+// fixed group with @openuidev/server). changesets can't edit TOML, so after `changeset version`
+// this copies that version into the package's pyproject.toml and uv.lock.
 //
 // Usage: node scripts/sync-python-version.mjs [--check]
-//   --check  changes nothing; exits 1 when a Python package's version differs from its twin's.
-import { readFileSync, writeFileSync } from "node:fs";
+//   --check  changes nothing; exits 1 when pyproject.toml or uv.lock differs from package.json.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url);
-const TWINS = [{ npm: "packages/server", python: "py/server" }];
+const PYTHON = readdirSync(new URL("py", root))
+  .map((dir) => `py/${dir}`)
+  .filter((dir) => existsSync(new URL(`${dir}/package.json`, root)));
 
 // npm prereleases as PEP 440: 1.2.0-beta.1 → 1.2.0b1.
 function pep440(version) {
@@ -21,11 +23,11 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 const check = process.argv.includes("--check");
 let mismatched = false;
 
-for (const twin of TWINS) {
-  const { name: npmName, version } = JSON.parse(read(`${twin.npm}/package.json`));
+for (const dir of PYTHON) {
+  const { version } = JSON.parse(read(`${dir}/package.json`));
   const expected = pep440(version);
-  const pyproject = `${twin.python}/pyproject.toml`;
-  const lock = `${twin.python}/uv.lock`;
+  const pyproject = `${dir}/pyproject.toml`;
+  const lock = `${dir}/uv.lock`;
   const pyName = read(pyproject).match(/^name = "([^"]+)"$/m)?.[1];
   const files = [
     // The first `version =` is [project]'s: it comes right after `name`.
@@ -40,8 +42,8 @@ for (const twin of TWINS) {
     if (current === expected) continue;
     if (check) {
       console.error(
-        `${path} is ${current}, but ${npmName} is ${version}: they release together. ` +
-          "Bump versions with a changeset for the npm package, then `pnpm run version:ci`.",
+        `${path} is ${current}, but ${dir}/package.json is ${version}. ` +
+          "Bump versions with a changeset, then `pnpm run version:ci`.",
       );
       mismatched = true;
     } else {
