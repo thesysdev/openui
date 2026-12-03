@@ -48,6 +48,9 @@ jobs:
         run: pnpm install --frozen-lockfile --filter "@openuidev/react-lang..." --filter "@openuidev/react-ui..."
       - name: Build and test
         working-directory: packages/kotlin-lang
+        # The contract module (when present) compiles here; its scenarios run in native-contract.yml.
+        env:
+          OPENUI_CONTRACT_SKIP: "1"
         run: ./gradlew build
       - name: KSP incremental check
         run: packages/kotlin-lang/openui-ksp/src/test/incremental/check.sh
