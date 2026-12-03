@@ -18,13 +18,15 @@ final class PerformanceTests: XCTestCase {
         let window: NSWindow
         let host: NSHostingView<AnyView>
 
-        init(width: CGFloat = 720, height: CGFloat = 900) {
+        /// `scrolls` false draws the answer with no scroll view around it, so nothing windows it.
+        init(width: CGFloat = 720, height: CGFloat = 900, scrolls: Bool = true) {
             window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless],
                               backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             let session = session
-            host = NSHostingView(rootView: AnyView(ScrollView { OpenUIView(session: session) }
-                .frame(width: width, height: height).background(Color.white)))
+            let answer = scrolls ? AnyView(ScrollView { OpenUIView(session: session) })
+                : AnyView(OpenUIView(session: session).frame(maxHeight: .infinity, alignment: .top))
+            host = NSHostingView(rootView: AnyView(answer.frame(width: width, height: height).background(Color.white)))
             window.contentView = host
             window.orderFront(nil)
             pump()
@@ -93,9 +95,9 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
-    func run(_ name: String, _ source: String, chunks: Int) -> Result {
+    func run(_ name: String, _ source: String, chunks: Int, scrolls: Bool = true) -> Result {
         let before = Self.footprint()
-        let stream = Stream()
+        let stream = Stream(scrolls: scrolls)
         let times = stream.stream(source, chunks: chunks)
         stream.close()
         let result = Result(name: name, times: times, memory: Self.footprint() - before)
@@ -129,6 +131,13 @@ final class PerformanceTests: XCTestCase {
     static func table(_ count: Int) -> String {
         let rows = (0..<count).map { #"["Row \#($0)", "Item with a longer name \#($0 % 37)", \#($0 * 13 % 1000), "**ok**"]"# }
         return #"root = Col([Title("Inventory"), t])"# + "\nt = Table([\"Name\", \"Item\", \"Qty\", \"State\"], [" + rows.joined(separator: ", ") + "])"
+    }
+
+    /// A table of `count` rows with a Badge in each, as a model writes a status column.
+    static func badgeTable(_ count: Int) -> String {
+        let states = ["Ready", "Late", "Blocked", "Done"]
+        let rows = (0..<count).map { #"["Row \#($0)", \#($0 * 7), Badge("\#(states[$0 % 4])")]"# }
+        return "root = Table([\"Name\", \"Value\", \"State\"], [" + rows.joined(separator: ", ") + "])"
     }
 
     /// One long Markdown answer: headings, paragraphs, lists, code and a table.
@@ -179,6 +188,33 @@ final class PerformanceTests: XCTestCase {
         XCTAssertLessThan(result.lateMax, 60, result.line)
         #endif
         XCTAssertLessThan(result.memory, 150, result.line)
+    }
+
+    /// A Badge in every row, in a chat's scroll view (thesys #132). Release: late-chunk median about
+    /// 21 ms, max 26 ms; the rows on screen are redrawn on every chunk, because the runtime makes
+    /// new component objects for them each time.
+    func testFourHundredBadgeRowsStreamWithinBudget() {
+        let result = run("badges400", Self.badgeTable(400), chunks: 40)
+        #if DEBUG
+        XCTAssertLessThan(result.lateMedian, 140, result.line)
+        #else
+        XCTAssertLessThan(result.lateMedian, 40, result.line)
+        XCTAssertLessThan(result.lateMax, 70, result.line)
+        #endif
+    }
+
+    /// A table with no vertical scroll view around it draws every row (thesys #132). Offered the
+    /// window's height, the rows were measured again on every chunk: release late-chunk median
+    /// 93 ms before, about 40 ms now. With a Badge in every row the same table takes about 240 ms,
+    /// over half of it in the runtime's `OpenUIRender`, which sorts all the table's children to
+    /// find each cell's component (thesys #134); that case has no budget here.
+    func testATableOutsideAScrollViewStreamsWithinBudget() {
+        let result = run("text400-bare", Self.table(400), chunks: 40, scrolls: false)
+        #if DEBUG
+        XCTAssertLessThan(result.lateMedian, 85, result.line)
+        #else
+        XCTAssertLessThan(result.lateMedian, 70, result.line)
+        #endif
     }
 
     /// Release: late-chunk median about 10 ms, completion about 320 ms; before, 1,086 ms per chunk

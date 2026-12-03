@@ -79,6 +79,11 @@ struct OIUTable: View {
                     .equatable()
             }
         }
+        // The rows are as tall as they are, whatever height the table is offered. Offered less
+        // (a table outside a vertical scroll view), a stack shares the height out among its rows
+        // with a new proposal for each, and every row of a long table is measured again on every
+        // streamed chunk.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
