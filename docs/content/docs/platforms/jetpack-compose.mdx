@@ -34,7 +34,7 @@ The plugin adds the runtime, KSP, and the OpenUI processor. Requires Kotlin 2.4.
 
 ## Define a component
 
-Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads.
+Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. A `@param` description goes into the spec's schema, but the prompt prints only the signature and the summary, so put what the model must know about a prop (such as "from is an airport code") in the summary.
 
 ```kotlin title="Components.kt"
 import androidx.compose.foundation.layout.Column
@@ -101,11 +101,30 @@ import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
 const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const today = new Date().toISOString().slice(0, 10);
 const systemPrompt = generateSystemPrompt({
   library: spec,
-  promptOptions: { tools: spec.tools ?? [] },
+  promptOptions: {
+    tools: spec.tools ?? [],
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id)))`,
+      `root = Screen("Book flight BA-304", [card, bookForm])
+card = FlightCard("LHR", "CDG", 89)
+bookForm = Form("booking", [seat, confirm])
+seat = SeatField("seat", $seat, {required: true})
+confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
+    ],
+    additionalRules: [
+      `Today is ${today}.`,
+      "Use ONLY the components listed under Components. FormControl, Input, Select and SelectItem do not exist in this app: put fields such as SeatField and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
+    ],
+  },
 });
 ```
+
+Write the examples with your own components. With tools, the prompt's Forms and Interactive Filters sections show React components (`FormControl`, `Input`, `Select`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve "tomorrow".
 
 Stream OpenUI Lang back without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
@@ -126,7 +145,7 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
         onAction = { event ->
             when (event) {
                 is OpenUIActionEvent.ContinueConversation ->
-                    chat.send(event.humanFriendlyMessage, event.formState?.toJson())
+                    chat.send(userTurn(event.message, event.context?.toJson(), event.formState?.toJson()))
                 is OpenUIActionEvent.OpenUrl -> uriHandler.openUri(event.url)
                 is OpenUIActionEvent.Custom -> Unit
             }
@@ -134,11 +153,16 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
         onStateUpdate = { chat.saveState(message.id, state.toJson()) },
     )
 }
+
+// The next user turn: the message, the action's context, and the form state
+fun userTurn(message: String, context: String?, formState: String?): String =
+    listOfNotNull(message, context?.let { "Context: $it" }, formState?.let { "Form state: $it" })
+        .joinToString("\n")
 ```
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `ContinueConversation`: send its message and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached, such as which flight was booked; without it, the next turn does not know. `@OpenUrl` arrives as `OpenUrl`; the renderer opens no link itself. See [Actions](/docs/openui-lang/actions).
 
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
@@ -221,7 +245,7 @@ OpenUIView(
 )
 ```
 
-`onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
+`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
 
 ## Differences from React
 
