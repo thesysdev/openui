@@ -3,10 +3,10 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.2. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 0.1.0.
+follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 0.1.0.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
-parser and headless runtime, a port of `@openuidev/lang-core` 1.2). The API matches the Android
+parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
 SDK's; both export the same spec and prompt for one library (`Tests/SharedFixtureTests`).
 
 ## Install
@@ -504,7 +504,7 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
   inputs); use it on its own or in an `OpenUIForm`.
 - `extend` never replaces a component; `override` comes later.
 
-### Differences from react-lang 1.2
+### Differences from react-lang 1.3
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
