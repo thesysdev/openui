@@ -1,37 +1,14 @@
-// What upstream's lib/Table draws, before any view (openui-rs's TableData):
-// its columns, one cell per column in each row, and which columns align right.
+// What upstream's lib/Table draws from one value, before any view
+// (openui-rs's TableData): the cell, and its vote on its column's alignment.
+// TableStore builds a table's rows and columns from these.
 import OpenUI
 
-struct TableData {
+enum TableData {
     enum Cell {
         /// Text through upstream's `inline()` Markdown, or a formatted number.
         case text(String)
         /// A component, drawn as itself.
         case element(OpenUIValue)
-    }
-
-    let columns: [String]
-    /// At most one cell per column, in column order. A short row's missing
-    /// cells draw empty.
-    let rows: [[Cell]]
-    let rightAligned: [Bool]
-
-    init(columns: [String], rows: [[OpenUIValue]]) {
-        self.columns = columns
-        let count = columns.count
-        var counted = [Bool](repeating: false, count: count)
-        var left = [Bool](repeating: false, count: count)
-        self.rows = rows.map { values in
-            values.prefix(count).enumerated().map { column, value in
-                switch Self.alignment(of: value) {
-                case .ignored: break
-                case .number: counted[column] = true
-                case .other: left[column] = true
-                }
-                return Self.cell(value)
-            }
-        }
-        rightAligned = zip(counted, left).map { $0 && !$1 }
     }
 
     /// What one value draws as.

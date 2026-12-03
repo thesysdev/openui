@@ -11,10 +11,9 @@ final class TableDataTests: XCTestCase {
     private func value(_ json: String) throws -> OpenUIValue { try OpenUIValue(json: json) }
 
     func testCellsFollowUpstreamsTextAndNumberRules() throws {
-        let rows = try [value(#"["a **b**", 1234.5678, null, true, ["x", 1], {"k": 1}]"#)].map { try XCTUnwrap($0.arrayValue) }
-        let data = TableData(columns: ["A", "B", "C", "D", "E", "F"], rows: rows)
-        let texts = data.rows[0].map { cell -> String? in
-            if case let .text(text) = cell { return text }
+        let row = try XCTUnwrap(value(#"["a **b**", 1234.5678, null, true, ["x", 1], {"k": 1}]"#).arrayValue)
+        let texts = row.map { value -> String? in
+            if case let .text(text) = TableData.cell(value) { return text }
             return nil
         }
         XCTAssertEqual(texts, ["a **b**", "1,234.57", "", "true", "x,1", "[object Object]"])
@@ -22,8 +21,9 @@ final class TableDataTests: XCTestCase {
 
     func testARowDrawsOneCellPerColumn() throws {
         let rows = try [value(#"["a", "b", "c"]"#), value(#"["only"]"#)].map { try XCTUnwrap($0.arrayValue) }
-        let data = TableData(columns: ["One", "Two"], rows: rows)
-        XCTAssertEqual(data.rows.map(\.count), [2, 1])
+        let model = TableStore().update(columns: ["One", "Two"], rows: rows, theme: .light)
+        XCTAssertEqual(model.rows.map(\.cells.count), [2, 2])
+        guard case .empty = model.rows[1].cells[1] else { return XCTFail("a short row's missing cell draws empty") }
     }
 
     func testNumberAndAmountColumnsAlignRight() throws {
@@ -31,8 +31,8 @@ final class TableDataTests: XCTestCase {
             value(#"[1, "$1.2k", "n/a", "x", "12 %", "-"]"#),
             value(#"[2, "€3,000", "—", "4", "−5bn", ""]"#),
         ].map { try XCTUnwrap($0.arrayValue) }
-        let data = TableData(columns: ["a", "b", "c", "d", "e", "f"], rows: rows)
-        XCTAssertEqual(data.rightAligned, [true, true, false, false, true, false])
+        let model = TableStore().update(columns: ["a", "b", "c", "d", "e", "f"], rows: rows, theme: .light)
+        XCTAssertEqual(model.rightAligned, [true, true, false, false, true, false])
     }
 
     func testUpstreamsAmountPattern() {
