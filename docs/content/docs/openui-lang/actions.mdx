@@ -226,9 +226,9 @@ const ShareButton = defineComponent({
 
 The `Message` component in [Define an action](#define-an-action) handles the custom action in `onAction`. `Renderer` types `onAction` from its `library`. When the library has custom actions, the event is a union on `type`, and checking `type` narrows `params`. Here `event.params` is `{ text: string; format: "plain" | "markdown" }`.
 
-To type a handler outside the `Renderer`, use `LibraryActionEvent`:
+To type a handler outside the `Renderer`, use `LibraryActionEvent`. In Swift and Kotlin, a typed handler receives the action's own type:
 
-```ts
+```ts tab="React" tab-group="platform"
 import type { LibraryActionEvent } from "@openuidev/react-lang";
 
 function handleAction(event: LibraryActionEvent<typeof library>) {
@@ -236,6 +236,31 @@ function handleAction(event: LibraryActionEvent<typeof library>) {
     void navigator.clipboard.writeText(event.params.text);
   }
 }
+```
+
+```swift tab="Swift" tab-group="platform"
+/// Copy text to the clipboard.
+@OpenUIAction
+struct CopyToClipboard {
+    var text: String
+}
+
+OpenUIView(content, isStreaming: isStreaming)
+    .onOpenUIAction(CopyToClipboard.self) { copy in
+        UIPasteboard.general.string = copy.text
+    }
+```
+
+```kotlin tab="Kotlin" tab-group="platform"
+/** Copy text to the clipboard. */
+@OpenUIAction
+data class CopyToClipboard(val text: String)
+
+val actions = openUIActions {
+    on(CopyToClipboardAction) { copy -> clipboard.setText(AnnotatedString(copy.text)) }
+}
+
+OpenUIView(content, isStreaming, library, actions = actions)
 ```
 
 ### `onAction` on `AgentInterface`

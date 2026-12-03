@@ -8,6 +8,8 @@
     "vue-lang",
     "svelte-lang",
     "angular-lang",
+    "swift-lang",
+    "kotlin-lang",
     "---Chat---",
     "react-headless",
     "react-ui",

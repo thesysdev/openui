@@ -1,0 +1,52 @@
+---
+title: Overview
+description: Render OpenUI Lang in React, Svelte, Vue, Angular, SwiftUI, and Jetpack Compose from one backend prompt.
+---
+
+OpenUI renders the same OpenUI Lang on the web and natively on iOS and Android. Each renderer draws your own components; the language, the actions, and the backend stay the same.
+
+| Platform        | Package                        | Install                                                                            | Status       |
+| :-------------- | :----------------------------- | :--------------------------------------------------------------------------------- | :----------- |
+| React           | `@openuidev/react-lang`        | `npm install @openuidev/react-lang zod`                                            | Stable (1.2) |
+| Svelte          | `@openuidev/svelte-lang`       | `npm install @openuidev/svelte-lang zod`                                           | 0.4          |
+| Vue             | `@openuidev/vue-lang`          | `npm install @openuidev/vue-lang zod`                                              | 0.4          |
+| Angular         | `@openuidev/angular-lang`      | `npm install @openuidev/angular-lang zod rxjs`                                     | 0.4          |
+| SwiftUI         | `OpenUI` (Swift package)       | Swift Package Manager, [see SwiftUI](/docs/platforms/swiftui#install)              | Preview      |
+| Jetpack Compose | `com.openui:openui` (+ plugin) | Gradle plugin `com.openui`, [see Compose](/docs/platforms/jetpack-compose#install) | Preview      |
+
+The SwiftUI and Compose renderers follow `@openuidev/react-lang` 1.2. The Svelte, Vue, and Angular renderers are on 0.4; see [What's New in 1.0](/docs/openui-lang/whats-new#vue-svelte-and-angular).
+
+## One backend prompt
+
+The system prompt is built from a library spec, not from a platform. Define the same components in Swift or Kotlin as in React, and the exported spec and the prompt [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds from it are byte-identical. A shared fixture tests this against react-lang on every change.
+
+So one backend serves every client:
+
+1. Each app exports its library spec (`openui-spec.json`) at build time.
+2. The backend builds the prompt from the spec with `@openuidev/lang-core` and streams OpenUI Lang back.
+3. Each client renders the stream with its own components.
+
+```ts title="server.ts"
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: { tools: spec.tools ?? [] },
+});
+```
+
+## Get started
+
+<Cards>
+  <Card title="SwiftUI" href="/docs/platforms/swiftui">
+    Render OpenUI Lang with your SwiftUI views on iOS and macOS.
+  </Card>
+  <Card title="Jetpack Compose" href="/docs/platforms/jetpack-compose">
+    Render OpenUI Lang with your composables on Android.
+  </Card>
+  <Card title="React" href="/docs/openui-lang/quickstart">
+    Build a React chat app that renders OpenUI Lang.
+  </Card>
+</Cards>

@@ -1,0 +1,195 @@
+---
+title: "OpenUI for SwiftUI"
+description: API reference for the Swift package that renders streamed OpenUI Lang with SwiftUI views.
+---
+
+Use this package to define SwiftUI views a model can render, export their spec for the backend prompt, and render streamed OpenUI Lang. It follows `@openuidev/react-lang` 1.2. You supply your views, chat interface, and model transport. For a walkthrough, see [SwiftUI](/docs/platforms/swiftui).
+
+## Install
+
+```swift title="Package.swift"
+.package(url: "https://github.com/thesysdev/openui", from: "0.0.1"),
+// target dependency:
+.product(name: "OpenUI", package: "openui"),
+```
+
+Version `0.0.1` requires iOS 17+ or macOS 14+ and Swift 6.2 (Xcode 26+). The package has two products:
+
+| Product      | Contents                                                                                |
+| :----------- | :-------------------------------------------------------------------------------------- |
+| `OpenUI`     | The SwiftUI runtime and the macros. Apps link this.                                     |
+| `OpenUILang` | The parser and headless runtime, a port of `@openuidev/lang-core` 1.2. Foundation only. |
+
+## Macros
+
+| Macro                   | On                    | The model sees                                          |
+| :---------------------- | :-------------------- | :------------------------------------------------------ |
+| `@OpenUIComponent`      | a `View` struct       | a component, `FlightCard(from: string, ...)`            |
+| `@OpenUIModel`          | a struct              | named data a parent reads, `Series(name: string)`       |
+| `@OpenUIModel(.inline)` | a struct              | an inline object, `{src: string, alt?: string}`         |
+| `@OpenUIModel`          | an enum with payloads | a union, `string \| ImageRef \| FlightCard`             |
+| `@OpenUIAction`         | a struct              | a custom action, `@CopyToClipboard(text: string)`       |
+| `@OpenUIFunction`       | a struct              | a function, `@FormatPrice(amount: number, ...)`         |
+| `@OpenUITool(returns:)` | a struct              | a tool for `Query()` and `Mutation()`, `search_flights` |
+| `@OpenUIName("x")`      | a type or property    | the name `x`                                            |
+
+Stored properties are props, in declaration order; add new props at the end. The summary of each `///` comment is the description in the prompt. A wrong declaration is a compile error that names the fix.
+
+```swift
+/// Join amount and currency.
+@OpenUIFunction
+struct FormatPrice {
+    var amount: Double
+    var currency: String
+    nonisolated func callAsFunction() -> String { "\(currency) \(amount)" }
+}
+```
+
+## Prop types
+
+| Swift                                                   | The model sees                |
+| :------------------------------------------------------ | :---------------------------- |
+| `String`, `Bool`, `Int`, `Double`                       | `string`, `boolean`, `number` |
+| `T?`, or a constant initial value (`= 5`)               | `x?: T`                       |
+| `enum Size: String, OpenUIChoice { case small, large }` | `"small" \| "large"`          |
+| `[T]`, `[String: T]`                                    | `T[]`, `Record<string, T>`    |
+| `[FlightCard]`                                          | `FlightCard[]`                |
+| `OpenUIChildren`                                        | `any[]`                       |
+| `OpenUIActionPlan?`                                     | `ActionExpression`            |
+| `@OpenUIBinding var count: Int`                         | `$binding<number>`            |
+| `OpenUIRules?`                                          | a validation rules object     |
+| `OpenUIValue?`                                          | `any`                         |
+
+`Date`, `URL`, closures, `@Binding`, and generic views are compile errors. `@State`, `@Environment`, computed properties, and constants are not props. Return `OpenUIEmpty()` to draw nothing.
+
+## `OpenUILibrary`
+
+```swift
+let library = OpenUILibrary(
+    root: Screen.self,
+    components: [Screen.self, FlightCard.self],
+    componentGroups: [OpenUIGroup("Travel", [FlightCard.self], notes: ["- Show flights as FlightCard."])],
+    functions: [FormatPrice.self],
+    actions: [CopyToClipboard.self],
+    tools: [SearchFlights.self]
+)
+```
+
+Lists are in prompt order. Register every component and named model the prompt may use. A wrong definition stops the app with `preconditionFailure("OpenUILibrary: <reason>")`; `try OpenUILibrary.validated(...)` throws `OpenUILibraryError` instead.
+
+| Member                                                        | Purpose                                               |
+| :------------------------------------------------------------ | :---------------------------------------------------- |
+| `extend(components:componentGroups:functions:actions:tools:)` | Add to a library and keep its root (react-lang `add`) |
+| `validatedExtend(...)`                                        | `extend` that throws                                  |
+| `specJSON`                                                    | The spec the backend builds the prompt from           |
+| `componentNames`, `component(named:)`                         | Component names and props, in spec order              |
+| `OpenUI.exportSpec(_:to:)`                                    | Write `specJSON` to a file                            |
+
+## `OpenUIView`
+
+```swift
+OpenUIView(text, isStreaming: isStreaming, state: $state)
+    .openUILibrary(library)
+    .openUITool(SearchFlights.self) { args in try await api.search(args.from, args.to) }
+    .onOpenUIAction { event in handle(event) }
+    .onOpenUIError { errors in log(errors) }
+```
+
+| Parameter or modifier   | Purpose                                                                |
+| :---------------------- | :--------------------------------------------------------------------- |
+| `source`                | Accumulated OpenUI Lang text                                           |
+| `isStreaming`           | Whether the model is still writing                                     |
+| `state`                 | `Binding<OpenUIState>?`: react-lang `initialState` and `onStateUpdate` |
+| `.openUILibrary(_:)`    | The library; without it the view draws a setup error                   |
+| `.openUITool(_:_:)`     | Answer one `@OpenUITool` type                                          |
+| `.openUITools(_:)`      | An `OpenUIToolProvider` for a dynamic set, such as an MCP server's     |
+| `.onOpenUIAction(_:)`   | Every `OpenUIActionEvent` without a typed handler                      |
+| `.onOpenUIAction(_:_:)` | A typed handler for one `@OpenUIAction`; it consumes the action        |
+| `.onOpenUIError(_:)`    | `[OpenUIError]` after the stream ends and when the list changes        |
+
+The modifiers are environment values: set them on each view or on a container.
+
+A trailing closure composes the message with your own loading and failure UI (react-lang `Renderer` slots):
+
+```swift
+OpenUIView(text, isStreaming: isStreaming) { scope in
+    if !scope.query.errors.isEmpty {
+        Button("Retry") { scope.query.retry() }
+    }
+    scope.content
+}
+```
+
+`scope.query` is an `OpenUIQueryState` (`isLoading`, `errors`, `isRetrying`, `retry()`). `scope.content` is the message; `scope.defaultContent` is what the view shows without a closure.
+
+## Inside components
+
+| Environment value      | React equivalent      |
+| :--------------------- | :-------------------- |
+| `\.openUITrigger`      | `useTriggerAction()`  |
+| `\.openUIIsStreaming`  | `useIsStreaming()`    |
+| `\.openUIQueryLoading` | `useIsQueryLoading()` |
+| `\.openUIQuery`        | `useRendererQuery()`  |
+| `\.openUIFormName`     | `useFormName()`       |
+| `\.openUIStatementId`  | the statement id      |
+
+## Actions
+
+An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?()`). Steps run in order. `OpenUITrigger` presses as react-ui's Button does: `trigger(label, action, validateForm: true)`.
+
+```swift
+public enum OpenUIActionEvent {
+    case continueConversation(message: String, context: OpenUIValue?, OpenUIActionContext)
+    case openURL(URL, OpenUIActionContext)
+    case custom(name: String, params: OpenUIValue, OpenUIActionContext)
+}
+```
+
+Every event has `type`, `params`, `humanFriendlyMessage`, `formName`, and `formState`. `@OpenUrl` and tapped markdown links arrive as `.openURL`, for http and https only; the app opens them.
+
+## Forms
+
+| Export                                        | Purpose                                                                                  |
+| :-------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| `OpenUIFormField(name, value:rules:default:)` | Draws a field's control and gives it an `OpenUIField`                                    |
+| `OpenUIField`                                 | `value`, `$value`, `error`, `enabled`, `focusChanged(_:)`, `validate()`                  |
+| `OpenUIForm(name) { form in ... }`            | Your own form; `form.submit(label, action)` validates, then runs                         |
+| `OpenUIRules`                                 | `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern` |
+
+`@OpenUIBinding var x: T` reads and writes `x`; `$x.binding` is a SwiftUI `Binding`, and `$x.clear()` sets it to null.
+
+## Children and values
+
+| Export             | Purpose                                                                                       |
+| :----------------- | :-------------------------------------------------------------------------------------------- |
+| `OpenUIChildren`   | An `any[]` prop: a view and a collection of `OpenUIEntry` (`.child`, `.scalar`)               |
+| `OpenUIChild`      | One component child: `typeName`, `component(T.self)`                                          |
+| `OpenUIRender(_:)` | Draws an `OpenUIValue` as react-lang `renderNode`                                             |
+| `OpenUIValue`      | `stringValue`, `numberValue`, `boolValue`, `arrayValue`, `isNull`, `jsonString`, `decode(_:)` |
+| `OpenUIRecord`     | An ordered record: an object whose keys keep the order they were written                      |
+| `OpenUIState`      | A message's state: `OpenUIState(json:)`, `json`, `keys`, `state[key]`                         |
+
+## Tools
+
+`.openUITool(T.self) { args in ... }` answers one tool; calls run on the main actor. `OpenUIToolProvider` answers by name, and `OpenUITools(["name": { args in ... }])` is the function-map form. Throw `OpenUIToolNotFound(name:available:)` for a name a provider does not answer. A throw is `tool-error`; an unanswered name is `tool-not-found`.
+
+## Errors and limits
+
+`OpenUIError` has `code`, `message`, `hint`, `component`, `path`, `toolName`, `source`, `statementId`, and `severity`. Codes include `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`, `tool-error`, `depth-limit`, and `size-limit`.
+
+Model output is untrusted: past 128 levels of nesting, 1 MiB of text, 10,000 drawn components, or 1,000,000 evaluation steps, the view draws what fits and reports `depth-limit` or `size-limit`.
+
+## `OpenUILang`
+
+The parser and headless runtime alone, for another UI toolkit or a headless client:
+
+```swift
+import OpenUILang
+
+let library = try Library(json: LangText(libraryJSON))
+var stream = library.stream()
+_ = stream.push("root = Stack([])\n")
+let result = stream.finish()
+```
+
+See [Differences from React](/docs/platforms/swiftui#differences-from-react).

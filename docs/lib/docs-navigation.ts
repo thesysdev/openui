@@ -3,7 +3,13 @@ import type * as PageTree from "fumadocs-core/page-tree";
 export type TabFolder = "cookbooks" | "integrations" | "demos" | "api-reference";
 
 export type NestedDocsRoot =
-  "openui-lang" | "build-agents" | "dashboards" | "agent-interface" | "gateway" | "reliability";
+  | "openui-lang"
+  | "build-agents"
+  | "dashboards"
+  | "platforms"
+  | "agent-interface"
+  | "gateway"
+  | "reliability";
 
 export type SidebarMode =
   | { kind: "global" }
@@ -45,6 +51,12 @@ export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
     entryUrl: "/docs/dashboards",
     pathPrefix: "/docs/dashboards",
     treeFolder: "dashboards",
+  },
+  platforms: {
+    title: "Platforms",
+    entryUrl: "/docs/platforms",
+    pathPrefix: "/docs/platforms",
+    treeFolder: "platforms",
   },
   "agent-interface": {
     title: "Agent Interface",
@@ -116,6 +128,11 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       url: NESTED_DOCS_SECTIONS.dashboards.entryUrl,
     },
     { type: "page", name: "Channels", url: "/docs/channels" },
+    {
+      type: "page",
+      name: NESTED_DOCS_SECTIONS.platforms.title,
+      url: NESTED_DOCS_SECTIONS.platforms.entryUrl,
+    },
     { type: "page", name: "Cookbooks", url: COOKBOOKS_ENTRY_URL },
     { type: "separator", name: "Production" },
     { type: "page", name: "Overview", url: "/docs/production" },

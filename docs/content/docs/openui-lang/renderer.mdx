@@ -7,7 +7,7 @@ description: Parse and render OpenUI Lang streams in React.
 
 ## Basic usage
 
-```tsx
+```tsx tab="React" tab-group="platform"
 import { Renderer } from "@openuidev/react-lang";
 import { openuiLibrary } from "@openuidev/react-ui";
 
@@ -19,6 +19,31 @@ export function AssistantMessage({
   isStreaming: boolean;
 }) {
   return <Renderer library={openuiLibrary} response={content} isStreaming={isStreaming} />;
+}
+```
+
+```swift tab="Swift" tab-group="platform"
+import OpenUI
+import SwiftUI
+
+struct AssistantMessage: View {
+    var content: String
+    var isStreaming: Bool
+
+    var body: some View {
+        OpenUIView(content, isStreaming: isStreaming)
+            .openUILibrary(myLibrary)
+    }
+}
+```
+
+```kotlin tab="Kotlin" tab-group="platform"
+import androidx.compose.runtime.Composable
+import com.openui.compose.OpenUIView
+
+@Composable
+fun AssistantMessage(content: String, isStreaming: Boolean) {
+    OpenUIView(content, isStreaming, myLibrary)
 }
 ```
 

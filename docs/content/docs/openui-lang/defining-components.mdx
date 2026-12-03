@@ -11,7 +11,7 @@ Use `defineComponent(...)` to register each component and `createLibrary(...)` t
 
 ## Core API
 
-```tsx
+```tsx tab="React" tab-group="platform"
 import { defineComponent, createLibrary } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 
@@ -35,6 +35,51 @@ export const myLibrary = createLibrary({
   components: [StatCard],
 });
 ```
+
+```swift tab="Swift" tab-group="platform"
+import OpenUI
+import SwiftUI
+
+/// Displays a metric label and value.
+@OpenUIComponent
+struct StatCard: View {
+    var label: String
+    var value: String
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(label).bold()
+            Text(value)
+        }
+    }
+}
+
+let myLibrary = OpenUILibrary(root: StatCard.self, components: [StatCard.self])
+```
+
+```kotlin tab="Kotlin" tab-group="platform"
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import com.openui.annotations.OpenUIComponent
+import com.openui.compose.OpenUILibrary
+
+/** Displays a metric label and value. */
+@OpenUIComponent
+@Composable
+fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, fontWeight = FontWeight.Bold)
+        Text(value)
+    }
+}
+
+val myLibrary = OpenUILibrary(root = StatCardComponent, components = listOf(StatCardComponent))
+```
+
+In Swift and Kotlin the props are the stored properties or parameters, and the doc comment is the description. See [SwiftUI](/docs/platforms/swiftui) and [Jetpack Compose](/docs/platforms/jetpack-compose).
 
 If you want one import path that works with both `zod@3.25.x` and `zod@4`, use `import { z } from "zod/v4"` for OpenUI component schemas.
 
