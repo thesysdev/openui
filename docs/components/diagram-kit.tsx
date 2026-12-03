@@ -316,6 +316,7 @@ export function Lane({
   tag,
   tagWidth = 150,
   tagRight,
+  keepCase,
 }: {
   x: number;
   y: number;
@@ -326,6 +327,8 @@ export function Lane({
   tagWidth?: number;
   /** Put the tag at the right end of the lane instead of after the title. */
   tagRight?: boolean;
+  /** Draw the title as written instead of uppercased, for a name such as "iOS". */
+  keepCase?: boolean;
 }) {
   const titleWidth = title.length * 9.6;
   const tagX = tagRight ? x + width - 20 - tagWidth : x + 32 + titleWidth;
@@ -341,7 +344,11 @@ export function Lane({
         strokeDasharray="6 6"
         className="fill-fd-muted/40 stroke-fd-muted-foreground/60"
       />
-      <text x={x + 20} y={y + 32} className={labelClass}>
+      <text
+        x={x + 20}
+        y={y + 32}
+        className={keepCase ? labelClass.replace(" uppercase", "") : labelClass}
+      >
         {title}
       </text>
       {tag && (
