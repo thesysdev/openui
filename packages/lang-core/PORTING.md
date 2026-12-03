@@ -44,7 +44,9 @@ port.
 
 A port never tests `blocked`, streaming or bundle completeness to decide whether to run
 something. The runtime holds every gate. A view may _display_ `view.isStreaming` (for example to
-disable inputs); it must not use it to skip a runtime call.
+disable inputs); it must not use it to skip a runtime call. `view.isStreaming` is what components
+see: the input is streaming or a framed response is incomplete. `view.inputStreaming` is the
+`isStreaming` input as given; the runtime uses it for its own gates and views do not need it.
 
 Keep raw identity: store `view` and `tree` without deep proxies (Vue `shallowRef`/`markRaw`, Svelte
 `$state.raw`). The memo skips depend on object identity, and static elements keep the same props object
@@ -70,7 +72,7 @@ Each element renders inside an error boundary that behaves like react-lang's:
 
 1. On a render failure, report it with `rt.reportRenderError(renderErrorOf(typeName, thrown), owner)`
    (`owner` is the boundary). `renderErrorOf` builds the `render-error` with the standard message.
-   The runtime ignores it while the raw input is streaming.
+   The runtime ignores it while the input is streaming (`view.inputStreaming`).
 2. Retry when the element changes (`!rendersSame(previous, next)`), when `view.isStreaming` changes, or
    when the epoch changes — not only when the element's own props change.
 3. While failed, show the **last good element rendered afresh** (not a copy of old DOM, not a kept

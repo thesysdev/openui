@@ -141,7 +141,7 @@ export function useOpenUIState(
     result,
     parseError,
     isStreaming: blocked,
-    streaming: isStreaming,
+    inputStreaming: isStreaming,
     bundleBlocked,
     library,
     initialState,

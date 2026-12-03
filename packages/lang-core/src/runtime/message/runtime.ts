@@ -82,10 +82,16 @@ export interface MessageView {
   readonly program: string;
   readonly result: ParseResult | null;
   readonly parseError: OpenUIError | null;
-  /** What components see as streaming: streaming, or a framed response not complete yet. */
+  /**
+   * What components see as streaming: the input is streaming, or a framed response is not complete
+   * yet. Components disable interactions on it.
+   */
   readonly isStreaming: boolean;
-  /** The raw streaming input. */
-  readonly streaming: boolean;
+  /**
+   * The `isStreaming` input as given. The runtime gates error reports on it; components read
+   * `isStreaming`.
+   */
+  readonly inputStreaming: boolean;
   readonly bundleBlocked: boolean;
   readonly library: Library<any, any>;
   readonly initialState: Record<string, any> | undefined;
@@ -344,7 +350,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
 
     view(parts) {
       currentResult = parts.result;
-      rawStreaming = parts.streaming;
+      rawStreaming = parts.inputStreaming;
       return {
         ...parts,
         getParseResult,
@@ -449,7 +455,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
 
     isQueryLoading: (view, snapshot) =>
       snapshot.__openui_loading.length > 0 ||
-      (view.streaming && view.bundleBlocked && (view.result?.queryStatements.length ?? 0) > 0),
+      (view.inputStreaming && view.bundleBlocked && (view.result?.queryStatements.length ?? 0) > 0),
 
     queryErrors: (snapshot) => snapshot.__openui_errors.filter((error) => error.source === "query"),
 
@@ -528,7 +534,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
       result: parsed.result,
       parseError: parsed.parseError,
       isStreaming: blocked,
-      streaming: isStreaming,
+      inputStreaming: isStreaming,
       bundleBlocked,
       library,
       initialState,
@@ -640,7 +646,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     const querySnapshot = view.queryManager.getSnapshot();
     committed = view;
     steps.errors(
-      [view.streaming, view.program, view.result, tree.result, querySnapshot, view.library],
+      [view.inputStreaming, view.program, view.result, tree.result, querySnapshot, view.library],
       () => reportFor(view),
     );
     steps.parseResult([view.result], () => phases.deliverParseResult(view));
@@ -651,7 +657,7 @@ export function createMessageRuntime(callbacks: () => MessageCallbacks): Message
     const tree = evaluateView(view);
     phases.reportErrors({
       response: view.program,
-      isStreaming: view.streaming,
+      isStreaming: view.inputStreaming,
       result: view.result,
       library: view.library,
       parseError: view.parseError,
