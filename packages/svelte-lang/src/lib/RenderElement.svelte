@@ -11,6 +11,7 @@
 
 <script lang="ts">
   import { isElementNode } from "@openuidev/lang-core";
+  import { untrack } from "svelte";
   import RenderNode from "./RenderNode.svelte";
 
   interface Props extends Rendered {
@@ -19,9 +20,17 @@
      * the component's render or effects destroys this effect before it runs.
      */
     onrender?: (rendered: Rendered) => void;
+    /** Called before `el` renders: when this element is created and when `el` or `Comp` changes. */
+    onattempt?: () => void;
   }
 
-  let { el, Comp, onrender }: Props = $props();
+  let { el, Comp, onrender, onattempt }: Props = $props();
+
+  $effect.pre(() => {
+    void el;
+    void Comp;
+    untrack(() => onattempt?.());
+  });
 
   $effect(() => {
     onrender?.({ el, Comp });
