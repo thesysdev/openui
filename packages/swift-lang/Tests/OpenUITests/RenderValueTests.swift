@@ -180,6 +180,27 @@ final class RenderValueTests: XCTestCase {
         _ = w
     }
 
+    /// A component listed twice is two children, each found in its place among its siblings, and
+    /// a holder drawn as a struct still finds its own: `OpenUIRender` looks a component up among
+    /// its parent's children without sorting the ones that cannot be it.
+    func testAComponentListedTwiceAmongSiblingsDrawsInOrder() throws {
+        let observer = RVObserver()
+        let session = OpenUISession(library: Self.library)
+        let source = """
+        root = Screen([b, l])
+        t = Tag("Alpha")
+        b = ValueBox([t, Tag("Bravo"), t, Tag("Charlie"), "plain", Tag("Delta")])
+        l = HolderList([Holder([Tag("Echo"), Tag("Foxtrot")])])
+
+        """
+        session.update(source: source, isStreaming: false)
+        let w = host(session, observer)
+        XCTAssertEqual(observer.mounts["Tag"], 7, "\(observer.mounts)")
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["Alpha", "Bravo", "Alpha", "Charlie", "plain", "Delta", "Echo", "Foxtrot"], "\(text)")
+        _ = w
+    }
+
     /// A tool result shaped like an element is data: no component is drawn for it.
     func testToolResultShapedLikeAnElementStaysData() throws {
         let observer = RVObserver()

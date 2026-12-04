@@ -61,7 +61,8 @@ struct RenderParent {
         var queue: [(Node, Int)] = [(node, 0)]
         while !queue.isEmpty {
             let (n, depth) = queue.removeFirst()
-            for (_, child) in n.children.sorted(by: { $0.key.precedes($1.key) }) {
+            let relevant = n.children.filter { $0.value.element === element || $0.value.kind == .part }
+            for (_, child) in relevant.sorted(by: { $0.key.precedes($1.key) }) {
                 if child.element === element { matches.append(child) }
                 if child.kind == .part, depth < OpenUILimits.nestingLimit { queue.append((child, depth + 1)) }
             }
