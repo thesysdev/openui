@@ -147,6 +147,26 @@ public enum OpenUIActionEvent {
 
 Every event has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). `@OpenUrl` and tapped markdown links arrive as `.openURL`, for http and https only; the app opens them.
 
+A [custom action](/docs/openui-lang/actions#custom-actions) is a type. Register it in the library (`actions: [CopyToClipboard.self]`); a typed handler receives it:
+
+```swift
+/// Copy text to the clipboard.
+@OpenUIAction
+struct CopyToClipboard {
+    var text: String
+}
+
+OpenUIView(text, isStreaming: isStreaming)
+    .onOpenUIAction(CopyToClipboard.self) { copy in
+        #if os(iOS)
+        UIPasteboard.general.string = copy.text
+        #else
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(copy.text, forType: .string)
+        #endif
+    }
+```
+
 ## Forms
 
 | Export                                        | Purpose                                                                                  |

@@ -263,7 +263,7 @@ func userTurn(_ text: String, _ context: OpenUIValue?, _ formState: OpenUIState?
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `.continueConversation`: send its message, its `context` (`context?.jsonString`), and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `.continueConversation`: send its message, its `context` (`context?.jsonString`), and `formState` (an `OpenUIState`; `formState?.json` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` and tapped links arrive as `.openURL`; your app decides whether to open them. A custom action arrives as `.custom`, or in a [typed handler](/docs/api-reference/swift-lang#actions). See [Actions](/docs/openui-lang/actions).
 
 Like react-lang, two fast presses of a button send two events; guard double submits in your `.onOpenUIAction` handler (or your button) if each press costs a model turn.
 
@@ -324,7 +324,7 @@ struct AppButton: View {
 }
 ```
 
-Declare tools for `Query()` and `Mutation()` as types, register them in the library (`tools: [SearchFlights.self]`), and handle them on the view:
+Declare tools for `Query()` and `Mutation()` as types, register them in the library (`tools: [SearchFlights.self]`), and handle them with `.openUITool`, as in [Render a streamed message](#render-a-streamed-message):
 
 ```swift
 /// Search flights between two airports.
@@ -340,12 +340,6 @@ struct Flight {
     var id: String
     var price: Double
 }
-
-OpenUIView(text, isStreaming: isStreaming)
-    .openUILibrary(AppLibrary.library)
-    .openUITool(SearchFlights.self) { args in
-        try await FlightsAPI.search(from: args.from, to: args.to)
-    }
 ```
 
 The tool is named `search_flights` in the prompt. With a tool handler attached, a query of a tool nothing handles reports `tool-not-found`. With none attached, as in React without a `toolProvider`, the query keeps its default and nothing is reported. See [Queries and Mutations](/docs/openui-lang/queries-mutations).

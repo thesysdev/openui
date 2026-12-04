@@ -137,7 +137,7 @@ The `Renderer` tracks field values automatically. Components use `useStateField`
 
 Use `onStateUpdate` to persist field state (e.g. to a message in your thread store) and `initialState` to hydrate it on load.
 
-```tsx tab="React" tab-group="platform"
+```tsx
 <Renderer
   library={myLibrary}
   response={content}
@@ -147,26 +147,6 @@ Use `onStateUpdate` to persist field state (e.g. to a message in your thread sto
   }}
   initialState={loadedState}
 />
-```
-
-```swift tab="Swift" tab-group="platform"
-// One binding replaces initialState and onStateUpdate: every user change writes it,
-// and setting it restores a saved state. Persist `message.state.json`;
-// restore it with `try OpenUIState(json: saved)`.
-OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
-    .openUILibrary(myLibrary)
-```
-
-```kotlin tab="Kotlin" tab-group="platform"
-val state = rememberOpenUIState(loadedState)
-
-OpenUIView(
-    content,
-    isStreaming,
-    myLibrary,
-    state = state,
-    onStateUpdate = { saveToBackend(state.toJson()) },
-)
 ```
 
 `onStateUpdate` fires on every field change. The state format is opaque, so persist and hydrate it as-is.
