@@ -88,6 +88,21 @@ describe("renderer runtime glue", () => {
     expect(view.onParseResult.mock.calls.length).toBe(calls);
   });
 
+  it("calls the callbacks passed after mount", async () => {
+    const view = renderProgram('root = Box("", [Field("d")])');
+    await settle();
+    const onStateUpdate = vi.fn();
+    const onParseResult = vi.fn();
+    await view.update({ onStateUpdate, onParseResult });
+    await view.type("d", "typed");
+    await view.update({ response: 'root = Box("x", [Field("d")])' });
+    await settle();
+    expect(onStateUpdate).toHaveBeenCalled();
+    expect(onParseResult).toHaveBeenCalled();
+    expect(view.onStateUpdate).not.toHaveBeenCalled();
+    expect(view.onParseResult).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps typed state when the app echoes each state update back as initialState", async () => {
     const view = renderProgram('root = Box("", [Field("d")])');
     await settle();

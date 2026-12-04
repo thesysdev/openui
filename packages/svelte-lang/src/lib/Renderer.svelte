@@ -1,5 +1,5 @@
 <script lang="ts" generics="L extends Library">
-  import type { RendererProps } from "./index.js";
+  import type { RendererProps } from "./renderer-props.js";
   import type { Library } from "./library.js";
   import RendererDefaultContent from "./RendererDefaultContent.svelte";
   import RendererRoot from "./RendererRoot.svelte";

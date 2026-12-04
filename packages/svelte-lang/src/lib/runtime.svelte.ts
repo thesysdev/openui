@@ -21,92 +21,73 @@ import {
   type RendererView,
 } from "@openuidev/lang-core/runtime";
 import { getContext, onMount, setContext, untrack } from "svelte";
-import type { RendererProps } from "./index.js";
-
-/** One rendered message: the runtime and its reactive reads. Internal: not exported. */
-export interface RendererRuntimeBinding {
-  readonly runtime: RendererRuntime;
-  /** Keeps its identity while text streams in. */
-  readonly view: RendererView;
-  readonly tree: RendererTree;
-  /** Changes on every store or query notification: read it to track them. */
-  readonly epoch: number;
-  readonly storeSnapshot: Record<string, unknown>;
-  readonly querySnapshot: QuerySnapshot;
-}
+import type { RendererProps } from "./renderer-props.js";
 
 /**
- * Creates the renderer runtime for one Renderer. Call during component init with the `$props()`
- * object: its fields are read live, except `library`.
+ * One rendered message: the runtime and its reactive reads. Internal: not exported. Create it
+ * during component init with the `$props()` object: its fields are read live, except `library`.
  */
-export function useRendererRuntime(props: RendererProps): RendererRuntimeBinding {
-  const runtime = createRendererRuntime({
-    library: props.library,
-    initialState: () => props.initialState,
-    toolProvider: () => props.toolProvider,
-    // Callbacks are read when the runtime calls them, never tracked by the caller's effect.
-    callbacks: () =>
-      untrack(() => ({
-        onAction: props.onAction as ((event: ActionEvent) => void) | undefined,
-        onStateUpdate: props.onStateUpdate,
-        onError: props.onError,
-        onParseResult: props.onParseResult,
-      })),
-  });
-
+export class RendererRuntimeBinding {
+  readonly runtime: RendererRuntime;
+  readonly #props: RendererProps;
   // Never paused (unlike createSubscriber): element boundaries compare epochs, so no bump may be
   // missed. Released with the runtime.
-  let epoch = $state(0);
-  const stop = runtime.subscribe(() => epoch++);
-  const out = $derived.by(() => {
-    void epoch;
-    return runtime.render(props.response, props.isStreaming ?? false);
+  #epoch = $state(0);
+  #out = $derived.by(() => {
+    void this.#epoch;
+    return this.runtime.render(this.#props.response, this.#props.isStreaming ?? false);
   });
-  const view = $derived(out.view);
-  const tree = $derived(out.tree);
-  const storeSnapshot = $derived.by(() => {
-    void epoch;
-    return view.store.getSnapshot();
+  /** Keeps its identity while text streams in. */
+  readonly view: RendererView = $derived(this.#out.view);
+  readonly tree: RendererTree = $derived(this.#out.tree);
+  readonly storeSnapshot: Record<string, unknown> = $derived.by(() => {
+    void this.#epoch;
+    return this.view.store.getSnapshot();
   });
-  const querySnapshot = $derived.by(() => {
-    void epoch;
-    return view.queryManager.getSnapshot();
-  });
-
-  onMount(() => {
-    // mount notifies when the store changed before it (a child's set-default effect runs first),
-    // as useSyncExternalStore re-reads after subscribing.
-    runtime.mount();
-    return () => {
-      stop();
-      runtime.unmount();
-    };
+  readonly querySnapshot: QuerySnapshot = $derived.by(() => {
+    void this.#epoch;
+    return this.view.queryManager.getSnapshot();
   });
 
-  // After every render whose output changed. Keyed inside: re-running is a no-op.
-  $effect(() => {
-    void out;
-    untrack(() => runtime.commit());
-  });
+  constructor(props: RendererProps) {
+    this.#props = props;
+    const runtime = createRendererRuntime({
+      library: props.library,
+      initialState: () => props.initialState,
+      toolProvider: () => props.toolProvider,
+      // Callbacks are read when the runtime calls them, never tracked by the caller's effect.
+      callbacks: () =>
+        untrack(() => ({
+          onAction: props.onAction as ((event: ActionEvent) => void) | undefined,
+          onStateUpdate: props.onStateUpdate,
+          onError: props.onError,
+          onParseResult: props.onParseResult,
+        })),
+    });
+    this.runtime = runtime;
+    const stop = runtime.subscribe(() => this.#epoch++);
 
-  return {
-    runtime,
-    get view() {
-      return view;
-    },
-    get tree() {
-      return tree;
-    },
-    get epoch() {
-      return epoch;
-    },
-    get storeSnapshot() {
-      return storeSnapshot;
-    },
-    get querySnapshot() {
-      return querySnapshot;
-    },
-  };
+    onMount(() => {
+      // mount notifies when the store changed before it (a child's set-default effect runs
+      // first), as useSyncExternalStore re-reads after subscribing.
+      runtime.mount();
+      return () => {
+        stop();
+        runtime.unmount();
+      };
+    });
+
+    // After every render whose output changed. Keyed inside: re-running is a no-op.
+    $effect(() => {
+      void this.#out;
+      untrack(() => runtime.commit());
+    });
+  }
+
+  /** Changes on every store or query notification: read it to track them. */
+  get epoch(): number {
+    return this.#epoch;
+  }
 }
 
 const RUNTIME_CONTEXT_KEY = Symbol("openui-renderer-runtime");
