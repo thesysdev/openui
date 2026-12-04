@@ -72,6 +72,14 @@ enum PropReader {
         let isLet = v.bindingSpecifier.text == "let"
         var out: [PropModel] = []
         let doc = Docs.summary(v.leadingTrivia)
+        // `var a, b: String`: Swift gives `a` the type written after `b`; the macro reads each
+        // name's own type, so ask for one prop per declaration.
+        if v.bindings.count > 1,
+           let untyped = v.bindings.dropLast().first(where: { $0.typeAnnotation == nil && $0.initializer == nil && $0.accessorBlock == nil }) {
+            context.error("declare one prop per `var` (`var \(untyped.pattern.trimmedDescription): T` on its own line): each prop's type is written after its name",
+                          at: untyped.pattern)
+            return .failed
+        }
         for binding in v.bindings {
             switch readBinding(binding, owner: owner, isBinding: isBinding, nameAttribute: nameAttribute, promptName: promptName,
                                isPrivate: isPrivate, isLet: isLet, doc: doc, context) {

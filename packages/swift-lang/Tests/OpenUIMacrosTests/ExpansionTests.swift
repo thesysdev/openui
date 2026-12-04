@@ -239,6 +239,67 @@ final class ExpansionTests: XCTestCase {
                                  line: 3, column: 17)])
     }
 
+    /// A `body` in an extension would draw without the element's context: only a body inside the
+    /// struct gets `@_OpenUIBody`, so the struct must declare it.
+    func testBodyInAnExtensionIsAnError() {
+        assertMacroExpansion("""
+            @OpenUIComponent
+            struct Badge: View {
+                var label: String
+            }
+            """, expandedSource: """
+            struct Badge: View {
+                var label: String
+
+                nonisolated static let openUIComponent = OpenUIComponentDefinition._typedComponent(
+                    Self.self,
+                    name: "Badge",
+                    description: "",
+                    props: [
+                        OpenUIProp._typed(String.self, "label", required: true)
+                    ]
+                )
+
+                nonisolated static var openUIComponentName: String {
+                    "Badge"
+                }
+
+                @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
+                    guard let __openUI_label = openUIContext._read(String.self, "label") else {
+                        return nil
+                    }
+                    var openUIMade = Self(label: __openUI_label)
+                    openUIMade._openUIOwner = openUIContext._owner
+                    return openUIMade
+                }
+
+                var _openUIOwner: _OpenUIOwner? = nil
+            }
+
+            extension Badge: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
+                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
+                    guard let openUIMade = Self.openUIMake(openUIContext) else {
+                        return nil
+                    }
+                    self = openUIMade
+                }
+            }
+            """, diagnostics: [
+                DiagnosticSpec(message: "declare `var body` inside the @OpenUIComponent struct, not in an extension; OpenUI wraps it", line: 2, column: 8),
+            ], macros: testMacros)
+    }
+
+    /// `var a, b: String`: `a` has no type of its own, so the macro asks for one prop per `var`.
+    func testSeveralPropsInOneVarAreAnError() {
+        diagnostics("""
+            @OpenUIComponent
+            struct Pair: View {
+                var a, b: String
+                var body: some View { Text("x") }
+            }
+            """, [DiagnosticSpec(message: "declare one prop per `var` (`var a: T` on its own line): each prop's type is written after its name", line: 3, column: 9)])
+    }
+
     func testMissingTypeHasAFixIt() {
         assertMacroExpansion("""
             @OpenUIComponent
