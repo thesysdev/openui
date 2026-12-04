@@ -18,6 +18,7 @@ import {
   pushValidationIssue,
   resolveInvalidValue,
   validateSchemaValue,
+  type ValidationIssue,
 } from "./validation";
 
 /**
@@ -111,6 +112,50 @@ export function nameArgs(args: ASTNode[], params: ParamDef[]): Record<string, AS
   return named;
 }
 
+/**
+ * Build the `excess-args` issue for the args a call passed beyond its signature.
+ *
+ * A dropped arg that is null loses nothing — the program still renders what
+ * the model wrote — so the issue is a warning. A dropped arg with a value
+ * means something the model wrote is never shown, so the issue stays an error.
+ * Only a literal null counts as null: an unresolved placeholder (`Ph`) is a
+ * value the program could not evaluate, not an empty argument.
+ */
+function excessArgsIssue(declared: number, got: number, dropped: ASTNode[]): ValidationIssue {
+  const nullOnly = dropped.length > 0 && dropped.every((a) => a.k === "Null");
+  return {
+    code: "excess-args",
+    declared,
+    got,
+    dropped,
+    ...(nullOnly && { severity: "warning" as const }),
+  };
+}
+
+/**
+ * Materialize the args a call drops, for reporting only.
+ *
+ * The dropped args never reach the component, so materializing them must not
+ * change the output: errors they would report, refs they would leave
+ * unresolved and statements they would mark as reached are all rolled back.
+ * Only the resulting nodes survive, to describe what was dropped.
+ */
+function materializeDroppedArgs(args: ASTNode[], ctx: MaterializeCtx): ASTNode[] {
+  const errorsBefore = ctx.errors.length;
+  const unresBefore = ctx.unres.length;
+  const unreachedBefore = ctx.unreached ? new Set(ctx.unreached) : undefined;
+  try {
+    return args.map((a) => materializeExpr(a, ctx));
+  } finally {
+    ctx.errors.length = errorsBefore;
+    ctx.unres.length = unresBefore;
+    if (ctx.unreached && unreachedBefore) {
+      ctx.unreached.clear();
+      for (const name of unreachedBefore) ctx.unreached.add(name);
+    }
+  }
+}
+
 // @Percent("x", 4) -> type-mismatch at parse time, call becomes null
 export function mapCallArgs(
   name: string,
@@ -120,11 +165,12 @@ export function mapCallArgs(
 ): Record<string, ASTNode> | null {
   const { params } = def;
   if (args.length > params.length) {
-    pushValidationIssue(ctx, name, "", {
-      code: "excess-args",
-      declared: params.length,
-      got: args.length,
-    });
+    pushValidationIssue(
+      ctx,
+      name,
+      "",
+      excessArgsIssue(params.length, args.length, args.slice(params.length)),
+    );
   }
   const mapped = nameArgs(args, params);
   let invalid = false;
@@ -389,11 +435,13 @@ export function materializeValue(node: ASTNode, ctx: MaterializeCtx): unknown {
 
         // Report excess positional args (extra args are silently dropped)
         if (args.length > def.params.length) {
-          pushValidationIssue(ctx, name, "", {
-            code: "excess-args",
-            declared: def.params.length,
-            got: args.length,
-          });
+          const dropped = materializeDroppedArgs(args.slice(def.params.length), ctx);
+          pushValidationIssue(
+            ctx,
+            name,
+            "",
+            excessArgsIssue(def.params.length, args.length, dropped),
+          );
         }
 
         // Validate required props — try defaultValue first before dropping
