@@ -29,7 +29,7 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the mo
 ## Install
 
 <Callout type="warn">
-  The package has no release tag yet. Until it has, clone the [openui
+  The package is released as the git tag `1.3.0`. Until that tag exists, clone the [openui
   repository](https://github.com/thesysdev/openui) and add it by path, `.package(path:
   "../openui")`, or pin a branch, `.package(url: "https://github.com/thesysdev/openui", branch:
   "main")`.
@@ -39,13 +39,13 @@ Requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4).
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/thesysdev/openui", from: "0.1.0"),
+    .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
 ],
 // in your target's dependencies:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, and add the `OpenUI` product.
+In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, choose Up to Next Major Version from `1.3.0`, and add the `OpenUI` product.
 
 The package includes the `OpenUIMacros` macro. On the first build, Xcode asks you to trust it: click **Trust & Enable**.
 
