@@ -388,6 +388,109 @@ describe("render errors re-report", () => {
     msg.unmount();
   });
 
+  // react-lang's boundary retries a failed element after the commit's effects. An element that
+  // failed while streaming (a query reference is null until the commit registers the query) and
+  // renders once the query is registered never reaches onError.
+  describe("an element that failed while streaming", () => {
+    const program = 'root = Stack([t])\nq = Query("load", {}, {n: 0})\nt = Text("n=" + q.n)';
+    const nullMap = {
+      component: "Text",
+      error: new TypeError("Cannot read properties of null (reading 'map')"),
+    };
+    function start() {
+      const lists: string[][] = [];
+      const rt = create(
+        { onError: (errors) => lists.push(errors.map((e) => e.code)) },
+        { current: { load: () => new Promise(() => {}) } },
+      );
+      const owner = {};
+      rt.render(program, true);
+      rt.mount();
+      rt.setRenderError(owner, nullMap); // ignored: streaming
+      const reported = () => lists.some((list) => list.includes("render-error"));
+      return { rt, owner, lists, reported };
+    }
+
+    it("is not reported when it fails before the commit registers its query and then renders", async () => {
+      const { rt, owner, lists, reported } = start();
+      rt.render(program, false); // the stream ends; the port retries the element in this render
+      rt.setRenderError(owner, nullMap);
+      rt.commit(); // registers the query
+      await flush();
+      rt.render(program, false); // the port renders again for the registered query
+      rt.setRenderError(owner, null);
+      rt.commit();
+      await flush();
+      expect(reported()).toBe(false);
+      expect(lists.at(-1)).toEqual([]);
+      rt.unmount();
+    });
+
+    it("is not reported when its retry fails after that commit and then renders", async () => {
+      const { rt, owner, reported } = start();
+      rt.render(program, false);
+      rt.commit();
+      rt.setRenderError(owner, nullMap); // a port whose boundary reports after the commit
+      await flush();
+      rt.render(program, false);
+      rt.setRenderError(owner, null);
+      rt.commit();
+      await flush();
+      expect(reported()).toBe(false);
+      rt.unmount();
+    });
+
+    it("is reported when it still fails once the query is registered", async () => {
+      const { rt, owner, lists } = start();
+      rt.render(program, false);
+      rt.setRenderError(owner, nullMap);
+      rt.commit();
+      await flush();
+      expect(lists.at(-1)).toEqual([]);
+      rt.render(program, false);
+      rt.setRenderError(owner, nullMap);
+      rt.commit();
+      await flush();
+      expect(lists.at(-1)).toEqual(["render-error"]);
+      rt.unmount();
+    });
+
+    it("drops the element's earlier error when it fails while streaming", async () => {
+      const lists: string[][] = [];
+      const rt = create({ onError: (errors) => lists.push(errors.map((e) => e.code)) });
+      const owner = {};
+      rt.render(COUNTER, false);
+      rt.mount();
+      rt.setRenderError(owner, nullMap);
+      await flush();
+      expect(lists.at(-1)).toEqual(["render-error"]);
+      rt.render(COUNTER, true);
+      rt.commit();
+      rt.setRenderError(owner, nullMap);
+      rt.render(COUNTER + "\n", false);
+      rt.setRenderError(owner, null);
+      rt.commit();
+      await flush();
+      expect(lists.at(-1)).toEqual([]);
+      rt.unmount();
+    });
+
+    it("is reported when it fails after a stream that registers nothing", async () => {
+      const lists: string[][] = [];
+      const rt = create({ onError: (errors) => lists.push(errors.map((e) => e.code)) });
+      const owner = {};
+      rt.render(COUNTER, true);
+      rt.mount();
+      rt.setRenderError(owner, nullMap);
+      rt.render(COUNTER, false);
+      rt.setRenderError(owner, nullMap);
+      rt.commit();
+      await flush();
+      expect(lists.at(-1)).toEqual(["render-error"]);
+      rt.unmount();
+    });
+  });
+
   it("an unmounted runtime reports nothing", async () => {
     const onError = vi.fn();
     const msg = createHeadlessRenderer({ onError });

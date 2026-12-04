@@ -372,6 +372,16 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     steps.parseResult([result], () => deliverParseResult(frame));
   }
 
+  /** A query the render read before it was registered (its reference read null) is registered now. */
+  function registeredSinceRender(frame: Frame): boolean {
+    const read = frame.querySnapshot;
+    const now = frame.view.queryManager.getSnapshot();
+    if (now === read) return false;
+    return (frame.result?.queryStatements ?? []).some(
+      ({ statementId }) => !(statementId in read) && statementId in now,
+    );
+  }
+
   /** The commit's error report for `frame`, also re-run when render errors change. */
   function reportFor(frame: Frame): void {
     reporter.report(
@@ -383,6 +393,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
         parseError: frame.parseError,
         runtimeErrors: frame.evaluated.runtimeErrors,
         queryErrors: frame.querySnapshot.__openui_errors,
+        settled: !registeredSinceRender(frame),
       },
       callbacks().onError,
     );
@@ -463,8 +474,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     getParseResult: () => last?.result ?? null,
     setRenderError(owner, failure) {
       // Skip during streaming — render errors are transient and onError won't fire until streaming stops
-      if (failure && last?.inputStreaming) return;
-      if (reporter.setRenderError(owner, failure)) renderErrorsChanged();
+      if (reporter.setRenderError(owner, failure, !!last?.inputStreaming)) renderErrorsChanged();
     },
     reportOnServer() {
       if (!last) return;
