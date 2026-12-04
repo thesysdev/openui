@@ -26,8 +26,8 @@ final class ChartAxisAndTooltipTests: XCTestCase {
     }
 
     func testAxisAndTooltipNumbers() {
-        XCTAssertEqual([0, 500, 1500, 20_000, 2_500_000, 3e9, 4e12, -500_000, 0.25].map(ChartNumber.axis),
-                       ["0", "500", "1.5K", "20K", "2.5M", "3.0B", "4.0T", "-500K", "0.25"])
+        XCTAssertEqual([0, 500, 1500, 20_000, 2_500_000, 3e9, 4e12, -500_000, 0.25, 0.5, 4.1].map(ChartNumber.axis),
+                       ["0", "500", "1.5K", "20K", "2.5M", "3.0B", "4.0T", "-500K", "0.25", "0.5", "4.1"])
         let us = Locale(identifier: "en_US")
         XCTAssertEqual([1593, 99_999, 123_456, 1_250_000, -430_000, 0.25].map { ChartNumber.tooltip($0, locale: us) },
                        ["1,593", "99,999", "123.4K", "1.2M", "-430K", "0.25"])
@@ -58,6 +58,7 @@ final class ChartAxisAndTooltipTests: XCTestCase {
     func testTheTooltipFollowsThePointer() throws {
         let drawn = Drawn(Self.bars, width: 592, height: 440)
         drawn.settle()
+        drawn.unhover()
         XCTAssertFalse(try drawn.visibleText().contains("38"))
         let chart = try XCTUnwrap(drawn.frames("Chart").first)
         // Over March, the middle category.
@@ -100,6 +101,23 @@ final class ChartAxisAndTooltipTests: XCTestCase {
         let top = try drawn.textBox("60")
         XCTAssertGreaterThan(top.minY, chart.minY + 1)
         XCTAssertFalse(try drawn.hasInk(CGRect(x: chart.minX, y: chart.minY, width: 30, height: 1)))
+    }
+
+    /// A scatter plot has as many ticks as its size has room for: the y labels stand clear of
+    /// each other and the last x label ends inside the chart.
+    func testAScatterPlotsTickLabelsDoNotCrowd() throws {
+        let drawn = Drawn("""
+        root = Chart("scatter", rows, "distance", ["rating"])
+        rows = [{distance: 0.3, rating: 4.1}, {distance: 1.2, rating: 4.4}, {distance: 2.1, rating: 4.7}, \
+        {distance: 4.6, rating: 4.8}, {distance: 5.2, rating: 4.5}]
+        """, width: 420, height: 440)
+        drawn.settle()
+        let chart = try XCTUnwrap(drawn.frames("Chart").first)
+        let text = try drawn.visibleText()
+        XCTAssertFalse(text.contains("4.15"), "\(text)")
+        XCTAssertLessThan(try drawn.textBox("4.2").maxY + 4, try drawn.textBox("4.1").minY)
+        let last = try XCTUnwrap(["5.5", "6"].compactMap { try? drawn.textBox($0) }.first, "\(text)")
+        XCTAssertLessThanOrEqual(last.maxX, chart.maxX)
     }
 }
 #endif

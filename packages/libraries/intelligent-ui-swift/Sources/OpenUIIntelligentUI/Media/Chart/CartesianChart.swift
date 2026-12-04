@@ -38,8 +38,8 @@ struct CartesianPlot: View {
     private static var tickSpacing: CGFloat { 40 }
     /// The box of a number under a scatter plot's x axis.
     private static var numberLabelWidth: CGFloat { 44 }
-    /// A scatter plot's axes carry about ten ticks each.
-    private static var scatterTicks: Int { 10 }
+    /// One tick for about every 60 points of a scatter plot's width.
+    private static var numberTickSpacing: CGFloat { 60 }
 
     @ViewBuilder
     private func drawing(_ marks: CartesianMarks.Source) -> some View {
@@ -49,12 +49,20 @@ struct CartesianPlot: View {
                 .foregroundStyle(theme.muted.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if data.kind == .scatter {
-            // A point on the first or last value of an axis keeps its whole marker inside the plot.
-            plot(marks, categories: [], labelWidth: 0, yTicks: marks.visible.yMagnitude.ticks(count: Self.scatterTicks),
-                 edge: Self.scatterEdge)
-                .chartXScale(domain: .automatic(includesZero: false, dataType: Double.self) {
-                    $0 = data.xMagnitude.domain
-                }, range: .plotDimension(padding: Self.scatterEdge))
+            GeometryReader { bounds in
+                // As many ticks as have room: the y labels take about 36 points beside the
+                // plot and the x labels about 24 under it.
+                let width = layoutPoints(bounds.size.width) - 36
+                let height = layoutPoints(bounds.size.height) - Self.topRoom - 24
+                // A point on the first or last value of an axis keeps its whole marker inside the plot.
+                plot(marks, categories: [], labelWidth: 0,
+                     xTicks: data.xMagnitude.ticks(count: max(2, Int(width / Self.numberTickSpacing))),
+                     yTicks: marks.visible.yMagnitude.ticks(count: max(2, Int(height / Self.tickSpacing))),
+                     edge: Self.scatterEdge)
+                    .chartXScale(domain: .automatic(includesZero: false, dataType: Double.self) {
+                        $0 = data.xMagnitude.domain
+                    }, range: .plotDimension(padding: Self.scatterEdge))
+            }
         } else {
             GeometryReader { bounds in
                 let count = max(1, Int(layoutPoints(bounds.size.width) / Self.categoryWidth))
@@ -147,9 +155,9 @@ struct CartesianPlot: View {
     // Swift Charts supplies the scales, axes and scroll interaction. Canvas
     // takes the compressed geometry without constructing a view per mark.
     private func plot(_ marks: CartesianMarks.Source, categories: [Double], labelWidth: CGFloat,
+                      xTicks: [CartesianChartData.Magnitude.Tick] = [],
                       yTicks: [CartesianChartData.Magnitude.Tick], edge: CGFloat = 0) -> some View {
         let yMagnitude = marks.visible.yMagnitude
-        let xTicks = data.kind == .scatter ? data.xMagnitude.ticks(count: Self.scatterTicks) : []
         // The grid line at zero is solid when the plot has values on both sides of it.
         let crossesZero = (yMagnitude.domain.first ?? 0) < yMagnitude.transform.position(0)
         return Chart {
@@ -180,10 +188,12 @@ struct CartesianPlot: View {
                 AxisMarks(values: xTicks.map(\.position)) { tick in
                     AxisGridLine(stroke: dashed).foregroundStyle(gridColour)
                     AxisValueLabel(verticalSpacing: 8) {
+                        // The last number ends at its tick, so it stays inside the chart.
+                        let edge: Alignment = tick.index == xTicks.count - 1 ? .trailing : .center
                         axisText(ChartNumber.axis(xTicks.dropFirst(tick.index).first?.value ?? 0))
                             .lineLimit(1)
-                            .frame(width: Self.numberLabelWidth)
-                            .frame(width: 1)
+                            .frame(width: Self.numberLabelWidth, alignment: edge)
+                            .frame(width: 1, alignment: edge)
                     }
                 }
             } else {

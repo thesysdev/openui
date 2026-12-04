@@ -297,6 +297,26 @@ final class Drawn {
         settle()
     }
 
+    /// The pointer leaves the window. The test window sits in a corner of the screen, and the
+    /// real pointer may be resting over it: this puts the views in the state of no pointer.
+    func unhover() {
+        var pending = [window.contentView].compactMap { $0 }
+        while let view = pending.popLast() {
+            for area in view.trackingAreas {
+                guard let owner = area.owner as? NSResponder else { continue }
+                let number = Int(bitPattern: Unmanaged.passUnretained(area).toOpaque())
+                if let exited = NSEvent.enterExitEvent(with: .mouseExited, location: NSPoint(x: -100, y: -100),
+                    modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: number,
+                    userData: nil) {
+                    owner.mouseExited(with: exited)
+                }
+            }
+            pending.append(contentsOf: view.subviews)
+        }
+        settle()
+    }
+
     /// The pointer moves to a point of the window's content (top left). A window that is not
     /// under the real pointer gets no tracking events, so each tracking area's owner is told.
     func hover(_ x: CGFloat, _ y: CGFloat) {

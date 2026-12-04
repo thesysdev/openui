@@ -51,7 +51,8 @@ enum ChartScale {
 enum ChartNumber {
     private static let fixed = Locale(identifier: "en_US_POSIX")
 
-    /// A tick's label: 1.5K, 20M, 3B, 4T; a fraction to two places; a whole number as it is.
+    /// A tick's label: 1.5K, 20M, 3B, 4T; a fraction to at most two places (0.5, 4.45); a whole
+    /// number as it is.
     static func axis(_ value: Double) -> String {
         let size = abs(value)
         for (limit, unit) in [(1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")] where size >= limit {
@@ -59,7 +60,7 @@ enum ChartNumber {
             return (value / limit).formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(fixed)) + unit
         }
         if value.rounded() != value {
-            return value.formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(fixed))
+            return value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(fixed))
         }
         return OIUFn.numberText(value)
     }
