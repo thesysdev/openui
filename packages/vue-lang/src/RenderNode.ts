@@ -53,6 +53,9 @@ export type OptionsComponent<P extends ComponentObjectPropsOptions = {}> = Defin
 export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
   Symbol("openui-boundary-errors");
 
+// The last error a boundary passed on to the app; the boundaries around it pass it on too
+let passedOn: unknown;
+
 // ─── Render props: only the ones a component declares ───
 
 const RENDER_PROPS = ["props", "renderNode", "statementId"] as const;
@@ -100,9 +103,9 @@ function renderPropsOf(comp: Component): readonly RenderProp[] {
  * Skip: an element a chunk leaves unchanged (`rendersSame`) is passed the props object it was
  * last rendered with, so Vue skips updating the component (React's `memo(…, rendersSame)`).
  *
- * Error boundary (React's ElementErrorBoundary): when the element's component throws,
- * the last good element is rendered afresh and the error is reported through the runtime (which
- * ignores it while streaming). Like React, which resets the boundary on every RenderNode render,
+ * Error boundary (React's ElementErrorBoundary): when the element's component throws while it
+ * is set up, rendered or mounted, the last good element is rendered afresh and the error is
+ * reported through the runtime (which ignores it while streaming). Like React, which resets the boundary on every RenderNode render,
  * it retries when a different element arrives, when streaming starts or ends, and when the store
  * or query results change (the epoch). A component that threw re-rendering itself keeps its
  * props, so it is remounted with the last good element.
@@ -130,12 +133,19 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
     const childKey = ref(0);
     const renders = ref(0);
 
-    // Every error from the element's component subtree is this element's render error, as in
-    // 0.4: setup, render and lifecycle hooks, and also event handlers and watchers. The hook only
-    // sees errors from that subtree, since a nested element's boundary stops its own errors.
-    // Telling phases apart would mean matching Vue's `info` strings, which differ between
-    // development and production builds.
+    // The render window, as React's boundary catches only render errors: from this boundary's
+    // render to its mounted or updated hook, the element's component is set up, rendered and
+    // mounted, its children too; and from its own update's start to its updated hook. Errors
+    // outside it (event handlers, async code, watchers run on their own) go on to the app.
+    let rendering = false;
+    let childUpdating = false;
     onErrorCaptured((error) => {
+      // A nested element's boundary passed it on: not a render error here either
+      if (error === passedOn) return;
+      if (!rendering && !childUpdating) {
+        passedOn = error;
+        return;
+      }
       if (good === shown && !attempt) {
         attempt = "remount";
         childKey.value++;
@@ -149,6 +159,8 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
     });
 
     const rendered = () => {
+      rendering = false;
+      childUpdating = false;
       if (attempt === "remount") {
         // The remounted child rendered: it recovered. Its error stays until the next change.
         attempt = null;
@@ -193,7 +205,11 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
       else clearRecovered();
     });
 
+    const onVnodeBeforeUpdate = () => (childUpdating = true);
+    const onVnodeUpdated = () => (childUpdating = false);
+
     return () => {
+      rendering = true;
       void renders.value;
       if (!rendersSame(shown, props.node)) shown = props.node;
       const el = failed ? good : shown;
@@ -205,7 +221,11 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
         renderNode: ctx.renderNode,
         statementId: el.statementId,
       };
-      const passed: Record<string, unknown> = { key: childKey.value };
+      const passed: Record<string, unknown> = {
+        key: childKey.value,
+        onVnodeBeforeUpdate,
+        onVnodeUpdated,
+      };
       for (const k of renderPropsOf(Comp)) passed[k] = all[k];
       return h(Comp as Component, passed);
     };

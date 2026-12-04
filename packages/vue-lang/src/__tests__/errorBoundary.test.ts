@@ -2,7 +2,7 @@
 import type { OpenUIError } from "@openuidev/lang-core";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it, vi } from "vitest";
-import { h, onMounted, ref } from "vue";
+import { h, onMounted, ref, watch } from "vue";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
@@ -198,7 +198,7 @@ it("catches an error thrown in a component's onMounted and hides the element", a
   expect(wrapper.text()).toContain("sibling");
 });
 
-it("catches an error from the element's event handler as its render error, as 0.4 did", async () => {
+it("leaves an error from an event handler to the app, as React boundaries do", async () => {
   const Clicky = defineComponent({
     name: "Clicky",
     props: z.object({ text: z.string() }),
@@ -221,7 +221,8 @@ it("catches an error from the element's event handler as its render error, as 0.
   const wrapper = mount(Renderer, {
     props: {
       library: createLibrary({ root: "Stack", components: [Stack, Text, Clicky] }),
-      response: 'root = Stack([Clicky("go"), Text("sibling")])',
+      // Nested, so the boundaries around it pass it on too
+      response: 'root = Stack([Stack([Clicky("go")]), Text("sibling")])',
       isStreaming: false,
       onError: (e: OpenUIError[]) => errors.push(e),
     },
@@ -230,11 +231,44 @@ it("catches an error from the element's event handler as its render error, as 0.
   await flushPromises();
   await wrapper.find("button").trigger("click");
   await flushPromises();
-  expect(errorHandler).not.toHaveBeenCalled();
-  expect(errors.at(-1)?.map((e) => [e.code, e.component])).toEqual([["render-error", "Clicky"]]);
-  // The last good element shows again, and its sibling is untouched
+  expect(errorHandler).toHaveBeenCalledTimes(1);
+  expect(errorHandler.mock.calls[0]![0]).toEqual(new Error("click failed"));
+  expect(errors.flat().map((e) => e.code)).not.toContain("render-error");
+  // Nothing re-rendered: the element and its sibling are untouched
   expect(wrapper.find("button").text()).toBe("go");
   expect(wrapper.find(".text").text()).toBe("sibling");
+});
+
+it("leaves an error from a watcher to the app", async () => {
+  const trigger = ref(0);
+  const Watching = defineComponent({
+    name: "Watching",
+    props: z.object({ text: z.string() }),
+    description: "throws when trigger changes",
+    component: defineRenderer<{ text: string }>((p) => {
+      watch(trigger, () => {
+        throw new Error("watch failed");
+      });
+      return () => h("i", p.props.text);
+    }),
+  });
+  const errorHandler = vi.fn();
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Watching] }),
+      response: 'root = Stack([Watching("w")])',
+      isStreaming: false,
+      onError: (e: OpenUIError[]) => errors.push(e),
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  trigger.value++;
+  await flushPromises();
+  expect(errorHandler).toHaveBeenCalledTimes(1);
+  expect(errors.flat().map((e) => e.code)).not.toContain("render-error");
+  expect(wrapper.find("i").text()).toBe("w");
 });
 
 it("leaves a nested element's error to that element's boundary", async () => {

@@ -397,9 +397,11 @@ errors back to the model.
 
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
-- An element's boundary catches every error from its component and the component's own children
-  (setup, render, lifecycle hooks, event handlers, watchers), as 0.4 did, and reports it as a
-  render error; React boundaries catch only render errors.
+- As in React, an element's boundary catches only errors thrown while the element renders: its
+  component's setup, render and mount or update hooks, its children's too. Errors from event
+  handlers, watchers and async code go to the app's `errorHandler`; 0.4 caught them all. An
+  inner component of an element re-rendering on its own is outside that window, so its render
+  error goes to the app too.
 
 ## API Reference
 
