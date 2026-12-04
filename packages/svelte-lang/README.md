@@ -430,10 +430,13 @@ const schema = library.toJSONSchema();
 ## Migration from 0.4
 
 - The runtime moved into `@openuidev/lang-core/runtime` (1.3). The package depends on `@openuidev/lang-core ~1.3.0`; the public svelte-lang API keeps its names.
+- If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 alongside svelte-lang, so the app does not end up with two copies of lang-core.
 - `ToolProviderInput` is exported (the type of `toolProvider`).
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang: `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - Validators (`validate`, `parseRules`, `parseStructuredRules`, `builtInValidators`) are re-exported from the package index only.
 - `createFormValidation()` runs lang-core's field validator.
+- `OpenUIContextValue` adds `isQueryLoading`, `store`, `storeSnapshot`, `querySnapshot`, `evaluationContext`, `getParseResult` and `queryManager`, and `FormValidationContextValue` adds `getFieldError`. Code that reads them needs no change; code that builds its own object for `setOpenUIContext()` or `setFormValidationContext()` must add the new fields (or use the values `<Renderer>` and `createFormValidation()` provide).
+- `triggerAction` (context and `getTriggerAction()`) returns `void | Promise<void>` (0.4: `void`) and accepts an action plan, a legacy `{ type, params }` or nothing.
 - `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working: the context reads the getter.
 - `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
 - A stored message without a `root =` statement does not render, as in react-lang.
