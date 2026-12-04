@@ -1,6 +1,6 @@
-// The four Cartesian branches of upstream's lib/Chart (openui-rs's
-// CartesianChartData): the category and series keys, upstream's `narrow`,
-// implicit zeros, stacking, and the scales Swift Charts plots on.
+// The four Cartesian branches of upstream's lib/Chart: the category and
+// series keys, upstream's `narrow`, implicit zeros, stacking, and the scales
+// Swift Charts plots on.
 import OpenUI
 import SwiftUI
 

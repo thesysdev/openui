@@ -1,4 +1,4 @@
-// A decoded photo (openui-rs's PhotoRaster): ImageIO's raster formats, downsampled
+// A decoded photo: ImageIO's raster formats, downsampled
 // to the box, with GIF, APNG, WebP and HEICS animation under the frame limits.
 // SVG is not decoded: iOS has no public SVG decoder, so an SVG photo draws the
 // empty state on every platform.

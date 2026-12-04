@@ -1,5 +1,4 @@
-// Table drawn from OpenUI Lang programs, and the rules behind it. Ported from
-// openui-rs's TableDataTests, TableGeometryTests and TableDrawingTests.
+// Table drawn from OpenUI Lang programs, and the rules behind it.
 #if os(macOS)
 import OpenUI
 import SwiftUI

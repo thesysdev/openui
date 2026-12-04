@@ -1,7 +1,6 @@
 // Col, Row, Box, Card, Divider and Spacer drawn from OpenUI Lang programs,
 // with the frames SwiftUI laid out (the runtime's render observer, read with
-// `@testable import`) and the pixels it drew. Ported from openui-rs's
-// LayoutDrawingTests and LayoutReviewTests; the expected frames are theirs.
+// `@testable import`) and the pixels it drew.
 // Programs give each placement its own statement.
 #if os(macOS)
 @testable import OpenUI

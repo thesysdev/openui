@@ -1,8 +1,8 @@
 // Upstream's attribute checks for Svg and its shapes (lib/Svg/helpers.ts,
 // Path.tsx, G.tsx, components/Svg/Svg.tsx), then what a browser reads from
 // what they pass, and each shape's paint. No drawing: these need no screen.
-// Ported from openui-rs's SvgAttributeTests; the values arrive typed here,
-// so the cases that fed a shape a value of another type are gone.
+// The values arrive typed here, so no case feeds a shape a value of another
+// type.
 import CoreGraphics
 import OpenUI
 @testable import OpenUIIntelligentUI

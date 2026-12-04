@@ -31,7 +31,7 @@ final class ChildIdentityTests: XCTestCase {
         }
     }
 
-    /// thesys #128: a row kept from the last update drew nothing where its component cell was.
+    /// A row kept from the last update drew nothing where its component cell was.
     func testATableKeepsAComponentCellWhenARowIsAdded() throws {
         let first = #"root = Table(["Fruit", "Count", "Status"], [["Apples", 3, Badge("In stock", "success")]])"#
         let second = #"root = Table(["Fruit", "Count", "Status"], [["Apples", 3, Badge("In stock", "success")], ["Pears", 12, Badge("Lowish", "warning")]])"#
@@ -63,7 +63,7 @@ final class ChildIdentityTests: XCTestCase {
         }
     }
 
-    /// thesys #131: a column kept the width of a component that had moved to another column.
+    /// A column kept the width of a component that had moved to another column.
     func testATableIsAsWideAsAFreshOneAfterAComponentCellMoves() throws {
         let table = { (last: String) in
             #"root = Col([Table(["Fruit", "Qty", "Price", "Status"], [["Apples", 3, 1.2, Badge("In stock", "success")], ["Pears", 12, 0.85, Badge("Low", "warning")], ["Cherries", 140, 4.5, Badge("Sold out", "danger")], \#(last)])])"#
@@ -77,7 +77,7 @@ final class ChildIdentityTests: XCTestCase {
         XCTAssertEqual(try pixelsDifferentFromFresh(componentFirst, then: narrow), 0)
     }
 
-    /// thesys #129: Swift Charts kept a tick's label box, so a longer label there was cut ("Febr…").
+    /// Swift Charts kept a tick's label box, so a longer label there was cut ("Febr…").
     func testAChartDrawsItsAxisLabelsInFullWhenRowsAreReordered() throws {
         let chart = { (rows: String) in "root = Chart(\"bar\", [\(rows)])" }
         let january = #"{month: "January", sales: 30}"#, february = #"{month: "February", sales: 45}"#, march = #"{month: "March", sales: 38}"#
@@ -86,7 +86,7 @@ final class ChildIdentityTests: XCTestCase {
         XCTAssert(drawn.contains { $0.contains("February") }, "\(drawn)")
     }
 
-    /// thesys #129: after rows are swapped, removed or moved, the x-axis labels sit where a fresh chart draws them.
+    /// After rows are swapped, removed or moved, the x-axis labels sit where a fresh chart draws them.
     func testAChartsAxisLabelsMatchAFreshChartAfterItsRowsChange() throws {
         let bars = { (rows: [String]) in
             "root = Col([Title(\"Sales and cost by month\", \"md\"), Chart(\"bar\", rows, \"month\", [\"sales\", \"cost\"])])\nrows = [\(rows.joined(separator: ", "))]"

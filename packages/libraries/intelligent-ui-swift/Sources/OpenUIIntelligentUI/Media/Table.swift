@@ -1,7 +1,7 @@
 // Table: upstream's lib/Table over react-components' Table. The pinned
 // library leaves the look to react-components, whose table styles were not
 // archived with it, so the table borrows the Markdown table's frame, radius,
-// header fill, type and padding (openui-rs's ruling, CONFORMANCE.md #178).
+// header fill, type and padding.
 // Cells keep to one line, as react-components' `white-space: nowrap` does;
 // each track takes an equal share of the width and grows to its widest cell,
 // and the table scrolls sideways when the tracks are wider than it.
@@ -43,7 +43,7 @@ struct OIUTable: View {
         let tracks = TableTracks(minimums: minimums, available: inner)
         let shape = RoundedRectangle(cornerRadius: 14)
         // One scroll view whether the tracks fit or not: the rows and the components in them stay
-        // the same views when a column's width tips the table over the width it has (thesys #131).
+        // the same views when a column's width tips the table over the width it has.
         let overflows = inner.map { tracks.width > $0 + 0.5 } ?? false
         OIUScrollView(.horizontal) {
             grid(model, widths: tracks.widths, style: style).padding(1)
@@ -99,7 +99,7 @@ struct TableStyle: Equatable {
 }
 
 /// Each track gets an equal share and expands to its minimum. A track that
-/// overflows does not shrink its neighbours (openui-rs's TableTracks).
+/// overflows does not shrink its neighbours.
 struct TableTracks: Equatable {
     let widths: [CGFloat]
     let width: CGFloat

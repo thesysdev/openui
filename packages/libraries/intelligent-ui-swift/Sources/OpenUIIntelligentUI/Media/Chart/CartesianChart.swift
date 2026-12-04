@@ -1,4 +1,4 @@
-// Bar, line, area and scatter (openui-rs's CartesianChart): Swift Charts
+// Bar, line, area and scatter: Swift Charts
 // lays out the axes and scrolls the categorical plot; one Canvas paints the
 // bars, curves and dots from CartesianChartGeometry.
 import Charts

@@ -1,6 +1,6 @@
 // The Lucide artwork upstream's components/Icon draws (lucide-react 0.562.0,
-// its DynamicIcon): the bundled catalog (Lucide/catalog.json, see
-// THIRD_PARTY.md), upstream's name matching, and a view that strokes it.
+// its DynamicIcon): the bundled catalog (Lucide/catalog.json, licence in
+// Lucide/LICENSE.txt), upstream's name matching, and a view that strokes it.
 import SwiftUI
 
 enum LucideGlyph {

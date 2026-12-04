@@ -1,8 +1,8 @@
 // Upstream's own function results, replayed through this runtime with the library's functions.
-// Fixtures/intelligent-ui-functions.json is openui-rs's conformance/golden/intelligent-ui-functions.json
-// (f6ba4c69): its reference/intelligent-ui-functions.ts ran upstream's src/lib/functions (library
-// 0.0.2, thesysdev/openui 7b7a519) in Bun through lang-core's parser and evaluator, each call the
-// prop of a `Probe` component, in four time zones with the clock fixed and Math.random recorded.
+// Fixtures/intelligent-ui-functions.json records calls to upstream's src/lib/functions (library
+// 0.0.2, thesysdev/openui 7b7a519) and their results, run in Bun through lang-core's parser and
+// evaluator, each call the prop of a `Probe` component, in four time zones with the clock fixed
+// and Math.random recorded.
 // Each pair holds the program, the probe's value, the evaluation errors and the parse errors.
 // Values JSON cannot carry are tagged: {"$num": "-0" | "NaN" | "Infinity" | "-Infinity"},
 // {"$utf16": [units]} for a string with a lone surrogate, {"$undefined": true}.

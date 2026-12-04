@@ -1,6 +1,6 @@
-// Rules the library's own source keeps, checked by reading it: each is a pattern the December 2026
-// review removed or counted. A new use fails here with the reason; a justified one is added to the
-// rule's `allowed` list with its file, so every exception is written down and reviewed.
+// Rules the library's own source keeps, checked by reading it. A new use of a pattern fails here
+// with the reason; a justified one is added to the rule's `allowed` list with its file, so every
+// exception is written down.
 import Foundation
 import Testing
 

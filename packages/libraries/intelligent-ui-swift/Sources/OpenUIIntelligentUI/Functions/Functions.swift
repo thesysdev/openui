@@ -4,7 +4,7 @@
 //
 // Each function is an `@OpenUIFunction` struct whose stored properties are upstream's params in
 // order, so the spec and the prompt equal upstream's (except Pivot's result, `any[]` where
-// upstream's is `Record<string, string | number>[]`: README, Differences from upstream). The bodies follow
+// upstream's is `Record<string, string | number>[]`: README, Differences from the TypeScript library). The bodies follow
 // upstream's JavaScript (number text, Intl's en-US output, Date's parsing and calendar rules);
 // upstream's own results are replayed in Tests/OpenUIIntelligentUITests/FunctionReplayTests.swift.
 import Foundation

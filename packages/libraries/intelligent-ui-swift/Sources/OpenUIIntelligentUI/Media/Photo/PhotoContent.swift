@@ -1,6 +1,5 @@
-// The loading photo inside Image's box (openui-rs's PhotoContent). openui-rs
-// asks an AppKit probe whether the box is in its window and scroll views;
-// here the box's own geometry says so: its size (with the display scale) and
+// The loading photo inside Image's box. The box's own geometry says whether
+// it is in view: its size (with the display scale) and
 // whether it intersects the SwiftUI scroll viewports around it. Each time the
 // photo appears it takes a fresh budget scope, and it cancels it when it
 // disappears, which releases its download and decoded frames.

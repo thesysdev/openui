@@ -1,9 +1,8 @@
-// Celebration: upstream's lib/Celebration over components/Celebration
-// (openui-rs's CelebrationDrawing, CONFORMANCE.md #186). Confetti over the
-// answer when its condition turns true after something the person did.
-// Upstream portals 70 pieces to the page body, fixed above everything and
-// ignoring the pointer; openui-rs puts them in a borderless child window.
-// Here the program's root container hosts them in a SwiftUI overlay the size
+// Celebration: upstream's lib/Celebration over components/Celebration.
+// Confetti over the answer when its condition turns true after something the
+// person did. Upstream portals 70 pieces to the page body, fixed above
+// everything and ignoring the pointer. Here the program's root container
+// hosts them in a SwiftUI overlay the size
 // of the root viewport that takes no input (Play/CelebrationHost.swift), and
 // counts the person's presses in the program. Celebration itself draws
 // nothing in place. Under Reduce Motion nothing shows, as upstream's

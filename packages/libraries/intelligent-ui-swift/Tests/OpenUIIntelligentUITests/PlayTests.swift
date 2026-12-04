@@ -1,6 +1,4 @@
-// Flashcard and Celebration drawn from OpenUI Lang programs. Ported from
-// openui-rs's PlayDrawingTests, PlayLayoutTests and TimerTests' Celebration
-// parts.
+// Flashcard and Celebration drawn from OpenUI Lang programs.
 #if os(macOS)
 import OpenUI
 import SwiftUI

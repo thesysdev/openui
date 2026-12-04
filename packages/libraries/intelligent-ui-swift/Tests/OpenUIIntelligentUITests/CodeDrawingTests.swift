@@ -1,6 +1,5 @@
-// Code and Math drawn from OpenUI Lang programs. Ported from openui-rs's
-// CodeDrawingTests and MathDrawingTests where they apply to the SwiftUI
-// source view: the copy feedback and its bytes, unwrapped rows in a
+// Code and Math drawn from OpenUI Lang programs in the SwiftUI source view:
+// the copy feedback and its bytes, unwrapped rows in a
 // horizontal scroll view, row metrics, the language label, preformatted
 // whitespace, and Math's inline and block forms.
 #if os(macOS)

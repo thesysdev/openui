@@ -2,7 +2,7 @@
 // and scatter draw on Swift Charts' axes with the marks in one Canvas
 // (Chart/CartesianChart*.swift); pie and donut draw sectors with a stacked or
 // side legend (Chart/PolarChart*.swift). The type is exactly upstream's six:
-// openui-rs's radar and radial additions are not part of this library.
+// bar, line, area, scatter, pie and donut.
 // Nothing draws (no box, no sibling margin) without rows or a category key.
 import OpenUI
 import SwiftUI
@@ -20,7 +20,7 @@ enum OIUChartFormat: String, OpenUIChoice {
 /// One row of Chart data with its keys in the order the model wrote them (Object.keys order
 /// decides the default category and series, which a Swift dictionary would lose). The runtime has
 /// no record type that keeps its order, so Chart's `data` is `any[]` in the spec where upstream's is
-/// `Record<string, string | number>[]` (README, Differences from upstream), and the rows are read here.
+/// `Record<string, string | number>[]` (README, Differences from the TypeScript library), and the rows are read here.
 struct OIUChartRow: Equatable {
     struct Field: Equatable {
         let name: String

@@ -1,8 +1,7 @@
 // The theme against upstream's own source: Fixtures/intelligent-ui-theme.json,
-// openui-rs's conformance/real-libraries/intelligent-ui-theme.json (written by
-// its reference/intelligent-ui-theme.ts from upstream's tokens.ts,
-// defaultThemes.ts and react-components' defaultTheme.ts; the fixture's
-// `upstream` names the commit). Every token, resolved in light and in dark as
+// written from upstream's tokens.ts, defaultThemes.ts and react-components'
+// defaultTheme.ts (the fixture's `upstream` names the commit).
+// Every token, resolved in light and in dark as
 // a page with no overrides resolves it, must equal this library's. Its `cases`
 // are upstream's prop helpers run on edge inputs (ValueRulesTests).
 import AppKit

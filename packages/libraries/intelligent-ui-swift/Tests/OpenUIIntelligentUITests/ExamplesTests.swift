@@ -1,6 +1,6 @@
 // The example programs (Fixtures/Examples/<Component>-<n>.oui, with `// title:` and `// note:`
-// headers): the Intelligent UI gallery's programs, plus one for each input the gallery had none
-// for. Each parses with no diagnostics, draws with no errors, mounts its root and mounts every
+// headers), at least one for each input; a few deliberately go beyond upstream's
+// signatures. Each parses with no diagnostics, draws with no errors, mounts its root and mounts every
 // component it names; together they name all 50 components.
 #if os(macOS)
 import Foundation
@@ -25,18 +25,18 @@ final class ExamplesTests: XCTestCase {
         "Popover-1": ["Title", "Caption"],
     ]
 
-    /// Programs that go beyond upstream's signatures: the gallery's "additions to upstream" (chart
-    /// types upstream's Chart does not have). The library is upstream's, so they report the
+    /// Programs that go beyond upstream's signatures on purpose: chart types upstream's Chart
+    /// does not have. The library is upstream's, so they report the
     /// mistake and draw no chart, as upstream does.
     static let beyondUpstream: [String: (errors: [String], notMounted: Set<String>)] = [
         "Chart-8": ([#"type-mismatch: field "/type" expects one of ["bar", "line", "area", "pie", "donut", "scatter"] but got "radar""#], ["Chart"]),
         "Chart-9": ([#"type-mismatch: field "/type" expects one of ["bar", "line", "area", "pie", "donut", "scatter"] but got "radial""#], ["Chart"]),
     ]
 
-    /// Programs the runtime's typed props refuse where upstream draws them. Popover-1 is the
-    /// gallery's own program, with a lone component as a trigger (`Popover(Icon("info", "sm"), ...)`,
+    /// Programs the runtime's typed props refuse where upstream draws them. Popover-1 is an
+    /// example program with a lone component as a trigger (`Popover(Icon("info", "sm"), ...)`,
     /// which upstream's `renderSlot` draws): the slot is `string | Node[]`, so the runtime reports a
-    /// type mismatch and that Popover, with its Icon, draws nothing (README, Differences from upstream).
+    /// type mismatch and that Popover, with its Icon, draws nothing (README, Differences from the TypeScript library).
     static let refusedByTheRuntime: [String: (errors: [String], notMounted: Set<String>)] = [
         "Popover-1": ([#"type-mismatch: field "/trigger" expects string | array but got object"#], ["Icon"]),
     ]

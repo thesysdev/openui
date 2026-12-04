@@ -67,7 +67,7 @@ struct OIUPivot {
     var agg: OIUFnAgg?
     // The result is `any[]` in the spec where upstream's is `Record<string, string | number>[]`:
     // the runtime's record type is a Swift dictionary, which would sort the keys; a row keeps
-    // JavaScript's order ("key", then the columns). README, Differences from upstream.
+    // JavaScript's order ("key", then the columns). README, Differences from the TypeScript library.
     nonisolated func callAsFunction() throws -> [OpenUIValue] {
         let column = OIUFn.fieldReader(colKey, methods: true)
         let aggregate = OIUFn.Aggregate(field: field, agg: agg)

@@ -1,6 +1,6 @@
 // Icon drawn from OpenUI Lang programs, and the bundled Lucide catalog it
-// draws from. Ported from openui-rs's IconDrawingTests: the sizes, colours,
-// upstream's name matching and every pinned icon's artwork.
+// draws from: the sizes, colours, upstream's name matching and every pinned
+// icon's artwork.
 #if os(macOS)
 import CryptoKit
 import OpenUI

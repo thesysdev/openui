@@ -3,8 +3,7 @@
 // installs the host: it counts presses in the program (a tap or click
 // anywhere, or a key press while something in it has focus) and draws every
 // burst its Celebrations report as an overlay the size of the root viewport,
-// over everything in the program, taking no input. openui-rs uses an AppKit
-// local event monitor and a child NSPanel over the window for the same.
+// over everything in the program, taking no input.
 import Observation
 import SwiftUI
 

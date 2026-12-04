@@ -1,9 +1,8 @@
-// The pie and donut legend (openui-rs's PolarChartLegend, without the radar
-// legend): one toggle row per slice with its share. Beside the plot it is
-// 296 points tall and scrolls with up and down buttons when the rows do not
-// fit; stacked below it shows six rows and "Show more". openui-rs scrolls with
-// ScrollPosition and onScrollGeometryChange (iOS 18); here a ScrollViewReader
-// steps by rows and the content's offset in the scroll view says where it is.
+// The pie and donut legend: one toggle row per slice with its share. Beside
+// the plot it is 296 points tall and scrolls with up and down buttons when the
+// rows do not fit; stacked below it shows six rows and "Show more". A
+// ScrollViewReader steps by rows and the content's offset in the scroll view
+// says where it is.
 import SwiftUI
 
 struct PolarChartLegend: View {

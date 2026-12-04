@@ -1,6 +1,4 @@
-// Resource bounds for Image's photos (openui-rs's PhotoLimits; its Image
-// limits table in CONFORMANCE.md #173). The SVG and AppKit viewport limits
-// are gone with the SVG rasteriser and the AppKit probe.
+// Resource bounds for Image's photos.
 enum PhotoLimits {
     // Keep per-budget load work, retained rasters, and pending continuations bounded.
     static let concurrentLoads = 4

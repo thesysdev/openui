@@ -1,8 +1,7 @@
-// The allowance every photo under one budget shares (openui-rs's PhotoBudget):
-// at most `concurrentLoads` downloads at once, `budgetRasterBytes` of decoded
-// frames held, and `queuedLoads` waiting. openui-rs keeps one budget per
-// AppKit window and closes it with the window; here a budget belongs to a view
-// tree through the environment. The process shares `PhotoBudget.shared` unless
+// The allowance every photo under one budget shares: at most
+// `concurrentLoads` downloads at once, `budgetRasterBytes` of decoded frames
+// held, and `queuedLoads` waiting. A budget belongs to a view tree through
+// the environment. The process shares `PhotoBudget.shared` unless
 // a host gives a scene (or any subtree) its own with `.intelligentPhotoBudget()`,
 // which closes it when that view leaves the screen.
 //
@@ -331,7 +330,7 @@ extension EnvironmentValues {
 public extension View {
     /// Gives the Intelligent UI photos below this view their own allowance
     /// (four downloads at once, 32 MB of decoded frames) instead of the
-    /// process-wide one, as openui-rs gives each window its own. Apply it at
+    /// process-wide one. Apply it at
     /// a scene's root for per-scene limits. While the view is off screen the
     /// budget is closed and holds nothing.
     func intelligentPhotoBudget() -> some View {

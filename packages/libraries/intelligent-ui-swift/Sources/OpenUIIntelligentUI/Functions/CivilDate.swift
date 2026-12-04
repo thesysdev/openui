@@ -1,6 +1,5 @@
 // Proleptic Gregorian dates, including astronomical year zero, as JavaScript's Date computes them
-// (Foundation's Gregorian calendar has a cutover in 1582; Date has none). Ported from openui-rs
-// swift/OpenUINative/Sources/OpenUIIntelligentUI/CivilDate.swift at f6ba4c69.
+// (Foundation's Gregorian calendar has a cutover in 1582; Date has none).
 import Foundation
 
 extension OIUFn {

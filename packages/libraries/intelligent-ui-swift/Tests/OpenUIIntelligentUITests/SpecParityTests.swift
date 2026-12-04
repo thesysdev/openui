@@ -9,7 +9,7 @@ import XCTest
 @testable import OpenUIIntelligentUI
 
 /// Where this library's spec differs from upstream's because of the runtime (README,
-/// Differences from upstream). The fixtures stay upstream's; the parity tests check that each
+/// Differences from the TypeScript library). The fixtures stay upstream's; the parity tests check that each
 /// place holds exactly `upstream` there and exactly `swift` here, and that nothing else differs.
 enum UpstreamDifferences {
     /// One place in the spec: the keys to it, and the JSON (sorted keys, as `SpecParityTests.text`

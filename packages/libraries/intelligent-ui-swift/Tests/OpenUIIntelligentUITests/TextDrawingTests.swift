@@ -1,7 +1,6 @@
 // Title, Text, Caption, Label, Badge, Link, List, ListItem and Quote drawn
 // from OpenUI Lang programs, and the inline language and URL rules they
-// share. Ported from openui-rs's TextDrawingTests and TextInteractionTests;
-// the expected metrics are theirs (upstream's CSS line boxes).
+// share. The expected metrics are upstream's CSS line boxes.
 #if os(macOS)
 import OpenUI
 import SwiftUI

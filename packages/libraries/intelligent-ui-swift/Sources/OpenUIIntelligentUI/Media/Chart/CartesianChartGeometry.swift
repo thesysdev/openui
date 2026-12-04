@@ -1,4 +1,4 @@
-// openui-rs's CartesianChartGeometry, unchanged.
+// Where bar, line, area and scatter marks are painted: bars, dots and the curves between rows.
 // A drawing contains only present bars/points and the edges needed to show
 // implicit zeros. In particular, a run of missing stacked area series shares
 // one zero-width band edge until a present value changes its running total.

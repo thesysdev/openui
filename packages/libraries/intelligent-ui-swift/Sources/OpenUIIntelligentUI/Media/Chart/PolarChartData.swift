@@ -1,5 +1,4 @@
-// Pie and donut slices (openui-rs's PolarChartData, without its radar and
-// radial additions): one slice per row, valued by the first series key,
+// Pie and donut slices: one slice per row, valued by the first series key,
 // sorted by value, with the legend's shares and the tooltip's values.
 import Foundation
 import OpenUI

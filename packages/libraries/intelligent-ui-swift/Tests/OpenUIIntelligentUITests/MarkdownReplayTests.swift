@@ -1,7 +1,6 @@
 // Replays the pinned upstream Markdown recordings (Fixtures/
-// intelligent-ui-markdown.json, openui-rs's conformance/golden at f6ba4c69):
-// upstream's block parse and inline tokens for each source, and the inline
-// slots of the text components. Ported from openui-rs's MarkdownReplayTests.
+// intelligent-ui-markdown.json): upstream's block parse and inline tokens for
+// each source, and the inline slots of the text components.
 import Foundation
 import XCTest
 @testable import OpenUIIntelligentUI

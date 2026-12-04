@@ -4,8 +4,6 @@
 // -0, NaN), so the functions read and build those directly.
 //
 // Everything here lives in the `OIUFn` namespace so it never clashes with the components' code.
-// Ported from openui-rs swift/OpenUINative (Functions.swift, ListFunctions.swift,
-// TextFunctions.swift, DataFunctions.swift) at f6ba4c69.
 import Foundation
 import OpenUI
 import OpenUILang

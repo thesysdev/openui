@@ -1,4 +1,4 @@
-// Pie and donut sector angles and hit testing (openui-rs's PolarChartGeometry).
+// Pie and donut sector angles and hit testing.
 import SwiftUI
 
 struct PolarChartGeometry: Equatable {

@@ -1,5 +1,5 @@
 // Math: upstream's lib/Math over components/Math. Upstream draws the TeX with
-// KaTeX; this library draws the literal source (CONFORMANCE #185) in the
+// KaTeX; this library draws the literal source in the
 // monospaced system font at 1.12em. Inline, it is one selectable text in the
 // paragraph's ink; as a block, a centred source viewport (CodeBody) with 4
 // points above and below.

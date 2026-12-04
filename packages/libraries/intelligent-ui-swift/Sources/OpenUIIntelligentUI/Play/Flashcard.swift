@@ -1,6 +1,5 @@
-// Flashcard: upstream's lib/Flashcard over components/Flashcard (openui-rs's
-// FlashcardDrawing, CONFORMANCE.md #186). One button that flips between a
-// front and a back face. Both faces stay mounted, one over the other, so the
+// Flashcard: upstream's lib/Flashcard over components/Flashcard. One button
+// that flips between a front and a back face. Both faces stay mounted, one over the other, so the
 // card keeps the size of the larger; the face turned away is hidden from
 // accessibility and from clicks, as upstream's aria-hidden face is. What a
 // face holds draws but takes no clicks of its own: the card is one button.

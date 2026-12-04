@@ -25,7 +25,7 @@ public enum IntelligentUI {
     ] }
 
     /// Media and data: upstream's lib/{Image,Icon,Table,Chart}. Upstream's YouTube is left out
-    /// (README, Differences from upstream).
+    /// (README, Differences from the TypeScript library).
     static var mediaAndData: [any OpenUIComponentType.Type] { [
         OIUImage.self, OIUIcon.self, OIUTable.self, OIUChart.self,
     ] }
@@ -36,7 +36,7 @@ public enum IntelligentUI {
     ] }
 
     /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order). Upstream's
-    /// HtmlView is left out (README, Differences from upstream).
+    /// HtmlView is left out (README, Differences from the TypeScript library).
     static var drawing: [any OpenUIComponentType.Type] { [OIUSvg.self] + svgShapes + [OIUG.self] }
 
     /// The Drawing group lists G right after Svg (upstream's lib/library.ts).

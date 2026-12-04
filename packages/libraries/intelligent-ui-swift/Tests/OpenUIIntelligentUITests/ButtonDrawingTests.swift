@@ -1,7 +1,6 @@
 // Button, IconButton and Pressable drawn from OpenUI Lang programs and clicked: their actions run
 // through the runtime (upstream's `useRunAction`), a Button without an action sends its label, all
-// three are disabled while the message streams, and their looks follow upstream's values. Ported
-// from openui-rs's ButtonActionTests and ButtonDrawingTests.
+// three are disabled while the message streams, and their looks follow upstream's values.
 #if os(macOS)
 import OpenUI
 import SwiftUI

@@ -1,7 +1,5 @@
 // Svg and its shapes drawn from OpenUI Lang programs through the public API,
-// read back as pixels and frames. Ported from openui-rs's SvgDrawingTests:
-// the programs and the points checked are theirs, in a window whose 240-point
-// column matches a 0 0 240 160 viewBox, so a drawing unit is a point.
+// read back as pixels and frames, in a window whose 240-point column matches a 0 0 240 160 viewBox, so a drawing unit is a point.
 #if os(macOS)
 import Foundation
 import OpenUI

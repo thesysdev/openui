@@ -1,6 +1,5 @@
 // Grid, Carousel and Popover drawn from OpenUI Lang programs through the
-// public API. Ported from openui-rs's GridDrawingTests, CarouselDrawingTests,
-// PopoverDrawingTests and ContainerClippingTests; the expected frames are theirs.
+// public API, with their frames and clipping.
 #if os(macOS)
 import AppKit
 @testable import OpenUI
@@ -172,7 +171,7 @@ final class PopoverDrawingTests: XCTestCase {
     /// A slot is the runtime's union `string | Node[]`: a number is its text and a one-item list
     /// draws its component. A lone component (`Popover(Icon("info", "sm"), ...)`, which upstream's
     /// `renderSlot` draws) is a type mismatch, and its Popover draws nothing: the trigger is a
-    /// required prop (README, Differences from upstream).
+    /// required prop (README, Differences from the TypeScript library).
     func testANumberIsASlotAndALoneComponentIsATypeMismatch() throws {
         let drawn = Drawn("""
         root = Col([Popover([Icon("info", "sm")], "Details"), Popover(42, "The answer"), Popover(Icon("x", "sm"), "Dropped")], 0, "start")

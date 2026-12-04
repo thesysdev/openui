@@ -1,4 +1,4 @@
-// Checks for the bugs the December 2026 code review found, one per bug.
+// Regression checks: one test for each bug fixed in the library.
 #if os(macOS)
 import OpenUI
 import SwiftUI
@@ -6,7 +6,7 @@ import XCTest
 @testable import OpenUIIntelligentUI
 
 @MainActor
-final class ReviewFixTests: XCTestCase {
+final class RegressionTests: XCTestCase {
     /// A donut slice too thin for its pad is drawn as a tapered tip by hand. The tip is measured
     /// from the same centre as the sectors and the pointer: the middle of the plot's frame.
     func testADonutsTaperedTipsAreDrawnAroundThePlotsCentre() throws {

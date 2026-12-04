@@ -1,6 +1,6 @@
-// A local HTTP fixture for Image with generated pixels and a log of requests
-// (openui-rs's PhotoLoopback, trimmed to the paths these tests use). Nothing
-// here reaches the internet: the server listens on 127.0.0.1.
+// A local HTTP fixture for Image with generated pixels and a log of requests,
+// serving only the paths these tests use. Nothing here reaches the internet:
+// the server listens on 127.0.0.1.
 #if os(macOS)
 import Foundation
 import XCTest

@@ -191,9 +191,9 @@ final class PerformanceTests: XCTestCase {
         XCTAssertLessThan(result.memory, 150, result.line)
     }
 
-    /// A Badge in every row, in a chat's scroll view (thesys #132). Release: late-chunk median about
-    /// 21 ms, max 26 ms; the rows on screen are redrawn on every chunk, because the runtime makes
-    /// new component objects for them each time.
+    /// A Badge in every row, in a chat's scroll view. Release: late-chunk median about 7.5 ms,
+    /// max 8 ms; the rows on screen are redrawn on every chunk, because the runtime makes new
+    /// component objects for them each time.
     func testFourHundredBadgeRowsStreamWithinBudget() {
         let result = run("badges400", Self.badgeTable(400), chunks: 40)
         #if DEBUG
@@ -204,11 +204,10 @@ final class PerformanceTests: XCTestCase {
         #endif
     }
 
-    /// A table with no vertical scroll view around it draws every row (thesys #132). Offered the
+    /// A table with no vertical scroll view around it draws every row. Offered the
     /// window's height, the rows were measured again on every chunk: release late-chunk median
-    /// 93 ms before, about 40 ms now. With a Badge in every row the same table takes about 240 ms,
-    /// over half of it in the runtime's `OpenUIRender`, which sorts all the table's children to
-    /// find each cell's component (thesys #134); that case has no budget here.
+    /// 93 ms before, about 40 ms now. With a Badge in every row the same table takes about 90 ms,
+    /// because every row is drawn again on each chunk; that case has no budget here.
     func testATableOutsideAScrollViewStreamsWithinBudget() {
         let result = run("text400-bare", Self.table(400), chunks: 40, scrolls: false)
         #if DEBUG

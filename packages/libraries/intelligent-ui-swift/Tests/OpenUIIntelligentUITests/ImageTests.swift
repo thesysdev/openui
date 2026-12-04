@@ -1,7 +1,5 @@
 // Image drawn from OpenUI Lang programs, its sources and loader, and the photo
-// budget. Ported from openui-rs's ImageDrawingTests, ImageWindowTests,
-// PhotoLoaderTests and PhotoBudgetStateTests, with upstream's 7a6869b1f
-// policy: a data: URI draws from its own bytes, and a refused or missing
+// budget, with upstream's 7a6869b1f policy: a data: URI draws from its own bytes, and a refused or missing
 // source shows the empty state.
 #if os(macOS)
 import ImageIO

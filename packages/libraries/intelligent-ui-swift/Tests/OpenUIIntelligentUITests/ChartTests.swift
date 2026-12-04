@@ -1,7 +1,5 @@
 // Chart drawn from OpenUI Lang programs, and the data and geometry behind it.
-// Ported from openui-rs's ChartDataTests, ChartDrawingTests, ChartScaleTests,
-// PolarChartDataTests, PolarChartGeometryTests and PolarChartDrawingTests,
-// without the radar and radial cases (Chart's type is upstream's six).
+// Chart's type is upstream's six.
 #if os(macOS)
 import OpenUI
 import SwiftUI

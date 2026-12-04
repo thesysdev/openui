@@ -1,4 +1,4 @@
-// What every Chart branch reads from its rows (openui-rs's ChartRows): the
+// What every Chart branch reads from its rows: the
 // keys in JavaScript's Object.keys order, the category key, JavaScript's
 // Number() of a cell, and the six-colour palette upstream's wrapper rotates.
 import OpenUI

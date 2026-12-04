@@ -1,8 +1,7 @@
 // Input, TextArea and Form drawn from OpenUI Lang programs, typed into and submitted: a field writes
 // its binding (or its own field in the form) as it is edited and other statements update; a number
 // field stores numbers and null when emptied; a Form's submit Button checks the fields on screen,
-// shows each error under its field and blocks the send, then sends with the form's values. Ported
-// from openui-rs's TextInputTests, TextInputDrawingTests and ButtonActionTests.
+// shows each error under its field and blocks the send, then sends with the form's values.
 #if os(macOS)
 import OpenUI
 import SwiftUI

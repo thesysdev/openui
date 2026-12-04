@@ -1,7 +1,6 @@
 // Timer drawn from OpenUI Lang programs and run on the real clock: Start counts its bound value down
 // once a second so other statements react, Pause stops it, Reset restores the value from the first
-// start, an unbound Timer counts its own field, and it is disabled while the message streams. Ported
-// from openui-rs's TimerTests.
+// start, an unbound Timer counts its own field, and it is disabled while the message streams.
 #if os(macOS)
 import OpenUI
 import SwiftUI

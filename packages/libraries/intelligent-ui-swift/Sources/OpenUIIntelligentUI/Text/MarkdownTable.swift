@@ -1,6 +1,6 @@
 // A Markdown pipe table: upstream's framed table (14-point corners, a surface
 // header row, hover rows, a rule under each row) in a horizontal scroll view.
-// Tracks are laid out as the openui-rs port's TableTracks lays them out: each
+// Tracks are laid out as TableTracks lays them out (Media/Table.swift): each
 // column gets an equal share of the width, widened to its header (headers stay
 // on one line); body cells wrap inside their track. When the tracks are wider
 // than the table, it scrolls.

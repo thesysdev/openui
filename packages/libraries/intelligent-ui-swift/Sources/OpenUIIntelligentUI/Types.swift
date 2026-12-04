@@ -16,7 +16,7 @@ enum OIUNode {
 ///
 /// The runtime's union reads the two printed cases, and a number or boolean as its text. A lone
 /// component (`Popover(Icon("info", "sm"), ...)`), which upstream's `renderSlot` draws, is a
-/// type mismatch here: the model writes a one-item list (README, Differences from upstream).
+/// type mismatch here: the model writes a one-item list (README, Differences from the TypeScript library).
 @OpenUIModel
 enum OIUSlot {
     case text(String)

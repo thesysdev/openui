@@ -1,7 +1,6 @@
 // JavaScript's `new Date(string)` as Bun (JavaScriptCore) reads it: dates.ts first tests a strict
 // calendar day, then Date takes ISO date-times and the legacy English date grammar. A scanner keeps
 // one token of lookahead, so even an arbitrarily long number, word or comment takes one pass.
-// Ported from openui-rs swift/OpenUINative/Sources/OpenUIIntelligentUI/DateParser.swift at f6ba4c69.
 import Foundation
 
 extension OIUFn {

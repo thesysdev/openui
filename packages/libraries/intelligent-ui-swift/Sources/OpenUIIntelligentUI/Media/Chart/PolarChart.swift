@@ -1,8 +1,7 @@
-// Pie and donut (openui-rs's PolarChart, without radar and radial): the plot
-// and its legend side by side from 400 points, stacked below that. Swift
-// Charts paints the sectors; openui-rs draws them with SectorPlot (iOS 18),
-// so here each ring is a run of SectorMarks whose angles are the sectors'
-// spans, with clear marks for the gaps.
+// Pie and donut: the plot and its legend side by side from 400 points,
+// stacked below that. Swift Charts paints the sectors: each ring is a run of
+// SectorMarks whose angles are the sectors' spans, with clear marks for the
+// gaps.
 import Charts
 import SwiftUI
 

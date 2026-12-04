@@ -1,7 +1,7 @@
 // Where a photo comes from and how its bytes arrive: upstream's `mediaUrl()`
 // (shared/url.ts) admits an http(s) URL or a data: URI. A web address is
 // fetched by an ephemeral session with no cookies, credentials, cache or
-// referrer (openui-rs's PhotoLoader, CONFORMANCE.md #173 and #288); a data:
+// referrer; a data:
 // URI's bytes are decoded in place under the same body limit, never fetched.
 import Foundation
 import os

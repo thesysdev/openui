@@ -1,6 +1,5 @@
-// Markdown drawn from OpenUI Lang programs, and its block parser. Ported from
-// openui-rs's MarkdownDrawingTests (the block structure, the type of each
-// block, rules, links, tables and code) adapted to the harness.
+// Markdown drawn from OpenUI Lang programs, and its block parser: the block
+// structure, the type of each block, rules, links, tables and code.
 #if os(macOS)
 import AppKit
 import OpenUI

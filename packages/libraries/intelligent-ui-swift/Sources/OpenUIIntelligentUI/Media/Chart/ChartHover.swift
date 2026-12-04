@@ -1,4 +1,4 @@
-// Chart hover (openui-rs's ChartHover). Category hover selects one row. Scatter compares the present points and at
+// Chart hover. Category hover selects one row. Scatter compares the present points and at
 // most one implicit zero per row, with upstream's dataset-first tie breaking.
 import Charts
 import SwiftUI

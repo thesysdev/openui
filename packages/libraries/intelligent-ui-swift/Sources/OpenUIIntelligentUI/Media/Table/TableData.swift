@@ -1,5 +1,5 @@
-// What upstream's lib/Table draws from one value, before any view
-// (openui-rs's TableData): the cell, and its vote on its column's alignment.
+// What upstream's lib/Table draws from one value, before any view: the
+// cell, and its vote on its column's alignment.
 // TableStore builds a table's rows and columns from these.
 import OpenUI
 
