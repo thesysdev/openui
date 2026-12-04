@@ -16,8 +16,8 @@ export function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
-export type GetFieldValue = (formName: string | undefined, name: string) => unknown;
-export type SetFieldValue = (
+type GetFieldValue = (formName: string | undefined, name: string) => unknown;
+type SetFieldValue = (
   formName: string | undefined,
   componentType: string | undefined,
   name: string,
@@ -25,7 +25,7 @@ export type SetFieldValue = (
   shouldTriggerSaveCallback?: boolean,
 ) => void;
 
-export interface FieldAccess {
+interface FieldAccess {
   getFieldValue: GetFieldValue;
   setFieldValue: SetFieldValue;
   /** The form state an action event carries: the named form, or the whole store. */
