@@ -72,7 +72,7 @@
     "@angular/compiler-cli": "catalog:",
     "@angular/core": "catalog:",
     "@angular/platform-browser": "catalog:",
-    "@angular/platform-server": "22.1.7",
+    "@angular/platform-server": "catalog:",
     "jsdom": "catalog:",
     "ng-packagr": "catalog:",
     "rxjs": "catalog:",

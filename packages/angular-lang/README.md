@@ -21,7 +21,7 @@ pnpm add @openuidev/angular-lang
 This package is a thin Angular view layer over the `@openuidev/lang-core` 1.3 runtime
 (`@openuidev/lang-core/runtime`): parsing, state, queries, mutations, actions and error
 collection run in lang-core, the same code `@openuidev/react-lang` runs on. It depends on
-`@openuidev/lang-core ~1.3.0`; see [One copy of lang-core](#one-copy-of-lang-core).
+`@openuidev/lang-core ~1.3.0`; upgrade lang-core alongside it (see [Migration from 0.4](#migration-from-04)).
 
 ## Overview
 
@@ -47,7 +47,7 @@ import {
   Output,
   signal,
 } from "@angular/core";
-import { z } from "zod";
+import { z } from "zod/v4";
 import {
   OpenUiRenderNodeComponent,
   OpenUiRendererComponent,
@@ -497,7 +497,9 @@ The renderer accepts either:
   `@openuidev/lang-core/runtime`: the schema's static type is the
   v0.1 config, the evaluated value an `ActionPlan`). A component without a `props` input accepts
   any schema.
-- **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4). Use
+- **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4; its
+  `formName` also takes the signal `injectFormName()` returns, so
+  `setDefaultValue({ formName: injectFormName(), ... })` keeps type-checking). Use
   `injectSetDefaultValue(() => options)`; the runtime holds the rule
   (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has
   `isStreaming` (`setDefaultValue` still accepts it).
@@ -508,7 +510,9 @@ The renderer accepts either:
 - `parse`, `resolveStateField`, `stripReactiveAssign`, `OpenUIErrorCode` and `ValidationErrorCode` are no longer re-exported; import them from `@openuidev/lang-core`.
 - **`injectFormName()` returns a `Signal<string | undefined>`** (read it as `formName()`). 0.4
   code that passes its result on as the form name (`getFieldValue`, `setFieldValue`,
-  `triggerAction`) keeps working: the context reads the signal. `<openui-render-node
+  `triggerAction`, `setDefaultValue`) keeps working: these take a `FormNameArg` and read the
+  signal. Code that uses the result as a string must call it: a signal is always truthy, so
+  `@if (formName)` is now true outside a form too (write `@if (formName())`). `<openui-render-node
 [formName]="...">` still gives the rendered components their form name; a Form built with
   `provideOpenUiForm()` does not need it.
 - **`OPENUI_FORM_NAME` holds a signal.** Its type is
@@ -528,6 +532,25 @@ The renderer accepts either:
 - **State initializes after mount, as in react-lang:** server-rendered HTML does not show
   declared `$var` defaults or restored `initialState`.
 - A stored message without a `root =` statement does not render, as in react-lang.
+- **`<openui-renderer>`'s host is `display: contents`** (0.4: `display: block`), and the
+  `.openui-renderer-shell`, `.openui-renderer-content`, `.openui-renderer-loading`,
+  `.openui-query-loader` and `.openui-default-loader` classes are gone. The default content is the
+  same markup as react-lang: a `position: relative` `div` (with `aria-busy` while queries load)
+  holding the loader and a `div` that dims the content while queries load. Styles that targeted
+  the host as a box (width, margin, padding, borders) or those classes no longer apply: put them
+  on your own wrapper, or project `<openui-renderer-content>` and the other slots and style those.
+  Nothing renders until the response has a root.
+- **A custom `queryLoader` renders in flow**, at the top of the content, as in react-lang. 0.4
+  wrapped it in an absolutely positioned box at the top-right corner; to keep that placement,
+  position the loader component yourself (the default spinner still positions itself there).
+- **`library` is a required input** (`@Input({ required: true })`): a template without
+  `[library]` no longer compiles.
+- **`OpenUiContextValue` changed shape.** It no longer has `reportParseResult`, `reportErrors`,
+  `reportError` or `clearError` (the runtime reports parse results and errors through the
+  renderer's outputs), and it requires `storeSnapshot`, `revision`, `applyDefault`,
+  `getParseResult` and `queryManager`. Code that builds its own context object for
+  `<openui-render-node [context]>` or `OPENUI_CONTEXT` must provide the new members (or pass on
+  the context `injectOpenUiContext()` returns).
 
 ## Known differences from react-lang
 
