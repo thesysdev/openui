@@ -187,11 +187,14 @@ final class OpenUISession {
 
     // MARK: Internals shared by the runtime files
 
-    /// Stops plans and fetches and starts a fresh query manager (the cache is dropped).
+    /// Stops plans and fetches and starts a fresh query manager (the cache is dropped). An off-screen
+    /// view stays paused: the new manager keeps the old one's `pollingPaused`.
     private func resetQueries() {
         moveGeneration()
+        let paused = queries.pollingPaused
         queries.dispose()
         queries = QueryManager(host: self)
+        queries.pollingPaused = paused
         lastQueryInputs = nil
     }
 
