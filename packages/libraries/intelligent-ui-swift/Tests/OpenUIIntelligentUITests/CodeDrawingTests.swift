@@ -122,6 +122,18 @@ final class CodeDrawingTests: XCTestCase {
         XCTAssertLessThan(abs(formula.midY - energy.midY), 4)
     }
 
+    /// The words before a component start the line even when the words after it are longer.
+    func testWordsAroundAnInlineComponentKeepTheirPlaces() throws {
+        let drawn = Drawn(#"""
+        root = Col([Text(["Walking time is roughly ", Math("t = d / v", true), ", so a 2 km stroll at 4 km/h takes half an hour."])], 0, "start")
+        """#, width: 900, height: 100)
+        drawn.settle()
+        let walking = try drawn.textBox("Walking")
+        XCTAssertLessThan(walking.minX, 4, "the first words start the line")
+        let formula = try drawn.frame(0, 0)
+        XCTAssertLessThan(try drawn.textBox("roughly").maxX, formula.minX + 1, "and end before the formula")
+    }
+
     func testMathBlockCentersSourceThatFitsWithVerticalPadding() throws {
         let drawn = Drawn(#"root = Col([Math("x + y")], 0)"#, width: 300, height: 100)
         let block = try drawn.frame(0)

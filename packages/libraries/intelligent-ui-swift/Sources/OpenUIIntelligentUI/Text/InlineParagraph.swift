@@ -283,19 +283,24 @@ private struct InlineFragments: View, Equatable {
 
     var body: some View {
         let plan = content.plan(width: width, sizes: sizes)
-        ForEach(plan.text, id: \.range.location) { fragment in
-            if let range = Range(fragment.range, in: content.words) {
-                let words = content.words[range]
-                let end = words.characters.last?.isNewline == true
-                    ? words.characters.index(before: words.endIndex) : words.endIndex
-                StyledWords(AttributedString(words[..<end]), style: style, preserveLines: nil)
-                    .environment(\.layoutDirection, direction)
-                    .fixedSize()
-                    .frame(width: fragment.rect.width, height: fragment.rect.height, alignment: .leading)
-                    .clipContainer()
-                    .offset(x: fragment.rect.minX, y: fragment.rect.minY)
+        // One container: as loose siblings of an equatable view the fragments are centred on the
+        // widest one, and each offset then starts from the wrong place.
+        ZStack(alignment: .topLeading) {
+            ForEach(plan.text, id: \.range.location) { fragment in
+                if let range = Range(fragment.range, in: content.words) {
+                    let words = content.words[range]
+                    let end = words.characters.last?.isNewline == true
+                        ? words.characters.index(before: words.endIndex) : words.endIndex
+                    StyledWords(AttributedString(words[..<end]), style: style, preserveLines: nil)
+                        .environment(\.layoutDirection, direction)
+                        .fixedSize()
+                        .frame(width: fragment.rect.width, height: fragment.rect.height, alignment: .leading)
+                        .clipContainer()
+                        .offset(x: fragment.rect.minX, y: fragment.rect.minY)
+                }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

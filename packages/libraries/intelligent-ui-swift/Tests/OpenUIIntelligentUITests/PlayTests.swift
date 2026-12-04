@@ -66,6 +66,14 @@ final class CelebrationTests: XCTestCase {
 
     /// Celebration takes no space or gap, and the next sibling's spacing
     /// follows the component before it.
+    /// In a chat scrolled 900 points down a long answer, the confetti falls over what is on screen.
+    func testConfettiCoversThePartOfAScrolledAnswerOnScreen() {
+        XCTAssertEqual(CelebrationOverlay.offset(showing: CGRect(x: 0, y: -900, width: 700, height: 800)),
+                       CGSize(width: 0, height: 900))
+        XCTAssertEqual(CelebrationOverlay.offset(showing: CGRect(x: 0, y: 40, width: 700, height: 800)), .zero,
+                       "an answer that starts below the top of the scroll view keeps its place")
+    }
+
     func testCelebrationDrawsNothingInPlace() throws {
         let drawn = Drawn(#"root = Col([Title("A"), Celebration(false), Title("B")])"#, width: 300, height: 300)
         let reference = Drawn(#"root = Col([Title("A"), Title("B")])"#, width: 300, height: 300)

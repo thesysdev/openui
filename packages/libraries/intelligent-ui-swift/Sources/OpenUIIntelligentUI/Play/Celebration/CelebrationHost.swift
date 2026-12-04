@@ -3,7 +3,7 @@
 // installs the host: it counts presses in the program (a tap or click
 // anywhere, or a key press while something in it has focus) and draws every
 // burst its Celebrations report as an overlay the size of the root viewport,
-// over everything in the program, taking no input.
+// over the part of the program on screen, taking no input.
 import Observation
 import SwiftUI
 
@@ -71,7 +71,7 @@ struct CelebrationHost: ViewModifier {
 }
 
 /// The bursts' confetti. Only this view reads the bursts, so a burst redraws the overlay, not the program.
-private struct CelebrationOverlay: View {
+struct CelebrationOverlay: View {
     let activity: CelebrationActivity
     let viewport: CGSize?
     let theme: IntelligentTheme
@@ -86,9 +86,22 @@ private struct CelebrationOverlay: View {
             }
         }
         .frame(width: viewport?.width, height: viewport?.height, alignment: .topLeading)
+        // The overlay starts at the root's top. In a scroll view scrolled past it, move it to the
+        // part on screen, as upstream's fixed layer stays with the window.
+        .visualEffect { overlay, geometry in
+            overlay.offset(Self.offset(showing: geometry.frame(in: .scrollView)))
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onChange(of: bursts) { _, bursts in changed?(bursts) }
+    }
+}
+
+extension CelebrationOverlay {
+    /// How far to move an overlay whose frame in its scroll view is `frame`, so it covers the
+    /// visible part: nothing until the scroll view has scrolled past its top or leading edge.
+    nonisolated static func offset(showing frame: CGRect) -> CGSize {
+        CGSize(width: max(0, -frame.minX), height: max(0, -frame.minY))
     }
 }
 

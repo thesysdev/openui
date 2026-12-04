@@ -91,6 +91,8 @@ private struct OIUCalendar: View {
         }
         .datePickerStyle(.graphical)
         .labelsHidden()
+        // The panel has the focus; the system's ring around the whole calendar adds nothing.
+        .focusEffectDisabled()
         .tint(theme.ink.color)
         .padding(12)
         .presentationCompactAdaptation(.popover)
