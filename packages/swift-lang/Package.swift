@@ -13,7 +13,7 @@ let package = Package(
         .library(name: "OpenUI", targets: ["OpenUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0"..<"700.0.0"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"700.0.0"),
     ],
     targets: [
         .target(name: "OpenUILang", swiftSettings: [.swiftLanguageMode(.v5)]),

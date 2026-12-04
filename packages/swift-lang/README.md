@@ -18,7 +18,7 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", branch: "mai
 ```
 
 In Xcode: File > Add Package Dependencies, enter the URL, pick `main`. The macros are a compiler
-plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 600 up to 700); nothing
+plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 604 up to 700); nothing
 of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
 are visible with Xcode's member import visibility on.
