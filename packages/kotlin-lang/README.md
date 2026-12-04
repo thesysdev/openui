@@ -64,13 +64,22 @@ fun FlightCard(from: String, to: String, onBook: OpenUIActionPlan? = null, modif
 }
 val ChatLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(FlightCardComponent))   // generated
 @Composable
+fun FirstRender() = OpenUIView("root = FlightCard(\"LHR\", \"CDG\")", false, ChatLibrary)   // no backend yet
+@Composable
 fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
     val state = rememberOpenUIState(message.savedState)
     OpenUIView(message.source, message.isStreaming, ChatLibrary, state = state,
         onAction = { vm.send(it.humanFriendlyMessage, it.formState?.toJson()) },   // a press is the next user turn
         onStateUpdate = { vm.saveState(message.id, state.toJson()) })
 }
+@Composable
+fun Chat(messages: List<ChatMessage>, vm: ChatViewModel) = LazyColumn {
+    items(messages, key = { it.id }) { AssistantMessage(it, vm) }
+}
 ```
+
+Key the list by message id: an unkeyed list gives a message's slot to the next one, and the new message
+inherits its state and results.
 
 One assistant message is one `OpenUIView`. The model writes statements (`root = FlightCard(from, "CDG",
 Action([@ToAssistant("Book it")]))`, `from = "LHR"`); `root` is drawn, a name may be used before its statement
@@ -92,11 +101,12 @@ You annotate a declaration; openui-ksp generates one value for it, which you reg
 
 - Register generated values only (`::FlightCard`, `Series::class` are rejected): no reflection, no runtime lookup,
   no R8 keep rules. Names are red in the IDE until the first build. A processor error points at the declaration or
-  parameter with its fix and fails the build (its `<Name>Component` handle is still generated).
+  parameter with its fix and fails the build (its `<Name>Component` handle is still generated). Read the first
+  error: the ones after it are usually "Unresolved reference" follow-ons of the same cause.
 - Each is generated in its declaration's package with its visibility. The module object goes in the longest package
   prefix all declarations share (`openui.generated` if none), so a declaration in another package can move it. It
-  is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`; test compilations add
-  their kind (`AppTestOpenUI`, `AppAndroidTestOpenUI`). Annotations are in `com.openui.annotations`, the rest in
+  is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`. The plugin
+  runs the processor on main and unit-test sources; the test one is `AppTestOpenUI`. Annotations are in `com.openui.annotations`, the rest in
   `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
   companion (`OpenUILibrary.Standard`).
 
@@ -348,6 +358,8 @@ OpenUIView(text, streaming, AppLibrary) {
 val (top-level or in a top-level object); `-Popenui.specFile=...` sets the path, `-Popenui.variant=paidRelease` (or
 `openui { variant = ... }`) the Android variant. Run alone without a library it fails; across all modules it skips
 those. In CI, export and `git diff --exit-code` the file. In your own code the same JSON is `library.specJson`.
+The export loads the library on the JVM, without Android: if it fails with `NoClassDefFoundError: android/...`, a
+top-level declaration in the library's file touches Android; keep top-level declarations there Android-free.
 
 The file is lang-core's LibrarySpec plus `tools`; the app never sends it. On the backend, build the system
 prompt with lang-core:
