@@ -84,7 +84,7 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37.2, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37 or newer, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
 
 ## Define a component
 
@@ -134,7 +134,7 @@ The build generates a handle per component (`FlightCardComponent`) for props, ch
 
 ## Library and spec
 
-The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the package your components share, so give the files a `package` line and put `AppLibrary.kt` in the same package or import it.
+The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the longest package prefix shared by all the module's declarations, or in `openui.generated` if they share none, so adding a component in another package can move it. Give the files a `package` line and put `AppLibrary.kt` in that package or import it.
 
 ```kotlin title="AppLibrary.kt"
 package com.example.app
