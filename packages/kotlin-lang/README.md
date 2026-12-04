@@ -38,7 +38,7 @@ openui { library = "AppLibrary" }               // the library openuiExportSpec 
 Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
 (only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
 2.3.14 (from the plugin; a newer one your build applies wins), Compose Multiplatform 1.12.2 (on Android, AndroidX Compose 1.12.1+ or the Compose BOM),
-minSdk 26, compileSdk 37.2, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
+minSdk 26, compileSdk 37 or newer, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
 `ksp("com.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options
 `openui.library` and `openui.moduleName` (without it no module object).
 
@@ -80,9 +80,10 @@ You annotate a declaration; openui-ksp generates one value for it, which you reg
 
 - Register generated values only (`::FlightCard`, `Series::class` are rejected): no reflection, no runtime lookup,
   no R8 keep rules. Names are red in the IDE until the first build. A processor error points at the declaration or
-  parameter with its fix, and nothing is generated for it.
-- Each is generated in its declaration's package with its visibility. The module object is named from the Gradle
-  path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`; test compilations add
+  parameter with its fix and fails the build (its `<Name>Component` handle is still generated).
+- Each is generated in its declaration's package with its visibility. The module object goes in the longest package
+  prefix all declarations share (`openui.generated` if none), so a declaration in another package can move it. It
+  is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`; test compilations add
   their kind (`AppTestOpenUI`, `AppAndroidTestOpenUI`). Annotations are in `com.openui.annotations`, the rest in
   `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
   companion (`OpenUILibrary.Standard`).
@@ -246,13 +247,16 @@ calls the function with it). A `List<OpenUIValue>` keeps its `null` items.
 ## Tools
 
 ```kotlin
-/** The weather in a city. @property city the city name */
+/**
+ * The weather in a city.
+ * @property city the city name
+ */
 @OpenUITool data class GetWeather(val city: String) : OpenUITool.Returns<Weather>
 val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city) } }   // suspend is fine
 ```
 
 - Name: snake_case of the class (`GetURLPreview` is `get_url_preview`) or `@OpenUIName`; KDoc summary and
-  `@property` texts go to the spec. `Returns<Unit>` has no result; an `object` takes no arguments.
+  `@property` texts go to the spec; each tag must start its own line. `Returns<Unit>` has no result; an `object` takes no arguments.
 - Types as props, encoded by OpenUI (no `@Serializable` needed; an existing one works). A handler of the wrong
   return type does not compile. Use string IDs: numbers lose precision above 2^53.
 - Handlers run on the main thread. An exception is `tool-error` with the handler's own message appended, as
