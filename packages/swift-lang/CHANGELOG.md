@@ -12,6 +12,6 @@ First version: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-la
   `OpenUILibrary` and `extend`, which stop the app on a wrong definition
   (`OpenUILibrary: <reason>`), with throwing `OpenUILibrary.validated(...)` and
   `validatedExtend(...)`; `OpenUI.exportSpec(_:to:)`.
-- An unknown action step is reported and skipped; the rest of the plan runs (react-lang).
+- An unknown action step is skipped silently; the rest of the plan runs (react-lang).
 - Not in the renderer: a theme, layout or markdown helpers (react-ui's look belongs to a component
   library), a builder API for components, per-prop limits, a command plugin for the spec.
