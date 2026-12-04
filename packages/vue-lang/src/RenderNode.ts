@@ -3,7 +3,6 @@ import { rendersSame, type RendererRuntime } from "@openuidev/lang-core/runtime"
 import {
   camelize,
   defineComponent,
-  ErrorCodes,
   Fragment,
   h,
   inject,
@@ -54,59 +53,43 @@ export type OptionsComponent<P extends ComponentObjectPropsOptions = {}> = Defin
 export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
   Symbol("openui-boundary-errors");
 
-// The phases a boundary catches: a component's setup, render and mounted hook (0.4 caught an
-// error in onMounted too). Vue passes `info` as the phase name in development and as an
-// error-reference link in production. The numbers are Vue's ErrorCodes, pinned to their 3.5.0
-// values should a later Vue stop exporting the enum; "m" is the mounted hook's code.
-const SETUP_FUNCTION = ErrorCodes?.SETUP_FUNCTION ?? 0;
-const RENDER_FUNCTION = ErrorCodes?.RENDER_FUNCTION ?? 1;
-export const RENDER_PHASES: ReadonlySet<string> = new Set([
-  "setup function",
-  "render function",
-  "mounted hook",
-  `https://vuejs.org/error-reference/#runtime-${SETUP_FUNCTION}`,
-  `https://vuejs.org/error-reference/#runtime-${RENDER_FUNCTION}`,
-  "https://vuejs.org/error-reference/#runtime-m",
-]);
-
 // ─── Render props: only the ones a component declares ───
 
 const RENDER_PROPS = ["props", "renderNode", "statementId"] as const;
 type RenderProp = (typeof RENDER_PROPS)[number];
-const declaredCache = new WeakMap<object, readonly RenderProp[]>();
+type PropsSource = { props?: unknown; extends?: unknown; mixins?: unknown[] };
+const renderPropsCache = new WeakMap<object, readonly RenderProp[]>();
 
-function declaredKeys(options: unknown, into: Set<string>): boolean {
-  if (!options || (typeof options !== "object" && typeof options !== "function")) return false;
-  const o = options as { props?: unknown; extends?: unknown; mixins?: unknown[] };
-  let found = false;
-  if (Array.isArray(o.props)) {
-    for (const k of o.props) into.add(camelize(String(k)));
-    found = true;
-  } else if (o.props && typeof o.props === "object") {
-    for (const k of Object.keys(o.props)) into.add(camelize(k));
-    found = true;
+/** The prop names a component's options declare, with `extends` and `mixins`; null without any. */
+function declaredProps(comp: unknown): Set<string> | null {
+  if (!comp || (typeof comp !== "object" && typeof comp !== "function")) return null;
+  const { props, extends: base, mixins = [] } = comp as PropsSource;
+  let names: Set<string> | null = null;
+  if (props && typeof props === "object") {
+    names = new Set((Array.isArray(props) ? props : Object.keys(props)).map((k) => camelize(k)));
   }
-  if (o.extends) found = declaredKeys(o.extends, into) || found;
-  for (const mixin of o.mixins ?? []) found = declaredKeys(mixin, into) || found;
-  return found;
+  for (const source of [base, ...mixins]) {
+    const inherited = declaredProps(source);
+    if (inherited) names = new Set([...(names ?? []), ...inherited]);
+  }
+  return names;
 }
 
 /**
- * The render props a component receives: the ones it declares. A component without a `props`
- * option gets `props` and `renderNode` as attrs (as in 0.4); a function component also gets
- * `statementId`.
+ * The render props a component receives (0.4 compat): a component with a `props` option gets the
+ * ones it declares, so none fall through to its root element as attributes; a function component
+ * gets all three; any other component gets `props` and `renderNode`, as attrs, as 0.4 passed them.
  */
 function renderPropsOf(comp: Component): readonly RenderProp[] {
-  let keys = declaredCache.get(comp);
+  let keys = renderPropsCache.get(comp);
   if (!keys) {
-    const declared = new Set<string>();
-    const hasProps = declaredKeys(comp, declared);
-    keys = hasProps
+    const declared = declaredProps(comp);
+    keys = declared
       ? RENDER_PROPS.filter((k) => declared.has(k))
       : typeof comp === "function"
         ? RENDER_PROPS
         : (["props", "renderNode"] as const);
-    declaredCache.set(comp, keys);
+    renderPropsCache.set(comp, keys);
   }
   return keys;
 }
@@ -117,7 +100,7 @@ function renderPropsOf(comp: Component): readonly RenderProp[] {
  * Skip: an element a chunk leaves unchanged (`rendersSame`) is passed the props object it was
  * last rendered with, so Vue skips updating the component (React's `memo(…, rendersSame)`).
  *
- * Error boundary (React's ElementErrorBoundary): when the component's setup or render throws,
+ * Error boundary (React's ElementErrorBoundary): when the element's component throws,
  * the last good element is rendered afresh and the error is reported through the runtime (which
  * ignores it while streaming). Like React, which resets the boundary on every RenderNode render,
  * it retries when a different element arrives, when streaming starts or ends, and when the store
@@ -147,8 +130,12 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
     const childKey = ref(0);
     const renders = ref(0);
 
-    onErrorCaptured((error, _instance, info) => {
-      if (!RENDER_PHASES.has(info)) return;
+    // Every error from the element's component subtree is this element's render error, as in
+    // 0.4: setup, render and lifecycle hooks, and also event handlers and watchers. The hook only
+    // sees errors from that subtree, since a nested element's boundary stops its own errors.
+    // Telling phases apart would mean matching Vue's `info` strings, which differ between
+    // development and production builds.
+    onErrorCaptured((error) => {
       if (good === shown && !attempt) {
         attempt = "remount";
         childKey.value++;

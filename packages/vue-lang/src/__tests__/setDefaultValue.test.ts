@@ -4,8 +4,8 @@ import { expect, it } from "vitest";
 import { h } from "vue";
 import { z } from "zod/v4";
 import { useGetFieldValue, useSetDefaultValue, useSetFieldValue } from "../context.js";
-import { createLibrary, defineComponent, defineRenderer } from "../library.js";
-import { Field, render, Stack } from "./fixtures.js";
+import { createLibrary, defineComponent } from "../library.js";
+import { defineRenderer, Field, render, Stack } from "./fixtures.js";
 
 // Shows its field, with a button that empties it
 const Choice = defineComponent({

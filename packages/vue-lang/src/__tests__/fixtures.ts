@@ -2,17 +2,28 @@
 import { action, type ActionPlan } from "@openuidev/lang-core";
 import { reactive } from "@openuidev/lang-core/runtime";
 import { flushPromises, mount } from "@vue/test-utils";
-import { h, onBeforeUpdate } from "vue";
+import { defineComponent as defineVueComponent, h, onBeforeUpdate, type VNodeChild } from "vue";
 import { z } from "zod/v4";
 import { useFormName, useTriggerAction } from "../context.js";
 import {
+  componentRenderProps,
   createLibrary,
   defineComponent,
-  defineRenderer,
   type ComponentRenderer,
+  type ComponentRenderProps,
 } from "../library.js";
 import { Renderer, type RendererProps } from "../Renderer.js";
 import { useStateField } from "../useStateField.js";
+
+/** A component renderer declaring `props`, `renderNode` and `statementId`, with `props` typed. */
+export function defineRenderer<P>(
+  setup: (p: ComponentRenderProps<P>) => () => VNodeChild,
+): ComponentRenderer<P> {
+  return defineVueComponent({
+    props: componentRenderProps,
+    setup: (p) => setup(p as ComponentRenderProps<P>),
+  }) as ComponentRenderer<P>;
+}
 
 /** Render count per text, to see which Text components re-rendered. */
 export const textRenders = new Map<string, number>();

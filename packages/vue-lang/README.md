@@ -139,12 +139,12 @@ the model to correct its output (see "Errors and the correction loop").
 A renderer receives `props` (the evaluated props), `renderNode` and `statementId`. A plain
 function component gets all three; a component with a `props` option gets the ones it declares;
 any other component without a `props` option gets `props` and `renderNode` as attrs (as in 0.4).
-`defineRenderer` declares all three and types `props`:
+`componentRenderProps` declares all three:
 
 ```ts
 // greeting.ts
-import { defineComponent, defineRenderer } from "@openuidev/vue-lang";
-import { h } from "vue";
+import { componentRenderProps, defineComponent } from "@openuidev/vue-lang";
+import { defineComponent as defineVueComponent, h, type PropType } from "vue";
 import { z } from "zod/v4";
 
 const GreetingProps = z.object({
@@ -152,18 +152,24 @@ const GreetingProps = z.object({
   mood: z.enum(["happy", "excited"]).optional().describe("Tone of the greeting"),
 });
 
+const GreetingView = defineVueComponent({
+  props: {
+    ...componentRenderProps,
+    props: { type: Object as PropType<z.infer<typeof GreetingProps>>, required: true as const },
+  },
+  setup: (p) => () =>
+    h(
+      "div",
+      { class: p.props.mood === "excited" ? "text-xl font-bold" : "" },
+      `Hello, ${p.props.name}!`,
+    ),
+});
+
 export const Greeting = defineComponent({
   name: "Greeting",
   description: "Displays a greeting message",
   props: GreetingProps,
-  component: defineRenderer<z.infer<typeof GreetingProps>>(
-    (p) => () =>
-      h(
-        "div",
-        { class: p.props.mood === "excited" ? "text-xl font-bold" : "" },
-        `Hello, ${p.props.name}!`,
-      ),
-  ),
+  component: GreetingView,
 });
 ```
 
@@ -391,24 +397,22 @@ errors back to the model.
 
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
-- Vue boundaries catch errors from a component's setup, render and `onMounted` hook (Vue
-  `ErrorCodes.SETUP_FUNCTION`, `ErrorCodes.RENDER_FUNCTION` and the lifecycle hook `"m"`, which
-  Vue reports as "mounted hook"); errors in event handlers, watchers and other hooks go to Vue's
-  app error handler, as in any Vue app.
+- An element's boundary catches every error from its component and the component's own children
+  (setup, render, lifecycle hooks, event handlers, watchers), as 0.4 did, and reports it as a
+  render error; React boundaries catch only render errors.
 
 ## API Reference
 
 ### Component Definition
 
-| Export                      | Description                                                                                                                |
-| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `defineComponent(config)`   | Define a single component with a name, Zod props schema, description, and Vue renderer                                     |
-| `defineRenderer<P>(setup)`  | A Vue renderer with `props`, `renderNode` and `statementId` declared and typed (`componentRenderProps` is the declaration) |
-| `defineFunction(config)`    | A library function the model calls as `@Name(...)` ([docs](https://openui.com/docs/openui-lang/functions))                 |
-| `defineAction(config)`      | A custom action step a button can run, delivered to `onAction` ([docs](https://openui.com/docs/openui-lang/actions))       |
-| `createLibrary(definition)` | A library from components, functions and actions; `library.extend()` derives a new one                                     |
-| `action()`                  | Schema for an action prop (one step, or `Action([...])`)                                                                   |
-| `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read it with `useStateField()`                                                  |
+| Export                      | Description                                                                                                          |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `defineComponent(config)`   | Define a single component with a name, Zod props schema, description, and Vue renderer                               |
+| `defineFunction(config)`    | A library function the model calls as `@Name(...)` ([docs](https://openui.com/docs/openui-lang/functions))           |
+| `defineAction(config)`      | A custom action step a button can run, delivered to `onAction` ([docs](https://openui.com/docs/openui-lang/actions)) |
+| `createLibrary(definition)` | A library from components, functions and actions; `library.extend()` derives a new one                               |
+| `action()`                  | Schema for an action prop (one step, or `Action([...])`)                                                             |
+| `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read it with `useStateField()`                                            |
 
 Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
 
@@ -476,7 +480,7 @@ Use these inside component renderers to interact with the rendering context:
 | `useFormName()`              | Get the current form's name                                                                                                  |
 | `useStateField(name, value)` | A field bound to a `$variable` (props marked with `reactive()`) or a form field; pass getters or refs; `field.value` is live |
 
-A component renderer receives `props`, `renderNode` and `statementId` (those it declares, or all three for a plain function component): use `defineRenderer<P>(setup)` or declare `componentRenderProps`. Read state through these composables: they are tracked, so the component re-renders when the state it reads changes.
+A component renderer receives `props`, `renderNode` and `statementId` (those it declares, or all three for a plain function component): declare them with `componentRenderProps`. Read state through these composables: they are tracked, so the component re-renders when the state it reads changes.
 
 ### Form Validation
 

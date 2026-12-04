@@ -3,9 +3,10 @@ import { expect, it } from "vitest";
 import { h, nextTick } from "vue";
 import { z } from "zod/v4";
 import { useGetFieldValue } from "../context.js";
-import { createLibrary, defineComponent, defineRenderer } from "../library.js";
+import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
 import { useStateField } from "../useStateField.js";
+import { defineRenderer } from "./fixtures.js";
 
 // react-lang's context keeps its identity while text streams in, so an element a chunk leaves
 // unchanged does not re-render even when it reads state. The Vue context must not track the
