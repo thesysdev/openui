@@ -1,43 +1,36 @@
-// Publishing for every OpenUI for Kotlin artifact (Maven Central and Gradle Plugin Portal shape).
-// Applied after the module's own plugins and openui-coordinates.gradle.kts; the module's
+// The POM of every OpenUI for Kotlin publication, for Maven Central. Applied by the published modules
+// and the openui-gradle-plugin build after com.vanniktech.maven.publish, which adds the sources and
+// javadoc jars, signs, and uploads to the Central Portal (see PUBLISHING.md). The module's
 // `description` is the POM's.
-//   - on every Maven publication: the POM (name, description, url, MIT license, scm, developers),
-//     a sources jar and a javadoc jar (the Java modules' javadoc; empty for the Kotlin and Android
-//     modules, which Maven Central accepts);
-//   - signing, only when a key is given: -PsigningInMemoryKey=<ASCII-armored key> (or the environment
-//     variable ORG_GRADLE_PROJECT_signingInMemoryKey), with signingInMemoryKeyId and
-//     signingInMemoryKeyPassword when the key needs them. Off otherwise;
+//   - on every Maven publication (the plugin's marker too): name, description, url, MIT license,
+//     organization, developers, scm;
 //   - a file repository named `local`, only when -Popenui.localRepo=<folder> is given:
 //     `./gradlew publishAllPublicationsToLocalRepository -Popenui.localRepo=/path/to/repo`.
-// No remote repository is configured here.
-apply(plugin = "maven-publish")
-apply(plugin = "signing")
+// Credentials and the signing key are never read from this repository: only from ~/.gradle/gradle.properties
+// or ORG_GRADLE_PROJECT_* environment variables.
 
-val emptyJavadocJar = tasks.register<Jar>("openuiEmptyJavadocJar") {
-    description = "An empty javadoc jar (Maven Central requires one per artifact)"
-    archiveClassifier.set("javadoc")
-}
-
-// Kotlin/JVM and Java modules: sources and javadoc jars on the java component.
+// Kotlin modules get an empty javadoc jar (Maven Central accepts it); the Java plugin's is real javadoc.
 plugins.withId("java") {
-    extensions.configure<JavaPluginExtension> {
-        withSourcesJar()
-        withJavadocJar()
-    }
     tasks.withType<Javadoc>().configureEach {
         (options as StandardJavadocDocletOptions).addBooleanOption("Xdoclint:none", true)
         (options as StandardJavadocDocletOptions).addStringOption("quiet")
     }
 }
 
+// Signing (signAllPublications) is required only for an upload to Maven Central: a build without a key
+// still publishes to mavenLocal() or -Popenui.localRepo, unsigned. With a key it signs those too.
+plugins.withId("signing") {
+    extensions.configure<SigningExtension> {
+        setRequired(java.util.concurrent.Callable { gradle.taskGraph.allTasks.any { "MavenCentral" in it.name } })
+    }
+}
+
 extensions.configure<PublishingExtension> {
     publications.withType<MavenPublication>().configureEach {
-        // Android libraries: AGP adds the sources jar (singleVariant { withSourcesJar() }); add the javadoc jar.
-        if (plugins.hasPlugin("com.android.library")) artifact(emptyJavadocJar)
         pom {
             name.convention(project.name)
             description.convention(provider { project.description })
-            url.set("https://github.com/thesysdev/openui")
+            url.set("https://www.openui.com")
             licenses {
                 license {
                     name.set("MIT License")
@@ -66,17 +59,5 @@ extensions.configure<PublishingExtension> {
     }
     providers.gradleProperty("openui.localRepo").orNull?.let { folder ->
         repositories { maven { name = "local"; url = uri(file(folder)) } }
-    }
-}
-
-val signingKey = providers.gradleProperty("signingInMemoryKey").orNull
-if (signingKey != null) {
-    extensions.configure<SigningExtension> {
-        useInMemoryPgpKeys(
-            providers.gradleProperty("signingInMemoryKeyId").orNull,
-            signingKey,
-            providers.gradleProperty("signingInMemoryKeyPassword").orNull,
-        )
-        sign(extensions.getByType<PublishingExtension>().publications)
     }
 }

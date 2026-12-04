@@ -2,7 +2,7 @@
 // Written in Java so it loads on any Gradle 9 regardless of the Kotlin version Gradle embeds.
 plugins {
     `java-gradle-plugin`
-    `maven-publish`
+    id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
 apply(from = rootDir.resolve("../gradle/openui-coordinates.gradle.kts"))
@@ -54,7 +54,7 @@ val buildInfo = tasks.register("openuiBuildInfo") {
 sourceSets.main { java.srcDir(buildInfo) }
 
 gradlePlugin {
-    website.set("https://github.com/thesysdev/openui")
+    website.set("https://www.openui.com")
     vcsUrl.set("https://github.com/thesysdev/openui")
     plugins {
         create("openui") {
@@ -67,8 +67,14 @@ gradlePlugin {
     }
 }
 
-// The plugin's own publication (pluginMaven) and its marker (com.openui:com.openui.gradle.plugin) are
-// created by java-gradle-plugin; the shared script adds the POM fields, sources, javadoc and signing.
+// The plugin's own publication (pluginMaven) and its marker (com.openui:com.openui.gradle.plugin, which
+// `plugins { id("com.openui") }` resolves from Maven Central) are created by java-gradle-plugin;
+// com.vanniktech.maven.publish adds the sources and javadoc jars, signing and the Central upload, and the
+// shared script the POM fields.
+mavenPublishing {
+    publishToMavenCentral(automaticRelease = false)   // the owner presses Publish in the Portal
+    signAllPublications()                             // required only when publishing to Central
+}
 apply(from = rootDir.resolve("../gradle/openui-publishing.gradle.kts"))
 
 tasks.named<ValidatePlugins>("validatePlugins") {

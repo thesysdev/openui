@@ -1,7 +1,8 @@
-# OpenUI for Kotlin and Jetpack Compose 0.1.0
+# OpenUI for Kotlin and Jetpack Compose 1.3.0
 
 Render OpenUI Lang, the compact UI language an LLM streams, as native Compose views. Text renders while the model
-writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.3 with `react-ui`.
+writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.3 with `react-ui`. The version
+follows the openui-lang spec (1.3); fixes ship as 1.3.x patch releases.
 
 | Artifact | What |
 | --- | --- |
@@ -14,23 +15,34 @@ each library owns its look.
 
 ## Install
 
-Not yet published: the libraries go to Maven Central and the plugin to the Gradle Plugin Portal later. Until then,
-build from source and publish to your local Maven repository:
+The libraries and the plugin are on Maven Central (group `com.openui`). Resolve the plugin from it:
 
-```sh
-cd packages/kotlin-lang
-./gradlew publishToMavenLocal   # or publishAllToLocalRepository -Popenui.localRepo=/path/to/folder
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        google()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
 ```
 
-Then add `mavenLocal()` to `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` (next to
-`google()`, `mavenCentral()` and `gradlePluginPortal()`):
+To build from source instead: `./gradlew publishToMavenLocal` in `packages/kotlin-lang` (or
+`publishAllToLocalRepository -Popenui.localRepo=/path/to/folder`), and add `mavenLocal()` to both repository lists.
 
 ```kotlin
 // app/build.gradle.kts
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")   // required; the build says so when it is missing
-    id("com.openui") version "0.1.0"            // adds com.openui:openui, KSP and openui-ksp
+    id("com.openui") version "1.3.0"            // adds com.openui:openui, KSP and openui-ksp
 }
 openui { library = "AppLibrary" }               // the library openuiExportSpec writes
 ```
@@ -412,7 +424,7 @@ openui-ksp/src/test/incremental/check.sh          # KSP incremental processing k
 ```
 
 The Gradle plugin (`openui-gradle-plugin/`, an included build) has no tests, and `build` does not compile it; the
-publish tasks build it.
+publish tasks build it. Releasing to Maven Central: [PUBLISHING.md](PUBLISHING.md).
 
 The parity tests compute their references in Node at test time from this repository's packages: the shared
 fixture's prompt (lang-core's `generateSystemPrompt`) and onError through `packages/react-lang`, the streaming

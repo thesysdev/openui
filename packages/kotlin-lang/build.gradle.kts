@@ -2,11 +2,13 @@ plugins {
     kotlin("jvm") version "2.4.21" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("com.google.devtools.ksp") version "2.3.14" apply false   // :openui-fixture-it
+    id("com.vanniktech.maven.publish") version "0.37.0" apply false
 }
 
 // Maven coordinates <openui.group, default com.openui>:<module>:<version> (gradle/openui-coordinates.gradle.kts).
 // A build that includes this one (includeBuild) gets these projects substituted for those coordinates.
-// Publishing: gradle/openui-publishing.gradle.kts.
+// Publishing: com.vanniktech.maven.publish (sources and javadoc jars, signing, the Central Portal upload)
+// and gradle/openui-publishing.gradle.kts (the POM). Maintainers: PUBLISHING.md.
 val descriptions = mapOf(
     "openui-lang" to "OpenUI Lang for Kotlin: the parser and headless runtime (Kotlin standard library only).",
     "openui" to "OpenUI for Jetpack Compose: renders OpenUI Lang with a component library.",
@@ -21,9 +23,10 @@ subprojects {
 configure(published) {
     description = descriptions.getValue(project.name)
     plugins.withId("org.jetbrains.kotlin.jvm") {
-        apply(plugin = "maven-publish")
-        extensions.configure<PublishingExtension> {
-            publications.create<MavenPublication>("maven") { from(components["java"]) }
+        apply(plugin = "com.vanniktech.maven.publish")
+        extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
+            publishToMavenCentral(automaticRelease = false)   // the owner presses Publish in the Portal
+            signAllPublications()                             // required only when publishing to Central
         }
         apply(from = rootDir.resolve("gradle/openui-publishing.gradle.kts"))
     }
@@ -32,6 +35,7 @@ configure(published) {
 // Publishes the libraries and the com.openui Gradle plugin (an included build) together:
 //   ./gradlew publishToMavenLocal
 //   ./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo   (a folder, not ~/.m2)
+//   ./gradlew publishToMavenCentral                                          (maintainers: PUBLISHING.md)
 tasks.register("publishToMavenLocal") {
     group = "publishing"
     description = "Publishes the libraries and the com.openui Gradle plugin to the local Maven repository"
@@ -43,4 +47,10 @@ tasks.register("publishAllToLocalRepository") {
     description = "Publishes the libraries and the com.openui Gradle plugin to the folder -Popenui.localRepo names"
     dependsOn(published.map { "${it.path}:publishAllPublicationsToLocalRepository" })
     dependsOn(gradle.includedBuild("openui-gradle-plugin").task(":publishAllPublicationsToLocalRepository"))
+}
+tasks.register("publishToMavenCentral") {
+    group = "publishing"
+    description = "Uploads the libraries and the com.openui Gradle plugin to the Maven Central Portal (released by hand there)"
+    dependsOn(published.map { "${it.path}:publishToMavenCentral" })
+    dependsOn(gradle.includedBuild("openui-gradle-plugin").task(":publishToMavenCentral"))
 }

@@ -13,7 +13,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 dependencies {
-    implementation("com.openui:openui:0.1.0")
-    ksp("com.openui:openui-ksp:0.1.0")
+    implementation("com.openui:openui:1.3.0")
+    ksp("com.openui:openui-ksp:1.3.0")
     ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")
 }
