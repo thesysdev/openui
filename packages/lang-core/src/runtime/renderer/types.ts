@@ -76,8 +76,6 @@ export interface RendererRuntime {
   unmount(): void;
   /** Store and query notifications: render again. */
   subscribe(listener: () => void): () => void;
-  /** Rebuild the query manager: every query runs again without cached results. */
-  refetch(): void;
   /** Refetch the failed queries. */
   retry(): void;
   /** The current raw parse result (for action handlers). */

@@ -576,31 +576,8 @@ describe("exported parameter types", () => {
   });
 });
 
-describe("refetch and retry", () => {
+describe("retry", () => {
   const program = 'root = Stack([t])\nq = Query("load", {}, {n: 0})\nt = Text("n=" + q.n)';
-
-  it("refetch builds a new query manager: results clear and every query fetches once", async () => {
-    let n = 0;
-    let release = () => {};
-    const load = vi.fn(() => {
-      n++;
-      if (n === 1) return Promise.resolve({ n });
-      return new Promise((resolve) => (release = () => resolve({ n })));
-    });
-    const msg = createHeadlessRenderer({});
-    msg.update(inputs({ response: program, toolProvider: { load } }));
-    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=1"));
-    const manager = msg.view()!.queryManager;
-    msg.runtime.refetch();
-    await msg.settled();
-    expect(msg.view()!.queryManager).not.toBe(manager);
-    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
-    expect(child(msg.tree()!.root, 0).props.text).toBe("n=0");
-    release();
-    await vi.waitFor(() => expect(child(msg.tree()!.root, 0).props.text).toBe("n=2"));
-    expect(load).toHaveBeenCalledTimes(2);
-    msg.unmount();
-  });
 
   it("retry refetches the failed queries", async () => {
     let fail = true;

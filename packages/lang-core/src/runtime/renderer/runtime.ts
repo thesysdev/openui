@@ -112,7 +112,6 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   // and patches).
   let settled = { revision: null as string | null, names: new Set<string>() };
   let runtimeErrors: OpenUIError[] = [];
-  let refetches = 0;
   let last: Frame | null = null;
   // The latest render's output pair, and the one the last commit acted on.
   type Out = { view: RendererView; tree: RendererTree };
@@ -208,11 +207,9 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     const parsed = memo.parsed([bundle.program, bundle.error, isStreaming], () =>
       parse(parser, bundle, isStreaming),
     );
-    // Switching to or from no provider builds a new manager, as react-lang does; so does refetch.
+    // Switching to or from no provider builds a new manager, as react-lang does.
     const provider = options.toolProvider?.() != null ? toolProvider : null;
-    const queryManager = memo.queryManager([provider, refetches], () =>
-      createQueryManager(provider),
-    );
+    const queryManager = memo.queryManager([provider], () => createQueryManager(provider));
     const evaluationContext = memo.context([queryManager], (): EvaluationContext => ({
       getState: (name: string) => unwrapFieldValue(store.get(name)),
       resolveRef: (name: string) => {
@@ -457,10 +454,6 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       return () => {
         listeners.delete(listener);
       };
-    },
-    refetch() {
-      refetches++;
-      notify();
     },
     retry() {
       if (!last || last.bundleBlocked) return;
