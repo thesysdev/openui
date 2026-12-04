@@ -124,7 +124,8 @@ function dualSchema(
 /** Throws for required keys `input` lacks, before any request. */
 function checkInput(name: ToolName, input: Record<string, unknown>) {
   const keys = missing(input, Object.keys(INPUTS[name]));
-  if (keys.length) throw new OpenUIApiError(`${keys.join(", ")} is required.`, "invalid_input");
+  if (keys.length)
+    throw new OpenUIApiError(`${keys.join(", ")} is required.`, "invalid_input", 400);
 }
 
 /** Runs one tool as `context`'s user. The reminder follows the reference line, which renderers ignore. */
