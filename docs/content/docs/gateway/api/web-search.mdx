@@ -106,9 +106,9 @@ Each successful call is charged Exa's price from your credits, with no markup, a
 
 The endpoint returns the same error shape as the Chat Completions and Responses APIs. For a `400`, `message` is a list of every problem.
 
-| Status | Type                    | When                                                                                                                                          |
-| ------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `invalid_request_error` | `query` is missing, empty, or longer than 2,048 characters; `num_results` is not 1 to 10; or `user_location` is not a two-letter country code |
-| `401`  | `invalid_api_key`       | The API key is missing or invalid                                                                                                             |
-| `429`  | `rate_limit_error`      | The organization has no credits, has reached its spend limit, or billing is suspended                                                         |
-| `500`  | `internal_server_error` | The search provider failed, and nothing is charged                                                                                            |
+| Status | Type                    | When                                                                                                                                                                                                                            |
+| ------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `invalid_request_error` | `query` is missing, empty, or longer than 2,048 characters; `num_results` is not 1 to 10; or `user_location` is not a two-letter country code                                                                                   |
+| `401`  | `invalid_api_key`       | The API key is missing or invalid                                                                                                                                                                                               |
+| `429`  | `rate_limit_error`      | The organization has no credits, has reached a limit, or billing is suspended. The `message` names the Console page that fixes it: [Limits](https://console.thesys.dev/limits) or [Credits](https://console.thesys.dev/credits) |
+| `500`  | `internal_server_error` | The search provider failed, and nothing is charged                                                                                                                                                                              |
