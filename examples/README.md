@@ -31,6 +31,7 @@ through `openui create --example <name>`.
 
 | Example                                                     | Demonstrates                                                                               |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Agno](./agent-frameworks/agno)                             | An AgentOS agent streamed into OpenUI with shared session persistence                      |
 | [Google ADK](./agent-frameworks/google-adk)                 | A Google ADK TypeScript agent streaming OpenUI Lang to a Next.js client                    |
 | [LangGraph Platform](./agent-frameworks/langgraph-platform) | A DeepAgents graph on LangGraph Platform, streamed to OpenUI through the LangChain adapter |
 | [Mastra](./agent-frameworks/mastra)                         | A Mastra agent connected to OpenUI through AG-UI                                           |
