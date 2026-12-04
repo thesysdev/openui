@@ -33,17 +33,6 @@ export class McpToolError extends Error {
 }
 
 /**
- * What an MCP `callTool` resolves to. `content` is absent on a legacy result,
- * which carries `toolResult` instead.
- */
-export interface McpCallToolResult {
-  content?: Array<{ type: string; text?: string; [key: string]: unknown }>;
-  structuredContent?: unknown;
-  toolResult?: unknown;
-  isError?: boolean;
-}
-
-/**
  * Minimal shape of an MCP Client — matches @modelcontextprotocol/sdk Client
  * without requiring it as a hard import. Users can pass any object that
  * implements these methods.
@@ -52,7 +41,11 @@ export interface McpClientLike {
   callTool(
     params: { name: string; arguments?: Record<string, unknown> },
     options?: unknown,
-  ): Promise<McpCallToolResult>;
+  ): Promise<{
+    content: Array<{ type: string; text?: string; [key: string]: unknown }>;
+    structuredContent?: unknown;
+    isError?: boolean;
+  }>;
   close?(): Promise<void>;
 }
 
@@ -60,7 +53,11 @@ export interface McpClientLike {
  * Extract the actual data from an MCP callTool result.
  * Prefers structuredContent (machine-readable JSON), falls back to parsing text content.
  */
-export function extractToolResult(result: McpCallToolResult): unknown {
+export function extractToolResult(result: {
+  content: Array<{ type: string; text?: string; [key: string]: unknown }>;
+  structuredContent?: unknown;
+  isError?: boolean;
+}): unknown {
   if (result.isError) {
     const errorText = result.content
       ?.filter((c) => c.type === "text")

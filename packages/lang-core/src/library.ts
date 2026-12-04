@@ -178,7 +178,7 @@ export interface Library<C = unknown, A extends AnyAction = AnyAction> {
   readonly __libraryId: string;
 
   prompt(options?: PromptOptions): string;
-  toSpec(): LibrarySpec & { schema: LibraryJSONSchema };
+  toSpec(): PromptSpec;
   toJSONSchema(): LibraryJSONSchema;
   /** Derive a new library (the base stays untouched); create it at module scope, parsers memoize by identity. */
   extend?<A2 extends AnyAction = never>(
@@ -319,7 +319,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
       return generatePrompt(spec);
     },
 
-    toSpec(): LibrarySpec & { schema: LibraryJSONSchema } {
+    toSpec(): LibrarySpec {
       return {
         root: input.root,
         components: buildComponentSpecs(componentsRecord, reg),
