@@ -2,7 +2,7 @@
 
 export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openuidev/lang-core";
 export type { ActionRef, DefinedAction, DefinedFunction } from "@openuidev/lang-core";
-export { componentRenderProps, createLibrary, defineComponent, defineRenderer } from "./library.js";
+export { componentRenderProps, createLibrary, defineComponent } from "./library.js";
 export type {
   ComponentGroup,
   ComponentRenderProps,

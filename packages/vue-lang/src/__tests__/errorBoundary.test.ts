@@ -4,9 +4,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it, vi } from "vitest";
 import { h, onMounted, ref } from "vue";
 import { z } from "zod/v4";
-import { createLibrary, defineComponent, defineRenderer } from "../library.js";
+import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
-import { Field, Stack, Text } from "./fixtures.js";
+import { defineRenderer, Field, Stack, Text } from "./fixtures.js";
 
 // Throws for the text "boom", while `failing` is set (except for the text "new"), or after a
 // click while `broken` is set
@@ -196,4 +196,53 @@ it("catches an error thrown in a component's onMounted and hides the element", a
   expect(errorHandler).not.toHaveBeenCalled();
   expect(wrapper.find("i").exists()).toBe(false);
   expect(wrapper.text()).toContain("sibling");
+});
+
+it("catches an error from the element's event handler as its render error, as 0.4 did", async () => {
+  const Clicky = defineComponent({
+    name: "Clicky",
+    props: z.object({ text: z.string() }),
+    description: "throws when clicked",
+    component: defineRenderer<{ text: string }>(
+      (p) => () =>
+        h(
+          "button",
+          {
+            onClick: () => {
+              throw new Error("click failed");
+            },
+          },
+          p.props.text,
+        ),
+    ),
+  });
+  const errorHandler = vi.fn();
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Clicky] }),
+      response: 'root = Stack([Clicky("go"), Text("sibling")])',
+      isStreaming: false,
+      onError: (e: OpenUIError[]) => errors.push(e),
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  await wrapper.find("button").trigger("click");
+  await flushPromises();
+  expect(errorHandler).not.toHaveBeenCalled();
+  expect(errors.at(-1)?.map((e) => [e.code, e.component])).toEqual([["render-error", "Clicky"]]);
+  // The last good element shows again, and its sibling is untouched
+  expect(wrapper.find("button").text()).toBe("go");
+  expect(wrapper.find(".text").text()).toBe("sibling");
+});
+
+it("leaves a nested element's error to that element's boundary", async () => {
+  const { codes, errors } = view(
+    'root = Stack([Stack([Fragile("boom")]), Text("sibling")])',
+    false,
+  );
+  await flushPromises();
+  expect(codes()).toEqual(["render-error"]);
+  expect(errors.at(-1)?.[0]?.component).toBe("Fragile");
 });

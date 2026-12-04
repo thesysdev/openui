@@ -3,9 +3,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it } from "vitest";
 import { h, isProxy } from "vue";
 import { z } from "zod/v4";
-import { createLibrary, defineComponent, defineRenderer } from "../library.js";
+import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
-import { render, Stack, textRenders } from "./fixtures.js";
+import { defineRenderer, render, Stack, textRenders } from "./fixtures.js";
 
 beforeEach(() => textRenders.clear());
 

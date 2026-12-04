@@ -1,27 +1,15 @@
-// The Vue view layer over lang-core's renderer runtime: boundary phases, render props, renderNode's
+// The Vue view layer over lang-core's renderer runtime: render props, renderNode's
 // result, context refs, field validation and the brand rule.
 import { mount } from "@vue/test-utils";
 import { expect, it } from "vitest";
-import {
-  defineComponent as defineVueComponent,
-  ErrorCodes,
-  h,
-  type FunctionalComponent,
-} from "vue";
+import { defineComponent as defineVueComponent, h, type FunctionalComponent } from "vue";
 import { z } from "zod/v4";
 import { useIsStreaming } from "../context.js";
 import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
-import { RENDER_PHASES, renderDeep } from "../RenderNode.js";
+import { renderDeep } from "../RenderNode.js";
 import { createFormValidation } from "../validation.js";
 import { Stack } from "./fixtures.js";
-
-it("catches setup and render errors by Vue's ErrorCodes", () => {
-  expect([ErrorCodes.SETUP_FUNCTION, ErrorCodes.RENDER_FUNCTION]).toEqual([0, 1]);
-  expect(RENDER_PHASES).toContain("https://vuejs.org/error-reference/#runtime-0");
-  expect(RENDER_PHASES).toContain("https://vuejs.org/error-reference/#runtime-1");
-  expect(RENDER_PHASES).toContain("render function");
-});
 
 it("passes components only the render props they declare; function components get all three", () => {
   const seen: Record<string, unknown>[] = [];

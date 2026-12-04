@@ -8,14 +8,7 @@ import {
   type ComponentRenderProps as CoreRenderProps,
   type DefinedAction,
 } from "@openuidev/lang-core";
-import {
-  markRaw,
-  defineComponent as vueDefineComponent,
-  type Component,
-  type PropType,
-  type VNode,
-  type VNodeChild,
-} from "vue";
+import { markRaw, type Component, type PropType, type VNode } from "vue";
 import type { z } from "zod/v4";
 import type { $ZodObject } from "zod/v4/core";
 
@@ -73,6 +66,23 @@ export type LibraryExtension<A extends AnyAction = AnyAction> = CoreLibraryExten
 /**
  * Define a component with name, schema, description, and renderer.
  * Returns a `.ref` for parent schemas.
+ *
+ * @example
+ * ```ts
+ * import { componentRenderProps, defineComponent } from "@openuidev/vue-lang";
+ * import { defineComponent as defineVueComponent, h } from "vue";
+ * import { z } from "zod/v4";
+ *
+ * const TabItem = defineComponent({
+ *   name: "TabItem",
+ *   props: z.object({ value: z.string(), trigger: z.string(), content: z.array(ContentChildUnion) }),
+ *   description: "Tab panel",
+ *   component: defineVueComponent({
+ *     props: componentRenderProps,
+ *     setup: (p) => () => h("section", [p.renderNode(p.props.content)]),
+ *   }),
+ * });
+ * ```
  */
 export function defineComponent<T extends $ZodObject>(config: {
   name: string;
@@ -88,6 +98,14 @@ export function defineComponent<T extends $ZodObject>(config: {
 /**
  * Create a component library from defined components, functions and custom actions.
  * `library.extend(...)` derives a new library (lang-core).
+ *
+ * @example
+ * ```ts
+ * const library = createLibrary({
+ *   components: [TabItem, Tabs, Card],
+ *   root: "Card",
+ * });
+ * ```
  */
 export function createLibrary<A extends AnyAction = never>(
   input: LibraryDefinition<A>,
@@ -106,7 +124,7 @@ function raw<A extends AnyAction>(library: Required<Library<A>>): Required<Libra
   );
 }
 
-// ─── defineRenderer (Vue) ────────────────────────────────────────────────────
+// ─── Render props (Vue) ──────────────────────────────────────────────────────
 
 /** The runtime props a component renderer declares: `props`, `renderNode` and `statementId`. */
 export const componentRenderProps = {
@@ -117,23 +135,3 @@ export const componentRenderProps = {
   },
   statementId: String,
 };
-
-/**
- * Define a component renderer with typed props. `setup` runs once per instance and returns
- * the render function; read `p.props` inside it (or in getters) to follow updates.
- *
- * @example
- * ```ts
- * const Badge = defineRenderer<{ label: string }>((p) => () => h("span", p.props.label));
- * ```
- */
-export function defineRenderer<P>(
-  setup: (p: ComponentRenderProps<P>) => () => VNodeChild,
-  options: { name?: string } = {},
-): ComponentRenderer<P> {
-  return vueDefineComponent({
-    name: options.name,
-    props: componentRenderProps,
-    setup: (p) => setup(p as ComponentRenderProps<P>),
-  }) as ComponentRenderer<P>;
-}
