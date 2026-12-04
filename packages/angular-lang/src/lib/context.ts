@@ -229,7 +229,11 @@ export function injectSetDefaultValue(options: () => SetDefaultValueOptions): vo
  * `context` (the injected context when null, so call it in an injection context).
  */
 export function setDefaultValue(
-  options: SetDefaultValueOptions & { isStreaming?: boolean },
+  options: Omit<SetDefaultValueOptions, "formName"> & {
+    /** The form name, or the signal `injectFormName()` returns (read here). */
+    formName?: FormNameArg;
+    isStreaming?: boolean;
+  },
   context: {
     setFieldValue: (
       formName: string | undefined,
@@ -247,7 +251,7 @@ export function setDefaultValue(
     options.defaultValue !== undefined
   ) {
     resolvedContext.setFieldValue(
-      options.formName,
+      formNameOf(options.formName),
       options.componentType,
       options.name,
       options.defaultValue,

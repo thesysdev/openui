@@ -21,6 +21,9 @@ catalogs:
     '@angular/platform-browser':
       specifier: ^22.1.5
       version: 22.1.7
+    '@angular/platform-server':
+      specifier: ^22.1.5
+      version: 22.1.7
     '@types/node':
       specifier: ^22.15.32
       version: 22.20.1
@@ -343,7 +346,7 @@ importers:
         specifier: 'catalog:'
         version: 22.1.7(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))
       '@angular/platform-server':
-        specifier: 22.1.7
+        specifier: 'catalog:'
         version: 22.1.7(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.1.7)(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@angular/platform-browser@22.1.7(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2)))(rxjs@7.8.2)
       jsdom:
         specifier: 'catalog:'

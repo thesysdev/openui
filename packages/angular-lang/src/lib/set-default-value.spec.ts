@@ -1,7 +1,8 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setDefaultValue, type OpenUiContextValue } from "./context";
-import { OPENUI_CONTEXT } from "./tokens";
+import { injectFormName, setDefaultValue, type OpenUiContextValue } from "./context";
+import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
 // The deprecated 0.4 helper: same rule and arguments as 0.4.
 describe("setDefaultValue (deprecated)", () => {
@@ -46,6 +47,26 @@ describe("setDefaultValue (deprecated)", () => {
       "email",
       "hello@example.com",
       true,
+    );
+  });
+
+  it("accepts the signal injectFormName() returns as the form name, as 0.4 code passes it", () => {
+    const setFieldValue = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: OPENUI_CONTEXT, useValue: { setFieldValue } as unknown as OpenUiContextValue },
+        { provide: OPENUI_FORM_NAME, useValue: signal("contact") },
+      ],
+    });
+    TestBed.runInInjectionContext(() =>
+      setDefaultValue({ ...options, formName: injectFormName() }),
+    );
+    expect(setFieldValue).toHaveBeenCalledWith(
+      "contact",
+      "Input",
+      "email",
+      "hello@example.com",
+      false,
     );
   });
 
