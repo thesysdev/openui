@@ -10,21 +10,17 @@ Use these libraries to define composables a model can render, export their spec 
 ```kotlin title="app/build.gradle.kts"
 plugins {
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "0.1.0"
+    id("com.openui") version "1.3.0"
 }
 
 openui { library = "AppLibrary" }
 ```
 
-<Callout type="warn">
-  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, clone the
-  [openui repository](https://github.com/thesysdev/openui), run `./gradlew publishToMavenLocal` in
-  `packages/kotlin-lang`, and add `mavenLocal()` to `pluginManagement` and
-  `dependencyResolutionManagement` repositories in `settings.gradle.kts`. See
-  [Install](/docs/platforms/jetpack-compose#install) for the full steps.
-</Callout>
+The libraries and the plugin are on Maven Central, group `com.openui`. Add `mavenCentral()` to the
+`pluginManagement` repositories in `settings.gradle.kts` so Gradle finds the plugin. See
+[Install](/docs/platforms/jetpack-compose#install) for the full steps.
 
-Version `0.1.0` requires Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later, compileSdk 37 or newer, and minSdk 26.
+Version `1.3.0` follows the openui-lang spec 1.3 and requires Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later, compileSdk 37 or newer, and minSdk 26.
 
 | Artifact                 | Contents                                                               |
 | :----------------------- | :--------------------------------------------------------------------- |

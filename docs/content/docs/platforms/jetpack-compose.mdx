@@ -28,41 +28,25 @@ The `com.openui:openui` library renders OpenUI Lang with your composables as the
 
 ## Install
 
-<Callout type="warn">
-  The libraries are not on Maven Central or the Gradle Plugin Portal yet. Until they are, publish
-  them to your local Maven repository from a clone of the [openui
-  repository](https://github.com/thesysdev/openui).
-</Callout>
-
-Requires JDK 17+:
-
-```bash
-git clone https://github.com/thesysdev/openui
-cd openui/packages/kotlin-lang
-./gradlew publishToMavenLocal
-```
-
-Add `mavenLocal()` to your app's repositories:
+The libraries and the Gradle plugin are on Maven Central, group `com.openui`. Add `mavenCentral()` to the plugin repositories so Gradle finds the plugin:
 
 ```kotlin title="settings.gradle.kts"
 pluginManagement {
     repositories {
-        mavenLocal()
-        google()
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
+        google()
     }
 }
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
         google()
         mavenCentral()
     }
 }
 ```
 
-To publish to a folder instead, run `./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo` and add `maven { url = uri("/path/to/repo") }` in place of `mavenLocal()`.
+To build from source instead, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang` of a clone of the [openui repository](https://github.com/thesysdev/openui) (JDK 17+) and add `mavenLocal()` to both repository lists.
 
 Declare the Compose compiler plugin at your Kotlin version. Android Studio's Compose template already does.
 
@@ -78,7 +62,7 @@ Then apply the plugins in your app module:
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "0.1.0"
+    id("com.openui") version "1.3.0"
 }
 
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
