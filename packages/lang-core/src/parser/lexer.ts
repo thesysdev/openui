@@ -5,6 +5,91 @@
 import { T, type Token } from "./tokens";
 
 /**
+ * Escape decoding for double-quoted strings (JSON escapes per spec §1.3,
+ * raw newlines and tabs allowed per spec §1.4).
+ *
+ * Decodes directly rather than via JSON.parse, which rejects exactly the two
+ * shapes openui-lang accepts: strings holding raw control characters, and —
+ * while streaming — a string whose final `\u` escape is still incomplete
+ * (#1445). malformed or incomplete escapes are kept as literal text rather
+ * than discarding the rest of the string.
+ */
+function decodeDoubleQuoted(raw: string, isClosed: boolean): string {
+  // raw includes the opening quote and, when closed, the closing quote; when
+  // the input simply ended (streaming), the trailing incomplete escape and the
+  // "closing" boundary characters are part of the body and kept as written.
+  const body =
+    isClosed && raw.length > 1 && raw[raw.length - 1] === '"' ? raw.slice(1, -1) : raw.slice(1);
+  let out = "";
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c !== "\\") {
+      out += c;
+      continue;
+    }
+    const next = body[i + 1];
+    if (next === undefined) {
+      out += "\\"; // trailing backslash (streaming): keep literally
+      break;
+    }
+    switch (next) {
+      case '"':
+        out += '"';
+        i++;
+        break;
+      case "\\":
+        out += "\\";
+        i++;
+        break;
+      case "/":
+        out += "/";
+        i++;
+        break;
+      case "n":
+        out += "\n";
+        i++;
+        break;
+      case "t":
+        out += "\t";
+        i++;
+        break;
+      case "r":
+        out += "\r";
+        i++;
+        break;
+      case "b":
+        out += "\b";
+        i++;
+        break;
+      case "f":
+        out += "\f";
+        i++;
+        break;
+      case "u": {
+        const hex = body.slice(i + 2, i + 6);
+        if (hex.length === 4 && /^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 5;
+        } else {
+          // Incomplete \u escape (chunk ends mid-escape while streaming, or a
+          // malformed one): keep what is there literally; the complete form
+          // decodes on the next parse once the rest has streamed in.
+          out += "\\u";
+          i++;
+        }
+        break;
+      }
+      default:
+        // Unknown escape: keep the backslash so no information is lost
+        out += "\\" + next;
+        i++;
+        break;
+    }
+  }
+  return out;
+}
+
+/**
  * Tokenize an openui-lang source string into a flat token array.
  *
  * Handles all token types: identifiers, literals, operators,
@@ -209,17 +294,11 @@ export function tokenize(src: string): Token[] {
         }
       }
       const rawString = src.slice(start, i);
-      try {
-        // Let JavaScript's native JSON parser handle all unescaping (\n, \t, \uXXXX, etc.)
-        // If the string is incomplete (streaming), we add a closing quote to parse what we have so far.
-        const validJsonString = isClosed ? rawString : rawString + '"';
-        tokens.push({ t: T.Str, v: JSON.parse(validJsonString) });
-      } catch {
-        // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
-        // Strip the quotes and return the raw text so the UI doesn't crash
-        const stripped = rawString.replace(/^"|"$/g, "");
-        tokens.push({ t: T.Str, v: stripped });
-      }
+      // Decode escapes directly instead of via JSON.parse: JSON.parse rejects
+      // raw control characters (spec §1.4 allows raw newlines in strings) and
+      // incomplete \u escapes mid-stream, and its catch-fallback then kept
+      // EVERY escape in the string as literal backslash text (#1445).
+      tokens.push({ t: T.Str, v: decodeDoubleQuoted(rawString, isClosed) });
       continue;
     }
 
