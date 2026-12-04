@@ -1,5 +1,6 @@
 import { fireEvent } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { getFormName, type OpenUIContextValue } from "../lib/index.js";
 import { renderProgram, settle } from "./fixtures/render.js";
 
 const PROGRAM = 'root = Group("f", [LegacyField("q", "dflt")])';
@@ -17,6 +18,27 @@ describe("0.4-style form fields", () => {
     expect(view.onStateUpdate).toHaveBeenLastCalledWith({
       f: { q: { value: "abc", componentType: "LegacyField" } },
     });
+  });
+
+  it("triggerAction given the getFormName() getter sends the real form name and its state", async () => {
+    const view = renderProgram(PROGRAM);
+    await settle();
+    await view.type("q", "abc");
+    await view.click("Submit q");
+    expect(view.onAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "continue_conversation",
+        formName: "f",
+        formState: { f: { q: { value: "abc", componentType: "LegacyField" } } },
+      }),
+    );
+  });
+
+  it("the context methods accept the getFormName() getter as the form name", () => {
+    type Getter = ReturnType<typeof getFormName>;
+    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["getFieldValue"]>[0]>();
+    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["setFieldValue"]>[0]>();
+    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["triggerAction"]>[1]>();
   });
 
   it("shows saved state under the real form name", async () => {

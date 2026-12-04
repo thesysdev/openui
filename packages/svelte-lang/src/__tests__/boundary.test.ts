@@ -123,20 +123,39 @@ describe("element error boundary", () => {
     expect(codes(view)).toContain("render-error");
   });
 
-  it("forgets a failure when the element loses its component, and renders it again later", async () => {
-    const view = renderProgram(program("x", true));
-    await settle();
-    const thrower = library.components["Thrower"]!;
-    const withoutThrower = {
-      ...library,
-      components: { ...library.components, Thrower: { ...thrower, component: undefined as never } },
+  // A new library starts a new message, so these tests take the component away from the same
+  // library object: the element's boundary sees its component go (RenderNode's `!Comp` branch).
+  function libraryWithRemovableThrower() {
+    const own = library.extend({});
+    const thrower = own.components["Thrower"]!;
+    return {
+      library: own,
+      remove: () => {
+        (own.components as Record<string, unknown>)["Thrower"] = {
+          ...thrower,
+          component: undefined,
+        };
+      },
+      restore: () => {
+        (own.components as Record<string, unknown>)["Thrower"] = thrower;
+      },
     };
-    await view.update({ library: withoutThrower });
+  }
+
+  it("forgets a failure when the element loses its component, and renders it again later", async () => {
+    const own = libraryWithRemovableThrower();
+    const view = renderProgram(program("x", true), { library: own.library });
+    await settle();
+    expect(codes(view)).toContain("render-error");
+    own.remove();
+    await view.update({ response: program("x2", true) });
     await settle();
     expect(view.container.textContent).toBe("");
-    await view.update({ library, response: program("y", false) });
+    own.restore();
+    await view.update({ response: program("y", false) });
     await settle();
     expect(view.container.textContent).toBe("y");
+    expect(codes(view)).not.toContain("render-error");
   });
 
   it("drops a failed element's error when it unmounts", async () => {
@@ -150,19 +169,13 @@ describe("element error boundary", () => {
   });
 
   it("drops a failed element's error when it loses its component", async () => {
-    const view = renderProgram(program("x", true));
+    const own = libraryWithRemovableThrower();
+    const view = renderProgram(program("x", true), { library: own.library });
     await settle();
     expect(codes(view)).toContain("render-error");
-    const thrower = library.components["Thrower"]!;
-    const withoutThrower = {
-      ...library,
-      components: { ...library.components, Thrower: { ...thrower, component: undefined as never } },
-    };
+    own.remove();
     // A new statement re-runs the aggregation, so a stale error would show in this call
-    await view.update({
-      library: withoutThrower,
-      response: program("x", true) + '\nextra = Box("e")',
-    });
+    await view.update({ response: program("x", true) + '\nextra = Box("e")' });
     await settle();
     expect(codes(view)).not.toContain("render-error");
   });

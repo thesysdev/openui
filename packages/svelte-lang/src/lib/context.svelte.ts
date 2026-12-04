@@ -13,6 +13,15 @@ import { getRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelt
 
 // ─── OpenUI context ───
 
+/** A value, or a getter for it (pass getters for props so the latest value is read). */
+export type MaybeGetter<T> = T | (() => T);
+
+/**
+ * A form name as the context methods accept it: the name, or the getter `getFormName()` returns.
+ * The context reads a getter when it is called.
+ */
+export type FormNameArg = MaybeGetter<string | undefined>;
+
 /**
  * Shared context provided by <Renderer /> to all rendered components.
  * Properties are live getters: read them where you need them (in markup, `$derived` or
@@ -32,7 +41,7 @@ export interface OpenUIContextValue {
    */
   triggerAction: (
     userMessage: string,
-    formName?: string,
+    formName?: FormNameArg,
     action?: ActionPlan | ActionConfig,
   ) => void | Promise<void>;
 
@@ -43,7 +52,7 @@ export interface OpenUIContextValue {
   readonly isQueryLoading: boolean;
 
   /** Get a field value. Top-level for $bindings, nested under formName for form fields. */
-  getFieldValue: (formName: string | undefined, name: string) => any;
+  getFieldValue: (formName: FormNameArg, name: string) => any;
 
   /**
    * Set a form field value, stored as `{ value, componentType }`.
@@ -51,7 +60,7 @@ export interface OpenUIContextValue {
    * @param shouldTriggerSaveCallback  When true (default), also calls onStateUpdate.
    */
   setFieldValue: (
-    formName: string | undefined,
+    formName: FormNameArg,
     componentType: string | undefined,
     name: string,
     value: unknown,
@@ -160,9 +169,6 @@ export function getFormName(): () => string | undefined {
 
 // ─── Default value helper ───
 
-/** A value, or a getter for it (pass getters for props so the latest value is read). */
-export type MaybeGetter<T> = T | (() => T);
-
 /** Reads a value given as a plain value or a getter. */
 export function read<T>(value: MaybeGetter<T>): T {
   return typeof value === "function" ? (value as () => T)() : value;
@@ -181,7 +187,7 @@ export function useSetDefaultValue({
   defaultValue,
   shouldTriggerSaveCallback = false,
 }: {
-  formName?: MaybeGetter<string | undefined>;
+  formName?: FormNameArg;
   componentType?: string;
   name: MaybeGetter<string>;
   defaultValue: MaybeGetter<unknown>;
@@ -210,7 +216,7 @@ export function useSetDefaultValue({
 
 /**
  * The context value over one renderer runtime; every field reads the current view. A form name
- * may also be the getter `getFormName()` returns (0.4 code passed its result on as the name).
+ * may be the getter `getFormName()` returns (0.4 code passes its result on as the name).
  */
 export function createOpenUIContext(
   message: RendererRuntimeBinding,

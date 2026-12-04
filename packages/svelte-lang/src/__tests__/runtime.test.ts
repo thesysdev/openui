@@ -51,6 +51,33 @@ describe("renderer runtime glue", () => {
     expect(view.container.textContent).toContain("after");
   });
 
+  it("calls no callbacks after unmount while a query is in flight", async () => {
+    let resolve!: (value: unknown) => void;
+    let reject!: (error: unknown) => void;
+    const program =
+      'root = Box("", [Box(a.v), Box(b.v)])\na = Query("ok", {}, {v: ""})\nb = Query("fail", {}, {v: ""})';
+    const view = renderProgram(program, {
+      toolProvider: {
+        ok: () => new Promise((r) => (resolve = r)),
+        fail: () => new Promise((_, r) => (reject = r)),
+      },
+    });
+    await settle();
+    expect(resolve).toBeDefined();
+    expect(reject).toBeDefined();
+    const before = [view.onAction, view.onStateUpdate, view.onError, view.onParseResult].map(
+      (spy) => spy.mock.calls.length,
+    );
+    view.unmount();
+    resolve({ v: "late" });
+    reject(new Error("late failure"));
+    await settle();
+    const after = [view.onAction, view.onStateUpdate, view.onError, view.onParseResult].map(
+      (spy) => spy.mock.calls.length,
+    );
+    expect(after).toEqual(before);
+  });
+
   it("delivers each new parse result once, after mount", async () => {
     const view = renderProgram('root = Box("a")');
     await settle();
