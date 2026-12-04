@@ -6,6 +6,7 @@
 import AppKit
 @testable import OpenUI
 import SwiftUI
+import CoreML
 import Vision
 import XCTest
 @testable import OpenUIIntelligentUI
@@ -50,6 +51,7 @@ final class Drawn {
          colorScheme: ColorScheme = .light, streaming: Bool = false, reduceMotion: Bool? = nil,
          scrollAnchor: UnitPoint? = nil,
          environment: @escaping (inout EnvironmentValues) -> Void = { _ in }) {
+        TestWindows.quiet
         recorder = Recorder()
         let box = EventBox()
         session = OpenUISession(library: library, onAction: { box.events.append($0) })
@@ -57,6 +59,7 @@ final class Drawn {
         window = KeyWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless],
                            backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.appearance = NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)
         // `scrollAnchor`: the default scroll anchor of the host around the page, as a chat list that
         // opens at its newest message sets (`.defaultScrollAnchor(.bottom)`).
@@ -119,6 +122,7 @@ final class Drawn {
         view.cacheDisplay(in: view.bounds, to: rep)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
+        request.readOnTheCPU()
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
@@ -186,6 +190,7 @@ final class Drawn {
         view.cacheDisplay(in: view.bounds, to: rep)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
+        request.readOnTheCPU()
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
         let size = view.bounds.size
@@ -372,6 +377,7 @@ final class Drawn {
         view.cacheDisplay(in: view.bounds, to: rep)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
+        request.readOnTheCPU()
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
         let size = view.bounds.size
@@ -383,7 +389,12 @@ final class Drawn {
         throw LookupError(description: "no \(word) in \(try recognizedText(in: target))")
     }
 
-    deinit { MainActor.assumeIsolated { window.orderOut(nil) } }
+    deinit {
+        MainActor.assumeIsolated {
+            window.contentView = nil
+            window.close()
+        }
+    }
 }
 
 /// One pixel as 8-bit sRGB components.
@@ -415,6 +426,7 @@ func pixelOf(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat) throws -> Pixel {
 /// what a view filled with it shows.
 @MainActor
 func swatch(_ color: ThemeColor, over background: SwiftUI.Color) throws -> Pixel {
+    TestWindows.quiet
     let window = KeyWindow(contentRect: NSRect(x: 0, y: 0, width: 20, height: 20), styleMask: [.borderless],
                            backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
@@ -443,6 +455,7 @@ func recognizedText(in window: NSWindow) throws -> [String] {
     view.cacheDisplay(in: view.bounds, to: rep)
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
+    request.readOnTheCPU()
     request.usesLanguageCorrection = false
     try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
     return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
@@ -461,6 +474,25 @@ extension OpenUIActionContext {
     func fieldValue(_ name: String) -> OpenUIValue? {
         guard let formName, let form = formState?[formName], let entry = form[key: name] else { return nil }
         return entry[key: "value"] ?? entry
+    }
+}
+/// AppKit animates every window that opens or closes (a menu, a popover, a calendar) on a thread
+/// of its own, which in a test process never ends. Sixty-four of them use up the threads Vision
+/// needs, and the next text recognition waits for ever. No window animates in the tests.
+@MainActor
+enum TestWindows {
+    static let quiet: Void = UserDefaults.standard.set(false, forKey: "NSAutomaticWindowAnimationsEnabled")
+}
+
+extension VNRecognizeTextRequest {
+    /// Read on the CPU. The neural engine's service can stop answering, and a request sent to it
+    /// then waits for ever, which hangs the whole test run.
+    func readOnTheCPU() {
+        guard let stages = try? supportedComputeStageDevices else { return }
+        for (stage, devices) in stages {
+            let cpu = devices.first { if case .cpu = $0 { true } else { false } }
+            if let cpu { setComputeDevice(cpu, for: stage) }
+        }
     }
 }
 #endif

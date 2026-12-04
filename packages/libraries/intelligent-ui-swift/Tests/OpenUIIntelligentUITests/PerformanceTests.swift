@@ -20,6 +20,7 @@ final class PerformanceTests: XCTestCase {
 
         /// `scrolls` false draws the answer with no scroll view around it, so nothing windows it.
         init(width: CGFloat = 720, height: CGFloat = 900, scrolls: Bool = true) {
+            TestWindows.quiet
             window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless],
                               backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
