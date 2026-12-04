@@ -1,7 +1,7 @@
 import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lifecycle, lifecycleControl, mount, type Mounted } from "../testing/components";
+import { lifecycle, lifecycleControl, mount, settle, type Mounted } from "../testing/components";
 
 describe("render errors", () => {
   afterEach(() => {
@@ -50,6 +50,46 @@ describe("render errors", () => {
     await m.set('root = Stack([MaybeThrow("ok")])');
     expect(m.text()).toContain("ok");
     expect(m.errors.at(-1)).toEqual([]);
+  });
+});
+
+// react-lang retries a failed element after the commit registers its queries: an element that
+// read its query's result as null while streaming and renders once the query is registered never
+// reaches onError.
+describe("an element reading a query result after a stream", () => {
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+  });
+
+  const program = (field: string) =>
+    `root = Stack([MaybeThrow(q.${field})])\nq = Query("load", {}, {text: "loading"})`;
+
+  it("reports nothing when it fails only until its query registers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let resolve!: (value: unknown) => void;
+    const load = () => new Promise((r) => (resolve = r));
+    const m = await mount(program("text"), { onError: true, isStreaming: true, tools: { load } });
+    await m.set(program("text"), false);
+    expect(m.text()).toContain("loading");
+    resolve({ text: "done" });
+    await settle(m.fixture);
+    m.fixture.detectChanges();
+    expect(m.text()).toContain("done");
+    expect(m.errors.flat().map((e) => e.code)).not.toContain("render-error");
+    expect(m.errors.at(-1)).toEqual([]);
+  });
+
+  it("reports a failure that lasts once its query registered", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const load = () => new Promise(() => {});
+    const m = await mount(program("missing"), {
+      onError: true,
+      isStreaming: true,
+      tools: { load },
+    });
+    await m.set(program("missing"), false);
+    expect(m.errors.at(-1)?.map((e) => e.code)).toEqual(["render-error"]);
   });
 });
 
