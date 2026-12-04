@@ -9,7 +9,7 @@
     ["@openuidev/lang-core", "@openuidev/react-lang"],
     ["@openuidev/react-headless", "@openuidev/react-ui"]
   ],
-  "linked": [["@openuidev/svelte-lang"]],
+  "linked": [],
   "ignore": [],
   "privatePackages": { "version": false, "tag": false },
   "bumpVersionsWithWorkspaceProtocolOnly": true
