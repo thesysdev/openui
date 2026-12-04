@@ -48,6 +48,6 @@ Debug renders through the host's own `Renderer`. Its previews stay off the event
 | `position`        | `"bottom-right"` | Corner for the toggle button: `top-left`/`top-right`/`bottom-*`. |
 | `maxEvents`       | `50`             | How many events to keep; oldest are dropped first.               |
 | `errorsOnly`      | `true`           | Capture only error/warning events, or all.                       |
-| `autoOpenOnError` | `true`           | Initial state of the "auto-open on error" setting.               |
+| `autoOpenOnError` | `false`          | Initial state of the "auto-open on error" setting.               |
 | `theme`           | `"light"`        | Initial widget chrome theme: `"light"` or `"dark"` (Settings overrides). |
 | `version`         | `@latest`        | CDN pin: `"0"` / `"0.1"` / `"0.1.0"`. Omit for `@latest`.         |
