@@ -1,0 +1,82 @@
+---
+title: Vue
+description: Render streamed OpenUI Lang with your own Vue 3 components.
+---
+
+`@openuidev/vue-lang` renders OpenUI Lang with your Vue 3 components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/vue-lang zod
+```
+
+## Render
+
+```vue title="Greeting.vue"
+<script setup lang="ts">
+import type { RenderNodeResult } from "@openuidev/vue-lang";
+
+defineProps<{
+  props: { name?: string };
+  renderNode: (value: unknown) => RenderNodeResult;
+}>();
+</script>
+
+<template>
+  <p>Hello, {{ props.name }}!</p>
+</template>
+```
+
+```ts title="library.ts"
+import { createLibrary, defineComponent } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+import GreetingComponent from "./Greeting.vue";
+
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Greet the user by name.",
+  props: z.object({ name: z.string() }),
+  component: GreetingComponent,
+});
+
+export const library = createLibrary({
+  components: [Greeting],
+  root: "Greeting",
+});
+
+const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: ['root = Greeting("Alice")'],
+});
+```
+
+```vue title="AssistantMessage.vue"
+<script setup lang="ts">
+import { Renderer, type ActionEvent } from "@openuidev/vue-lang";
+import { library } from "./library";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+
+function handleAction(event: ActionEvent) {
+  // Forward continuation actions to your application's normal send-message path.
+  console.log(event.humanFriendlyMessage, event.formState);
+}
+</script>
+
+<template>
+  <Renderer
+    :response="response"
+    :library="library"
+    :is-streaming="isStreaming"
+    :on-action="handleAction"
+  />
+</template>
+```
+
+`response` is the accumulated model output. Callbacks are props, so bind them with `:on-action` rather than `@action`.
+
+## Next steps
+
+- [`@openuidev/vue-lang` API reference](/docs/api-reference/vue-lang)
+- [Vue example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/vue): a runnable Nuxt chat app

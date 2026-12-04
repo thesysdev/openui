@@ -123,7 +123,7 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
       "@openuidev/channels compiles OpenUI Lang into native chat-platform messages such as Slack Block Kit cards, with buttons that update the card in place and charts rendered as images.",
     category: "app-frameworks",
     sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/channels",
-    guideUrl: "/docs/channels",
+    guideUrl: "/docs/platforms/channels",
     logo: "https://github.com/slackapi.png",
     logoIsDark: false,
     runnable: false,

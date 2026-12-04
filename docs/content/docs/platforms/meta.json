@@ -1,5 +1,17 @@
 {
   "title": "Platforms",
   "root": true,
-  "pages": ["index", "---Native---", "swiftui", "jetpack-compose"]
+  "pages": [
+    "index",
+    "---Web---",
+    "react",
+    "svelte",
+    "vue",
+    "angular",
+    "---Native---",
+    "swiftui",
+    "jetpack-compose",
+    "---Channels---",
+    "channels"
+  ]
 }
