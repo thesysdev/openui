@@ -6,6 +6,8 @@ import { z } from "zod";
 const docsPageSchema = pageSchema.extend({
   // Search title for <title>; the H1 and sidebar keep `title`.
   seoTitle: z.string().optional(),
+  // Sidebar label; the H1 and <title> keep `title`.
+  sidebarTitle: z.string().optional(),
   customHeader: z.boolean().optional().default(false),
   // Hides the previous/next page links at the bottom of the page.
   hideFooter: z.boolean().optional().default(false),
