@@ -278,7 +278,7 @@ suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> U
 
 ## Actions, forms, and tools
 
-A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIState`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. A custom action arrives as `Custom`, or in a [typed handler](/docs/api-reference/kotlin-lang#actions). See [Actions](/docs/openui-lang/actions).
 
 Like react-lang, two fast presses of a button send two events; guard double submits in your `onAction` handler (or your button) if each press costs a model turn.
 
@@ -347,8 +347,6 @@ data class Flight(val id: String, val price: Double)
 val AppTools = openUITools {
     on(SearchFlightsTool) { args -> FlightsApi.search(args.from, args.to) }
 }
-
-OpenUIView(text, streaming, AppLibrary, tools = AppTools)
 ```
 
 The tool is named `search_flights` in the prompt. Handlers may suspend. With `tools` passed, a query of a tool nothing handles reports `tool-not-found`. Without `tools`, as in React without a `toolProvider`, the query keeps its default and nothing is reported. See [Queries and Mutations](/docs/openui-lang/queries-mutations).

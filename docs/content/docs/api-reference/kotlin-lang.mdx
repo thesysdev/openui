@@ -145,10 +145,18 @@ An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invok
 
 `OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIState?`). The renderer does not open links: `@OpenUrl` reaches `onAction`, for http and https only, and your app opens the URL.
 
+A [custom action](/docs/openui-lang/actions#custom-actions) is a data class. Register it in the library (`actions = listOf(CopyToClipboardAction)`); a typed handler receives it:
+
 ```kotlin
+/** Copy text to the clipboard. */
+@OpenUIAction
+data class CopyToClipboard(val text: String)
+
 val AppActions = openUIActions {
     on(CopyToClipboardAction) { copy -> clipboard.setText(AnnotatedString(copy.text)) }
 }
+
+OpenUIView(text, streaming, AppLibrary, actions = AppActions)
 ```
 
 ## Forms
