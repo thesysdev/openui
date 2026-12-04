@@ -488,15 +488,19 @@ The renderer accepts either:
 - **Runtime moved to lang-core.** The package no longer carries its own state, actions, errors,
   tool provider or bundle reader; `@openuidev/lang-core ~1.3.0` provides them through
   `@openuidev/lang-core/runtime`. Nothing to change in templates.
+- **Upgrade `@openuidev/lang-core` alongside.** If your app depends on `@openuidev/lang-core`
+  directly, upgrade it to 1.3 with angular-lang, so the app does not end up with two copies of
+  lang-core.
 - **`defineComponent` checks props.** A component's `props` input must accept the schema's output
   type (`z.infer`); the compiler names both types when it does not. Fix the component's props type
   (for an `action()` prop, type it `ActionPlan | ActionConfig`, with `ActionConfig` from
   `@openuidev/lang-core/runtime`: the schema's static type is the
   v0.1 config, the evaluated value an `ActionPlan`). A component without a `props` input accepts
   any schema.
-- **`setDefaultValue` is removed.** Use `injectSetDefaultValue(() => options)`; the runtime holds
-  the rule (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no
-  longer has `isStreaming`.
+- **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4). Use
+  `injectSetDefaultValue(() => options)`; the runtime holds the rule
+  (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has
+  `isStreaming` (`setDefaultValue` still accepts it).
 - **`OpenUiToolProvider` is now `ToolProviderInput`** (the old name stays for one minor).
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
   `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
@@ -507,6 +511,14 @@ The renderer accepts either:
   `triggerAction`) keeps working: the context reads the signal. `<openui-render-node
 [formName]="...">` still gives the rendered components their form name; a Form built with
   `provideOpenUiForm()` does not need it.
+- **`OPENUI_FORM_NAME` holds a signal.** Its type is
+  `InjectionToken<Signal<string | undefined>>` (0.4 held the name itself). Code that provides it
+  must provide a signal (`useValue: signal("contact")` or `computed(...)`); a plain string no
+  longer works.
+- **`OpenUiRendererComponent` no longer has `ngOnChanges` or `ngOnDestroy`.** Its input setters
+  feed signals and it cleans up when Angular destroys it. A subclass or test that calls these
+  methods directly must stop: set inputs with `componentRef.setInput()` and destroy the component
+  instead.
 - **First instances are created in place.** A component's first instance is created in its
   `RenderNode`'s container (so server-rendered HTML can hydrate), and its `ngOnInit` sees a
   connected host. An instance that retries after a render error renders detached until it
