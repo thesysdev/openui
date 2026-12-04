@@ -90,7 +90,7 @@ export {
   setOpenUIContext,
   useSetDefaultValue,
 } from "./context.svelte.js";
-export type { OpenUIContextValue } from "./context.svelte.js";
+export type { FormNameArg, OpenUIContextValue } from "./context.svelte.js";
 
 // ─── Reactive bindings and field state ───
 

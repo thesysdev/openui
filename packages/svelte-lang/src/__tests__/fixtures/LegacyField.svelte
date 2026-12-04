@@ -1,11 +1,12 @@
 <script lang="ts">
   import { getOpenUIContext, getFormName, useSetDefaultValue, type ComponentRenderProps } from "../../lib/index.js";
 
-  // A 0.4-style text field: the form name is used as getFormName() returned it, writes skip the
-  // save callback while typing and save on blur (react-ui's Input pattern).
+  // A 0.4-style text field: the getter getFormName() returns is passed on as the form name (no
+  // cast: the context methods accept it), writes skip the save callback while typing and save on
+  // blur (react-ui's Input pattern).
   let { props }: ComponentRenderProps<{ name: string; initial?: string }> = $props();
   const ctx = getOpenUIContext();
-  const formName = getFormName() as unknown as string | undefined;
+  const formName = getFormName();
   useSetDefaultValue({
     formName,
     componentType: "LegacyField",
@@ -22,3 +23,4 @@
   onblur={(event) =>
     ctx.setFieldValue(formName, "LegacyField", props.name, event.currentTarget.value, true)}
 />
+<button onclick={() => ctx.triggerAction(`Submit ${props.name}`, formName)}>Submit {props.name}</button>

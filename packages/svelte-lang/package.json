@@ -70,7 +70,7 @@
 		"@testing-library/svelte": "^5.2.0",
 		"@types/node": "catalog:",
 		"jsdom": "catalog:",
-		"svelte": "^5.3.0",
+		"svelte": "^5.20.4",
 		"svelte-check": "^4.0.0",
 		"typescript": "catalog:",
 		"vite": "^6.0.0",
