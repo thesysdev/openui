@@ -13,7 +13,10 @@ const EASE = 0.08;
 // The white glint drifts this much further than the eye, for a hint of depth.
 const GLINT_EXTRA = 0.35;
 
-const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)")?.matches === true;
 
 /**
  * The OpenUI mascot for the welcome screen: it blinks once when it appears,

@@ -152,7 +152,11 @@ export function Dock({
           mutations?.disconnect();
           // Docked on arrival it just sits there; docked while watching, it glides down. The
           // transition is set with the move, and only for it: scrolling never animates.
-          if (!first && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const prefersReducedMotion =
+            typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)")?.matches === true;
+          if (!first && !prefersReducedMotion) {
             spot.style.transition = `top 0.5s ${GLIDE}, translate 0.5s ${GLIDE}`;
             settle = window.setTimeout(() => (spot.style.transition = ""), 550);
           }
