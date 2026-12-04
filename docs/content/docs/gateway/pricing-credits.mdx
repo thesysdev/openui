@@ -68,3 +68,19 @@ Model prices vary by provider and model. View the latest rates on the [Gateway m
 Gateway supports [Bring Your Own Key](/docs/gateway/byok) on every plan. When a provider key is configured, Gateway uses it for requests to that provider, and the provider bills model usage directly to your account without an additional Gateway markup.
 
 Your Gateway plan's API call limits and additional-call rates still apply. Requests to providers without a configured key use managed inference.
+
+A provider key pays for model inference only. Autofix, web search, and image search are always deducted from your Gateway Credits.
+
+## Manage your plan in the Console
+
+Organization admins manage billing in the [Thesys Console](https://console.thesys.dev):
+
+| Page                                                            | Use it to                                                             |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Plans](https://console.thesys.dev/plans)                       | Compare plans and upgrade or change yours                             |
+| [Credits](https://console.thesys.dev/credits)                   | Buy credits, turn on auto top-up, and set a monthly spend limit       |
+| [Limits](https://console.thesys.dev/limits)                     | See every limit, how much of it is used, and when it resets           |
+| [Plans & Billing](https://console.thesys.dev/plans-and-billing) | See your current plan, invoices, billing details, and payment methods |
+| [BYOK](https://console.thesys.dev/byok)                         | Add your own provider keys                                            |
+
+When a request is refused for billing, Gateway answers `429` and the error `message` names the page that fixes it.
