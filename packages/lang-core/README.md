@@ -33,10 +33,16 @@ For a React app, use `@openuidev/react-lang`, which re-exports the parts you nee
 // One runtime per message and library. Getters are read live.
 const runtime = createRendererRuntime({ library, initialState: () => props.initialState,
   toolProvider: () => props.toolProvider, callbacks: () => props });
-runtime.subscribe(rerender);                                // store and query changes
-const { view, tree } = runtime.render(response, isStreaming); // memoized; read it in a tracked scope
-runtime.mount();  // once, after the first render (client only)
-runtime.commit(); // after every render
+runtime.subscribe(rerender); // store and query changes: render again
+// Memoized {view, tree}; read it in a tracked scope.
+const { view, tree } = runtime.render(response, isStreaming);
+// Once, after the first render, in the browser: starts queries and change listening, then commits.
+runtime.mount();
+// After every render: seeds state, syncs queries and mutations with what was rendered,
+// reports errors (onError) and the parse (onParseResult). Keyed, so a commit with nothing new does nothing.
+runtime.commit();
+// When removed: stops queries and listeners.
+runtime.unmount();
 ```
 
 ## Quick Start
