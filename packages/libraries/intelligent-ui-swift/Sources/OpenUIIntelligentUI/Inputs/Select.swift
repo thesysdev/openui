@@ -88,7 +88,7 @@ private struct OIUSelectMenu: View {
         .frame(minWidth: 180, maxWidth: 360, maxHeight: 320)
         .fixedSize(horizontal: false, vertical: true)
         .presentationCompactAdaptation(.popover)
-        .presentationBackground(theme.canvas.color)
+        .presentationBackground { theme.panelBackground(colorScheme) }
         .accessibilityElement(children: .contain)
     }
 }

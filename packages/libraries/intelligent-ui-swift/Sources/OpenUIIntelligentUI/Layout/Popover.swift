@@ -246,7 +246,7 @@ private struct PopoverPanel: View {
         .overlay { RoundedRectangle(cornerRadius: theme.radiusLg).strokeBorder(theme.border.color).allowsHitTesting(false) }
         .presentationCompactAdaptation(.popover)
         .presentationCornerRadius(theme.radiusLg)
-        .presentationBackground(theme.canvas.color)
+        .presentationBackground { theme.panelBackground(colorScheme) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: label))
         .defaultFocus($focused, .first)
@@ -258,6 +258,18 @@ private struct PopoverPanel: View {
         .onKeyPress(.escape) {
             close()
             return .handled
+        }
+    }
+}
+
+extension IntelligentTheme {
+    /// What an open panel (Popover, Select's menu, DatePicker's calendar) stands on: the canvas,
+    /// lifted a step in dark mode, where a canvas panel would merge with the page and the cards
+    /// behind it. In light mode the system's shadow sets it off.
+    @ViewBuilder func panelBackground(_ scheme: ColorScheme) -> some View {
+        ZStack {
+            canvas.color
+            if scheme == .dark { surfaceStrong.color }
         }
     }
 }

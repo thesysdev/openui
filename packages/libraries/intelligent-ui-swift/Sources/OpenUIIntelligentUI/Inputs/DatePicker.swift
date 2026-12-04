@@ -96,7 +96,7 @@ private struct OIUCalendar: View {
         .tint(theme.ink.color)
         .padding(12)
         .presentationCompactAdaptation(.popover)
-        .presentationBackground(theme.canvas.color)
+        .presentationBackground { theme.panelBackground(colorScheme) }
     }
 }
 
