@@ -183,6 +183,7 @@ Defined as `AgentInterfaceProps` in `AgentInterface.tsx`. It `extends Omit<ChatP
 | `agentName`            | `string`                                                 | `""`    | Agent display name                                                                                        |
 | `starters`             | `ConversationStarterProps[]`                             | —       | Global starters inherited by Welcome (if active) or the Composer                                          |
 | `starterVariant`       | `"short" \| "long" \| "card"`                            | —       | Layout variant for inherited starters                                                                     |
+| `getThreadMenuActions` | `GetThreadMenuActions`                                   | —       | Add link or callback actions to each thread's overflow menu                                               |
 | `path`                 | `string`                                                 | —       | **Controlled** current path (pair with `onNavigate`); `undefined` = thread view                           |
 | `defaultPath`          | `string`                                                 | —       | **Uncontrolled** initial path (ignored when `onNavigate` is set)                                          |
 | `onNavigate`           | `(next: string \| undefined) => void`                    | —       | Presence selects controlled mode                                                                          |
@@ -221,6 +222,7 @@ and avatar). Resolution order, per message kind:
 | `WorkspaceProps`                                                               | type             | `<AgentInterface.Workspace>` props                     |
 | `ThreadHeaderProps`                                                            | type             | `<AgentInterface.ThreadHeader>` props                  |
 | `ThemeModeToggle`, `ThemeModeToggleProps`                                      | component + type | Light/dark toggle (pair with `useThemeModePreference`) |
+| `GetThreadMenuActions`, `ThreadMenuAction`, `ThreadMenuContext`                | types            | Custom thread overflow-menu actions                    |
 | `artifactListPath`, `artifactViewPath`                                         | functions        | Build reserved `artifacts/…` paths                     |
 
 ---
