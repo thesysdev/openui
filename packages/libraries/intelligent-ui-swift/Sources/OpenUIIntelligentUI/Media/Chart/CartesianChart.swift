@@ -51,6 +51,10 @@ struct CartesianPlot: View {
                     .chartXScale(domain: -0.5...(Double(last) - 0.5))
                     .modifier(CartesianChartViewport(categoryCount: data.categories.count))
                     .chartScrollPosition(x: $firstVisibleCategory)
+                    // A new chart when the labels on the axis change. Swift Charts keeps each tick's
+                    // label box, so another label arriving at a tick (rows swapped, removed or
+                    // moved) was placed for the old one. The scroll position is this view's own.
+                    .id((start..<end).map { ExactText(text: data.row(forCategory: $0)?.label ?? "") })
             }
         }
     }

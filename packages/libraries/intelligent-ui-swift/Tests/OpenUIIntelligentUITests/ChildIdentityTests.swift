@@ -85,5 +85,27 @@ final class ChildIdentityTests: XCTestCase {
                               then: chart([january, march, february].joined(separator: ", ")))
         XCTAssert(drawn.contains { $0.contains("February") }, "\(drawn)")
     }
+
+    /// thesys #129: after rows are swapped, removed or moved, the x-axis labels sit where a fresh chart draws them.
+    func testAChartsAxisLabelsMatchAFreshChartAfterItsRowsChange() throws {
+        let bars = { (rows: [String]) in
+            "root = Col([Title(\"Sales and cost by month\", \"md\"), Chart(\"bar\", rows, \"month\", [\"sales\", \"cost\"])])\nrows = [\(rows.joined(separator: ", "))]"
+        }
+        let months = [#"{month: "Jan", sales: 30, cost: 22}"#, #"{month: "Feb", sales: 45, cost: 30}"#, #"{month: "Mar", sales: 38, cost: 28}"#,
+                      #"{month: "Apr", sales: 52, cost: 35}"#, #"{month: "May", sales: 61, cost: 40}"#]
+        let swapped = [months[0], months[2], months[1], months[3], months[4]]
+        let removed = [months[0], months[2], months[3], months[4]]
+        for (name, first, second) in [("swap", months, swapped), ("swap back", swapped, months), ("remove", months, removed), ("add", removed, months)] {
+            XCTAssertEqual(try pixelsDifferentFromFresh(bars(first), then: bars(second), height: 400), 0, name)
+        }
+        let lines = { (rows: [String]) in
+            "root = Col([Title(\"Temperature this week\", \"md\"), Chart(\"line\", rows, \"day\", [\"high\", \"low\"])])\nrows = [\(rows.joined(separator: ", "))]"
+        }
+        let days = [#"{day: "Mon", high: 21, low: 12}"#, #"{day: "Tue", high: 23, low: 13}"#, #"{day: "Wed", high: 19, low: 11}"#,
+                    #"{day: "Thu", high: 25, low: 15}"#, #"{day: "Fri", high: 27, low: 16}"#, #"{day: "Sat", high: 24, low: 14}"#]
+        let moved = [days[5]] + days.prefix(5)
+        XCTAssertEqual(try pixelsDifferentFromFresh(lines(days), then: lines(moved), height: 400), 0, "last first")
+        XCTAssertEqual(try pixelsDifferentFromFresh(lines(moved), then: lines(days), height: 400), 0, "first last")
+    }
 }
 #endif
