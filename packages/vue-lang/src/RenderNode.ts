@@ -15,11 +15,37 @@ import {
   toRaw,
   watch,
   type Component,
+  type ComponentObjectPropsOptions,
+  type ComponentOptionsMixin,
+  type DefineComponent,
+  type ExtractDefaultPropTypes,
+  type ExtractPropTypes,
   type InjectionKey,
   type PropType,
+  type PublicProps,
 } from "vue";
 import { useOpenUI } from "./context.js";
 import type { RenderNodeResult } from "./library.js";
+
+/**
+ * @internal The type `defineComponent` infers for a component with props options `P`, spelled
+ * with types imported from "vue". Left to inference, the emitted declarations import Vue's
+ * internal runtime package, which apps do not depend on.
+ */
+export type OptionsComponent<P extends ComponentObjectPropsOptions = {}> = DefineComponent<
+  ExtractPropTypes<P>,
+  {},
+  {},
+  {},
+  {},
+  ComponentOptionsMixin,
+  ComponentOptionsMixin,
+  {},
+  string,
+  PublicProps,
+  Readonly<ExtractPropTypes<P>>,
+  ExtractDefaultPropTypes<P>
+>;
 
 /**
  * @internal The Renderer's render-error channel for its element boundaries: set or clear (null)
@@ -98,9 +124,13 @@ function renderPropsOf(comp: Component): readonly RenderProp[] {
  * or query results change (the epoch). A component that threw re-rendering itself keeps its
  * props, so it is remounted with the last good element.
  */
-export const RenderNode = defineComponent({
+const renderNodeProps = {
+  node: { type: Object as PropType<ElementNode>, required: true as const },
+};
+
+export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineComponent({
   name: "OpenUIRenderNode",
-  props: { node: { type: Object as PropType<ElementNode>, required: true } },
+  props: renderNodeProps,
   setup(props) {
     const ctx = useOpenUI();
     const setRenderError = inject(SET_RENDER_ERROR)!;
