@@ -220,3 +220,38 @@ export function injectSetDefaultValue(options: () => SetDefaultValueOptions): vo
   const context = injectOpenUiContext();
   afterRenderEffect(() => context.applyDefault(options()));
 }
+
+/**
+ * @deprecated Use `injectSetDefaultValue(() => options)`, or `OpenUiContextValue.applyDefault`
+ * for a one-off call. Kept from 0.4 for one minor.
+ *
+ * Writes `defaultValue` when `existingValue` is undefined and `isStreaming` is not true, through
+ * `context` (the injected context when null, so call it in an injection context).
+ */
+export function setDefaultValue(
+  options: SetDefaultValueOptions & { isStreaming?: boolean },
+  context: {
+    setFieldValue: (
+      formName: string | undefined,
+      componentType: string | undefined,
+      name: string,
+      value: unknown,
+      shouldTriggerSaveCallback?: boolean,
+    ) => void;
+  } | null = null,
+): void {
+  const resolvedContext = context ?? injectOpenUiContext();
+  if (
+    !options.isStreaming &&
+    options.existingValue === undefined &&
+    options.defaultValue !== undefined
+  ) {
+    resolvedContext.setFieldValue(
+      options.formName,
+      options.componentType,
+      options.name,
+      options.defaultValue,
+      options.shouldTriggerSaveCallback ?? false,
+    );
+  }
+}

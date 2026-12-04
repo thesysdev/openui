@@ -89,6 +89,7 @@ export {
   injectStateField,
   injectStore,
   injectTriggerAction,
+  setDefaultValue,
 } from "./lib/context";
 export type { FormNameArg, OpenUiContextValue, SetDefaultValueOptions } from "./lib/context";
 export { OPENUI_FORM, injectOpenUiForm, provideOpenUiForm } from "./lib/form";
