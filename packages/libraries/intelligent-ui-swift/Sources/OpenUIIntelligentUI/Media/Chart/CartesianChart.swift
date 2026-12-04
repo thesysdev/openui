@@ -206,7 +206,9 @@ struct CartesianPlot: View {
                         // the box is one point wide and the text is centred over it.
                         AxisValueLabel(verticalSpacing: 8) {
                             axisText(row.label).id(ExactText(text: row.label))
-                                .lineLimit(2)
+                                // A word wider than the box would break in its middle: one
+                                // line, cut with an ellipsis, reads better.
+                                .lineLimit(CategoryLabel.wordsFit(row.label, in: labelWidth) ? 2 : 1)
                                 .multilineTextAlignment(.center)
                                 .frame(width: labelWidth, alignment: .top)
                                 .frame(width: 1, alignment: .top)
@@ -443,6 +445,19 @@ struct CartesianChartViewport: ViewModifier {
             } else {
                 content
             }
+        }
+    }
+}
+
+/// A category's label under the plot, in the 12-point system font.
+enum CategoryLabel {
+    /// Whether every word of `label` fits in `width`, so wrapping breaks only between words.
+    static func wordsFit(_ label: String, in width: CGFloat) -> Bool {
+        guard let font = CTFontCreateUIFontForLanguage(.system, 12, nil) else { return true }
+        let key = NSAttributedString.Key(kCTFontAttributeName as String)
+        return label.split(whereSeparator: \.isWhitespace).allSatisfy { word in
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(word), attributes: [key: font]))
+            return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)) <= width
         }
     }
 }

@@ -105,6 +105,14 @@ final class ChartAxisAndTooltipTests: XCTestCase {
 
     /// A scatter plot has as many ticks as its size has room for: the y labels stand clear of
     /// each other and the last x label ends inside the chart.
+    /// A category label wraps between words; a word wider than its box stays on one line.
+    func testACategoryLabelNeverBreaksInsideAWord() {
+        XCTAssert(CategoryLabel.wordsFit("North America", in: 66))
+        XCTAssertFalse(CategoryLabel.wordsFit("Telecommunications", in: 66))
+        XCTAssertFalse(CategoryLabel.wordsFit("Entertainment and leisure", in: 66), "one long word is enough")
+        XCTAssert(CategoryLabel.wordsFit("", in: 24))
+    }
+
     func testAScatterPlotsTickLabelsDoNotCrowd() throws {
         let drawn = Drawn("""
         root = Chart("scatter", rows, "distance", ["rating"])
