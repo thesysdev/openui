@@ -273,6 +273,8 @@ silently (react-lang reports it as `parse-failed`).
 1.3 runs on `@openuidev/lang-core` `~1.3.0` and its renderer runtime, and follows
 `@openuidev/react-lang` 1.3:
 
+- If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 alongside vue-lang, so
+  the app does not end up with two copies of lang-core.
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
 - `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
   `renderNode` returns `null` for nothing, as in 0.4.
@@ -288,6 +290,8 @@ silently (react-lang reports it as `parse-failed`).
 - `triggerAction` returns a Promise and accepts an action plan, a legacy `{ type, params }` or nothing.
 - `isStreaming` (context and `useIsStreaming()`) is true while streaming or while a stored
   message has not reached its end line.
+- `useIsStreaming()` and `useIsQueryLoading()` return `Readonly<Ref<boolean>>` (0.4: `Ref<boolean>`):
+  read `.value`; assigning to it no longer type-checks.
 - `useSetDefaultValue` takes getters or refs for `formName`, `name` and `defaultValue`, and runs
   as an effect after mount and whenever its inputs or the field's value change, as react-lang's
   does: an emptied field gets its default again.
@@ -296,7 +300,7 @@ silently (react-lang reports it as `parse-failed`).
 - Query loading shows on the render after mount (queries are submitted in an effect, as in
   react-lang), not in the first render.
 - Errors reach `onError` aggregated (warnings included); without `onError`, one `console.error`.
-- `ToolProviderInput` is lang-core's type. `ResponseMetadata` is no longer exported.
+- `ToolProviderInput` is lang-core's type.
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
   `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
   `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
