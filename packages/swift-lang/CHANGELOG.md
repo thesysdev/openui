@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.0.1 (unreleased)
+## 0.1.0 (unreleased)
 
-First version: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.2.
+First version: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.3.
 
-- `OpenUILang`: the OpenUI Lang parser and headless runtime, a port of `@openuidev/lang-core` 1.2.
+- `OpenUILang`: the OpenUI Lang parser and headless runtime, a port of `@openuidev/lang-core` 1.3.
 - `OpenUI`: `OpenUIView(text, isStreaming:, state:)` with the setup modifiers (`.openUILibrary`,
   `.openUITool`, `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`); the macros
   `@OpenUIComponent`, `@OpenUIModel`, `@OpenUIName`, `@OpenUIBinding`, `@OpenUIAction`,

@@ -56,6 +56,12 @@ struct CallModel {
             context.error("@OpenUI\(kind) needs the memberwise initializer; move your init into an extension", at: s.name)
             return nil
         }
+        let generated = switch kind {
+        case "Action": GeneratedMembers.action
+        case "Function": GeneratedMembers.function
+        default: GeneratedMembers.tool
+        }
+        if !GeneratedMembers.check(s.memberBlock, generated, macro: "@OpenUI\(kind)", context) { return nil }
         var failed = false
         var params: [PropModel] = []
         for member in s.memberBlock.members {

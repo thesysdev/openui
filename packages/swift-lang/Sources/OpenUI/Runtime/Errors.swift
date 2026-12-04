@@ -1,7 +1,8 @@
 // react-lang hooks/useOpenUIErrors.ts: one onError path, in lang-core's order, published only when
 // the list changed; while streaming, one empty list clears what was shown. There is no render-error:
-// views cannot throw and every accessor is total (README "Differences"). A missing tool handler is
-// reported as `tool-not-found` in the list.
+// views cannot throw and every accessor is total (README "Differences"). With a tool handler or
+// provider attached, a tool nothing answers is reported as `tool-not-found` in the list; with none
+// attached, queries keep their defaults and nothing is reported (react-lang without a toolProvider).
 
 extension OpenUISession: QueryHost {
     var provider: (any OpenUIToolProvider)? { inputs.provider }

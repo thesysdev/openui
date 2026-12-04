@@ -1,0 +1,52 @@
+name: Swift
+
+# packages/swift-lang: build and tests (parser, runtime, macros, shared fixture; the prompt and
+# streaming parity tests run lang-core in Node from this repository's built packages). No secrets.
+# The strict DevX contract suite is native-contract.yml.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - ".github/workflows/swift-lang.yml"
+  pull_request:
+    paths:
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - "packages/lang-core/**"
+      - "packages/react-lang/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/swift-lang.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: swift-lang-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The oldest Xcode the package supports: Swift 6.4 (Xcode 27.0), see packages/swift-lang/README.md.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_27.0.app && swift --version
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: v24.22.1
+          cache: pnpm
+          cache-dependency-path: "pnpm-lock.yaml"
+      - name: Install and build the reference packages
+        run: pnpm install --frozen-lockfile --filter "@openuidev/react-lang..."
+      - name: Build and test
+        working-directory: packages/swift-lang
+        # The contract suite (when present) runs in native-contract.yml.
+        run: swift test --skip OpenUIContractTests
+      - name: Build the root manifest (installs by URL)
+        run: swift build

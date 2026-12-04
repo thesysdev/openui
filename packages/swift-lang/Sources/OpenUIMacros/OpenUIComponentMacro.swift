@@ -211,6 +211,7 @@ public struct OpenUIModelMacro: ExtensionMacro, MemberMacro {
             }
             let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
             if inherits.contains(where: { ["String", "Int"].contains($0) }), let name = openUIName(e.attributes) {
+                if !GeneratedMembers.check(e.memberBlock, GeneratedMembers.choice, macro: "@OpenUIModel", context) { return nil }
                 let access = accessPrefix(e.modifiers)
                 return .choice(name: name, access: access)
             }
@@ -361,6 +362,12 @@ struct ComponentModel {
             context.error("\(macroName) needs the memberwise initializer; move your init into an extension", at: s.name)
             return nil
         }
+        let generated = switch owner {
+        case .component: GeneratedMembers.component
+        case .object: GeneratedMembers.object
+        default: GeneratedMembers.model
+        }
+        if !GeneratedMembers.check(s.memberBlock, generated, macro: macroName, context) { return nil }
 
         var failed = false
         var props: [PropModel] = []
@@ -375,7 +382,7 @@ struct ComponentModel {
         if failed || !PropReader.checkUniqueNames(props, context) { return nil }
         // An inline object's type is written out in full wherever it is used, so one that holds
         // itself would be infinite. A named model or a component is referred to by name instead.
-        if object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
+        if owner == .object, let own = props.first(where: { mentions($0.declaredType, s.name.text) }) {
             context.error(
                 "an inline object cannot hold itself (`\(own.label): \(own.declaredType)`): drop `.inline` to make `\(s.name.text)` a named model, which is referred to by name", at: own.node)
             return nil
@@ -564,6 +571,7 @@ struct UnionModel {
             context.error("a union enum cannot be generic", at: e.name)
             return nil
         }
+        if !GeneratedMembers.check(e.memberBlock, GeneratedMembers.union, macro: "@OpenUIModel", context) { return nil }
         let inherits = e.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
         if let raw = inherits.first(where: { ["String", "Int"].contains($0) }) {
             context.error(

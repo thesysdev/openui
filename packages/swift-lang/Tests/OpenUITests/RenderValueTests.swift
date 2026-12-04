@@ -108,6 +108,13 @@ final class RenderValueTests: XCTestCase {
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
+    /// Runs the main run loop until `done` holds, for at most `timeout` seconds (a hang check, not a
+    /// timing assumption: a slow runner only takes longer).
+    func settle(until done: () -> Bool, timeout: Double = 5) {
+        let end = Date().addingTimeInterval(timeout)
+        while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+    }
+
     func host(_ session: OpenUISession, _ observer: RVObserver) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
@@ -124,11 +131,7 @@ final class RenderValueTests: XCTestCase {
         view.layoutSubtreeIfNeeded()
         let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        return try recognizedText(try XCTUnwrap(rep.cgImage))
     }
 
     /// `[Tag("Paid"), "pending", 3, {label: "x"}, null]`: react renders the Tag, "pending", "3",
@@ -174,6 +177,27 @@ final class RenderValueTests: XCTestCase {
         XCTAssertTrue(RV.lines.contains("Tag One") && RV.lines.contains("Tag Three"), "\(RV.lines)")
         let text = try visibleText(w)
         XCTAssertEqual(text, ["One", "two", "Three"], "\(text)")
+        _ = w
+    }
+
+    /// A component listed twice is two children, each found in its place among its siblings, and
+    /// a holder drawn as a struct still finds its own: `OpenUIRender` looks a component up among
+    /// its parent's children without sorting the ones that cannot be it.
+    func testAComponentListedTwiceAmongSiblingsDrawsInOrder() throws {
+        let observer = RVObserver()
+        let session = OpenUISession(library: Self.library)
+        let source = """
+        root = Screen([b, l])
+        t = Tag("Alpha")
+        b = ValueBox([t, Tag("Bravo"), t, Tag("Charlie"), "plain", Tag("Delta")])
+        l = HolderList([Holder([Tag("Echo"), Tag("Foxtrot")])])
+
+        """
+        session.update(source: source, isStreaming: false)
+        let w = host(session, observer)
+        XCTAssertEqual(observer.mounts["Tag"], 7, "\(observer.mounts)")
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["Alpha", "Bravo", "Alpha", "Charlie", "plain", "Delta", "Echo", "Foxtrot"], "\(text)")
         _ = w
     }
 
@@ -244,15 +268,14 @@ final class RenderValueTests: XCTestCase {
         settle(0.2)
         XCTAssertTrue(RV.query.last?.hasPrefix("loading=false retrying=false errors=[]") == true, "\(RV.query)")
         session.update(source: source, isStreaming: false)
-        settle(0.1)
+        let failed = #"loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0"#
+        settle(until: { RV.query.last == failed })
         XCTAssertTrue(RV.query.contains("loading=true retrying=false errors=[] value=0"), "the first fetch: \(RV.query)")
-        settle(0.4)
-        XCTAssertEqual(RV.query.last, #"loading=false retrying=false errors=["Query \"t\" failed: boom"] value=0"#)
+        XCTAssertEqual(RV.query.last, failed)
         XCTAssertEqual(session.query.errors.map(\.statementId), ["q"])
         RV.retry?()
-        settle(0.03)
-        XCTAssertEqual(RV.query.last, #"loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0"#)
-        settle(0.4)
+        settle(until: { RV.query.last == "loading=false retrying=false errors=[] value=2" })
+        XCTAssertTrue(RV.query.contains(#"loading=true retrying=true errors=["Query \"t\" failed: boom"] value=0"#), "the retry: \(RV.query)")
         XCTAssertEqual(RV.query.last, "loading=false retrying=false errors=[] value=2")
         // Nothing failed: retry does nothing (react-lang's retry calls `invalidate([])` here, which
         // refetches every query; Kotlin returns early too).
@@ -315,14 +338,17 @@ extension RenderValueTests {
         }.openUIRenderObserver(observer))
         settle(0.2)
         XCTAssertEqual(session.query.errors.count, 1)
-        XCTAssertEqual(try visibleText(w), ["Failed", "Retry"], "the bar, the content hidden")
+        let failed = try visibleText(w)
+        XCTAssertEqual(failed, ["Failed", "Retry"], "the bar, the content hidden")
         RV.retry?()
         settle(0.03)
         XCTAssertTrue(session.query.isRetrying)
-        XCTAssertEqual(try visibleText(w), ["Retrying", "Retry"], "still hidden while retrying")
+        let retrying = try visibleText(w)
+        XCTAssertEqual(retrying, ["Retrying", "Retry"], "still hidden while retrying")
         settle(0.4)
         XCTAssertTrue(session.query.errors.isEmpty)
-        XCTAssertEqual(try visibleText(w), ["Kept", "2"], "the bar gone, the content back with the answer")
+        let back = try visibleText(w)
+        XCTAssertEqual(back, ["Kept", "2"], "the bar gone, the content back with the answer")
         XCTAssertEqual(observer.mounts["Tag"], 1, "kept, not remounted: \(observer.mounts)")
         _ = w
     }
@@ -335,7 +361,8 @@ extension RenderValueTests {
         let w = hostSlots(OpenUIView(session: session).openUIRenderObserver(observer))
         settle(0.2)
         XCTAssertEqual(session.query.errors.count, 1)
-        XCTAssertEqual(try visibleText(w), ["Kept", "0"])
+        let text = try visibleText(w)
+        XCTAssertEqual(text, ["Kept", "0"])
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
         _ = w
     }

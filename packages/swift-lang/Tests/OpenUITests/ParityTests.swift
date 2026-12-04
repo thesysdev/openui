@@ -198,6 +198,21 @@ struct PTRatio {
 
 struct PTDown: Error, LocalizedError { var errorDescription: String? { "down" } }
 
+/// The lines of text in `image`, by Vision's accurate OCR. A virtual Mac without the Neural Engine (a
+/// hosted CI runner) cannot run it (`nilError`); the test is skipped there, since fast recognition
+/// drops short numbers and first letters.
+func recognizedText(_ image: CGImage) throws -> [String] {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    do {
+        try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
+    } catch {
+        throw XCTSkip("accurate text recognition cannot run on this machine (\(error)); the drawn text is not checked")
+    }
+    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+}
+
 @MainActor
 class ParityCase: XCTestCase {
     override func setUp() { MainActor.assumeIsolated { PT.reset() } }
@@ -221,11 +236,7 @@ class ParityCase: XCTestCase {
         view.layoutSubtreeIfNeeded()
         let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        return try recognizedText(try XCTUnwrap(rep.cgImage))
     }
 
     /// Renders a settled program; returns the window's text and the observer.

@@ -3,10 +3,10 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.2. iOS 17+, macOS 14+, Swift 6.2 (Xcode 26+). Version 0.0.1.
+follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 0.1.0.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
-parser and headless runtime, a port of `@openuidev/lang-core` 1.2). The API matches the Android
+parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
 SDK's; both export the same spec and prompt for one library (`Tests/SharedFixtureTests`).
 
 ## Install
@@ -19,8 +19,13 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", branch: "mai
 
 In Xcode: File > Add Package Dependencies, enter the URL, pick `main`. The macros are a compiler
 plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 600 up to 700); nothing
-of it ships in your app. Compiling the `OpenUI` module itself prints a harmless "plugin for module
-'OpenUIMacros' not found" warning per macro declaration.
+of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
+hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
+are visible with Xcode's member import visibility on.
+
+Xcode 27 (Swift 6.4) or later: `@OpenUIComponent` puts a body macro on your view's `var body`, which
+Swift accepts on a property from 6.4. Xcode 26 (Swift 6.2, 6.3) reports the package's tools version
+6.4 when it resolves it.
 
 To work on the SDK: `swift build` and `swift test` in `packages/swift-lang`. The prompt half of the
 shared fixture runs lang-core in Node from this repository's `packages/react-lang` (after
@@ -53,7 +58,8 @@ struct Screen: View {
 
 let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
 
-// In your chat, for each assistant message (text: the OpenUI Lang so far):
+// In your chat, for each assistant message (text: the OpenUI Lang so far; state: an
+// OpenUIState, empty at first: `var state = OpenUIState([:])`):
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
     .openUILibrary(library)
     .onOpenUIAction { event in
@@ -81,7 +87,8 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
   change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
-  saved state. Save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
+  saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
+  single view); save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
   http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`, is skipped and the
@@ -120,8 +127,10 @@ A component's stored properties are the props the model writes, in declaration o
 | `var data: OpenUIValue?` | `data?: any` |
 
 - **Order matters**: add new props at the end. Any order of required and optional props works.
-- **`///` comments are prompt text**: the summary paragraph of the type's and each property's doc
-  comment is sent with every request.
+- **`///` comments**: the summary paragraph of the type's doc comment is prompt text, sent with
+  every request. A property's doc comment becomes that prop's `description` in the spec's JSON
+  schema; lang-core's prompt prints only the signature and the type's summary, so put what the
+  model must know about a prop in the type's summary.
 - **Optional** means an optional type or an initial value (a two-way prop: only an optional type).
   Optional props are `nil` until they arrive; strings grow while streaming. A component draws once
   its required props arrived. The initial value is copied into the spec the model reads, so it is a
@@ -187,10 +196,12 @@ OpenUIView(text, isStreaming: isStreaming)
 ```
 
 Every event has `type`, `params`, `humanFriendlyMessage`, `formName` and `formState`; the last three
-are also `event.context` (`OpenUIActionContext`), the same for every case.
+are also `event.context` (`OpenUIActionContext`), the same for every case. `formState` is an
+`OpenUIState?`: send `event.formState?.json` (an `OpenUIValue` serializes with `jsonString`).
 
 The message state is `OpenUIState`: `OpenUIState(["$count": .number(2)])` builds one (previews,
-tests), `state.keys` lists its keys in order and `state["$count"]` reads one.
+tests) and `OpenUIState([:])` an empty one; `state.json` serializes it, `state.keys` lists its keys
+in order and `state["$count"]` reads one.
 
 ## Two-way values
 
@@ -225,7 +236,10 @@ struct SeatPicker: View {
     @OpenUIBinding var value: String?
     var body: some View {
         OpenUIFormField(name, value: $value, rules: rules) { field in
-            Picker("Seat", selection: field.$value) { ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) } }
+            Picker("Seat", selection: field.$value) {
+                Text("None").tag(String?.none)
+                ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
+            }
                 .disabled(!field.enabled)
             if let error = field.error { Text(error).foregroundStyle(.red) }
         }
@@ -261,8 +275,8 @@ Rules (react-ui's `rules`): `required` (empty or untouched fails), `email`, `url
 FormNameContext): fields and presses inside belong to it, and `form.submit(label, action)`
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
-and `formState` (`{"review": {"email": {"value": "a@b.c"}}}`); send them with the next turn. A
-form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
+and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
+send them with the next turn. A form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
 drops its old entry.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
@@ -341,8 +355,9 @@ struct SearchFlights { var from: String; var to: String; var date: String? }   /
   dynamic set (an MCP server's) is `.openUITools(provider)` with an `OpenUIToolProvider`
   (`OpenUITools(["name": { args in ... }])` is the function-map form); throw
   `OpenUIToolNotFound(name:available:)` for an unknown name (`available` becomes the hint).
-- Calls run on the main actor. A throw is `tool-error`; a name nothing answers is
-  `tool-not-found` when the model calls it. A mutation runs to the end even if the message goes
+- Calls run on the main actor. A throw is `tool-error`; with a tool handler or provider attached, a
+  name nothing answers is `tool-not-found` when the model calls it. With none attached (react-lang
+  without a `toolProvider`), queries keep their defaults and nothing is reported. A mutation runs to the end even if the message goes
   away; the rest of its plan does not.
 - Results are cached per message by tool name and arguments; a new closure or provider value on a
   redraw refetches nothing. Queries run after the stream ends, on the turn after the message is
@@ -469,6 +484,13 @@ empty list clears it. Send the list to the model to repair its reply, or log it.
 `unknown-component`, `missing-required`, `type-mismatch`, `runtime-error`, `tool-not-found`,
 `tool-error`, `depth-limit` and `size-limit`.
 
+```swift
+OpenUIView(text, isStreaming: isStreaming)
+    .onOpenUIError { errors in
+        for error in errors { print(error.code, error.message, error.hint ?? "") }
+    }
+```
+
 Model output is untrusted; what does not fit is cut and reported: nesting deeper than 128 levels
 (`depth-limit`), text beyond 1 MiB, more than 10,000 components and values drawn as children
 per message (data a component reads itself does not count),
@@ -485,7 +507,7 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
   inputs); use it on its own or in an `OpenUIForm`.
 - `extend` never replaces a component; `override` comes later.
 
-### Differences from react-lang 1.2
+### Differences from react-lang 1.3
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.

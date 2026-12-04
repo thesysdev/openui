@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 // OpenUI for Swift, installable by URL: SwiftPM reads a package from the root of a repository, so
 // this manifest exposes the products of packages/swift-lang and of the Swift component libraries
 // (packages/libraries/intelligent-ui-swift) with targets that point at their sources. Those packages

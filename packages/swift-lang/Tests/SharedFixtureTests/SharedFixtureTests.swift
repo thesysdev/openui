@@ -126,6 +126,7 @@ struct SeatPicker: View {
     var body: some View {
         OpenUIFormField(name, value: $value, rules: rules) { field in
             Picker("Seat", selection: field.$value) {
+                Text("None").tag(String?.none)
                 ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
             }
         }

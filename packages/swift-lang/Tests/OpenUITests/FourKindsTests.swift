@@ -366,6 +366,42 @@ final class FourKindsTests: XCTestCase {
         XCTAssertEqual(events, ["Send|contact"])
         _ = w
     }
+
+    /// A named model that holds itself (a comment and its replies) is referred to by name: the
+    /// prompt lists it once, and a parent reads the nested values.
+    func testNamedModelHoldsItself() throws {
+        let library = OpenUILibrary(root: CommentThread.self, components: [CommentThread.self, Reply.self])
+        let spec = try OpenUIValue(json: library.specJSON)
+        XCTAssertEqual(spec[key: "components"]?[key: "Reply"]?[key: "signature"]?.stringValue,
+                       "Reply(text: string, replies?: Reply[])")
+        var errors: [OpenUIError] = []
+        let session = OpenUISession(library: library, onError: { errors = $0 })
+        session.update(source: "root = CommentThread([Reply(\"a\", [Reply(\"b\", [Reply(\"c\")])]), Reply(\"d\")])",
+                       isStreaming: false)
+        let w = host(OpenUIView(session: session))
+        settle()
+        XCTAssertTrue(FK.lines.contains("CommentThread a(b(c)),d"), "\(FK.lines)")
+        XCTAssertEqual(errors, [])
+        _ = w
+    }
+}
+
+/// A comment and its replies.
+@OpenUIModel
+struct Reply {
+    var text: String
+    var replies: [Reply] = []
+    func outline() -> String { replies.isEmpty ? text : "\(text)(\(replies.map { $0.outline() }.joined(separator: ",")))" }
+}
+
+/// A comment thread.
+@OpenUIComponent
+struct CommentThread: View {
+    var comments: [Reply]
+    var body: some View {
+        let _ = FK.lines.append("CommentThread " + comments.map { $0.outline() }.joined(separator: ","))
+        Text("thread")
+    }
 }
 
 /// Load a series (a tool cannot return a named model).

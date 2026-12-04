@@ -356,7 +356,7 @@ final class ReviewFixTests: XCTestCase {
             session.transaction { session.writeState("$x", .number(3)) }
             settle(0.1)
         }
-        XCTAssertLessThan(t, 1.5, "the reconcile compares each shared pair once")
+        XCTAssertLessThan(t, 5, "the reconcile compares each shared pair once (about 0.3 s; a hang check, not a benchmark)")
     }
 
     /// A shared value in an `any` prop: the search for components in it is charged.
@@ -367,7 +367,7 @@ final class ReviewFixTests: XCTestCase {
             session.update(source: "root = Stack([Any({a: s22})])\n" + chain(22, leaf: "1"), isStreaming: false)
             settle(0.1)
         }
-        XCTAssertLessThan(t, 1.5)
+        XCTAssertLessThan(t, 5, "about 0.4 s within the budget, 14 s without it: a hang check, not a benchmark")
         XCTAssertTrue(errors.contains { $0.code == .sizeLimit }, "\(errors)")
         XCTAssertNotNil(child(session, "Any"))
     }
@@ -378,7 +378,7 @@ final class ReviewFixTests: XCTestCase {
         session.update(source: "root = Stack([s15])\n" + chain(15, leaf: "\"x\""), isStreaming: false)
         var w: NSWindow?
         let t = seconds { w = host(session) }
-        XCTAssertLessThan(t, 3)
+        XCTAssertLessThan(t, 3, "about 0.5 s within the cap, 6.5 s without it")
         _ = w
     }
 
