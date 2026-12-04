@@ -1,4 +1,9 @@
-import type { ActionEvent, ElementNode, OpenUIError, ParseResult } from "@openuidev/lang-core";
+import type {
+  ElementNode,
+  LibraryActionEvent,
+  OpenUIError,
+  ParseResult,
+} from "@openuidev/lang-core";
 import type { ToolProviderInput } from "@openuidev/lang-core/runtime";
 import {
   computed,
@@ -27,16 +32,19 @@ export interface RendererQueryState {
   isRetrying: boolean;
 }
 
-/** Props accepted by the Renderer (and Renderer.Root). */
-export interface RendererProps {
+/**
+ * Props accepted by the Renderer (and Renderer.Root). `RendererProps<typeof library>` types
+ * `onAction`'s event by the library's custom actions; the default is `ActionEvent`.
+ */
+export interface RendererProps<L extends Library = Library> {
   /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
   /** Component library from createLibrary(). */
-  library: Library;
+  library: L;
   /** Whether the LLM is still streaming (form interactions disabled during streaming). */
   isStreaming?: boolean;
-  /** Callback when a component triggers an action. */
-  onAction?: (event: ActionEvent) => void;
+  /** Callback when a component triggers an action. Typed by the library's custom actions. */
+  onAction?: (event: LibraryActionEvent<L>) => void;
   /** Called whenever the state changes, with the raw state map. Declared defaults do not call it. */
   onStateUpdate?: (state: Record<string, unknown>) => void;
   /** State to restore: `$`-prefixed keys are bindings, everything else is form state. */
