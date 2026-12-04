@@ -6,7 +6,6 @@ import {
   createLibrary,
   defineComponent,
   extractToolResult,
-  generateSystemPrompt,
   type LibraryJSONSchema,
   type LibrarySpec,
   type McpClientLike,
@@ -17,18 +16,11 @@ import {
 // assignment is the check, the runtime asserts only keep vitest honest.
 
 describe("ToolSpec", () => {
-  it("takes a tool with no outputSchema", () => {
+  it("requires outputSchema, so an MCP listTools() tool needs one added", () => {
+    // @ts-expect-error outputSchema is required: every tool states its result shape.
     const tool: ToolSpec = { name: "create_issue", inputSchema: { type: "object" } };
-    const prompt = generateSystemPrompt({
-      library: { components: { Card: { signature: "Card()" } } },
-      promptOptions: { tools: [tool] },
-    });
-    expect(prompt).toContain("create_issue");
-  });
-
-  it("takes an MCP listTools() tool", () => {
-    expectTypeOf<Tool>().toExtend<ToolSpec>();
-    expectTypeOf<Awaited<ReturnType<Client["listTools"]>>["tools"]>().toExtend<ToolSpec[]>();
+    expect(tool.name).toBe("create_issue");
+    expectTypeOf<Tool>().not.toExtend<ToolSpec>();
   });
 });
 
