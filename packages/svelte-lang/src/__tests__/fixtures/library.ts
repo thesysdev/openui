@@ -6,6 +6,7 @@ import Field from "./Field.svelte";
 import Group from "./Group.svelte";
 import LegacyField from "./LegacyField.svelte";
 import Probe from "./Probe.svelte";
+import Rows from "./Rows.svelte";
 import Setter from "./Setter.svelte";
 import Thrower from "./Thrower.svelte";
 
@@ -65,6 +66,12 @@ export const library = createLibrary({
       }),
       description: "Throws while fail is true",
       component: Thrower,
+    }),
+    defineComponent({
+      name: "Rows",
+      props: z.object({ rows: z.any() }),
+      description: "Lists its rows",
+      component: Rows,
     }),
   ],
 });

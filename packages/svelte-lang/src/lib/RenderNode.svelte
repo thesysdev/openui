@@ -31,11 +31,13 @@
   const token = $derived({ el, Comp, streaming: message.view.isStreaming, epoch: message.epoch });
   type Token = typeof token;
 
-  // The token of the latest render attempt, recorded before the element below renders.
+  // The token of the latest render attempt, recorded by the element below before it renders.
+  // A failed element does not render, so a change that arrives before Svelte's queued onerror
+  // is not taken for the attempt that failed.
   let attempt: Token;
-  $effect.pre(() => {
-    attempt = token;
-  });
+  const onattempt = () => {
+    attempt = untrack(() => token);
+  };
   let lastGood: Rendered | null = $state.raw(null);
   let failure: { token: Token; reset: () => void } | null = $state.raw(null);
   // This boundary's key for its render error
@@ -49,10 +51,10 @@
     // Report only a failure of the current inputs: when they changed since the attempt, the
     // effect below retries instead (React would render again before reporting). The runtime
     // ignores a report while streaming, so a failure during the stream leaves no error behind.
-    message.runtime.setRenderError(owner, null);
-    if (failed === untrack(() => token)) {
-      message.runtime.setRenderError(owner, { component: failed.el.typeName, error });
-    }
+    message.runtime.setRenderError(
+      owner,
+      failed === untrack(() => token) ? { component: failed.el.typeName, error } : null,
+    );
     failure = { token: failed, reset };
   }
 
@@ -83,7 +85,7 @@
 
 {#if Comp}
   <svelte:boundary {onerror}>
-    <RenderElement {el} {Comp} {onrender} />
+    <RenderElement {el} {Comp} {onattempt} {onrender} />
     {#snippet failed()}
       {#if lastGood}
         <!-- The last good element rendered afresh, never a copy of old DOM -->

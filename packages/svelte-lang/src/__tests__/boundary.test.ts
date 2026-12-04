@@ -193,4 +193,40 @@ describe("element error boundary", () => {
     const afterEnd = view.onError.mock.calls.slice(callsBeforeEnd).flatMap(([errors]) => errors);
     expect(afterEnd.map((e: { code: string }) => e.code)).not.toContain("render-error");
   });
+
+  // react-lang retries a failed element after the commit registers its queries: a chart that
+  // read its query's result as null while streaming and renders once the query is registered
+  // never reaches onError.
+  describe("an element reading a query result after a stream", () => {
+    const program = (field: string) =>
+      `root = Box("", [Rows(q.${field})])\nq = Query("load", {}, {rows: []})`;
+    const renderErrors = (view: { onError: { mock: { calls: unknown[][] } } }) =>
+      view.onError.mock.calls
+        .flatMap(([errors]) => errors as { code: string }[])
+        .filter((e) => e.code === "render-error");
+
+    it("reports nothing when it fails only until its query registers", async () => {
+      let resolve!: (value: unknown) => void;
+      const load = () => new Promise((r) => (resolve = r));
+      const view = renderProgram(program("rows"), { isStreaming: true, toolProvider: { load } });
+      await settle();
+      await view.update({ isStreaming: false });
+      await settle();
+      expect(view.container.textContent).toBe("");
+      resolve({ rows: [1, 2] });
+      await settle();
+      expect(view.container.textContent).toBe("1,2");
+      expect(renderErrors(view)).toEqual([]);
+      expect(view.onError).toHaveBeenLastCalledWith([]);
+    });
+
+    it("reports a failure that lasts once its query registered", async () => {
+      const load = () => new Promise(() => {});
+      const view = renderProgram(program("missing"), { isStreaming: true, toolProvider: { load } });
+      await settle();
+      await view.update({ isStreaming: false });
+      await settle();
+      expect(codes(view)).toEqual(["render-error"]);
+    });
+  });
 });
