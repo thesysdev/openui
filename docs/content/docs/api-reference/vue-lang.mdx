@@ -25,12 +25,9 @@ Registered components receive a `props` prop containing the parsed values, plus 
 
 ```vue title="Greeting.vue"
 <script setup lang="ts">
-import type { RenderNodeResult } from "@openuidev/vue-lang";
+import type { ComponentRenderProps } from "@openuidev/vue-lang";
 
-defineProps<{
-  props: { name?: string };
-  renderNode: (value: unknown) => RenderNodeResult;
-}>();
+defineProps<ComponentRenderProps<{ name: string }>>();
 </script>
 
 <template>
@@ -55,7 +52,8 @@ export const library = createLibrary({
   root: "Greeting",
 });
 
-const systemPrompt = library.prompt({
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: ['root = Greeting("Alice")'],
 });
