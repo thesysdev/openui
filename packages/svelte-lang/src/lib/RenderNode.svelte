@@ -31,8 +31,11 @@
   const token = $derived({ el, Comp, streaming: message.view.isStreaming, epoch: message.epoch });
   type Token = typeof token;
 
-  // The token of the latest render attempt, recorded by the RenderElement that renders it.
+  // The token of the latest render attempt, recorded before the element below renders.
   let attempt: Token;
+  $effect.pre(() => {
+    attempt = token;
+  });
   let lastGood: Rendered | null = $state.raw(null);
   let failure: { token: Token; reset: () => void } | null = $state.raw(null);
   // This boundary's key for its render error
@@ -80,7 +83,7 @@
 
 {#if Comp}
   <svelte:boundary {onerror}>
-    <RenderElement {el} {Comp} {token} onattempt={(t) => (attempt = t as Token)} {onrender} />
+    <RenderElement {el} {Comp} {onrender} />
     {#snippet failed()}
       {#if lastGood}
         <!-- The last good element rendered afresh, never a copy of old DOM -->

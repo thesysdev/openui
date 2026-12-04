@@ -14,13 +14,6 @@
   import RenderNode from "./RenderNode.svelte";
 
   interface Props extends Rendered {
-    /** What this render depends on, passed back through `onattempt`. */
-    token?: unknown;
-    /**
-     * Called with `token` before the component renders: at init (synchronously, before the
-     * component runs) and before each update. Stops when an error destroys this element.
-     */
-    onattempt?: (token: unknown) => void;
     /**
      * Called after `el` rendered without throwing. Child effects run first, and an error in
      * the component's render or effects destroys this effect before it runs.
@@ -28,11 +21,7 @@
     onrender?: (rendered: Rendered) => void;
   }
 
-  let { el, Comp, token, onattempt, onrender }: Props = $props();
-
-  $effect.pre(() => {
-    onattempt?.(token);
-  });
+  let { el, Comp, onrender }: Props = $props();
 
   $effect(() => {
     onrender?.({ el, Comp });

@@ -1,17 +1,16 @@
 <script lang="ts" generics="L extends Library">
   import { createOpenUIContext, setOpenUIContext } from "./context.svelte.js";
-  import type { RendererProps } from "./index.js";
+  import type { RendererProps } from "./renderer-props.js";
   import type { Library } from "./library.js";
   import { setRendererContext } from "./renderer-context.js";
-  import { useRendererRuntime, setRendererRuntime } from "./runtime.svelte.js";
+  import { RendererRuntimeBinding, setRendererRuntime } from "./runtime.svelte.js";
 
-  let { props }: { props: RendererProps<L> } = $props();
+  let props: RendererProps<L> = $props();
 
   // One renderer runtime per message and library (RendererRoot keys this on the library). The
-  // props object itself is passed: its fields are read live. LibraryActionEvent<L> is the
-  // runtime's ActionEvent, narrowed.
+  // props object itself is passed: its fields are read live.
   // svelte-ignore state_referenced_locally
-  const message = useRendererRuntime(props as RendererProps);
+  const message = new RendererRuntimeBinding(props);
   setRendererRuntime(message);
   setOpenUIContext(createOpenUIContext(message, () => props.library));
 

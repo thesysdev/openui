@@ -99,10 +99,8 @@ export function setOpenUIContext(value: OpenUIContextValue): void {
  * Give child components a form name. Pass a getter (`() => props.name`) so children
  * see the current name when the prop changes; a plain string is fixed.
  */
-export function setFormNameContext(
-  formName: string | undefined | (() => string | undefined),
-): void {
-  setContext(FORM_NAME_CONTEXT_KEY, typeof formName === "function" ? formName : () => formName);
+export function setFormNameContext(formName: FormNameArg): void {
+  setContext(FORM_NAME_CONTEXT_KEY, () => read(formName));
 }
 
 // ─── Context getters ───
