@@ -5,7 +5,7 @@
 // the products and targets here equal to its (packages/swift-lang/Tests/OpenUITests/RootManifestTests.swift
 // checks the product lists).
 //
-//   .package(url: "https://github.com/thesysdev/openui", branch: "main")
+//   .package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
 //   .product(name: "OpenUI", package: "openui")
 import CompilerPluginSupport
 import PackageDescription
