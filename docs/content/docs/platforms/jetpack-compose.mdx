@@ -242,6 +242,8 @@ fun userTurn(message: String, context: String?, formState: String?): String =
         .joinToString("\n")
 ```
 
+In a `LazyColumn`, key each message by its id: `items(messages, key = { it.id }) { AssistantMessage(it, chat) }`. Without a key, a message's slot goes to the next message, which then inherits its state and results.
+
 `AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp:
 
 ```kotlin
