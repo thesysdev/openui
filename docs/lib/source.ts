@@ -27,7 +27,7 @@ export const source = loader({
       transformPageTree: {
         file(node, filePath) {
           const file = filePath ? this.storage.read(filePath) : undefined;
-          const data = file?.type === "page" ? file.data : undefined;
+          const data = file?.format === "page" ? file.data : undefined;
           const sidebarTitle = data && "sidebarTitle" in data ? data.sidebarTitle : undefined;
           return typeof sidebarTitle === "string" ? { ...node, name: sidebarTitle } : node;
         },
