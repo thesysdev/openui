@@ -21,6 +21,7 @@ struct PolarChart: View {
             layout(beside: false, visible: visible, total: total, hiddenKeys: hiddenKeys)
         }
         .clipContainer()
+        .chartTooltipHost()
         .transaction {
             $0.animation = nil
             $0.disablesAnimations = true
@@ -100,62 +101,33 @@ private struct PolarPlot: View {
                 .overlay {
                     Color.clear.contentShape(Rectangle())
                         .onContinuousHover { phase in
-                            if case let .active(location) = phase { pointer = location } else { pointer = nil }
-                            let label = pointer.flatMap { geometry.hit(at: $0, size: size)?.slice.label }
-                            if activeLabel != label { activeLabel = label }
+                            point(at: phase.location, geometry: geometry, size: size)
                         }
-                }
-                .overlay(alignment: .topLeading) {
-                    if let hit { tooltip(hit.slice) }
+                        #if os(iOS)
+                        // No pointer on a touch screen: a tap shows the tooltip there, a tap on it again hides it.
+                        .onTapGesture { location in
+                            let again = pointer.map { hypot($0.x - location.x, $0.y - location.y) < 16 } ?? false
+                            point(at: again ? nil : location, geometry: geometry, size: size)
+                        }
+                        #endif
                 }
                 .clipContainer()
+                .chartTooltip(hit.map { tooltip($0.slice) }, at: pointer)
         }
     }
 
-    private func tooltip(_ slice: PolarChartData.Slice) -> some View {
-        PolarChartTooltip(label: slice.label.text, items: [
+    /// The pointer is at `location`, or gone: the tooltip follows it and the legend marks its slice.
+    private func point(at location: CGPoint?, geometry: PolarChartGeometry, size: CGFloat) {
+        pointer = location
+        let label = location.flatMap { geometry.hit(at: $0, size: size)?.slice.label }
+        if activeLabel != label { activeLabel = label }
+    }
+
+    private func tooltip(_ slice: PolarChartData.Slice) -> ChartTooltipContent {
+        ChartTooltipContent(label: slice.label.text, items: [
             .init(id: slice.id, name: slice.label.text, value: data.tooltipValue(slice, total: total, locale: locale),
                   colourIndex: slice.colourIndex),
         ])
-    }
-}
-
-private struct PolarChartTooltip: View {
-    struct Item: Identifiable {
-        let id: Int
-        let name: String
-        let value: String
-        let colourIndex: Int
-    }
-
-    let label: String
-    let items: [Item]
-    @Environment(\.intelligentTheme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: label)
-                .id(ExactText(text: label))
-                .fontWeight(.semibold)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(items) { item in
-                HStack(alignment: .top, spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(ChartPalette.colour(item.colourIndex, in: theme))
-                        .frame(width: 10, height: 10)
-                        .padding(.top, 2)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: item.name).id(ExactText(text: item.name))
-                        Text(verbatim: item.value)
-                    }
-                }
-            }
-        }
-        .font(.caption)
-        .padding(6)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
-        .allowsHitTesting(false)
     }
 }
 
@@ -261,5 +233,12 @@ private struct PolarSectorDrawing: View, Equatable {
                 }
             }
         }
+    }
+}
+
+private extension HoverPhase {
+    /// Where the pointer is, or nil once it has left.
+    var location: CGPoint? {
+        if case let .active(location) = self { location } else { nil }
     }
 }

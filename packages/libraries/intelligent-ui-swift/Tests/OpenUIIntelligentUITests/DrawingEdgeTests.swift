@@ -30,7 +30,7 @@ final class DrawingEdgeTests: XCTestCase {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "Chart-1", withExtension: "oui", subdirectory: "Fixtures/Examples"))
         let drawn = Drawn(try String(contentsOf: url, encoding: .utf8), width: 398, height: 420)
         let text = try drawn.visibleText()
-        for label in ["75", "50", "25"] { XCTAssertTrue(text.contains(label), "\(label) in \(text)") }
+        for label in ["60", "30", "10"] { XCTAssertTrue(text.contains(label), "\(label) in \(text)") }
     }
 
     /// The marker pixels in the plot (the legend's dot is below it).

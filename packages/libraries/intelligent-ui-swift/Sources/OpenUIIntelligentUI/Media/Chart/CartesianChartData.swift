@@ -69,13 +69,26 @@ struct CartesianChartData {
         func value(at position: Double) -> Double { origin.addingProduct(position, unit) }
     }
 
+    /// One axis: the chart coordinates it spans and the values its ticks fall on. The span is
+    /// widened to round numbers, as the web charts' axes are.
     struct Magnitude {
+        struct Tick: Equatable {
+            let position: Double
+            let value: Double
+        }
+
         let transform: NumericTransform
         let domain: [Double]
+        private let low: Double
+        private let high: Double
 
-        init(transform: NumericTransform, domain: [Double]) {
+        /// An axis over `low...high` in values, on `transform`'s coordinates.
+        init(transform: NumericTransform, low: Double, high: Double) {
             self.transform = transform
-            self.domain = domain
+            let (low, high) = Self.widened(low, high)
+            self.low = low
+            self.high = high
+            domain = [transform.position(low), transform.position(high)]
         }
 
         init(_ samples: some Sequence<Double>, includesZero: Bool = false) {
@@ -89,6 +102,7 @@ struct CartesianChartData {
                 low = 0
                 high = 100
             }
+            (low, high) = Self.widened(low, high)
             let peak = max(abs(low), abs(high))
             var transform = NumericTransform(peak: peak)
             // Subtract nearby same-sign endpoints before scaling so that
@@ -101,12 +115,26 @@ struct CartesianChartData {
                 }
             }
             self.transform = transform
+            self.low = low
+            self.high = high
             if low == high {
                 let center = transform.position(low)
                 domain = [center - 0.5, center + 0.5]
             } else {
                 domain = [transform.position(low), transform.position(high)]
             }
+        }
+
+        /// Round ends for the axis. A span too small for a Double to step across keeps its ends.
+        private static func widened(_ low: Double, _ high: Double) -> (Double, Double) {
+            guard low < high, high - low > max(abs(low), abs(high)) * 1e-9 else { return (low, high) }
+            let nice = ChartScale.nice(low, high)
+            return nice.low.isFinite && nice.high.isFinite ? (nice.low, nice.high) : (low, high)
+        }
+
+        /// About `count` round values along the axis, each with its chart coordinate.
+        func ticks(count: Int) -> [Tick] {
+            ChartScale.ticks(low, high, count: count).map { Tick(position: transform.position($0), value: $0) }
         }
     }
 
@@ -278,9 +306,7 @@ struct CartesianChartData {
             }
         }
         let transform = NumericTransform(peak: max(-low, high))
-        guard stacked else {
-            return Magnitude(transform: transform, domain: [transform.position(low), transform.position(high)])
-        }
+        guard stacked else { return Magnitude(transform: transform, low: low, high: high) }
         low = 0
         high = 0
         for row in rows {
@@ -291,6 +317,6 @@ struct CartesianChartData {
                 high = max(high, start, end)
             }
         }
-        return Magnitude(transform: transform, domain: [low, high])
+        return Magnitude(transform: transform, low: transform.value(at: low), high: transform.value(at: high))
     }
 }

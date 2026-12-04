@@ -297,6 +297,31 @@ final class Drawn {
         settle()
     }
 
+    /// The pointer moves to a point of the window's content (top left). A window that is not
+    /// under the real pointer gets no tracking events, so each tracking area's owner is told.
+    func hover(_ x: CGFloat, _ y: CGFloat) {
+        let location = NSPoint(x: x, y: window.frame.height - y)
+        var pending = [window.contentView].compactMap { $0 }
+        while let view = pending.popLast() {
+            for area in view.trackingAreas {
+                guard let owner = area.owner as? NSResponder else { continue }
+                let number = Int(bitPattern: Unmanaged.passUnretained(area).toOpaque())
+                if let entered = NSEvent.enterExitEvent(with: .mouseEntered, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: 0, trackingNumber: number, userData: nil) {
+                    owner.mouseEntered(with: entered)
+                }
+                if let moved = NSEvent.mouseEvent(with: .mouseMoved, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: 0, clickCount: 0, pressure: 0) {
+                    owner.mouseMoved(with: moved)
+                }
+            }
+            pending.append(contentsOf: view.subviews)
+        }
+        settle()
+    }
+
     /// A key press in the window (`keyCode` as AppKit numbers keys: 53 is Escape).
     func key(_ keyCode: UInt16, characters: String, in target: NSWindow? = nil) {
         let window = target ?? self.window

@@ -11,6 +11,8 @@ struct CartesianChartGeometry {
         let colour: Int
         let start: Double
         let end: Double
+        /// Whether the bar's far end is free: a bar on its own, or the last of its sign in a stack.
+        var capped = true
     }
 
     struct Dot {
@@ -102,7 +104,30 @@ struct CartesianChartGeometry {
                 }
             }
         }
-        return data.stacked ? visible.last.indices.flatMap { stacks[$0] ?? [] } : bars
+        guard data.stacked else { return bars }
+        // Only the outermost bar of each sign in a category has a free end.
+        var outermost: [Double: (low: Double, high: Double)] = [:]
+        for bar in stacks.values.joined() {
+            let ends = outermost[bar.category] ?? (0, 0)
+            outermost[bar.category] = (min(ends.low, bar.start, bar.end), max(ends.high, bar.start, bar.end))
+        }
+        return visible.last.indices.flatMap { stacks[$0] ?? [] }.map { bar in
+            var bar = bar
+            let ends = outermost[bar.category] ?? (0, 0)
+            let low = min(bar.start, bar.end), high = max(bar.start, bar.end)
+            bar.capped = high <= 0 && low < 0 ? low == ends.low : high == ends.high
+            return bar
+        }
+    }
+
+    /// Where a series' curve passes a category, in chart coordinates (the top of its band when stacked).
+    func curveValue(series id: Int, category: Double) -> Double? {
+        guard let edges = curves[id] else { return nil }
+        for edge in edges {
+            if edge.stroke.left.x == category { return edge.stroke.left.y }
+            if edge.stroke.right.x == category { return edge.stroke.right.y }
+        }
+        return nil
     }
 
     private static func dots(_ data: CartesianChartData,

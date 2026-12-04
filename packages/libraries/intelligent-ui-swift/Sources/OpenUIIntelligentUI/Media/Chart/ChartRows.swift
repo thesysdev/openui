@@ -84,18 +84,3 @@ enum ChartPalette {
         return colour.color
     }
 }
-
-/// Shared native tooltip treatment. The surrounding plot supplies its own
-/// hover selection and value formatting.
-struct ChartTooltip: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .id(ExactText(text: text))
-            .font(.caption)
-            .padding(6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
-            .allowsHitTesting(false)
-    }
-}

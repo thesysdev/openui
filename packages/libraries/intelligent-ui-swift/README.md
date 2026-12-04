@@ -131,7 +131,9 @@ What the app draws:
   set.
 - Text uses the system font, and the system's monospaced font for code.
 - Math shows the TeX source in the monospaced font; it is not typeset.
-- Chart draws with Swift Charts and has the same six types.
+- Chart has the same six types and the TypeScript charts' look: round axis ticks, dashed grid
+  lines, and a tooltip card beside the pointer (a tap shows it on iOS). Swift Charts lays out the
+  axes; a chart with more categories than fit scrolls sideways instead of showing paging buttons.
 - Image loads http(s) URLs and `data:` URIs through an ephemeral session under a shared photo
   budget (`.intelligentPhotoBudget()` gives a subtree its own). SVG photos are not decoded and show
   the empty state.
