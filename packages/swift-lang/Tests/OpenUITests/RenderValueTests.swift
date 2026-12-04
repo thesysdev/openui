@@ -108,20 +108,14 @@ final class RenderValueTests: XCTestCase {
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
-    /// Runs the main run loop until `done` holds, for at most `timeout` seconds (a hang check, not a
-    /// timing assumption: a slow runner only takes longer).
-    func settle(until done: () -> Bool, timeout: Double = 5) {
-        let end = Date().addingTimeInterval(timeout)
-        while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
-    }
-
-    func host(_ session: OpenUISession, _ observer: RVObserver) -> NSWindow {
+    /// Draws `session` and waits until `drawn` holds (by default: something drew).
+    func host(_ session: OpenUISession, _ observer: RVObserver, until drawn: (() -> Bool)? = nil) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).openUIRenderObserver(observer)
             .frame(width: 358, height: 600, alignment: .topLeading).background(Color.white).environment(\.colorScheme, .light))
         window.orderFront(nil)
-        settle()
+        settle(until: drawn ?? { !observer.mounts.isEmpty })
         return window
     }
 
@@ -144,7 +138,7 @@ final class RenderValueTests: XCTestCase {
         session.update(source: String(source.prefix(40)), isStreaming: true)
         let w = host(session, observer)
         session.update(source: source, isStreaming: false)
-        settle()
+        settle(until: { RV.lines.contains("Tag Paid") })
         XCTAssertTrue(RV.lines.contains("Tag Paid"), "\(RV.lines)")
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
         let text = try visibleText(w)
@@ -157,7 +151,7 @@ final class RenderValueTests: XCTestCase {
         let observer = RVObserver()
         let session = OpenUISession(library: Self.library)
         session.update(source: "root = Screen([b])\nb = LabelBox({label: Tag(\"Inner\")})\n", isStreaming: false)
-        let w = host(session, observer)
+        let w = host(session, observer, until: { RV.lines.contains("Tag Inner") && observer.mounts["Tag"] == 1 })
         XCTAssertTrue(RV.lines.contains("Tag Inner"), "\(RV.lines)")
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
         _ = w
@@ -170,7 +164,7 @@ final class RenderValueTests: XCTestCase {
         let session = OpenUISession(library: Self.library)
         session.update(source: "root = Screen([l])\nl = HolderList([Holder(Tag(\"One\")), Holder([\"two\", Tag(\"Three\")])])\n",
                        isStreaming: false)
-        let w = host(session, observer)
+        let w = host(session, observer, until: { observer.mounts["Holder"] == 2 && observer.mounts["Tag"] == 2 && observer.renders["Holder"] != nil })
         XCTAssertEqual(observer.mounts["Holder"], 2, "\(observer.mounts)")
         XCTAssertNotNil(observer.renders["Holder"], "\(observer.renders)")
         XCTAssertEqual(observer.mounts["Tag"], 2, "\(observer.mounts)")
@@ -194,7 +188,7 @@ final class RenderValueTests: XCTestCase {
 
         """
         session.update(source: source, isStreaming: false)
-        let w = host(session, observer)
+        let w = host(session, observer, until: { observer.mounts["Tag"] == 7 })
         XCTAssertEqual(observer.mounts["Tag"], 7, "\(observer.mounts)")
         let text = try visibleText(w)
         XCTAssertEqual(text, ["Alpha", "Bravo", "Alpha", "Charlie", "plain", "Delta", "Echo", "Foxtrot"], "\(text)")
@@ -211,8 +205,7 @@ final class RenderValueTests: XCTestCase {
         let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["lookup": { _ in fake }]))
         session.update(source: "root = Screen([b, c])\nq = Query(\"lookup\", {}, null)\nb = ValueBox(q)\nc = ValueBox([q, \"after\"])\n",
                        isStreaming: false)
-        let w = host(session, observer)
-        settle(0.5)
+        let w = host(session, observer, until: { RV.lines.contains { $0.hasPrefix("ValueBox {") && $0.contains("Fake") } })
         XCTAssertTrue(RV.lines.contains { $0.hasPrefix("ValueBox {") && $0.contains("Fake") }, "the tool answered: \(RV.lines)")
         XCTAssertFalse(RV.lines.contains { $0.hasPrefix("Tag") }, "\(RV.lines)")
         XCTAssertNil(observer.mounts["Tag"], "\(observer.mounts)")
@@ -232,16 +225,16 @@ final class RenderValueTests: XCTestCase {
             return .number(Double(await calls.next()))
         }]))
         session.update(source: "root = Screen([p])\nq = Query(\"count\", {}, 0)\np = LoadingProbe(q)\n", isStreaming: false)
-        let w = host(session, observer)
+        let w = host(session, observer, until: { RV.loading.last == true })
         XCTAssertEqual(RV.loading.last, true, "the first fetch: \(RV.loading)")
-        settle(0.8)
+        settle(until: { RV.loading.last == false })
         XCTAssertEqual(RV.loading.last, false, "a result arrived: \(RV.loading)")
         RV.loading = []
         session.queries.invalidate()
-        settle(0.1)
+        settle(until: { session.query.isLoading && RV.loading.last == true })
         XCTAssertTrue(session.query.isLoading, "the refetch runs")
         XCTAssertEqual(RV.loading.last, true, "a refetch counts: \(RV.loading)")
-        settle(0.8)
+        settle(until: { !session.query.isLoading && RV.loading.last == false })
         XCTAssertFalse(session.query.isLoading)
         XCTAssertEqual(RV.loading.last, false, "the refetch settled: \(RV.loading)")
         _ = w
@@ -261,7 +254,7 @@ final class RenderValueTests: XCTestCase {
         }]))
         let source = "root = Screen([p])\nq = Query(\"t\", {}, 0)\np = QueryProbe(q)\n"
         session.update(source: source, isStreaming: true)
-        let w = host(session, observer)
+        let w = host(session, observer, until: { RV.query.last != nil })
         // Streaming: nothing fetches, and retry does nothing.
         XCTAssertTrue(RV.query.last?.hasPrefix("loading=false retrying=false errors=[]") == true, "\(RV.query)")
         RV.retry?()
@@ -302,13 +295,14 @@ struct RetryBar: View {
 }
 
 extension RenderValueTests {
-    func hostSlots<V: View>(_ view: V) -> NSWindow {
+    /// Draws `view` and waits until `drawn` holds.
+    func hostSlots<V: View>(_ view: V, until drawn: () -> Bool) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
         window.contentView = NSHostingView(rootView: view
             .frame(width: 358, height: 600, alignment: .topLeading).background(Color.white).environment(\.colorScheme, .light))
         window.orderFront(nil)
-        settle()
+        settle(until: drawn)
         return window
     }
 
@@ -335,17 +329,16 @@ extension RenderValueTests {
         let w = hostSlots(OpenUIView(session: session) { scope in
             RetryBar(query: scope.query)
             scope.content
-        }.openUIRenderObserver(observer))
-        settle(0.2)
+        }.openUIRenderObserver(observer), until: { session.query.errors.count == 1 && RV.retry != nil })
         XCTAssertEqual(session.query.errors.count, 1)
         let failed = try visibleText(w)
         XCTAssertEqual(failed, ["Failed", "Retry"], "the bar, the content hidden")
         RV.retry?()
-        settle(0.03)
+        settle(until: { session.query.isRetrying })
         XCTAssertTrue(session.query.isRetrying)
         let retrying = try visibleText(w)
         XCTAssertEqual(retrying, ["Retrying", "Retry"], "still hidden while retrying")
-        settle(0.4)
+        settle(until: { session.query.errors.isEmpty && !session.query.isLoading && !session.query.isRetrying })
         XCTAssertTrue(session.query.errors.isEmpty)
         let back = try visibleText(w)
         XCTAssertEqual(back, ["Kept", "2"], "the bar gone, the content back with the answer")
@@ -358,8 +351,7 @@ extension RenderValueTests {
     func testDefaultContentShowsTheDefaultsOnFailure() throws {
         let observer = RVObserver()
         let session = failingOnce()
-        let w = hostSlots(OpenUIView(session: session).openUIRenderObserver(observer))
-        settle(0.2)
+        let w = hostSlots(OpenUIView(session: session).openUIRenderObserver(observer), until: { session.query.errors.count == 1 })
         XCTAssertEqual(session.query.errors.count, 1)
         let text = try visibleText(w)
         XCTAssertEqual(text, ["Kept", "0"])

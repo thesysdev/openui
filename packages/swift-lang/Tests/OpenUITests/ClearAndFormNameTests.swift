@@ -85,22 +85,24 @@ final class ClearAndFormNameTests: XCTestCase {
 
     func settle(_ s: Double = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
-    func render(_ source: String) -> (OpenUISession, NSWindow) {
+    /// Draws `source` and waits until `drawn` holds.
+    func render(_ source: String, until drawn: () -> Bool) -> (OpenUISession, NSWindow) {
         let session = OpenUISession(library: Self.library)
         session.update(source: source, isStreaming: false)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).frame(width: 358))
         window.orderFront(nil)
-        settle()
+        settle(until: drawn)
         return (session, window)
     }
 
     /// react: `$count = 2` cleared stores undefined (the state has no `$count`; the default does not come
     /// back); a literal `Stepper(3)` set to 4 then cleared stores `{"count":{"value":null}}` and shows 3 again.
     func testClearSetsTheValueToNullAsReactsSetter() {
-        let (session, w) = render("$count = 2\nroot = Stack([Stepper(\"v\", $count), Stepper(\"l\", 3)])")
+        let (session, w) = render("$count = 2\nroot = Stack([Stepper(\"v\", $count), Stepper(\"l\", 3)])",
+                                  until: { CF.counts["v"] != nil && CF.counts["l"] != nil })
         CF.counts["v"]?.clear()
-        settle()
+        settle(until: { session.state.json == "{}" && CF.counts["v"]?.wrappedValue == 0 })
         XCTAssertEqual(session.state.json, "{}")
         XCTAssertEqual(CF.counts["v"]?.wrappedValue, 0, "the type's empty value")
         session.update(source: "$count = 2\nroot = Stack([Stepper(\"v\", $count), Stepper(\"l\", 3)])", isStreaming: false)
@@ -108,9 +110,9 @@ final class ClearAndFormNameTests: XCTestCase {
         XCTAssertEqual(CF.counts["v"]?.wrappedValue, 0, "the default is not applied again")
         let literal = CF.counts["l"]
         literal?.wrappedValue = 4
-        settle()
+        settle(until: { session.state["count"] != nil })
         literal?.clear()
-        settle()
+        settle(until: { session.state.json == #"{"count":{"value":null}}"# })
         XCTAssertEqual(session.state.json, #"{"count":{"value":null}}"#)
         XCTAssertEqual(CF.counts["l"]?.wrappedValue, 3, "the literal again")
         let preview = OpenUIBinding(wrappedValue: 5.0)
@@ -128,14 +130,14 @@ final class ClearAndFormNameTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).frame(width: 358))
         window.orderFront(nil)
-        settle()
+        settle(until: { session.registeredFields(CF.forms["contact"]) == ["name"] })
         CF.notes["name"]?.wrappedValue = "x"
-        settle()
+        settle(until: { session.state["contact"]?[key: "name"]?[key: "value"] == .string("x") })
         CF.notes["name"]?.wrappedValue = nil
-        settle()
+        settle(until: { session.state.json == #"{"contact":{"name":{"value":null}}}"# })
         XCTAssertEqual(session.state.json, #"{"contact":{"name":{"value":null}}}"#)
         CF.forms["contact"]?.submit("Send", nil)
-        settle()
+        settle(until: { CF.errors["name"] == "This field is required" })
         XCTAssertEqual(events, [])
         XCTAssertEqual(CF.errors["name"], "This field is required")
         _ = window
@@ -144,7 +146,8 @@ final class ClearAndFormNameTests: XCTestCase {
     /// react `useFormName()` (captured): undefined at page level, "booking" in Form("booking"), "inner" in a
     /// Form("inner") nested in it.
     func testTheFormNameIsTheInnermostForm() {
-        let (_, w) = render("root = Stack([Probe(\"top\"), Form(\"booking\", [Probe(\"a\"), Form(\"inner\", [Probe(\"b\")])])])")
+        let (_, w) = render("root = Stack([Probe(\"top\"), Form(\"booking\", [Probe(\"a\"), Form(\"inner\", [Probe(\"b\")])])])",
+                            until: { CF.formNames.count == 3 })
         XCTAssertEqual(CF.formNames, ["top": "(none)", "a": "booking", "b": "inner"])
         _ = w
     }

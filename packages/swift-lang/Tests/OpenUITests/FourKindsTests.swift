@@ -231,11 +231,12 @@ final class FourKindsTests: XCTestCase {
 
     @discardableResult
     func render(_ source: String, onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
-                onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in }) -> (OpenUISession, NSWindow) {
+                onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
+                until drawn: () -> Bool) -> (OpenUISession, NSWindow) {
         let session = OpenUISession(library: Self.library, onAction: onAction, onError: onError)
         session.update(source: source, isStreaming: false)
         let window = host(OpenUIView(session: session))
-        settle()
+        settle(until: drawn)
         return (session, window)
     }
 
@@ -246,7 +247,7 @@ final class FourKindsTests: XCTestCase {
             root = Screen([t, c])
             t = Tabs([TabItem("One", [FlightCard("DEL", "BOM")]), TabItem("Two", [])])
             c = LineChart(["Jan", "Feb"], [Series("Sales", [1, 2]), Series("Costs", [3, 4])])
-            """, onError: { errors = $0 })
+            """, onError: { errors = $0 }, until: { FK.lines.contains("FlightCard DEL-BOM") && FK.lines.contains { $0.hasPrefix("LineChart") } })
         XCTAssertTrue(FK.lines.contains("Tabs One,Two"), "\(FK.lines)")
         XCTAssertTrue(FK.lines.contains("FlightCard DEL-BOM"), "the first tab's content draws: \(FK.lines)")
         XCTAssertTrue(FK.lines.contains("LineChart Jan,Feb Sales=1/2 Costs=3/4"), "\(FK.lines)")
@@ -262,7 +263,7 @@ final class FourKindsTests: XCTestCase {
             r1 = Row("hi", "text")
             r2 = Row({src: "x.png", alt: "x"}, "image")
             r3 = Row(FlightCard("GOI", "BLR"), "card")
-            """)
+            """, until: { FK.lines.filter { $0.hasPrefix("Row") }.count >= 3 && FK.lines.contains { $0.hasPrefix("Avatar") } })
         XCTAssertTrue(FK.lines.contains("Avatar me.png nil"), "\(FK.lines)")
         XCTAssertTrue(FK.lines.contains("Row text(hi) text"), "\(FK.lines)")
         XCTAssertTrue(FK.lines.contains("Row image(x.png) image"), "\(FK.lines)")
@@ -272,7 +273,7 @@ final class FourKindsTests: XCTestCase {
 
     /// The model writes `body` by position; the value lands in `bodyText`.
     func testPromptNameDecodes() {
-        let (_, w) = render("root = Screen([n])\nn = Note(\"Hello\", \"World\")")
+        let (_, w) = render("root = Screen([n])\nn = Note(\"Hello\", \"World\")", until: { FK.lines.contains { $0.hasPrefix("Note") } })
         XCTAssertTrue(FK.lines.contains("Note Hello World"), "\(FK.lines)")
         _ = w
     }
@@ -300,9 +301,9 @@ final class FourKindsTests: XCTestCase {
         let (_, w) = render("""
             root = Screen([b])
             b = TapButton("Go", Action([@ToAssistant("first"), FlightCard("A", "B"), @ToAssistant("second")]))
-            """, onAction: { events.append($0.humanFriendlyMessage) }, onError: { errors = $0 })
+            """, onAction: { events.append($0.humanFriendlyMessage) }, onError: { errors = $0 }, until: { FK.actions["Go"] != nil })
         FK.actions["Go"]?()
-        settle()
+        settle(until: { events == ["first", "second"] })
         XCTAssertEqual(events, ["first", "second"])
         XCTAssertEqual(errors.map(\.code), [])
         _ = w
@@ -319,9 +320,9 @@ final class FourKindsTests: XCTestCase {
         let (_, w) = render("root = Screen([b])\nb = TapButton(\"Go\", Action([\(steps), @ToAssistant(\"after\")]))",
                             onAction: { event in
             if case .openURL(let url, _) = event { events.append(url.absoluteString) } else { events.append(event.humanFriendlyMessage) }
-        })
+        }, until: { FK.actions["Go"] != nil })
         FK.actions["Go"]?()
-        settle()
+        settle(until: { events.last == "after" })
         XCTAssertEqual(events, ["HTTPS://c.example/x", "https://example.com/a%20b", "http://d.example", "after"])
         _ = w
     }
@@ -334,16 +335,18 @@ final class FourKindsTests: XCTestCase {
         let (session, w) = render("""
             root = Screen([f])
             f = SignupForm("signup", [TextBox("email", {required: true}), TextBox("note")], "Join")
-            """, onAction: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")"); if let s = $0.formState { states.append(s) } })
+            """, onAction: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")"); if let s = $0.formState { states.append(s) } },
+            until: { FK.forms["signup"] != nil && FK.values["email"] != nil })
+        settle(until: { session.registeredFields(FK.forms["signup"]) == ["email"] })
         FK.forms["signup"]?.submit("Join", nil)
-        settle()
+        settle(until: { FK.lines.last { $0.hasPrefix("TextBox email") } == "TextBox email nil This field is required" })
         XCTAssertEqual(events, [], "the required field fails")
         XCTAssertEqual(FK.lines.last { $0.hasPrefix("TextBox email") }, "TextBox email nil This field is required")
         FK.values["email"]?.wrappedValue = "a@b.co"
-        settle()
+        settle(until: { session.state["signup"]?[key: "email"]?[key: "value"] == .string("a@b.co") })
         XCTAssertEqual(session.state["signup"]?[key: "email"]?[key: "value"], .string("a@b.co"))
         FK.forms["signup"]?.submit("Join", nil)
-        settle()
+        settle(until: { events == ["Join|signup"] })
         XCTAssertEqual(events, ["Join|signup"])
         XCTAssertEqual(states.first?["signup"]?[key: "email"]?[key: "value"], .string("a@b.co"))
         _ = w
@@ -353,16 +356,18 @@ final class FourKindsTests: XCTestCase {
     func testFormAroundOwnField() {
         var events: [String] = []
         let (session, w) = render("root = Screen([f])\nf = EmailForm(\"contact\", {required: true})",
-                                  onAction: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")") })
+                                  onAction: { events.append("\($0.humanFriendlyMessage)|\($0.formName ?? "-")") },
+                                  until: { FK.forms["contact"] != nil && FK.values["email"] != nil })
+        settle(until: { session.registeredFields(FK.forms["contact"]) == ["email"] })
         FK.forms["contact"]?.submit("Send", nil)
-        settle()
+        settle(until: { FK.lines.last { $0.hasPrefix("EmailForm") } == "EmailForm nil This field is required" })
         XCTAssertEqual(events, [])
         XCTAssertEqual(FK.lines.last { $0.hasPrefix("EmailForm") }, "EmailForm nil This field is required")
         FK.values["email"]?.wrappedValue = "x@y.z"
-        settle()
+        settle(until: { session.state["contact"]?[key: "email"]?[key: "value"] == .string("x@y.z") })
         XCTAssertEqual(session.state["contact"]?[key: "email"]?[key: "value"], .string("x@y.z"))
         FK.forms["contact"]?.submit("Send", nil)
-        settle()
+        settle(until: { events == ["Send|contact"] })
         XCTAssertEqual(events, ["Send|contact"])
         _ = w
     }
@@ -379,7 +384,7 @@ final class FourKindsTests: XCTestCase {
         session.update(source: "root = CommentThread([Reply(\"a\", [Reply(\"b\", [Reply(\"c\")])]), Reply(\"d\")])",
                        isStreaming: false)
         let w = host(OpenUIView(session: session))
-        settle()
+        settle(until: { FK.lines.contains("CommentThread a(b(c)),d") })
         XCTAssertTrue(FK.lines.contains("CommentThread a(b(c)),d"), "\(FK.lines)")
         XCTAssertEqual(errors, [])
         _ = w

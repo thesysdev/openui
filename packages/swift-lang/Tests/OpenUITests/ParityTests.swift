@@ -219,14 +219,16 @@ class ParityCase: XCTestCase {
 
     func settle(_ s: Double = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
-    func host(_ session: OpenUISession, _ observer: (any OpenUIRenderObserver)? = nil) -> NSWindow {
+    /// Draws `session` and waits until `drawn` holds; with no condition (an error sequence recorded
+    /// as it comes, or text read by OCR) it waits a fixed time.
+    func host(_ session: OpenUISession, _ observer: (any OpenUIRenderObserver)? = nil, until drawn: (() -> Bool)? = nil) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
         let view = OpenUIView(session: session).openUIRenderObserver(observer)
             .frame(width: 358, height: 600, alignment: .topLeading).background(Color.white).environment(\.colorScheme, .light)
         window.contentView = NSHostingView(rootView: view)
         window.orderFront(nil)
-        settle()
+        if let drawn { settle(until: drawn) } else { settle() }
         return window
     }
 
@@ -342,7 +344,7 @@ final class FunctionParityTests: ParityCase {
         var errors: [[OpenUIError]] = []
         let session = OpenUISession(library: library, onError: { errors.append($0) })
         session.update(source: "$x = @Ratio(1, 0)\nroot = Card([Title(\"r\" + $x)])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { !errors.isEmpty })
         XCTAssertEqual(errors.last, [], "\(errors)")
         _ = w
     }
@@ -408,7 +410,7 @@ final class NestedListParityTests: ParityCase {
         var errors: [[OpenUIError]] = []
         let session = OpenUISession(library: Self.library, onError: { errors.append($0) })
         session.update(source: "root = Col([Text(\"a\"), [\"b\", Tag(\"c\")], null])\n", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { PT.lines.contains("Text a") && PT.lines.contains("Tag c") && !errors.isEmpty })
         XCTAssertEqual(PT.lines.filter { $0.hasPrefix("Col ") }.last, "Col [text a]b[tag c]", "\(PT.lines)")
         XCTAssertTrue(PT.lines.contains("Text a") && PT.lines.contains("Tag c"), "\(PT.lines)")
         XCTAssertEqual(errors, [[]])
