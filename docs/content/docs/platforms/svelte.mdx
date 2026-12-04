@@ -1,0 +1,68 @@
+---
+title: Svelte
+description: Render streamed OpenUI Lang with your own Svelte 5 components.
+---
+
+`@openuidev/svelte-lang` renders OpenUI Lang with your Svelte 5 components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/svelte-lang zod
+```
+
+## Render
+
+```svelte title="Greeting.svelte"
+<script lang="ts">
+  let { props }: { props: { name?: string } } = $props();
+</script>
+
+<p>Hello, {props.name}!</p>
+```
+
+```ts title="library.ts"
+import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
+import { z } from "zod/v4";
+import GreetingComponent from "./Greeting.svelte";
+
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Greet the user by name.",
+  props: z.object({ name: z.string() }),
+  component: GreetingComponent,
+});
+
+export const library = createLibrary({
+  components: [Greeting],
+  root: "Greeting",
+});
+
+const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: ['root = Greeting("Alice")'],
+});
+```
+
+```svelte title="AssistantMessage.svelte"
+<script lang="ts">
+  import { Renderer, type ActionEvent } from "@openuidev/svelte-lang";
+  import { library } from "./library";
+
+  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
+
+  function handleAction(event: ActionEvent) {
+    // Forward continuation actions to your application's normal send-message path.
+    console.log(event.humanFriendlyMessage, event.formState);
+  }
+</script>
+
+<Renderer {response} {library} {isStreaming} onAction={handleAction} />
+```
+
+`response` is the accumulated model output.
+
+## Next steps
+
+- [`@openuidev/svelte-lang` API reference](/docs/api-reference/svelte-lang)
+- [Svelte example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/svelte): a runnable SvelteKit chat app

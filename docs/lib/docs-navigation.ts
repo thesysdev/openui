@@ -94,7 +94,6 @@ const promotedGlobalUrls = new Set([
   "/docs/deploy",
   "/docs/production",
   "/docs/autofix",
-  "/docs/channels",
 ]);
 
 export const GLOBAL_DOCS_TREE: PageTree.Root = {
@@ -127,7 +126,6 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       name: NESTED_DOCS_SECTIONS.dashboards.title,
       url: NESTED_DOCS_SECTIONS.dashboards.entryUrl,
     },
-    { type: "page", name: "Channels", url: "/docs/channels" },
     {
       type: "page",
       name: NESTED_DOCS_SECTIONS.platforms.title,

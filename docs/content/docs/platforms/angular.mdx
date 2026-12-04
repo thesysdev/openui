@@ -1,0 +1,83 @@
+---
+title: Angular
+description: Render streamed OpenUI Lang with your own Angular components.
+---
+
+`@openuidev/angular-lang` renders OpenUI Lang with your Angular components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/angular-lang zod rxjs
+```
+
+## Render
+
+```ts title="library.ts"
+import { Component, Input } from "@angular/core";
+import { createLibrary, defineComponent } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+
+@Component({
+  selector: "demo-greeting",
+  template: `<p>Hello, {{ props?.name }}!</p>`,
+})
+export class GreetingComponent {
+  @Input() props: { name?: string } | null = null;
+  @Input() renderNode: ((value: unknown) => unknown) | null = null;
+  @Input() statementId: string | undefined;
+}
+
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Greet the user by name.",
+  props: z.object({ name: z.string() }),
+  component: GreetingComponent,
+});
+
+export const library = createLibrary({
+  components: [Greeting],
+  root: "Greeting",
+});
+
+const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: ['root = Greeting("Alice")'],
+});
+```
+
+```ts title="assistant-message.component.ts"
+import { Component, Input } from "@angular/core";
+import { Renderer, type ActionEvent } from "@openuidev/angular-lang";
+import { library } from "./library";
+
+@Component({
+  selector: "assistant-message",
+  imports: [Renderer],
+  template: `
+    <openui-renderer
+      [response]="response"
+      [library]="library"
+      [isStreaming]="isStreaming"
+      (action)="handleAction($event)"
+    />
+  `,
+})
+export class AssistantMessageComponent {
+  @Input() response: string | null = null;
+  @Input() isStreaming = false;
+  readonly library = library;
+
+  handleAction(event: ActionEvent): void {
+    // Forward continuation actions to your application's normal send-message path.
+    console.log(event.humanFriendlyMessage, event.formState);
+  }
+}
+```
+
+`response` is the accumulated model output.
+
+## Next steps
+
+- [`@openuidev/angular-lang` API reference](/docs/api-reference/angular-lang)
+- [Angular example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/angular): a runnable Angular chat app
