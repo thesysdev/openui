@@ -5,6 +5,7 @@ import type { EvaluationContext } from "../evaluator";
 import type { QueryManager } from "../queryManager";
 import type { Store } from "../store";
 import type { TriggerAction } from "./actions";
+import type { RenderFailure } from "./errors";
 import type { DefaultValueRequest } from "./state";
 import type { ToolProviderInput } from "./tools";
 
@@ -59,9 +60,15 @@ export interface RendererTree {
 }
 
 export interface RendererRuntime {
-  /** Pure and memoized: the same objects back while nothing changed. Read in a tracked scope. */
+  /**
+   * Memoized: returns the same objects while nothing changed; commit() acts on the latest render.
+   * Read in a tracked scope.
+   */
   render(response: string | null, isStreaming: boolean): { view: RendererView; tree: RendererTree };
-  /** Client only, after the first render: attach queries, listen to the store, commit. */
+  /**
+   * Client only: attach queries, listen to the store, commit. Before the first render it commits
+   * nothing; the first commit() after render does, and only then listens for onStateUpdate.
+   */
   mount(): void;
   /** After each render: sync state, queries, mutations, errors, parse result. Keyed; repeats are no-ops. */
   commit(): void;
@@ -76,7 +83,7 @@ export interface RendererRuntime {
   /** The current raw parse result (for action handlers). */
   getParseResult(): ParseResult | null;
   /** A boundary's render failure, or null when it rendered. Ignored while streaming. */
-  setRenderError(owner: object, failure: { component: string; error: unknown } | null): void;
+  setRenderError(owner: object, failure: RenderFailure | null): void;
   /** Server render only: deliver onParseResult and onError for the last render. */
   reportOnServer(): void;
 }

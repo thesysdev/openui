@@ -2,6 +2,7 @@
 
 // ── Renderer runtime: one per message ──
 export type { ActionConfig, TriggerAction } from "./renderer/actions";
+export type { RenderFailure } from "./renderer/errors";
 export { createRendererRuntime } from "./renderer/runtime";
 export type { DefaultValueRequest } from "./renderer/state";
 export type { ToolProviderInput } from "./renderer/tools";
@@ -16,5 +17,5 @@ export type {
 // ── View helpers ──
 export { reactive } from "../reactive";
 export { createFieldValidator } from "./field-validator";
-export type { FieldErrors, FieldValidator } from "./field-validator";
+export type { FieldErrors, FieldErrorsCell, FieldValidator } from "./field-validator";
 export { rendersSame } from "./renders-same";

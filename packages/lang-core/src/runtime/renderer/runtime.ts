@@ -114,6 +114,10 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   let runtimeErrors: OpenUIError[] = [];
   let refetches = 0;
   let last: Frame | null = null;
+  // The latest render's output pair, and the one the last commit acted on.
+  type Out = { view: RendererView; tree: RendererTree };
+  let lastOut: Out | null = null;
+  let committedOut: Out | null = null;
 
   const memo = {
     bundle: slot<ResponseBundle>(),
@@ -264,7 +268,8 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     const frame: Frame = { ...inputs, evaluated, querySnapshot: snapshot };
     last = frame;
     // A new pair whenever anything commit reads changed, so the port commits again.
-    return memo.out([tree, ...Object.values(frame)], () => ({ view: frame.view, tree }));
+    lastOut = memo.out([tree, ...Object.values(frame)], () => ({ view: frame.view, tree }));
+    return lastOut;
   }
 
   // ─── Lifecycle: keyed commit steps ───
@@ -304,6 +309,17 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   function commit(): void {
     const frame = last;
     if (!mounted || !frame) return;
+    try {
+      commitFrame(frame);
+    } finally {
+      // After the first commit's initialization, as react-lang's listener effect runs after its
+      // initialization effect: restored state and declared defaults fire no onStateUpdate,
+      // whether mount ran before or after the first render. Attached even when a callback threw.
+      if (mounted && !stopListening) stopListening = lifecycle.listen(store, onStateUpdate);
+    }
+  }
+
+  function commitFrame(frame: Frame): void {
     const { view, result } = frame;
     reconcileQueries(view.queryManager);
     steps.initState([result?.stateDeclarations, frame.initialState], () =>
@@ -346,10 +362,16 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       },
     );
     committed = frame;
+    committedOut = lastOut;
     steps.errors(
       [frame.inputStreaming, frame.program, result, frame.evaluated.result, frame.querySnapshot],
       () => reportFor(frame),
     );
+    // A re-report skipped for a render not yet committed: this commit delivers it.
+    if (reportSkipped) {
+      reportSkipped = false;
+      reportFor(frame);
+    }
     steps.parseResult([result], () => deliverParseResult(frame));
   }
 
@@ -371,15 +393,20 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
 
   // A boundary reports or clears its render error after the commit's errors step has run.
   // Re-run the report against the last committed frame, once per microtask, so onError sees the
-  // change with no other input change.
+  // change with no other input change. When the latest render is not committed yet (a port that
+  // commits later, as Vue on nextTick), the committed frame is stale: its errors plus the new
+  // render error never existed together. The pending commit reports instead.
   let committed: Frame | null = null;
   let reportQueued = false;
+  let reportSkipped = false;
   function renderErrorsChanged(): void {
     if (!mounted || reportQueued) return;
     reportQueued = true;
     queueMicrotask(() => {
       reportQueued = false;
-      if (mounted && committed) reportFor(committed);
+      if (!mounted || !committed) return;
+      if (lastOut !== committedOut) reportSkipped = true;
+      else reportFor(committed);
     });
   }
 
@@ -397,10 +424,8 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     ) {
       notify();
     }
+    // Attaches the onStateUpdate listener once a rendered frame is committed.
     commit();
-    // After the commit's initialization, as react-lang's listener effect runs after its
-    // initialization effect: restored state and declared defaults fire no onStateUpdate.
-    stopListening = lifecycle.listen(store, onStateUpdate);
   }
 
   function unmount(): void {
@@ -417,6 +442,8 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     releaseStore?.();
     releaseStore = null;
     committed = null;
+    committedOut = null;
+    reportSkipped = false;
     reporter.clearRenderErrors();
   }
 

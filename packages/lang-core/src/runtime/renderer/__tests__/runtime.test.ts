@@ -10,6 +10,8 @@ import {
   reactive,
   rendersSame,
   type FieldErrors,
+  type FieldErrorsCell,
+  type RenderFailure,
   type RendererCallbacks,
   type ToolProviderInput,
 } from "../../runtime";
@@ -554,6 +556,26 @@ describe("port helpers", () => {
   });
 });
 
+describe("exported parameter types", () => {
+  it("names the field validator's cell and a boundary's render failure", () => {
+    let errors: FieldErrors = {};
+    const cell: FieldErrorsCell = {
+      get: () => errors,
+      update: (next) => (errors = typeof next === "function" ? next(errors) : next),
+    };
+    const validator = createFieldValidator(cell);
+    validator.validateField("name", "", [{ type: "required" }]);
+    expect(validator.getFieldError("name")).toBeTruthy();
+
+    const failure: RenderFailure = { component: "Chart", error: new Error("boom") };
+    const rt = create();
+    rt.render(COUNTER, false);
+    rt.mount();
+    rt.setRenderError({}, failure);
+    rt.unmount();
+  });
+});
+
 describe("refetch and retry", () => {
   const program = 'root = Stack([t])\nq = Query("load", {}, {n: 0})\nt = Text("n=" + q.n)';
 
@@ -659,6 +681,150 @@ describe("live getters", () => {
     msg.update(inputs({ library: next }));
     expect(msg.runtime).not.toBe(first);
     expect(child(msg.tree()!.root, 0).props.text).toBe("Count: 0");
+    msg.unmount();
+  });
+});
+
+describe("a port that commits later than a microtask after rendering (Vue's nextTick)", () => {
+  it("a render error set before the commit never mixes with the previous frame's errors", async () => {
+    const lists: string[][] = [];
+    const rt = create({ onError: (errors) => lists.push(errors.map((e) => e.code)) });
+    rt.render('root = Stack([Nope("x")])', false); // frame A: an unknown component
+    rt.mount();
+    expect(lists.at(-1)).not.toContain("render-error");
+    expect(lists.at(-1)!.length).toBeGreaterThan(0);
+    const aCodes = lists.at(-1)!;
+
+    rt.render(COUNTER, false); // frame B: no errors of its own
+    rt.setRenderError({}, { component: "Text", error: new Error("boom") });
+    await new Promise<void>((r) => queueMicrotask(r)); // the re-report microtask runs first
+    rt.commit(); // then the port commits B
+
+    for (const list of lists) {
+      const mixed = list.includes("render-error") && aCodes.some((code) => list.includes(code));
+      expect(mixed).toBe(false);
+    }
+    expect(lists.at(-1)).toEqual(["render-error"]);
+    rt.unmount();
+  });
+});
+
+describe("a callback that throws inside mount", () => {
+  it("still attaches the onStateUpdate listener and rethrows", () => {
+    const onStateUpdate = vi.fn();
+    const rt = create({
+      onStateUpdate,
+      onError: () => {
+        throw new Error("onError failed");
+      },
+    });
+    const { view } = rt.render('$count = 0\nroot = Stack([Nope("x")])', false);
+    expect(() => rt.mount()).toThrow("onError failed");
+    view.setFieldValue(undefined, undefined, "$count", 5, false);
+    expect(onStateUpdate).toHaveBeenCalledTimes(1);
+    rt.unmount();
+  });
+});
+
+describe("mount before the first render", () => {
+  const restored = { $count: 3, form: { f: { value: 1 } } };
+
+  it.each(["render then mount", "mount then render"])(
+    "restored state and declared defaults fire no onStateUpdate: %s",
+    (order) => {
+      const onStateUpdate = vi.fn();
+      const rt = create({ onStateUpdate }, {}, restored);
+      if (order === "render then mount") {
+        rt.render(COUNTER, false);
+        rt.mount();
+      } else {
+        rt.mount();
+        rt.render(COUNTER, false);
+        rt.commit();
+      }
+      expect(onStateUpdate).not.toHaveBeenCalled();
+      expect(rt.render(COUNTER, false).view.store.get("form")).toEqual(restored.form);
+      rt.render(COUNTER, false).view.setFieldValue("form", "Input", "g", "x", false);
+      expect(onStateUpdate).toHaveBeenCalledTimes(1);
+      rt.unmount();
+    },
+  );
+});
+
+describe("OpenUI Cloud bundles", () => {
+  const program = [
+    "root = Stack([a, b])",
+    'q = Query("sales_total", {}, {n: 0})',
+    'r = Query("plain", {}, {n: 0})',
+    'a = Text("q=" + q.n)',
+    'b = Text("r=" + r.n)',
+  ].join("\n");
+  const bundle = (code: string, end = true) =>
+    `]]>openui:content\n${program}\n]]>openui:scripts {"count":1}\n${JSON.stringify([
+      { name: "sales_total", code },
+    ])}\n${end ? "]]>openui:end\n" : ""}`;
+
+  it("a script revision change refetches the query that uses the script, not the others", async () => {
+    const sales_total = vi.fn(async () => ({ n: 1 }));
+    const plain = vi.fn(async () => ({ n: 2 }));
+    const toolProvider = { sales_total, plain };
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: bundle("async () => 1"), toolProvider }));
+    await vi.waitFor(() => expect(child(msg.tree()!.root, 1).props.text).toBe("r=2"));
+    expect(sales_total).toHaveBeenCalledTimes(1);
+    msg.update(inputs({ response: bundle("async () => 2"), toolProvider }));
+    await vi.waitFor(() => expect(sales_total).toHaveBeenCalledTimes(2));
+    await msg.settled();
+    expect(plain).toHaveBeenCalledTimes(1);
+    msg.unmount();
+  });
+
+  it("isQueryLoading is true while a framed bundle with queries streams", () => {
+    const msg = createHeadlessRenderer({});
+    const toolProvider = { sales_total: async () => ({ n: 1 }), plain: async () => ({ n: 2 }) };
+    const streaming = msg.update(
+      inputs({ response: bundle("async () => 1", false), isStreaming: true, toolProvider }),
+    );
+    expect(streaming.isQueryLoading).toBe(true);
+    // The same program unframed keeps its manager while streaming: nothing is loading.
+    const bare = createHeadlessRenderer({});
+    expect(
+      bare.update(inputs({ response: program, isStreaming: true, toolProvider })).isQueryLoading,
+    ).toBe(false);
+    msg.unmount();
+    bare.unmount();
+  });
+
+  it("triggerAction and retry() do nothing while the bundle is blocked", async () => {
+    let fail = true;
+    const sales_total = vi.fn(async () => {
+      if (fail) throw new Error("down");
+      return { n: 1 };
+    });
+    const plain = vi.fn(async () => ({ n: 2 }));
+    const onAction = vi.fn();
+    const msg = createHeadlessRenderer({ onAction, onError: () => {} });
+    const toolProvider = { sales_total, plain };
+    msg.update(inputs({ response: bundle("async () => 1"), toolProvider }));
+    await vi.waitFor(() => expect(msg.tree()!.queryErrors).toHaveLength(1));
+    fail = false;
+
+    // The next turn streams a framed bundle into the same message.
+    msg.update(
+      inputs({ response: bundle("async () => 1", false), isStreaming: true, toolProvider }),
+    );
+    await msg.view()!.triggerAction("hi");
+    msg.runtime.retry();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(sales_total).toHaveBeenCalledTimes(1);
+
+    // Once it completes, both work.
+    msg.update(inputs({ response: bundle("async () => 1"), toolProvider }));
+    await msg.view()!.triggerAction("hi");
+    expect(onAction).toHaveBeenCalledTimes(1);
+    msg.runtime.retry();
+    await vi.waitFor(() => expect(sales_total).toHaveBeenCalledTimes(2));
     msg.unmount();
   });
 });
