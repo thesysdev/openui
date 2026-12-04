@@ -52,6 +52,10 @@ jobs:
         env:
           OPENUI_CONTRACT_SKIP: "1"
         run: ./gradlew build
+      - name: Publish every module, the Gradle plugin too, to a local repository
+        working-directory: packages/kotlin-lang
+        # `build` does not compile the Gradle plugin (an included build); publishing it does.
+        run: ./gradlew publishAllToLocalRepository -Popenui.localRepo="$RUNNER_TEMP/openui-repo"
       - name: KSP incremental check
         run: packages/kotlin-lang/openui-ksp/src/test/incremental/check.sh
       - if: failure()
