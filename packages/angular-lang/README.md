@@ -16,7 +16,7 @@ npm install @openuidev/angular-lang
 pnpm add @openuidev/angular-lang
 ```
 
-**Peer dependencies:** `@angular/core`, `@angular/common`, `rxjs`, `zod`
+**Peer dependencies:** `@angular/core`, `@angular/common`, `zod`
 
 This package is a thin Angular view layer over the `@openuidev/lang-core` 1.3 runtime
 (`@openuidev/lang-core/runtime`): parsing, state, queries, mutations, actions and error

@@ -46,10 +46,6 @@ interface ElementEntry {
   kind: "element";
   key: string;
   type: Type<object>;
-  /** The context its component was created with: another context needs a new instance. */
-  context: OpenUiContextValue;
-  /** The library it was rendered from: a new library starts a new message, so new instances. */
-  library: Library | null | undefined;
   /** The element to render. */
   node: ElementNode;
   /**
@@ -114,11 +110,6 @@ function inputsOf(type: Type<object>): Set<string> {
   return inputs;
 }
 
-/** The component registered under a name. */
-function componentOf(library: Library | null | undefined, name: string): Type<object> | undefined {
-  return library?.components[name]?.component;
-}
-
 /**
  * Renders a value (element, array, primitive) like react-lang's renderDeep + RenderNode: keyed by
  * statement id (else index path) as in 0.4; an unchanged element is skipped (rendersSame); every element re-renders when state,
@@ -167,6 +158,12 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   private readonly formNameInput = signal<string | undefined>(undefined);
   private formNameBound = false;
   private entries: Entry[] = [];
+  /**
+   * The context and library the entries were rendered with: another context needs new instances,
+   * and a new library starts a new message, so new instances too.
+   */
+  private renderedContext: OpenUiContextValue | null = null;
+  private renderedLibrary: Library | null | undefined;
 
   constructor() {
     // React re-renders every element on a context change; here every entry not yet rendered
@@ -183,6 +180,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     const library = this.library ?? ctx?.library;
     const revision = untracked(() => ctx?.revision());
     const previous = new Map(this.entries.map((entry) => [entry.key, entry]));
+    const sameSource = ctx === this.renderedContext && library === this.renderedLibrary;
     const plan: Planned[] = [];
     for (const { key, item } of flatten(this.value)) {
       const old = previous.get(key);
@@ -190,14 +188,13 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
         plan.push({ key, item, reuse: old?.kind === "text" && old.view ? old : undefined });
         continue;
       }
-      const type = componentOf(library, item.typeName);
+      const type = library?.components[item.typeName]?.component;
       if (!type || !ctx) continue;
       const reuse =
+        sameSource &&
         old?.kind === "element" &&
         old.type === type &&
-        old.node.typeName === item.typeName &&
-        old.context === ctx &&
-        old.library === library
+        old.node.typeName === item.typeName
           ? old
           : undefined;
       plan.push({ key, item, type, reuse });
@@ -205,6 +202,8 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     // Remove first, so kept views never move past removed ones (moving loses focus)
     const reused = new Set(plan.map((p) => p.reuse));
     for (const entry of this.entries) if (!reused.has(entry)) this.destroy(entry);
+    this.renderedContext = ctx;
+    this.renderedLibrary = library;
 
     const next: Entry[] = [];
     this.entries = next;
@@ -218,15 +217,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
         this.renderText(text, item, placed);
         entry = text;
       } else if (reuse?.kind !== "element") {
-        const element: ElementEntry = {
-          kind: "element",
-          key,
-          type: type!,
-          context: ctx!,
-          library,
-          node: item,
-          revision,
-        };
+        const element: ElementEntry = { kind: "element", key, type: type!, node: item, revision };
         next.push(element);
         this.render(element, ctx!, placed);
         entry = element;
@@ -294,12 +285,12 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     } catch (error) {
       if (healthy) this.fallBack(entry, ctx, index);
       entry.failing = true;
-      this.report(entry, error);
+      this.renderedContext!.setRenderError?.(entry, { component: entry.node.typeName, error });
       return;
     }
     entry.failing = false;
     entry.lastGood = entry.node;
-    entry.context?.setRenderError?.(entry, null);
+    this.renderedContext!.setRenderError?.(entry, null);
   }
 
   /** Destroy the failed instance, then show the last good element afresh (or nothing). */
@@ -363,7 +354,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
       this.destroy(entry);
       this.slot.insert(ref.hostView, at);
     }
-    Object.assign(entry, { ref, injector, context: ctx });
+    Object.assign(entry, { ref, injector });
   }
 
   private setInputs(
@@ -376,10 +367,6 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     if (inputs.has("props")) ref.setInput("props", node.props);
     if (inputs.has("renderNode")) ref.setInput("renderNode", ctx.renderNode);
     if (inputs.has("statementId")) ref.setInput("statementId", node.statementId);
-  }
-
-  private report(entry: ElementEntry, error: unknown): void {
-    entry.context.setRenderError?.(entry, { component: entry.node.typeName, error });
   }
 
   private viewOf(entry: Entry): ViewRef | undefined {
@@ -421,7 +408,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     const { ref, injector } = entry;
     entry.ref = undefined;
     entry.injector = undefined;
-    entry.context.setRenderError?.(entry, null);
+    this.renderedContext!.setRenderError?.(entry, null);
     this.dispose(ref, injector);
   }
 
