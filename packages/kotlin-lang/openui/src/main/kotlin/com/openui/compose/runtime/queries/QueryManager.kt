@@ -314,7 +314,9 @@ internal class QueryManager(private val host: QueryHost) {
                     cleanupCacheEntry(prev)
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Any throw, an Error too (`TODO()`, a StackOverflowError), as the function call in Evaluator; the VM's own failures propagate.
+            if (e is VirtualMachineError && e !is StackOverflowError) throw e
             // Our own fetch was cancelled (the session was deactivated, or the key went away): not a failure.
             // A handler's own cancellation (its withTimeout) leaves this coroutine active: a tool failure.
             if (e is CancellationException && !currentCoroutineContext().isActive) {
@@ -348,13 +350,13 @@ internal class QueryManager(private val host: QueryHost) {
         changed()
     }
 
-    private fun queryError(tool: String, e: Exception): Triple<ErrorCode, String, String?> =
+    private fun queryError(tool: String, e: Throwable): Triple<ErrorCode, String, String?> =
         if (e is OpenUIToolNotFound) Triple(ErrorCode.ToolNotFound, "Query tool \"$tool\" not found",
             if (e.available.isNotEmpty()) "Available tools: ${e.available.joinToString(", ")}" else null)
         else Triple(ErrorCode.ToolError, "Query \"$tool\" failed: ${handlerText(e)}", null)
 
     /** JavaScript `err.message`: the handler's own exception text (lang-core appends it; we never add the arguments or results). */
-    private fun handlerText(e: Exception): String = e.message ?: e.toString()
+    private fun handlerText(e: Throwable): String = e.message ?: e.toString()
 
     private fun cleanupCacheEntry(cacheKey: String) {
         for (q in queries.values) if (q.cacheKey == cacheKey || q.prevCacheKey == cacheKey) return
@@ -426,7 +428,9 @@ internal class QueryManager(private val host: QueryHost) {
             m.result = mutationResult(LangMutationStatus.Success, data)
             m.error = null
             success = true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Any throw, an Error too (`TODO()`), is a tool failure; the VM's own failures propagate.
+            if (e is VirtualMachineError && e !is StackOverflowError) throw e
             // The plan was cancelled: not a failure. A handler's own cancellation (its withTimeout) is one.
             if (e is CancellationException && !currentCoroutineContext().isActive) throw e
             // A tool failure is reported (mutation/tool-error or tool-not-found) and halts the plan.

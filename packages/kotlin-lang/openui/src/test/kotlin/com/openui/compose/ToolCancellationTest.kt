@@ -66,6 +66,44 @@ class ToolCancellationTest {
     }
 
     @Test
+    fun aQueryWhoseHandlerThrowsAnErrorSettlesWithAToolError() {
+        val reported = AtomicReference<List<OpenUIError>>(emptyList())
+        val uncaught = AtomicReference<Throwable?>(null)
+        val old = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught.set(e) }
+        try {
+            // `TODO()` throws NotImplementedError, an Error rather than an Exception.
+            val s = OpenUISession(lib, OpenUIToolProvider { _, _ -> TODO("not yet") },
+                coroutineContext = Dispatchers.Unconfined, onError = { reported.set(it) })
+            s.update(program, false)
+            waitFor("a query error") { reported.get().any { it.source == ErrorSource.Query } }
+            val e = reported.get().single { it.source == ErrorSource.Query }
+            assertEquals(ErrorCode.ToolError, e.code)
+            assertTrue(e.message.contains("not yet"), e.message)
+            assertFalse(s.queries.isLoading())
+            assertEquals(null, uncaught.get())
+        } finally { Thread.setDefaultUncaughtExceptionHandler(old) }
+    }
+
+    @Test
+    fun aMutationWhoseHandlerThrowsAnErrorFails() {
+        val reported = AtomicReference<List<OpenUIError>>(emptyList())
+        val events = ArrayList<OpenUIActionEvent>()
+        val s = OpenUISession(lib, OpenUIToolProvider { name, _ ->
+            if (name == "save") TODO("not yet")
+            OpenUIObject.of("plan" to OpenUIValue.of("free"))
+        }, coroutineContext = Dispatchers.Unconfined, onError = { reported.set(it) }, onAction = { synchronized(events) { events.add(it) } })
+        s.update(program, false)
+        val button = (s.rootInfo!!.slots[0].second[1] as OpenUISlotItem.Child).info
+        val plan = button.props.first { it.first == "action" }.second as OpenUIActionPlanValue
+        s.actions.press(button.node, "Save", plan, false, true)
+        waitFor("the mutation to fail") { s.queries.mutationResults()["m"]?.status == LangMutationStatus.Error }
+        waitFor("a mutation error") { reported.get().any { it.source == ErrorSource.Mutation } }
+        assertEquals(ErrorCode.ToolError, reported.get().single { it.source == ErrorSource.Mutation }.code)
+        assertEquals(emptyList(), synchronized(events) { events.toList() })
+    }
+
+    @Test
     fun deactivatingWhileAQueryRunsIsNotAnError() {
         val reported = AtomicReference<List<OpenUIError>>(emptyList())
         val s = OpenUISession(lib, OpenUIToolProvider { _, _ -> awaitCancellation() },
