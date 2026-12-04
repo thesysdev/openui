@@ -9,7 +9,7 @@
     ["@openuidev/lang-core", "@openuidev/react-lang"],
     ["@openuidev/react-headless", "@openuidev/react-ui"]
   ],
-  "linked": [["@openuidev/angular-lang"]],
+  "linked": [],
   "ignore": [],
   "privatePackages": { "version": false, "tag": false },
   "bumpVersionsWithWorkspaceProtocolOnly": true
