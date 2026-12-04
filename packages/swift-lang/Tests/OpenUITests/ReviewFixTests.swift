@@ -605,9 +605,10 @@ final class ReviewFixTests: XCTestCase {
         let first = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
         XCTAssertLessThan(first, 20, "not all drawn yet")
         RF.scroll?.scrollTo(19, anchor: .bottom)
-        // A field registers with the form just after it draws.
-        settle(until: { (session.registeredFields(RF.forms["f"]).compactMap { Int($0.dropFirst()) }.max() ?? 0) > first + 2 })
-        let far = session.registeredFields(RF.forms["f"]).compactMap { Int($0.dropFirst()) }.max() ?? 0
+        settle(until: { (RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0) > first + 2 })
+        let far = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
+        // A field registers with the form when it appears, just after it draws.
+        settle(until: { session.registeredFields(RF.forms["f"]).contains("n\(far)") })
         XCTAssertGreaterThan(far, first + 2, "drawn once, further down")
         RF.scroll?.scrollTo(0, anchor: .top)
         settle(0.3)
