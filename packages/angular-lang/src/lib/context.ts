@@ -88,8 +88,6 @@ export function createOpenUiContext(
   const isStreaming = computed(() => view()?.isStreaming ?? false);
   const isQueryLoading = computed(() => tree()?.isQueryLoading ?? false);
   const store = computed(() => view()?.store);
-  const getFieldValue = computed(() => view()?.getFieldValue);
-  const applyDefault = computed(() => view()?.applyDefault);
   const storeSnapshot = computed(() => {
     epoch();
     return store()?.getSnapshot() ?? {};
@@ -115,7 +113,7 @@ export function createOpenUiContext(
       current().triggerAction(userMessage, formNameOf(formName), action),
     getFieldValue: (formName, name) => {
       storeSnapshot();
-      return getFieldValue()!(formNameOf(formName), name);
+      return view()!.getFieldValue(formNameOf(formName), name);
     },
     setFieldValue: (formName, componentType, name, value, shouldTriggerSaveCallback) =>
       current().setFieldValue(
@@ -125,7 +123,7 @@ export function createOpenUiContext(
         value,
         shouldTriggerSaveCallback,
       ),
-    applyDefault: (request) => applyDefault()!(request),
+    applyDefault: (request) => view()!.applyDefault(request),
     get store() {
       return untracked(store)!;
     },

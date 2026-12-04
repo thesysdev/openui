@@ -25,7 +25,6 @@ export {
   OpenUiRenderNodeComponent as RenderNode,
 } from "./lib/render-node.component";
 export {
-  OPENUI_RENDERER,
   OpenUiRendererContent,
   OpenUiRendererDefaultContent,
   OpenUiRendererQueryError,
@@ -33,7 +32,7 @@ export {
   OpenUiRendererRetry,
   injectRendererQuery,
 } from "./lib/renderer-slots";
-export type { RendererQueryState, RendererSlotContext } from "./lib/renderer-slots";
+export type { RendererQueryState } from "./lib/renderer-slots";
 export {
   OpenUiRendererComponent,
   OpenUiRendererComponent as Renderer,
@@ -92,7 +91,7 @@ export {
   setDefaultValue,
 } from "./lib/context";
 export type { FormNameArg, OpenUiContextValue, SetDefaultValueOptions } from "./lib/context";
-export { OPENUI_FORM, injectOpenUiForm, provideOpenUiForm } from "./lib/form";
+export { injectOpenUiForm, provideOpenUiForm } from "./lib/form";
 export type { OpenUiForm } from "./lib/form";
 export { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./lib/tokens";
 
