@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // Cases a port of a real library (open-intelligent-ui, 55 components) ran into, each against what
-// react-lang 1.2 does with the same library and program (captured in jsdom).
+// react-lang 1.3 does with the same library and program (captured in jsdom).
 
 /** `string | Node[]`. */
 sealed interface PopTrigger {

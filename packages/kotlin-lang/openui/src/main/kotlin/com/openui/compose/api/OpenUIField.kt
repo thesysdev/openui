@@ -189,7 +189,7 @@ public fun <T> rememberOpenUIField(name: String, value: OpenUIBinding<T>, rules:
     val field = rememberFieldOf(name, value, rules)
     if (default == null && field is StoredField<T>) {
         // A literal starting value shown in a form field is stored once the message has finished, so a
-        // submit sends what the field shows (react-lang 1.2 sends nothing for it; differs on purpose).
+        // submit sends what the field shows (react-lang 1.3 sends nothing for it; differs on purpose).
         val enabled = field.enabled
         LaunchedEffect(field, enabled) {
             val s = field.source

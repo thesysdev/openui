@@ -88,7 +88,7 @@ internal class Actions(private val session: OpenUISession) {
     /**
      * react-lang getFormPayload: `{form: entry}` inside a form, else the whole state. A form without an
      * entry yet (untouched, or renamed by an edit) sends `{}`: only its own values, never the page
-     * state or another form's entry (react-lang 1.2 sends the whole state; differs on purpose).
+     * state or another form's entry (react-lang 1.3 sends the whole state; differs on purpose).
      */
     private fun payload(formName: String?): OpenUIState {
         val snapshot = session.store.snapshot

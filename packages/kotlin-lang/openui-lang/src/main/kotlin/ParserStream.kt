@@ -4,7 +4,7 @@ package com.openui.lang
  * lang-core parser/parser.ts: createStreamParser (StreamParser). Single owner, not thread-safe; the
  * [ParseResult]s it returns are immutable snapshots, safe to read on any thread.
  *
- * Frames are lang-core 1.2's, the finished one too: its statement scan counts brackets and `?`
+ * Frames are lang-core 1.3's, the finished one too: its statement scan counts brackets and `?`
  * untyped and on lines the batch split skips, so on malformed text a finished stream can differ from
  * the batch parse of the same text, as it does in lang-core; `complete` only stops holding back a
  * trailing `$name`.

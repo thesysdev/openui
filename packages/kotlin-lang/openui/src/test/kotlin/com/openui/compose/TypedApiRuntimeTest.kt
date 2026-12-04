@@ -196,7 +196,7 @@ class TypedApiRuntimeTest {
 
     /**
      * LocalOpenUIQuery is react-lang `useRendererQuery()`. Each expected line is the last state react-lang
-     * 1.2 rendered in that phase of the same scenario under jsdom (a probe component calling
+     * 1.3 rendered in that phase of the same scenario under jsdom (a probe component calling
      * `useRendererQuery()`, a tool that fails once, then answers), as Swift's `\.openUIQuery` test.
      */
     @Test

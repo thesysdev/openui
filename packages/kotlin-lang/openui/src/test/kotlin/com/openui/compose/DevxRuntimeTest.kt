@@ -67,7 +67,7 @@ class DevxRuntimeTest {
 
     @Test
     fun intEnumsPrintAsLangCore() {
-        // lang-core 1.2: a: z.union([z.literal(1), z.literal(2)])
+        // lang-core 1.3: a: z.union([z.literal(1), z.literal(2)])
         val c = testComponent("Card", props = listOf(OpenUIProp.of("a", OpenUIPropType.IntChoice(listOf(1, 2)), required = true))) {}
         val spec = OpenUIValue.fromJson(OpenUILibrary(components = listOf(c)).specJson)
         assertEquals("Card(a: 1 | 2)", spec["components"]!!["Card"]!!["signature"]!!.stringOrNull())
@@ -76,7 +76,7 @@ class DevxRuntimeTest {
 
     @Test
     fun nullablesAndLiteralsPrintAsLangCore() {
-        // lang-core 1.2: v: z.number().nullable(), p: z.number().nullable().optional(), xs: z.array(z.number().nullable()),
+        // lang-core 1.3: v: z.number().nullable(), p: z.number().nullable().optional(), xs: z.array(z.number().nullable()),
         // s: z.union([z.boolean(), z.literal("percent")]), c: z.array(z.union([z.string(), z.literal(null)]))
         val c = testComponent("Card", props = listOf(
             OpenUIProp.of("v", OpenUIPropType.Nullable(OpenUIPropType.Number), required = true),

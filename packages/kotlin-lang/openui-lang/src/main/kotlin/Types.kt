@@ -203,7 +203,7 @@ public class ParamDef(
 
 /**
  * lang-core types.ts: QueryStatementInfo. No public constructor: it holds program AST. `complete` is
- * always true, as in lang-core 1.2 (parser.ts `complete: true`).
+ * always true, as in lang-core 1.3 (parser.ts `complete: true`).
  */
 public class QueryStatementInfo internal constructor(
     public val statementId: String,
