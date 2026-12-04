@@ -280,3 +280,52 @@ it("leaves a nested element's error to that element's boundary", async () => {
   expect(codes()).toEqual(["render-error"]);
   expect(errors.at(-1)?.[0]?.component).toBe("Fragile");
 });
+
+// react-lang retries a failed element after the commit registers its queries: a chart that read
+// its query's result as null while streaming and renders once the query is registered never
+// reaches onError.
+const Rows = defineComponent({
+  name: "Rows",
+  props: z.object({ rows: z.any() }),
+  description: "rows",
+  component: defineRenderer<{ rows: number[] }>(
+    (p) => () => h("i", p.props.rows.map(String).join(",")),
+  ),
+});
+const rowsLibrary = createLibrary({ root: "Stack", components: [Stack, Rows] });
+const rowsProgram = (field: string) =>
+  `root = Stack([Rows(q.${field})])\nq = Query("load", {}, {rows: []})`;
+function rowsView(field: string, load: () => Promise<unknown>) {
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: rowsLibrary,
+      response: rowsProgram(field),
+      isStreaming: true,
+      toolProvider: { load },
+      onError: (e) => errors.push(e),
+    },
+  });
+  return { wrapper, errors };
+}
+
+it("reports nothing for an element reading a query result that fails only until the query registers", async () => {
+  let resolve!: (value: unknown) => void;
+  const { wrapper, errors } = rowsView("rows", () => new Promise((r) => (resolve = r)));
+  await flushPromises();
+  await wrapper.setProps({ isStreaming: false });
+  await flushPromises();
+  resolve({ rows: [1, 2] });
+  await flushPromises();
+  expect(wrapper.find("i").text()).toBe("1,2");
+  expect(errors.flat().map((e) => e.code)).not.toContain("render-error");
+  expect(errors.at(-1)).toEqual([]);
+});
+
+it("reports an element reading a query result that still fails once the query registered", async () => {
+  const { wrapper, errors } = rowsView("missing", () => new Promise(() => {}));
+  await flushPromises();
+  await wrapper.setProps({ isStreaming: false });
+  await flushPromises();
+  expect((errors.at(-1) ?? []).map((e) => e.code)).toEqual(["render-error"]);
+});
