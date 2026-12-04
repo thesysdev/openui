@@ -16,7 +16,7 @@ import {
 import { provideOpenUIContext, type OpenUIContextValue } from "./context.js";
 import type { Library } from "./library.js";
 import { Button, Spinner, View } from "./parts.js";
-import { renderDeep, RenderNode, SET_RENDER_ERROR } from "./RenderNode.js";
+import { renderDeep, RenderNode, SET_RENDER_ERROR, type OptionsComponent } from "./RenderNode.js";
 import { useRendererRuntime } from "./useRendererRuntime.js";
 
 export interface RendererQueryState {
@@ -162,7 +162,7 @@ const RendererMessage = defineComponent({
 });
 
 /** The runtime without presentation: renders its default slot. */
-export const RendererRoot = defineComponent({
+export const RendererRoot: OptionsComponent<typeof rendererProps> = defineComponent({
   name: "RendererRoot",
   props: rendererProps,
   setup(props, { slots }) {
@@ -171,7 +171,7 @@ export const RendererRoot = defineComponent({
 });
 
 /** Displays generated content, preserving mounted components while queries load or fail. */
-export const RendererContent = defineComponent({
+export const RendererContent: OptionsComponent<{ hidden: BooleanConstructor }> = defineComponent({
   name: "RendererContent",
   inheritAttrs: false,
   props: { hidden: Boolean },
@@ -195,7 +195,7 @@ export const RendererContent = defineComponent({
 });
 
 /** Shows query loading feedback, except while a query failure is being displayed. */
-export const RendererQueryLoading = defineComponent({
+export const RendererQueryLoading: OptionsComponent = defineComponent({
   name: "RendererQueryLoading",
   setup(_props, { slots }) {
     const { query, loader } = useRendererContext();
@@ -208,7 +208,7 @@ export const RendererQueryLoading = defineComponent({
 });
 
 /** Shows its slot when queries fail; renders nothing without one. */
-export const RendererQueryError = defineComponent({
+export const RendererQueryError: OptionsComponent = defineComponent({
   name: "RendererQueryError",
   setup(_props, { slots }) {
     const query = useRendererQuery();
@@ -217,7 +217,7 @@ export const RendererQueryError = defineComponent({
 });
 
 /** A button that retries the failed queries. */
-export const RendererRetry = defineComponent({
+export const RendererRetry: OptionsComponent<{ disabled: BooleanConstructor }> = defineComponent({
   name: "RendererRetry",
   inheritAttrs: false,
   props: { disabled: Boolean },
@@ -239,7 +239,7 @@ export const RendererRetry = defineComponent({
 });
 
 /** What `Renderer` shows without a slot, to compose with your own. */
-export const RendererDefaultContent = defineComponent({
+export const RendererDefaultContent: OptionsComponent = defineComponent({
   name: "RendererDefaultContent",
   setup() {
     const { root, query, loader } = useRendererContext();
