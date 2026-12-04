@@ -37,7 +37,7 @@ elements.
 ```vue openui-quickstart
 <script lang="ts">
 import { h } from "vue";
-import { z } from "zod";
+import { z } from "zod/v4";
 import {
   action,
   createLibrary,
@@ -263,8 +263,72 @@ function handleError(errors: OpenUIError[]) {
 ```
 
 `response` is the raw model output, or a stored message written with `buildMessage`. An
-OpenUI Cloud scripts section in a stored message is cut out; an invalid one is dropped
-silently (react-lang reports it as `parse-failed`).
+OpenUI Cloud scripts section in a stored message is cut out; an invalid one is reported to
+`onError` as `parse-failed` (`Invalid scripts bundle`), as in react-lang, and the content still
+renders.
+
+### 5. Compose your own loading and error views
+
+`Renderer` without a slot renders the content with a loading indicator. To place the loading and
+failure views yourself, put the slot components under one `Renderer.Root` (or under `Renderer`,
+whose default slot replaces its default content). They share that root's runtime:
+
+```vue
+<script setup lang="ts">
+import { Renderer, type OpenUIError } from "@openuidev/vue-lang";
+import { library } from "./library";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+
+// Tools for Query() and Mutation(): a map of async functions, or an MCP client
+const toolProvider = {
+  list_tickets: async (args: Record<string, unknown>) =>
+    (await fetch(`/api/tickets?status=${String(args["status"])}`)).json(),
+};
+
+function onError(errors: OpenUIError[]) {
+  // Send fixable errors back to the model; retry data-source failures instead
+  console.warn(errors);
+}
+</script>
+
+<template>
+  <Renderer.Root
+    :response="response"
+    :library="library"
+    :is-streaming="isStreaming"
+    :tool-provider="toolProvider"
+    :on-error="onError"
+  >
+    <div style="position: relative">
+      <Renderer.Content class="message" />
+      <Renderer.QueryLoading>Loading data…</Renderer.QueryLoading>
+      <Renderer.QueryError>
+        <div role="alert">
+          <p>We couldn't load your data. Please try again.</p>
+          <Renderer.Retry>Try again</Renderer.Retry>
+        </div>
+      </Renderer.QueryError>
+    </div>
+  </Renderer.Root>
+</template>
+```
+
+- `Renderer.Root` owns the runtime and renders only its slot; the slot components can sit inside
+  your own wrappers. Do not create another root per slot.
+- `Renderer.Content` renders the generated components in one `div` that takes your attributes.
+  It keeps them mounted while queries load or fail, dims them while loading, and hides them while
+  a failure shows.
+- `Renderer.QueryLoading` shows its slot while queries load, unless a failure shows. Without a
+  slot it renders `queryLoader`, or the default spinner (positioned absolutely, so give it a
+  `position: relative` container).
+- `Renderer.QueryError` shows its slot when queries fail and renders nothing without one.
+- `Renderer.Retry` is a button that retries the failed queries. It is disabled while loading and
+  when nothing failed, takes button attributes, and a click handler can call
+  `event.preventDefault()` to skip the retry.
+- `Renderer.DefaultContent` is what `Renderer` renders without a slot, to compose with your own.
+- `useRendererQuery()` in a component under the root returns a ref of
+  `{ isLoading, errors, retry, isRetrying }` for your own markup.
 
 ## Migrating
 
@@ -283,6 +347,13 @@ silently (react-lang reports it as `parse-failed`).
   without a `props` option receives `props` and `renderNode` as attrs, as in 0.4.
 - Attributes on `<Renderer>` (`class`, `style`, `id`, `data-*`, listeners) land on its root
   `div`, as in 0.4 (with a default slot, there is no root `div` and they are not applied).
+  Unlike 0.4, which always rendered that `div`, `Renderer` renders nothing until the response
+  has a root (a `null` response, or a stream before its `root =` statement): until then your
+  `class` and `style` have no element, so a min-height or placeholder background set on
+  `<Renderer>` does not show. Put such styles on your own wrapper element.
+- A custom `queryLoader` renders in flow at the top of the content, as in react-lang. 0.4
+  wrapped it in an absolutely positioned box at the top-right corner; to keep that placement,
+  position the loader yourself (the default spinner still positions itself there).
 - `OpenUIContextValue` adds `epoch` (bumped on every store or query notification),
   `storeSnapshot`, `querySnapshot`, `applyDefault`, `getParseResult` and `queryManager`;
   `evaluationContext`, `queryManager` and `store` are live getters. Element boundaries
@@ -363,6 +434,10 @@ Library functions must be pure: a renderer may call them more than once per upda
 | `toolProvider`  | `Record<string, Function> \| McpClientLike \| null` | Tool provider for executing `Query()` and `Mutation()` tool calls               |
 | `queryLoader`   | `Component \| VNode \| null`                        | Custom loading spinner / loader component shown during query loading            |
 | `onError`       | `(errors: OpenUIError[]) => void`                   | Callback triggered with structured, LLM-friendly errors                         |
+
+`RendererProps<typeof library>` types `onAction`'s event by the library's custom actions (a union
+discriminated on `type`), for props you build in script, such as a wrapper component's props or
+`h(Renderer, props)`. In a template, `:on-action` takes an `ActionEvent`.
 
 #### Errors and the parser
 
@@ -448,11 +523,14 @@ OpenUI Lang connects to your backend through tools. You can register a `toolProv
 </template>
 
 <script setup lang="ts">
-import { Renderer } from "@openuidev/vue-lang";
+import { Renderer, type OpenUIError } from "@openuidev/vue-lang";
+import { library } from "./library";
 import SpinnerComponent from "./Spinner.vue";
 
+defineProps<{ response: string | null }>();
+
 const toolProvider = {
-  async get_server_health(args: Record<string, unknown>) {
+  async get_server_health() {
     const res = await fetch(`/api/health`);
     return res.json();
   },
@@ -465,7 +543,7 @@ const toolProvider = {
   },
 };
 
-function handleErrors(errors: any[]) {
+function handleErrors(errors: OpenUIError[]) {
   console.error("OpenUI Errors:", errors);
 }
 </script>

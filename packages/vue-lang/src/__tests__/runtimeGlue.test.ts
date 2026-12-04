@@ -53,3 +53,21 @@ describe("renderer runtime glue", () => {
     view.wrapper.unmount();
   });
 });
+
+describe("stored messages", () => {
+  it("renders the content and reports an invalid scripts bundle as parse-failed, as react-lang", async () => {
+    const { texts, errors } = render(
+      ']]>openui:content\nroot = Stack([Text("kept")])\n]]>openui:scripts {"count":2}\n[]\n]]>openui:end\n',
+    );
+    await flushPromises();
+    expect(texts()).toEqual(["kept"]);
+    expect(errors.at(-1)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "parse-failed",
+          message: expect.stringContaining("Invalid scripts bundle"),
+        }),
+      ]),
+    );
+  });
+});
