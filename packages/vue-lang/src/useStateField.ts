@@ -39,7 +39,9 @@ export function useStateField<T = unknown>(
   name: MaybeRefOrGetter<string>,
   value?: Ref<T> | (() => T),
 ): StateField<InferStateFieldValue<T>> {
-  if (isDevelopment() && value !== undefined && !isRef(value) && typeof value !== "function") {
+  // A plain value passed, including one a streamed element does not have yet (undefined), is
+  // read once; useStateField(name) alone is a form field.
+  if (isDevelopment() && arguments.length > 1 && !isRef(value) && typeof value !== "function") {
     console.warn(
       "[openui] useStateField: pass the value as a getter (() => props.props.value) or a ref; a plain value does not follow prop changes.",
     );
