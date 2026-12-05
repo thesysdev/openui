@@ -86,15 +86,14 @@ internal class Actions(private val session: OpenUISession) {
     private fun emit(event: OpenUIActionEvent) = session.queueAction(event)
 
     /**
-     * react-lang getFormPayload: `{form: entry}` inside a form, else the whole state. A form without an
-     * entry yet (untouched, or renamed by an edit) sends `{}`: only its own values, never the page
-     * state or another form's entry (react-lang 1.3 sends the whole state; differs on purpose).
+     * react-lang getFormPayload: `{form: entry}` when the form has an entry, else the whole state (a form
+     * whose fields are all bound to `$variables` has no entry: its values are in the variables).
      */
     private fun payload(formName: String?): OpenUIState {
         val snapshot = session.store.snapshot
         if (!formName.isNullOrEmpty()) {
             val entry = snapshot[formName]
-            return OpenUIState(if (entry is OpenUIObject) OpenUIObject.of(formName to entry) else OpenUIObject.EMPTY)
+            if (entry is OpenUIObject) return OpenUIState(OpenUIObject.of(formName to entry))
         }
         return OpenUIState(snapshot)
     }

@@ -205,7 +205,7 @@ unknown step is skipped and the plan continues.
 
 `onAction` gets a closed `OpenUIActionEvent`: `ContinueConversation(message, context)`, `OpenUrl(url)`,
 `Custom(name, params)`, each with `humanFriendlyMessage`, `formName` (null outside a form), `formState` (`{form:
-{field: {value}}}`, else the page state). The renderer opens no link: `@OpenUrl` reaches the
+{field: {value}}}` when the form has stored a field, else the page state with its `$variables`). The renderer opens no link: `@OpenUrl` reaches the
 app only as `OpenUrl(url)`, as written with what a URL cannot hold percent-encoded as iOS Foundation does (`a b`
 gives `a%20b`), and only for http and https (as iOS; any other scheme, a relative link or a host with a space is
 skipped silently and the plan goes on). Markdown links in a library go to the app's `LocalUriHandler`.
@@ -352,7 +352,8 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   (from `onStateUpdate`) and pass it back; a `saved` arriving later loads while the user has not edited. A state
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
-  change (`@Set`, `@Reset`), never for defaults or restore.
+  change (`@Set`, `@Reset`), never for defaults or restore; the state it reports holds every `$variable`, declared
+  defaults included (`{"$name": "Ann", "$trip": "Round trip"}`).
 - Hoist the holder per message to keep its query and mutation results too (in memory, never in the Bundle). A
   holder from `rememberOpenUIState` called above the `LazyColumn` (in a `key(message.id)` per message), or one
   the app keeps in a ViewModel (`OpenUIStateHolder(saved)`, registered with `addCloseable(holder)`), keeps the
@@ -433,8 +434,7 @@ An API that rejects its input (`OpenUIState.fromJson`) throws `OpenUIException`,
 - Union props are checked: a number or boolean given to a union with a `String` case is its text; any other value
   fitting no case, a lone component in a union of values too, is `type-mismatch` and dropped (react-lang 1.3
   passes it unchecked).
-- A form without an entry sends `formState {}` (react-lang 1.3: the whole page state); a form field's shown literal
-  is submitted (react-lang 1.3: not stored).
+- A form field's shown literal is submitted (react-lang 1.3: not stored).
 - `mergeStatements` skips an incomplete patch statement (unclosed string or bracket) instead of merging it.
 - A plan stops when its message is replaced (React: on unmount); `tools` going to or from null drops cached results.
 - No `prompt()`: the backend builds the prompt from the exported spec.

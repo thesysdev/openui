@@ -95,6 +95,32 @@ class OpenUIFormTest {
     }
 
     @Test
+    fun aFormOfBoundFieldsSendsThePageStateWithItsVariables() {
+        if (!skiaAvailable) return
+        // react-lang: the fields write their $variables, the form has no entry, so getFormPayload sends the
+        // whole state; onStateUpdate reports the declared defaults with the edit.
+        val events = ArrayList<OpenUIActionEvent>()
+        val updates = ArrayList<String>()
+        val s = OpenUISession(lib, onAction = { events.add(it) }, onStateUpdate = { updates.add(it.toJson()) },
+            coroutineContext = Dispatchers.Unconfined)
+        s.update("\$seat = \"\"\n\$trip = \"Round trip\"\nroot = Stack([Booking(\"trip\", [Line(\"seat\", \$seat)])])", false)
+        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        var t = 0L
+        val frame: () -> Unit = { t += 16_000_000; scene.render(t) }
+        try {
+            frame(); frame()
+            assertTrue(updates.isEmpty(), "declared defaults fire no onStateUpdate")
+            fields.getValue("seat").value = "12A"
+            frame()
+            assertEquals("""{"${'$'}seat":"12A","${'$'}trip":"Round trip"}""", updates.last())
+            scopes.getValue("trip").submit("Book", null)
+            val e = events.single() as OpenUIActionEvent.ContinueConversation
+            assertEquals("trip", e.formName)
+            assertEquals("""{"${'$'}seat":"12A","${'$'}trip":"Round trip"}""", e.formState!!.toJson())
+        } finally { scene.close() }
+    }
+
+    @Test
     fun submitRunsTheActionWithTheFormAndTheTriggerInsideIsTheForms() {
         if (!skiaAvailable) return
         shown("root = Stack([Booking(\"trip\", [Line(\"seat\", null, {required: true})], Action([@ToAssistant(\"Booked\")]))])") { _, events, frame ->

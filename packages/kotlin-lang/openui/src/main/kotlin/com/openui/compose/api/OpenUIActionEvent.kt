@@ -17,7 +17,7 @@ public sealed interface OpenUIActionEvent {
     /** The form the action came from, or null outside a form. */
     public val formName: String?
 
-    /** `{form: {field: {value}}}` inside a form, else the whole page state, read when the step ran. */
+    /** `{form: {field: {value}}}` when the form has stored a field, else the whole page state, read when the step ran. */
     public val formState: OpenUIState?
 
     /** `@ToAssistant(message, context)` or a button without an action: send [message] as the next user turn. */
