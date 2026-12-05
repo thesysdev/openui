@@ -50,17 +50,31 @@ describe("setDefaultValue (deprecated)", () => {
     );
   });
 
-  it("accepts the signal injectFormName() returns as the form name, as 0.4 code passes it", () => {
+  it("accepts injectFormName()'s string, as 0.4 code passes it", () => {
     const setFieldValue = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         { provide: OPENUI_CONTEXT, useValue: { setFieldValue } as unknown as OpenUiContextValue },
-        { provide: OPENUI_FORM_NAME, useValue: signal("contact") },
+        { provide: OPENUI_FORM_NAME, useValue: "contact" },
       ],
     });
     TestBed.runInInjectionContext(() =>
       setDefaultValue({ ...options, formName: injectFormName() }),
     );
+    expect(setFieldValue).toHaveBeenCalledWith(
+      "contact",
+      "Input",
+      "email",
+      "hello@example.com",
+      false,
+    );
+  });
+
+  it("accepts a form-name signal, read when it writes", () => {
+    const setFieldValue = vi.fn();
+    const formName = signal<string | undefined>("con");
+    formName.set("contact");
+    setDefaultValue({ ...options, formName }, { setFieldValue });
     expect(setFieldValue).toHaveBeenCalledWith(
       "contact",
       "Input",
