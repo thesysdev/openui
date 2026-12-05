@@ -15,7 +15,7 @@ A chat application built with [Nuxt 3](https://nuxt.com), [Vercel AI SDK](https:
 
 - Node.js 18+
 - pnpm
-- An OpenUI Cloud API key (https://console.thesys.dev/keys). It is required: the chat route sends every request to the Thesys API with `THESYS_API_KEY`, and fails without it.
+- An OpenUI Cloud API key (https://console.thesys.dev/keys), required: set `THESYS_API_KEY`.
 
 ### Install dependencies
 
