@@ -15,12 +15,12 @@ npm install @openuidev/angular-lang zod
 
 One file: the components, a custom function, a custom action, and the library. Build the library once, at module scope.
 
-- A component declares a `props` input. `defineComponent` checks that the input accepts what its schema produces: a hand-written type works when it does (`{ name?: string } | null` for `Greeting`), but `value?: string` for a `reactive()` prop does not compile, because the schema types that prop as a `StateField`. Typing `props` with `z.infer<typeof schema>` always matches.
+- A component declares a `props` input. `defineComponent` checks that the input accepts what its schema produces: a hand-written type works when it does (`input<{ name?: string }>()` for `Greeting`), but `value?: string` for a `reactive()` prop does not compile, because the schema types that prop as a `StateField`. Typing `props` with `z.infer<typeof schema>` always matches. Plain `@Input()` fields still work.
 - **Bind an input to `$state`:** mark the prop with `reactive()` and read it with `injectStateField()`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field.
 - **A button that runs an action:** an `action()` prop holds the action the model wrote; `injectTriggerAction()` runs it, or sends the label as the next message when there is none.
 
 ```ts title="library.ts"
-import { Component, Input, computed, input } from "@angular/core";
+import { Component, computed, input } from "@angular/core";
 import {
   OpenUiRenderNodeComponent,
   action,
@@ -45,10 +45,10 @@ export class StackComponent {
 
 @Component({
   selector: "demo-greeting",
-  template: `<p>Hello, {{ props?.name }}!</p>`,
+  template: `<p>Hello, {{ props()?.name }}!</p>`,
 })
 export class GreetingComponent {
-  @Input() props: { name?: string } | null = null;
+  readonly props = input<{ name?: string }>();
 }
 
 const textFieldSchema = z.object({
@@ -170,7 +170,7 @@ When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filte
 ## Render
 
 ```ts title="assistant-message.component.ts"
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { Renderer, type ActionEvent } from "@openuidev/angular-lang";
 import { library } from "./library";
 
@@ -179,16 +179,16 @@ import { library } from "./library";
   imports: [Renderer],
   template: `
     <openui-renderer
-      [response]="response"
+      [response]="response()"
       [library]="library"
-      [isStreaming]="isStreaming"
+      [isStreaming]="isStreaming()"
       (action)="handleAction($event)"
     />
   `,
 })
 export class AssistantMessageComponent {
-  @Input() response: string | null = null;
-  @Input() isStreaming = false;
+  readonly response = input<string | null>(null);
+  readonly isStreaming = input(false);
   readonly library = library;
 
   handleAction(event: ActionEvent): void {
