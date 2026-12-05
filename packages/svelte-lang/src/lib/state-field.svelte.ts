@@ -9,12 +9,13 @@ import { getFormName, getOpenUIContext, read, type MaybeGetter } from "./context
  * A component's view of one field: bound to a `$variable` when `value` is a reactive
  * binding, else a form field under `name` (in the enclosing Form, if any).
  * Port of react-lang's useStateField. Pass getters for props so the field follows prop
- * changes (a plain string name is fine); the returned object's `value` is live.
+ * changes (a plain string name is fine); the returned object's `value` is live, and
+ * assigning it calls `setValue`, so it can be bound.
  *
  * @example
  * ```ts
  * const field = createStateField(() => props.name, () => props.value);
- * // <input value={field.value ?? ""} oninput={(e) => field.setValue(e.currentTarget.value)} />
+ * // <input bind:value={field.value} />
  * ```
  */
 export function createStateField<T = unknown>(
@@ -45,6 +46,10 @@ export function createStateField<T = unknown>(
     },
     get value() {
       return field.value;
+    },
+    // Writing value is setValue, so `bind:value={field.value}` works
+    set value(next) {
+      field.setValue(next);
     },
     setValue: (next) => field.setValue(next),
     get isReactive() {
