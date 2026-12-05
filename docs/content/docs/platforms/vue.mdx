@@ -13,7 +13,7 @@ npm install @openuidev/vue-lang zod
 
 ## Components
 
-Keep the prop schemas in a `.ts` file. A component types its props from its schema with `defineProps<ComponentRenderProps<typeof Schema>>()`, and `<RenderNode :value="...">` renders child elements. Props may be incomplete while the model streams; use optional access in templates.
+Keep the prop schemas in a `.ts` file. A component types its props from its schema with `defineProps<ComponentRenderProps<typeof Schema>>()`, and `<RenderNode :value="...">` renders child elements.
 
 ```ts title="schemas.ts"
 import { action, reactive } from "@openuidev/vue-lang";
@@ -57,7 +57,7 @@ const p = defineProps<ComponentRenderProps<typeof StackSchema>>();
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input:
+Mark the prop with `reactive()` in its schema and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input. Use `field.value` directly; destructuring `value` gives a snapshot:
 
 ```vue title="TextField.vue"
 <script setup lang="ts">
