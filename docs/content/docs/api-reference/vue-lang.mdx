@@ -110,26 +110,29 @@ Changing `library` starts a new message: its state resets and its queries run ag
 
 ## Nested components with `useRenderNode`
 
-`useRenderNode()` returns a function that turns a parsed value, array, or element node into VNodes. Render the result with a functional `<component>`:
+`useRenderNode()` returns a function that turns a parsed value, array, or element node into VNodes. Render the result through a functional component defined once in `<script setup>`:
 
 ```vue title="Card.vue"
 <script setup lang="ts">
 import { useRenderNode, type RenderNodeResult } from "@openuidev/vue-lang";
 
-defineProps<{
+const p = defineProps<{
   props: { title?: string; children?: unknown[] };
   renderNode: (value: unknown) => RenderNodeResult;
 }>();
 const renderNode = useRenderNode();
+const Children = () => renderNode(p.props.children);
 </script>
 
 <template>
   <section>
     <h3 v-if="props.title">{{ props.title }}</h3>
-    <component :is="() => renderNode(props.children)" />
+    <Children />
   </section>
 </template>
 ```
+
+Do not write `<component :is="() => renderNode(props.children)" />`: the inline function is a new component on every render, so Vue remounts the children each time the state changes, and a bound input loses what the user types.
 
 Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. The same function is also passed to every registered component as the `renderNode` prop.
 
