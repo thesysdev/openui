@@ -6,6 +6,7 @@ import {
   signal,
   untracked,
   type Signal,
+  type WritableSignal,
 } from "@angular/core";
 import {
   resolveStateField,
@@ -268,23 +269,39 @@ export function injectFormName(): Signal<string | undefined> {
   return inject(OPENUI_FORM_NAME, { optional: true }) ?? NO_FORM;
 }
 
+/** The field `injectStateField` resolves: its name and its prop value (a `$binding` or a value). */
+export interface StateFieldOptions<T = unknown> {
+  name: string;
+  value?: T;
+}
+
+/** What `injectStateField` returns: the field's name and its value as a writable signal. */
+export interface InjectedStateField<T> {
+  readonly name: Signal<string>;
+  /** Reads the store; `set` and `update` write through the store's `setValue`. */
+  readonly value: WritableSignal<T>;
+  /** Whether the value is bound to a `$variable` (otherwise it is a form field). */
+  readonly isReactive: Signal<boolean>;
+}
+
 /**
- * react-lang `useStateField`: returns `(name, value) => StateField`. A `$binding` value reads and
- * writes the store; anything else is a field of the enclosing form. Calls made in a template or
- * computed re-run when the store or the form name changes. Assigning the field's `value` calls
- * `setValue`, so `[(ngModel)]="field().value"` binds an input.
+ * react-lang `useStateField`, from a reactive getter (like `injectSetDefaultValue`):
+ * `injectStateField(() => ({ name: this.props().name, value: this.props().value }))`. A `$binding`
+ * value reads and writes the store; anything else is a field of the enclosing form. `value` is a
+ * writable signal that follows the store, the props and the form name, so
+ * `[(ngModel)]="field.value"` or a control's `[(value)]` binds it both ways.
  */
-export function injectStateField(): <T = unknown>(
-  name: string,
-  value?: T,
-) => StateField<InferStateFieldValue<T>> {
+export function injectStateField<T = unknown>(
+  options: () => StateFieldOptions<T>,
+): InjectedStateField<InferStateFieldValue<T>> {
   assertInjectionContext(injectStateField);
+  type V = InferStateFieldValue<T>;
   const context = injectOpenUiContext();
   const formName = injectFormName();
-  return <T = unknown>(name: string, value?: T): StateField<InferStateFieldValue<T>> => {
-    context.storeSnapshot();
+  const resolve = (): StateField<V> => {
+    const { name, value } = options();
     const form = formName();
-    const field = resolveStateField<InferStateFieldValue<T>>(
+    return resolveStateField<V>(
       name,
       value,
       context.store,
@@ -292,17 +309,21 @@ export function injectStateField(): <T = unknown>(
       (fieldName) => context.getFieldValue(form, fieldName),
       (fieldName, next) => context.setFieldValue(form, undefined, fieldName, next),
     );
-    return {
-      name: field.name,
-      isReactive: field.isReactive,
-      setValue: field.setValue,
-      get value() {
-        return field.value;
-      },
-      set value(next) {
-        field.setValue(next);
-      },
-    };
+  };
+  const value = computed(() => {
+    context.storeSnapshot();
+    return resolve().value;
+  });
+  const set = (next: V) => untracked(resolve).setValue(next);
+  const writable = Object.assign(value, {
+    set,
+    update: (fn: (current: V) => V) => set(fn(untracked(value))),
+    asReadonly: () => computed(() => value()),
+  }) as unknown as WritableSignal<V>;
+  return {
+    name: computed(() => options().name),
+    value: writable,
+    isReactive: computed(() => resolve().isReactive),
   };
 }
 
