@@ -16,7 +16,7 @@ npm install @openuidev/vue-lang @openuidev/lang-core zod
 pnpm add @openuidev/vue-lang @openuidev/lang-core zod
 ```
 
-**Peer dependencies:** `vue >=3.5.0`, `zod ^3.25.0 || ^4.0.0`
+**Peer dependencies:** `vue >=3.5.0`, `zod ^4.0.8`
 
 This package runs on `@openuidev/lang-core` 1.3 (OpenUI Lang 1.0), at parity with `@openuidev/react-lang`: reactive `$state`, queries and mutations, action plans, custom actions and library functions. Parsing, state, queries, actions and error collection run in lang-core's renderer runtime (`@openuidev/lang-core/runtime`); this package is the Vue view layer over it.
 
@@ -345,6 +345,7 @@ function onError(errors: OpenUIError[]) {
 
 - If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 alongside vue-lang, so
   the app does not end up with two copies of lang-core.
+- **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
 - `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
   `renderNode` returns `null` for nothing, as in 0.4.
