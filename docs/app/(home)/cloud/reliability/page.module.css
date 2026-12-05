@@ -1,0 +1,567 @@
+/* Only what this page places itself: the hero lockup and stage, and the
+   product sections around the shared product band and banner. Everything
+   else is the shared landing page styles. */
+
+/* The page's one green, for every check and "Fix 88%". Light takes a
+   brighter, more saturated shade than the success token's text green, which
+   reads muddy on white; dark keeps the token. */
+.page {
+  --cloud-green: #16a34a;
+}
+[data-theme="dark"] .page {
+  --cloud-green: var(--openui-text-success-primary, #16a34a);
+}
+
+/* The hero lockup: the home hero's two lines with the tones swapped. The
+   question takes the subtitle's grey; the answer keeps the title's ink and
+   the subtitle's 1.1 leading. */
+.heroAsk,
+.heroAnswer {
+  display: block;
+}
+.heroAsk {
+  color: var(--openui-text-neutral-secondary);
+}
+.heroAnswer {
+  line-height: 1.1;
+}
+/* The eyebrow sits as far above the headline as on the Gateway hero (its
+   title block's 20px gap), and centres with the headline on phones. */
+.heroEyebrow {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 20px;
+}
+
+/* Three checks in the proof line's place: one row, wrapping on narrow
+   screens. The check is the one green on the page: it says done. */
+.heroChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.heroChecks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--home-lead-size);
+  line-height: 1.4;
+  color: var(--openui-text-neutral-secondary);
+}
+/* The closing phrase joins the last check instead of standing apart: the
+   list's 28px gap is pulled in to a word space before the dash. */
+.heroChecks .heroChecksTail {
+  margin-left: -22px;
+}
+.heroChecks svg {
+  flex: none;
+  color: var(--cloud-green);
+}
+
+/* Fits the shuffle's slot to the line, as the home page's Lang headline does,
+   so the cycling word sits on the baseline without growing the line. */
+.heroShuffle > span {
+  height: 1.3em;
+  margin-block: -0.1em;
+  vertical-align: bottom;
+  text-align: left;
+}
+.heroShuffle > span > span:last-child {
+  padding-top: 0.1em;
+  line-height: 1.1;
+}
+
+/* A product section, set in the page container like the bands around it:
+   the band, the primary's title and line under its stage, then the banner. */
+.cloudSection {
+  width: 100%;
+  max-width: calc(var(--home-container-max) + 2 * var(--home-container-gutter));
+  margin: 0 auto;
+  padding: 200px var(--home-container-gutter) 0;
+}
+/* No lead opposite the headline, so the band's two-column lockup (its
+   first child) becomes one column and the headline drops its 20ch cap to run
+   on one line where it fits. */
+.cloudSection > section > div:first-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cloudSection > section h2 {
+  max-width: none;
+}
+
+/* One material for both cards: the flat grey of the stages (the shader's
+   base tone, as ProductSection's --ps-stage-stroke), at one radius. */
+.cloudSection {
+  --card-fill: #f8f8f8;
+}
+[data-theme="dark"] .cloudSection {
+  --card-fill: #0e0e0e;
+}
+
+/* The primary card's contents, laid over its stage: copy at the top left,
+   the picture filling the rest and running off the bottom edge. */
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cardCopy {
+  padding: 32px 32px 0;
+}
+/* The banner's title and line, so the two cards set their copy alike. */
+.cardTitle {
+  margin: 0;
+  font-family: var(--home-font-display);
+  font-size: 1.375rem;
+  font-weight: var(--home-title-weight);
+  line-height: var(--home-title-leading);
+  letter-spacing: var(--home-title-tracking);
+  color: var(--openui-text-neutral-primary);
+}
+/* The share of failures Autofix repairs, in the checks' green, as the
+   validity card sets the 7% that fail in red. */
+/* "Fix 88%" in Autofix's headline: the same fade, the other way round,
+   resting on the success green and dipping to ink at the midpoint. */
+.fixPulse {
+  animation: fixPulse 6s ease-in-out infinite;
+}
+@keyframes fixPulse {
+  0%,
+  100% {
+    color: var(--cloud-green);
+  }
+  50% {
+    color: var(--openui-text-neutral-primary);
+  }
+}
+/* "errors" in Monitor's headline: the home hero's logo fade, ink to the
+   page's danger red and back on the same 6s ease. */
+.errorPulse {
+  animation: errorPulse 6s ease-in-out infinite;
+}
+@keyframes errorPulse {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: var(--openui-border-danger-emphasis, #d93a3a);
+  }
+}
+/* "Fix" in Debug's headline: the same fade, ink to the accent blue and
+   back. */
+.debugPulse {
+  animation: debugPulse 6s ease-in-out infinite;
+}
+@keyframes debugPulse {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: var(--openui-interactive-accent-default, #2563eb);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .errorPulse,
+  .debugPulse,
+  .fixPulse {
+    animation: none;
+  }
+  .fixPulse {
+    color: var(--cloud-green);
+  }
+}
+/* What the product is for, after its name in the title, in the lead's grey. */
+.titleMuted {
+  /* Between the secondary (60%) and tertiary (20%) inks: lighter than the
+     body copy under it, still legible at title size. */
+  color: color-mix(in srgb, var(--openui-text-neutral-primary) 42%, transparent);
+}
+/* The banner's title column is too narrow to hold both on one line, so the
+   tail takes a line of its own rather than breaking after "for". */
+.bannerSlot .titleMuted {
+  display: block;
+}
+/* The banner caps its title at 25rem; here the title spans its column, so
+   each tail holds to one line. */
+.bannerSlot.bannerSlot h3 {
+  max-width: none;
+}
+/* The primary's points: the hero checks' row, at the card's text size. */
+.cardPoints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cardPoints li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--home-font-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--openui-text-neutral-secondary);
+}
+.cardPoints svg {
+  flex: none;
+  color: var(--cloud-green);
+}
+/* A point's own icon in place of the check: a blue squircle, the glyph
+   knocked out of it in white, at the check's 18px. */
+.pointIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--openui-interactive-accent-default, #2563eb);
+}
+/* A true squircle where the browser draws one; the soft square above
+   elsewhere. */
+@supports (corner-shape: squircle) {
+  .pointIcon {
+    border-radius: 50%;
+    corner-shape: squircle;
+  }
+}
+.cardPoints .pointIcon svg {
+  color: #fff;
+}
+.cardArt {
+  position: relative;
+  flex: 1;
+  margin-top: 32px;
+}
+
+/* The scale layer around each picture. On desktop it steps aside and the
+   picture sits straight in its window. */
+.fit {
+  display: contents;
+}
+
+/* Where a picture will go: a white window on the grey card, inset at the
+   sides and top and running off the bottom edge, as a product shot would. */
+.window {
+  position: absolute;
+  inset: 0 32px -1px;
+  border: 1px solid var(--home-hairline);
+  border-bottom: 0;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--openui-foreground);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.08);
+}
+/* In the banner the window sits in the picture column, level with the copy
+   at the top and flush with the card's right edge less the same inset. */
+.bannerWindow {
+  inset: 48px 32px -1px 0;
+}
+/* A screen instead hangs from the card's top edge, clipped there, and
+   shows its foot: the mirror of the window above, the same 48px off the
+   card's bottom, and narrower, at a screen's proportions. Stacked, there is no card edge above it, so it shows
+   whole. */
+.bannerWindow.screenWindow {
+  inset: -1px 32px 48px auto;
+  width: min(600px, calc(100% - 32px));
+  border-top: 0;
+  border-bottom: 1px solid var(--home-hairline);
+  border-radius: 0 0 12px 12px;
+}
+@media (max-width: 900px) {
+  .bannerWindow.screenWindow {
+    inset: 0 32px 32px;
+    width: auto;
+    border-top: 1px solid var(--home-hairline);
+    border-radius: 12px;
+  }
+}
+/* A tall window keeps its height when the banner stacks: it joins the
+   flow at a set height, so the picture shows whole instead of the stacked
+   banner's short strip. */
+@media (max-width: 900px) {
+  .bannerWindow.tallWindow {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    height: 312px;
+    margin: 48px 32px -1px 0;
+  }
+}
+@media (max-width: 767px) {
+  .bannerWindow.tallWindow {
+    margin: 0 22px -1px;
+  }
+}
+/* The banner's points: the primary card's checks, stacked, since the
+   banner's copy column is too narrow for a row. */
+.bannerPoints {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.bannerPoints > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.bannerPoints svg {
+  flex: none;
+  color: var(--cloud-green);
+}
+/* The banner brings its own page margins and gutters; inside the section it
+   takes the section's measure instead. */
+.bannerSlot.bannerSlot > section {
+  --autofix-surface: var(--card-fill);
+  --autofix-border: var(--card-fill);
+
+  margin: 16px 0 0;
+  padding-inline: 0;
+}
+[data-theme="dark"] .bannerSlot.bannerSlot > section {
+  --autofix-surface: var(--card-fill);
+  --autofix-border: var(--card-fill);
+}
+.bannerSlot.bannerSlot > section > div {
+  border-radius: 24px;
+}
+/* A little taller than the banner's own padding: its copy column (the
+   first child) gets more room above and below, and the window starts level
+   with it. */
+.bannerSlot.bannerSlot > section > div > div:first-child {
+  padding-block: 48px;
+}
+/* "View docs" without its arrow badge, in the headers and in the banners
+   (whose button draws its badge itself): the empty badge is dropped and the
+   right padding matches the left, as on the benchmark cards' buttons. */
+.plainButton,
+.bannerSlot.bannerSlot a {
+  padding-right: 1.25rem;
+}
+.plainButton > span:last-child:empty,
+.bannerSlot.bannerSlot a > span[aria-hidden="true"] {
+  display: none;
+}
+
+/* More air before the FAQ than the bands between sections get, so the
+   product story reads as finished before the questions start. */
+.faqBand.faqBand {
+  padding-top: 200px;
+}
+
+@media (max-width: 1023px) {
+  .faqBand.faqBand {
+    padding-top: 136px;
+  }
+}
+
+@media (max-width: 767px) {
+  .faqBand.faqBand {
+    padding-top: 104px;
+  }
+  /* The section cards' copy set as the banners' is on phones: an 18px
+     title with its grey tail on its own line, 14px points stacked 6px
+     apart, 28px from the card's top. */
+  .cardCopy {
+    padding: 28px 22px 0;
+  }
+  .cardTitle {
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .cardTitle .titleMuted {
+    display: block;
+  }
+  .cardPoints {
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .cardPoints li {
+    font-size: 14px;
+  }
+  .cardArt {
+    margin-top: 22px;
+  }
+  .window {
+    inset: 0 22px -1px;
+  }
+  .bannerWindow {
+    inset: 0 22px -1px;
+  }
+  .bannerWindow.screenWindow {
+    inset: 0 22px 22px;
+  }
+  .bannerSlot.bannerSlot > section > div {
+    border-radius: 16px;
+  }
+  .cloudSection {
+    padding-top: 104px;
+  }
+  .bannerSlot.bannerSlot > section {
+    margin-top: 12px;
+  }
+  .heroEyebrow {
+    margin-inline: auto;
+    margin-bottom: 20px;
+  }
+  /* The headline two steps down from the page's 40px phone title. */
+  .heroAsk,
+  .heroAnswer {
+    font-size: 1.875rem;
+  }
+  /* The cycling word has the headline's last line to itself on phones:
+     it takes the whole line, centred, so each word only rises in place
+     instead of also sliding sideways as the slot eases to its width. */
+  .heroShuffle > span {
+    display: block;
+    width: auto !important;
+    text-align: center;
+    transition: none;
+  }
+  /* The agent button takes the full width, level with the button under
+     it, rather than the picker's own 320px cap. */
+  .agentButton.agentButton {
+    max-width: none;
+  }
+  /* Phones skip the hero's checks: the headline and the console carry it.
+     Their wrapper stays as the gap between the buttons and the console. */
+  .heroChecks {
+    display: none;
+  }
+  :has(> .heroChecks) {
+    margin: 40px 0 0;
+  }
+}
+
+/* Side by side, the banner is a fixed 360px: the copy sits from the top and
+   its button rests on the bottom edge, level with the window's foot. */
+@media (min-width: 901px) {
+  .bannerSlot.bannerSlot > section > div {
+    min-height: 360px;
+  }
+  .bannerSlot.bannerSlot > section > div > div:first-child {
+    justify-content: flex-start;
+  }
+  .bannerSlot.bannerSlot > section > div > div:first-child > a {
+    margin-top: auto;
+  }
+}
+/* Stacked, the banner's picture gets room for a product shot, not the
+   shared banner's short strip. */
+@media (max-width: 900px) {
+  .bannerSlot.bannerSlot > section > div > div:last-child {
+    min-height: 260px;
+  }
+}
+
+/* Phones keep the banner compact. */
+@media (max-width: 767px) {
+  .bannerSlot.bannerSlot > section > div > div:first-child {
+    padding-block: 28px;
+  }
+}
+
+/* Phones: every picture keeps its desktop layout (the section cards at
+   1134px, the banners at 620px) and is scaled down to its window's width,
+   so a phone sees the same picture, smaller. The window is the size
+   container; tan(atan2()) turns its width over the design width into a
+   plain scale. Each window's height then follows its width, so the scaled
+   picture shows the same share it does on desktop, a little taller. */
+@media (max-width: 767px) {
+  .window {
+    container-type: inline-size;
+  }
+  .fit {
+    --fit-w: 1134px;
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: var(--fit-w);
+    height: calc(100% / var(--fit-k));
+    transform: scale(var(--fit-k));
+    transform-origin: 0 0;
+  }
+  /* The section cards match the hero: drawn at its scale (about a third),
+     the window running off the card's right edge, so the picture clips
+     there instead of shrinking to fit. */
+  .fit {
+    --fit-k: tan(atan2(100cqw, 940px));
+  }
+  /* The banners still fit their 620px picture to the window. */
+  .fitBanner.fitBanner {
+    --fit-w: 620px;
+    --fit-k: tan(atan2(100cqw, var(--fit-w)));
+  }
+  .cardArt .window {
+    right: 0;
+    border-right: 0;
+    border-radius: 12px 0 0;
+  }
+  /* The DevTool screen, zoomed in and pinned to its right edge so the
+     error card stays in view: it runs off the card's left edge, and its
+     top clips just above the error card with a short fade. */
+  .bannerWindow.screenWindow {
+    left: 0;
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    mask-image: linear-gradient(to bottom, transparent, #000 10px);
+  }
+  .screenWindow .fit.fitBanner {
+    --fit-k: tan(atan2(100cqw, 360px));
+
+    right: 0;
+    left: auto;
+    transform-origin: 100% 0;
+  }
+
+  /* The card joins the flow, so the stage is as tall as its copy and its
+     window, and no shorter than 349px. */
+  .card {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-height: 349px;
+    container-type: inline-size;
+  }
+  /* At least 55% as tall as wide; a card with short copy grows its window
+     to the cards' shared minimum height (the Debug card's) instead. */
+  .cardArt {
+    flex: 1 0 auto;
+    min-height: calc((100cqw - 44px) * 0.55);
+  }
+
+  /* The banners: the picture column is half as tall as its window is
+     wide, and the screen keeps its 22px foot below that. */
+  .bannerSlot.bannerSlot > section > div {
+    container-type: inline-size;
+  }
+  .bannerSlot.bannerSlot > section > div > div:last-child {
+    min-height: 0;
+    height: calc((100cqw - 44px) * 0.5);
+  }
+  .bannerSlot.bannerSlot > section > div > div:last-child:has(.screenWindow) {
+    height: calc((100cqw - 44px) * 0.837 + 22px);
+  }
+  .bannerWindow.tallWindow {
+    position: absolute;
+    inset: 0 22px -1px;
+    height: auto;
+    margin: 0;
+  }
+}

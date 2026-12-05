@@ -26,6 +26,17 @@ type NavLeaf = {
   href: string;
   newTab?: boolean;
   badge?: string;
+  /* The product lockup's outlined chip after the title, as "OpenUI [Cloud]"
+     reads on the product pages. Unlike `badge`, it names which one, not
+     what's new about it. */
+  tag?: string;
+  /* The routes that light this link up, where they aren't just its href:
+     the home page matches only itself, and Cloud covers every /cloud page. */
+  match?: string;
+  exact?: true;
+  /* Sits at the header's end, beside the GitHub button, instead of in the
+     center nav. */
+  end?: true;
 };
 
 type NavDropdownChild = {
@@ -107,48 +118,13 @@ function dropdownColumns(item: NavDropdown): NavGroup[][] {
 }
 
 export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
-  {
-    title: "Products",
-    /* Narrower than the default track: four text-only cards read better
-       tight, and the panel stays compact. */
-    cardTrack: 168,
-    groups: [
-      {
-        label: "Open source",
-        children: [
-          {
-            title: "OpenUI",
-            description: "The open standard for generative UI.",
-            ...SITE_NAV_LINKS.openui,
-          },
-        ],
-      },
-      {
-        label: "Managed",
-        children: [
-          {
-            title: "Gateway",
-            description: "One endpoint for generative UI across every model.",
-            ...SITE_NAV_LINKS.gateway,
-          },
-          {
-            title: "Observability",
-            description: "Product analytics and user insights for AI agents.",
-            ...SITE_NAV_LINKS.observability,
-          },
-          {
-            title: "Dashboards",
-            description: "Live dashboards, built by your agent.",
-            ...SITE_NAV_LINKS.dashboards,
-            tag: "New",
-          },
-        ],
-      },
-    ],
-  },
+  /* The two OpenUIs, side by side: the open source project (the home page)
+     and Cloud, the hosted products. */
+  { title: "OpenUI", ...SITE_NAV_LINKS.openui, tag: "OSS", exact: true },
+  { title: "OpenUI", ...SITE_NAV_LINKS.cloud, tag: "Cloud", match: "/cloud" },
   { title: "Demos", ...SITE_NAV_LINKS.demos },
-  { title: "Documentation", ...SITE_NAV_LINKS.documentation },
-  { title: "Dashboards", ...SITE_NAV_LINKS.dashboards, badge: "New" },
+  { title: "Documentation", ...SITE_NAV_LINKS.documentation, end: true },
+  { title: "Dashboards", ...SITE_NAV_LINKS.dashboards },
   {
     title: "Resources",
     layout: "list",
@@ -660,6 +636,7 @@ export function SitePrimaryNav() {
       }}
     >
       {PRIMARY_SITE_NAV_ITEMS.map((item) => {
+        if (!isNavDropdown(item) && item.end) return null;
         if (isNavDropdown(item)) {
           /* The home page is one of Product's cards, so a startsWith test on "/"
              would light Product up on every route. An exact match for it, prefix
@@ -698,7 +675,9 @@ export function SitePrimaryNav() {
           );
         }
 
-        const isActive = pathname.startsWith(item.href);
+        const isActive = item.exact
+          ? pathname === item.href
+          : pathname.startsWith(item.match ?? item.href);
         const badge = "badge" in item ? item.badge : undefined;
 
         return (
@@ -711,6 +690,7 @@ export function SitePrimaryNav() {
             {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
             {item.title}
+            {item.tag && <span className={styles.tag}>{item.tag}</span>}
             {badge && <span className={styles.badge}>{badge}</span>}
           </Link>
         );
@@ -789,5 +769,29 @@ export function SitePrimaryNav() {
         ))}
       </div>
     </nav>
+  );
+}
+
+/* The links marked `end`, for the header's end beside the GitHub button: the
+   center nav's own link, with its hover and active fill. */
+export function SiteEndNavLinks() {
+  const pathname = usePathname();
+  return (
+    <>
+      {PRIMARY_SITE_NAV_ITEMS.filter(
+        (item): item is NavLeaf => !isNavDropdown(item) && Boolean(item.end),
+      ).map((item) => (
+        <Link
+          key={item.href}
+          className={`${styles.link} ${
+            pathname.startsWith(item.href) ? styles.linkActive : ""
+          }`.trim()}
+          href={item.href}
+          {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          {item.title}
+        </Link>
+      ))}
+    </>
   );
 }

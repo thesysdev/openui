@@ -59,7 +59,14 @@ export type ProductSectionProps = {
   description?: string;
   /* Optional: a band with nothing to try yet shows only the docs link. */
   primaryCta?: { label: string; href: string; external?: true };
-  secondaryCta: { label: string; href: string; external?: true };
+  secondaryCta?: { label: string; href: string; external?: true };
+  /* Replaces the two buttons, for a band whose actions are not plain links
+     (the agent prompt button on the Cloud page). */
+  actions?: ReactNode;
+  /* A band that is a page's own section rather than one of the home page's
+     product bands takes an h2, with an id for its section label. */
+  headingLevel?: "h2" | "h3";
+  headingId?: string;
   /* "light" sits on the page background and follows the site theme. "dark" sits
      on the black Cloud band, which is black on either theme, so its buttons use
      the theme-independent variants instead of the adaptive ones. */
@@ -77,6 +84,9 @@ export type ProductSectionProps = {
   /* Drop the stage's own frame and shader, for art that draws its own panels
      (the Lang band's three agents). */
   bareStage?: boolean;
+  /* false keeps the stage's frame but leaves it a flat fill in the shader's
+     base tone, as IllustratedFeature's `shader` does. */
+  shader?: boolean;
   /* Optional artwork-specific ratios. Desktop exports can stay canonical;
      mobile uses a controlled center crop instead of squeezing the frame. */
   stageAspectRatio?: string;
@@ -98,26 +108,37 @@ export function ProductSection({
   description,
   primaryCta,
   secondaryCta,
+  actions,
+  headingLevel = "h3",
+  headingId,
   tone = "light",
   shot,
   art,
   fullBleedArt = false,
   bareStage = false,
+  shader = true,
   stageAspectRatio,
   stageMobileAspectRatio,
   cards,
 }: ProductSectionProps) {
   const primaryVariant = tone === "dark" ? "light" : "primary";
   const secondaryVariant = tone === "dark" ? "dark" : "secondary";
+  const Headline = headingLevel;
 
   return (
-    <section className={`${styles.product} ${tone === "dark" ? styles.onDark : ""}`.trim()}>
+    <section
+      className={`${styles.product} ${tone === "dark" ? styles.onDark : ""}`.trim()}
+      aria-labelledby={headingId}
+    >
       <div className={styles.lockup}>
         <div className={styles.lead}>
           <ProductLabel name={name} tag={tag} />
-          <h3 className={styles.headline}>{headline}</h3>
+          <Headline id={headingId} className={styles.headline}>
+            {headline}
+          </Headline>
           <div className={styles.ctas}>
-            {primaryCta && (
+            {actions}
+            {!actions && primaryCta && (
               <BevelButton
                 className={styles.primaryCta}
                 variant={primaryVariant}
@@ -133,20 +154,22 @@ export function ProductSection({
                 }
               />
             )}
-            <BevelButton
-              className={styles.secondaryCta}
-              variant={secondaryVariant}
-              href={secondaryCta.href}
-              label={secondaryCta.label}
-              external={secondaryCta.external}
-              badge={
-                secondaryCta.external ? (
-                  <ArrowUpRight size={16} weight="bold" />
-                ) : (
-                  <ArrowRight size={16} weight="bold" />
-                )
-              }
-            />
+            {!actions && secondaryCta && (
+              <BevelButton
+                className={styles.secondaryCta}
+                variant={secondaryVariant}
+                href={secondaryCta.href}
+                label={secondaryCta.label}
+                external={secondaryCta.external}
+                badge={
+                  secondaryCta.external ? (
+                    <ArrowUpRight size={16} weight="bold" />
+                  ) : (
+                    <ArrowRight size={16} weight="bold" />
+                  )
+                }
+              />
+            )}
           </div>
         </div>
         {/* Opposite the headline on desktop, beneath it on a phone: the same
@@ -158,6 +181,7 @@ export function ProductSection({
         className={`${styles.stage} ${fullBleedArt ? styles.stageFullBleed : ""} ${
           bareStage ? styles.stageBare : ""
         }`.trim()}
+        data-flat={shader ? undefined : true}
         style={
           {
             "--product-stage-aspect": stageAspectRatio,
@@ -167,7 +191,7 @@ export function ProductSection({
       >
         {/* Behind the artwork, filling the transparent margin it is drawn with.
             Client-only, since it is WebGPU. */}
-        {!bareStage && <FadedDither band={tone} className={styles.stageShader} />}
+        {!bareStage && shader && <FadedDither band={tone} className={styles.stageShader} />}
         {art ??
           (shot ? (
             /* Two pairs, each in a wrapper the breakpoint switches off. The

@@ -1,0 +1,286 @@
+/* Two white cards, one anatomy: headline, a small label, three rows of equal
+   height, then a footnote pinned to the bottom. Equal widths and heights, so
+   the pair reads as one point. */
+.pair {
+  --ink: var(--openui-text-neutral-primary);
+  --muted: var(--openui-text-neutral-secondary);
+  --danger: var(--openui-border-danger-emphasis, #d93a3a);
+  --success: var(--openui-border-success-emphasis, #16a34a);
+  /* Fine 4px patterns over the bars, so the series differ beyond colour. */
+  --pattern-ink: rgba(0, 0, 0, 0.2);
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 20px;
+  background: var(--openui-foreground);
+  box-shadow: var(--home-shadow-card);
+}
+.title {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--home-font-display);
+  font-size: var(--home-title-medium-size);
+  font-weight: var(--home-title-weight);
+  line-height: var(--home-title-leading);
+  letter-spacing: var(--home-title-tracking);
+  text-wrap: balance;
+  color: var(--ink);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 32px 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The 20px logo chip, also holding the icons on the right card. */
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 5px;
+  background: var(--openui-foreground);
+  color: var(--ink);
+}
+.chip svg,
+.chip img {
+  width: 12px;
+  height: 12px;
+}
+/* The OpenUI mascot sits in the same square as the others, a little larger
+   since its line art is finer. */
+.chip > img {
+  width: 17px;
+  height: 17px;
+}
+/* Google's G is a thin outline at this size: a stroke in its own colour
+   around the filled path thickens it to match the other marks. */
+.chip[data-mark="google"] path {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* Left card: a name and figure over a bar. Fixed row height so both cards'
+   rows line up. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 20px 1fr;
+  align-items: center;
+  height: 44px;
+}
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+}
+.value {
+  font-family: var(--home-font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.row[data-format="openui"] .value {
+  color: var(--ink);
+}
+.track {
+  grid-column: 1 / -1;
+  align-self: end;
+  overflow: hidden;
+  height: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+/* OpenUI: green with a 45° hatch. A2UI: dots. json-render: horizontal lines. */
+.row[data-format="openui"] .fill {
+  background-color: var(--success);
+  background-image: repeating-linear-gradient(45deg, var(--pattern-ink) 0 1px, transparent 1px 4px);
+}
+.row[data-format="a2ui"] .fill {
+  background-image: radial-gradient(var(--pattern-ink) 0.7px, transparent 1px);
+  background-size: 4px 4px;
+}
+.row[data-format="jsonRender"] .fill {
+  background-image: repeating-linear-gradient(90deg, var(--pattern-ink) 0 1px, transparent 1px 4px);
+}
+
+/* Right card: a list longer than its box, the same height as the left
+   card's three rows, fading out at the bottom so it reads as one that keeps
+   going. Each line opens on a red circle holding its icon. */
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  height: 172px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+.change {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.change b {
+  font-weight: 600;
+}
+.alert {
+  display: grid;
+  flex: none;
+  place-items: center;
+  /* The hero log's error mark: a solid red circle, a white minus. */
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+}
+
+/* The card's button, left-aligned and pinned to the bottom. No arrow badge:
+   the empty badge is dropped and the right padding matches the left. */
+.foot {
+  display: flex;
+  margin: auto 0 0;
+  padding-top: 32px;
+}
+.foot a {
+  padding-right: 1.25rem;
+}
+.foot a > span:last-child:empty {
+  display: none;
+}
+/* The failure figure in the right card's title, in the danger red. */
+.danger {
+  color: var(--danger);
+}
+
+@media (max-width: 899.98px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 767px) {
+  .card {
+    padding: 16px 20px 20px;
+    border-radius: 14px;
+  }
+  /* Phone sizes: the title two steps down, the kicker and rows one, so
+     the card reads as a card rather than a headline. */
+  .title {
+    font-size: 1.5rem;
+  }
+  .kicker {
+    margin: 20px 0 16px;
+    font-size: 13px;
+  }
+  .name,
+  .value {
+    font-size: 14px;
+  }
+  /* A wrapped line keeps its mark on the first line: 14px, centred on
+     the first line's 18.9px (14px at 1.35). */
+  .change {
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .alert {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+  }
+  .alert svg {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+/* ---------- Entrance, once the pair scrolls into view ----------
+   Reveal arms the pair, then sets it "in". The cards rise in turn; the bars
+   then grow to their values and the failures arrive one by one, each by its
+   row's --i. The bars clip rather than scale, so their patterns hold. */
+.pair[data-reveal] {
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.pair[data-reveal] .card {
+  transition:
+    opacity 600ms ease,
+    translate 700ms var(--ease);
+}
+.pair[data-reveal] .card + .card {
+  transition-delay: 120ms;
+}
+.pair[data-reveal="armed"] .card {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+.pair[data-reveal] .fill {
+  transition: clip-path 900ms var(--ease);
+  transition-delay: calc(320ms + var(--i) * 90ms);
+}
+.pair[data-reveal="armed"] .fill {
+  clip-path: inset(0 100% 0 0);
+}
+.pair[data-reveal="in"] .fill {
+  clip-path: inset(0 0 0 0);
+}
+
+.pair[data-reveal] .change {
+  transition:
+    opacity 500ms ease,
+    translate 600ms var(--ease);
+  transition-delay: calc(440ms + var(--i) * 70ms);
+}
+.pair[data-reveal="armed"] .change {
+  opacity: 0;
+  translate: 0 8px;
+}
+.pair[data-reveal] .alert {
+  transition: scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(440ms + var(--i) * 70ms);
+}
+.pair[data-reveal="armed"] .alert {
+  scale: 0.4;
+}
