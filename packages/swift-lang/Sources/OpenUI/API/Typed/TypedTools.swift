@@ -5,7 +5,7 @@ import SwiftUI
 /// `///` comment the description, the snake_case type name the tool name. `returns`: the result
 /// type; leave it out for no result.
 @attached(member, names: named(OpenUIResult), named(openUITool), named(openUIMake))
-@attached(extension, conformances: OpenUIToolType, names: named(init(openUIParams:)))
+@attached(extension, conformances: OpenUIToolType)
 public macro OpenUITool(returns: Any.Type = OpenUINoResult.self) =
     #externalMacro(module: "OpenUIMacros", type: "OpenUIToolMacro")
 
@@ -14,8 +14,9 @@ public protocol OpenUIToolType {
     /// What the tool returns (`OpenUINoResult` for none).
     associatedtype OpenUIResult: OpenUIPropValue
     static var openUITool: OpenUIToolDefinition { get }
-    /// The tool's arguments from a call (nil when they do not fit).
-    init?(openUIParams params: OpenUIValue)
+    /// The tool's arguments from a call (nil when they do not fit). `@OpenUITool` writes it with
+    /// the memberwise initializer.
+    static func openUIMake(_ params: OpenUIValue) -> Self?
 }
 
 /// A tool's declaration: its name, description, arguments in order and result type.
@@ -36,7 +37,7 @@ public struct OpenUIToolDefinition: Sendable {
 public struct OpenUINoResult: OpenUIPropValue, Sendable {
     public init() {}
     public static var openUIPropType: OpenUIPropType { .any }
-    public init?(_openUIValue: OpenUIValue) {}
+    public static func _openUIMake(_ value: OpenUIValue) -> OpenUINoResult? { OpenUINoResult() }
     public var openUIValue: OpenUIValue { .null }
 }
 
@@ -66,7 +67,7 @@ extension View {
 
 /// The arguments of a call as `T`; throws when they do not fit.
 private func openUIToolArguments<T: OpenUIToolType>(_ type: T.Type, _ arguments: OpenUIValue) throws -> T {
-    guard let args = T(openUIParams: arguments) else {
+    guard let args = T.openUIMake(arguments) else {
         throw OpenUIToolArgumentsError(tool: T.openUITool.name, type: "\(T.self)")
     }
     return args

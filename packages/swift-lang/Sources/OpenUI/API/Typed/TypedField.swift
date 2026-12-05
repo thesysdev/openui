@@ -70,14 +70,14 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
         let written = node.written(prop)
         if case .binding(let b)? = written?.kind {
             let current = tracked ? session.values.read(b.target) : session.values.get(b.target)
-            return current.flatMap { Value(_openUIValue: $0) } ?? fallback
+            return current.flatMap { Value._openUIMake($0) } ?? fallback
         }
         let name = key ?? prop
         if !name.isEmpty, let stored = session.storedValue(name: name, form: session.formName(scope), tracked: tracked),
-           let value = Value(_openUIValue: stored) {
+           let value = Value._openUIMake(stored) {
             return value
         }
-        if let written, !written.isNull, let value = Value(_openUIValue: written) { return value }
+        if let written, !written.isNull, let value = Value._openUIMake(written) { return value }
         return fallback
     }
 
@@ -102,7 +102,7 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
         let written = node.written(prop)
         if case .binding? = written?.kind { return }
         let value: OpenUIValue
-        if let written, !written.isNull, Value(_openUIValue: written) != nil {
+        if let written, !written.isNull, Value._openUIMake(written) != nil {
             value = written
         } else if let declared {
             value = declared.openUIValue

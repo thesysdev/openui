@@ -33,7 +33,7 @@ public struct OpenUIActionPlan {
 extension OpenUIActionPlan: OpenUIPropValue {
     public static var openUIPropType: OpenUIPropType { .action }
     /// A plan is an action the model wrote on this component, never a plain value.
-    public init?(_openUIValue: OpenUIValue) { return nil }
+    public static func _openUIMake(_ value: OpenUIValue) -> OpenUIActionPlan? { nil }
     public var openUIValue: OpenUIValue { .null }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIActionPlan? {
         guard case .action(let plan) = value.kind else { return nil }
@@ -77,8 +77,9 @@ extension OpenUIComponentContext {
 /// `.onOpenUIAction` as `.custom(name:params:_)`.
 public protocol OpenUIActionType {
     static var openUIAction: OpenUIActionDefinition { get }
-    /// The action from the params of a press (nil when they do not fit).
-    init?(openUIParams params: OpenUIValue)
+    /// The action from the params of a press (nil when they do not fit). `@OpenUIAction` writes
+    /// it with the memberwise initializer.
+    static func openUIMake(_ params: OpenUIValue) -> Self?
 }
 
 /// A library action's declaration: its name (`@Name(...)`), description and params in positional order.
@@ -95,7 +96,7 @@ public struct OpenUIActionDefinition: Sendable {
 /// A library action (react-lang `defineAction`): the stored properties are the params, the `///`
 /// comment the description.
 @attached(member, names: named(openUIAction), named(openUIMake))
-@attached(extension, conformances: OpenUIActionType, names: named(init(openUIParams:)))
+@attached(extension, conformances: OpenUIActionType)
 public macro OpenUIAction() = #externalMacro(module: "OpenUIMacros", type: "OpenUIActionMacro")
 
 // MARK: Functions
@@ -154,7 +155,7 @@ extension View {
     public func onOpenUIAction<A: OpenUIActionType>(_ type: A.Type, _ handler: @escaping @MainActor (A) -> Void) -> some View {
         transformEnvironment(\.openUISetupTypedActions) { handlers in
             handlers.named[A.openUIAction.name] = { params in
-                guard let action = A(openUIParams: params) else { return false }
+                guard let action = A.openUIMake(params) else { return false }
                 handler(action)
                 return true
             }

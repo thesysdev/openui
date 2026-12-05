@@ -298,10 +298,10 @@ struct MakeLeg {
 
     /// The tool's arguments decode from a call; a missing required one does not fit.
     @Test func toolArgumentsDecode() {
-        let args = SearchFlights(openUIParams: .object(["from": .string("DEL"), "to": .string("BOM")]))
+        let args = SearchFlights.openUIMake(.object(["from": .string("DEL"), "to": .string("BOM")]))
         #expect(args?.from == "DEL" && args?.limit == 10 && args?.date == nil)
-        #expect(SearchFlights(openUIParams: .object(["from": .string("DEL")])) == nil)
-        #expect(ClearCart(openUIParams: .object([:])) != nil)
+        #expect(SearchFlights.openUIMake(.object(["from": .string("DEL")])) == nil)
+        #expect(ClearCart.openUIMake(.object([:])) != nil)
         #expect(SearchFlights.openUITool.returns.map(LibrarySpec.typeText) == "{code: string, price: number}[]")
         #expect(ClearCart.openUITool.returns == nil)
     }

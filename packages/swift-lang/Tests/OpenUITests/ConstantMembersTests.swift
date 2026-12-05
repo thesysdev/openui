@@ -1,5 +1,5 @@
 // Constants, lazy, computed and static members next to props: not props, and the generated
-// initializers compile with them (a `let` with a value may be set only once).
+// factories compile with them (a `let` with a value may be set only once).
 #if os(macOS)
 import AppKit
 @testable import OpenUI

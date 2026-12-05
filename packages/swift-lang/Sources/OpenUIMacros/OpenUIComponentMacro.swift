@@ -331,23 +331,6 @@ struct PropModel {
     }
 }
 
-/// The body of an extension's `init?` that takes the value `Self.openUIMake(argument)` builds. It
-/// calls the memberwise initializer before taking that value: an initializer that sets `self`
-/// without delegating sets every stored property, and a `let` with a value (`let spacing = 8.0`)
-/// may be set only once.
-func adoptingMade(_ props: [PropModel], from argument: String) -> [String] {
-    // A two-way prop's memberwise parameter is its wrapped value: its empty value (never read: the
-    // made value replaces it), named by the parameter's type so the extension names no prop type.
-    let args = props.map { p -> String in
-        switch p.kind {
-        case .value: return "\(p.label): openUIMade.\(p.identifier)"
-        case .binding: return "\(p.label): .openUIEmpty"
-        }
-    }
-    return ["guard let openUIMade = Self.openUIMake(\(argument)) else {", "    return nil", "}",
-            "self.init(\(args.joined(separator: ", ")))", "self = openUIMade"]
-}
-
 struct ComponentModel {
     let name: String
     /// An inline object type's `@OpenUIName`: the prompt prints the name.
@@ -426,8 +409,11 @@ struct ComponentModel {
         props.map(\.declaration).joined(separator: ",\n        ")
     }
 
-    /// The body of `openUIMake`: the props read from the element, the memberwise initializer, then
-    /// the bindings set (and, for a component, the element it was made from).
+    /// The body of `openUIMake`, the factory the runtime calls for each element: the props read from
+    /// the element, the memberwise initializer (the only construction), then the bindings set (and,
+    /// for a component, the element it was made from). A factory, not an `init`: an init in an
+    /// extension would have to delegate to the memberwise initializer before taking the made value,
+    /// as a `let` with a value (`let spacing = 8.0`) may be set only once.
     private func make(owned: Bool) -> String {
         var lines: [String] = []
         var args: [String] = []
@@ -477,7 +463,7 @@ struct ComponentModel {
             """,
             nameMember,
             """
-            @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
+            @MainActor \(raw: access)static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                 \(raw: make(owned: true))
             }
             """,
@@ -502,7 +488,7 @@ struct ComponentModel {
             """,
             nameMember,
             """
-            @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
+            @MainActor \(raw: access)static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
                 \(raw: make(owned: false))
             }
             """,
@@ -512,9 +498,6 @@ struct ComponentModel {
     func componentExtension(_ type: some TypeSyntaxProtocol) throws -> ExtensionDeclSyntax {
         let decl: DeclSyntax = """
         extension \(type.trimmed): nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-            @MainActor \(raw: access)init?(openUI openUIContext: OpenUIComponentContext) {
-                \(raw: adoptingMade(props, from: "openUIContext").joined(separator: "\n        "))
-            }
         }
         """
         return try cast(decl)
@@ -544,7 +527,7 @@ struct ComponentModel {
             }
             """,
             """
-            nonisolated static func openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+            nonisolated \(raw: access)static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
                 guard let openUIFields = OpenUIObjectValues(openUIValue) else {
                     return nil
                 }
@@ -558,10 +541,6 @@ struct ComponentModel {
         let pairs = props.map { "(\($0.name.swiftLiteral), \($0.identifier).openUIValue)" }.joined(separator: ", ")
         let decl: DeclSyntax = """
         extension \(type.trimmed): nonisolated OpenUIPropValue {
-            nonisolated \(raw: access)init?(_openUIValue openUIValue: OpenUIValue) {
-                \(raw: adoptingMade(props, from: "openUIValue").joined(separator: "\n        "))
-            }
-
             nonisolated \(raw: access)var openUIValue: OpenUIValue {
                 OpenUIObjectValues.record([\(raw: pairs)])
             }
@@ -650,7 +629,7 @@ struct UnionModel {
         let text = cases.first { $0.type == "String" }.map {
             "\n    switch openUIValue.kind {\n    case .number, .bool:\n        return .\($0.name)(openUIValue.displayString)\n    default:\n        break\n    }"
         } ?? ""
-        let make = cases.map { "if let v = \($0.type)(_openUIValue: openUIValue) {\n        self = .\($0.name)(v)\n        return\n    }" }
+        let make = cases.map { "if let v = \($0.type)._openUIMake(openUIValue) {\n        return Self.\($0.name)(v)\n    }" }
             .joined(separator: "\n    ")
         let values = cases.map { "case .\($0.name)(let v):\n        return v.openUIValue" }.joined(separator: "\n    ")
         return [
@@ -666,7 +645,7 @@ struct UnionModel {
             }
             """,
             """
-            nonisolated \(raw: access)init?(_openUIValue openUIValue: OpenUIValue) {
+            nonisolated \(raw: access)static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
                 \(raw: make)
                 return nil
             }
