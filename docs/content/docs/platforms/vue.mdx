@@ -44,7 +44,7 @@ const Children = () => renderNode(p.props.children);
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
+Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input:
 
 ```vue title="TextField.vue"
 <script setup lang="ts">
@@ -60,11 +60,7 @@ const field = useStateField(
 </script>
 
 <template>
-  <input
-    :name="field.name"
-    :value="field.value ?? ''"
-    @input="field.setValue(($event.target as HTMLInputElement).value)"
-  />
+  <input v-model="field.value" :name="field.name" />
 </template>
 ```
 
