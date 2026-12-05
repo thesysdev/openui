@@ -11,7 +11,9 @@ description: Render streamed OpenUI Lang with your own Vue 3 components.
 npm install @openuidev/vue-lang zod
 ```
 
-## Render
+## Components
+
+A registered component receives the parsed values as `props`; `useRenderNode()` renders child elements. Declare the props with `ComponentRenderProps`, or Vue forwards the undeclared ones to the root element as attributes. Props may be incomplete while the model streams; use optional access in templates.
 
 ```vue title="Greeting.vue"
 <script setup lang="ts">
@@ -25,65 +27,31 @@ defineProps<ComponentRenderProps<{ name: string }>>();
 </template>
 ```
 
-```ts title="library.ts"
-import { createLibrary, defineComponent } from "@openuidev/vue-lang";
-import { z } from "zod/v4";
-import GreetingComponent from "./Greeting.vue";
-
-const Greeting = defineComponent({
-  name: "Greeting",
-  description: "Greet the user by name.",
-  props: z.object({ name: z.string() }),
-  component: GreetingComponent,
-});
-
-export const library = createLibrary({
-  components: [Greeting],
-  root: "Greeting",
-});
-
-// Send this as the system prompt from your backend
-export const systemPrompt = library.prompt({
-  preamble: "You are a helpful assistant.",
-  examples: ['root = Greeting("Alice")'],
-});
-```
-
-```vue title="AssistantMessage.vue"
+```vue title="Stack.vue"
 <script setup lang="ts">
-import { Renderer, type ActionEvent } from "@openuidev/vue-lang";
-import { library } from "./library";
+import { useRenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
 
-defineProps<{ response: string | null; isStreaming: boolean }>();
-
-function handleAction(event: ActionEvent) {
-  // Forward continuation actions to your application's normal send-message path.
-  console.log(event.humanFriendlyMessage, event.formState);
-}
+const p = defineProps<ComponentRenderProps<{ children: unknown[] }>>();
+const renderNode = useRenderNode();
+// Defined once: an inline `() => ...` in the template would remount the children on every render
+const Children = () => renderNode(p.props.children);
 </script>
 
 <template>
-  <Renderer
-    :response="response"
-    :library="library"
-    :is-streaming="isStreaming"
-    :on-action="handleAction"
-  />
+  <div class="stack"><Children /></div>
 </template>
 ```
 
-`response` is the accumulated model output. Callbacks are props, so bind them with `:on-action` rather than `@action`.
+### Bind an input to `$state`
 
-## Bind an input to `$state`
-
-Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
+Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
 
 ```vue title="TextField.vue"
 <script setup lang="ts">
-import { useStateField, type ComponentRenderProps, type StateField } from "@openuidev/vue-lang";
+import { useStateField, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { TextFieldProps } from "./library";
 
-const p =
-  defineProps<ComponentRenderProps<{ name: string; value: StateField<string | undefined> }>>();
+const p = defineProps<ComponentRenderProps<TextFieldProps>>();
 // Getters, so the field follows props that stream in
 const field = useStateField(
   () => p.props.name,
@@ -100,28 +68,55 @@ const field = useStateField(
 </template>
 ```
 
-```ts title="library.ts"
-import { defineComponent, reactive } from "@openuidev/vue-lang";
-import { z } from "zod/v4";
-import TextFieldComponent from "./TextField.vue";
+### A button that runs an action
 
-const TextField = defineComponent({
-  name: "TextField",
-  description: "A text input; bind value to a $variable",
-  props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
-  component: TextFieldComponent,
-});
+An `action()` prop holds the action the model wrote; `useTriggerAction()` runs it, or sends the label as the next message when there is none:
+
+```vue title="Button.vue"
+<script setup lang="ts">
+import { useTriggerAction, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { ButtonProps } from "./library";
+
+const p = defineProps<ComponentRenderProps<ButtonProps>>();
+const triggerAction = useTriggerAction();
+</script>
+
+<template>
+  <button @click="triggerAction(p.props.label, undefined, p.props.action)">
+    {{ p.props.label }}
+  </button>
+</template>
 ```
 
-## Custom actions and functions
+## Library
 
-`defineFunction` adds a function the model calls as `@Percent(...)`; `defineAction` adds an action step a button can run, delivered to `onAction` with its params. Pass them to `createLibrary`, or add them to an existing library with `library.extend()`:
+One library for the components above, with a custom function and a custom action. Build it once, at module scope.
 
 ```ts title="library.ts"
-import { createLibrary, defineAction, defineFunction } from "@openuidev/vue-lang";
+import {
+  action,
+  createLibrary,
+  defineAction,
+  defineComponent,
+  defineFunction,
+  reactive,
+} from "@openuidev/vue-lang";
 import { z } from "zod/v4";
+import ButtonComponent from "./Button.vue";
+import GreetingComponent from "./Greeting.vue";
+import StackComponent from "./Stack.vue";
+import TextFieldComponent from "./TextField.vue";
 
-// Greeting and TextField as above
+const textFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+export type TextFieldProps = z.infer<typeof textFieldSchema>;
+
+const buttonSchema = z.object({ label: z.string(), action: action().optional() });
+export type ButtonProps = z.infer<typeof buttonSchema>;
+
 const Percent = defineFunction({
   name: "Percent",
   description: "part as a percentage of total",
@@ -137,17 +132,74 @@ const CopyToClipboard = defineAction({
 });
 
 export const library = createLibrary({
-  components: [Greeting, TextField],
-  root: "Greeting",
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: z.object({ children: z.array(z.unknown()) }),
+      component: StackComponent,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: z.object({ name: z.string() }),
+      component: GreetingComponent,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: textFieldSchema,
+      component: TextFieldComponent,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: buttonSchema,
+      component: ButtonComponent,
+    }),
+  ],
   functions: [Percent],
   actions: [CopyToClipboard],
 });
-// Or: baseLibrary.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+  additionalRules: [
+    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: build forms from this app's own field and button components.",
+  ],
+});
 ```
 
-Library functions must be pure: the renderer may call them more than once per update. A custom action reaches `onAction` with its name as `type`:
+### Custom actions and functions
 
-```ts title="AssistantMessage.vue"
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`. Arguments are positional, in the order of the action's `params` schema, so the model writes:
+
+```text
+$query = ""
+root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
+```
+
+Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
+
+### Prompts with tools
+
+When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
+
+## Render
+
+```vue title="AssistantMessage.vue"
+<script setup lang="ts">
+import { Renderer, type ActionEvent } from "@openuidev/vue-lang";
+import { library } from "./library";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+
 function handleAction(event: ActionEvent) {
   if (event.type === "CopyToClipboard") {
     void navigator.clipboard.writeText(String(event.params.text));
@@ -156,22 +208,19 @@ function handleAction(event: ActionEvent) {
   // Forward continuation actions to your application's normal send-message path.
   console.log(event.humanFriendlyMessage, event.formState);
 }
+</script>
+
+<template>
+  <Renderer
+    :response="response"
+    :library="library"
+    :is-streaming="isStreaming"
+    :on-action="handleAction"
+  />
+</template>
 ```
 
-## Prompts with tools
-
-When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. Write the examples with your own components, and add a rule that those components do not exist:
-
-```ts title="library.ts"
-export const systemPrompt = library.prompt({
-  preamble: "You are a helpful assistant.",
-  tools: ["search_flights"],
-  examples: ['root = Greeting("Alice")'],
-  additionalRules: [
-    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as TextField and the submit button directly in your Form component's children.",
-  ],
-});
-```
+`response` is the accumulated model output. Callbacks are props, so bind them with `:on-action` rather than `@action`.
 
 ## Next steps
 
