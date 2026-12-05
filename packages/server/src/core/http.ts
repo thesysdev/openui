@@ -74,7 +74,7 @@ const envApiKey = (): string | undefined =>
 
 export function createCloudApi(options: OpenUIClientOptions): CloudApi {
   if (options.appId !== undefined && (typeof options.appId !== "string" || !options.appId.trim())) {
-    throw new OpenUIApiError("appId must be a non-empty string", "invalid_input");
+    throw new OpenUIApiError("appId must be a non-empty string", "invalid_input", 400);
   }
   const base = (options.baseUrl ?? THESYS_API_BASE_URL).replace(/\/+$/, "");
   const fetchFn: typeof globalThis.fetch = (input, init) =>
