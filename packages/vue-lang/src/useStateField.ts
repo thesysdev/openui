@@ -6,8 +6,19 @@ import {
 import { computed, isRef, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 import { useFormName, useOpenUI } from "./context.js";
 
-// Bundlers replace process.env.NODE_ENV in this package's consumers (as Vue's own builds expect).
 declare const process: { env: { NODE_ENV?: string } };
+
+// A development build of the app. Vite (dev server and build) and other bundlers replace
+// process.env.NODE_ENV in this package's code, as Vue's own builds expect; a `typeof process`
+// check is not replaced and is false in the browser. Nothing replaced it: treated as production.
+// (import.meta.env.DEV is not used: this package's own Vite build fixes it to false.)
+function isDevelopment(): boolean {
+  try {
+    return process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A component's field: bound to a `$variable` when `value` is a reactive binding (a prop
@@ -28,13 +39,7 @@ export function useStateField<T = unknown>(
   name: MaybeRefOrGetter<string>,
   value?: Ref<T> | (() => T),
 ): StateField<InferStateFieldValue<T>> {
-  if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
-    value !== undefined &&
-    !isRef(value) &&
-    typeof value !== "function"
-  ) {
+  if (isDevelopment() && value !== undefined && !isRef(value) && typeof value !== "function") {
     console.warn(
       "[openui] useStateField: pass the value as a getter (() => props.props.value) or a ref; a plain value does not follow prop changes.",
     );
