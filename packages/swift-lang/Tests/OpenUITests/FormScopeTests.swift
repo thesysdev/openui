@@ -237,6 +237,32 @@ final class FormScopeTests: XCTestCase {
         _ = w
     }
 
+    /// A form whose fields are bound to `$variables` stores no entry: as react-lang `getFormPayload`, its
+    /// event sends the whole state, and the saved state holds the declared defaults with the edit.
+    func testFormOfBoundFieldsSendsThePageStateWithItsVariables() {
+        var states: [OpenUIState] = []
+        var saved: [OpenUIState] = []
+        let session = OpenUISession(library: Self.library, onAction: { if let s = $0.formState { states.append(s) } },
+                                    onStateUpdate: { saved.append($0) })
+        session.update(source: """
+            $seat = ""
+            $trip = "Round trip"
+            root = FormCard([trip])
+            trip = BookingForm("trip", [SeatField("seat", null, $seat)])
+            """, isStreaming: false)
+        let w = host(OpenUIView(session: session))
+        settle(until: { FS.forms["trip"] != nil && FS.values["seat"] != nil })
+        XCTAssertEqual(saved.count, 0, "declared defaults fire no onStateUpdate")
+        FS.values["seat"]?.wrappedValue = "12A"
+        settle(until: { session.state["$seat"] == .string("12A") })
+        let expected = OpenUIState(["$seat": .string("12A"), "$trip": .string("Round trip")])
+        XCTAssertEqual(saved.last?.json, expected.json)
+        FS.forms["trip"]?.submit("Book", nil)
+        settle(until: { !states.isEmpty })
+        XCTAssertEqual(states.first?.json, expected.json)
+        _ = w
+    }
+
     /// Two OpenUIForms in one component validate and submit independently.
     func testTwoFormsInOneComponent() {
         var events: [String] = []

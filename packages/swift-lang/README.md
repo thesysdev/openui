@@ -99,8 +99,9 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   `.onOpenUIError`) are environment values: write them on each `OpenUIView` or on a container.
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
-  change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
-  saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
+  change (an edit, `@Set`, `@Reset`) writes it, declaring a default does not; what it writes holds
+  every `$variable`, declared defaults included (`{"$name": "Ann", "$trip": "Round trip"}`). Setting
+  it restores a saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
   single view); save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
@@ -288,7 +289,8 @@ FormNameContext): fields and presses inside belong to it, and `form.submit(label
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
-send them with the next turn. A form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
+send them with the next turn. A form with nothing stored, such as one whose fields are all bound to
+`$variables`, sends the whole page state with its `$variables` (react-lang); a renamed form (an edit)
 drops its old entry.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
@@ -523,10 +525,9 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
-- A field's literal value is stored and submitted (react-ui Input only shows it); a form with
-  nothing stored submits `{}` (react-lang: the whole page state); a form renamed by an edit of the
-  message drops its old entry (react-lang keeps it and submits it); a program that shows one form
-  or another keeps both entries.
+- A field's literal value is stored and submitted (react-ui Input only shows it); a form renamed
+  by an edit of the message drops its old entry (react-lang keeps it and submits it); a program
+  that shows one form or another keeps both entries.
 - Plans and fetches stop when the message is replaced, and when its view is really gone (its state
   is released, as react-lang's unmount: a mutation in flight completes, the steps after it do not
   run). A view that is only off screen (another tab, under a navigation push, scrolled out of a lazy
