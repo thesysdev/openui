@@ -239,7 +239,7 @@ it("leaves an error from an event handler to the app, as React boundaries do", a
   expect(wrapper.find(".text").text()).toBe("sibling");
 });
 
-it("leaves an error from a watcher to the app", async () => {
+it("leaves an error from a watcher run by state outside the element's props to the app", async () => {
   const trigger = ref(0);
   const Watching = defineComponent({
     name: "Watching",
@@ -269,6 +269,41 @@ it("leaves an error from a watcher to the app", async () => {
   expect(errorHandler).toHaveBeenCalledTimes(1);
   expect(errors.flat().map((e) => e.code)).not.toContain("render-error");
   expect(wrapper.find("i").text()).toBe("w");
+});
+
+it("reports a watcher that throws when the element's props change, keeping the last render", async () => {
+  const Watching = defineComponent({
+    name: "Watching",
+    props: z.object({ text: z.string() }),
+    description: "throws when its text becomes bad",
+    component: defineRenderer<{ text: string }>((p) => {
+      watch(
+        () => p.props.text,
+        (text) => {
+          if (text === "bad") throw new Error("watch failed");
+        },
+      );
+      return () => h("i", p.props.text);
+    }),
+  });
+  const errorHandler = vi.fn();
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Watching] }),
+      response: 'root = Stack([Watching("ok"), Text("sibling")])',
+      isStreaming: false,
+      onError: (e: OpenUIError[]) => errors.push(e),
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  await wrapper.setProps({ response: 'root = Stack([Watching("bad"), Text("sibling")])' });
+  await flushPromises();
+  expect(errorHandler).not.toHaveBeenCalled();
+  expect(errors.at(-1)?.map((e) => e.code)).toEqual(["render-error"]);
+  expect(wrapper.find("i").text()).toBe("ok");
+  expect(wrapper.find(".text").text()).toBe("sibling");
 });
 
 it("leaves a nested element's error to that element's boundary", async () => {
