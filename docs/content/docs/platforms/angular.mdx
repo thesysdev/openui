@@ -182,7 +182,21 @@ export class AssistantMessageComponent {
 }
 ```
 
-`response` is the accumulated model output.
+`response` is the accumulated model output. In the parent, grow it chunk by chunk and clear `isStreaming` when the stream ends:
+
+```ts
+readonly response = signal("");
+readonly isStreaming = signal(true);
+
+async read(res: Response): Promise<void> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    this.response.update((text) => text + r.value);
+  }
+  this.isStreaming.set(false);
+}
+// <assistant-message [response]="response()" [isStreaming]="isStreaming()" />
+```
 
 ## Next steps
 

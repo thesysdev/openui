@@ -119,30 +119,19 @@ The renderer preserves matching component instances as their props change during
 
 ## Nested components with `RenderNode`
 
-`RenderNode` is an alias for `OpenUiRenderNodeComponent`, with selector `<openui-render-node>`. It renders values, arrays, and parsed element nodes. Inputs are `value`, `library`, `context`, and optional `formName`.
-
-Use the parent renderer's context when rendering nested children:
+`RenderNode` is an alias for `OpenUiRenderNodeComponent`, with selector `<openui-render-node>`. It renders values, arrays, and parsed element nodes with the surrounding renderer's library and context. Its input is `value`, plus optional `formName`.
 
 ```ts
 import { Component, input } from "@angular/core";
-import { RenderNode, injectOpenUiContext } from "@openuidev/angular-lang";
+import { RenderNode } from "@openuidev/angular-lang";
 
 @Component({
   selector: "demo-container",
   imports: [RenderNode],
-  template: `
-    <section>
-      <openui-render-node
-        [value]="openUi.renderNode(props()?.children)"
-        [library]="openUi.library"
-        [context]="openUi"
-      />
-    </section>
-  `,
+  template: `<section><openui-render-node [value]="props().children" /></section>`,
 })
 export class ContainerComponent {
-  readonly props = input<{ children?: unknown[] }>();
-  readonly openUi = injectOpenUiContext();
+  readonly props = input.required<{ children: unknown[] }>();
 }
 ```
 
@@ -260,6 +249,6 @@ Inspect `ParseResult.meta.errors` and the renderer's `(error)` output. `OpenUIEr
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps` (`ComponentRenderProps<typeof schema>` or `ComponentRenderProps<Props>`), `InjectedStateField`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, and error types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
+The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps` (`ComponentRenderProps<typeof schema>` or `ComponentRenderProps<Props>`), `InjectedStateField`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, and error types. `ActionConfig` and `LibraryJSONSchema` are exported too.
 
 See all [integrations](/docs/integrations).
