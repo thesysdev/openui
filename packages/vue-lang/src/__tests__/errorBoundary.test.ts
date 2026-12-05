@@ -239,6 +239,58 @@ it("leaves an error from an event handler to the app, as React boundaries do", a
   expect(wrapper.find(".text").text()).toBe("sibling");
 });
 
+it("reports the same error value each time an element's render throws it", async () => {
+  // One error value, thrown first by an event handler (passed on to the app), then by renders
+  const same = new Error("same");
+  const throwing = ref(false);
+  const Same = defineComponent({
+    name: "Same",
+    props: z.object({ text: z.string() }),
+    description: "throws one error value",
+    component: defineRenderer<{ text: string }>((p) => () => {
+      if (throwing.value) throw same;
+      return h(
+        "button",
+        {
+          onClick: () => {
+            throw same;
+          },
+        },
+        p.props.text,
+      );
+    }),
+  });
+  const errorHandler = vi.fn();
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Same] }),
+      response: 'root = Stack([Stack([Same("go")])])',
+      isStreaming: false,
+      onError: (e: OpenUIError[]) => errors.push(e),
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  await wrapper.find("button").trigger("click");
+  await flushPromises();
+  expect(errorHandler).toHaveBeenCalledTimes(1);
+  const renderErrors = () => (errors.at(-1) ?? []).map((e) => e.code);
+
+  throwing.value = true;
+  await flushPromises();
+  expect(renderErrors()).toEqual(["render-error"]);
+  throwing.value = false;
+  await wrapper.setProps({ response: 'root = Stack([Stack([Same("again")])])' });
+  await flushPromises();
+  expect(renderErrors()).toEqual([]);
+  throwing.value = true;
+  await wrapper.setProps({ response: 'root = Stack([Stack([Same("third")])])' });
+  await flushPromises();
+  expect(renderErrors()).toEqual(["render-error"]);
+  expect(errorHandler).toHaveBeenCalledTimes(1);
+});
+
 it("leaves an error from a watcher run by state outside the element's props to the app", async () => {
   const trigger = ref(0);
   const Watching = defineComponent({

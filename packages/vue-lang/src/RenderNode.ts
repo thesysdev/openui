@@ -53,8 +53,13 @@ export type OptionsComponent<P extends ComponentObjectPropsOptions = {}> = Defin
 export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
   Symbol("openui-boundary-errors");
 
-// The last error a boundary passed on to the app; the boundaries around it pass it on too
-let passedOn: unknown;
+/**
+ * @internal The error a boundary of the Renderer is passing on to the app, so the boundaries
+ * around it pass it on too. Per Renderer; the Renderer clears it once the error has passed
+ * every boundary, so a later throw of the same value is caught again.
+ */
+export const PASSED_ON: InjectionKey<{ error: unknown }> = Symbol("openui-passed-on");
+export const NOTHING_PASSED_ON = Symbol("nothing");
 
 // ─── Render props: only the ones a component declares ───
 
@@ -120,6 +125,7 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
   setup(props) {
     const ctx = useOpenUI();
     const setRenderError = inject(SET_RENDER_ERROR)!;
+    const passed = inject(PASSED_ON)!;
     const boundary = {};
     let shown = props.node;
     let good: ElementNode | null = null;
@@ -141,9 +147,9 @@ export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineCompon
     let childUpdating = false;
     onErrorCaptured((error) => {
       // A nested element's boundary passed it on: not a render error here either
-      if (error === passedOn) return;
+      if (error === passed.error) return;
       if (!rendering && !childUpdating) {
-        passedOn = error;
+        passed.error = error;
         return;
       }
       if (good === shown && !attempt) {
