@@ -216,51 +216,71 @@ export function createOpenUiContext(
 
 const NO_FORM: Signal<string | undefined> = signal(undefined).asReadonly();
 
-export function injectOpenUiContext(): OpenUiContextValue {
-  assertInjectionContext(injectOpenUiContext);
-  return inject(OPENUI_CONTEXT);
+/**
+ * The nearest Renderer's context. In development, a call outside a component rendered by
+ * `<openui-renderer>` throws an error naming `helper` (instead of Angular's NG0201).
+ */
+export function injectRendererContext(helper: string): OpenUiContextValue {
+  if (!isDevMode()) return inject(OPENUI_CONTEXT);
+  const context = inject(OPENUI_CONTEXT, { optional: true });
+  if (!context) {
+    throw new Error(
+      `[openui] ${helper}() found no OpenUI context: call it in a component rendered by ` +
+        "<openui-renderer> (or by an <openui-render-node> inside one).",
+    );
+  }
+  return context;
 }
 
+export function injectOpenUiContext(): OpenUiContextValue {
+  assertInjectionContext(injectOpenUiContext);
+  return injectRendererContext("injectOpenUiContext");
+}
+
+/**
+ * @deprecated Kept from 0.4; it returns its argument unchanged. Render children with
+ * `<openui-render-node [value]>`.
+ */
 export function injectRenderNode(): OpenUiContextValue["renderNode"] {
   assertInjectionContext(injectRenderNode);
-  return injectOpenUiContext().renderNode;
+  return injectRendererContext("injectRenderNode").renderNode;
 }
 
 export function injectTriggerAction(): OpenUiContextValue["triggerAction"] {
   assertInjectionContext(injectTriggerAction);
-  return injectOpenUiContext().triggerAction;
+  return injectRendererContext("injectTriggerAction").triggerAction;
 }
 
 export function injectIsStreaming(): Signal<boolean> {
   assertInjectionContext(injectIsStreaming);
-  const context = injectOpenUiContext();
+  const context = injectRendererContext("injectIsStreaming");
   return computed(() => context.isStreaming);
 }
 
 export function injectIsQueryLoading(): Signal<boolean> {
   assertInjectionContext(injectIsQueryLoading);
-  const context = injectOpenUiContext();
+  const context = injectRendererContext("injectIsQueryLoading");
   return computed(() => context.isQueryLoading);
 }
 
 export function injectGetFieldValue(): OpenUiContextValue["getFieldValue"] {
   assertInjectionContext(injectGetFieldValue);
-  return injectOpenUiContext().getFieldValue;
+  return injectRendererContext("injectGetFieldValue").getFieldValue;
 }
 
 export function injectSetFieldValue(): OpenUiContextValue["setFieldValue"] {
   assertInjectionContext(injectSetFieldValue);
-  return injectOpenUiContext().setFieldValue;
+  return injectRendererContext("injectSetFieldValue").setFieldValue;
 }
 
 export function injectStore(): Store {
   assertInjectionContext(injectStore);
-  return injectOpenUiContext().store;
+  return injectRendererContext("injectStore").store;
 }
 
 export function injectEvaluationContext(): EvaluationContext {
   assertInjectionContext(injectEvaluationContext);
-  return injectOpenUiContext().evaluationContext;
+  return injectRendererContext("injectEvaluationContext").evaluationContext;
 }
 
 /** The enclosing Form's name (undefined outside a form). */
@@ -296,7 +316,7 @@ export function injectStateField<T = unknown>(
 ): InjectedStateField<InferStateFieldValue<T>> {
   assertInjectionContext(injectStateField);
   type V = InferStateFieldValue<T>;
-  const context = injectOpenUiContext();
+  const context = injectRendererContext("injectStateField");
   const formName = injectFormName();
   const resolve = (): StateField<V> => {
     const { name, value } = options();
@@ -335,7 +355,7 @@ export function injectStateField<T = unknown>(
  */
 export function injectSetDefaultValue(options: () => SetDefaultValueOptions): void {
   assertInjectionContext(injectSetDefaultValue);
-  const context = injectOpenUiContext();
+  const context = injectRendererContext("injectSetDefaultValue");
   afterRenderEffect(() => context.applyDefault(options()));
 }
 
@@ -369,7 +389,7 @@ export function setDefaultValue(
     ) => void;
   } | null = null,
 ): void {
-  const resolvedContext = context ?? injectOpenUiContext();
+  const resolvedContext = context ?? injectRendererContext("setDefaultValue");
   if (!warnedDeprecated && isDevMode()) {
     warnedDeprecated = true;
     console.warn(
