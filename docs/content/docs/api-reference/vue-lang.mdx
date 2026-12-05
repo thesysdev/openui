@@ -11,6 +11,8 @@ For a runnable Nuxt chat integration with the Vercel AI SDK, see the [Vue exampl
 
 ```bash
 npm install @openuidev/vue-lang zod
+# and, for prompt generation in a server that does not compile .vue files:
+npm install @openuidev/lang-core
 ```
 
 Version `1.3.0` requires Vue `^3.5.28` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas.
@@ -23,7 +25,7 @@ It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Vue component. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.
 
-Registered components receive a `props` prop containing the parsed values, plus `renderNode` and `statementId`. `defineProps<ComponentRenderProps<typeof Schema>>()` declares them and types `props` from the schema; `ComponentRenderProps<P>` also takes a props type. Keep the schemas in a `.ts` file that both the SFCs and the library import. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
+Registered components receive a `props` prop containing the parsed values, plus `renderNode` and `statementId`. `defineProps<ComponentRenderProps<typeof Schema>>()` declares them and types `props` from the schema; `ComponentRenderProps<P>` also takes a props type. Keep the schemas in a `.ts` file that both the SFCs and the library import. A component missing a required prop is not rendered.
 
 ```ts title="schemas.ts"
 import { z } from "zod/v4";
@@ -71,7 +73,7 @@ export const schema = library.toJSONSchema();
 
 `createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
 
-The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a server route, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing `.vue` files. `openui generate` cannot load a library that imports `.vue` files; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt`.
+The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. `openui generate` and a server that does not compile `.vue` files, such as a Nuxt server route, cannot load a library that imports them; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt` from `@openuidev/lang-core` there.
 
 ## `Renderer`
 
@@ -289,13 +291,13 @@ const result = parser.parse('root = Greeting("Alice")');
 console.log(result.root, result.meta.errors, result.meta.unresolved);
 ```
 
-In server-only code, import parser and prompt utilities directly from `@openuidev/lang-core`.
+`generateSystemPrompt` and `generatePrompt` are re-exported too. In a server that does not compile `.vue` files, import them from `@openuidev/lang-core`.
 
 Inspect `ParseResult.meta.errors` and the renderer's `onError` callback. `OpenUIError.code` distinguishes errors such as `parse-failed`, `missing-required`, `null-required`, `unknown-component`, `excess-args`, `tool-not-found`, `tool-error`, and `mcp-error`. Check unresolved references and the presence of a root before treating a complete model response as valid.
 
 ## Types
 
-The package exports the `RenderNode` component, and the types `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Vue `Component`), `ComponentRenderProps`, `RenderNodeResult`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `RendererProps`, `OpenUIContextValue`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `LibraryActionEvent`, `ElementNode`, `EvaluationContext`, `McpClientLike`, `OpenUIError`, `ParseResult`, and `ToolProvider` types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
+The package exports the `RenderNode` component, and the types `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Vue `Component`), `ComponentRenderProps`, `RenderNodeResult`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `RendererProps`, `OpenUIContextValue`, `ActionConfig`, `LibraryJSONSchema`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `LibraryActionEvent`, `ElementNode`, `EvaluationContext`, `McpClientLike`, `OpenUIError`, `ParseResult`, and `ToolProvider` types.
 
 Other value exports are `tagSchemaId`, `BuiltinActionType`, `ToolNotFoundError`, and `extractToolResult`, re-exported from Lang Core. `extractToolResult` unwraps an MCP `callTool` result: it returns `structuredContent` when present, otherwise the text content parsed as JSON when possible, and throws when the result is an error.
 
