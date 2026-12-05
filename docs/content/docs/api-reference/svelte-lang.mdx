@@ -11,6 +11,8 @@ For a runnable SvelteKit chat integration with the Vercel AI SDK, see the [Svelt
 
 ```bash
 npm install @openuidev/svelte-lang zod
+# and, for server-side prompt generation outside Vite:
+npm install @openuidev/lang-core
 ```
 
 Version `1.3.0` requires Svelte `^5.50.3` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas.
@@ -24,8 +26,14 @@ It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`
 Registered components receive a `props` prop containing the parsed values, plus a `renderNode` snippet. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in markup. Type them from the schema with `ComponentRenderProps<typeof schema>`; `defineComponent` rejects a component whose props do not match its schema.
 
 ```svelte title="Greeting.svelte"
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ name: z.string() });
+</script>
+
 <script lang="ts">
-  let { props }: { props: { name?: string } } = $props();
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props }: ComponentRenderProps<typeof schema> = $props();
 </script>
 
 <p>Hello, {props.name}!</p>
@@ -33,13 +41,12 @@ Registered components receive a `props` prop containing the parsed values, plus 
 
 ```ts title="library.ts"
 import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
-import { z } from "zod/v4";
-import GreetingComponent from "./Greeting.svelte";
+import GreetingComponent, { schema as greeting } from "./Greeting.svelte";
 
 const Greeting = defineComponent({
   name: "Greeting",
   description: "Greet the user by name.",
-  props: z.object({ name: z.string() }),
+  props: greeting,
   component: GreetingComponent,
 });
 
@@ -58,7 +65,7 @@ const schema = library.toJSONSchema();
 
 `createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
 
-The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a SvelteKit server route, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing `.svelte` files. `openui generate` cannot load a library that imports `.svelte` files; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt`.
+The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. A SvelteKit server route can import the library and call `library.prompt()`. `openui generate` and a server that does not compile `.svelte` files cannot load a library that imports them; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt` from `@openuidev/lang-core` there.
 
 ## `Renderer`
 
@@ -131,10 +138,15 @@ A form component can call `setFormNameContext(() => props.name)` so descendants 
 Call `getOpenUIContext()` in the `<script>` block of a component rendered inside `Renderer` (it throws outside one). It returns one object whose fields are live: read them where you need them, in markup, `$derived` or `$effect`. Destructuring it (`const { isStreaming } = ui`) loses reactivity.
 
 ```svelte title="SubmitButton.svelte"
-<script lang="ts">
-  import { getOpenUIContext } from "@openuidev/svelte-lang";
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ label: z.string().optional() });
+</script>
 
-  let { props }: { props: { label?: string } } = $props();
+<script lang="ts">
+  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+
+  let { props }: ComponentRenderProps<typeof schema> = $props();
   const ui = getOpenUIContext();
 </script>
 
@@ -213,11 +225,11 @@ const result = parser.parse('root = Greeting("Alice")');
 console.log(result.root, result.meta.errors, result.meta.unresolved);
 ```
 
-In server-only code, import parser and prompt utilities directly from `@openuidev/lang-core`. The renderer's `onError` receives parser, runtime, and tool errors as `OpenUIError[]`.
+`generateSystemPrompt` and `generatePrompt` are re-exported too. In a server that does not compile `.svelte` files, import them from `@openuidev/lang-core`. The renderer's `onError` receives parser, runtime, and tool errors as `OpenUIError[]`.
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Svelte `Component`), `ComponentRenderProps`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `RendererProps`, `OpenUIContextValue`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `ElementNode`, and `ParseResult` types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
+The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Svelte `Component`), `ComponentRenderProps`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `LibraryJSONSchema`, `RendererProps`, `ActionConfig`, `OpenUIContextValue`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `ElementNode`, and `ParseResult` types.
 
 Other value exports are `tagSchemaId` and `BuiltinActionType`, re-exported from Lang Core.
 
