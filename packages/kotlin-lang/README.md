@@ -1,8 +1,7 @@
 # OpenUI for Kotlin and Jetpack Compose 1.3.0
 
 Render OpenUI Lang, the compact UI language an LLM streams, as native Compose views. Text renders while the model
-writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.3 with `react-ui`. The version
-follows the openui-lang spec (1.3); fixes ship as 1.3.x patch releases.
+writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.3 with `react-ui`.
 
 | Artifact | What |
 | --- | --- |
@@ -436,7 +435,7 @@ openui-ksp/src/test/incremental/check.sh          # KSP incremental processing k
 ```
 
 The Gradle plugin (`openui-gradle-plugin/`, an included build) has no tests, and `build` does not compile it; the
-publish tasks build it. Releasing to Maven Central: [PUBLISHING.md](PUBLISHING.md).
+publish tasks build it.
 
 The parity tests compute their references in Node at test time from this repository's packages: the shared
 fixture's prompt (lang-core's `generateSystemPrompt`) and onError through `packages/react-lang`, the streaming
