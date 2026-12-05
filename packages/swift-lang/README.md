@@ -303,7 +303,8 @@ nested arrays included, which draw as react-lang `renderNode` draws them (nothin
 items in place). `OpenUIChildren` is also a collection (`content.isEmpty`,
 `ForEach(content.indices, id: \.self) { content[$0] }`). A child tells its type, `child.typeName`, and its
 props as a typed component, `child.component(TabItem.self)?.label` (react's `child.typeName`,
-`child.props`). An exact type (`[FlightCard]`) takes those only.
+`child.props`). An exact type (`[FlightCard]`) takes those only; a nested list in it (`[list]` with `list` an
+`@Each`) is its items in place.
 
 On an enum, `@OpenUIModel` makes a union, one case per type, printed as `A | B` in case order; a
 value decodes as the first case that fits. In a component prop, a number or boolean that fits no
