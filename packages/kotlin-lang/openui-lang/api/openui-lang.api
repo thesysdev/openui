@@ -1,0 +1,240 @@
+public abstract class com/openui/lang/ActionStep {
+}
+
+public final class com/openui/lang/ActionStep$ContinueConversation : com/openui/lang/ActionStep {
+	public fun <init> (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lcom/openui/lang/OpenUIValue;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/ActionStep$Custom : com/openui/lang/ActionStep {
+	public fun <init> (Ljava/lang/String;Lcom/openui/lang/OpenUIObject;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParams ()Lcom/openui/lang/OpenUIObject;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/ActionStep$OpenUrl : com/openui/lang/ActionStep {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/ActionStep$Reset : com/openui/lang/ActionStep {
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/ActionStep$Run : com/openui/lang/ActionStep {
+	public fun <init> (Ljava/lang/String;Lcom/openui/lang/RefType;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRefType ()Lcom/openui/lang/RefType;
+	public final fun getStatementId ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/ActionStep$Unknown : com/openui/lang/ActionStep {
+	public fun <init> (Lcom/openui/lang/OpenUIValue;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRaw ()Lcom/openui/lang/OpenUIValue;
+	public fun hashCode ()I
+}
+
+public final class com/openui/lang/MergeKt {
+	public static final fun mergeStatements (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun mergeStatements$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIActionPlanValue : com/openui/lang/OpenUIValue {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSteps ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIArray : com/openui/lang/OpenUIValue {
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (I)Lcom/openui/lang/OpenUIValue;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getOrNull (I)Lcom/openui/lang/OpenUIValue;
+	public final fun getSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIElement : com/openui/lang/OpenUIValue {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComponentId ()Ljava/lang/String;
+	public final fun getHasDynamicProps ()Z
+	public final fun getPartial ()Z
+	public final fun getProps ()Lcom/openui/lang/OpenUIObject;
+	public final fun getStatementId ()Ljava/lang/String;
+	public final fun getTypeName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIError {
+	public static final field Companion Lcom/openui/lang/OpenUIError$Companion;
+	public fun <init> (Lcom/openui/lang/OpenUIErrorSource;Lcom/openui/lang/OpenUIErrorCode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/openui/lang/OpenUIErrorSeverity;)V
+	public synthetic fun <init> (Lcom/openui/lang/OpenUIErrorSource;Lcom/openui/lang/OpenUIErrorCode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/openui/lang/OpenUIErrorSeverity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Lcom/openui/lang/OpenUIErrorCode;
+	public final fun getComponent ()Ljava/lang/String;
+	public final fun getHint ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSeverity ()Lcom/openui/lang/OpenUIErrorSeverity;
+	public final fun getSource ()Lcom/openui/lang/OpenUIErrorSource;
+	public final fun getStatementId ()Ljava/lang/String;
+	public final fun getToolName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIError$Companion {
+}
+
+public final class com/openui/lang/OpenUIErrorCode : java/lang/Enum {
+	public static final field DepthLimit Lcom/openui/lang/OpenUIErrorCode;
+	public static final field ExcessArgs Lcom/openui/lang/OpenUIErrorCode;
+	public static final field InlineReserved Lcom/openui/lang/OpenUIErrorCode;
+	public static final field McpError Lcom/openui/lang/OpenUIErrorCode;
+	public static final field MissingRequired Lcom/openui/lang/OpenUIErrorCode;
+	public static final field NoRoot Lcom/openui/lang/OpenUIErrorCode;
+	public static final field NullRequired Lcom/openui/lang/OpenUIErrorCode;
+	public static final field ParseException Lcom/openui/lang/OpenUIErrorCode;
+	public static final field ParseFailed Lcom/openui/lang/OpenUIErrorCode;
+	public static final field QueryCycle Lcom/openui/lang/OpenUIErrorCode;
+	public static final field RenderError Lcom/openui/lang/OpenUIErrorCode;
+	public static final field RuntimeError Lcom/openui/lang/OpenUIErrorCode;
+	public static final field SizeLimit Lcom/openui/lang/OpenUIErrorCode;
+	public static final field ToolError Lcom/openui/lang/OpenUIErrorCode;
+	public static final field ToolNotFound Lcom/openui/lang/OpenUIErrorCode;
+	public static final field TypeMismatch Lcom/openui/lang/OpenUIErrorCode;
+	public static final field UnknownComponent Lcom/openui/lang/OpenUIErrorCode;
+	public static final field UnknownFunction Lcom/openui/lang/OpenUIErrorCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/openui/lang/OpenUIErrorCode;
+	public static fun values ()[Lcom/openui/lang/OpenUIErrorCode;
+}
+
+public final class com/openui/lang/OpenUIErrorSeverity : java/lang/Enum {
+	public static final field Warning Lcom/openui/lang/OpenUIErrorSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/openui/lang/OpenUIErrorSeverity;
+	public static fun values ()[Lcom/openui/lang/OpenUIErrorSeverity;
+}
+
+public final class com/openui/lang/OpenUIErrorSource : java/lang/Enum {
+	public static final field Mutation Lcom/openui/lang/OpenUIErrorSource;
+	public static final field Parser Lcom/openui/lang/OpenUIErrorSource;
+	public static final field Query Lcom/openui/lang/OpenUIErrorSource;
+	public static final field Runtime Lcom/openui/lang/OpenUIErrorSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/openui/lang/OpenUIErrorSource;
+	public static fun values ()[Lcom/openui/lang/OpenUIErrorSource;
+}
+
+public final class com/openui/lang/OpenUIException : java/lang/Exception {
+	public fun <init> (Lcom/openui/lang/OpenUIError;)V
+	public final fun getError ()Lcom/openui/lang/OpenUIError;
+}
+
+public abstract interface class com/openui/lang/OpenUIFunctionImpl {
+	public abstract fun call (Lcom/openui/lang/OpenUIObject;)Lcom/openui/lang/OpenUIValue;
+}
+
+public abstract interface annotation class com/openui/lang/OpenUIInternalApi : java/lang/annotation/Annotation {
+}
+
+public final class com/openui/lang/OpenUIObject : com/openui/lang/OpenUIValue {
+	public static final field Companion Lcom/openui/lang/OpenUIObject$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (Ljava/lang/String;)Lcom/openui/lang/OpenUIValue;
+	public final fun getKeys ()Ljava/util/List;
+	public final fun getSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIObject$Companion {
+	public final fun getEmpty ()Lcom/openui/lang/OpenUIObject;
+	public final fun of ([Lkotlin/Pair;)Lcom/openui/lang/OpenUIObject;
+}
+
+public abstract class com/openui/lang/OpenUIValue {
+	public static final field Companion Lcom/openui/lang/OpenUIValue$Companion;
+	public final fun boolOrNull ()Ljava/lang/Boolean;
+	public final fun isNull ()Z
+	public final fun isTruthy ()Z
+	public final fun numberOrNull ()Ljava/lang/Double;
+	public final fun stringOrNull ()Ljava/lang/String;
+	public final fun toJsString ()Ljava/lang/String;
+	public final fun toJsString (I)Ljava/lang/String;
+	public final fun toJson ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIValue$Bool : com/openui/lang/OpenUIValue {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIValue$Companion {
+	public final fun from (Ljava/lang/Object;)Lcom/openui/lang/OpenUIValue;
+	public final fun fromJson (Ljava/lang/String;)Lcom/openui/lang/OpenUIValue;
+	public final fun getNULL ()Lcom/openui/lang/OpenUIValue$Null;
+	public final fun of (D)Lcom/openui/lang/OpenUIValue$Num;
+	public final fun of (I)Lcom/openui/lang/OpenUIValue$Num;
+	public final fun of (Ljava/lang/String;)Lcom/openui/lang/OpenUIValue$Str;
+	public final fun of (Z)Lcom/openui/lang/OpenUIValue$Bool;
+}
+
+public final class com/openui/lang/OpenUIValue$Null : com/openui/lang/OpenUIValue {
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIValue$Num : com/openui/lang/OpenUIValue {
+	public fun <init> (D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIValue$Str : com/openui/lang/OpenUIValue {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/lang/OpenUIValueKt {
+	public static final fun get (Lcom/openui/lang/OpenUIValue;I)Lcom/openui/lang/OpenUIValue;
+	public static final fun get (Lcom/openui/lang/OpenUIValue;Ljava/lang/String;)Lcom/openui/lang/OpenUIValue;
+}
+
+public final class com/openui/lang/RefType : java/lang/Enum {
+	public static final field Mutation Lcom/openui/lang/RefType;
+	public static final field Query Lcom/openui/lang/RefType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/openui/lang/RefType;
+	public static fun values ()[Lcom/openui/lang/RefType;
+}
+
