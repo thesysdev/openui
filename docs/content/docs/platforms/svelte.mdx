@@ -63,6 +63,113 @@ export const systemPrompt = library.prompt({
 
 `response` is the accumulated model output.
 
+## Bind an input to `$state`
+
+Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Keep the schema in a plain `.ts` module so the component can type its props from it:
+
+```ts title="text-field.schema.ts"
+import { reactive } from "@openuidev/svelte-lang";
+import { z } from "zod/v4";
+
+export const TextFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+export type TextFieldProps = z.infer<typeof TextFieldSchema>;
+```
+
+```svelte title="TextField.svelte"
+<script lang="ts">
+  import { useStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import type { TextFieldProps } from "./text-field.schema";
+
+  let { props }: ComponentRenderProps<TextFieldProps> = $props();
+  // Getters, so the field follows props that stream in
+  const field = useStateField(
+    () => props.name,
+    () => props.value,
+  );
+</script>
+
+<input
+  name={field.name}
+  value={field.value ?? ""}
+  oninput={(event) => field.setValue(event.currentTarget.value)}
+/>
+```
+
+Register it with `defineComponent({ name: "TextField", description: "A text input; bind value to a $variable", props: TextFieldSchema, component: TextFieldComponent })`.
+
+## Custom actions and functions
+
+`defineFunction` adds a function the model calls as `@Percent(...)`; `defineAction` adds an action step a button can run, delivered to `onAction` with its params. Pass them to `createLibrary`, or add them to an existing library with `library.extend()`:
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineFunction } from "@openuidev/svelte-lang";
+import { z } from "zod/v4";
+
+// Greeting and TextField as above
+const Percent = defineFunction({
+  name: "Percent",
+  description: "part as a percentage of total",
+  params: z.object({ part: z.number(), total: z.number() }),
+  returns: z.number(),
+  fn: ({ part, total }) => (total ? (part / total) * 100 : 0),
+});
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  components: [Greeting, TextField],
+  root: "Greeting",
+  functions: [Percent],
+  actions: [CopyToClipboard],
+});
+// Or: baseLibrary.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })
+```
+
+Library functions must be pure: the renderer may call them more than once per update. `LibraryActionEvent<typeof library>` types the event by the library's actions:
+
+```svelte title="AssistantMessage.svelte"
+<script lang="ts">
+  import { Renderer, type LibraryActionEvent } from "@openuidev/svelte-lang";
+  import { library } from "./library";
+
+  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
+
+  function handleAction(event: LibraryActionEvent<typeof library>) {
+    if (event.type === "CopyToClipboard") {
+      void navigator.clipboard.writeText(event.params.text);
+      return;
+    }
+    // Forward continuation actions to your application's normal send-message path.
+    console.log(event.humanFriendlyMessage, event.formState);
+  }
+</script>
+
+<Renderer {response} {library} {isStreaming} onAction={handleAction} />
+```
+
+## Prompts with tools
+
+When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. Write the examples with your own components, and add a rule that those components do not exist:
+
+```ts title="library.ts"
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  tools: ["search_flights"],
+  examples: ['root = Greeting("Alice")'],
+  additionalRules: [
+    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as TextField and the submit button directly in your Form component's children.",
+  ],
+});
+```
+
 ## Next steps
 
 - [`@openuidev/svelte-lang` API reference](/docs/api-reference/svelte-lang)
