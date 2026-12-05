@@ -64,11 +64,14 @@ fun FlightCard(from: String, to: String, onBook: OpenUIActionPlan? = null, modif
 val ChatLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(FlightCardComponent))   // generated
 @Composable
 fun FirstRender() = OpenUIView("root = FlightCard(\"LHR\", \"CDG\")", false, ChatLibrary)   // no backend yet
+// Your chat's own message and view model; minimal stand-ins:
+data class ChatMessage(val id: String, val source: String, val isStreaming: Boolean, val savedState: String?)
+interface ChatViewModel { fun send(text: String, formState: String?); fun saveState(id: String, state: String) }
 @Composable
 fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
     val state = rememberOpenUIState(message.savedState)
     OpenUIView(message.source, message.isStreaming, ChatLibrary, state = state,
-        onAction = { vm.send(it.humanFriendlyMessage, it.formState?.toJson()) },   // a press is the next user turn
+        onAction = { vm.send(it.humanFriendlyMessage, it.formState?.takeIf { s -> s.keys.isNotEmpty() }?.toJson()) },   // a press is the next user turn
         onStateUpdate = { vm.saveState(message.id, state.toJson()) })
 }
 @Composable
