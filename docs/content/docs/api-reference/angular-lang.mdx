@@ -150,12 +150,12 @@ Register the container with `defineComponent` and describe its allowed children 
 
 ## Context and signals
 
-Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`.
+Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`; in development, a call outside a component rendered by `<openui-renderer>` throws an error naming the helper.
 
 | Helper                                      | Returns                                       |
 | :------------------------------------------ | :-------------------------------------------- |
 | `injectOpenUiContext()`                     | Full `OpenUiContextValue`                     |
-| `injectRenderNode()`                        | `(value: unknown) => unknown`                 |
+| `injectRenderNode()`                        | Deprecated; returns its argument              |
 | `injectTriggerAction()`                     | Runtime `triggerAction` function              |
 | `injectIsStreaming()`                       | `Signal<boolean>`                             |
 | `injectIsQueryLoading()`                    | `Signal<boolean>`                             |
