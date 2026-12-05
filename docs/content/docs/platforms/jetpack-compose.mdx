@@ -333,7 +333,7 @@ fun SeatField(
 }
 ```
 
-The field's value is stored in its form and sent in `formState`. A field the model binds to a `$variable` stores its value in that variable instead, so the form state does not include it.
+The field's value is stored in its form and sent in `formState`. A field the model binds to a `$variable` stores its value in that variable instead. A form whose fields are all bound sends the whole state, `$variables` included, as React does; a form with any field of its own sends only that form's fields.
 
 Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`. The generated handle follows the function name: `AppForm` generates `AppFormComponent`.
 
@@ -413,6 +413,6 @@ OpenUIView(
 )
 ```
 
-`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. A state over 4,096 characters of JSON is not saved across configuration changes (a `size-limit` warning), so persist it yourself. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
+`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. The state holds every `$variable`, declared defaults included (`{"$name": "Ann", "$trip": "Round trip"}`); declaring a default alone does not fire `onStateUpdate`. A state over 4,096 characters of JSON is not saved across configuration changes (a `size-limit` warning), so persist it yourself. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIStateHolder(saved)` per message in your ViewModel, register it with `addCloseable(holder)`, and pass it as `state`.
 
 See the [Jetpack Compose API reference](/docs/api-reference/kotlin-lang).
