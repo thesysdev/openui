@@ -3,7 +3,7 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.0, which follows the openui-lang spec 1.3.
+follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.0.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
 parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
@@ -24,8 +24,7 @@ hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps
 are visible with Xcode's member import visibility on.
 
 When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click
-Trust & Enable. A package added by path is trusted without asking. Command-line builds
-(`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
+Trust & Enable. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
 
 Xcode 27 (Swift 6.4) or later: `@OpenUIComponent` puts a body macro on your view's `var body`, which
 Swift accepts on a property from 6.4. Xcode 26 (Swift 6.2, 6.3) reports the package's tools version
@@ -99,9 +98,7 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   `.onOpenUIError`) are environment values: write them on each `OpenUIView` or on a container.
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
-  change (an edit, `@Set`, `@Reset`) writes it, declaring a default does not; what it writes holds
-  every `$variable`, declared defaults included (`{"$name": "Ann", "$trip": "Round trip"}`). Setting
-  it restores a saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
+  change (an edit, `@Set`, `@Reset`) writes it, declared defaults included; setting it restores a saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
   single view); save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
@@ -289,8 +286,7 @@ FormNameContext): fields and presses inside belong to it, and `form.submit(label
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
-send them with the next turn. A form with nothing stored, such as one whose fields are all bound to
-`$variables`, sends the whole page state with its `$variables` (react-lang); a renamed form (an edit)
+send them with the next turn. A form with nothing stored sends the whole page state; a renamed form (an edit)
 drops its old entry.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
@@ -349,8 +345,7 @@ struct FormatPrice {                  // @FormatPrice(amount: number, currency: 
 }
 ```
 
-The model writes `@FormatPrice(6120, "INR")`, which gives `INR 6120` (`displayString` writes a number as
-JavaScript's `String(n)`; Swift's `"\(amount)"` would write `6120.0`). Params and results take the prop types; wrong
+The model writes `@FormatPrice(6120, "INR")`, which gives `INR 6120` (Swift's `"\(amount)"` writes `6120.0`). Params and results take the prop types; wrong
 arguments give null; a throw gives null and is reported as `runtime-error` (`@FormatPrice threw: <message>`); a name clashing with a built-in is a compile error. Functions run
 while the program is evaluated, outside the main actor, so `callAsFunction` is `nonisolated`.
 
