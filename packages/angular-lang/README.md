@@ -258,7 +258,7 @@ Without projected content the Renderer shows its default content. Project slots 
 | Slot                                | Description                                                                                           |
 | :---------------------------------- | :---------------------------------------------------------------------------------------------------- |
 | `<openui-renderer-default-content>` | What the Renderer shows without projected content: content dimmed while queries load, with the loader |
-| `<openui-renderer-content>`         | Generated content; hidden while queries fail                                                          |
+| `<openui-renderer-content>`         | Generated content; hidden while queries fail or while `[hideContent]` is set (it stays mounted)       |
 | `<openui-renderer-query-loading>`   | Projected content (or the loader) while queries load and none failed                                  |
 | `<openui-renderer-query-error>`     | Projected content while queries fail                                                                  |
 | `button[openuiRendererRetry]`       | Retries failed queries; disabled while loading or when nothing failed                                 |

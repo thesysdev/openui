@@ -75,14 +75,17 @@ export class OpenUiRendererLoader {
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
-/** Generated content, kept mounted while queries load; hidden while queries fail. */
+/**
+ * Generated content, kept mounted while queries load; hidden while queries fail or while
+ * `hideContent` is set (react-lang `Renderer.Content` `hidden`).
+ */
 @Component({
   selector: "openui-renderer-content",
   imports: [OpenUiRenderNodeComponent],
   template: `@if (renderer.root(); as root) {
     <div
       [attr.aria-busy]="renderer.query().isLoading"
-      [hidden]="hidden || renderer.query().errors.length > 0"
+      [hidden]="hideContent || renderer.query().errors.length > 0"
       [style.opacity]="renderer.query().isLoading ? 0.7 : 1"
       style="transition: opacity 0.2s ease"
     >
@@ -93,7 +96,8 @@ export class OpenUiRendererLoader {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererContent {
-  @Input({ transform: booleanAttribute }) hidden = false;
+  /** Hides the generated content while keeping it mounted (its state is kept). */
+  @Input({ transform: booleanAttribute }) hideContent = false;
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
