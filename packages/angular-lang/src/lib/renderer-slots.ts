@@ -7,6 +7,7 @@ import {
   inject,
   InjectionToken,
   Input,
+  isDevMode,
   TemplateRef,
   ViewEncapsulation,
   type Signal,
@@ -37,7 +38,15 @@ export const OPENUI_RENDERER = new InjectionToken<RendererSlotContext>("OPENUI_R
 /** Query loading, failures and retry of the nearest Renderer (react-lang useRendererQuery). */
 export function injectRendererQuery(): Signal<RendererQueryState> {
   assertInjectionContext(injectRendererQuery);
-  return inject(OPENUI_RENDERER).query;
+  if (!isDevMode()) return inject(OPENUI_RENDERER).query;
+  const renderer = inject(OPENUI_RENDERER, { optional: true });
+  if (!renderer) {
+    throw new Error(
+      "[openui] injectRendererQuery() found no Renderer: call it in a component rendered by " +
+        "<openui-renderer> or projected into it.",
+    );
+  }
+  return renderer.query;
 }
 
 /** Default query loader: a small spinner pinned to the top-right corner. */
