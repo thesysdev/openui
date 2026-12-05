@@ -3,7 +3,7 @@ import {
   type InferStateFieldValue,
   type StateField,
 } from "@openuidev/lang-core";
-import { getFormName, getOpenUIContext, read, type MaybeGetter } from "./context.svelte.js";
+import { formNameGetter, getOpenUIContext, read, type MaybeGetter } from "./context.svelte.js";
 
 /**
  * A component's view of one field: bound to a `$variable` when `value` is a reactive
@@ -23,7 +23,7 @@ export function createStateField<T = unknown>(
   value?: () => T,
 ): StateField<InferStateFieldValue<T>> {
   const ctx = getOpenUIContext();
-  const formName = getFormName();
+  const formName = formNameGetter();
 
   const field = $derived.by(() => {
     // The store and query results are read through lang-core directly: track both snapshots

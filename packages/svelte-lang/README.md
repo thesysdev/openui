@@ -70,7 +70,7 @@ Compose the slots to customize loading and failure views:
 
 `RendererQueryLoading` shows its children while queries await generation or fetch data, unless failures are being displayed. Omit children to use `queryLoader`, falling back to the default spinner. Position custom overlays within your own relative container. `RendererQueryError` shows its children on failure and renders nothing without children. Add `RendererRetry` explicitly if you want a retry button: it disables itself during loading and when no queries have failed, accepts standard button props, and its click handler can prevent the retry with `event.preventDefault()`.
 
-Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, isRetrying }` (live getters) in your own markup. Generation progress remains available through `getIsStreaming()`. Do not create another root for each slot.
+Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, isRetrying }` (live getters) in your own markup. Generation progress remains available through `getOpenUIContext().isStreaming`. Do not create another root for each slot.
 
 `Renderer` accepts slot children to replace its default content composition.
 
@@ -94,7 +94,7 @@ One app, split into files at the `<!-- @file name -->` lines: three components w
 </script>
 <script lang="ts">
   import type { ComponentRenderProps } from "@openuidev/svelte-lang";
-  let { props, renderNode }: ComponentRenderProps<z.infer<typeof schema>> = $props();
+  let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
 </script>
 <div class="qs-stack">{@render renderNode(props.children)}</div>
 
@@ -105,7 +105,7 @@ One app, split into files at the `<!-- @file name -->` lines: three components w
 </script>
 <script lang="ts">
   import type { ComponentRenderProps } from "@openuidev/svelte-lang";
-  let { props }: ComponentRenderProps<z.infer<typeof schema>> = $props();
+  let { props }: ComponentRenderProps<typeof schema> = $props();
 </script>
 {#if props.size === "large-heavy"}<h2>{props.text}</h2>{:else}<p>{props.text}</p>{/if}
 
@@ -120,12 +120,11 @@ One app, split into files at the `<!-- @file name -->` lines: three components w
   });
 </script>
 <script lang="ts">
-  import { getIsStreaming, getTriggerAction, type ComponentRenderProps } from "@openuidev/svelte-lang";
-  let { props }: ComponentRenderProps<z.infer<typeof schema>> = $props();
-  const trigger = getTriggerAction();
-  const isStreaming = getIsStreaming();
+  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props }: ComponentRenderProps<typeof schema> = $props();
+  const ui = getOpenUIContext();
 </script>
-<button disabled={isStreaming()} onclick={() => trigger(props.label, undefined, props.action)}>{props.label}</button>
+<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label, ui.formName, props.action)}>{props.label}</button>
 
 <!-- @file library.ts -->
 import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
@@ -164,7 +163,7 @@ export const library = createLibrary({
 {/if}
 ```
 
-`defineComponent` checks the component against its schema: a component whose props do not match `z.infer<typeof schema>` does not compile. Generate the system prompt from the same library:
+`defineComponent` checks the component against its schema: a component whose props do not match the schema does not compile. Generate the system prompt from the same library:
 
 ```ts
 const systemPrompt = library.prompt({ preamble: "You are a helpful assistant." });
@@ -230,7 +229,7 @@ Svelte components receive `renderNode` as a **snippet prop** (not via context). 
 A component that holds a value reads and writes it through `createStateField`, never local
 state: bound to a `$variable` when the program passes one, else stored as a form field (in
 the enclosing `Form`, if any). Keep the schema in a plain `.ts` module, so the component can
-type its props with `z.infer` and the library can import both without a cycle.
+type its props with it and the library can import both without a cycle.
 
 ```ts
 // rating.schema.ts
@@ -244,38 +243,29 @@ export const RatingSchema = z.object({
   // Runs on submit: Rating("score", $score, @ToAssistant("Rated"))
   action: action().optional(),
 });
-export type RatingProps = z.infer<typeof RatingSchema>;
 ```
 
 ```svelte
 <!-- Rating.svelte -->
 <script lang="ts">
-  import {
-    createStateField,
-    getFormName,
-    getIsStreaming,
-    getTriggerAction,
-    type ComponentRenderProps,
-  } from "@openuidev/svelte-lang";
-  import type { RatingProps } from "./rating.schema";
+  import { createStateField, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import type { RatingSchema } from "./rating.schema";
 
-  let { props }: ComponentRenderProps<RatingProps> = $props();
+  let { props }: ComponentRenderProps<typeof RatingSchema> = $props();
 
   // Getters, so the field follows props that stream in or change
   const field = createStateField(() => props.name, () => props.value);
-  const formName = getFormName(); // a getter: undefined outside a Form
-  const isStreaming = getIsStreaming();
-  const triggerAction = getTriggerAction();
+  const ui = getOpenUIContext();
 </script>
 
 {#each [1, 2, 3, 4, 5] as star}
-  <button disabled={isStreaming()} aria-pressed={field.value === star} onclick={() => field.setValue(star)}>
+  <button disabled={ui.isStreaming} aria-pressed={field.value === star} onclick={() => field.setValue(star)}>
     {star}
   </button>
 {/each}
 <button
-  disabled={isStreaming()}
-  onclick={() => triggerAction("Submit rating", formName(), props.action)}
+  disabled={ui.isStreaming}
+  onclick={() => ui.triggerAction("Submit rating", ui.formName, props.action)}
 >
   Submit
 </button>
@@ -352,22 +342,30 @@ const result = parser.parse(output);
 const critical = result.meta.errors.filter((e) => e.code === "unknown-component");
 ```
 
-### Context Getters
+### Context
 
-Use these inside component renderers to interact with the rendering context:
+Inside a component, `const ui = getOpenUIContext()` gives one object whose fields are live: read them where you need them (`ui.isStreaming` in markup, `$derived` or `$effect`). Destructuring it (`const { isStreaming } = ui`) copies the values once and loses reactivity.
 
-| Function                        | Returns                     | Description                                                                                                                                             |
-| :------------------------------ | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `getOpenUIContext()`            | `OpenUIContextValue`        | Access the full context object (library, streaming state, field accessors)                                                                              |
-| `getIsStreaming()`              | `() => boolean`             | Returns a getter for the streaming state. Call it reactively: `isStreaming()`                                                                           |
-| `getTriggerAction()`            | `Function`                  | Trigger an action event                                                                                                                                 |
-| `getGetFieldValue()`            | `Function`                  | Get a form field's current value                                                                                                                        |
-| `getSetFieldValue()`            | `Function`                  | Set a form field's value                                                                                                                                |
-| `getIsQueryLoading()`           | `() => boolean`             | Returns a getter for whether any Query is fetching                                                                                                      |
-| `getFormName()`                 | `() => string \| undefined` | Returns a getter for the current form's name (changed in 1.x: was the string)                                                                           |
-| `setFormNameContext(name)`      | `void`                      | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                              |
-| `createStateField(name, value)` | `StateField`                | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live, and assigning it calls `setValue` (`bind:value={field.value}`) |
-| `useSetDefaultValue(opts)`      | `void`                      | Set a field's default value once streaming completes                                                                                                    |
+| Field                                                           | Description                                                             |
+| :-------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `ui.isStreaming`                                                | Whether the model is still streaming                                    |
+| `ui.isQueryLoading`                                             | Whether any Query is fetching                                           |
+| `ui.formName`                                                   | The enclosing Form's name, undefined outside a Form                     |
+| `ui.triggerAction(label, formName?, action?)`                   | Fire an action (an action plan, a legacy `{ type, params }` or nothing) |
+| `ui.getFieldValue(formName, name)`                              | A form field's value                                                    |
+| `ui.setFieldValue(formName, componentType, name, value, save?)` | Set a form field's value                                                |
+
+Naming: `get*` reads context, `set*Context` provides it, `create*` returns a reactive object (`useSetDefaultValue` keeps its 0.4 name).
+
+| Function                                                         | Description                                                                                                                                                                                                             |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getOpenUIContext()`                                             | The context object above                                                                                                                                                                                                |
+| `createStateField(name, value)`                                  | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live, and assigning it calls `setValue` (`bind:value={field.value}`) |
+| `useSetDefaultValue(opts)`                                       | Set a field's default value once streaming completes                                                                                                                                                                    |
+| `setFormNameContext(name)`                                       | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                                                                                              |
+| `getFormName()`                                                  | The form name when called (as in 0.4); `ui.formName` is the live value                                                                                                                                                  |
+| `getIsStreaming()`                                               | A getter for `ui.isStreaming` (as in 0.4): `isStreaming()`                                                                                                                                                              |
+| `getTriggerAction()`, `getGetFieldValue()`, `getSetFieldValue()` | `ui.triggerAction`, `ui.getFieldValue`, `ui.setFieldValue` (as in 0.4)                                                                                                                                                  |
 
 ### Form Validation
 
@@ -426,7 +424,7 @@ const schema = library.toJSONSchema();
 | Concern            | `react-lang`                                     | `svelte-lang`                                                                                                      |
 | :----------------- | :----------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
 | Children rendering | `renderNode` function prop returning `ReactNode` | `renderNode` **snippet** (`Snippet<[unknown]>`)                                                                    |
-| Context access     | Hooks (`useIsStreaming()`, etc.)                 | Getters (`getIsStreaming()`, etc.)                                                                                 |
+| Context access     | Hooks (`useIsStreaming()`, etc.)                 | One live object: `getOpenUIContext()` (`ui.isStreaming`, etc.)                                                     |
 | Error boundaries   | Class-based, preserves last valid render         | `svelte:boundary`, preserves last valid render, retries when the element, streaming, store or query results change |
 | Slots              | `Renderer.Root`, `Renderer.Content`, ...         | Named exports `RendererRoot`, `RendererContent`, ...                                                               |
 | Store updates      | Re-render every node                             | Re-run only what reads the changed value                                                                           |
@@ -444,7 +442,6 @@ const schema = library.toJSONSchema();
 - `createFormValidation()` runs lang-core's field validator.
 - `OpenUIContextValue` adds `isQueryLoading`, `store`, `storeSnapshot`, `querySnapshot`, `evaluationContext`, `getParseResult` and `queryManager`, and `FormValidationContextValue` adds `getFieldError`. Code that reads them needs no change; code that builds its own object for `setOpenUIContext()` or `setFormValidationContext()` must add the new fields (or use the values `<Renderer>` and `createFormValidation()` provide).
 - `triggerAction` (context and `getTriggerAction()`) returns `void | Promise<void>` (0.4: `void`) and accepts an action plan, a legacy `{ type, params }` or nothing.
-- `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working (these accept a `FormNameArg`). Code that uses it as a string must call it: write `{#if formName()}`, not `{#if formName}`.
 - `Renderer` without children wraps the root in two `div`s, as react-lang (0.4 rendered the root directly), so a root sized by your flex or grid container may lay out differently. `<RendererRoot ...><RendererContent /></RendererRoot>` puts it in one `div` that takes your attributes.
 - `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
 - A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.

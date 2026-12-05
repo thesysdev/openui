@@ -10,19 +10,34 @@ import {
 } from "@openuidev/lang-core";
 import type { Component, Snippet } from "svelte";
 import type { z } from "zod/v4";
-import type { $ZodObject } from "zod/v4/core";
+import type { $ZodObject, $ZodType } from "zod/v4/core";
 
 // ─── Svelte-specific types ──────────────────────────────────────────────────
 
+/** The props type for a Zod schema, or the type itself when it is not a schema. */
+export type InferProps<P> = P extends $ZodType ? z.infer<P> : P;
+
+/**
+ * A component's props: `ComponentRenderProps<typeof schema>` (or a props type).
+ *
+ * @example
+ * ```ts
+ * let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
+ * ```
+ */
 export interface ComponentRenderProps<P = Record<string, unknown>> extends Omit<
-  CoreRenderProps<P>,
+  CoreRenderProps<InferProps<P>>,
   "renderNode"
 > {
   /** Renders any value (element, array, primitive): `{@render renderNode(props.children)}`. */
   renderNode: Snippet<[unknown]>;
 }
 
-export type ComponentRenderer<P = Record<string, unknown>> = Component<ComponentRenderProps<P>>;
+// Spelled out rather than ComponentRenderProps<P>, so a component typed by the schema and one
+// typed by its z.infer are compared by their props
+export type ComponentRenderer<P = Record<string, unknown>> = Component<
+  Omit<CoreRenderProps<InferProps<P>>, "renderNode"> & { renderNode: Snippet<[unknown]> }
+>;
 
 export type DefinedComponent<T extends $ZodObject = $ZodObject> = CoreDefinedComponent<
   T,

@@ -40,7 +40,6 @@ export { default as RendererRoot } from "./RendererRoot.svelte";
 export {
   getFormName,
   getGetFieldValue,
-  getIsQueryLoading,
   getIsStreaming,
   getOpenUIContext,
   getSetFieldValue,
