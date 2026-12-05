@@ -814,10 +814,12 @@ export const failureTaxonomy = [
 export const production = {
   /** % of streaming generations that trip validation on the first pass. */
   triggerRate: 7,
-  /** % of those first-pass failures the sanitizer recovers. */
-  repairedShare: 88,
-  /** % of all streaming requests that reach a user broken. */
-  userVisibleShare: 0.9,
+  /** % of those first-pass failures Autofix repairs. Gateway runs the same
+   *  Autofix, so this is the one fix rate for both. */
+  repairedShare: 99,
+  /** % of all streaming requests that reach a user broken:
+   *  triggerRate x (100 - repairedShare) / 100. */
+  userVisibleShare: 0.07,
 };
 
 /**

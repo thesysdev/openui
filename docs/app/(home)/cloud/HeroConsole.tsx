@@ -73,7 +73,7 @@ type StepId = (typeof STEPS)[number]["id"];
 /* ---------- The numbers the Debug view shares with the page ---------- */
 
 const ERRORS = 3_382;
-const FIXED = 1_913;
+const FIXED = 2_153;
 const UNFIXED = ERRORS - FIXED;
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -86,46 +86,46 @@ const ISSUES = [
     message: "PhotoGallery isn’t in your library",
     cause: "Prompt still uses PhotoGallery",
     fix: "Swap PhotoGallery for Carousel in your prompt",
-    total: 1_036,
-    fixed: 912,
-  },
-  {
-    code: "missing-prop",
-    message: "Card is missing its required title",
-    cause: "Cards lose their title with no name",
-    fix: "Fall back to the city when a hotel has no name",
-    total: 812,
-    fixed: 701,
+    total: 1_236,
+    fixed: 1_226,
   },
   {
     code: "truncated-stream",
     message: "Stream ended mid-statement",
     cause: "Long trips run past max_tokens",
     fix: "Raise max_tokens for long itineraries",
-    total: 704,
+    total: 1_208,
     fixed: 0,
+  },
+  {
+    code: "missing-prop",
+    message: "Card is missing its required title",
+    cause: "Cards lose their title with no name",
+    fix: "Fall back to the city when a hotel has no name",
+    total: 452,
+    fixed: 447,
   },
   {
     code: "type-mismatch",
     message: "BarChart data is a string, not numbers",
     cause: "Chart values arrive as strings",
     fix: "Send chart values as numbers",
-    total: 486,
-    fixed: 214,
+    total: 280,
+    fixed: 277,
   },
   {
     code: "orphaned",
     message: "f1, f2 defined but never placed",
     cause: "Filters declared but never placed",
     fix: "Place declared filters in the layout",
-    total: 344,
-    fixed: 86,
+    total: 206,
+    fixed: 203,
   },
 ];
 
 /* The open fix's evidence: each a figure and what it shows. */
 const EVIDENCE = [
-  { value: "994 of 1,036", label: "had line 19 in context" },
+  { value: "1,186 of 1,236", label: "had line 19 in context" },
   { value: "Nov 12", label: "began when v2.4 shipped" },
   { value: "3 of 3", label: "models, evenly" },
 ];
@@ -223,7 +223,8 @@ function Debug() {
             <p>
               Users saw hotel cards with an empty gallery. Your system prompt still shows
               PhotoGallery in an example, but v2.4 removed it from your library. Autofix swapped in
-              Carousel 912 times; 124 broken cards reached users.
+              Carousel {n(open.fixed)} times; {n(open.total - open.fixed)} broken cards reached
+              users.
             </p>
           </div>
 

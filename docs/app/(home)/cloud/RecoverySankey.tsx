@@ -4,7 +4,7 @@ import styles from "./RecoverySankey.module.css";
    days' errors went. Every error is recoverable or not; Autofix fixes most
    of the recoverable ones, and the rest (its misses and everything it can't
    fix) go to Debug. The numbers are the cards': 3,382 = 2,174 + 1,208, and
-   1,913 fixed + 1,469 to Debug.
+   2,153 fixed + 1,229 to Debug.
 
    One drawing across the panel, inside its padding, scaled evenly so curves and
    type stay true. Node bars at its ends and centre. Each band
@@ -16,7 +16,7 @@ import styles from "./RecoverySankey.module.css";
 const ERRORS = 3_382;
 const RECOVERABLE = 2_174;
 const NON_RECOVERABLE = ERRORS - RECOVERABLE;
-const FIXED = 1_913;
+const FIXED = 2_153;
 const MISSED = RECOVERABLE - FIXED;
 const TO_DEBUG = MISSED + NON_RECOVERABLE;
 

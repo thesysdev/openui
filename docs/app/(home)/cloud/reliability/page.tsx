@@ -3,7 +3,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { CheckCircle, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { AgentPicker, GATEWAY_SETUP_PROMPT } from "../../components/AgentPicker/AgentPicker";
+import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../../components/Button/BevelButton";
 import landing from "../../components/ProductLanding.module.css";
 import { ShufflingWord } from "../../components/ShufflingWord/ShufflingWord";
@@ -23,6 +23,7 @@ import { MonitorEvents } from "../MonitorEvents";
 import { ValiditySection } from "../ValiditySection";
 import page from "./metadata";
 import styles from "./page.module.css";
+import { RELIABILITY_SETUP_PROMPT } from "./setup-prompt";
 
 export const metadata = createPageMetadata(page);
 
@@ -34,12 +35,6 @@ const OUTCOMES = [{ label: "production ready" }, { label: "reliable" }, { label:
 
 /* What Cloud does, under the headline: the page's three beats in order. */
 const HERO_CHECKS = ["Monitor renders", "Autofix broken UI", "Debug failures"];
-
-/* What each section's agent button copies: the OpenUI skill, then the setup
-   that section is about, in the shape of the Gateway setup prompt. */
-const MONITOR_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Then use the skill to set up OpenUI Monitor in my app: Reliability Monitoring for production, and the Inspect developer tool for development.`;
-const DEBUG_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Then use the skill to pull my open OpenUI Cloud Debug issues and fix the root cause of each in my prompts and component library.`;
-const AUTOFIX_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to move my app onto OpenUI Gateway or keep my existing inference and call the Autofix API, then use the skill to complete it.`;
 
 /* The eight questions a team asks before it turns on Monitor and Autofix:
    setup first, then how Autofix behaves, then what is seen and kept. */
@@ -57,9 +52,9 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "Is Autofix rule-based?",
+    question: "How does Autofix work?",
     answer: [
-      "It uses both rules and a model. The OpenUI parser validates output first, and output that is already valid passes through untouched and is never sent to the fixing model.",
+      "It's rule-based plus an LLM. The OpenUI parser validates output first, and output that is already valid passes through untouched and is never sent to the fixing model.",
       "What fails validation goes through our Autofix pipeline, which combines deterministic code with a model and makes up to two attempts per generation. Gateway runs it during the stream.",
     ],
   },
@@ -82,9 +77,9 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "What does Monitor store?",
+    question: "How can I use Monitor without sharing my data?",
     answer: [
-      "You choose. Store the entire errored response for easier debugging, or only the metadata and the error message.",
+      "Set Monitor to store only the metadata and the error message, so your generated responses are never kept. If you want easier debugging, you can choose to store the entire errored response instead.",
     ],
   },
   {
@@ -98,7 +93,11 @@ const FAQS: MarketingFaq[] = [
 function Actions({ className = "" }: { className?: string }) {
   return (
     <div className={`${gatewayStyles.ctaGroup} ${className}`}>
-      <AgentPicker command={GATEWAY_SETUP_PROMPT} runner={false} className={styles.agentButton} />
+      <AgentPicker
+        command={RELIABILITY_SETUP_PROMPT}
+        runner={false}
+        className={styles.agentButton}
+      />
       <BevelButton
         href={DEMO}
         external
@@ -299,7 +298,7 @@ export default function CloudPage() {
           commandSlot={
             <div className={gatewayStyles.ctaGroup}>
               <AgentPicker
-                command={GATEWAY_SETUP_PROMPT}
+                command={RELIABILITY_SETUP_PROMPT}
                 runner={false}
                 className={styles.agentButton}
               />
@@ -330,9 +329,9 @@ export default function CloudPage() {
               Discover rendering <span className={styles.errorPulse}>errors</span> your logs miss.
             </>
           }
-          prompt={MONITOR_PROMPT}
+          prompt={RELIABILITY_SETUP_PROMPT}
           agentLabel="Setup Monitor"
-          docs="/docs/reliability"
+          docs="/docs/reliability/dashboard"
           primary={{
             title: (
               <>
@@ -370,7 +369,7 @@ export default function CloudPage() {
               before users see them.
             </>
           }
-          prompt={AUTOFIX_PROMPT}
+          prompt={RELIABILITY_SETUP_PROMPT}
           agentLabel="Setup Autofix"
           docs="/docs/autofix"
           primary={{
@@ -393,9 +392,9 @@ export default function CloudPage() {
               <span className={styles.debugPulse}>Resolve</span> the cause, not just the symptom.
             </>
           }
-          prompt={DEBUG_PROMPT}
+          prompt={RELIABILITY_SETUP_PROMPT}
           agentLabel="Setup Debug"
-          docs="/docs/reliability"
+          docs="/docs/reliability/optimizing"
           primary={{
             title: (
               <>

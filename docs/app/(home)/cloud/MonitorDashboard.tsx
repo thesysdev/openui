@@ -16,7 +16,7 @@ import { RecoverySankey } from "./RecoverySankey";
 
 /* A still of the Monitor dashboard for the Monitor card: one fictional app's
    last 30 days. The figures reconcile with each other and with the page:
-   7.0% of requests hit an error, and Autofix repaired 88% of the ones it
+   7.0% of requests hit an error, and Autofix repaired 99% of the ones it
    could. Every series is seeded, so the picture is the same on every render. */
 
 const DAYS = 30;
@@ -26,7 +26,7 @@ type Tone = "neutral" | "failed" | "recoverable" | "recovered";
 
 /* The five error types. Failed types can't be repaired; the rest can, and
    `recovered` is how many were. They sum to the cards above them:
-   failed 1,208, recoverable 2,174, recovered 1,913. */
+   failed 1,208, recoverable 2,174, recovered 2,153. */
 const TYPES: {
   code: string;
   what: string;
@@ -36,7 +36,7 @@ const TYPES: {
   seed: number;
 }[] = [
   /* Unrecoverable (none fixed) sum to 1,208; the rest to 2,174, of which
-     1,913 fixed: the cards' figures. */
+     2,153 fixed: the cards' figures. */
   {
     code: "truncated-stream",
     what: "Responses ended without a completion signal",
@@ -50,7 +50,7 @@ const TYPES: {
     what: "Values failed the component schema",
     Icon: Shapes,
     count: 712,
-    recovered: 631,
+    recovered: 705,
     seed: 23,
   },
   {
@@ -58,7 +58,7 @@ const TYPES: {
     what: "Output referenced unregistered components",
     Icon: Puzzle,
     count: 486,
-    recovered: 427,
+    recovered: 481,
     seed: 37,
   },
   {
@@ -66,7 +66,7 @@ const TYPES: {
     what: "Statements never reached the root",
     Icon: Unlink,
     count: 418,
-    recovered: 362,
+    recovered: 414,
     seed: 41,
   },
   {
@@ -74,7 +74,7 @@ const TYPES: {
     what: "Cards rendered without a required title",
     Icon: SquareDashed,
     count: 326,
-    recovered: 289,
+    recovered: 323,
     seed: 47,
   },
   {
@@ -82,7 +82,7 @@ const TYPES: {
     what: "Required props came back null",
     Icon: Ban,
     count: 232,
-    recovered: 204,
+    recovered: 230,
     seed: 59,
   },
   {
@@ -147,7 +147,7 @@ function series(seed: number, { ramp = 0.6, noise = 0.35, spikes = 2 } = {}) {
 const TOTAL_SERIES = series(5, { ramp: 0.9, noise: 0.3, spikes: 2 });
 const FAILED_SERIES = series(9, { ramp: 0.1, noise: 0.2, spikes: 3 });
 const RECOVERABLE_SERIES = series(17, { ramp: 0.5, noise: 0.6, spikes: 2 });
-const RECOVERED_SERIES = RECOVERABLE_SERIES.map((v, i) => v * (0.86 + ((i * 7) % 5) * 0.01));
+const RECOVERED_SERIES = RECOVERABLE_SERIES.map((v, i) => v * (0.98 + ((i * 7) % 3) * 0.005));
 
 /* One fine pattern per series, so they read apart beyond colour: lines for
    the total, a hatch for failures, dots for recoverable, the hatch the other

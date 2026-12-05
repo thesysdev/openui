@@ -4,7 +4,7 @@ import { withDevtoolsAttribution } from "../lib/links";
 import { ColorMode, FONT, theme, ThemeTokens } from "../theme";
 
 const FEATURES = [
-  "Automatically fix 88% of the errors",
+  "Automatically fix 99% of validation errors",
   "Track requests & generations for free",
 ] as const;
 

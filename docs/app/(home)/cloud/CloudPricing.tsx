@@ -4,12 +4,15 @@ import { BevelButton } from "../components/Button/BevelButton";
 import styles from "./CloudPricing.module.css";
 
 /* What each product costs, as the page's checks: the product in ink, its
-   price after it. The dashboard and DevTool are free, Autofix is free up to a volume and then
-   priced per million, Debug comes with it. The full plans live on /pricing. */
+   price after it. Ingestion is free up to 10K events and then priced per
+   thousand, the Monitor dashboard adds nothing on top, Autofix charges only
+   for responses it fixes, and Debug is an open-source DevTool, always free.
+   The full plans live on /pricing. */
 const POINTS = [
-  { product: "Dashboard and DevTool", price: "Always free" },
-  { product: "Autofix", price: "Free up to 100K requests, then $1 per 1M" },
-  { product: "Debug", price: "Included" },
+  { product: "Debug", price: "Always free and open source" },
+  { product: "Ingestion", price: "Free up to 10K events, then $0.25 per 1,000 events" },
+  { product: "Monitor dashboard", price: "No additional cost" },
+  { product: "Autofix", price: "$0.02 per fix, only for responses that are fixed" },
 ];
 
 /* One banner in the product cards' grey: the title with the prices as
