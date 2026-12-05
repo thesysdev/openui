@@ -14,12 +14,19 @@ A chat application built with [Nuxt 3](https://nuxt.com), [Vercel AI SDK](https:
 ### Prerequisites
 
 - Node.js 18+
-- pnpm, npm, or Bun
-- An OpenUI Cloud API key (https://console.thesys.dev/keys)
+- pnpm
+- An OpenUI Cloud API key (https://console.thesys.dev/keys). It is required: the chat route sends every request to the Thesys API with `THESYS_API_KEY`, and fails without it.
 
 ### Install dependencies
 
-From this example directory:
+The example uses `@openuidev/vue-lang` and `@openuidev/lang-core` from this repository (`link:` dependencies). Build them first, from the repository root:
+
+```bash
+pnpm install
+pnpm --filter @openuidev/lang-core --filter @openuidev/vue-lang build
+```
+
+Then, from this example directory:
 
 ```bash
 pnpm install --ignore-workspace
