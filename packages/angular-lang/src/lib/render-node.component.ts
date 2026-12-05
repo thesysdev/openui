@@ -16,6 +16,7 @@ import {
   untracked,
   ViewChild,
   ViewContainerRef,
+  ViewEncapsulation,
   type DestroyableInjector,
   type OnChanges,
   type OnDestroy,
@@ -119,7 +120,10 @@ function inputsOf(type: Type<object>): Set<string> {
 @Component({
   selector: "openui-render-node",
   template: `<ng-container #slot /><ng-template #text let-value>{{ value }}</ng-template>`,
-  styles: [":host { display: contents; }"],
+  // Global (no encapsulation) so it reaches the component hosts it creates. `:where` gives the
+  // hosts' rule no specificity: a component's own `:host { display: ... }` wins over it.
+  styles: ["openui-render-node, :where([openui-node]) { display: contents; }"],
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
@@ -314,7 +318,8 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
    * when it throws, the probe is destroyed, the current instance stays, and the error is rethrown.
    *
    * Both make the host element from the component's selector (`ng-component` without one) and
-   * give it no box, so the two paths produce the same DOM.
+   * mark it `openui-node` (no box unless the component's `:host` sets a display), so the two
+   * paths produce the same DOM.
    */
   private create(
     entry: ElementEntry,
@@ -343,7 +348,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
             environmentInjector: this.environmentInjector,
             elementInjector: injector ?? this.injector,
           });
-      (ref.location.nativeElement as HTMLElement).style.display = "contents";
+      (ref.location.nativeElement as HTMLElement).setAttribute("openui-node", "");
       this.setInputs(ref, entry.type, ctx, node);
       this.detectChanges(ref, ctx);
     } catch (error) {
