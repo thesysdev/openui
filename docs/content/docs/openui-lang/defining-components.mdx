@@ -273,7 +273,6 @@ export const shopLibrary = openuiChatLibrary.extend({
 
 - `add` takes new components. `slots` puts one in a parent's signature, as `"Parent.prop"`.
 - The shorthand `"Card"` works when the parent has exactly one content slot.
-- A content slot is a prop whose type is a union of components, or an optional or array of such a union. A single component type, such as `z.array(Item.ref)`, is not one: declare `z.array(z.union([Item.ref, Other.ref]))` to let `extend` add to it.
 - `override` replaces a component of the same name. `remove` drops it from the library and from every parent.
 - Create the derived library once, at module scope. A new library on every render makes the `Renderer` parse again from the start.
 

@@ -196,7 +196,7 @@ props: z.object({ label: z.string(), action: action().optional() });
 
 ## `library.extend(extension)`
 
-Returns a new library with the additions. The base library is unchanged. See [Extending a library](/docs/openui-lang/defining-components#extending-a-library).
+Returns a new library with the additions. The base library is unchanged. A content slot is a union of components (or an optional or array of one); `z.array(Item.ref)` is not one. See [Extending a library](/docs/openui-lang/defining-components#extending-a-library).
 
 ```ts
 interface LibraryExtension {

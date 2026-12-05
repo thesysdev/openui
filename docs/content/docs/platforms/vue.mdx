@@ -11,11 +11,9 @@ description: Render streamed OpenUI Lang with your own Vue 3 components.
 npm install @openuidev/vue-lang zod
 ```
 
-In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly: Nuxt auto-imports Vue's versions, and Vue's `defineComponent` silently drops the prop signature while Vue's `reactive` throws.
-
 ## Components
 
-A registered component receives the parsed values as `props`; `useRenderNode()` renders child elements. Declare the props with `ComponentRenderProps`, or Vue forwards the undeclared ones to the root element as attributes. Props may be incomplete while the model streams; use optional access in templates.
+A registered component receives the parsed values as `props`; `useRenderNode()` renders child elements. Props may be incomplete while the model streams; use optional access in templates.
 
 ```vue title="Greeting.vue"
 <script setup lang="ts">
@@ -168,28 +166,12 @@ export const systemPrompt = library.prompt({
     `$query = ""
 root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
   ],
-  additionalRules: [
-    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: build forms from this app's own field and button components.",
-  ],
 });
 ```
 
 ### Custom actions and functions
 
-`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`. Arguments are positional, in the order of the action's `params` schema, so the model writes:
-
-```text
-$query = ""
-root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
-```
-
-Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
-
-With `moduleResolution` set to `NodeNext` (or `Node16`), relative imports need the `.js` extension: `import { library } from "./library.js"`.
-
-### Prompts with tools
-
-When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`, in the order of its `params` schema.
 
 ## Render
 

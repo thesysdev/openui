@@ -15,7 +15,7 @@ npm install @openuidev/angular-lang zod
 
 One file: the components, a custom function, a custom action, and the library. Build the library once, at module scope.
 
-- A component declares a `props` input. `defineComponent` checks that the input accepts what its schema produces: a hand-written type works when it does (`input<{ name?: string }>()` for `Greeting`), but `value?: string` for a `reactive()` prop does not compile, because the schema types that prop as a `StateField`. Typing `props` with `z.infer<typeof schema>` always matches. Plain `@Input()` fields still work.
+- A component declares a `props` input. Type it with `z.infer<typeof schema>` when the schema has a `reactive()` prop: that prop is a `StateField`, not a string.
 - **Bind an input to `$state`:** mark the prop with `reactive()` and read it with `injectStateField()`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field.
 - **A button that runs an action:** an `action()` prop holds the action the model wrote; `injectTriggerAction()` runs it, or sends the label as the next message when there is none.
 
@@ -144,28 +144,12 @@ export const systemPrompt = library.prompt({
     `$query = ""
 root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
   ],
-  additionalRules: [
-    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: build forms from this app's own field and button components.",
-  ],
 });
 ```
 
 ### Custom actions and functions
 
-`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `(action)` with its name as `type` and its arguments as `params`. Arguments are positional, in the order of the action's `params` schema, so the model writes:
-
-```text
-$query = ""
-root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
-```
-
-Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
-
-With `moduleResolution` set to `NodeNext` (or `Node16`), relative imports need the `.js` extension: `import { library } from "./library.js"`.
-
-### Prompts with tools
-
-When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `(action)` with its name as `type` and its arguments as `params`, in the order of its `params` schema.
 
 ## Render
 

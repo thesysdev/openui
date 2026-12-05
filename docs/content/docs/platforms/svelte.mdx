@@ -152,28 +152,12 @@ export const systemPrompt = library.prompt({
     `$query = ""
 root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
   ],
-  additionalRules: [
-    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: build forms from this app's own field and button components.",
-  ],
 });
 ```
 
 ### Custom actions and functions
 
-`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`. Arguments are positional, in the order of the action's `params` schema, so the model writes:
-
-```text
-$query = ""
-root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
-```
-
-Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
-
-With `moduleResolution` set to `NodeNext` (or `Node16`), relative imports need the `.js` extension: `import { library } from "./library.js"`.
-
-### Prompts with tools
-
-When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`, in the order of its `params` schema.
 
 ## Render
 
@@ -198,8 +182,6 @@ When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filte
 ```
 
 `response` is the accumulated model output. `LibraryActionEvent<typeof library>` types the event by the library's actions.
-
-When server rendering, a component that throws fails the whole `render()` from `svelte/server`: Svelte runs `<svelte:boundary>` on the server only from 5.53, and only when `render()` gets a `transformError` option. Pass `transformError` to drop the failed element and render the rest, or render the message on the client only.
 
 ## Next steps
 

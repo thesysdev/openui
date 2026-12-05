@@ -47,7 +47,7 @@ dependencies: [
 
 In Xcode: **File > Add Package Dependencies**, enter `https://github.com/thesysdev/openui`, choose Up to Next Major Version from `1.3.0`, and add the `OpenUI` product.
 
-When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. A package added by path is trusted without asking. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
+When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
 
 ## Define a component
 
@@ -124,7 +124,7 @@ final class SpecExportTests: XCTestCase {
 }
 ```
 
-Replace `App` with your app's module name. With the test at `Tests/AppTests/SpecExportTests.swift`, it writes `Tests/openui-spec.json` (each `deletingLastPathComponent()` goes up one level from the test file). Change the path to write it elsewhere, and run the test again after you change a component.
+Replace `App` with your app's module name. With the test at `Tests/AppTests/SpecExportTests.swift`, it writes `Tests/openui-spec.json`. Run it again after you change a component.
 
 ## Backend prompt
 
@@ -150,17 +150,14 @@ bookForm = Form("booking", [seat, confirm])
 seat = SeatPicker("seat", ["1A", "1B", "2A"], {required: true})
 confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
     ],
-    additionalRules: [
-      `Today is ${today}.`,
-      "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as SeatPicker and the submit Button directly in Form's children list, Form(name, [fields..., button]).",
-    ],
+    additionalRules: [`Today is ${today}.`],
   },
 });
 ```
 
-Write the examples with your own components. When the library has tools, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
+Write the examples with your own components. Today's date lets the model resolve dates such as "tomorrow".
 
-Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a POST route in your server, written here as a Next.js-style route handler, that sends each chunk as an SSE `data: {"delta": ...}` frame and `{"done": true}` at the end. `new OpenAI()` reads the `OPENAI_API_KEY` environment variable:
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a POST route that sends each chunk as an SSE `data: {"delta": ...}` frame and `{"done": true}` at the end:
 
 ```ts title="server.ts"
 import OpenAI from "openai";
@@ -297,8 +294,6 @@ struct SeatPicker: View {
 }
 ```
 
-The field's value is stored in its form and sent in `formState`. A field the model binds to a `$variable` stores its value in that variable instead. A form whose fields are all bound sends the whole state, `$variables` included, as React does; a form with any field of its own sends only that form's fields.
-
 Define a form and its submit button. SwiftUI already uses the names `Form` and `Button`, so name your types differently and give the model those names with `@OpenUIName`:
 
 ```swift
@@ -374,6 +369,6 @@ let saved = message.state.json
 message.state = try OpenUIState(json: saved)
 ```
 
-`error.code.rawValue` is the wire code (`type-mismatch`); `error.code` alone prints the case name (`typeMismatch`). `onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. The `state` binding does the job of React's `initialState` and `onStateUpdate`: every user change writes to it, and setting it restores a saved state. What it writes holds every `$variable`, declared defaults included (`{"$name": "Ann", "$trip": "Round trip"}`); declaring a default alone writes nothing.
+`error.code.rawValue` is the wire code (`type-mismatch`); `error.code` alone prints the case name (`typeMismatch`). `onOpenUIError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. The `state` binding does the job of React's `initialState` and `onStateUpdate`: every user change writes to it, and setting it restores a saved state.
 
 See the [SwiftUI API reference](/docs/api-reference/swift-lang).
