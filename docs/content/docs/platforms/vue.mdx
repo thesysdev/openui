@@ -11,6 +11,8 @@ description: Render streamed OpenUI Lang with your own Vue 3 components.
 npm install @openuidev/vue-lang zod
 ```
 
+In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly: Nuxt auto-imports Vue's versions, and Vue's `defineComponent` silently drops the prop signature while Vue's `reactive` throws.
+
 ## Components
 
 A registered component receives the parsed values as `props`; `useRenderNode()` renders child elements. Declare the props with `ComponentRenderProps`, or Vue forwards the undeclared ones to the root element as attributes. Props may be incomplete while the model streams; use optional access in templates.
