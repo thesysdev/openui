@@ -6,6 +6,7 @@ export type {
   ComponentGroup,
   DefinedAction,
   DefinedFunction,
+  LibraryJSONSchema,
   PromptOptions,
   SubComponentOf,
   ToolDescriptor,
@@ -22,7 +23,7 @@ export type {
 
 // ─── Renderer ───
 
-export type { ToolProviderInput } from "@openuidev/lang-core/runtime";
+export type { ActionConfig, ToolProviderInput } from "@openuidev/lang-core/runtime";
 export type { RendererProps } from "./renderer-props.js";
 
 export { getRendererQuery } from "./renderer-context.js";

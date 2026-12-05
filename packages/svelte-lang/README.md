@@ -222,7 +222,8 @@ Svelte components receive `renderNode` as a **snippet prop** (not via context). 
 
 A component that holds a value reads and writes it through `createStateField`, never local
 state: bound to a `$variable` when the program passes one, else stored as a form field (in
-the enclosing `Form`, if any).
+the enclosing `Form`, if any). Bind `field.value` itself: a `$derived` copy or a destructured
+`value` won't update.
 
 ```svelte
 <!-- Rating.svelte -->
@@ -380,9 +381,11 @@ import type {
   ComponentGroup,
   SubComponentOf,
   PromptOptions,
+  LibraryJSONSchema,
 
   // Rendering
   RendererProps,
+  ActionConfig, // the action argument of ui.triggerAction
   OpenUIContextValue,
   FormNameArg, // a form name or a getter for it, as getFieldValue/setFieldValue/triggerAction take it
 
@@ -426,7 +429,6 @@ const schema = library.toJSONSchema();
 - The runtime moved into `@openuidev/lang-core/runtime` (1.3). The package depends on `@openuidev/lang-core ~1.3.0`; the public svelte-lang API keeps its names.
 - If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 alongside svelte-lang, so the app does not end up with two copies of lang-core.
 - `ToolProviderInput` is exported (the type of `toolProvider`).
-- `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang: `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - Validators (`validate`, `parseRules`, `parseStructuredRules`, `builtInValidators`) are re-exported from the package index only.
 - `createFormValidation()` runs lang-core's field validator.
 - `OpenUIContextValue` adds `isQueryLoading`, `store`, `storeSnapshot`, `querySnapshot`, `evaluationContext`, `getParseResult` and `queryManager`, and `FormValidationContextValue` adds `getFieldError`. Code that reads them needs no change; code that builds its own object for `setOpenUIContext()` or `setFormValidationContext()` must add the new fields (or use the values `<Renderer>` and `createFormValidation()` provide).
