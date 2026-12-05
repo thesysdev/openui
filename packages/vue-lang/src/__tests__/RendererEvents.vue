@@ -1,4 +1,5 @@
-<!-- Type test (vue-tsc): @action, @error and @state-update on <Renderer> are typed. -->
+<!-- Type test (vue-tsc, run by `ci`): @action, @error and @state-update on <Renderer> are typed.
+     Pins the `as unknown as RendererComponent` cast in Renderer.ts. -->
 <script setup lang="ts">
 import { z } from "zod/v4";
 import { defineAction, type ActionEvent, type OpenUIError } from "../index.js";

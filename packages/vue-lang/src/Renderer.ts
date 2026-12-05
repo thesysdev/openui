@@ -326,6 +326,7 @@ export type RendererComponent = GenericRenderer & {
 /**
  * Render with the default presentation, or compose slots around one shared runtime. Cast to add
  * the generic signature, which `defineComponent` cannot infer; the component is unchanged.
+ * __tests__/RendererEvents.vue pins the cast (vue-tsc).
  */
 export const Renderer = Object.assign(DefaultRenderer, {
   Root: RendererRoot,

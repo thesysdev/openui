@@ -1,5 +1,7 @@
 // exports.ts of react-lang 1.2: the public names the Vue package adds.
-import { expect, it } from "vitest";
+import type { LibraryJSONSchema as CoreLibraryJSONSchema } from "@openuidev/lang-core";
+import type { ActionConfig as CoreActionConfig } from "@openuidev/lang-core/runtime";
+import { expect, expectTypeOf, it } from "vitest";
 import { isProxy, reactive } from "vue";
 import * as api from "../index.js";
 
@@ -38,4 +40,9 @@ it("creates libraries that stay raw inside reactive state", () => {
   const state = reactive({ library, derived: library.extend({}) });
   expect(isProxy(state.library)).toBe(false);
   expect(isProxy(state.derived)).toBe(false);
+});
+
+it("exports the 0.4 types ActionConfig and LibraryJSONSchema", () => {
+  expectTypeOf<api.ActionConfig>().toEqualTypeOf<CoreActionConfig>();
+  expectTypeOf<api.LibraryJSONSchema>().toEqualTypeOf<CoreLibraryJSONSchema>();
 });
