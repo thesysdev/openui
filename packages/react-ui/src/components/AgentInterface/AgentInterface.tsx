@@ -10,6 +10,7 @@ import {
   type UserMessage,
 } from "@openuidev/react-headless";
 import type { ActionEvent, Library } from "@openuidev/react-lang";
+import { Renderer } from "@openuidev/react-lang";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import {
   Children,
@@ -19,6 +20,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type FC,
   type ReactElement,
   type ReactNode,
@@ -84,6 +86,14 @@ export interface AgentInterfaceProps extends Omit<ChatProviderProps, "children">
   componentLibrary?: Library;
   /** Receives the actions the chat does not handle itself, such as custom actions from `defineAction`. */
   onAction?: (event: ActionEvent) => void;
+  /**
+   * Resolves `Query()`/`Mutation()` calls in generated programs. Applied to the
+   * built-in assistant message when `components.AssistantMessage` is not given.
+   * Provide a function map (`{ tool_name: async (args) => result }`) or an MCP client.
+   */
+  toolProvider?: ComponentProps<typeof Renderer>["toolProvider"];
+  /** Custom loading indicator shown while a `Query()` resolves. */
+  queryLoader?: ComponentProps<typeof Renderer>["queryLoader"];
   /** Explicit component overrides. Takes precedence over GenUI auto-derivation. */
   components?: AgentInterfaceComponents;
   /** Theme props passed to <ThemeProvider>. */
@@ -209,6 +219,8 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
     artifactAutoOpen,
     componentLibrary,
     onAction,
+    toolProvider,
+    queryLoader,
     components,
     theme,
     disableThemeProvider,
@@ -249,12 +261,14 @@ export const AgentInterface: AgentInterfaceComponent = ((props: AgentInterfacePr
           message={message}
           library={componentLibrary}
           onAction={forwardAction}
+          toolProvider={toolProvider}
+          queryLoader={queryLoader}
         />
       );
       return Cmp;
     }
     return undefined;
-  }, [components?.AssistantMessage, componentLibrary, forwardAction]);
+  }, [components?.AssistantMessage, componentLibrary, forwardAction, toolProvider, queryLoader]);
 
   const resolvedUserMessage = useMemo<UserMessageComponent | undefined>(() => {
     if (components?.UserMessage) return components.UserMessage;

@@ -4,6 +4,7 @@ import type { AssistantMessage } from "@openuidev/react-headless";
 import { useThread } from "@openuidev/react-headless";
 import type { ActionEvent, Library } from "@openuidev/react-lang";
 import { buildMessage, Renderer } from "@openuidev/react-lang";
+import type { ComponentProps } from "react";
 import { useCallback, useMemo } from "react";
 import { getLastAssistantMessageId, readMessage } from "../../utils/messages";
 import { AssistantMessageContainer } from "./AssistantMessageContainer";
@@ -14,11 +15,21 @@ export const GenUIAssistantMessage = ({
   message,
   library,
   onAction,
+  toolProvider,
+  queryLoader,
 }: {
   message: AssistantMessage;
   library: Library;
   /** Receives the actions the chat does not handle itself, such as custom actions. */
   onAction?: (event: ActionEvent) => void;
+  /**
+   * Resolves `Query()`/`Mutation()` calls in the generated program.
+   * Forwarded to the `Renderer`, so a host that supplies its own tool functions
+   * does not need its own `AssistantMessage` component.
+   */
+  toolProvider?: ComponentProps<typeof Renderer>["toolProvider"];
+  /** Custom loading indicator shown while a `Query()` resolves. */
+  queryLoader?: ComponentProps<typeof Renderer>["queryLoader"];
 }) => {
   const messages = useThread((s) => s.messages);
   const isRunning = useThread((s) => s.isRunning);
@@ -73,6 +84,8 @@ export const GenUIAssistantMessage = ({
           onAction={handleAction}
           onStateUpdate={handleStateUpdate}
           initialState={initialState}
+          toolProvider={toolProvider ?? null}
+          queryLoader={queryLoader}
         />
       )}
     </AssistantMessageContainer>
