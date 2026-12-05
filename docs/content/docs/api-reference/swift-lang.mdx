@@ -41,9 +41,11 @@ Stored properties are props, in declaration order; add new props at the end. The
 struct FormatPrice {
     var amount: Double
     var currency: String
-    nonisolated func callAsFunction() -> String { "\(currency) \(amount)" }
+    nonisolated func callAsFunction() -> String { "\(currency) \(OpenUIValue.number(amount).displayString)" }
 }
 ```
+
+`@FormatPrice(6120, "INR")` gives `INR 6120`, as React does: `displayString` writes a number as JavaScript's `String(n)`, where Swift's `"\(amount)"` writes `6120.0`.
 
 ## Prop types
 

@@ -124,7 +124,7 @@ final class SpecExportTests: XCTestCase {
 }
 ```
 
-Replace `App` with your app's module name. The test writes `openui-spec.json` two folders above the test file. Run it again after you change a component.
+Replace `App` with your app's module name. With the test at `Tests/AppTests/SpecExportTests.swift`, it writes `Tests/openui-spec.json` (each `deletingLastPathComponent()` goes up one level from the test file). Change the path to write it elsewhere, and run the test again after you change a component.
 
 ## Backend prompt
 
