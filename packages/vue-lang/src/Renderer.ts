@@ -11,6 +11,7 @@ import {
   h,
   inject,
   markRaw,
+  onErrorCaptured,
   provide,
   type Component,
   type ComputedRef,
@@ -21,7 +22,14 @@ import {
 import { provideOpenUIContext, type OpenUIContextValue } from "./context.js";
 import type { Library } from "./library.js";
 import { Button, Spinner, View } from "./parts.js";
-import { renderDeep, RenderNode, SET_RENDER_ERROR, type OptionsComponent } from "./RenderNode.js";
+import {
+  NOTHING_PASSED_ON,
+  PASSED_ON,
+  renderDeep,
+  RenderNode,
+  SET_RENDER_ERROR,
+  type OptionsComponent,
+} from "./RenderNode.js";
 import { useRendererRuntime } from "./useRendererRuntime.js";
 
 export interface RendererQueryState {
@@ -145,6 +153,12 @@ const RendererMessage = defineComponent({
     });
     provideOpenUIContext(context);
     provide(SET_RENDER_ERROR, (boundary, failure) => runtime.setRenderError(boundary, failure));
+    const passedOn = { error: NOTHING_PASSED_ON as unknown };
+    provide(PASSED_ON, passedOn);
+    // Runs after every element boundary inside: the error passed on has left them
+    onErrorCaptured(() => {
+      passedOn.error = NOTHING_PASSED_ON;
+    });
 
     const query = computed<RendererQueryState>(() => {
       const { isQueryLoading: isLoading, queryErrors } = tree.value;
