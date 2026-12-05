@@ -13,7 +13,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.126",
     "@ai-sdk/svelte": "^5.0.185",
-    "@openuidev/lang-core": "1.2.0",
+    "@openuidev/lang-core": "0.4.1",
     "@openuidev/svelte-lang": "0.4.2",
     "ai": "^7.0.185",
     "chart.js": "^4.5.1",
