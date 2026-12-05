@@ -56,7 +56,8 @@ export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
 /**
  * @internal The error a boundary of the Renderer is passing on to the app, so the boundaries
  * around it pass it on too. Per Renderer; the Renderer clears it once the error has passed
- * every boundary, so a later throw of the same value is caught again.
+ * every boundary (or after the current task, when a component on the way stops it), so a later
+ * throw of the same value is caught again.
  */
 export const PASSED_ON: InjectionKey<{ error: unknown }> = Symbol("openui-passed-on");
 export const NOTHING_PASSED_ON = Symbol("nothing");
@@ -150,6 +151,11 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
       if (error === passed.error) return;
       if (!rendering && !childUpdating) {
         passed.error = error;
+        // Errors pass up the boundaries synchronously. A component between them that stops the
+        // error keeps it from the Renderer, so it is also cleared once this pass is over.
+        queueMicrotask(() => {
+          if (passed.error === error) passed.error = NOTHING_PASSED_ON;
+        });
         return;
       }
       if (good === shown && !attempt) {

@@ -2,7 +2,7 @@
 import type { OpenUIError } from "@openuidev/lang-core";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, expect, it, vi } from "vitest";
-import { h, onMounted, ref, watch } from "vue";
+import { h, onErrorCaptured, onMounted, ref, watch } from "vue";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
@@ -289,6 +289,54 @@ it("reports the same error value each time an element's render throws it", async
   await flushPromises();
   expect(renderErrors()).toEqual(["render-error"]);
   expect(errorHandler).toHaveBeenCalledTimes(1);
+});
+
+it("reports a render error after a component between boundaries swallowed the same value from a handler", async () => {
+  // A library component that stops errors from its children, so the event handler's error
+  // never reaches the Renderer
+  const Guard = defineComponent({
+    name: "Guard",
+    props: z.object({ children: z.array(z.any()) }),
+    description: "stops child errors",
+    component: defineRenderer<{ children: unknown[] }>((p) => {
+      onErrorCaptured(() => false);
+      return () => h("section", [p.renderNode(p.props.children)]);
+    }),
+  });
+  const same = new Error("same");
+  const throwing = ref(false);
+  const Same = defineComponent({
+    name: "Same",
+    props: z.object({ text: z.string() }),
+    description: "throws one error value",
+    component: defineRenderer<{ text: string }>((p) => () => {
+      if (throwing.value) throw same;
+      return h(
+        "button",
+        {
+          onClick: () => {
+            throw same;
+          },
+        },
+        p.props.text,
+      );
+    }),
+  });
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Guard, Same] }),
+      response: 'root = Stack([Guard([Same("go")])])',
+      isStreaming: false,
+      onError: (e: OpenUIError[]) => errors.push(e),
+    },
+  });
+  await flushPromises();
+  await wrapper.find("button").trigger("click");
+  await flushPromises();
+  throwing.value = true;
+  await flushPromises();
+  expect((errors.at(-1) ?? []).map((e) => e.code)).toEqual(["render-error"]);
 });
 
 it("leaves an error from a watcher run by state outside the element's props to the app", async () => {
