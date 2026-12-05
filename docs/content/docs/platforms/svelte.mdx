@@ -36,7 +36,7 @@ A registered component receives the parsed values as `props`, and a `renderNode`
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
+Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `bind:value` binds the input:
 
 ```svelte title="TextField.svelte"
 <script lang="ts">
@@ -51,11 +51,7 @@ Mark the prop with `reactive()` in its schema (see `library.ts` below) and read 
   );
 </script>
 
-<input
-  name={field.name}
-  value={field.value ?? ""}
-  oninput={(event) => field.setValue(event.currentTarget.value)}
-/>
+<input name={field.name} bind:value={field.value} />
 ```
 
 ### A button that runs an action
@@ -202,6 +198,8 @@ When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filte
 ```
 
 `response` is the accumulated model output. `LibraryActionEvent<typeof library>` types the event by the library's actions.
+
+When server rendering, a component that throws fails the whole `render()` from `svelte/server`: Svelte runs `<svelte:boundary>` on the server only from 5.53, and only when `render()` gets a `transformError` option. Pass `transformError` to drop the failed element and render the rest, or render the message on the client only.
 
 ## Next steps
 
