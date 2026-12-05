@@ -28,7 +28,7 @@
 		"prepare": "pnpm run build",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
-		"ci": "pnpm run lint:check && pnpm run format:check && pnpm run test && tsc -p tsconfig.test.json --noEmit"
+		"ci": "pnpm run lint:check && pnpm run format:check && pnpm run test && tsc -p tsconfig.test.json --noEmit && pnpm run check"
 	},
 	"keywords": [
 		"openui",
@@ -61,7 +61,7 @@
 		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"svelte": ">=5.50.3",
+		"svelte": "^5.50.3",
 		"zod": "^4.0.8"
 	},
 	"devDependencies": {

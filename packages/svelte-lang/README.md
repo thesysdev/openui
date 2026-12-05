@@ -16,7 +16,7 @@ npm install @openuidev/svelte-lang @openuidev/lang-core zod
 pnpm add @openuidev/svelte-lang @openuidev/lang-core zod
 ```
 
-**Peer dependencies:** `svelte >=5.50.3` (the lowest version the test suite passes on), `zod ^4.0.8`
+**Peer dependencies:** `svelte ^5.50.3` (the lowest version the test suite passes on), `zod ^4.0.8`
 
 This package is a thin Svelte layer over the `@openuidev/lang-core` 1.3 runtime (`@openuidev/lang-core/runtime`): parsing, `$state`, queries and mutations, action plans and structured errors all run in lang-core. svelte-lang supplies the views (components, slots, the element error boundary) and wires one renderer runtime per `Renderer` into Svelte's reactivity.
 
@@ -301,6 +301,12 @@ action plan. `triggerAction` accepts both, so no cast is needed.
 Inside a `Form`, the submitted event's `formState` holds `{ [formName]: { score: { value: 4 } } }`
 for an unbound Rating; a bound one writes `$score` instead.
 
+Assigning `field.value` calls `field.setValue`, so an input binds to it directly:
+
+```svelte
+<input name={props.name} bind:value={field.value} />
+```
+
 ### Parser (Server-Side)
 
 | Export                          | Description                                            |
@@ -360,7 +366,7 @@ Use these inside component renderers to interact with the rendering context:
 | `getIsQueryLoading()`           | `() => boolean`             | Returns a getter for whether any Query is fetching                                                                                                      |
 | `getFormName()`                 | `() => string \| undefined` | Returns a getter for the current form's name (changed in 1.x: was the string)                                                                           |
 | `setFormNameContext(name)`      | `void`                      | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                              |
-| `createStateField(name, value)` | `StateField`                | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live |
+| `createStateField(name, value)` | `StateField`                | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live, and assigning it calls `setValue` (`bind:value={field.value}`) |
 | `useSetDefaultValue(opts)`      | `void`                      | Set a field's default value once streaming completes                                                                                                    |
 
 ### Form Validation
@@ -443,11 +449,12 @@ const schema = library.toJSONSchema();
 - `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
 - A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 - A new `initialState` adds or overwrites state, as in react-lang; it no longer clears the forms it does not list. To show another message with a clean form state, give each message its own `<Renderer>` (for example inside a keyed `{#each}` or `{#key}` block).
-- The peer range is `svelte >=5.50.3` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later, and catches an error a component throws in an `$effect` (keeping the last valid render) only from 5.50.3, which propagates `$effect` errors to `<svelte:boundary>` (sveltejs/svelte#17684); before it the error escapes the boundary.
+- The peer range is `svelte ^5.50.3` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later, and catches an error a component throws in an `$effect` (keeping the last valid render) only from 5.50.3, which propagates `$effect` errors to `<svelte:boundary>` (sveltejs/svelte#17684); before it the error escapes the boundary.
 - **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
 
 ## Known differences
 
+- Server rendering: Svelte runs `<svelte:boundary>` on the server only from 5.53, and only when `render()` from `svelte/server` gets a `transformError` option. Without it, a component that throws while server rendering fails the whole `render()` call. Pass `transformError` to drop the failed element and render the rest, or render the message on the client only.
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` / `useRendererPreview` or observability publishing (`publishObservability`): these react-lang APIs have no Svelte counterpart yet.
 
 ## Correction loop

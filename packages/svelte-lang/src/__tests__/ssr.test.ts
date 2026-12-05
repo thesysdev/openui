@@ -23,4 +23,20 @@ describe("server rendering", () => {
     expect(onAction).not.toHaveBeenCalled();
     expect(onStateUpdate).not.toHaveBeenCalled();
   });
+
+  // Svelte runs error boundaries on the server only when render() gets transformError (5.53)
+  const failing = 'root = Box("", [Box("hello"), Thrower("x", true)])';
+
+  it("a component that throws fails the whole server render without transformError", () => {
+    expect(() => render(Renderer, { props: { library, response: failing } }).body).toThrow("boom");
+  });
+
+  it("with transformError, the element boundary drops the failed element and renders the rest", () => {
+    const { body } = render(Renderer, {
+      props: { library, response: failing },
+      transformError: (error) => ({ message: String(error) }),
+    });
+    expect(body).toContain(">hello<");
+    expect(body).not.toContain("<span>");
+  });
 });
