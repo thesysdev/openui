@@ -260,10 +260,26 @@ private fun OpenUIProcessor.cursorReader(m: TypeModel, codecs: Codecs): String =
         is TypeModel.ListOf -> head +
             "    val items = (v as? OpenUIArray)?.items ?: run { k.skip(v); return null }\n" +
             "    val out = ArrayList<${m.item.kotlin}>(items.size)\n" +
-            "    for (x in items) ${if (m.item.holdsComponents) "${cursorReader(m.item, codecs)}($CTX, x, k)" else codecs.read(m.item, "x")}?.let { out.add(it) }\n" +
+            (if (m.item.holdsComponents && !m.item.takesArray) {
+                // react-lang renderDeep: a nested array (`[list]` with `list` an @Each) is its items in place.
+                "    fun add(x: OpenUIValue, d: Int) {\n" +
+                    "        if (x is OpenUIArray && d < com.openui.lang.NESTING_LIMIT) for (y in x.items) add(y, d + 1)\n" +
+                    "        else ${cursorReader(m.item, codecs)}($CTX, x, k)?.let { out.add(it) }\n" +
+                    "    }\n" +
+                    "    for (x in items) add(x, 0)\n"
+            } else {
+                "    for (x in items) ${if (m.item.holdsComponents) "${cursorReader(m.item, codecs)}($CTX, x, k)" else codecs.read(m.item, "x")}?.let { out.add(it) }\n"
+            }) +
             "    return ${m.wrap("out")}\n}\n"
         else -> error("no cursor reader for $m")
     }
+}
+
+/** An array can be a value of this type: a list, any value, or a union with one of them. */
+private val TypeModel.takesArray: Boolean get() = when (this) {
+    is TypeModel.ListOf, TypeModel.AnyValue -> true
+    is TypeModel.Union -> leaves.any { it.takesArray }
+    else -> false
 }
 
 /**
