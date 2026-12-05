@@ -138,5 +138,8 @@ What the app draws:
   budget (`.intelligentPhotoBudget()` gives a subtree its own). SVG photos are not decoded and show
   the empty state.
 - Popover, Select and DatePicker open SwiftUI popovers, never sheets.
+- A Checkbox with `{required: true}` does not block a Form's send while unticked: the runtime's
+  `required` rule counts `false` as a value, and a field cannot yet give the rule another value to
+  check. The TypeScript library reports an unticked box as empty.
 - Celebration's confetti is an overlay hosted by the program's root container (a Col, Row, Box or
   Card), and shows nothing under Reduce Motion.

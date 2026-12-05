@@ -128,7 +128,15 @@ private struct LayoutPanel: View {
         if child.is(OIUBox.self) || child.is(OIUCard.self) {
             item.minimum = 2 * child.inset(nestedCard: nestedCard || card, compact: viewport.map { $0.width <= 640 } ?? false)
         }
-        if child.is(OIUDivider.self) { item.height = .points(1) }
+        if child.is(OIUDivider.self) {
+            item.height = .points(1)
+            // In a Row the rule takes the width its siblings leave: at 100% it would shrink them
+            // with it, and a word a point too narrow breaks inside (CSS lets it overflow unseen).
+            if props.row {
+                item.width = nil
+                item.grow = 1
+            }
+        }
         if child.is(OIUSpacer.self) { item.grow = 1 }
         if let box = child.box {
             item.wrapsColumn = box.direction != .row && box.wrap == true

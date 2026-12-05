@@ -27,6 +27,19 @@ final class LayoutDrawingTests: XCTestCase {
         XCTAssert(red.isClose(to: try swatch(.hex(0xff0000), over: .white)), "\(red)")
     }
 
+    func testADividerInARowTakesTheWidthItsSiblingsLeave() throws {
+        let drawn = Drawn("""
+        root = Row([a, Divider(), b], 2)
+        a = Text("left")
+        b = Text("right")
+        """, width: 240, height: 80)
+        let left = try drawn.frame(0), rule = try drawn.frame(1), right = try drawn.frame(2)
+        XCTAssertLessThan(left.height, 30, "the word stays on one line")
+        XCTAssertLessThan(right.height, 30, "the word stays on one line")
+        XCTAssertEqual(right.maxX, 240)
+        XCTAssertEqual(rule.width, 240 - left.width - right.width - 16, accuracy: 0.5, "the rule fills the rest")
+    }
+
     func testFlowSpacesBlocksLikeAnArticleAndExplicitGapWins() throws {
         let drawn = Drawn("""
         root = Col([Divider(), Divider(), nested, explicit])
