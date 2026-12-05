@@ -99,8 +99,7 @@ Packages: `com.openui.compose` (the runtime), `com.openui.annotations` (the anno
 (the value model: `OpenUIValue`, `OpenUIObject`, `OpenUIArray`, `OpenUIElement`, `OpenUIError`). The runtime ships
 no components and no theme: an app registers its own components (or a component library's), and each library owns
 its look. With the plugin, add no KSP plugin line, `openui-compose` or `openui-ksp` yourself: it adds them at its
-own version (a newer KSP your build applies wins). The plugin is for Android app and library modules; applied to
-any other module, the build fails saying so. Without the plugin there is no `openuiExportSpec`, and the module object
+own version (a newer KSP your build applies wins). Without the plugin there is no `openuiExportSpec`, and the module object
 (`AppOpenUI`) is written only with the KSP option `openui.moduleName` (`ksp { arg("openui.moduleName", "App") }`).
 AndroidX Compose 1.13.1 needs compileSdk 37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`.
 
@@ -140,8 +139,7 @@ fun Chat(messages: List<ChatMessage>, vm: ChatViewModel, modifier: Modifier = Mo
 }
 ```
 
-Key the list by message id: an unkeyed list gives a message's slot to the next one, and the new message
-inherits its state and results.
+Key the list by message id, or a message inherits another's state.
 
 One assistant message is one `OpenUIView`. The model writes statements (`root = FlightCard(from, "CDG",
 Action([@ToAssistant("Book it")]))`, `from = "LHR"`); `root` is drawn, a name may be used before its statement
@@ -165,9 +163,8 @@ You annotate a declaration; openui-ksp generates one value for it, which you reg
   no R8 keep rules. Names are red in the IDE until the first build. A processor error points at the declaration or
   parameter with its fix and fails the build (its `<Name>Component` handle is still generated). Read the first
   error: the ones after it are usually "Unresolved reference" follow-ons of the same cause.
-- Each is generated in its declaration's package with its visibility. The module object goes in the longest package
-  prefix all declarations share (`openui.generated` if none), so a declaration in another package can move it. It
-  is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`. The plugin
+- Each is generated in its declaration's package with its visibility. The module object goes in the package all declarations
+  share (`openui.generated` if none). It is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`. The plugin
   runs the processor on main and unit-test sources; the test one is `AppTestOpenUI`. Annotations are in `com.openui.annotations`, the value model
   in `com.openui.lang`, the rest in `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
   companion (`OpenUILibrary.Standard`).
@@ -381,8 +378,7 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   (from `onStateUpdate`) and pass it back; a `saved` arriving later loads while the user has not edited. A state
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(snapshot)` fires once per user edit or action
-  change (`@Set`, `@Reset`), never for defaults or restore; the state it reports holds every `$variable`, declared
-  defaults included (`{"$name": "Ann", "$trip": "Round trip"}`).
+  change (`@Set`, `@Reset`), never for defaults or restore; it reports declared defaults too.
 - Hoist the `OpenUIState` per message to keep its query and mutation results too (in memory, never in the Bundle). A
   state from `rememberOpenUIState` called above the `LazyColumn` (in a `key(message.id)` per message), or one
   the app keeps in a ViewModel (`OpenUIState(saved)`, registered with `addCloseable(state)`), keeps the
@@ -422,8 +418,8 @@ OpenUIView(text, streaming, AppLibrary) {
 val (top-level or in a top-level object); `-Popenui.specFile=...` sets the path, `-Popenui.variant=paidRelease` (or
 `openui { variant = ... }`) the Android variant. Run alone without a library it fails; across all modules it skips
 those. In CI, export and `git diff --exit-code` the file. In your own code the same JSON is `library.specJson`.
-The export loads the library on the JVM, without Android: if it fails with `NoClassDefFoundError: android/...`, a
-top-level declaration in the library's file touches Android; keep top-level declarations there Android-free.
+The export loads the library on the JVM: keep top-level declarations in its file Android-free, or it fails with
+`NoClassDefFoundError: android/...`.
 
 The file is lang-core's LibrarySpec plus `tools`; the app never sends it. On the backend, build the system
 prompt with lang-core:
