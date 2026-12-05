@@ -206,7 +206,7 @@ Pass the library to the `Renderer` from `@openuidev/react-lang`, or to `AgentInt
 <Renderer library={library} response={response} onError={(errors) => console.warn(errors)} />
 ```
 
-The Vue, Svelte, and Angular renderers are on 0.4 and do not run custom functions yet. Parsers built from `library.toJSONSchema()`, including Autofix in `@openuidev/server`, accept the calls.
+Every renderer runs custom functions; see [Platforms](/docs/platforms). Parsers built from `library.toJSONSchema()`, including Autofix in `@openuidev/server`, accept the calls.
 
 ## Complete example
 

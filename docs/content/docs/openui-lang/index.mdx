@@ -10,6 +10,8 @@ import { GatewayCallout } from "./components/gateway-callout";
 
 OpenUI Lang is an open, compact language for describing interfaces with components your application controls. Models generate it efficiently, renderers can display it progressively, and applications can use it with any model provider, agent framework, or chat library.
 
+The examples in this section use React. For SwiftUI, Jetpack Compose, Svelte, Vue, and Angular equivalents, see [Platforms](/docs/platforms).
+
 <GatewayCallout description="For production, route generation through the Gateway to correct invalid OpenUI Lang while it streams and recover from provider failures." />
 
 ## Architecture at a Glance
@@ -20,7 +22,7 @@ OpenUI Lang is an open, compact language for describing interfaces with componen
 
 2.  **LLM generates OpenUI Lang**: Instead of returning markdown, the model outputs a compact, line-oriented syntax (e.g., `root = Stack([chart])`) constrained to your component library.
 
-3.  **Streaming render**: On the client, the `<Renderer />` component parses each line as it arrives and maps it to your React components. Structure renders first, then data fills in.
+3.  **Streaming render**: On the client, the `<Renderer />` component parses each line as it arrives and maps it to your components. Structure renders first, then data fills in.
 
 The result is a native UI dynamically composed by the AI, streamed efficiently, and rendered safely from your own components. For data-driven apps with live tools and reactive state, see [Architecture](/docs/openui-lang/architecture).
 

@@ -1,0 +1,208 @@
+---
+title: Vue
+description: Render streamed OpenUI Lang with your own Vue 3 components.
+---
+
+`@openuidev/vue-lang` renders OpenUI Lang with your Vue 3 components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/vue-lang zod
+```
+
+## Components
+
+Keep the prop schemas in a `.ts` file. A component types its props from its schema with `defineProps<ComponentRenderProps<typeof Schema>>()`, and `<RenderNode :value="...">` renders child elements.
+
+```ts title="schemas.ts"
+import { action, reactive } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+
+export const GreetingSchema = z.object({ name: z.string() });
+export const StackSchema = z.object({ children: z.array(z.unknown()) });
+export const TextFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+export const ButtonSchema = z.object({ label: z.string(), action: action().optional() });
+```
+
+```vue title="Greeting.vue"
+<script setup lang="ts">
+import type { ComponentRenderProps } from "@openuidev/vue-lang";
+import type { GreetingSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof GreetingSchema>>();
+</script>
+
+<template>
+  <p>Hello, {{ p.props.name }}!</p>
+</template>
+```
+
+```vue title="Stack.vue"
+<script setup lang="ts">
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { StackSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof StackSchema>>();
+</script>
+
+<template>
+  <div class="stack"><RenderNode :value="p.props.children" /></div>
+</template>
+```
+
+### Bind an input to `$state`
+
+Mark the prop with `reactive()` in its schema and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input. Use `field.value` directly; destructuring `value` gives a snapshot:
+
+```vue title="TextField.vue"
+<script setup lang="ts">
+import { useStateField, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { TextFieldSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof TextFieldSchema>>();
+// Getters, so the field follows props that stream in
+const field = useStateField(
+  () => p.props.name,
+  () => p.props.value,
+);
+</script>
+
+<template>
+  <input v-model="field.value" :name="field.name" />
+</template>
+```
+
+### A button that runs an action
+
+An `action()` prop holds the action the model wrote; `useTriggerAction()` runs it, or sends the label as the next message when there is none:
+
+```vue title="Button.vue"
+<script setup lang="ts">
+import { useTriggerAction, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { ButtonSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof ButtonSchema>>();
+const triggerAction = useTriggerAction();
+</script>
+
+<template>
+  <button @click="triggerAction(p.props.label, undefined, p.props.action)">
+    {{ p.props.label }}
+  </button>
+</template>
+```
+
+## Library
+
+One library for the components above, with a custom function and a custom action. Build it once, at module scope.
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineComponent, defineFunction } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+import ButtonComponent from "./Button.vue";
+import GreetingComponent from "./Greeting.vue";
+import { ButtonSchema, GreetingSchema, StackSchema, TextFieldSchema } from "./schemas";
+import StackComponent from "./Stack.vue";
+import TextFieldComponent from "./TextField.vue";
+
+const Percent = defineFunction({
+  name: "Percent",
+  description: "part as a percentage of total",
+  params: z.object({ part: z.number(), total: z.number() }),
+  returns: z.number(),
+  fn: ({ part, total }) => (total ? (part / total) * 100 : 0),
+});
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: StackSchema,
+      component: StackComponent,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: GreetingSchema,
+      component: GreetingComponent,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: TextFieldSchema,
+      component: TextFieldComponent,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: ButtonSchema,
+      component: ButtonComponent,
+    }),
+  ],
+  functions: [Percent],
+  actions: [CopyToClipboard],
+});
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+});
+```
+
+### Custom actions and functions
+
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`, in the order of its `params` schema.
+
+## Render
+
+```vue title="AssistantMessage.vue"
+<script setup lang="ts">
+import { Renderer, type LibraryActionEvent } from "@openuidev/vue-lang";
+import { library } from "./library";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+
+function handleAction(event: LibraryActionEvent<typeof library>) {
+  if (event.type === "CopyToClipboard") {
+    // Typed by the action's params schema
+    void navigator.clipboard.writeText(event.params.text);
+    return;
+  }
+  // Forward continuation actions to your application's normal send-message path.
+  console.log(event.humanFriendlyMessage, event.formState);
+}
+</script>
+
+<template>
+  <Renderer
+    :response="response"
+    :library="library"
+    :is-streaming="isStreaming"
+    @action="handleAction"
+  />
+</template>
+```
+
+`response` is the accumulated model output. `@action`, `@error` and `@state-update` bind the `onAction`, `onError` and `onStateUpdate` callbacks and are type-checked like them; `@action`'s event is typed by the library's custom actions.
+
+## Next steps
+
+- [`@openuidev/vue-lang` API reference](/docs/api-reference/vue-lang)
+- [Vue example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/vue): a runnable Nuxt chat app

@@ -123,6 +123,12 @@ const config = {
         destination: "/docs/integrations",
         permanent: true,
       },
+      // Channels moved under Platforms.
+      {
+        source: "/docs/channels",
+        destination: "/docs/platforms/channels",
+        permanent: true,
+      },
       {
         source: "/docs/gateway/api/autofix",
         destination: "/docs/autofix",

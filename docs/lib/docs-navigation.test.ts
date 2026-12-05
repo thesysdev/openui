@@ -57,7 +57,12 @@ describe("global docs navigation", () => {
         url: "/docs/dashboards",
         children: undefined,
       },
-      { type: "page", name: "Channels", url: "/docs/channels", children: undefined },
+      {
+        type: "page",
+        name: "Platforms",
+        url: "/docs/platforms",
+        children: undefined,
+      },
       {
         type: "page",
         name: "Cookbooks",
@@ -128,6 +133,14 @@ describe("global docs navigation", () => {
       root: "reliability",
     });
     assert.deepEqual(getDefaultSidebarMode("/docs/mcp"), { kind: "global" });
+    assert.deepEqual(getDefaultSidebarMode("/docs/platforms/channels"), {
+      kind: "nested",
+      root: "platforms",
+    });
+    assert.deepEqual(getDefaultSidebarMode("/docs/platforms/react"), {
+      kind: "nested",
+      root: "platforms",
+    });
   });
 
   it("shows the destination section after client-side navigation", () => {
@@ -174,6 +187,7 @@ describe("global docs navigation", () => {
     assert.equal(getGlobalActiveItemUrl("/docs/build-agents/copilotkit"), "/docs/build-agents");
     assert.equal(getGlobalActiveItemUrl("/docs/gateway/api/responses"), "/docs/gateway");
     assert.equal(getGlobalActiveItemUrl("/docs/reliability/dashboard"), "/docs/reliability");
+    assert.equal(getGlobalActiveItemUrl("/docs/platforms/channels"), "/docs/platforms");
   });
 });
 

@@ -1,0 +1,76 @@
+---
+title: React
+description: Render streamed OpenUI Lang with your own React or React Native components.
+---
+
+`@openuidev/react-lang` renders OpenUI Lang with your React components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/react-lang zod
+```
+
+## Render
+
+```tsx title="library.tsx"
+import { createLibrary, defineComponent } from "@openuidev/react-lang";
+import { z } from "zod/v4";
+
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Displays a greeting message",
+  props: z.object({
+    name: z.string().describe("The person's name"),
+    mood: z.enum(["happy", "excited"]).optional().describe("Tone of the greeting"),
+  }),
+  component: ({ props }) => (
+    <div className={props.mood === "excited" ? "text-xl font-bold" : ""}>Hello, {props.name}!</div>
+  ),
+});
+
+export const library = createLibrary({
+  components: [Greeting],
+  root: "Greeting",
+});
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [`root = Greeting("Alice", "happy")`],
+});
+```
+
+```tsx title="AssistantMessage.tsx"
+import { Renderer } from "@openuidev/react-lang";
+import { library } from "./library";
+
+export function AssistantMessage({
+  response,
+  isStreaming,
+}: {
+  response: string;
+  isStreaming: boolean;
+}) {
+  return (
+    <Renderer
+      response={response}
+      library={library}
+      isStreaming={isStreaming}
+      onAction={(event) => console.log("Action:", event.type, event.params)}
+      onError={(errors) => console.warn(errors)}
+    />
+  );
+}
+```
+
+`response` is the accumulated model output.
+
+## React Native
+
+The package includes a React Native build with the same API. Define the library with your React Native components. See the [React Native example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/react-native).
+
+## Next steps
+
+- [`@openuidev/react-lang` API reference](/docs/api-reference/react-lang)
+- [Quick Start](/docs/openui-lang/quickstart): a runnable React chat app
