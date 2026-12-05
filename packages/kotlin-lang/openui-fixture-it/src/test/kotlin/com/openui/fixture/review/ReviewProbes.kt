@@ -3,7 +3,6 @@ package com.openui.fixture.review
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -15,8 +14,11 @@ import com.openui.compose.OpenUILibrary
 import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
 import com.openui.compose.rememberOpenUIState
+import com.openui.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** A component (for the probes below). */
 @OpenUIComponent
@@ -60,13 +62,13 @@ fun RvList(children: OpenUIChildren) {
 @OpenUIFunction
 fun rvKind(v: OpenUIValue? = null): String = if (v == null) "absent" else if (v.isNull) "null" else "value"
 
+@RunWith(RobolectricTestRunner::class)
 class ReviewProbes {
-    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
     private val lib = OpenUILibrary(root = RvListComponent, components = listOf(RvListComponent, RvShowComponent, RvTagComponent), functions = listOf(RvKindFunction))
 
     var errors: List<com.openui.compose.OpenUIError> = emptyList()
     private fun drawn(program: String): List<String> {
-        val scene = ImageComposeScene(400, 800, Density(1f)) { OpenUIView(program, false, lib, state = rememberOpenUIState(), onError = { errors = it }) }
+        val scene = TestScene(400, 800, Density(1f)) { OpenUIView(program, false, lib, state = rememberOpenUIState(), onError = { errors = it }) }
         try {
             scene.render(0); scene.render(16_000_000); scene.render(32_000_000)
             return scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
@@ -78,21 +80,18 @@ class ReviewProbes {
 
     @Test
     fun aNestedUnionKeepsEveryCase() {
-        if (!available()) return
         val shown = drawn("root = RvList([RvShow(\"hi\"), RvShow(2), RvShow(RvTag(\"t\"))])")
         assertEquals(listOf("text:hi", "num:2.0", "tagcase:t"), shown.filter { it.startsWith("text:") || it.startsWith("num:") || it.startsWith("tagcase:") }, shown.toString() + errors + lib.specJson)
     }
 
     @Test
     fun aChildThatDrawsNothingHasNoHandle() {
-        if (!available()) return
         val shown = drawn("root = RvList([RvTag(\"a\"), RvTag(\$missing), RvTag(\"c\")])")
         assertEquals("kids:a,-,c", shown.single { it.startsWith("kids:") })
     }
 
     @Test
     fun aNullOrAbsentAnyArgumentIsAbsentAsLangCoreHandsItOver() {
-        if (!available()) return
         // lang-core callArgs deletes a null argument that is not required, so the function sees it absent.
         val shown = drawn("root = RvList([RvTag(@RvKind(null)), RvTag(@RvKind()), RvTag(@RvKind(1))])")
         assertEquals("kids:absent,absent,value", shown.single { it.startsWith("kids:") })

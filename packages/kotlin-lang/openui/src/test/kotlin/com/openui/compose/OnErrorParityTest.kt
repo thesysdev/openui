@@ -2,11 +2,12 @@ package com.openui.compose
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * onError against react-lang (onerror-parity/reference.mjs runs react-lang's Renderer in jsdom at test
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
  * error's code, source, message, hint, statement, component, path and tool.
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class OnErrorParityTest {
     private val stack = testComponent("Stack", "Stack", listOf(OpenUIProp.children("children", required = true))) { ctx -> Column { ctx.Children("children") } }
     private val text = testComponent("Text", "Text", listOf(OpenUIProp.string("text", required = true))) { ctx -> BasicText(ctx.text("text") ?: "null") }
@@ -50,7 +52,7 @@ class OnErrorParityTest {
         var phase = ""
         val s = OpenUISession(lib, tools, onError = { list -> calls.add(phase + " " + list.joinToString(",", "[", "]") { json(it) }) }, coroutineContext = Dispatchers.Unconfined)
         val program = (react[name] as OpenUIObject)["program"]!!.stringOrNull()!!
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         fun frame() { t += 16_000_000; scene.render(t) }
         try {
@@ -76,7 +78,6 @@ class OnErrorParityTest {
 
     @Test
     fun onErrorIsReactLangsForEveryScenario() {
-        if (!skiaAvailable) return
         val diffs = react.keys.mapNotNull { name -> calls(name).takeIf { it != expected(name) }?.let { "$name\n  react:  ${expected(name)}\n  kotlin: $it" } }
         assertEquals("", diffs.joinToString("\n"))
     }

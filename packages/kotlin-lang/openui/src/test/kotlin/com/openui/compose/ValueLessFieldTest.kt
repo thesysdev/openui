@@ -1,12 +1,13 @@
 package com.openui.compose
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.openui.compose.runtime.Fields
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * A field without a value prop (`rememberOpenUIField(name, rules, default)`, react-ui Chips and
@@ -14,6 +15,7 @@ import kotlin.test.assertNull
  * and `OpenUIActionPlan.validatesForm`.
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class ValueLessFieldTest {
     private val picks = HashMap<String, OpenUIField<OpenUIValue>>()
 
@@ -30,7 +32,7 @@ class ValueLessFieldTest {
     private val lib = OpenUILibrary(basicComponents + pick, "Stack")
 
     private fun shown(s: OpenUISession, block: (frame: () -> Unit) -> Unit) {
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         val frame: () -> Unit = { t += 16_000_000; scene.render(t) }
         try { frame(); block(frame) } finally { scene.close() }
@@ -40,7 +42,6 @@ class ValueLessFieldTest {
 
     @Test
     fun theDefaultIsShownWhileStreamingThenStoredOnceWithoutAnUpdate() {
-        if (!skiaAvailable) return
         var updates = 0
         val s = OpenUISession(lib, onStateUpdate = { updates++ }, coroutineContext = Dispatchers.Unconfined)
         val program = "root = Stack([Pick(\"size\", \"m\")])"
@@ -62,7 +63,6 @@ class ValueLessFieldTest {
 
     @Test
     fun aStoredValueIsNeverOverwritten() {
-        if (!skiaAvailable) return
         val initial = OpenUIState.fromJson("""{"size": {"value": "l"}}""")
         val s = OpenUISession(lib, initialState = initial, coroutineContext = Dispatchers.Unconfined).also { it.update("root = Stack([Pick(\"size\", \"m\")])", false) }
         shown(s) { frame ->
@@ -74,7 +74,6 @@ class ValueLessFieldTest {
 
     @Test
     fun validateShowsAndClearsTheErrorNowInAForm() {
-        if (!skiaAvailable) return
         val group = testComponent("Group", props = listOf(OpenUIProp.string("name", required = true), OpenUIProp.children("children", required = true))) { ctx ->
             OpenUIComponentBody(ctx) { OpenUIForm(ctx.string("name") ?: "") { ctx.Children("children") } }
         }

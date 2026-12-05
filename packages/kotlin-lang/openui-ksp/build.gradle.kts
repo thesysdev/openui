@@ -17,6 +17,19 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// :openui's compiled classes (its release variant), from the Android library's published API variant.
+val openuiClasses = configurations.create("openuiClasses") {
+    isCanBeConsumed = false
+    isTransitive = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
+        attribute(Attribute.of("com.android.build.api.attributes.BuildTypeAttr", String::class.java), "release")
+    }
+}.let { configuration ->
+    dependencies.add(configuration.name, project(":openui"))
+    configuration.incoming.artifactView { attributes { attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar") } }.files
+}
+
 dependencies {
     compileOnly("com.google.devtools.ksp:symbol-processing-api:2.3.14")
     // Kotlin's own lexer, to read parameter defaults from source (SourceDefaults). Compile-only: the
@@ -30,8 +43,13 @@ dependencies {
     // ProcessorTest runs KSP2 in process on small sources (the same engine the Gradle plugin runs).
     testImplementation("com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.14")
     testImplementation("com.google.devtools.ksp:symbol-processing-common-deps:2.3.14")
-    testImplementation(project(":openui"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.4.0")   // ImmutableList / ImmutableMap props
+    // The tests run KSP and kotlinc on sources that use :openui. On this JVM module's test classpath:
+    // :openui's classes (the Android library's classes jar), :openui-lang, and Compose's JVM (desktop)
+    // jars for the Compose symbols those sources name (Composable, Modifier). Test classpath only.
+    testImplementation(files(openuiClasses))
+    testImplementation(project(":openui-lang"))
+    for (name in listOf("runtime", "ui", "foundation")) testImplementation("org.jetbrains.compose.$name:$name-desktop:1.12.2")
 }
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }

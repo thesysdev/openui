@@ -2,8 +2,8 @@ package com.openui.compose
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -17,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The runtime half of the typed API, as the code openui-ksp generates uses it (generated code runs
@@ -25,6 +27,7 @@ import kotlin.test.assertTrue
  * tool handlers: TypedFieldRuntimeTest.
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class TypedApiRuntimeTest {
     /** What openui-ksp generates for `count: OpenUIBinding<Int>`, read through a probe that keeps its context. */
     private var last: OpenUIComponentContext? = null
@@ -92,21 +95,23 @@ class TypedApiRuntimeTest {
 
     @Test
     fun outsideAMessageTheTriggerRunsThePreviewHandler() {
-        if (!skiaAvailable) return
         var ran = 0
-        val scene = ImageComposeScene(100, 100, Density(1f)) { LocalOpenUITrigger.current("x", OpenUIActionPlan.preview { ran++ }, true) }
+        // Once, from an effect: on Android the first composition can run again (window state arriving).
+        val scene = TestScene(100, 100, Density(1f)) {
+            val trigger = LocalOpenUITrigger.current
+            LaunchedEffect(Unit) { trigger("x", OpenUIActionPlan.preview { ran++ }, true) }
+        }
         try { scene.render(16_000_000) } finally { scene.close() }
         assertEquals(1, ran)
     }
 
     @Test
     fun theTriggerValidatesTheEnclosingFormFirst() {
-        if (!skiaAvailable) return
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(lib, coroutineContext = Dispatchers.Unconfined, onAction = { events.add(it) })
         s.update("root = Stack([Form(\"f\", Buttons([Button(\"Go\")]), [FormControl(\"Name\", Input(\"who\", \"\", \"text\", {required: true}))])])", false)
         // Composed, so the Input registers with its form.
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         try {
             scene.render(16_000_000)
             val form = (s.rootInfo!!.slots[0].second[0] as OpenUISlotItem.Child).info
@@ -177,12 +182,11 @@ class TypedApiRuntimeTest {
 
     @Test
     fun theStreamingLocalFollowsTheMessage() {
-        if (!skiaAvailable) return
         val seen = ArrayList<Boolean>()
         val probe = testComponent("Probe", props = emptyList()) { _ -> seen.add(LocalOpenUIIsStreaming.current) }
         val l = OpenUILibrary(basicComponents + probe, "Stack")
         val streaming = mutableStateOf(true)
-        val scene = ImageComposeScene(300, 300, Density(1f)) { OpenUIView("root = Stack([Probe()])", streaming.value, l) }
+        val scene = TestScene(300, 300, Density(1f)) { OpenUIView("root = Stack([Probe()])", streaming.value, l) }
         try {
             scene.render(16_000_000)
             streaming.value = false
@@ -201,7 +205,6 @@ class TypedApiRuntimeTest {
      */
     @Test
     fun theQueryLocalIsReactLangsUseRendererQuery() {
-        if (!skiaAvailable) return
         val seen = ArrayList<String>()
         var retry: () -> Unit = {}
         val probe = testComponent("QueryProbe", props = listOf(OpenUIProp.any("value"))) { ctx ->
@@ -217,7 +220,7 @@ class TypedApiRuntimeTest {
         val s = OpenUISession(l, OpenUIToolProvider { _, _ -> answers[calls++].await() }, coroutineContext = Dispatchers.Unconfined)
         val source = "root = Stack([p])\nq = Query(\"t\", {}, 0)\np = QueryProbe(q)\n"
         s.update(source, true)
-        val scene = ImageComposeScene(300, 300, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(300, 300, Density(1f)) { OpenUIView(s) }
         var t = 0L
         fun frames() = repeat(3) { t += 16_000_000; scene.render(t) }
         try {
@@ -251,9 +254,8 @@ class TypedApiRuntimeTest {
 
     @Test
     fun theQueryLocalOutsideAMessageIsIdle() {
-        if (!skiaAvailable) return
         var q: OpenUIQueryState? = null
-        val scene = ImageComposeScene(100, 100, Density(1f)) { q = LocalOpenUIQuery.current }
+        val scene = TestScene(100, 100, Density(1f)) { q = LocalOpenUIQuery.current }
         try {
             scene.render(16_000_000)
             assertEquals(false, q?.isLoading)
@@ -264,14 +266,13 @@ class TypedApiRuntimeTest {
 
     @Test
     fun theQueryLoadingLocalIsReactLangsUseIsQueryLoading() {
-        if (!skiaAvailable) return
         val seen = ArrayList<Boolean>()
         val probe = testComponent("Probe", props = emptyList()) { _ -> seen.add(LocalOpenUIQueryLoading.current) }
         val l = OpenUILibrary(basicComponents + probe, "Stack")
         var answer = CompletableDeferred<OpenUIValue>()
         val s = OpenUISession(l, OpenUIToolProvider { _, _ -> answer.await() }, coroutineContext = Dispatchers.Unconfined)
         s.update("root = Stack([Probe()])\n\$v = \"a\"\nq = Query(\"load\", {v: \$v}, {n: 0})", false)
-        val scene = ImageComposeScene(300, 300, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(300, 300, Density(1f)) { OpenUIView(s) }
         try {
             scene.render(16_000_000)
             assertTrue(s.query.isLoading)
@@ -293,10 +294,9 @@ class TypedApiRuntimeTest {
 
     @Test
     fun openUIChildrenDrawsEveryChildInOrder() {
-        if (!skiaAvailable) return
         val children = OpenUIChildren.preview({ BasicText("one") }, { BasicText("two") })
         assertEquals(2, children.size)
-        val scene = ImageComposeScene(300, 300, Density(1f)) { CompositionLocalProvider { children() } }
+        val scene = TestScene(300, 300, Density(1f)) { CompositionLocalProvider { children() } }
         try {
             scene.render(16_000_000)
             val texts = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }

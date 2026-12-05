@@ -1,6 +1,5 @@
 package com.openui.compose
 
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -33,3 +32,5 @@ internal object NodeReference {
         }
     }
 }
+
+private fun assumeTrue(condition: Boolean, message: String) = org.junit.Assume.assumeTrue(message, condition)

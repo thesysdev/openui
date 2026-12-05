@@ -1,15 +1,17 @@
 package com.openui.compose
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * An Int prop given a fraction (owner verdict b): rounded as JavaScript Math.round, with a `type-mismatch`
  * warning in the shared contract's wording (packages/native-contract intended-diffs.json, props-integer-fraction).
  */
+@RunWith(RobolectricTestRunner::class)
 class RoundingReportTest {
     private val card = testComponent("Card", props = listOf(OpenUIProp.string("title", required = true), OpenUIProp.number("stars", required = true))) { ctx ->
         if (ctx.number("stars")?.let { it != kotlin.math.floor(it) } == true) ctx.reportRounded("stars")
@@ -17,10 +19,9 @@ class RoundingReportTest {
 
     @Test
     fun aFractionIsReportedAsTheContractWordsIt() {
-        if (!skiaAvailable) return
         val errors = ArrayList<List<OpenUIError>>()
         val s = OpenUISession(OpenUILibrary(listOf(card), "Card"), coroutineContext = Dispatchers.Unconfined, onError = { errors.add(it) })
-        val scene = ImageComposeScene(200, 200, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(200, 200, Density(1f)) { OpenUIView(s) }
         try {
             s.update("root = Card(\"A\", 2.6)", false)
             scene.render(16_000_000); scene.render(32_000_000)

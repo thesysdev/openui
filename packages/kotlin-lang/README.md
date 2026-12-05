@@ -33,8 +33,9 @@ dependencyResolutionManagement {
 }
 ```
 
-To build from source instead: `./gradlew publishToMavenLocal` in `packages/kotlin-lang` (or
-`publishAllToLocalRepository -Popenui.localRepo=/path/to/folder`), and add `mavenLocal()` to both repository lists.
+To build from source instead (with the Android SDK: `ANDROID_HOME` or `local.properties`): `./gradlew publishToMavenLocal`
+in `packages/kotlin-lang` (or `publishAllToLocalRepository -Popenui.localRepo=/path/to/folder`), and add `mavenLocal()`
+to both repository lists.
 
 ```kotlin
 // build.gradle.kts (root)
@@ -56,7 +57,7 @@ openui { library = "ChatLibrary" }              // your library val; openuiExpor
 
 Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
 (only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
-2.3.14 (from the plugin; a newer one your build applies wins), Compose Multiplatform 1.12.2 (on Android, AndroidX Compose 1.12.1+;
+2.3.14 (from the plugin; a newer one your build applies wins), AndroidX Compose 1.12.1+ (
 tested with BOM 2026.09.00, Compose 1.12.1, at compileSdk 37 and BOM 2026.12.00, Compose 1.13.1, which requires compileSdk
 37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), minSdk 26, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
 `ksp("com.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options

@@ -1,6 +1,5 @@
 package com.openui.fixture.namedtypes
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -10,15 +9,19 @@ import com.openui.compose.OpenUIObject
 import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
 import com.openui.compose.rememberOpenUIState
+import com.openui.compose.TestScene
 import com.openui.fixture.LangCoreOracle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Named types against lang-core (resources named-types/, reference.mjs): the spec ($defs of named types
  * included) and the prompt are lang-core's; then what the new shapes read at runtime.
  */
+@RunWith(RobolectricTestRunner::class)
 class NamedTypesTest {
     private val oracle = LangCoreOracle("named-types")
     private val spec = OpenUIValue.fromJson(NamedTypesLibrary.specJson) as OpenUIObject
@@ -44,10 +47,9 @@ class NamedTypesTest {
         assertEquals(oracle.resource("expected-prompt.txt"), oracle.prompt(NamedTypesLibrary.specJson))
     }
 
-    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
 
     private fun drawn(library: OpenUILibrary, program: String): List<String> {
-        val scene = ImageComposeScene(400, 800, Density(1f)) { OpenUIView(program, false, library, state = rememberOpenUIState()) }
+        val scene = TestScene(400, 800, Density(1f)) { OpenUIView(program, false, library, state = rememberOpenUIState()) }
         try {
             scene.render(0)
             scene.render(16_000_000)
@@ -60,7 +62,6 @@ class NamedTypesTest {
 
     @Test
     fun namedTypesChildrenUnionsAndUnionBindingsRead() {
-        if (!available()) return
         val shown = drawn(NamedTypesLibrary, "root = Box([t, Icon(\"star\")], \"dark-green\", {x: 2, y: 3}, \"here\", [Text([Icon(\"a\"), Icon(\"b\")])])\n" +
             "t = Text(\"hi\", \"red\")\n")
         // The entry's value, the prop named `in`, a point; the trigger's children list; a text of icons.
@@ -72,7 +73,6 @@ class NamedTypesTest {
 
     @Test
     fun theStatementIdKeysStateAndChildrenTellTheirComponent() {
-        if (!available()) return
         val lib = OpenUILibrary(root = PopoverComponent, components = listOf(PopoverComponent, IconComponent, OIUTextComponent, PickerComponent))
         val shown = drawn(lib, "root = Popover([Icon(\"x\"), t, p, \"note\"])\nt = Text(\"y\")\np = Picker(\"A1\")\n")
         assertTrue("popover icon:x, text, picker, other" in shown, shown.toString())

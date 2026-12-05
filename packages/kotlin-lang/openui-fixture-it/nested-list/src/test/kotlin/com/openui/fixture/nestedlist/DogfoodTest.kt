@@ -3,7 +3,6 @@ package com.openui.fixture.nestedlist
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -23,9 +22,12 @@ import com.openui.compose.OpenUILibrary
 import com.openui.compose.OpenUIRender
 import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
+import com.openui.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 // Cases a port of a real library (open-intelligent-ui, 55 components) ran into, each against what
 // react-lang 1.3 does with the same library and program (captured in jsdom).
@@ -118,6 +120,7 @@ fun includes(list: ListOrText, item: OpenUIValue): Boolean = when (list) {
 @OpenUIFunction
 fun boom(x: String): String = TODO("kaput")
 
+@RunWith(RobolectricTestRunner::class)
 class DogfoodTest {
     private val lib = OpenUILibrary(
         root = ColComponent,
@@ -125,16 +128,14 @@ class DogfoodTest {
         functions = listOf(LenFunction, EchoFunction, SizeFunction, BoomFunction, IncludesFunction),
     )
 
-    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
 
     private class Run(val texts: () -> String, val errors: List<List<OpenUIError>>)
 
     private class Drawn(val text: String, val errors: List<List<OpenUIError>>)
 
     private fun drawn(program: String, steps: (Run, () -> Unit) -> Unit = { _, _ -> }): Drawn? {
-        if (!available()) return null
         val errors = ArrayList<List<OpenUIError>>()
-        val scene = ImageComposeScene(400, 800, Density(1f)) {
+        val scene = TestScene(400, 800, Density(1f)) {
             OpenUIView(program, false, lib, onError = { errors.add(it) })
         }
         var t = 0L
@@ -245,9 +246,8 @@ class DogfoodTest {
      */
     @Test
     fun theFormNameIsTheInnermostForm() {
-        if (!available()) return
         val seen = ArrayList<String?>()
-        val scene = ImageComposeScene(100, 100, Density(1f)) {
+        val scene = TestScene(100, 100, Density(1f)) {
             seen.add(LocalOpenUIFormName.current)
             OpenUIForm("booking") {
                 seen.add(LocalOpenUIFormName.current)

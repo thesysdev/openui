@@ -1,13 +1,14 @@
 package com.openui.compose
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * `OpenUIForm(name) { ... submit(label, action) }`, a form of your own (react-ui Form's FormNameContext
@@ -16,6 +17,7 @@ import kotlin.test.assertTrue
  * form's state; outside a message submit calls the preview handler.
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class OpenUIFormTest {
     private val fields = HashMap<String, OpenUIField<String?>>()
     private val scopes = HashMap<String, OpenUIFormScope>()
@@ -66,7 +68,7 @@ class OpenUIFormTest {
     private fun shown(program: String, block: (s: OpenUISession, events: List<OpenUIActionEvent>, frame: () -> Unit) -> Unit) {
         val events = ArrayList<OpenUIActionEvent>()
         val s = OpenUISession(lib, onAction = { events.add(it) }, coroutineContext = Dispatchers.Unconfined).also { it.update(program, false) }
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         val frame: () -> Unit = { t += 16_000_000; scene.render(t) }
         try { frame(); frame(); block(s, events, frame) } finally { scene.close() }
@@ -74,7 +76,6 @@ class OpenUIFormTest {
 
     @Test
     fun submitValidatesTheFormThenSendsTheLabelWithItsState() {
-        if (!skiaAvailable) return
         shown("root = Stack([Booking(\"trip\", [Line(\"seat\", null, {required: true}), Line(\"meal\")])])") { s, events, frame ->
             val form = scopes.getValue("trip")
             assertEquals("trip", form.name)
@@ -96,7 +97,6 @@ class OpenUIFormTest {
 
     @Test
     fun aFormOfBoundFieldsSendsThePageStateWithItsVariables() {
-        if (!skiaAvailable) return
         // react-lang: the fields write their $variables, the form has no entry, so getFormPayload sends the
         // whole state; onStateUpdate reports the declared defaults with the edit.
         val events = ArrayList<OpenUIActionEvent>()
@@ -104,7 +104,7 @@ class OpenUIFormTest {
         val s = OpenUISession(lib, onAction = { events.add(it) }, onStateUpdate = { updates.add(it.toJson()) },
             coroutineContext = Dispatchers.Unconfined)
         s.update("\$seat = \"\"\n\$trip = \"Round trip\"\nroot = Stack([Booking(\"trip\", [Line(\"seat\", \$seat)])])", false)
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         val frame: () -> Unit = { t += 16_000_000; scene.render(t) }
         try {
@@ -122,7 +122,6 @@ class OpenUIFormTest {
 
     @Test
     fun submitRunsTheActionWithTheFormAndTheTriggerInsideIsTheForms() {
-        if (!skiaAvailable) return
         shown("root = Stack([Booking(\"trip\", [Line(\"seat\", null, {required: true})], Action([@ToAssistant(\"Booked\")]))])") { _, events, frame ->
             val plan = plans.getValue("trip")
             // The trigger inside the form validates this form (LocalOpenUITrigger with validateForm = true).
@@ -141,7 +140,6 @@ class OpenUIFormTest {
 
     @Test
     fun aFormInsideALibraryFormIsItsOwnAndALibraryFormStillWorks() {
-        if (!skiaAvailable) return
         shown("root = Group(\"outer\", [Line(\"a\", null, {required: true}), Booking(\"inner\", [Line(\"b\", null, {required: true})])])") { s, _, frame ->
             scopes.getValue("inner").submit("Go", null)
             frame()
@@ -162,10 +160,9 @@ class OpenUIFormTest {
 
     @Test
     fun outsideAMessageSubmitCallsThePreviewHandler() {
-        if (!skiaAvailable) return
         var pressed = 0
         var scope: OpenUIFormScope? = null
-        val scene = ImageComposeScene(100, 100, Density(1f)) { OpenUIForm("f") { scope = this } }
+        val scene = TestScene(100, 100, Density(1f)) { OpenUIForm("f") { scope = this } }
         try {
             scene.render(0)
             scope!!.submit("Go", OpenUIActionPlan.preview { pressed++ })

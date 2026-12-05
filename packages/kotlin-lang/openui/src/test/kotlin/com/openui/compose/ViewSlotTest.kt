@@ -2,7 +2,6 @@ package com.openui.compose
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -13,17 +12,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** OpenUIView's `content` slot: react-lang Renderer's slots, `useRendererQuery()` and `Renderer.Retry`. */
+@RunWith(RobolectricTestRunner::class)
 class ViewSlotTest {
     @Test
     fun theSlotSeesQueryFailuresAndRetries() {
-        if (!skiaAvailable) return
         var calls = 0
         var down = true
         val tools = OpenUIToolProvider { _, _ -> calls++; if (down) throw RuntimeException("down") else OpenUIValue.of("up") }
         var seen: OpenUIQueryState? = null
-        val scene = ImageComposeScene(300, 300, Density(1f)) {
+        val scene = TestScene(300, 300, Density(1f)) {
             OpenUIView("root = Stack([TextContent(\"v \" + q)])\nq = Query(\"t\", {}, \"\")", false, basicLibrary(), tools = tools) {
                 seen = query
                 Content()
@@ -48,10 +49,9 @@ class ViewSlotTest {
 
     @Test
     fun theSlotsStackSoRetryDoesNotCoverTheMessage() {
-        if (!skiaAvailable) return
         var first: Rect? = null
         var second: Rect? = null
-        val scene = ImageComposeScene(300, 300, Density(1f)) {
+        val scene = TestScene(300, 300, Density(1f)) {
             OpenUIView("root = Stack([TextContent(\"hi\")])", false, basicLibrary()) {
                 Box(Modifier.size(40.dp).onGloballyPositioned { first = it.boundsInRoot() })
                 Box(Modifier.size(30.dp).onGloballyPositioned { second = it.boundsInRoot() })

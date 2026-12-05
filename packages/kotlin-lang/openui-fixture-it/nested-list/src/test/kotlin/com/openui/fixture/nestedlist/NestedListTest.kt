@@ -3,7 +3,6 @@ package com.openui.fixture.nestedlist
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -15,8 +14,11 @@ import com.openui.compose.OpenUILibrary
 import com.openui.compose.OpenUIRender
 import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
+import com.openui.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 // A list of a named any type (OIU's `Node = tagSchemaId(z.any(), "Node")`), against react-lang.
 
@@ -54,10 +56,10 @@ fun Tag(label: String) {
  * `[text a]b[tag c]` (the nested list in place, null as nothing) and onError gets `[]`; lang-core keeps
  * the list as written (`[Text, ["b", Tag], null]`) with no error.
  */
+@RunWith(RobolectricTestRunner::class)
 class NestedListTest {
     private val lib = OpenUILibrary(root = ColComponent, components = listOf(ColComponent, ColTextComponent, TagComponent))
 
-    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
 
     @Test
     fun theSignatureIsReacts() {
@@ -69,9 +71,8 @@ class NestedListTest {
 
     @Test
     fun aNestedListDrawsInPlaceAndNullDrawsNothingWithNoError() {
-        if (!available()) return
         val errors = ArrayList<List<OpenUIError>>()
-        val scene = ImageComposeScene(400, 800, Density(1f)) {
+        val scene = TestScene(400, 800, Density(1f)) {
             OpenUIView("root = Col([Text(\"a\"), [\"b\", Tag(\"c\")], null])\n", false, lib, onError = { errors.add(it) })
         }
         try {

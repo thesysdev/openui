@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalUriHandler
@@ -29,14 +28,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
- * Runtime behaviour that needs a composition (desktop JVM, ImageComposeScene; skipped where the
- * desktop renderer cannot load): "no box", a Compose dialog, layout inspection, links while
- * streaming.
+ * Runtime behaviour that needs a composition (a TestScene, Robolectric): "no box", a Compose dialog,
+ * layout inspection, links while streaming.
  */
+@RunWith(RobolectricTestRunner::class)
 class CompositionTest {
-    private fun available(): Boolean = skiaAvailable
 
     private class Observer : OpenUIRenderObserver {
         val renders = HashMap<String, Int>()
@@ -57,7 +57,7 @@ class CompositionTest {
         val opened = ArrayList<String>()
         private val uriHandler = object : UriHandler { override fun openUri(uri: String) { opened.add(uri) } }
         val session = OpenUISession(lib, coroutineContext = Dispatchers.Unconfined, onAction = { actions.add(it) }, onError = { errors = it; errorCalls++ })
-        val scene = ImageComposeScene(780, 4000, Density(2f)) {
+        val scene = TestScene(780, 4000, Density(2f)) {
             CompositionLocalProvider(LocalOpenUIRenderObserver provides observer, LocalUriHandler provides uriHandler) {
                 Box(Modifier.width(390.dp).onSizeChanged { heightPx = it.height }) { wrap { OpenUIView(session) } }
             }
@@ -85,7 +85,6 @@ class CompositionTest {
 
     @Test
     fun aComponentThatDrawsNothingTakesNoGap() {
-        if (!available()) return
         val lib = OpenUILibrary(basicComponents + nothing, "Stack")
         fun height(program: String): Pair<Int, Scene> {
             val s = Scene(lib)
@@ -107,7 +106,6 @@ class CompositionTest {
 
     @Test
     fun aModelAsTheRootIsAcceptedAndDrawsNothingAsReactLangDoes() {
-        if (!available()) return
         // react-lang: createLibrary({root: "Part", components: [Part, ...]}) with Part's renderer returning
         // null is accepted (it checks only that the root is a component); `root = Part("x")` draws nothing,
         // and onError gets [].
@@ -139,7 +137,6 @@ class CompositionTest {
 
     @Test
     fun aComposeDialogIsInTheSemanticsTreeAndItsChildrenAreObserved() {
-        if (!available()) return
         Scene(OpenUILibrary(basicComponents + modalish, "Stack")).use { s ->
             s.show(program)
             val closedHeight = s.heightPx
@@ -161,7 +158,6 @@ class CompositionTest {
 
     @Test
     fun layoutInspectionMarksEveryComponentAndWhereItPlacedItsChildren() {
-        if (!available()) return
         Scene(basicLibrary(), wrap = { CompositionLocalProvider(LocalOpenUILayoutInspection provides true) { it() } }).use { s ->
             s.show("root = Stack([TextContent(\"a\"), TextContent(\"b\")], \"row\")")
             val root = s.session.rootInfo!!
@@ -190,7 +186,6 @@ class CompositionTest {
 
     @Test
     fun openUIRenderDrawsAValueAsRenderNodeIncludingAComponentInAnObjectInAList() {
-        if (!available()) return
         Scene(OpenUILibrary(basicComponents + show + pick, "Stack")).use { s ->
             s.show("root = Stack([Show([{s: TextContent(\"hidden\")}, \"text\", 3, TextContent(\"direct\"), null]), Pick([{s: TextContent(\"picked\")}, \"x\"])])")
             val texts = s.texts()

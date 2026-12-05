@@ -32,9 +32,6 @@ internal fun basicLibrary(): OpenUILibrary = basic
 
 private val basic: OpenUILibrary by lazy { OpenUILibrary(basicComponents, "Stack") }
 
-/** Whether the desktop Skia runtime loads here (the composition tests are skipped without it). */
-internal val skiaAvailable: Boolean by lazy { runCatching { org.jetbrains.skiko.Library.load() }.isSuccess }
-
 private val flexProps = listOf(
     OpenUIProp.choice("direction", listOf("row", "column")),
     OpenUIProp.choice("gap", listOf("none", "xs", "s", "m", "l", "xl", "2xl")),

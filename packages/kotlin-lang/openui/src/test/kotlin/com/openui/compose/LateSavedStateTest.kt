@@ -3,7 +3,6 @@ package com.openui.compose
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -14,11 +13,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * A saved state that arrives after the message is shown (`rememberOpenUIState(saved)` once the app
  * has loaded `saved`) is loaded into the message, unless the user has edited it already.
  */
+@RunWith(RobolectricTestRunner::class)
 class LateSavedStateTest {
     private val program = "\$n = 0\nroot = Stack([TextContent(\"n \" + \$n)])"
 
@@ -44,9 +46,8 @@ class LateSavedStateTest {
 
     @Test
     fun aNewSavedValueReachesTheView() {
-        if (!skiaAvailable) return
         var saved by mutableStateOf<String?>(null)
-        val scene = ImageComposeScene(780, 600, Density(2f)) {
+        val scene = TestScene(780, 600, Density(2f)) {
             NoBrowser { OpenUIView(source = program, isStreaming = false, library = basicLibrary(), state = rememberOpenUIState(saved)) }
         }
         try {
@@ -67,10 +68,9 @@ class LateSavedStateTest {
     /** The app persists every change and passes it back (a new holder per edit): the edits stay (review claim on rememberOpenUIState). */
     @Test
     fun savingEveryEditBackDoesNotResetTheMessage() {
-        if (!skiaAvailable) return
         val program = "\$n = 0\nroot = Stack([TextContent(\"n \" + \$n), Button(\"inc\", Action([@Set(\$n, \$n + 1)]))])"
         var saved by mutableStateOf<String?>(null)
-        val scene = ImageComposeScene(780, 600, Density(2f)) {
+        val scene = TestScene(780, 600, Density(2f)) {
             NoBrowser {
                 OpenUIView(source = program, isStreaming = false, library = basicLibrary(), state = rememberOpenUIState(saved),
                     onStateUpdate = { saved = it.toJson() })

@@ -20,6 +20,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Render counting: the observer's didRender count equals the number
@@ -27,6 +29,7 @@ import kotlin.test.assertEquals
  * binding, query state). Composes on the JVM with a no-op applier. State the lambda remembers
  * itself is the stated exception.
  */
+@RunWith(RobolectricTestRunner::class)
 class RenderCountTest {
     private class NoApplier : AbstractApplier<Any?>(null) {
         override fun insertTopDown(index: Int, instance: Any?) {}

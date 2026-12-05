@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm") version "2.4.21" apply false
+    id("com.android.library") version "9.5.3" apply false   // :openui, :openui-fixture-it (Kotlin built in)
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("com.google.devtools.ksp") version "2.3.14" apply false   // :openui-fixture-it
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
@@ -22,7 +23,9 @@ subprojects {
 }
 configure(published) {
     description = descriptions.getValue(project.name)
-    plugins.withId("org.jetbrains.kotlin.jvm") {
+    // :openui-lang and :openui-ksp are Kotlin/JVM jars; :openui is an Android library (its release
+    // variant, an AAR). The plugin picks the publication from the module's plugin.
+    for (moduleType in listOf("org.jetbrains.kotlin.jvm", "com.android.library")) plugins.withId(moduleType) {
         apply(plugin = "com.vanniktech.maven.publish")
         extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
             publishToMavenCentral(automaticRelease = false)   // the owner presses Publish in the Portal

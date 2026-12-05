@@ -2,7 +2,6 @@ package com.openui.compose
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.openui.compose.runtime.ReadSet
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +11,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Typed form fields (`rememberOpenUIField`) and literal bindings, as generated code uses them:
@@ -20,6 +21,7 @@ import kotlin.test.assertTrue
  * handlers going through the error flow.
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class TypedFieldRuntimeTest {
     private val fields = HashMap<String, OpenUIField<*>>()
     private val intFields = HashMap<String, OpenUIField<Int>>()
@@ -73,7 +75,7 @@ class TypedFieldRuntimeTest {
 
     /** Shows [s] and runs [block] with a frame function; the fields register while shown. */
     private fun shown(s: OpenUISession, block: (frame: () -> Unit) -> Unit) {
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         val frame: () -> Unit = { t += 16_000_000; scene.render(t) }
         try { frame(); block(frame) } finally { scene.close() }
@@ -85,7 +87,6 @@ class TypedFieldRuntimeTest {
 
     @Test
     fun theFirstNotFocusedCallbackIsNoBlur() {
-        if (!skiaAvailable) return
         val s = session("root = Stack([Group(\"f\", [Seats(\"seats\", null, {required: true})])])")
         shown(s) { frame ->
             val f = fields.getValue("seats")
@@ -105,7 +106,6 @@ class TypedFieldRuntimeTest {
 
     @Test
     fun anEditClearsTheErrorAndDoesNotValidate() {
-        if (!skiaAvailable) return
         val s = session("root = Stack([Group(\"f\", [Seats(\"seats\", 1, {min: 5})])])")
         shown(s) { frame ->
             val f = intField("seats")
@@ -122,7 +122,6 @@ class TypedFieldRuntimeTest {
 
     @Test
     fun submitValidatesTheRawValueOfAnUntouchedField() {
-        if (!skiaAvailable) return
         // react validates undefined for an untouched field: required fails whatever the type's empty value is.
         val s = session("root = Stack([Group(\"f\", [Seats(\"n\", null, {required: true}), Agree(\"ok\", null, {required: true}), Seats(\"m\", null, {min: 1})])])")
         shown(s) { frame ->
@@ -190,7 +189,6 @@ class TypedFieldRuntimeTest {
     /** react: a required form field typed "x" then set to null stores `{"contact":{"name":{"value":null}}}`; submit fails with "This field is required". */
     @Test
     fun aFormFieldSetToNullFailsRequired() {
-        if (!skiaAvailable) return
         val s = OpenUISession(OpenUILibrary(basicComponents + note + group, "Stack"), coroutineContext = Dispatchers.Unconfined)
             .also { it.update("root = Stack([Group(\"contact\", [Note(\"name\", null, {required: true})])])", false) }
         shown(s) { frame ->
@@ -209,7 +207,6 @@ class TypedFieldRuntimeTest {
 
     @Test
     fun insideAFormALiteralBindingLivesInTheFormsEntry() {
-        if (!skiaAvailable) return
         // The form is where the view is drawn (react-lang FormNameContext), so the binding is read while shown.
         val s = session("root = Stack([Group(\"f\", [Counter(1)])])")
         shown(s) { frame ->
@@ -227,10 +224,9 @@ class TypedFieldRuntimeTest {
      */
     @Test
     fun aNodesFormFollowsItsViewAndResetsWhenTheViewLeaves() {
-        if (!skiaAvailable) return
         val s = session("root = Stack([Counter(1)])")
         val visible = androidx.compose.runtime.mutableStateOf(true)
-        val scene = ImageComposeScene(400, 400, Density(1f)) { if (visible.value) OpenUIForm("outer") { OpenUIView(s) } }
+        val scene = TestScene(400, 400, Density(1f)) { if (visible.value) OpenUIForm("outer") { OpenUIView(s) } }
         try {
             scene.render(0)
             val c = child(s.rootInfo!!)
@@ -270,13 +266,12 @@ class TypedFieldRuntimeTest {
 
     @Test
     fun aViewOfASessionReportsOnceAcrossLeavingAndReentering() {
-        if (!skiaAvailable) return
         val reports = ArrayList<List<OpenUIError>>()
         val s = OpenUISession(basicLibrary(), coroutineContext = Dispatchers.Unconfined, onError = { reports.add(it) })
         s.update("root = Stack([Nope()])", false)
         val show = mutableStateOf(true)
         // A LazyColumn row going off screen and back: OpenUIView(session) leaves and re-enters the composition.
-        val scene = ImageComposeScene(300, 300, Density(1f)) { if (show.value) OpenUIView(s) }
+        val scene = TestScene(300, 300, Density(1f)) { if (show.value) OpenUIView(s) }
         try {
             scene.render(16_000_000)
             show.value = false

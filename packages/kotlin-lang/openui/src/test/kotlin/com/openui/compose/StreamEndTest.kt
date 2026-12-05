@@ -3,7 +3,6 @@ package com.openui.compose
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -12,6 +11,8 @@ import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The end of a stream is never lost (on iOS, SwiftUI onChange once dropped the last of several updates
@@ -20,8 +21,8 @@ import kotlin.test.assertTrue
  * idempotently, so bursts in one frame, the final text and the end together, and the end before
  * the final text all finish with the final text: the query runs and the button presses.
  */
+@RunWith(RobolectricTestRunner::class)
 class StreamEndTest {
-    private fun available(): Boolean = skiaAvailable
 
     private val final = """
         root = Stack([t, b])
@@ -36,7 +37,7 @@ class StreamEndTest {
         var toolCalls = 0
         val actions = ArrayList<OpenUIActionEvent>()
         private val tools = OpenUIToolProvider { _, _ -> toolCalls++; OpenUIObject.of("plan" to OpenUIValue.of("pro")) }
-        private val scene = ImageComposeScene(780, 2000, Density(2f)) {
+        private val scene = TestScene(780, 2000, Density(2f)) {
             NoBrowser { OpenUIView(source = source, isStreaming = streaming, library = basicLibrary(), tools = tools, onAction = { actions.add(it) }) }
         }
         private var t = 0L
@@ -59,7 +60,6 @@ class StreamEndTest {
 
     @Test
     fun aBurstOfUpdatesInOneFrameThenTheEndInTheSameFrame() {
-        if (!available()) return
         Chat().use { c ->
             c.frames(1)
             for (i in 1..final.length step 7) c.source = final.substring(0, i)   // many chunks, no frame between
@@ -73,7 +73,6 @@ class StreamEndTest {
 
     @Test
     fun finalTextAndEndTogether() {
-        if (!available()) return
         Chat().use { c ->
             c.source = final.substring(0, 20)
             c.frames()
@@ -86,7 +85,6 @@ class StreamEndTest {
 
     @Test
     fun endFirstThenTheFinalText() {
-        if (!available()) return
         Chat().use { c ->
             c.source = final.substring(0, 30)
             c.frames()
@@ -100,7 +98,6 @@ class StreamEndTest {
 
     @Test
     fun endWrittenBeforeTheFinalTextInOneFrame() {
-        if (!available()) return
         Chat().use { c ->
             c.source = final.substring(0, 30)
             c.frames()

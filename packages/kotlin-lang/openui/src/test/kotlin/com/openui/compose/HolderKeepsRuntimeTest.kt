@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -14,6 +13,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The message's runtime (query results, mutation results, a plan waiting on a mutation) lives with its
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
  * comes back with the same holder fetches nothing again and keeps the mutation's result. A new holder
  * starts fresh (react-lang remounting a Renderer), and a message whose holder is gone stops its plans.
  */
+@RunWith(RobolectricTestRunner::class)
 class HolderKeepsRuntimeTest {
     private val program = """
         root = Stack([t, b])
@@ -44,7 +46,7 @@ class HolderKeepsRuntimeTest {
     private inner class Chat(holder: @Composable () -> OpenUIStateHolder?, val tools: Tools = Tools()) : AutoCloseable {
         var shown by mutableStateOf(true)
         val actions = ArrayList<OpenUIActionEvent>()
-        private val scene = ImageComposeScene(780, 600, Density(2f)) {
+        private val scene = TestScene(780, 600, Density(2f)) {
             NoBrowser {
                 val h = holder()
                 if (shown) OpenUIView(source = program, isStreaming = false, library = basicLibrary(), state = h ?: rememberOpenUIState(),
@@ -64,7 +66,6 @@ class HolderKeepsRuntimeTest {
 
     @Test
     fun aViewBackWithTheSameHolderFetchesNothingAndKeepsTheMutationResult() {
-        if (!skiaAvailable) return
         Chat({ rememberOpenUIState() }).use { c ->
             c.frames()
             c.press("Go")
@@ -81,7 +82,6 @@ class HolderKeepsRuntimeTest {
 
     @Test
     fun aMutationThatEndsWhileTheViewIsAwayRunsTheRestOfItsPlanAndShowsItsResult() {
-        if (!skiaAvailable) return
         val tools = Tools().apply { gate = CompletableDeferred() }
         Chat({ rememberOpenUIState() }, tools).use { c ->
             c.frames()
@@ -98,7 +98,6 @@ class HolderKeepsRuntimeTest {
 
     @Test
     fun aNewHolderStartsFresh() {
-        if (!skiaAvailable) return
         // The holder is remembered next to the view, so it leaves with it (no hoisting): react-lang remounting.
         Chat({ null }).use { c ->
             c.frames()
@@ -113,7 +112,6 @@ class HolderKeepsRuntimeTest {
 
     @Test
     fun aMessageWhoseHolderIsGoneStopsItsPlan() {
-        if (!skiaAvailable) return
         val tools = Tools().apply { gate = CompletableDeferred() }
         Chat({ null }, tools).use { c ->
             c.frames()
@@ -127,7 +125,6 @@ class HolderKeepsRuntimeTest {
 
     @Test
     fun anAppHolderKeepsTheRuntimeUntilClosed() {
-        if (!skiaAvailable) return
         val holder = OpenUIStateHolder()
         val tools = Tools().apply { gate = CompletableDeferred() }
         Chat({ holder }, tools).use { c ->

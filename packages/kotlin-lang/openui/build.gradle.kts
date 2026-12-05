@@ -2,14 +2,33 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The OpenUI Compose renderer (:openui): the runtime an app depends on (parsing, state, queries,
 // actions, forms, what generated components draw with). It ships no components: those come from
-// component libraries (yours, or a published one). Its only dependencies are the
-// JetBrains Compose common artifacts and the OpenUI Lang parser (:openui-lang), exported with
-// `api` because parser value types reach apps through typealiases in com.openui.compose.
+// component libraries (yours, or a published one). An Android library: its only dependencies are
+// AndroidX Compose and the OpenUI Lang parser (:openui-lang), exported with `api` because parser
+// value types reach apps through typealiases in com.openui.compose.
 plugins {
-    kotlin("jvm")
+    id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-apply(from = rootDir.resolve("gradle/skiko.gradle.kts"))
+
+android {
+    namespace = "com.openui.compose"
+    compileSdk = 37   // AndroidX Compose 1.12 needs 37 to compile against
+    defaultConfig {
+        minSdk = 26
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    // The composition tests run on the JVM with Robolectric (no device or emulator), in a TestScene
+    // (src/testScene, shared with the fixture modules' tests).
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+    sourceSets.getByName("test").kotlin.directories += "src/testScene/kotlin"
+}
+androidComponents {
+    // The unit tests run once, on the debug variant.
+    beforeVariants(selector().withBuildType("release")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
+}
 
 kotlin {
     explicitApi()
@@ -18,27 +37,22 @@ kotlin {
         optIn.add("com.openui.compose.OpenUIInternalApi")
     }
 }
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
 
-// Compose Multiplatform 1.12.2 is AndroidX Compose 1.12.1 on Android.
-val composeMultiplatform = "1.12.2"
 val androidxCompose = "1.12.1"
-val composeArtifacts = listOf("runtime", "ui", "foundation")
 
 dependencies {
-    for (name in composeArtifacts) api("org.jetbrains.compose.$name:$name:$composeMultiplatform")
+    api("androidx.compose.runtime:runtime:$androidxCompose")
+    api("androidx.compose.ui:ui:$androidxCompose")
+    api("androidx.compose.foundation:foundation:$androidxCompose")
     api(project(":openui-lang"))
-    testImplementation(kotlin("test"))
+    testImplementation(kotlin("test-junit"))   // JUnit 4, which Robolectric runs
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
-    // Desktop rendering for the composition tests, for the OS the tests run on (tests never ship).
-    testImplementation("org.jetbrains.skiko:skiko-awt-runtime-${project.extra["skikoTarget"]}:0.150.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.activity:activity-compose:1.13.0")   // the test scene's ComponentActivity
+    testImplementation("androidx.compose.ui:ui-test-manifest:$androidxCompose")   // declares that activity
 }
 
 tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
     // SpecSchemaTest and OnErrorParityTest compare with react-ui and react-lang, run in Node at test time
     // (react-ui/library.mjs, onerror-parity/reference.mjs) from this repository's packages once installed
     // and built (pnpm install, pnpm --filter @openuidev/react-ui... build). -Popenui.reactUi=<dir> /
@@ -52,27 +66,5 @@ tasks.withType<Test>().configureEach {
             .orElse(rootDir.resolve("../$dir").canonicalPath).get()
         systemProperty(name, path)
         inputs.files(fileTree("$path/dist")).withPropertyName("$name.dist").withPathSensitivity(PathSensitivity.RELATIVE)
-    }
-}
-
-// Gradle reads the .module file, where these stay the multiplatform artifacts (Android or desktop per consumer).
-// The Kotlin plugin writes their desktop artifacts into the POM, which builds that read only the POM would take
-// on Android too. The POM names the AndroidX Compose artifacts instead, as JetBrains' own runtime POM does.
-plugins.withId("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            pom.withXml {
-                val dependencies = asElement().getElementsByTagName("dependency")
-                for (i in 0 until dependencies.length) {
-                    val dependency = dependencies.item(i) as org.w3c.dom.Element
-                    fun child(tag: String) = dependency.getElementsByTagName(tag).item(0)
-                    val name = child("groupId").textContent.removePrefix("org.jetbrains.compose.")
-                    if (name !in composeArtifacts || child("artifactId").textContent.removeSuffix("-desktop") != name) continue
-                    child("groupId").textContent = "androidx.compose.$name"
-                    child("artifactId").textContent = name
-                    child("version").textContent = androidxCompose
-                }
-            }
-        }
     }
 }

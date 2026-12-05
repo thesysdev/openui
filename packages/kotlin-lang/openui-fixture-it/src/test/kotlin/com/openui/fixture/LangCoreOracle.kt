@@ -3,7 +3,6 @@ package com.openui.fixture
 import com.openui.compose.OpenUIArray
 import com.openui.compose.OpenUIObject
 import com.openui.compose.OpenUIValue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -61,3 +60,5 @@ internal class LangCoreOracle(private val dir: String) {
         }
     }
 }
+
+private fun assumeTrue(condition: Boolean, message: String) = org.junit.Assume.assumeTrue(message, condition)

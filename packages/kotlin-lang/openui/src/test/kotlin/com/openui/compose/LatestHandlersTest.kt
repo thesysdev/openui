@@ -1,12 +1,13 @@
 package com.openui.compose
 
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * `OpenUIView(tools = openUITools { ... }, actions = openUIActions { ... })` written inline: a new
@@ -14,17 +15,17 @@ import kotlin.test.assertTrue
  * that runs is the latest one (rememberUpdatedState).
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class LatestHandlersTest {
     private val pressed = ArrayList<String>()
     private val lib = OpenUILibrary(basicComponents, "Stack", actions = listOf(TestCopyAction))
 
     @Test
     fun inlineToolsAndActionsAreHeldWithTheirLatestValue() {
-        if (!skiaAvailable) return
         val generation = mutableIntStateOf(0)
         var session: OpenUISession? = null
         val providers = ArrayList<OpenUIToolProvider?>()
-        val scene = ImageComposeScene(200, 200, Density(1f)) {
+        val scene = TestScene(200, 200, Density(1f)) {
             val g = generation.intValue
             val s = rememberOpenUISession(
                 lib,

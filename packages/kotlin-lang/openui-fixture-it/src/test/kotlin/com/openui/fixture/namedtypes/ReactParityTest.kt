@@ -1,7 +1,6 @@
 package com.openui.fixture.namedtypes
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -20,9 +19,12 @@ import com.openui.compose.OpenUIRender
 import com.openui.compose.OpenUIRenderObserver
 import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
+import com.openui.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Throws. */
 @OpenUIFunction
@@ -47,11 +49,11 @@ fun Show(value: OpenUIValue) {
  * react-lang; the expected text is react's, the library is named-types/reference.mjs).
  */
 @OptIn(OpenUIInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
 class ReactParityTest {
     private val lib = OpenUILibrary(root = BoxComponent, components = listOf(BoxComponent, OIUTextComponent, IconComponent, PopoverComponent, ShowComponent, KindsComponent),
         functions = listOf(BoomFunction))
 
-    private fun available(): Boolean = runCatching { org.jetbrains.skiko.Library.load() }.isSuccess
 
     private class Drawn(val texts: List<String>, val errors: List<OpenUIError>, val rendered: List<String>, val mounted: Set<Pair<String, Long>>)
 
@@ -64,7 +66,7 @@ class ReactParityTest {
             override fun didMount(node: OpenUINodeInfo) { mounted.add(node.typeName to node.id) }
             override fun didUnmount(node: OpenUINodeInfo) {}
         }
-        val scene = ImageComposeScene(400, 800, Density(1f)) {
+        val scene = TestScene(400, 800, Density(1f)) {
             CompositionLocalProvider(LocalOpenUIRenderObserver provides observer) {
                 OpenUIView(program, false, lib, onError = { errors.clear(); errors.addAll(it) })
             }
@@ -82,7 +84,6 @@ class ReactParityTest {
 
     @Test
     fun aParentReadsItsChildrensTypeAndProps() {
-        if (!available()) return
         // Popover tells children apart by `child.component(IconComponent)` and reads a child's props (`x.name`, Tabs-style).
         val d = draw("root = Popover([Icon(\"x\"), Text(\"y\"), \"note\"])")
         assertEquals("popover icon:x, text, other", d.texts.first())
@@ -91,7 +92,6 @@ class ReactParityTest {
 
     @Test
     fun childrenOfAnyTypeDrawNestedArraysInPlaceAndNullAsNothing() {
-        if (!available()) return
         // react: "[icon a]b[icon c]3true", no error.
         val d = draw("root = Popover([Icon(\"a\"), [\"b\", Icon(\"c\")], null, 3, true, {x: 1}])")
         assertEquals(listOf("icon a", "b", "icon c", "3", "true"), d.texts.drop(1))
@@ -100,7 +100,6 @@ class ReactParityTest {
 
     @Test
     fun aTypedListDropsANestedArrayAndNullAsReactDoes() {
-        if (!available()) return
         // react: "[text a]", and a type-mismatch at /children/1.
         val d = draw("root = Box([Text(\"a\"), [Icon(\"b\"), Icon(\"c\")], null])")
         assertEquals(listOf("box   ", "text a "), d.texts)
@@ -109,7 +108,6 @@ class ReactParityTest {
 
     @Test
     fun aStatementListedTwiceDrawsTwice() {
-        if (!available()) return
         // react: "[icon x][icon x]" for both.
         assertEquals(listOf("icon x", "icon x"), draw("root = Popover(items)\nitems = [a, a]\na = Icon(\"x\")").texts.drop(1))
         assertEquals(listOf("icon x", "icon x"), draw("root = Box([i, i])\ni = Icon(\"x\")").texts.drop(1))
@@ -121,7 +119,6 @@ class ReactParityTest {
 
     @Test
     fun aComponentInsideAUnionCaseIsObserved() {
-        if (!available()) return
         // react: "|[icon k]" (the trigger's children list).
         val d = draw("root = Box([], null, null, null, [Icon(\"k\")])")
         assertTrue("icon k" in d.texts, d.texts.toString())
@@ -130,7 +127,6 @@ class ReactParityTest {
 
     @Test
     fun aNumberOrBooleanGivenToAStringPropIsItsText() {
-        if (!available()) return
         // react: "[icon 42][icon 1.5][icon 1e+21][icon true]", no error (a `$variable` is not checked when parsed).
         val d = draw("\$a = 42\n\$b = 1.5\n\$c = 1e21\n\$d = true\nroot = Popover([Icon(\$a), Icon(\$b), Icon(\$c), Icon(\$d)])")
         assertEquals(listOf("icon 42", "icon 1.5", "icon 1e+21", "icon true"), d.texts.drop(1), "${d.texts} ${d.errors}")
@@ -139,7 +135,6 @@ class ReactParityTest {
 
     @Test
     fun aThrowingFunctionIsReportedAsLangCoreReportsIt() {
-        if (!available()) return
         // lang-core: runtime-error "Evaluating prop "name" on Icon failed: @Boom threw: boom" (react-lang Renderer, same program).
         val d = draw("root = Popover([Icon(@Boom(1))])")
         assertEquals(listOf("runtime runtime-error Icon Evaluating prop \"name\" on Icon failed: @Boom threw: boom | Check the expression used for prop \"name\""),

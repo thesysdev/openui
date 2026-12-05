@@ -1,16 +1,18 @@
 package com.openui.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The field's source (literal, `$variable`), rules and form are snapshot state: a child composable that
  * received the field, and is skipped because the field instance is the same, still sees a new literal.
  */
+@RunWith(RobolectricTestRunner::class)
 class FieldSnapshotStateTest {
     private var seen: String? = null
 
@@ -28,11 +30,10 @@ class FieldSnapshotStateTest {
 
     @Test
     fun aChildSeesTheLiteralAsItStreams() {
-        if (!skiaAvailable) return
         val s = OpenUISession(OpenUILibrary(basicComponents + field2, "Stack"), coroutineContext = Dispatchers.Unconfined)
         val full = "root = Stack([Field2(\"n\", \"Hello world\")])\n"
         s.update(full.substring(0, full.indexOf("Hel") + 3), true)
-        val scene = ImageComposeScene(400, 400, Density(1f)) { OpenUIView(s) }
+        val scene = TestScene(400, 400, Density(1f)) { OpenUIView(s) }
         var t = 0L
         val frame = { t += 16_000_000; scene.render(t) }
         try {
