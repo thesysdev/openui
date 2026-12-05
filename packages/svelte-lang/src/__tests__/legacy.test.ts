@@ -8,7 +8,7 @@ const input = (view: { container: HTMLElement }) =>
   view.container.querySelector('input[name="q"]') as HTMLInputElement;
 
 describe("0.4-style form fields", () => {
-  it("a form name used as getFormName() returned it stores under the real form name", async () => {
+  it("a form name getFormName() returned stores under the real form name", async () => {
     const view = renderProgram(PROGRAM);
     await settle();
     expect(input(view).value).toBe("dflt");
@@ -20,7 +20,7 @@ describe("0.4-style form fields", () => {
     });
   });
 
-  it("triggerAction given the getFormName() getter sends the real form name and its state", async () => {
+  it("triggerAction given getFormName()'s name sends the form name and its state", async () => {
     const view = renderProgram(PROGRAM);
     await settle();
     await view.type("q", "abc");
@@ -34,11 +34,12 @@ describe("0.4-style form fields", () => {
     );
   });
 
-  it("the context methods accept the getFormName() getter as the form name", () => {
-    type Getter = ReturnType<typeof getFormName>;
-    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["getFieldValue"]>[0]>();
-    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["setFieldValue"]>[0]>();
-    expectTypeOf<Getter>().toMatchTypeOf<Parameters<OpenUIContextValue["triggerAction"]>[1]>();
+  it("getFormName() returns the name, as in 0.4, and the context methods take it", () => {
+    type Name = ReturnType<typeof getFormName>;
+    expectTypeOf<Name>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<Name>().toMatchTypeOf<Parameters<OpenUIContextValue["getFieldValue"]>[0]>();
+    expectTypeOf<Name>().toMatchTypeOf<Parameters<OpenUIContextValue["setFieldValue"]>[0]>();
+    expectTypeOf<Name>().toMatchTypeOf<Parameters<OpenUIContextValue["triggerAction"]>[1]>();
   });
 
   it("shows saved state under the real form name", async () => {

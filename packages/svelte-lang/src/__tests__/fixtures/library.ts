@@ -6,6 +6,8 @@ import Defaulted from "./Defaulted.svelte";
 import Field from "./Field.svelte";
 import Group from "./Group.svelte";
 import LegacyField from "./LegacyField.svelte";
+import { liveSchema } from "./live.schema.js";
+import Live from "./Live.svelte";
 import Probe from "./Probe.svelte";
 import Rows from "./Rows.svelte";
 import Setter from "./Setter.svelte";
@@ -49,6 +51,12 @@ export const library = createLibrary({
       props: z.object({ name: z.string(), initial: z.string().optional() }),
       description: "A 0.4-style text input",
       component: LegacyField,
+    }),
+    defineComponent({
+      name: "Live",
+      props: liveSchema,
+      description: "Shows the context fields",
+      component: Live,
     }),
     defineComponent({
       name: "Defaulted",

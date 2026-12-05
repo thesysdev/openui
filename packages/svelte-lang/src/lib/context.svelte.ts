@@ -17,15 +17,15 @@ import { getRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelt
 export type MaybeGetter<T> = T | (() => T);
 
 /**
- * A form name as the context methods accept it: the name, or the getter `getFormName()` returns.
+ * A form name as the context methods accept it: the name, or a getter for it.
  * The context reads a getter when it is called.
  */
 export type FormNameArg = MaybeGetter<string | undefined>;
 
 /**
  * Shared context provided by <Renderer /> to all rendered components.
- * Properties are live getters: read them where you need them (in markup, `$derived` or
- * `$effect`) rather than copying them at init.
+ * Properties are live getters: read them where you need them (`ui.isStreaming` in markup,
+ * `$derived` or `$effect`) rather than copying or destructuring them at init.
  *
  * Note: `renderNode` is passed as a snippet prop, NOT via context.
  */
@@ -50,6 +50,9 @@ export interface OpenUIContextValue {
 
   /** Whether any Query is currently fetching data. */
   readonly isQueryLoading: boolean;
+
+  /** The nearest Form's name (undefined outside a Form). `getOpenUIContext()` fills it in. */
+  readonly formName?: string;
 
   /** Get a field value. Top-level for $bindings, nested under formName for form fields. */
   getFieldValue: (formName: FormNameArg, name: string) => any;
@@ -106,14 +109,17 @@ export function setFormNameContext(formName: FormNameArg): void {
 // ─── Context getters ───
 
 /**
- * Access the full OpenUI context. Throws if used outside a <Renderer />.
+ * The OpenUI context for this component: `const ui = getOpenUIContext()`, then read
+ * `ui.isStreaming`, `ui.formName`, ... where you need them (each read is live).
+ * Throws if used outside a <Renderer />.
  */
 export function getOpenUIContext(): OpenUIContextValue {
   const ctx = getContext<OpenUIContextValue | undefined>(OPENUI_CONTEXT_KEY);
   if (!ctx) {
     throw new Error("getOpenUIContext must be used within a <Renderer /> component.");
   }
-  return ctx;
+  // The Renderer's context, with this component's form name
+  return Object.create(ctx, { formName: { get: formNameGetter(), enumerable: true } });
 }
 
 /**
@@ -133,15 +139,6 @@ export function getIsStreaming(): () => boolean {
 }
 
 /**
- * Returns a getter for whether any Query is fetching data.
- * Use as: `const isQueryLoading = getIsQueryLoading(); ... {#if isQueryLoading()}`
- */
-export function getIsQueryLoading(): () => boolean {
-  const ctx = getOpenUIContext();
-  return () => ctx.isQueryLoading;
-}
-
-/**
  * Get a form field value from the form state context.
  */
 export function getGetFieldValue() {
@@ -156,10 +153,15 @@ export function getSetFieldValue() {
 }
 
 /**
- * Returns a getter for the current form name (set by the nearest parent Form component).
- * The getter returns undefined outside a Form.
+ * The current form name (set by the nearest parent Form component), or undefined outside a
+ * Form. Read once: use `getOpenUIContext().formName` for the live value.
  */
-export function getFormName(): () => string | undefined {
+export function getFormName(): string | undefined {
+  return formNameGetter()();
+}
+
+/** A getter for the nearest Form's name. */
+export function formNameGetter(): () => string | undefined {
   return (
     getContext<(() => string | undefined) | undefined>(FORM_NAME_CONTEXT_KEY) ?? (() => undefined)
   );
@@ -214,7 +216,7 @@ export function useSetDefaultValue({
 
 /**
  * The context value over one renderer runtime; every field reads the current view. A form name
- * may be the getter `getFormName()` returns (0.4 code passes its result on as the name).
+ * may be a getter.
  */
 export function createOpenUIContext(
   message: RendererRuntimeBinding,
