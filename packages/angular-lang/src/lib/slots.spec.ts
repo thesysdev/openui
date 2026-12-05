@@ -44,6 +44,19 @@ class Composed {
     'data = Query("load", {}, {rows: []})\nroot = Stack([Text("rows " + @Count(data.rows))])';
 }
 
+@Component({
+  selector: "t-hidden-content",
+  imports: [OpenUiRendererComponent, OpenUiRendererContent],
+  template: `<openui-renderer [library]="library" [response]="response">
+    <openui-renderer-content [hideContent]="hide()" />
+  </openui-renderer>`,
+})
+class HiddenContent {
+  readonly library = library;
+  readonly response = 'root = Stack([Text("kept")])';
+  readonly hide = signal(true);
+}
+
 let constructed = 0;
 @Component({ selector: "t-counted", template: "<i>counted</i>" })
 class Counted {
@@ -136,6 +149,21 @@ describe("Renderer slots", () => {
     expect(content.hidden).toBe(false);
     expect(fixture.nativeElement.textContent).toContain("rows 1");
     expect(fixture.nativeElement.querySelector("button")).toBeNull();
+  });
+
+  it("hides the content while hideContent is set, keeping it mounted", async () => {
+    const fixture = TestBed.createComponent(HiddenContent);
+    fixture.detectChanges();
+    await settle(fixture);
+    const content: HTMLElement = fixture.nativeElement.querySelector("[aria-busy]");
+    const host: HTMLElement = fixture.nativeElement.querySelector("openui-renderer-content");
+    expect(content.hidden).toBe(true);
+    expect(host.hidden).toBe(false);
+    expect(content.textContent).toContain("kept");
+    fixture.componentInstance.hide.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("[aria-busy]")).toBe(content);
+    expect(content.hidden).toBe(false);
   });
 
   it("dims the default content and shows the spinner while loading", async () => {
