@@ -3,7 +3,7 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 0.1.0.
+follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.0, which follows the openui-lang spec 1.3.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
 parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
@@ -12,16 +12,20 @@ SDK's; both export the same spec and prompt for one library (`Tests/SharedFixtur
 ## Install
 
 ```swift
-dependencies: [.package(url: "https://github.com/thesysdev/openui", branch: "main")],
+dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")],
 // target dependencies:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-In Xcode: File > Add Package Dependencies, enter the URL, pick `main`. The macros are a compiler
-plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 600 up to 700); nothing
+In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`. The macros are a compiler
+plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 604 up to 700); nothing
 of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
 are visible with Xcode's member import visibility on.
+
+When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click
+Trust & Enable. A package added by path is trusted without asking. Command-line builds
+(`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
 
 Xcode 27 (Swift 6.4) or later: `@OpenUIComponent` puts a body macro on your view's `var body`, which
 Swift accepts on a property from 6.4. Xcode 26 (Swift 6.2, 6.3) reports the package's tools version
@@ -58,17 +62,26 @@ struct Screen: View {
 
 let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
 
-// In your chat, for each assistant message (text: the OpenUI Lang so far; state: an
-// OpenUIState, empty at first: `var state = OpenUIState([:])`):
-OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
-    .openUILibrary(library)
-    .onOpenUIAction { event in
-        switch event {
-        case .openURL(let url, _): openURL(url) // @Environment(\.openURL) private var openURL
-        case .continueConversation: send(event.humanFriendlyMessage)
-        case .custom: break
-        }
+// One assistant message in your chat. `send` is your chat's own: it sends the next user turn.
+struct AssistantMessage: View {
+    var text: String // the OpenUI Lang so far
+    var isStreaming: Bool
+    var send: (String) -> Void
+    @State private var state = OpenUIState([:])
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        OpenUIView(text, isStreaming: isStreaming, state: $state)
+            .openUILibrary(library)
+            .onOpenUIAction { event in
+                switch event {
+                case .openURL(let url, _): openURL(url)
+                case .continueConversation: send(event.humanFriendlyMessage)
+                case .custom: break
+                }
+            }
     }
+}
 ```
 
 The prompt lists `Screen(title: string, children: FlightCard[])` and `FlightCard(from: string, to:
@@ -86,8 +99,9 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   `.onOpenUIError`) are environment values: write them on each `OpenUIView` or on a container.
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
-  change (an edit, `@Set`, `@Reset`) writes it, never declared defaults; setting it restores a
-  saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
+  change (an edit, `@Set`, `@Reset`) writes it, declaring a default does not; what it writes holds
+  every `$variable`, declared defaults included (`{"$name": "Ann", "$trip": "Round trip"}`). Setting
+  it restores a saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
   single view); save `state.json`, restore with `OpenUIState(json:)`. `$` keys are variables, other
   keys are fields (`{"contact": {"email": {"value": "a@b.c"}}}`).
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
@@ -190,7 +204,7 @@ OpenUIView(text, isStreaming: isStreaming)
         switch event {
         case .continueConversation: send(event.humanFriendlyMessage)  // @ToAssistant, or no action
         case .custom(let name, let params, _): print(name, params)
-        case .openURL: break                                         // never here: links go to openURL
+        case .openURL(let url, _): openURL(url)                      // @OpenUrl or a tapped link
         }
     }
 ```
@@ -217,9 +231,8 @@ in order and `state["$count"]` reads one.
   `nil`, `[]`) or the initial value. With a literal, what the user set is kept in the message state
   under the prop's name, so two components with the same prop name share it (as react-ui's Modal
   keeps `open`).
-- Writes are user changes, ignored while the element itself streams in. A write while the rest of
-  the message streams lands (react-lang; disable the control with `enabled`). In a `#Preview` it
-  keeps local state.
+- Writes are user changes. A write lands even while the message streams (react-lang does not
+  block it; disable the control with `enabled` meanwhile). In a `#Preview` it keeps local state.
 
 ## Forms
 
@@ -276,7 +289,8 @@ FormNameContext): fields and presses inside belong to it, and `form.submit(label
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
-send them with the next turn. A form with nothing stored sends `{}`, never the page's other state; a renamed form (an edit)
+send them with the next turn. A form with nothing stored, such as one whose fields are all bound to
+`$variables`, sends the whole page state with its `$variables` (react-lang); a renamed form (an edit)
 drops its old entry.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
@@ -511,10 +525,9 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
-- A field's literal value is stored and submitted (react-ui Input only shows it); a form with
-  nothing stored submits `{}` (react-lang: the whole page state); a form renamed by an edit of the
-  message drops its old entry (react-lang keeps it and submits it); a program that shows one form
-  or another keeps both entries.
+- A field's literal value is stored and submitted (react-ui Input only shows it); a form renamed
+  by an edit of the message drops its old entry (react-lang keeps it and submits it); a program
+  that shows one form or another keeps both entries.
 - Plans and fetches stop when the message is replaced, and when its view is really gone (its state
   is released, as react-lang's unmount: a mutation in flight completes, the steps after it do not
   run). A view that is only off screen (another tab, under a navigation push, scrolled out of a lazy

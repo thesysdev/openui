@@ -168,13 +168,15 @@ final class DogfoodTests: XCTestCase {
 
     func settle(_ s: Double = 0.3) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
-    func render(_ source: String, onError: @escaping @MainActor ([OpenUIError]) -> Void) -> (OpenUISession, NSWindow) {
+    /// Draws `source` and waits until `drawn` holds (by default: something drew).
+    func render(_ source: String, onError: @escaping @MainActor ([OpenUIError]) -> Void,
+                until drawn: () -> Bool = { !DF.lines.isEmpty }) -> (OpenUISession, NSWindow) {
         let session = OpenUISession(library: Self.library, onError: onError)
         session.update(source: source, isStreaming: false)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).frame(width: 358))
         window.orderFront(nil)
-        settle()
+        settle(until: drawn)
         return (session, window)
     }
 
@@ -182,7 +184,8 @@ final class DogfoodTests: XCTestCase {
     /// none of the union's cases is a type-mismatch and the Pop is left out (Provenance 18), never a silent drop.
     func testALoneComponentInAStringOrListUnionIsReported() {
         var errors: [OpenUIError] = []
-        let (_, w) = render("root = Col([Pop(Tag(\"c\")), Pop(\"t\"), Pop([Tag(\"d\"), \"e\"])])", onError: { errors = $0 })
+        let (_, w) = render("root = Col([Pop(Tag(\"c\")), Pop(\"t\"), Pop([Tag(\"d\"), \"e\"])])", onError: { errors = $0 },
+                            until: { DF.lines.contains("Pop t") && DF.lines.contains("Tag d") && !errors.isEmpty })
         XCTAssertFalse(DF.lines.contains("Tag c"), "\(DF.lines)")
         XCTAssertTrue(DF.lines.contains("Pop t") && DF.lines.contains("Tag d"), "\(DF.lines)")
         XCTAssertEqual(errors.map(\.code.rawValue), ["type-mismatch"], "\(errors)")
@@ -191,10 +194,11 @@ final class DogfoodTests: XCTestCase {
 
     /// react: the Parent sees `Title{"size":"lg"}`, then `Title{"size":"sm"}` after the press.
     func testAParentReadsItsChildsNewPropsWhenOnlyTheChildChanged() {
-        let (_, w) = render("$s = \"lg\"\nroot = Col([Parent([Title(\"Big\", $s)]), Trigger(\"go\", @Set($s, \"sm\"))])", onError: { _ in })
+        let (_, w) = render("$s = \"lg\"\nroot = Col([Parent([Title(\"Big\", $s)]), Trigger(\"go\", @Set($s, \"sm\"))])", onError: { _ in },
+                            until: { DF.press != nil && DF.lines.contains { $0.hasPrefix("Parent") } })
         XCTAssertEqual(DF.lines.last(where: { $0.hasPrefix("Parent") }), "Parent Title{\"size\":\"lg\"}")
         DF.press?()
-        settle()
+        settle(until: { DF.lines.last(where: { $0.hasPrefix("Parent") }) == "Parent Title{\"size\":\"sm\"}" })
         XCTAssertEqual(DF.lines.last(where: { $0.hasPrefix("Parent") }), "Parent Title{\"size\":\"sm\"}", "\(DF.lines)")
         _ = w
     }
@@ -202,7 +206,8 @@ final class DogfoodTests: XCTestCase {
     /// react: "n=3,a" (both nulls kept), onError `[]`.
     func testAnAnyListArgumentKeepsItsNullItems() {
         var errors: [OpenUIError] = []
-        let (_, w) = render("root = Col([Card(\"n=\" + @Len([null, 1, null]), \"\" + @Echo([null, \"a\"]))])", onError: { errors = $0 })
+        let (_, w) = render("root = Col([Card(\"n=\" + @Len([null, 1, null]), \"\" + @Echo([null, \"a\"]))])", onError: { errors = $0 },
+                            until: { DF.lines.last == "Card n=3,a" })
         XCTAssertEqual(DF.lines.last, "Card n=3,a")
         XCTAssertEqual(errors, [])
         _ = w
@@ -211,7 +216,8 @@ final class DogfoodTests: XCTestCase {
     /// react: Card "A", sub null, one runtime-error "Evaluating prop \"sub\" on Card failed: @Boom threw: kaput".
     func testAFunctionThatThrowsIsARuntimeError() {
         var errors: [OpenUIError] = []
-        let (_, w) = render("root = Col([Card(\"A\", @Boom(\"x\"))])", onError: { errors = $0 })
+        let (_, w) = render("root = Col([Card(\"A\", @Boom(\"x\"))])", onError: { errors = $0 },
+                            until: { DF.lines.last == "Card A" && !errors.isEmpty })
         XCTAssertEqual(DF.lines.last, "Card A")
         XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"])
         XCTAssertTrue(errors.first?.message.contains("@Boom threw: kaput") == true, "\(errors)")
@@ -223,7 +229,8 @@ final class DogfoodTests: XCTestCase {
     /// are, Provenance 18) and reported as the same runtime-error, never a silent null.
     func testAnArgumentThatFitsNoneOfItsTypesIsARuntimeError() {
         var errors: [OpenUIError] = []
-        let (_, w) = render("$a = 17\nroot = Col([Card(\"A\", \"\" + @Size($a))])", onError: { errors = $0 })
+        let (_, w) = render("$a = 17\nroot = Col([Card(\"A\", \"\" + @Size($a))])", onError: { errors = $0 },
+                            until: { DF.lines.last == "Card A" && !errors.isEmpty })
         XCTAssertEqual(DF.lines.last, "Card A")
         XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"], "\(errors)")
         XCTAssertTrue(errors.first?.message.contains("@Size: field \"/v\" expects array | boolean but got number") == true, "\(errors)")
@@ -236,7 +243,8 @@ final class DogfoodTests: XCTestCase {
     /// function argument: the same runtime-error here, not `"17".contains("1")`. Text given as text still works.
     func testANumberIsNotTextInAFunctionArgument() {
         var errors: [OpenUIError] = []
-        let (_, w) = render("root = Col([Card(\"A\", @Includes(17, 1)), Card(\"B\", @Includes(\"217\", 1))])", onError: { errors = $0 })
+        let (_, w) = render("root = Col([Card(\"A\", @Includes(17, 1)), Card(\"B\", @Includes(\"217\", 1))])", onError: { errors = $0 },
+                            until: { DF.lines.contains("Card Btrue") && !errors.isEmpty })
         XCTAssertTrue(DF.lines.contains("Card A") && DF.lines.contains("Card Btrue"), "\(DF.lines)")
         XCTAssertFalse(DF.lines.contains("Card Atrue"), "\(DF.lines)")
         XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"], "\(errors)")
@@ -250,7 +258,7 @@ final class DogfoodTests: XCTestCase {
         for source in ["root = Col([Pop(17)])", "$n = 17\nroot = Col([Pop($n)])"] {
             DF.lines = []
             var errors: [OpenUIError] = []
-            let (_, w) = render(source, onError: { errors = $0 })
+            let (_, w) = render(source, onError: { errors = $0 }, until: { DF.lines.contains("Pop 17") })
             XCTAssertEqual(DF.lines.filter { $0.hasPrefix("Pop") }, ["Pop 17"], "\(source): \(DF.lines)")
             XCTAssertEqual(errors, [], source)
             _ = w

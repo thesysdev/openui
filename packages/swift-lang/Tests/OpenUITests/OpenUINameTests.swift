@@ -236,11 +236,11 @@ final class OpenUINameTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session))
         window.orderFront(nil)
-        settle()
+        settle(until: { NT.lines.last == "Text root nodes(2) red a.png [child(Icon),scalar(y)] text(typed)" })
         XCTAssertEqual(NT.lines.last, "Text root nodes(2) red a.png [child(Icon),scalar(y)] text(typed)")
         XCTAssertEqual(errors.filter { $0.toolName == nil }, [], "only the unanswered tool")
         session.update(source: "root = Text(\"plain\", null, null, [], 3, 4)", isStreaming: false)
-        settle()
+        settle(until: { NT.lines.last == "Text root text(plain) nil nil [] number(4)" })
         XCTAssertEqual(NT.lines.last, "Text root text(plain) nil nil [] number(4)")
         _ = window
     }

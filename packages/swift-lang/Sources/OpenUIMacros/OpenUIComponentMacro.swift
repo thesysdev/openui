@@ -28,6 +28,12 @@ public struct OpenUIComponentMacro: ExtensionMacro, MemberMacro, MemberAttribute
                                  providingExtensionsOf type: some TypeSyntaxProtocol, conformingTo protocols: [TypeSyntax],
                                  in context: some MacroExpansionContext) throws -> [ExtensionDeclSyntax] {
         guard let model = read(node, decl, context) else { return [] }
+        // A `body` written in an extension gets no `@_OpenUIBody`, so it would draw without the
+        // element's context (its state, forms, actions): only a body inside the struct is wrapped.
+        if !decl.memberBlock.members.contains(where: { isBody($0.decl) }) {
+            context.error("declare `var body` inside the @OpenUIComponent struct, not in an extension; OpenUI wraps it",
+                          at: decl.as(StructDeclSyntax.self).map { Syntax($0.name) } ?? Syntax(node))
+        }
         return [try model.componentExtension(type)]
     }
 
@@ -41,11 +47,15 @@ public struct OpenUIComponentMacro: ExtensionMacro, MemberMacro, MemberAttribute
     public static func expansion(of node: AttributeSyntax, attachedTo decl: some DeclGroupSyntax,
                                  providingAttributesFor member: some DeclSyntaxProtocol,
                                  in context: some MacroExpansionContext) throws -> [AttributeSyntax] {
-        guard let v = member.as(VariableDeclSyntax.self), v.bindings.count == 1, let binding = v.bindings.first,
-              binding.pattern.trimmedDescription == "body", PropReader.isComputed(binding),
-              !v.modifiers.contains(where: { ["static", "class"].contains($0.name.text) }),
-              read(node, decl, SilentContext(context)) != nil else { return [] }
+        guard isBody(member), read(node, decl, SilentContext(context)) != nil else { return [] }
         return ["@_OpenUIBody"]
+    }
+
+    /// The view's `body`: one computed instance `var body`.
+    static func isBody(_ member: some DeclSyntaxProtocol) -> Bool {
+        guard let v = member.as(VariableDeclSyntax.self), v.bindings.count == 1, let binding = v.bindings.first else { return false }
+        return binding.pattern.trimmedDescription == "body" && PropReader.isComputed(binding)
+            && !v.modifiers.contains(where: { ["static", "class"].contains($0.name.text) })
     }
 
     static func read(_ node: AttributeSyntax, _ decl: some DeclGroupSyntax, _ context: some MacroExpansionContext) -> ComponentModel? {

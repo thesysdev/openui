@@ -6,7 +6,7 @@
 // and targets here equal to theirs (packages/swift-lang/Tests/OpenUITests/RootManifestTests.swift
 // checks the product lists).
 //
-//   .package(url: "https://github.com/thesysdev/openui", branch: "main")
+//   .package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
 //   .product(name: "OpenUI", package: "openui")
 //   .product(name: "OpenUIIntelligentUI", package: "openui")
 import CompilerPluginSupport
@@ -26,7 +26,7 @@ let package = Package(
         .library(name: "OpenUIIntelligentUI", targets: ["OpenUIIntelligentUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0"..<"700.0.0"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"700.0.0"),
     ],
     targets: [
         // packages/swift-lang

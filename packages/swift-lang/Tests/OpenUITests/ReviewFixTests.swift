@@ -289,11 +289,13 @@ final class ReviewFixTests: XCTestCase {
 
     func settle(_ s: Double = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
-    func host(_ session: OpenUISession) -> NSWindow {
+    /// Draws `session` and waits until `drawn` holds; with no condition (a draw that is timed) it
+    /// waits a fixed time.
+    func host(_ session: OpenUISession, until drawn: (() -> Bool)? = nil) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: OpenUIView(session: session).frame(width: 358))
         window.orderFront(nil)
-        settle()
+        if let drawn { settle(until: drawn) } else { settle() }
         return window
     }
 
@@ -320,11 +322,11 @@ final class ReviewFixTests: XCTestCase {
     func testLaterSiblingKeepsItsNodeWhenAnEarlierEntryChanges() {
         let session = OpenUISession(library: Self.library)
         session.update(source: "$show = false\nroot = Stack([$show ? Text(\"hi\") : null, Input(\"n\")])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.appears["n"] == 1 })
         let before = child(session, "Input")
         XCTAssertNotNil(before)
         session.transaction { session.writeState("$show", .bool(true)) }
-        settle()
+        settle(until: { self.child(session, "Text") != nil })
         XCTAssertNotNil(child(session, "Text"))
         XCTAssertTrue(child(session, "Input") == before, "the input keeps its node")
         XCTAssertEqual(RF.appears["n"], 1)
@@ -332,11 +334,11 @@ final class ReviewFixTests: XCTestCase {
 
         let each = OpenUISession(library: Self.library)
         each.update(source: "$items = [\"a\"]\nroot = Stack([@Each($items, \"it\", Text(it)), Input(\"m\")])", isStreaming: false)
-        let w2 = host(each)
+        let w2 = host(each, until: { RF.appears["m"] == 1 })
         let input = child(each, "Input")
         XCTAssertNotNil(input)
         each.transaction { each.writeState("$items", .array([.string("a"), .string("b")])) }
-        settle()
+        settle(until: { each.root?.children.values.filter { $0.typeName == "Text" }.count == 2 })
         XCTAssertEqual(each.root?.children.values.filter { $0.typeName == "Text" }.count, 2)
         XCTAssertTrue(child(each, "Input") == input, "the input keeps its node when the list grows")
         XCTAssertEqual(RF.appears["m"], 1)
@@ -365,7 +367,7 @@ final class ReviewFixTests: XCTestCase {
         let session = OpenUISession(library: Self.library, onError: { errors = $0 })
         let t = seconds {
             session.update(source: "root = Stack([Any({a: s22})])\n" + chain(22, leaf: "1"), isStreaming: false)
-            settle(0.1)
+            settle(until: { errors.contains { $0.code == .sizeLimit } })
         }
         XCTAssertLessThan(t, 5, "about 0.4 s within the budget, 14 s without it: a hang check, not a benchmark")
         XCTAssertTrue(errors.contains { $0.code == .sizeLimit }, "\(errors)")
@@ -389,15 +391,15 @@ final class ReviewFixTests: XCTestCase {
     func testWriteLandsAfterACutOffReply() {
         let session = OpenUISession(library: Self.library)
         session.update(source: "$count = 1\nroot = Stack([c, t])\nc = Counter(\"c\", $count)\nt = Text(\"tail", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.counts["c"] != nil })
         RF.counts["c"]?.wrappedValue = 5
-        settle()
+        settle(until: { session.state.json == #"{"$count":5}"# })
         XCTAssertEqual(session.state.json, #"{"$count":5}"#)
         let literal = OpenUISession(library: Self.library)
         literal.update(source: "root = Stack([c, t])\nc = Counter(\"l\", 2)\nt = Text(\"tail", isStreaming: false)
-        let w2 = host(literal)
+        let w2 = host(literal, until: { RF.counts["l"] != nil })
         RF.counts["l"]?.wrappedValue = 4
-        settle()
+        settle(until: { literal.state.json == #"{"count":{"value":4}}"# })
         XCTAssertEqual(literal.state.json, #"{"count":{"value":4}}"#)
         _ = (w, w2)
     }
@@ -411,13 +413,13 @@ final class ReviewFixTests: XCTestCase {
         let session = OpenUISession(library: Self.library, initialState: OpenUIState(["$count": .number(2)]),
                                     onStateUpdate: { reported = $0 })
         session.update(source: "$count = 0\nroot = Stack([Counter(\"c\", $count)])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.counts["c"] != nil })
         XCTAssertEqual(RF.counts["c"]?.wrappedValue, 2)
         RF.counts["c"]?.wrappedValue = 3
-        settle()
+        settle(until: { reported?.json == #"{"$count":3}"# })
         XCTAssertEqual(reported?.json, #"{"$count":3}"#)
         session.update(source: "$count = 0\nroot = Stack([Text(\"edited\"), Counter(\"c\", $count)])", isStreaming: false)
-        settle()
+        settle(until: { self.child(session, "Text") != nil })
         XCTAssertEqual(session.state.json, #"{"$count":3}"#)
         XCTAssertEqual(RF.counts["c"]?.wrappedValue, 3)
         _ = w
@@ -431,20 +433,20 @@ final class ReviewFixTests: XCTestCase {
         let session = OpenUISession(library: Self.library)
         let text = "$step = 1\nroot = Stack([$step == 1 ? Form(\"a\", [Note(\"x\")]) : Form(\"b\", [Note(\"y\")])])"
         session.update(source: text, isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.notes["x"] != nil })
         RF.notes["x"]?.wrappedValue = "typed"
-        settle()
+        settle(until: { session.state.json == #"{"$step":1,"a":{"x":{"value":"typed"}}}"# })
         XCTAssertEqual(session.state.json, #"{"$step":1,"a":{"x":{"value":"typed"}}}"#)
         session.transaction { session.writeState("$step", .number(2)) }
-        settle()
+        settle(until: { session.state.json == #"{"$step":2,"a":{"x":{"value":"typed"}}}"# })
         XCTAssertEqual(session.state.json, #"{"$step":2,"a":{"x":{"value":"typed"}}}"#)
         session.transaction { session.writeState("$step", .number(1)) }
-        settle()
+        settle(until: { RF.notes["x"]?.wrappedValue == "typed" })
         XCTAssertEqual(RF.notes["x"]?.wrappedValue, "typed")
 
         // An edit renames the form: its old entry is dropped.
         session.update(source: text.replacingOccurrences(of: "Form(\"a\"", with: "Form(\"c\""), isStreaming: false)
-        settle()
+        settle(until: { session.state.json == #"{"$step":1}"# })
         XCTAssertEqual(session.state.json, #"{"$step":1}"#)
         _ = w
     }
@@ -476,7 +478,7 @@ final class ReviewFixTests: XCTestCase {
         let session = OpenUISession(library: Self.library, onError: { errors = $0 })
         session.update(source: "root = Stack([s14, Text(\"after\")])\nt = Text(\"x\")\n" + chain(14, leaf: "t").replacingOccurrences(of: "s0 = [t]", with: "s0 = [t, t]"),
                        isStreaming: false)
-        settle()
+        settle(until: { errors.contains { $0.code == .sizeLimit } })
         XCTAssertEqual(session.root?.children.count, OpenUILimits.nodes)
         XCTAssertEqual(errors.filter { $0.code == .sizeLimit }.count, 1, "\(errors)")
     }
@@ -488,7 +490,7 @@ final class ReviewFixTests: XCTestCase {
     func testChildDrawsOutsideTheMessageHierarchy() throws {
         let session = OpenUISession(library: Self.library)
         session.update(source: "root = Stack([Export([Text(\"hello\")])])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.exported != nil })
         let children = try XCTUnwrap(RF.exported)
         let image = ImageRenderer(content: VStack { children }.frame(width: 100, height: 40)).cgImage
         XCTAssertNotNil(image)
@@ -516,9 +518,9 @@ final class ReviewFixTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: view.frame(width: 358))
         window.orderFront(nil)
-        settle(0.3)
+        settle(until: { RF.presses["Go"] != nil })
         RF.presses["Go"]?()
-        settle(0.2)
+        settle(until: { log.events.last == "after" })
         XCTAssertEqual(log.events, ["open https://example.com/a?b=1 params \(OpenUIValue.record([("url", .string("https://example.com/a?b=1"))])) message ''", "after"])
         XCTAssertEqual(opened, [])
         _ = window
@@ -558,13 +560,13 @@ final class ReviewFixTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: view)
         window.orderFront(nil)
-        settle(0.3)
+        settle(until: { RF.presses["Go"] != nil && scroll.proxy != nil })
         RF.presses["Go"]?()
-        settle(0.1)
+        settle(0.1) // the mutation is in flight (it takes 0.4 s) when the message scrolls away
         scroll.proxy?.scrollTo(59)
-        settle(0.6)
+        settle(until: { log.events.contains("scrolled away") && log.calls == 1 })
         scroll.proxy?.scrollTo(0)
-        settle(0.3)
+        settle(until: { log.events == ["scrolled away", "done"] })
         XCTAssertEqual(log.calls, 1)
         XCTAssertEqual(log.events, ["scrolled away", "done"])
         _ = window
@@ -577,11 +579,12 @@ final class ReviewFixTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: view)
         window.orderFront(nil)
-        settle(0.3)
+        settle(until: { RF.presses["Go"] != nil })
         RF.presses["Go"]?()
-        settle(0.1)
+        settle(0.1) // the mutation is in flight (it takes 0.4 s) when the view goes
         shown.shown = false
-        settle(0.6)
+        settle(until: { log.calls == 1 })
+        settle() // the plan's later step does not run
         XCTAssertEqual(log.calls, 1)
         XCTAssertEqual(log.events, [])
         _ = window
@@ -598,22 +601,24 @@ final class ReviewFixTests: XCTestCase {
         })
         let notes = (1...20).map { "Note(\"n\($0)\", {required: true})" }.joined(separator: ", ")
         session.update(source: "root = Stack([LazyForm(\"f\", [\(notes)])])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { RF.scroll != nil && RF.forms["f"] != nil && !RF.notes.isEmpty })
         let first = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
         XCTAssertLessThan(first, 20, "not all drawn yet")
         RF.scroll?.scrollTo(19, anchor: .bottom)
-        settle(0.3)
+        settle(until: { (RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0) > first + 2 })
         let far = RF.notes.keys.compactMap { Int($0.dropFirst()) }.max() ?? 0
+        // A field registers with the form when it appears, just after it draws.
+        settle(until: { session.registeredFields(RF.forms["f"]).contains("n\(far)") })
         XCTAssertGreaterThan(far, first + 2, "drawn once, further down")
         RF.scroll?.scrollTo(0, anchor: .top)
         settle(0.3)
         for i in 1...20 { RF.notes["n\(i)"]?.wrappedValue = i == far ? nil : "x" }
-        settle()
+        settle(until: { session.state["f"]?[key: "n1"]?[key: "value"] == .string("x") })
         try XCTUnwrap(RF.forms["f"]).submit("Send", nil)
         settle()
         XCTAssertEqual(events, [], "n\(far) is empty")
         RF.scroll?.scrollTo(far - 1, anchor: .bottom)
-        settle(0.3)
+        settle(until: { RF.errors["n\(far)"] == "This field is required" })
         XCTAssertEqual(RF.errors["n\(far)"], "This field is required")
         _ = w
     }
@@ -635,7 +640,7 @@ final class ReviewFixTests: XCTestCase {
         let session = OpenUISession(library: Self.library)
         session.update(source: "root = Stack([Comment(\"a\", [Comment(\"b\")]), BlockStack([Leaf(\"x\"), BlockStack([Leaf(\"y\")])])])",
                        isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { self.types(session) == ["Comment", "BlockStack"] })
         XCTAssertEqual(types(session), ["Comment", "BlockStack"])
         XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
         _ = w
@@ -660,7 +665,7 @@ final class ReviewFixTests: XCTestCase {
             b = Query("bad", {}, 0)
             root = Stack([Text("" + o)])
             """, isStreaming: false)
-        settle()
+        settle(until: { events.count >= 5 })
         XCTAssertEqual(Array(events.prefix(3)), ["call user", "call bad", "onError []"])
         XCTAssertEqual(Set(events.dropFirst(3)), ["onError [\"tool-error\"]", "call orders"])
     }
@@ -670,7 +675,7 @@ final class ReviewFixTests: XCTestCase {
     func testSelfReadingQueryIsAQueryCycle() {
         let session = OpenUISession(library: Self.library, toolProvider: OpenUITools(["t": { _ in .object(["v": .number(2)]) }]))
         session.update(source: "q = Query(\"t\", {x: q.v}, {v: 1})\nroot = Stack([Text(\"\" + q.v)])", isStreaming: false)
-        settle()
+        settle(until: { !session.errors.isEmpty })
         XCTAssertEqual(session.errors.map(\.code), [.queryCycle], "\(session.errors)")
     }
 
@@ -686,10 +691,10 @@ final class ReviewFixTests: XCTestCase {
         }])
         let session = OpenUISession(library: Self.library, toolProvider: tools)
         session.update(source: "a = Query(\"t\", {}, 0)\nb = Query(\"t\", {}, 0)\nroot = Stack([Text(\"\" + a + b)])", isStreaming: false)
-        settle()
+        settle(until: { session.errors.count == 2 })
         XCTAssertEqual(session.errors.map(\.statementId), ["a", "b"])
         session.transaction { session.queries.invalidate(["a"]) }
-        settle()
+        settle(until: { session.errors.isEmpty })
         XCTAssertEqual(session.errors, [])
     }
 
@@ -700,13 +705,14 @@ final class ReviewFixTests: XCTestCase {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: RF2Host(box: box))
         window.orderFront(nil)
-        settle()
+        settle(until: { RF.counts["c"] != nil })
         XCTAssertEqual(RF.counts["c"]?.wrappedValue, 0)
         RF.counts["c"]?.wrappedValue = 3
-        settle()
+        settle(until: { box.state.json == #"{"$count":3}"# })
+        settle() // the app's binding reaches the message on its next draw: nothing to observe
         XCTAssertEqual(box.state.json, #"{"$count":3}"#)
         box.state = OpenUIState(["$count": .number(0)])
-        settle()
+        settle(until: { RF.counts["c"]?.wrappedValue == 0 })
         XCTAssertEqual(RF.counts["c"]?.wrappedValue, 0)
         window.orderOut(nil)
     }
@@ -715,7 +721,7 @@ final class ReviewFixTests: XCTestCase {
     func testComponentsInsideANestedNamedObjectAreDrawn() {
         let session = OpenUISession(library: Self.library)
         session.update(source: "root = Stack([Panel({group: {label: \"g\", items: [Text(\"inside\")]}})])", isStreaming: false)
-        let w = host(session)
+        let w = host(session, until: { session.root?.children.values.first { $0.typeName == "Panel" }?.children.isEmpty == false })
         let panel = session.root?.children.values.first { $0.typeName == "Panel" }
         XCTAssertEqual(panel?.children.values.map(\.typeName), ["Text"])
         XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
@@ -729,7 +735,7 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertFalse(library.specJSON.contains("#/$defs/Point"), library.specJSON)
         let session = OpenUISession(library: library)
         session.update(source: "root = Stack([Text(\"\" + @Dist({x: 3, y: 4}))])", isStreaming: false)
-        settle()
+        settle(until: { session.root?.children.values.first?.element.props["text"]?.stringValue == "5" })
         XCTAssertTrue(session.errors.isEmpty, "\(session.errors)")
         XCTAssertEqual(session.root?.children.values.first?.element.props["text"]?.stringValue, "5")
     }
