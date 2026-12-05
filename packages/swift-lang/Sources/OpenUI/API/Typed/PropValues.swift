@@ -35,11 +35,14 @@ extension OpenUIPropValue {
     }
 
     /// The items of an array as this type, components listed twice each their own child. A children
-    /// list (`[OpenUIEntry]`, a union of one, any element type but `OpenUIValue`) is react-lang's
-    /// renderNode: a nested array is its items in place; null and objects are not entries.
+    /// list (`[OpenUIEntry]`, a union of one, any element type but `OpenUIValue`) and a list of
+    /// components that is not also a list of arrays (`[FlightCard]`) are react-lang's renderNode: a
+    /// nested array (`[list]` where `list` is an `@Each`) is its items in place; null and objects are
+    /// not entries.
     @MainActor static func decodeItems(_ values: [OpenUIValue], in scope: OpenUIValueScope) -> [Self] {
         var items = values
-        if Self.self != OpenUIValue.self, openUIPropType.isAny {
+        let type = openUIPropType
+        if Self.self != OpenUIValue.self, type.isAny || (type.holdsComponents && !type.takesArray) {
             items = []
             func add(_ v: OpenUIValue, _ depth: Int) {
                 if let inner = v.arrayValue, depth < OpenUILimits.nestingLimit { inner.forEach { add($0, depth + 1) } } else { items.append(v) }

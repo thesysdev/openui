@@ -210,6 +210,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(name: openUIMade.name, rules: openUIMade.rules, count: .openUIEmpty, value: .openUIEmpty, level: .openUIEmpty)
                     self = openUIMade
                 }
             }
@@ -256,6 +257,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init(text: openUIMade.text, times: openUIMade.times)
                     self = openUIMade
                 }
             }
@@ -338,6 +340,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init(from: openUIMade.from, date: openUIMade.date)
                     self = openUIMade
                 }
             }
@@ -374,6 +377,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init()
                     self = openUIMade
                 }
             }
@@ -632,6 +636,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init()
                     self = openUIMade
                 }
             }
@@ -691,6 +696,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init()
                     self = openUIMade
                 }
             }
@@ -855,6 +861,7 @@ final class DevXExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIParams) else {
                         return nil
                     }
+                    self.init(openUIMake: openUIMade.openUIMake, openUIAction: openUIMade.openUIAction)
                     self = openUIMade
                 }
             }

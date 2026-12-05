@@ -67,6 +67,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(name: openUIMade.name, values: openUIMade.values)
                     self = openUIMade
                 }
             }
@@ -116,6 +117,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(label: openUIMade.label, content: openUIMade.content)
                     self = openUIMade
                 }
             }
@@ -166,6 +168,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }
+                    self.init(src: openUIMade.src)
                     self = openUIMade
                 }
 
@@ -250,6 +253,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(text: openUIMade.text, replies: openUIMade.replies)
                     self = openUIMade
                 }
             }
@@ -385,6 +389,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(title: openUIMade.title, bodyText: openUIMade.bodyText)
                     self = openUIMade
                 }
             }
@@ -435,6 +440,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }
+                    self.init(text: openUIMade.text)
                     self = openUIMade
                 }
 

@@ -71,6 +71,16 @@ public indirect enum OpenUIPropType: Sendable {
         }
     }
 
+    /// An array can be a value of this type (an array, `any`, or a union with one of them).
+    var takesArray: Bool {
+        switch self {
+        case .array, .any: return true
+        case .union(let types): return types.contains { $0.takesArray }
+        case .named(_, let inner): return inner.takesArray
+        default: return false
+        }
+    }
+
     /// The type a name stands for (the type itself when it has no name).
     var unnamed: OpenUIPropType {
         if case .named(_, let inner) = self { return inner.unnamed }

@@ -625,9 +625,14 @@ func stepFromData(_ v: PropValue, depth: Int = 0) -> ActionStep? {
     return .unknown(v)
 }
 
-/// lang-core: `e instanceof Error ? e.message : String(e)` for a host function's error.
+/// lang-core: `e instanceof Error ? e.message : String(e)` for a host function's error: a
+/// LocalizedError's description, an NSError's `localizedDescription`, else the error's own text
+/// (as a tool's error).
 func errorMessage(_ error: Error) -> String {
-    (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+    if let e = error as? LocalizedError, let d = e.errorDescription { return d }
+    // Only a real NSError: any Swift error bridges to one, with a generic "couldn't be completed" text.
+    if type(of: error) is NSError.Type { return (error as NSError).localizedDescription }
+    return String(describing: error)
 }
 
 /// The longest string `+` builds (UTF-16 units); a longer result fails the prop (size limit).

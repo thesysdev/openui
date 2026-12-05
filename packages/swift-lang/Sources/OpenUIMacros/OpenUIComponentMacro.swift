@@ -331,6 +331,23 @@ struct PropModel {
     }
 }
 
+/// The body of an extension's `init?` that takes the value `Self.openUIMake(argument)` builds. It
+/// calls the memberwise initializer before taking that value: an initializer that sets `self`
+/// without delegating sets every stored property, and a `let` with a value (`let spacing = 8.0`)
+/// may be set only once.
+func adoptingMade(_ props: [PropModel], from argument: String) -> [String] {
+    // A two-way prop's memberwise parameter is its wrapped value: its empty value (never read: the
+    // made value replaces it), named by the parameter's type so the extension names no prop type.
+    let args = props.map { p -> String in
+        switch p.kind {
+        case .value: return "\(p.label): openUIMade.\(p.identifier)"
+        case .binding: return "\(p.label): .openUIEmpty"
+        }
+    }
+    return ["guard let openUIMade = Self.openUIMake(\(argument)) else {", "    return nil", "}",
+            "self.init(\(args.joined(separator: ", ")))", "self = openUIMade"]
+}
+
 struct ComponentModel {
     let name: String
     /// An inline object type's `@OpenUIName`: the prompt prints the name.
@@ -496,10 +513,7 @@ struct ComponentModel {
         let decl: DeclSyntax = """
         extension \(type.trimmed): nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
             @MainActor \(raw: access)init?(openUI openUIContext: OpenUIComponentContext) {
-                guard let openUIMade = Self.openUIMake(openUIContext) else {
-                    return nil
-                }
-                self = openUIMade
+                \(raw: adoptingMade(props, from: "openUIContext").joined(separator: "\n        "))
             }
         }
         """
@@ -545,10 +559,7 @@ struct ComponentModel {
         let decl: DeclSyntax = """
         extension \(type.trimmed): nonisolated OpenUIPropValue {
             nonisolated \(raw: access)init?(_openUIValue openUIValue: OpenUIValue) {
-                guard let openUIMade = Self.openUIMake(openUIValue) else {
-                    return nil
-                }
-                self = openUIMade
+                \(raw: adoptingMade(props, from: "openUIValue").joined(separator: "\n        "))
             }
 
             nonisolated \(raw: access)var openUIValue: OpenUIValue {
