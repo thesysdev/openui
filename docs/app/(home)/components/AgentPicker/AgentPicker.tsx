@@ -64,6 +64,7 @@ export function AgentPicker({
   onCopy,
   runner = true,
   analyticsSource = "homepage_hero",
+  label = "Setup for agents",
 }: {
   command: string;
   className?: string;
@@ -72,6 +73,8 @@ export function AgentPicker({
   runner?: boolean;
   /* The `source` sent with the create command copy event. */
   analyticsSource?: string;
+  /* The button's text; sections lower on a page can say what it copies. */
+  label?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [copiedRunner, setCopiedRunner] = useState<string | null>(null);
@@ -121,7 +124,7 @@ export function AgentPicker({
         /* Drives the tooltip's copied message; the button itself holds still. */
         data-copied={copied || undefined}
       >
-        <span className={styles.label}>Setup for agents</span>
+        <span className={styles.label}>{label}</span>
         <span className={styles.marks} aria-hidden="true">
           {AGENTS.map((agent) => (
             <span key={agent.id} className={styles.markRing} data-agent={agent.id}>

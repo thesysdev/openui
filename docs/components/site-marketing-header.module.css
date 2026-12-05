@@ -8,6 +8,8 @@
 .desktopActions {
   display: none;
   align-items: center;
+  /* Documentation, then the GitHub button. */
+  gap: 12px;
 }
 
 .hamburgerIcon {

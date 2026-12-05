@@ -171,6 +171,11 @@
 }
 
 /* No frame of its own: the art inside draws its panels. */
+/* No shader: the stage is a flat fill in the shader's own base grey. */
+.stage[data-flat] {
+  background: var(--ps-stage-stroke);
+}
+
 .stageBare {
   overflow: visible;
   border: 0;
