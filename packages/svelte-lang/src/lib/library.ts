@@ -78,9 +78,12 @@ export function defineComponent<T extends $ZodObject>(config: {
   name: string;
   props: T;
   description: string;
-  component: ComponentRenderer<z.infer<T>>;
+  // A component without $props() is typed Component<Record<string, never>>: it ignores its props
+  component: ComponentRenderer<z.infer<T>> | Component<Record<string, never>>;
 }): DefinedComponent<T> {
-  return coreDefineComponent<T, ComponentRenderer<z.infer<T>>>(config);
+  return coreDefineComponent<T, ComponentRenderer<z.infer<T>>>(
+    config as typeof config & { component: ComponentRenderer<z.infer<T>> },
+  );
 }
 
 // ─── createLibrary (Svelte) ─────────────────────────────────────────────────

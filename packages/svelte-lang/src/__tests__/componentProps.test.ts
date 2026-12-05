@@ -3,6 +3,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import { z } from "zod/v4";
 import { defineComponent, type ComponentRenderProps } from "../lib/index.js";
 import Live from "./fixtures/Live.svelte";
+import Static from "./fixtures/Static.svelte";
 import { liveSchema } from "./fixtures/live.schema.js";
 
 const schema = z.object({ title: z.string(), count: z.number().optional() });
@@ -36,5 +37,16 @@ describe("ComponentRenderProps", () => {
     defineComponent({ ...base, component: SchemaMismatch });
     // A .svelte component typed `ComponentRenderProps<typeof schema>` (checked by svelte-check)
     defineComponent({ name: "Live", description: "l", props: liveSchema, component: Live });
+  });
+
+  it("defineComponent accepts a component that ignores its props", () => {
+    const NoProps = {} as Component<Record<string, never>>;
+    const WrongProps = {} as Component<{ props: { title: number } }>;
+    const base = { name: "C", description: "c", props: schema };
+    defineComponent({ ...base, component: NoProps });
+    // A .svelte component without $props() (checked by svelte-check)
+    defineComponent({ ...base, component: Static });
+    // @ts-expect-error props do not match the schema
+    defineComponent({ ...base, component: WrongProps });
   });
 });
