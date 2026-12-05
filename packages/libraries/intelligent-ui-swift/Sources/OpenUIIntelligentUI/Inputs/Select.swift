@@ -50,7 +50,7 @@ struct OIUSelect: View {
                 .onHover { hovered = $0 }
                 .accessibilityLabel(Text(verbatim: label ?? placeholder ?? "Choose…"))
                 .accessibilityValue(Text(verbatim: chosen?.label ?? ""))
-                .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: OIUPanelEdge.below) {
                     OIUSelectMenu(items: items, chosen: field.value) { item in
                         open = false
                         // Radix emits "" only from its hidden native select, never from a choice.

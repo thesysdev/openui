@@ -273,3 +273,15 @@ extension IntelligentTheme {
         }
     }
 }
+
+/// The arrow edge that opens a field's panel under it. macOS names the anchor's edge the panel
+/// leaves from. On iOS a fixed edge keeps the panel on that side however little room there is
+/// (a field near the bottom got a panel a few rows tall), so nil lets the system place it where
+/// it fits.
+enum OIUPanelEdge {
+    #if os(iOS)
+    static let below: Edge? = nil
+    #else
+    static let below = Edge.bottom
+    #endif
+}

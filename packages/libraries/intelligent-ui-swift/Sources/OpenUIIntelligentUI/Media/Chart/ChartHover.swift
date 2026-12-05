@@ -59,13 +59,16 @@ struct ChartHover: View {
     let source: CartesianMarks.Source
     let scale: CartesianMarks.Scale
     let theme: IntelligentTheme
+    /// Where the plot was last tapped, on a touch screen (the chart owns the gesture).
+    var tap: CGPoint?
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var scheme
-    @State private var pointer: CGPoint?
+    @State private var hover: CGPoint?
 
     private var data: CartesianChartData { source.data }
 
     var body: some View {
+        let pointer = hover ?? tap
         let hit = pointer.flatMap { hit(at: $0) }
         ZStack {
             Group {
@@ -80,24 +83,18 @@ struct ChartHover: View {
             }
             .allowsHitTesting(false)
             .clipContainer()
+            // Above the marks for the pointer only: on a touch screen it takes no touches, so the
+            // chart under it still scrolls.
+            #if os(macOS)
             Color.clear.contentShape(Rectangle())
                 .onContinuousHover { phase in
                     if case let .active(point) = phase {
-                        pointer = point
+                        hover = point
                     } else {
-                        pointer = nil
+                        hover = nil
                     }
                 }
-                #if os(iOS)
-                // No pointer on a touch screen: a tap shows the tooltip there, a tap on it again hides it.
-                .onTapGesture { point in
-                    if let pointer, hypot(pointer.x - point.x, pointer.y - point.y) < 16 {
-                        self.pointer = nil
-                    } else {
-                        pointer = point
-                    }
-                }
-                #endif
+            #endif
         }
         .chartTooltip(hit.flatMap(tooltip), at: pointer)
     }

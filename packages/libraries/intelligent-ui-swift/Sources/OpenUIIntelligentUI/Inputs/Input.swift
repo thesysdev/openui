@@ -122,6 +122,17 @@ struct OIUTextEditor: View {
         .onChange(of: focused) { _, now in focusChanged(now) }
         .onChange(of: enabled) { _, now in if !now { focused = false } }
         .accessibilityLabel(Text(verbatim: label ?? placeholder))
+        #if os(iOS)
+        // The number pad and a multi-line editor have no key that closes the keyboard.
+        .toolbar {
+            if focused, numeric || rows != nil {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focused = false }
+                }
+            }
+        }
+        #endif
     }
 
     /// The editor's own line-fragment inset, which the field's padding replaces.

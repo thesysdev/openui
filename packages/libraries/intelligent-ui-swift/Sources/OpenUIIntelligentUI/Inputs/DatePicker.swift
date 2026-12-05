@@ -50,7 +50,7 @@ struct OIUDatePicker: View {
                 .onHover { hovered = $0 }
                 .accessibilityLabel(Text(verbatim: label ?? "Date"))
                 .accessibilityValue(Text(verbatim: date.map(CivilDay.display) ?? ""))
-                .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: OIUPanelEdge.below) {
                     OIUCalendar(selection: date, min: min.flatMap(CivilDay.date), max: max.flatMap(CivilDay.date)) { picked in
                         let text = CivilDay.text(picked)
                         let problem = CivilDay.outOfRange(text, min: min, max: max)
@@ -94,6 +94,10 @@ private struct OIUCalendar: View {
         // The panel has the focus; the system's ring around the whole calendar adds nothing.
         .focusEffectDisabled()
         .tint(theme.ink.color)
+        #if os(iOS)
+        // A graphical calendar has no width of its own in an iOS popover and collapses to a column.
+        .frame(width: 320)
+        #endif
         .padding(12)
         .presentationCompactAdaptation(.popover)
         .presentationBackground { theme.panelBackground(colorScheme) }

@@ -9,6 +9,8 @@ struct CartesianPlot: View {
     @Environment(\.intelligentTheme) private var theme
     @State private var hidden: Set<CartesianChartData.Name> = []
     @State private var firstVisibleCategory = -0.5
+    /// Where the plot was last tapped on a touch screen, as chart values (x, y); nil with no tooltip.
+    @State private var tap: CGPoint?
 
     var body: some View {
         let visible = data.visibility(hiding: hidden)
@@ -87,7 +89,9 @@ struct CartesianPlot: View {
                     // A new chart when the labels on the axis change. Swift Charts keeps each tick's
                     // label box, so another label arriving at a tick (rows swapped, removed or
                     // moved) was placed for the old one. The scroll position is this view's own.
-                    .id((start..<end).map { ExactText(text: data.row(forCategory: $0)?.label ?? "") })
+                    // Keyed on every category's label, not the visible window's: a window that
+                    // moves while scrolling would make a new chart mid-drag and end the drag.
+                    .id((0..<last).map { ExactText(text: data.row(forCategory: $0)?.label ?? "") })
             }
         }
     }
@@ -169,6 +173,23 @@ struct CartesianPlot: View {
         .chartYScale(domain: .automatic(includesZero: false, dataType: Double.self) { $0 = yMagnitude.domain },
                      range: .plotDimension(startPadding: edge, endPadding: max(edge, Self.topRoom)))
         .chartLegend(.hidden)
+        #if os(iOS)
+        // No pointer on a touch screen: a tap shows the tooltip there, a tap on it again hides it.
+        // The gesture is the chart's own, so a drag still scrolls a chart with many categories.
+        .chartGesture { proxy in
+            // Kept in chart values, not points: the gesture's location is in the scrolled plot's
+            // space, which moves under the viewport when the chart scrolls.
+            SpatialTapGesture().onEnded { value in
+                if let tap, let x = proxy.position(forX: Double(tap.x)), let y = proxy.position(forY: Double(tap.y)),
+                   hypot(x - value.location.x, y - value.location.y) < 16 {
+                    self.tap = nil
+                } else if let x: Double = proxy.value(atX: value.location.x),
+                          let y: Double = proxy.value(atY: value.location.y) {
+                    tap = CGPoint(x: x, y: y)
+                }
+            }
+        }
+        #endif
         .chartOverlay { proxy in
             GeometryReader { bounds in
                 if let anchor = proxy.plotFrame {
@@ -177,7 +198,14 @@ struct CartesianPlot: View {
                     // This closure runs again on every update around the chart (each streamed
                     // chunk); the marks redraw only when the data or the scales changed.
                     ChartHover(source: marks, scale: CartesianMarks.Scale(proxy: proxy,
-                        offset: CGPoint(x: plot.minX - viewport.minX, y: plot.minY - viewport.minY)), theme: theme)
+                        offset: CGPoint(x: plot.minX - viewport.minX, y: plot.minY - viewport.minY)), theme: theme,
+                        tap: tap.flatMap { tap in
+                            proxy.position(forX: Double(tap.x)).flatMap { x in
+                                proxy.position(forY: Double(tap.y)).map { y in
+                                    CGPoint(x: x + plot.minX - viewport.minX, y: y + plot.minY - viewport.minY)
+                                }
+                            }
+                        })
                         .frame(width: layoutPoints(viewport.width), height: layoutPoints(viewport.height))
                         .position(x: viewport.midX, y: viewport.midY)
                 }
