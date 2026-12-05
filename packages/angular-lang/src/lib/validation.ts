@@ -1,6 +1,7 @@
 import { inject, InjectionToken, signal, type Provider, type WritableSignal } from "@angular/core";
 import type { ParsedRule } from "@openuidev/lang-core";
 import { createFieldValidator, type FieldErrors } from "@openuidev/lang-core/runtime";
+import { assertInjectionContext } from "./assert-injection-context";
 
 /** A form's validation (react-lang FormValidationContextValue); the errors are a signal. */
 export interface FormValidationContextValue {
@@ -32,5 +33,6 @@ export function provideFormValidation(value: FormValidationContextValue): Provid
 }
 
 export function injectFormValidation(): FormValidationContextValue | null {
+  assertInjectionContext(injectFormValidation);
   return inject(OPENUI_FORM_VALIDATION, { optional: true }) ?? null;
 }

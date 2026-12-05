@@ -233,6 +233,27 @@ class InputComponent implements OnChanges {
   }
 }
 
+// Writes by assigning field().value, as [(ngModel)]="field().value" does
+@Component({
+  selector: "t-bound-input",
+  template: `<input
+    [name]="field().name"
+    [value]="field().value ?? ''"
+    (input)="field().value = $any($event.target).value"
+  />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class BoundInputComponent implements OnChanges {
+  @Input() props!: { name: string; value?: unknown };
+  private readonly p = signal<{ name: string; value?: unknown }>({ name: "" });
+  private readonly stateField = injectStateField();
+  protected readonly field = computed(() => this.stateField(this.p().name, this.p().value));
+
+  ngOnChanges(): void {
+    this.p.set(this.props);
+  }
+}
+
 @Component({
   selector: "t-button",
   template: `<button [disabled]="streaming()" (click)="press()">{{ props.label }}</button>`,
@@ -269,6 +290,13 @@ const Text = defineComponent({
   props: z.object({ text: z.string() }),
   component: TextComponent,
 });
+const BoundInput = defineComponent({
+  name: "BoundInput",
+  description: "input written by assigning field().value",
+  props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
+  component: BoundInputComponent,
+});
+
 const Input_ = defineComponent({
   name: "Input",
   description: "input",
@@ -334,7 +362,7 @@ const Stack = defineComponent({
 
 export const library = createLibrary({
   components: [
-    ...[Stack, Text, Input_, Button, Form],
+    ...[Stack, Text, Input_, BoundInput, Button, Form],
     ...[MaybeThrow, ThrowOnChanges, Lifecycle, BrokenTeardown, Probe],
   ],
   root: "Stack",

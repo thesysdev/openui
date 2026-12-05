@@ -13,6 +13,7 @@ import {
   type Type,
 } from "@angular/core";
 import type { ElementNode, OpenUIError } from "@openuidev/lang-core";
+import { assertInjectionContext } from "./assert-injection-context";
 import { OpenUiRenderNodeComponent } from "./render-node.component";
 
 /** Query state of the nearest Renderer (react-lang RendererQueryState). */
@@ -35,6 +36,7 @@ export const OPENUI_RENDERER = new InjectionToken<RendererSlotContext>("OPENUI_R
 
 /** Query loading, failures and retry of the nearest Renderer (react-lang useRendererQuery). */
 export function injectRendererQuery(): Signal<RendererQueryState> {
+  assertInjectionContext(injectRendererQuery);
   return inject(OPENUI_RENDERER).query;
 }
 
