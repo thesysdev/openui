@@ -178,7 +178,7 @@ const systemPrompt = library.prompt({ preamble: "You are a helpful assistant." }
 | :------------------------------------------- | :----------------------------------------------------------------------------------------- |
 | `defineComponent(config)`                    | Define a single component with a name, Zod props schema, description, and Svelte component |
 | `createLibrary(definition)`                  | Create a library from an array of defined components (`library.extend()` derives one)      |
-| `reactive(schema)`                           | Mark a prop as bindable to a `$variable` (read it with `useStateField`)                    |
+| `reactive(schema)`                           | Mark a prop as bindable to a `$variable` (read it with `createStateField`)                 |
 | `action()`, `defineAction`, `defineFunction` | Action props, custom actions and library functions (from lang-core)                        |
 
 Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
@@ -227,7 +227,7 @@ Svelte components receive `renderNode` as a **snippet prop** (not via context). 
 
 ### Stateful Components
 
-A component that holds a value reads and writes it through `useStateField`, never local
+A component that holds a value reads and writes it through `createStateField`, never local
 state: bound to a `$variable` when the program passes one, else stored as a form field (in
 the enclosing `Form`, if any). Keep the schema in a plain `.ts` module, so the component can
 type its props with `z.infer` and the library can import both without a cycle.
@@ -251,10 +251,10 @@ export type RatingProps = z.infer<typeof RatingSchema>;
 <!-- Rating.svelte -->
 <script lang="ts">
   import {
+    createStateField,
     getFormName,
     getIsStreaming,
     getTriggerAction,
-    useStateField,
     type ComponentRenderProps,
   } from "@openuidev/svelte-lang";
   import type { RatingProps } from "./rating.schema";
@@ -262,7 +262,7 @@ export type RatingProps = z.infer<typeof RatingSchema>;
   let { props }: ComponentRenderProps<RatingProps> = $props();
 
   // Getters, so the field follows props that stream in or change
-  const field = useStateField(() => props.name, () => props.value);
+  const field = createStateField(() => props.name, () => props.value);
   const formName = getFormName(); // a getter: undefined outside a Form
   const isStreaming = getIsStreaming();
   const triggerAction = getTriggerAction();
@@ -350,18 +350,18 @@ const critical = result.meta.errors.filter((e) => e.code === "unknown-component"
 
 Use these inside component renderers to interact with the rendering context:
 
-| Function                     | Returns                     | Description                                                                                                                                          |
-| :--------------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getOpenUIContext()`         | `OpenUIContextValue`        | Access the full context object (library, streaming state, field accessors)                                                                           |
-| `getIsStreaming()`           | `() => boolean`             | Returns a getter for the streaming state. Call it reactively: `isStreaming()`                                                                        |
-| `getTriggerAction()`         | `Function`                  | Trigger an action event                                                                                                                              |
-| `getGetFieldValue()`         | `Function`                  | Get a form field's current value                                                                                                                     |
-| `getSetFieldValue()`         | `Function`                  | Set a form field's value                                                                                                                             |
-| `getIsQueryLoading()`        | `() => boolean`             | Returns a getter for whether any Query is fetching                                                                                                   |
-| `getFormName()`              | `() => string \| undefined` | Returns a getter for the current form's name (changed in 1.x: was the string)                                                                        |
-| `setFormNameContext(name)`   | `void`                      | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                           |
-| `useStateField(name, value)` | `StateField`                | A field bound to a `$variable` or stored as a form field. Takes getters: `useStateField(() => props.name, () => props.value)`; `field.value` is live |
-| `useSetDefaultValue(opts)`   | `void`                      | Set a field's default value once streaming completes                                                                                                 |
+| Function                        | Returns                     | Description                                                                                                                                             |
+| :------------------------------ | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getOpenUIContext()`            | `OpenUIContextValue`        | Access the full context object (library, streaming state, field accessors)                                                                              |
+| `getIsStreaming()`              | `() => boolean`             | Returns a getter for the streaming state. Call it reactively: `isStreaming()`                                                                           |
+| `getTriggerAction()`            | `Function`                  | Trigger an action event                                                                                                                                 |
+| `getGetFieldValue()`            | `Function`                  | Get a form field's current value                                                                                                                        |
+| `getSetFieldValue()`            | `Function`                  | Set a form field's value                                                                                                                                |
+| `getIsQueryLoading()`           | `() => boolean`             | Returns a getter for whether any Query is fetching                                                                                                      |
+| `getFormName()`                 | `() => string \| undefined` | Returns a getter for the current form's name (changed in 1.x: was the string)                                                                           |
+| `setFormNameContext(name)`      | `void`                      | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                              |
+| `createStateField(name, value)` | `StateField`                | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live |
+| `useSetDefaultValue(opts)`      | `void`                      | Set a field's default value once streaming completes                                                                                                    |
 
 ### Form Validation
 

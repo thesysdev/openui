@@ -13,11 +13,11 @@ import { getFormName, getOpenUIContext, read, type MaybeGetter } from "./context
  *
  * @example
  * ```ts
- * const field = useStateField(() => props.name, () => props.value);
+ * const field = createStateField(() => props.name, () => props.value);
  * // <input value={field.value ?? ""} oninput={(e) => field.setValue(e.currentTarget.value)} />
  * ```
  */
-export function useStateField<T = unknown>(
+export function createStateField<T = unknown>(
   name: MaybeGetter<string>,
   value?: () => T,
 ): StateField<InferStateFieldValue<T>> {

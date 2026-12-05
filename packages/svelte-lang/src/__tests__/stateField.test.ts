@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderProgram } from "./fixtures/render.js";
 
-describe("useStateField", () => {
+describe("createStateField", () => {
   it("binds a $variable both ways", async () => {
     const view = renderProgram('root = Box("", [Field("q", $q), Box("is " + $q)])\n$q = "a"');
     await view.type("q", "b");

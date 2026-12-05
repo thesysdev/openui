@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { useStateField, type ComponentRenderProps } from "../../lib/index.js";
+  import { createStateField, type ComponentRenderProps } from "../../lib/index.js";
 
   let { props }: ComponentRenderProps<{ name: string; value?: unknown }> = $props();
-  const field = useStateField(
+  const field = createStateField(
     () => props.name,
     () => props.value,
   );
