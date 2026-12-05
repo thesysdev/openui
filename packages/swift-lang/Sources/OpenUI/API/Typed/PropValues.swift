@@ -20,14 +20,21 @@ public protocol OpenUIPropValue {
     /// it holds resolved to the prop's children; nil for another type.
     @MainActor static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self?
     /// One value (an array item, a record value, a binding's value); nil for another type.
-    init?(_openUIValue: OpenUIValue)
+    static func _openUIMake(_ value: OpenUIValue) -> Self?
+    /// A two-way prop's or field's value as the control shows it: `_openUIMake`, except that a
+    /// `String` shows a number or boolean as JavaScript `String(x)` (react-ui Input shows `$qty = 1` as "1").
+    static func _openUIMakeShown(_ value: OpenUIValue) -> Self?
     /// The value written to the spec (a default) and to a binding.
     var openUIValue: OpenUIValue { get }
 }
 
 extension OpenUIPropValue {
+    public static func _openUIMakeShown(_ value: OpenUIValue) -> Self? { _openUIMake(value) }
     @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
-        _openUIDecode(context.value(prop), in: OpenUIValueScope(context: context, path: prop))
+        let value = context.value(prop), scope = OpenUIValueScope(context: context, path: prop)
+        let read = _openUIDecode(value, in: scope)
+        if read == nil, case .element(let element) = value.kind { scope.reportWrongChild(element, type: openUIPropType) }
+        return read
     }
     @MainActor public static func _openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]? {
         let scope = OpenUIValueScope(context: context, path: prop)
@@ -49,10 +56,14 @@ extension OpenUIPropValue {
             }
             values.forEach { add($0, 0) }
         }
-        return zip(items, scope.items(items)).compactMap { _openUIDecode($0, in: $1) }
+        return zip(items, scope.items(items)).compactMap { value, itemScope in
+            let read = _openUIDecode(value, in: itemScope)
+            if read == nil, case .element(let element) = value.kind { scope.reportWrongChild(element, type: type) }
+            return read
+        }
     }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
-        Self(_openUIValue: value)
+        _openUIMake(value)
     }
 }
 
@@ -97,6 +108,14 @@ public struct OpenUIValueScope {
         }
     }
 
+    /// A component in a slot whose types do not list it is not drawn: a `type-mismatch` warning
+    /// (react draws it). A listed component that does not build (a required prop missing) is not one.
+    func reportWrongChild(_ element: OpenUIElement, type: OpenUIPropType) {
+        let listed = type.slotComponents
+        guard !listed.isEmpty, !listed.contains(element.typeName), let context else { return }
+        context.reportWrongChild(prop: path, child: element.typeName)
+    }
+
     /// Reports a whole number written with a fraction (`2.6` for an Int prop, read as 3).
     func reportRounded(_ value: Double, to rounded: Int) {
         context?.reportRounded(prop: path, value: value, rounded: rounded)
@@ -124,12 +143,17 @@ extension String: OpenUIBindable {
         let v = context.value(prop)
         switch v.kind {
         case .number, .bool: return v.displayString
-        default: return String(_openUIValue: v)
+        default: return _openUIMake(v)
         }
     }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let s = v.stringValue else { return nil }
-        self = s
+    public static func _openUIMake(_ v: OpenUIValue) -> String? {
+        v.stringValue
+    }
+    public static func _openUIMakeShown(_ v: OpenUIValue) -> String? {
+        switch v.kind {
+        case .number, .bool: return v.displayString
+        default: return v.stringValue
+        }
     }
     public var openUIValue: OpenUIValue { .string(self) }
     public static var openUIEmpty: String { "" }
@@ -137,9 +161,9 @@ extension String: OpenUIBindable {
 
 extension Double: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(_openUIValue v: OpenUIValue) {
+    public static func _openUIMake(_ v: OpenUIValue) -> Double? {
         guard let n = v.numberValue, n.isFinite else { return nil }
-        self = n
+        return n
     }
     public var openUIValue: OpenUIValue { .number(self) }
     public static var openUIEmpty: Double { 0 }
@@ -147,9 +171,8 @@ extension Double: OpenUIBindable {
 
 extension Float: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let n = Double(_openUIValue: v) else { return nil }
-        self = Float(n)
+    public static func _openUIMake(_ v: OpenUIValue) -> Float? {
+        Double._openUIMake(v).map { Float($0) }
     }
     public var openUIValue: OpenUIValue { .number(Double(self)) }
     public static var openUIEmpty: Float { 0 }
@@ -157,9 +180,8 @@ extension Float: OpenUIBindable {
 
 extension CGFloat: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let n = Double(_openUIValue: v) else { return nil }
-        self = CGFloat(n)
+    public static func _openUIMake(_ v: OpenUIValue) -> CGFloat? {
+        Double._openUIMake(v).map { CGFloat($0) }
     }
     public var openUIValue: OpenUIValue { .number(Double(self)) }
     public static var openUIEmpty: CGFloat { 0 }
@@ -169,12 +191,12 @@ extension CGFloat: OpenUIBindable {
 /// prop, reported as a `type-mismatch` warning.
 extension Int: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .number }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let n = Double(_openUIValue: v), abs(n) < 9.0e15 else { return nil }
-        self = Int(n.rounded())
+    public static func _openUIMake(_ v: OpenUIValue) -> Int? {
+        guard let n = Double._openUIMake(v), abs(n) < 9.0e15 else { return nil }
+        return Int(n.rounded())
     }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Int? {
-        guard let n = Int(_openUIValue: value) else { return nil }
+        guard let n = _openUIMake(value) else { return nil }
         if let raw = value.numberValue, raw != raw.rounded() { scope.reportRounded(raw, to: n) }
         return n
     }
@@ -184,9 +206,8 @@ extension Int: OpenUIBindable {
 
 extension Bool: OpenUIBindable {
     public static var openUIPropType: OpenUIPropType { .bool }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let b = v.boolValue else { return nil }
-        self = b
+    public static func _openUIMake(_ v: OpenUIValue) -> Bool? {
+        v.boolValue
     }
     public var openUIValue: OpenUIValue { .bool(self) }
     public static var openUIEmpty: Bool { false }
@@ -199,7 +220,7 @@ extension OpenUIValue: OpenUIBindable {
         let v = context.value(prop)
         return v.isNull ? nil : v
     }
-    public init?(_openUIValue v: OpenUIValue) { self = v }
+    public static func _openUIMake(_ v: OpenUIValue) -> OpenUIValue? { v }
     public var openUIValue: OpenUIValue { self }
     public static var openUIEmpty: OpenUIValue { .null }
 }
@@ -218,7 +239,10 @@ public protocol OpenUIChoiceRawValue: Sendable {
 extension String: OpenUIChoiceRawValue {
     public static func openUIChoiceType(_ values: [String]) -> OpenUIPropType { .choice(values) }
     public var openUIChoiceValue: OpenUIValue { .string(self) }
-    public init?(openUIChoiceValue v: OpenUIValue) { self.init(_openUIValue: v) }
+    public init?(openUIChoiceValue v: OpenUIValue) {
+        guard let s = v.stringValue else { return nil }
+        self = s
+    }
 }
 
 extension Int: OpenUIChoiceRawValue {
@@ -247,9 +271,8 @@ extension OpenUIChoice {
         let values = RawValue.openUIChoiceType(allCases.map(\.rawValue))
         return openUITypeName.map { .named($0, values) } ?? values
     }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let raw = RawValue(openUIChoiceValue: v) else { return nil }
-        self.init(rawValue: raw)
+    public static func _openUIMake(_ v: OpenUIValue) -> Self? {
+        RawValue(openUIChoiceValue: v).flatMap(Self.init(rawValue:))
     }
     public var openUIValue: OpenUIValue { rawValue.openUIChoiceValue }
     /// The first case.
@@ -271,10 +294,13 @@ extension Optional: OpenUIPropValue where Wrapped: OpenUIPropValue {
         if value.isNull { return .some(.none) }
         return Wrapped._openUIDecode(value, in: scope).map { .some($0) }
     }
-    public init?(_openUIValue v: OpenUIValue) {
-        if v.isNull { self = .none; return }
-        guard let w = Wrapped(_openUIValue: v) else { return nil }
-        self = .some(w)
+    public static func _openUIMake(_ v: OpenUIValue) -> Self? {
+        if v.isNull { return Self.none }
+        return Wrapped._openUIMake(v).map { Self.some($0) }
+    }
+    public static func _openUIMakeShown(_ v: OpenUIValue) -> Self? {
+        if v.isNull { return Self.none }
+        return Wrapped._openUIMakeShown(v).map { Self.some($0) }
     }
     public var openUIValue: OpenUIValue { self?.openUIValue ?? .null }
 }
@@ -293,9 +319,8 @@ extension Array: OpenUIPropValue where Element: OpenUIPropValue {
         guard let items = value.arrayValue else { return nil }
         return Element.decodeItems(items, in: scope)
     }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard let items = v.arrayValue else { return nil }
-        self = items.compactMap(Element.init(_openUIValue:))
+    public static func _openUIMake(_ v: OpenUIValue) -> [Element]? {
+        v.arrayValue?.compactMap(Element._openUIMake)
     }
     public var openUIValue: OpenUIValue { .array(map(\.openUIValue)) }
 }
@@ -316,14 +341,14 @@ extension Dictionary: OpenUIPropValue where Key == String, Value: OpenUIPropValu
         }
         return out
     }
-    public init?(_openUIValue v: OpenUIValue) {
+    public static func _openUIMake(_ v: OpenUIValue) -> [String: Value]? {
         guard case .object(let o) = v.kind else { return nil }
         var out: [String: Value] = [:]
         for (key, value) in o.entries {
-            guard let item = Value(_openUIValue: value) else { continue }
+            guard let item = Value._openUIMake(value) else { continue }
             out[key] = item
         }
-        self = out
+        return out
     }
     public var openUIValue: OpenUIValue {
         .record(sorted { $0.key < $1.key }.map { ($0.key, $0.value.openUIValue) })
@@ -340,7 +365,7 @@ extension Dictionary: OpenUIBindable where Key == String, Value: OpenUIPropValue
 extension OpenUIChildren: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .array(.any) }
     /// Children are elements of this component, never a plain value.
-    public nonisolated init?(_openUIValue: OpenUIValue) { return nil }
+    public nonisolated static func _openUIMake(_ value: OpenUIValue) -> Self? { nil }
     public nonisolated var openUIValue: OpenUIValue { .null }
     /// nil until the model writes the prop (so `OpenUIChildren?` is nil then); null reads as none.
     public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChildren? {
@@ -361,9 +386,9 @@ extension OpenUIChildren: nonisolated OpenUIPropValue {
 extension OpenUIEntry: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .any }
     /// A scalar (a component is an element of the component, never a plain value).
-    public nonisolated init?(_openUIValue v: OpenUIValue) {
+    public nonisolated static func _openUIMake(_ v: OpenUIValue) -> OpenUIEntry? {
         switch v.kind {
-        case .string, .number, .bool: self = .scalar(v)
+        case .string, .number, .bool: return .scalar(v)
         default: return nil
         }
     }
@@ -372,7 +397,7 @@ extension OpenUIEntry: nonisolated OpenUIPropValue {
         return .null
     }
     public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> OpenUIEntry? {
-        guard case .element(let element) = value.kind else { return OpenUIEntry(_openUIValue: value) }
+        guard case .element(let element) = value.kind else { return _openUIMake(value) }
         guard let context = scope.context(of: element) else { return nil }
         return .child(OpenUIChild(node: context.node, session: context.session))
     }
@@ -382,7 +407,7 @@ extension OpenUIEntry: nonisolated OpenUIPropValue {
 extension OpenUIChild: nonisolated OpenUIPropValue {
     public nonisolated static var openUIPropType: OpenUIPropType { .any }
     /// A child is an element of this component, never a plain value.
-    public nonisolated init?(_openUIValue: OpenUIValue) { return nil }
+    public nonisolated static func _openUIMake(_ value: OpenUIValue) -> Self? { nil }
     public nonisolated var openUIValue: OpenUIValue { .null }
     public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> OpenUIChild? {
         context.child(prop)
@@ -401,6 +426,9 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
     public var minLength: Double?
     public var maxLength: Double?
     public var pattern: String?
+    /// The rule names in the order the model wrote them: rules are checked in that order (react-lang
+    /// `parseStructuredRules` reads the object's own order), so the first message matches React.
+    private var written: [String] = []
 
     public init(required: Bool? = nil, email: Bool? = nil, url: Bool? = nil, numeric: Bool? = nil, min: Double? = nil,
                 max: Double? = nil, minLength: Double? = nil, maxLength: Double? = nil, pattern: String? = nil) {
@@ -414,23 +442,27 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
                                                   ("maxLength", .number), ("pattern", .string)]
         return .object(fields.map { OpenUIProp($0.0, $0.1) })
     }
-    public init?(_openUIValue v: OpenUIValue) {
-        guard case .object = v.kind else { return nil }
-        required = v[key: "required"]?.boolValue; email = v[key: "email"]?.boolValue; url = v[key: "url"]?.boolValue
-        numeric = v[key: "numeric"]?.boolValue; min = v[key: "min"]?.numberValue; max = v[key: "max"]?.numberValue
-        minLength = v[key: "minLength"]?.numberValue; maxLength = v[key: "maxLength"]?.numberValue
-        pattern = v[key: "pattern"]?.stringValue
+    public static func _openUIMake(_ v: OpenUIValue) -> OpenUIRules? {
+        guard case .object(let o) = v.kind else { return nil }
+        var rules = OpenUIRules(required: v[key: "required"]?.boolValue, email: v[key: "email"]?.boolValue,
+                                url: v[key: "url"]?.boolValue, numeric: v[key: "numeric"]?.boolValue,
+                                min: v[key: "min"]?.numberValue, max: v[key: "max"]?.numberValue,
+                                minLength: v[key: "minLength"]?.numberValue, maxLength: v[key: "maxLength"]?.numberValue,
+                                pattern: v[key: "pattern"]?.stringValue)
+        rules.written = o.entries.map(\.key)
+        return rules
     }
     public var openUIValue: OpenUIValue {
-        var pairs: [(String, OpenUIValue)] = []
-        for (key, value) in [("required", required), ("email", email), ("url", url), ("numeric", numeric)] {
-            if let value { pairs.append((key, .bool(value))) }
-        }
-        for (key, value) in [("min", min), ("max", max), ("minLength", minLength), ("maxLength", maxLength)] {
-            if let value { pairs.append((key, .number(value))) }
-        }
-        if let pattern { pairs.append(("pattern", .string(pattern))) }
-        return .record(pairs)
+        let values: [(String, OpenUIValue?)] = [
+            ("required", required.map(OpenUIValue.bool)), ("email", email.map(OpenUIValue.bool)),
+            ("url", url.map(OpenUIValue.bool)), ("numeric", numeric.map(OpenUIValue.bool)),
+            ("min", min.map(OpenUIValue.number)), ("max", max.map(OpenUIValue.number)),
+            ("minLength", minLength.map(OpenUIValue.number)), ("maxLength", maxLength.map(OpenUIValue.number)),
+            ("pattern", pattern.map(OpenUIValue.string)),
+        ]
+        let rank = { (key: String) in written.firstIndex(of: key) ?? written.count }
+        let ordered = values.enumerated().sorted { (rank($0.element.0), $0.offset) < (rank($1.element.0), $1.offset) }
+        return .record(ordered.compactMap { item in item.element.1.map { (item.element.0, $0) } })
     }
 }
 
@@ -463,6 +495,14 @@ extension OpenUIComponentContext {
     func pressLabel(_ plan: OpenUIActionPlanValue) -> String {
         for case .continueConversation(let message, _) in plan.steps where !message.string.isEmpty { return message.string }
         return typeName
+    }
+
+    /// A component in prop `prop` that fits none of its types (it is not drawn).
+    func reportWrongChild(prop: String, child: String) {
+        reports?.add(OpenUIError(source: .runtime, code: .typeMismatch,
+                                 message: "Component \"\(node.typeName)\": prop \"\(prop)\" got component \(child), which fits none of its types; it is not drawn",
+                                 statementId: node.element.statementId, component: node.typeName, path: prop,
+                                 hint: "Pass one of the components the signature lists for \"\(prop)\"", severity: .warning))
     }
 
     /// Reports an Int prop written with a fraction: a `type-mismatch` warning (the value is rounded).
@@ -513,7 +553,7 @@ public struct OpenUIObjectValues: Sendable {
     /// The field `name` as `T`: nil when absent, null or another type.
     public func read<T: OpenUIPropValue>(_ type: T.Type, _ name: String) -> T? {
         guard let v = value[key: name], !v.isNull else { return nil }
-        return T(_openUIValue: v)
+        return T._openUIMake(v)
     }
 
     /// An object of these fields in order; null fields are left out (zod's optional fields).

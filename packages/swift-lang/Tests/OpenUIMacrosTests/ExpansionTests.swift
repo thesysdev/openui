@@ -117,13 +117,6 @@ final class ExpansionTests: XCTestCase {
             }
 
             extension Rating: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(value: openUIMade.value, max: openUIMade.max, label: openUIMade.label, onTap: openUIMade.onTap)
-                    self = openUIMade
-                }
             }
             """,
             macros: testMacros)
@@ -164,7 +157,7 @@ final class ExpansionTests: XCTestCase {
                     return Self(default: __openUI_default, label: __openUI_label)
                 }
 
-                nonisolated static func openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                nonisolated static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
                     guard let openUIFields = OpenUIObjectValues(openUIValue) else {
                         return nil
                     }
@@ -177,14 +170,6 @@ final class ExpansionTests: XCTestCase {
             }
 
             extension Choice: nonisolated OpenUIPropValue {
-                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIValue) else {
-                        return nil
-                    }
-                    self.init(default: openUIMade.`default`, label: openUIMade.label)
-                    self = openUIMade
-                }
-
                 nonisolated var openUIValue: OpenUIValue {
                     OpenUIObjectValues.record([("default", `default`.openUIValue), ("label", label.openUIValue)])
                 }
@@ -279,13 +264,6 @@ final class ExpansionTests: XCTestCase {
             }
 
             extension Badge: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(label: openUIMade.label)
-                    self = openUIMade
-                }
             }
             """, diagnostics: [
                 DiagnosticSpec(message: "declare `var body` inside the @OpenUIComponent struct, not in an extension; OpenUI wraps it", line: 2, column: 8),
@@ -553,13 +531,6 @@ final class ExpansionTests: XCTestCase {
             }
 
             extension Banner: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(title: openUIMade.title)
-                    self = openUIMade
-                }
             }
             """, macros: testMacros)
     }

@@ -163,3 +163,25 @@ example `export const maxDuration = 300` on Vercel).
 The model may call your data tools for up to 20 rounds before it must write the dashboard. Set
 `maxToolRounds` in `defineDashboard` to change that. With `0` the model calls none of your tools
 directly; it still saves and runs its data scripts, which call them.
+
+## Dashboard tools for your agent
+
+`create_dashboard`, `edit_dashboard` and `get_dashboard`, with tuned descriptions, ready for your
+agent, as the signed-in user.
+
+```ts
+// AI SDK: as is. `stream: true` shows the build at once; `signal` cancels it with the request.
+const tools = await dashboards.tools({ userId }, { stream: true, signal: request.signal });
+streamText({ model, messages, tools });
+
+// LangChain: one line each
+Object.values(await dashboards.tools({ userId })).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
+);
+```
+
+With `stream: true`, each `execute` is an async generator function: it yields each message as it comes
+and returns the last. Use it with frameworks that support tool streaming; leave it off for frameworks
+that expect `execute` to return the result.
+
+Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.

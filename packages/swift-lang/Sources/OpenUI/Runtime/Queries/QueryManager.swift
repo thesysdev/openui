@@ -47,6 +47,8 @@ final class QueryManager {
         /// The fetch in flight for this key, if any.
         var inFlight: Int?
         var failed = false
+        /// The fetch whose outcome is stored: an older fetch that settles later is dropped.
+        var settled = 0
     }
 
     private struct MutationEntry {
@@ -81,10 +83,22 @@ final class QueryManager {
 
     /// The shortest refresh interval a program may ask for, in seconds.
     static let minimumRefresh = 1.0
+    /// The longest, in seconds (about 24.8 days, the browser `setInterval` limit); a longer one polls this often.
+    static let maximumRefresh = 2_147_483.0
+
+    /// The polling interval for a written `refreshInterval` (0: no polling), and whether it was
+    /// invalid (not a number, or negative). Clamped to `minimumRefresh...maximumRefresh`.
+    static func pollInterval(_ written: Double?) -> (seconds: Double, invalid: Bool) {
+        guard let written, written != 0 else { return (0, false) }
+        guard !written.isNaN, written > 0 else { return (0, true) }
+        return (min(max(written, minimumRefresh), maximumRefresh), false)
+    }
     /// Queries of one message that poll, in statement order; later ones are fetched without polling (native limit).
     static let maxPollingQueries = 20
     /// More queries ask to poll than `maxPollingQueries`: one `size-limit` error naming the first one over.
     private var pollingLimit: OpenUIError?
+    /// Queries whose `refreshInterval` is not a number of seconds, 0 or more.
+    private var invalidIntervals: [OpenUIError] = []
 
     // MARK: Snapshot
 
@@ -104,6 +118,7 @@ final class QueryManager {
             if isPending(sid) { out.loading.append(sid) }
             if let e = q.error { out.errors.append(e) }
         }
+        out.errors += invalidIntervals
         if let pollingLimit { out.errors.append(pollingLimit) }
         for sid in mutationOrder {
             guard let m = mutations[sid] else { continue }
@@ -145,8 +160,14 @@ final class QueryManager {
         fetches[token] = nil
         if cache[cacheKey]?.inFlight == token { cache[cacheKey]?.inFlight = nil }
         guard !disposed, generation == self.generation else { return }
-        switch outcome {
-        case .success(let data):
+        // A newer fetch for this key already settled (args a -> b -> a with a slow first call):
+        // this older outcome is dropped (lang-core writes it to the cache entry it started with,
+        // which a key change has replaced).
+        let stale = token < cache[cacheKey]?.settled ?? 0
+        if !stale, cache[cacheKey] != nil { cache[cacheKey]?.settled = token }
+        switch stale ? nil : outcome {
+        case nil: break
+        case .success(let data)?:
             // Stale-response guard: dropped once the query that started it uses another key.
             if queries[sid]?.cacheKey == cacheKey {
                 cache[cacheKey, default: CacheEntry()].data = data
@@ -158,13 +179,14 @@ final class QueryManager {
                     cleanupCacheEntry(prev)
                 }
             }
-        case .failure(let error):
+        case .failure(let error)?:
             for id in queryOrder where queries[id]?.cacheKey == cacheKey {
                 queries[id]?.error = QueryErrors.failure(error, of: .query, toolName: toolName, statementId: id)
                 cache[cacheKey]?.failed = true
             }
         }
-        let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey }
+        // Still loading while a newer fetch for this key is in flight.
+        let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey && cache[cacheKey]?.inFlight == nil }
         var refetch: String?
         for id in users {
             queries[id]?.loading = false
@@ -232,6 +254,7 @@ final class QueryManager {
 
         var polling = 0
         pollingLimit = nil
+        invalidIntervals = []
         for node in queryNodes where node.complete {
             let sid = node.statementId
             let cacheKey = node.cacheKey
@@ -257,8 +280,14 @@ final class QueryManager {
                 executeFetch(cacheKey, sid)
             }
 
-            // The model chooses the interval: at least `minimumRefresh` seconds (native limit).
-            var interval = node.refreshInterval.flatMap { $0.isFinite && $0 > 0 ? max($0, Self.minimumRefresh) : nil } ?? 0
+            // The model chooses the interval, clamped to `minimumRefresh...maximumRefresh` seconds.
+            let poll = Self.pollInterval(node.refreshInterval)
+            if poll.invalid {
+                invalidIntervals.append(OpenUIError(source: .runtime, code: .runtimeError,
+                                                    message: "Query refreshInterval must be a number of seconds, 0 or more; it does not poll",
+                                                    statementId: sid, component: "Query", toolName: node.toolName))
+            }
+            var interval = poll.seconds
             // Past the polling cap a query is fetched as usual but does not poll.
             if interval > 0 {
                 polling += 1

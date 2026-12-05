@@ -393,12 +393,12 @@ Each call that runs a fix is charged a flat price from your credits. A generatio
 
 The endpoint returns the same error shape as the Chat Completions and Responses APIs.
 
-| Status | Type                    | When                                                                                                                                                                    |
-| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `invalid_request_error` | The first message is not a library turn, or its block is malformed; the last turn is not an assistant turn with a generation; a limit is passed; or `stream` is `true`. |
-| `401`  | `authentication_error`  | The API key is missing or invalid.                                                                                                                                      |
-| `429`  | `rate_limit_error`      | The organization has no credits, or billing is suspended.                                                                                                               |
-| `500`  | `internal_server_error` | The fixing model could not be reached. Nothing is charged.                                                                                                              |
+| Status | Type                    | When                                                                                                                                                                                                                             |
+| ------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `invalid_request_error` | The first message is not a library turn, or its block is malformed; the last turn is not an assistant turn with a generation; a limit is passed; or `stream` is `true`.                                                          |
+| `401`  | `authentication_error`  | The API key is missing or invalid.                                                                                                                                                                                               |
+| `429`  | `rate_limit_error`      | The organization has no credits, has reached a limit, or billing is suspended. The `message` names the Console page that fixes it: [Limits](https://console.thesys.dev/limits) or [Credits](https://console.thesys.dev/credits). |
+| `500`  | `internal_server_error` | The fixing model could not be reached. Nothing is charged.                                                                                                                                                                       |
 
 ## Reliability Monitoring
 

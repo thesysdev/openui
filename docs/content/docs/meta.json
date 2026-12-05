@@ -6,6 +6,7 @@
     "openui-lang",
     "build-agents",
     "dashboards",
+    "channels",
     "agent",
     "cookbooks",
     "integrations",

@@ -51,14 +51,12 @@ final class DevXExpansionTests: XCTestCase {
                     return nil
                 }
 
-                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
-                    if let v = Photo(_openUIValue: openUIValue) {
-                        self = .photo(v)
-                        return
+                nonisolated static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                    if let v = Photo._openUIMake(openUIValue) {
+                        return Self.photo(v)
                     }
-                    if let v = Note(_openUIValue: openUIValue) {
-                        self = .note(v)
-                        return
+                    if let v = Note._openUIMake(openUIValue) {
+                        return Self.note(v)
                     }
                     return nil
                 }
@@ -112,14 +110,12 @@ final class DevXExpansionTests: XCTestCase {
                     return nil
                 }
 
-                nonisolated public init?(_openUIValue openUIValue: OpenUIValue) {
-                    if let v = Double(_openUIValue: openUIValue) {
-                        self = .value(v)
-                        return
+                nonisolated public static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                    if let v = Double._openUIMake(openUIValue) {
+                        return Self.value(v)
                     }
-                    if let v = String(_openUIValue: openUIValue) {
-                        self = .label(v)
-                        return
+                    if let v = String._openUIMake(openUIValue) {
+                        return Self.label(v)
                     }
                     return nil
                 }
@@ -206,13 +202,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension SeatPicker: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(name: openUIMade.name, rules: openUIMade.rules, count: .openUIEmpty, value: .openUIEmpty, level: .openUIEmpty)
-                    self = openUIMade
-                }
             }
             """)
     }
@@ -242,7 +231,7 @@ final class DevXExpansionTests: XCTestCase {
                     ]
                 )
 
-                nonisolated static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
+                nonisolated public static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
                     let openUIArguments = OpenUIObjectValues(value: openUIParams)
                     guard let __openUI_text = openUIArguments.read(String.self, "text") else {
                         return nil
@@ -253,13 +242,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension CopyText: nonisolated OpenUIActionType {
-                nonisolated public init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init(text: openUIMade.text, times: openUIMade.times)
-                    self = openUIMade
-                }
             }
             """)
     }
@@ -325,7 +307,7 @@ final class DevXExpansionTests: XCTestCase {
                     returns: ([Flight]).self
                 )
 
-                nonisolated static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
+                nonisolated public static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
                     let openUIArguments = OpenUIObjectValues(value: openUIParams)
                     guard let __openUI_from = openUIArguments.read(String.self, "from") else {
                         return nil
@@ -336,13 +318,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension SearchFlights: nonisolated OpenUIToolType {
-                nonisolated public init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init(from: openUIMade.from, date: openUIMade.date)
-                    self = openUIMade
-                }
             }
             """)
     }
@@ -373,13 +348,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension ClearCart: nonisolated OpenUIToolType {
-                nonisolated init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init()
-                    self = openUIMade
-                }
             }
             """)
     }
@@ -632,13 +600,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension ToggleAction: nonisolated OpenUIActionType {
-                nonisolated init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init()
-                    self = openUIMade
-                }
             }
             """)
         diagnostics("""
@@ -692,13 +653,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension SearchFlights: nonisolated OpenUIToolType {
-                nonisolated init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init()
-                    self = openUIMade
-                }
             }
             """)
         diagnostics("""
@@ -857,13 +811,6 @@ final class DevXExpansionTests: XCTestCase {
             }
 
             extension Open: nonisolated OpenUIActionType {
-                nonisolated init?(openUIParams: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIParams) else {
-                        return nil
-                    }
-                    self.init(openUIMake: openUIMade.openUIMake, openUIAction: openUIMade.openUIAction)
-                    self = openUIMade
-                }
             }
             """, macros: devxMacros)
     }

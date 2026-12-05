@@ -31,17 +31,6 @@ public struct Store: Sendable {
         return true
     }
 
-    /// Removes `name` (native: lang-core's store never deletes; a renamed form's entry is dropped).
-    /// Returns whether it was there.
-    @discardableResult
-    public mutating func remove(_ name: String) -> Bool {
-        guard values.get(name) != nil else { return false }
-        values.remove(name)
-        pristine.remove(name)
-        cachedSnapshot = values.build()
-        return true
-    }
-
     /// lang-core `initialize`: `persisted` values win and stop being pristine; a declared default
     /// fills a missing key or replaces a pristine one. Keys are never deleted. Returns whether anything changed.
     @discardableResult

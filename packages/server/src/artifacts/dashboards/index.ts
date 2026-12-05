@@ -12,6 +12,7 @@ import {
   type ExecutionContext,
 } from "../../interpreter/types";
 import { artifactConfig } from "./config";
+import { dashboardTools } from "./dashboard-tools";
 import { runToolRound, type ModelToolCall, type ToolMessage } from "./tool-round";
 import type { Dashboard, DashboardOptions } from "./types";
 
@@ -47,7 +48,7 @@ export function defineDashboard<Context extends ExecutionContext>(
   if (typeof model !== "string" || !model.trim()) {
     invalidInput("model is required, as `provider/model`, such as anthropic/claude-sonnet-4.6");
   }
-  if (!isRecord(library) || !isRecord(library.components)) {
+  if (!isRecord(library) || !isRecord(library["components"])) {
     invalidInput("library is required as a library spec, such as `library.toSpec()`");
   }
   if (instructions !== undefined && typeof instructions !== "string") {
@@ -255,7 +256,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     })();
   }
 
-  return {
+  const core: Pick<Dashboard<Context>, "create" | "edit" | "get"> = {
     create(params, context, options = {}) {
       return run(options, context, () => ({
         prompt: params.prompt,
@@ -277,7 +278,14 @@ export function defineDashboard<Context extends ExecutionContext>(
       const { userId, groupIds } = context;
       return artifacts.get(id, { userId, groupIds, signal });
     },
+  };
 
+  // The same calls, as tools for agent frameworks.
+  return {
+    ...core,
     interpreter,
+    tools(context, options) {
+      return dashboardTools(core, toolDefinitions, context, options) as never;
+    },
   };
 }

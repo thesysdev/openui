@@ -428,7 +428,7 @@ final class ReviewFixTests: XCTestCase {
     // MARK: A4
 
     /// A program that shows one form or another in the same place keeps both forms' values (react-lang
-    /// keeps every entry); only an edit that renames a form drops the old name's values (verdict l).
+    /// keeps every entry); an edit that renames a form starts it empty and keeps the old entry.
     func testSwitchingFormsKeepsTheirValues() {
         let session = OpenUISession(library: Self.library)
         let text = "$step = 1\nroot = Stack([$step == 1 ? Form(\"a\", [Note(\"x\")]) : Form(\"b\", [Note(\"y\")])])"
@@ -444,10 +444,11 @@ final class ReviewFixTests: XCTestCase {
         settle(until: { RF.notes["x"]?.wrappedValue == "typed" })
         XCTAssertEqual(RF.notes["x"]?.wrappedValue, "typed")
 
-        // An edit renames the form: its old entry is dropped.
+        // An edit renames the form: it starts empty (react-lang `formState[name]`), the old entry stays.
         session.update(source: text.replacingOccurrences(of: "Form(\"a\"", with: "Form(\"c\""), isStreaming: false)
-        settle(until: { session.state.json == #"{"$step":1}"# })
-        XCTAssertEqual(session.state.json, #"{"$step":1}"#)
+        settle(until: { RF.notes["x"]?.wrappedValue == nil })
+        XCTAssertNil(RF.notes["x"]?.wrappedValue)
+        XCTAssertEqual(session.state.json, #"{"$step":1,"a":{"x":{"value":"typed"}}}"#)
         _ = w
     }
 

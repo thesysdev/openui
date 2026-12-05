@@ -1,0 +1,252 @@
+/* "Fix with agent", pressed, with its popover. In the console's material:
+   ink, hairlines, white surfaces, the one red chip; the popover lifts off
+   the window on the console's soft shadow. */
+.stage {
+  --ink: var(--openui-text-neutral-primary);
+  --sub: var(--openui-text-neutral-secondary);
+  --faint: color-mix(in srgb, var(--openui-text-neutral-primary) 42%, transparent);
+  --edge: var(--home-hairline);
+  --wash: color-mix(in srgb, var(--openui-text-neutral-primary) 4%, transparent);
+  --surface: var(--openui-foreground);
+  --red: var(--openui-border-danger-emphasis, #d93a3a);
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 22px 24px 0;
+  color: var(--ink);
+  text-align: left;
+}
+
+:global([data-theme="dark"]) .stage {
+  --red: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a), #fff 25%);
+  --surface: color-mix(in srgb, var(--openui-foreground), #fff 5%);
+}
+
+/* The detail's head: the fix and its meta, the button on the right. */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* The head in low fidelity: a bar where the title is, then a red-tinted
+   chip and a shorter bar where the meta is. */
+.titleBlock {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.metaBlocks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metaBlocks i {
+  display: block;
+  width: 110px;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.metaBlocks i[data-tone="error"] {
+  width: 64px;
+  height: 14px;
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+/* The button, pressed: its ink a step deeper, a soft ring of its own
+   colour around it. */
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 11px;
+  border-radius: 8px;
+  background: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--surface);
+  white-space: nowrap;
+}
+
+.button[data-pressed="true"] {
+  background: color-mix(in srgb, var(--ink), #000 18%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+:global([data-theme="dark"]) .button[data-pressed="true"] {
+  background: color-mix(in srgb, var(--ink), #000 12%);
+}
+
+.button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.button svg:last-child {
+  margin-left: 1px;
+  opacity: 0.7;
+}
+
+/* The popover: hung under the button, the window's width less its
+   gutters, so the prompt reads in two lines and the whole popover sits
+   inside the window. */
+.popover {
+  position: absolute;
+  top: 64px;
+  right: 24px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 18px 40px -16px rgba(0, 0, 0, 0.22);
+}
+
+:global([data-theme="dark"]) .popover {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 18px 40px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* The agents: a segmented control, the picked one lifted on white. */
+.agents {
+  display: flex;
+  align-self: flex-start;
+  gap: 2px;
+  margin: 12px 12px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--wash);
+}
+
+.agents > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sub);
+}
+
+.agents > span[data-active="true"] {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--ink);
+}
+
+.agents img {
+  width: 14px;
+  height: 14px;
+}
+
+/* OpenAI's mark sits inside a padded square: a size up so it reads as
+   large as the others. */
+.agents img[data-wide="true"] {
+  width: 17px;
+  height: 17px;
+  margin: -1.5px;
+}
+
+.agents > span:not([data-active="true"]) img {
+  opacity: 0.7;
+}
+
+:global([data-theme="dark"]) .agents img {
+  filter: invert(1);
+}
+
+/* The prompt: what the agent gets, set as the message it is, paths and
+   code in mono chips. */
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--wash);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.prompt p {
+  margin: 0;
+}
+
+.prompt code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+/* The hand-off: a line on where it goes, and the one action, copy. */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px 12px 14px;
+  border-top: 1px solid var(--edge);
+}
+
+.hint {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.secondary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 11px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.secondary svg {
+  width: 13px;
+  height: 13px;
+}

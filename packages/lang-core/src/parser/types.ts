@@ -6,7 +6,8 @@ export type JSONSchemaDef = {
   properties?: JSONSchemaProperty;
   required?: string[];
   description?: string;
-  type?: string;
+  /** A string, or an array for a union of basic types: `["number", "string"]`. */
+  type?: string | string[];
   anyOf?: JSONSchemaProperty[];
 };
 

@@ -57,6 +57,13 @@ describe("global docs navigation", () => {
         url: "/docs/dashboards",
         children: undefined,
       },
+      { type: "page", name: "Channels", url: "/docs/channels", children: undefined },
+      {
+        type: "page",
+        name: "Cookbooks",
+        url: "/cookbooks/conversational-analytics",
+        children: undefined,
+      },
       { type: "separator", name: "Production", url: undefined, children: undefined },
       { type: "page", name: "Overview", url: "/docs/production", children: undefined },
       { type: "page", name: "Gateway", url: "/docs/gateway", children: undefined },

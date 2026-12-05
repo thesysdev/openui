@@ -63,13 +63,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension Series: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(name: openUIMade.name, values: openUIMade.values)
-                    self = openUIMade
-                }
             }
             """, macros: kindMacros)
     }
@@ -113,13 +106,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension TabItem: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(label: openUIMade.label, content: openUIMade.content)
-                    self = openUIMade
-                }
             }
             """, macros: kindMacros)
     }
@@ -152,7 +138,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     return Self(src: __openUI_src)
                 }
 
-                nonisolated static func openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                nonisolated static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
                     guard let openUIFields = OpenUIObjectValues(openUIValue) else {
                         return nil
                     }
@@ -164,14 +150,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension ImageRef: nonisolated OpenUIPropValue {
-                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIValue) else {
-                        return nil
-                    }
-                    self.init(src: openUIMade.src)
-                    self = openUIMade
-                }
-
                 nonisolated var openUIValue: OpenUIValue {
                     OpenUIObjectValues.record([("src", src.openUIValue)])
                 }
@@ -249,13 +227,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension Comment: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(text: openUIMade.text, replies: openUIMade.replies)
-                    self = openUIMade
-                }
             }
             """, [])
     }
@@ -385,13 +356,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension Note: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
-                @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
-                    guard let openUIMade = Self.openUIMake(openUIContext) else {
-                        return nil
-                    }
-                    self.init(title: openUIMade.title, bodyText: openUIMade.bodyText)
-                    self = openUIMade
-                }
             }
             """, macros: kindMacros)
     }
@@ -424,7 +388,7 @@ final class ModelKindsExpansionTests: XCTestCase {
                     return Self(text: __openUI_text)
                 }
 
-                nonisolated static func openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                nonisolated static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
                     guard let openUIFields = OpenUIObjectValues(openUIValue) else {
                         return nil
                     }
@@ -436,14 +400,6 @@ final class ModelKindsExpansionTests: XCTestCase {
             }
 
             extension Item: nonisolated OpenUIPropValue {
-                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
-                    guard let openUIMade = Self.openUIMake(openUIValue) else {
-                        return nil
-                    }
-                    self.init(text: openUIMade.text)
-                    self = openUIMade
-                }
-
                 nonisolated var openUIValue: OpenUIValue {
                     OpenUIObjectValues.record([("body", text.openUIValue)])
                 }
@@ -555,14 +511,12 @@ final class ModelKindsExpansionTests: XCTestCase {
                     return nil
                 }
 
-                nonisolated init?(_openUIValue openUIValue: OpenUIValue) {
-                    if let v = Double(_openUIValue: openUIValue) {
-                        self = .number(v)
-                        return
+                nonisolated static func _openUIMake(_ openUIValue: OpenUIValue) -> Self? {
+                    if let v = Double._openUIMake(openUIValue) {
+                        return Self.number(v)
                     }
-                    if let v = String(_openUIValue: openUIValue) {
-                        self = .text(v)
-                        return
+                    if let v = String._openUIMake(openUIValue) {
+                        return Self.text(v)
                     }
                     return nil
                 }

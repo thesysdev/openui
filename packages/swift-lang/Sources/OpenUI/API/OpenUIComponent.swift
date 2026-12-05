@@ -23,7 +23,7 @@ public struct OpenUIComponentDefinition: Sendable {
     public static func _typedComponent<T: OpenUIComponentType & View>(_ type: T.Type, name: String, description: String = "",
                                                                     props: [OpenUIProp]) -> OpenUIComponentDefinition {
         OpenUIComponentDefinition(name: name, description: description, props: props) { context in
-            AnyView(context._typedView { T(openUI: $0) }.disabled(context.isStreaming))
+            AnyView(context._typedView { T.openUIMake($0) }.disabled(context.isStreaming))
         }
     }
 

@@ -434,7 +434,7 @@ enum TypeReader {
         "Decimal": "`Decimal` is not supported — use Double",
         "Character": "`Character` is not supported — use String",
         "Substring": "`Substring` is not supported — use String",
-        "Color": "`Color` is not supported — use a String enum of colour names (OpenUIChoice) and map it to colours",
+        "Color": "`Color` is not supported — use a String enum of colour names (OpenUIChoice) and map it to colours (your own enum named `Color` reads as SwiftUI's: rename it)",
         "Image": "`Image` is not supported — use String (an image URL or SF Symbol name)",
         "AnyView": "`AnyView` is not supported — use OpenUIChildren for child components",
         "Font": "`Font` is not supported — use a String enum of sizes (OpenUIChoice)",

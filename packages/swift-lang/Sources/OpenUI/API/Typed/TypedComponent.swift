@@ -6,7 +6,7 @@ import SwiftUI
 /// properties are the props in order, its `///` comments the descriptions the model reads.
 @attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(_openUIOwner))
 @attached(memberAttribute)
-@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, names: named(init(openUI:)))
+@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue)
 public macro OpenUIComponent() =
     #externalMacro(module: "OpenUIMacros", type: "OpenUIComponentMacro")
 
@@ -19,16 +19,16 @@ public macro _OpenUIBody() = #externalMacro(module: "OpenUIMacros", type: "OpenU
 /// A type the model writes as data: on a struct a named model (listed like a component, read by
 /// its parent), with `(.inline)` an inline object (`z.object`), on an enum a union (`z.union`).
 @attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(openUIPropType),
-          named(_openUIDecode), named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
-@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
-          named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
+          named(_openUIDecode), named(_openUIMake), named(openUIValue), named(openUITypeName))
+@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(openUIValue),
+          named(openUIEmpty))
 public macro OpenUIModel() = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
 
 /// `@OpenUIModel(.inline)`: an object type written inline (see `OpenUIModel()`).
 @attached(member, names: named(openUIComponent), named(openUIComponentName), named(openUIMake), named(openUIPropType),
-          named(_openUIDecode), named(init(_openUIValue:)), named(openUIValue), named(openUITypeName))
-@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(init(openUI:)),
-          named(init(_openUIValue:)), named(openUIValue), named(openUIEmpty))
+          named(_openUIDecode), named(_openUIMake), named(openUIValue), named(openUITypeName))
+@attached(extension, conformances: OpenUIComponentType, OpenUIPropValue, OpenUIBindable, names: named(openUIValue),
+          named(openUIEmpty))
 public macro OpenUIModel(_ kind: OpenUIModelKind) = #externalMacro(module: "OpenUIMacros", type: "OpenUIModelMacro")
 
 /// The argument of `@OpenUIModel(.inline)`.
@@ -51,8 +51,9 @@ public protocol OpenUIComponentType {
     /// (`var replies: [Comment]`) never reads its own definition while that is being built.
     static var openUIComponentName: String { get }
     /// The value for one element: nil when a required prop is missing or mistyped (the renderer
-    /// then draws nothing for it).
-    @MainActor init?(openUI context: OpenUIComponentContext)
+    /// then draws nothing for it). The macros write it with the memberwise initializer, called
+    /// once per element with the values read from it.
+    @MainActor static func openUIMake(_ context: OpenUIComponentContext) -> Self?
 }
 
 /// A component type is a prop type: `var flights: [FlightCard]` takes FlightCard children only,
@@ -64,12 +65,12 @@ extension OpenUIComponentType {
 extension OpenUIPropValue where Self: OpenUIComponentType {
     public static var openUIPropType: OpenUIPropType { .component([openUIComponentName]) }
     /// A component is an element the model wrote in this component's props, never a plain value.
-    public init?(_openUIValue: OpenUIValue) { return nil }
+    public static func _openUIMake(_ value: OpenUIValue) -> Self? { nil }
     public var openUIValue: OpenUIValue { .null }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
         guard case .element(let element) = value.kind, element.typeName == openUIComponentName,
               let context = scope.context(of: element) else { return nil }
-        return Self(openUI: context)
+        return openUIMake(context)
     }
 }
 

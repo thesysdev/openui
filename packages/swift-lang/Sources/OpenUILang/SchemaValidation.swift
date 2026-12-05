@@ -199,16 +199,25 @@ struct SchemaValidator {
     }
 
     /// A union (`anyOf`/`oneOf`) is checked (native; lang-core passes any value through): the first
-    /// case the value fits gives it. In a component prop, a number or boolean that fits no case becomes
+    /// case the value fits as written gives it (zod's first match), else the first it fits once
+    /// cleaned (an array case drops the items of another type). In a component prop, a number or boolean that fits no case becomes
     /// its JavaScript text when a case is `string`; any other value that fits no case is a `type-mismatch` and
     /// invalid (Provenance deviation 18). Nothing is reported while the element streams. A named type
     /// (`$ref` alone) is not checked.
     private func validateUnion(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
         guard target != .literalArgument, let options = (s.get("anyOf") ?? s.get("oneOf"))?.arrayValue?.items else { return .value(value) }
-        let quiet = SchemaValidator(components: components, partial: partial, report: { _, _, _ in }, depthLimit: {}, target: target)
+        final class Issues { var count = 0 }
+        let issues = Issues()
+        let quiet = SchemaValidator(components: components, partial: partial, report: { _, _, _ in issues.count += 1 },
+                                    depthLimit: {}, target: target)
+        var cleaned: PropValue?
         for option in options {
-            if case .value(let v) = quiet.validate(value, option, component, path, depth: depth + 1) { return .value(v) }
+            issues.count = 0
+            guard case .value(let v) = quiet.validate(value, option, component, path, depth: depth + 1) else { continue }
+            if issues.count == 0 { return .value(v) }
+            cleaned = cleaned ?? v
         }
+        if let cleaned { return .value(cleaned) }
         let type = jsTypeof(value)
         if target == .prop, type == "number" || type == "boolean", options.contains(where: { o in
             guard let o = o.objectValue else { return false }

@@ -5,6 +5,7 @@ export interface SentRequest {
   headers: Record<string, string>;
   /** The parsed JSON body, if there was one. */
   body: unknown;
+  signal?: AbortSignal;
 }
 
 /** A fetch that records each request and answers with `reply`. */
@@ -18,6 +19,7 @@ export function fakeFetch(
       url: new URL(String(input)),
       headers: { ...(init.headers as Record<string, string>) },
       body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
+      signal: init.signal ?? undefined,
     };
     requests.push(request);
     return reply(request);

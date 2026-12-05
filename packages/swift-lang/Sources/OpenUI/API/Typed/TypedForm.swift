@@ -16,12 +16,10 @@ public struct OpenUIForm<Content: View>: View {
 
     public var body: some View {
         let scope = self.scope
-        let session = trigger.owner?.session
-        let renamedFrom = scope.drawn(name: name, edits: session?.edits ?? 0)
-        // A form renamed by an edit of the message drops its old entry: its fields read the new
-        // (empty) entry and the next press does not submit the old values (react-lang keeps the
-        // orphan entry). A program that shows one form or another keeps both entries, as react-lang.
-        let _ = renamedFrom.map { old in session?.formRenamed(from: old) }
+        // State is keyed by the form's name (react-lang `formState[name]`), not by where the form is
+        // drawn: an edit that adds or reorders forms keeps each one's values; a renamed form starts
+        // empty and its old entry stays, as react-lang.
+        let _ = scope.drawn(name: name)
         let inner = trigger.inForm(scope)
         content(OpenUIFormScope(name: name, trigger: inner))
             .environment(\.openUIFormScope, scope)
@@ -36,14 +34,10 @@ public struct OpenUIForm<Content: View>: View {
 }
 
 extension FormScope {
-    /// An `OpenUIForm` drew with `name` while the session had seen `edits` edits. Returns the
-    /// previous name when an edit since the last draw renamed the form.
-    func drawn(name: String, edits: Int) -> String? {
-        let old = self.name, edited = self.edits != edits
+    /// An `OpenUIForm` drew with `name`.
+    func drawn(name: String) {
         self.name = name
-        self.edits = edits
         removed = false
-        return old.isEmpty || old == name || !edited ? nil : old
     }
 }
 

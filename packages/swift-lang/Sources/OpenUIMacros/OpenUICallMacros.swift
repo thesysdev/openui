@@ -73,7 +73,7 @@ struct CallModel {
             }
         }
         if failed || !PropReader.checkUniqueNames(params, context) { return nil }
-        let access = accessPrefix(s.modifiers)
+        let access = accessPrefix(s.modifiers, in: context)
         return (CallModel(name: name, description: Docs.summary(s.leadingTrivia), params: params, access: access), s)
     }
 
@@ -98,21 +98,15 @@ struct CallModel {
         let reads = params.isEmpty ? [] : ["let openUIArguments = OpenUIObjectValues(value: openUIParams)"]
         let lines = reads + construction("openUIArguments.read") + ["return Self\(memberwise)"]
         return """
-            nonisolated static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
+            nonisolated \(raw: access)static func openUIMake(_ openUIParams: OpenUIValue) -> Self? {
                 \(raw: lines.joined(separator: "\n    "))
             }
             """
     }
 
-    /// The extension with the conformance and `init?(openUIParams:)`.
+    /// The extension with the conformance (`openUIMake(_:)` in the struct's body is its factory).
     func paramsExtension(_ type: some TypeSyntaxProtocol, conformingTo proto: String) throws -> ExtensionDeclSyntax {
-        try cast("""
-        extension \(type.trimmed): nonisolated \(raw: proto) {
-            nonisolated \(raw: access)init?(openUIParams: OpenUIValue) {
-                \(raw: adoptingMade(params, from: "openUIParams").joined(separator: "\n        "))
-            }
-        }
-        """)
+        try cast("extension \(type.trimmed): nonisolated \(raw: proto) {\n}")
     }
 }
 

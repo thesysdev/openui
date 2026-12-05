@@ -149,7 +149,7 @@ public struct OpenUIChild: View {
     /// nil for another component, while a required prop is missing, and outside a message.
     public func component<T: OpenUIComponentType>(_ type: T.Type) -> T? {
         guard let session, node.typeName == T.openUIComponentName else { return nil }
-        return T(openUI: OpenUIComponentContext(node: node, session: session, collector: nil))
+        return T.openUIMake(OpenUIComponentContext(node: node, session: session, collector: nil))
     }
 
     /// The component instance's identity (stable while the message streams).

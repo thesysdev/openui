@@ -1,17 +1,19 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { AISDKToolkit } from "@assistant-ui/ai-sdk";
-import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from "ai";
-import { baseUrl } from "../../../lib/openui";
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  stepCountIs,
+  streamText,
+  toUIMessageStream,
+  type UIMessage,
+} from "ai";
+import { baseUrl, dashboards, userId } from "../../../lib/openui";
 import { chatPrompt } from "../../../lib/prompt";
-import toolkit from "../../../lib/toolkit";
 
 export const runtime = "nodejs";
 
 // The dashboard tools run the build inside this request; give it time to finish.
 export const maxDuration = 300;
-
-// The toolkit's server build: create_dashboard and edit_dashboard, with their `execute`.
-const dashboardTools = new AISDKToolkit({ toolkit });
 
 export async function POST(request: Request) {
   // assistant-ui sends the whole thread; the browser keeps it.
@@ -21,7 +23,12 @@ export async function POST(request: Request) {
 
   // The chat runs on OpenUI Gateway's Chat Completions API, with the same key as the dashboards.
   const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1/embed` });
-  const tools = await dashboardTools.tools();
+  // create_dashboard, edit_dashboard and get_dashboard, as this user. Streamed, so the card opens
+  // the dashboard as soon as it has an id; the request's signal stops a build when the chat ends.
+  const tools = await dashboards.tools(
+    { userId: userId() },
+    { stream: true, signal: request.signal },
+  );
 
   const result = streamText({
     model: gateway.chat(process.env.OPENUI_MODEL || "google/gemini-4-neon-free"),
@@ -32,5 +39,7 @@ export async function POST(request: Request) {
     stopWhen: stepCountIs(4),
     abortSignal: request.signal,
   });
-  return result.toUIMessageStreamResponse();
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream, tools }),
+  });
 }

@@ -6,17 +6,6 @@ extension OpenUISession {
     /// The form's name, read now; nil outside a form.
     func formName(_ scope: FormScope?) -> String? { scope?.currentName }
 
-    /// A form was renamed (an edit): its old entry is removed on the next main-actor turn (a view's
-    /// body must not change observed state). Not a user change: no `onStateUpdate`.
-    func formRenamed(from old: String) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            self.transaction {
-                if self.values.remove(old) { self.refreshNeeded = true }
-            }
-        }
-    }
-
     /// react-lang `setFieldValue(formName, undefined, name, value)`'s store write.
     func fieldEntry(name: String, form: String?, _ value: OpenUIValue) -> (String, OpenUIValue) {
         let field = OpenUIValue.object(["value": value])
