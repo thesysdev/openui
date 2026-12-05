@@ -1,0 +1,46 @@
+name: Intelligent UI (Swift)
+
+# packages/libraries/intelligent-ui-swift: a build with no compiler warnings, then the tests
+# (scripts/check.sh, less the timing budgets). The tests draw the components in a window on macOS and compare the exported
+# spec with recorded fixtures; they need no Node and no secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/libraries/intelligent-ui-swift/**"
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - ".github/workflows/intelligent-ui-swift.yml"
+  pull_request:
+    paths:
+      - "packages/libraries/intelligent-ui-swift/**"
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - ".github/workflows/intelligent-ui-swift.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: intelligent-ui-swift-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  intelligent-ui-swift:
+    # The oldest Xcode the runtime supports: Swift 6.4 (Xcode 27.0), see packages/swift-lang/README.md.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_27.0.app && swift --version
+      - name: Build with no warnings and test
+        working-directory: packages/libraries/intelligent-ui-swift
+        # scripts/check.sh, less the timing budgets: they are set for a developer machine and a
+        # shared runner's speed varies.
+        run: |
+          OIU_STRICT=1 swift build --build-tests
+          OIU_STRICT=1 swift test --skip PerformanceTests
+      - name: Build the root manifest (installs by URL)
+        run: swift build
