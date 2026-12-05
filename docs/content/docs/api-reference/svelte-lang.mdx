@@ -13,7 +13,7 @@ For a runnable SvelteKit chat integration with the Vercel AI SDK, see the [Svelt
 npm install @openuidev/svelte-lang zod
 ```
 
-Version `1.3.0` requires Svelte `>=5.20.4` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas.
+Version `1.3.0` requires Svelte `^5.50.3` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas.
 
 It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`@openuidev/react-lang`](/docs/api-reference/react-lang)'s behavior, so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
@@ -21,7 +21,7 @@ It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Svelte component. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.
 
-Registered components receive a `props` prop containing the parsed values, plus a `renderNode` snippet. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in markup.
+Registered components receive a `props` prop containing the parsed values, plus a `renderNode` snippet. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in markup. Type them from the schema with `ComponentRenderProps<typeof schema>`; `defineComponent` rejects a component whose props do not match its schema.
 
 ```svelte title="Greeting.svelte"
 <script lang="ts">
@@ -124,35 +124,35 @@ A component that throws while rendering keeps its last good render and reports a
 
 Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. `renderNode` is passed as a prop rather than through context, so forward it explicitly if a child Svelte component needs to render nested nodes.
 
-A form component can call `setFormNameContext(() => props.name)` so descendants can read it with `getFormName()`.
+A form component can call `setFormNameContext(() => props.name)` so descendants can read it as `getOpenUIContext().formName`.
 
-## Context helpers
+## Context
 
-Call these helpers during component initialization, in the `<script>` block of a component rendered inside `Renderer`. `getOpenUIContext()` throws when used outside a renderer.
+Call `getOpenUIContext()` in the `<script>` block of a component rendered inside `Renderer` (it throws outside one). It returns one object whose fields are live: read them where you need them, in markup, `$derived` or `$effect`. Destructuring it (`const { isStreaming } = ui`) loses reactivity.
 
-| Helper                 | Returns                                       |
-| :--------------------- | :-------------------------------------------- |
-| `getOpenUIContext()`   | Full `OpenUIContextValue`                     |
-| `getTriggerAction()`   | Runtime `triggerAction` function              |
-| `getIsStreaming()`     | `() => boolean` getter                        |
-| `getGetFieldValue()`   | Runtime `getFieldValue` function              |
-| `getSetFieldValue()`   | Runtime `setFieldValue` function              |
-| `getFormName()`        | `() => string \| undefined` getter            |
-| `useSetDefaultValue()` | Nothing; persists a default value (see below) |
-
-`setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
-
-`getIsStreaming()` returns a getter so the value stays reactive. Call it in markup:
-
-```svelte
+```svelte title="SubmitButton.svelte"
 <script lang="ts">
-  import { getIsStreaming } from "@openuidev/svelte-lang";
+  import { getOpenUIContext } from "@openuidev/svelte-lang";
 
-  const isStreaming = getIsStreaming();
+  let { props }: { props: { label?: string } } = $props();
+  const ui = getOpenUIContext();
 </script>
 
-<button disabled={isStreaming()}>Submit</button>
+<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label ?? "Submit", ui.formName)}>
+  {props.label}
+</button>
 ```
+
+| Field                                                        | Value                                     |
+| :----------------------------------------------------------- | :---------------------------------------- |
+| `isStreaming`                                                | Whether the model is still streaming      |
+| `isQueryLoading`                                             | Whether any query is fetching             |
+| `formName`                                                   | The enclosing form's name, or `undefined` |
+| `triggerAction(userMessage, formName?, action?)`             | Runs an action (see below)                |
+| `getFieldValue(formName, name)`                              | A field's value                           |
+| `setFieldValue(formName, componentType, name, value, save?)` | Sets a field's value                      |
+
+Naming: `get*` reads context, `set*Context` provides it, and `create*` returns a reactive object (`useSetDefaultValue` keeps its 0.4 name). The 0.4 helpers remain: `getIsStreaming()` returns a getter, `getFormName()` returns the form name when called, and `getTriggerAction()`, `getGetFieldValue()` and `getSetFieldValue()` return the functions above. `setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
 
 ### Actions
 
