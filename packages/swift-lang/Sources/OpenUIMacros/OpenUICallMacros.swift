@@ -73,7 +73,7 @@ struct CallModel {
             }
         }
         if failed || !PropReader.checkUniqueNames(params, context) { return nil }
-        let access = accessPrefix(s.modifiers)
+        let access = accessPrefix(s.modifiers, in: context)
         return (CallModel(name: name, description: Docs.summary(s.leadingTrivia), params: params, access: access), s)
     }
 

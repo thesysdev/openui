@@ -64,20 +64,21 @@ struct OpenUIBindingElement<Value: OpenUIBindable> {
 
     /// lang-core `resolveStateField`: the bound variable; else the value stored under `key` (the
     /// field's name; nil: the prop's name) in `scope`'s entry (nil: at page level); else the
-    /// literal; else the fallback. A value of another type reads as the next source.
+    /// literal; else the fallback. A value of another type reads as the next source (a `String`
+    /// shows a number or boolean as its text, as react-ui Input).
     @MainActor func read(key: String?, scope: FormScope?, tracked: Bool) -> Value {
         _ = node.content
         let written = node.written(prop)
         if case .binding(let b)? = written?.kind {
             let current = tracked ? session.values.read(b.target) : session.values.get(b.target)
-            return current.flatMap { Value._openUIMake($0) } ?? fallback
+            return current.flatMap { Value._openUIMakeShown($0) } ?? fallback
         }
         let name = key ?? prop
         if !name.isEmpty, let stored = session.storedValue(name: name, form: session.formName(scope), tracked: tracked),
-           let value = Value._openUIMake(stored) {
+           let value = Value._openUIMakeShown(stored) {
             return value
         }
-        if let written, !written.isNull, let value = Value._openUIMake(written) { return value }
+        if let written, !written.isNull, let value = Value._openUIMakeShown(written) { return value }
         return fallback
     }
 

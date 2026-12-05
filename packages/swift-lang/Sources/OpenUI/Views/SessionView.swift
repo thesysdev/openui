@@ -1,12 +1,13 @@
 // react-lang Renderer's output: the app's slots (`<Renderer>{children}</Renderer>`, `Renderer.Content`,
 // `Renderer.DefaultContent`, `useRendererQuery()`), the environment every component reads, and the
-// link handler that turns a tapped markdown link into an open-URL event (http and https only; the
-// library never opens a URL).
+// link handler that turns a tapped http or https link into an open-URL event (the library never
+// opens one); any other link (`tel:`, `mailto:`) goes to the app's `openURL` around the view.
 import SwiftUI
 
 struct SessionView<Content: View>: View {
     let session: OpenUISession
     let content: (OpenUIViewScope) -> Content
+    @Environment(\.openURL) private var outerOpenURL
 
     var body: some View {
         // The query is read here, so the slots are drawn again when it changes.
@@ -16,8 +17,12 @@ struct SessionView<Content: View>: View {
             .environment(\.openUIIsStreaming, session.isStreaming)
             .environment(\.openUIQueryLoading, session.query.isLoading)
             .environment(\.openUIQuery, session.query)
-            .environment(\.openURL, OpenURLAction { url in
-                if isWebURL(url) { session.openLink(url) }
+            .environment(\.openURL, OpenURLAction { [outerOpenURL] url in
+                if isWebURL(url) {
+                    session.openLink(url)
+                } else {
+                    outerOpenURL(url)
+                }
                 return .handled
             })
     }

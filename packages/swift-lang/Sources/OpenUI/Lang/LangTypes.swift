@@ -59,6 +59,12 @@ func langValidate(_ value: OpenUIValue, rules: OpenUIValue) -> String? {
     validate(value, parseStructuredRules(rules))
 }
 
+/// A thrown error's text (JavaScript `err.message`): a LocalizedError's description, an NSError's
+/// `localizedDescription`, a DecodingError's reason, else the error's own text.
+func langErrorMessage(_ error: any Error) -> String {
+    errorMessage(error)
+}
+
 /// Whether `rules` holds at least one active rule (`parseStructuredRules(rules).length > 0`).
 func langHasRules(_ rules: OpenUIValue) -> Bool {
     !parseStructuredRules(rules).isEmpty

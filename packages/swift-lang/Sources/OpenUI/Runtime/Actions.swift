@@ -1,7 +1,7 @@
 // react-lang hooks/useOpenUIState.ts `triggerAction` and `getFormPayload`, and react-ui Button's
 // validate-before-acting rule. A plan runs synchronously up to its first mutation (as a JavaScript
 // async function runs up to its first await); the rest runs after the mutation settles, unless the
-// message was replaced, deactivated or got a new provider meanwhile (the session generation).
+// message was deactivated or got a new provider meanwhile (the session generation).
 import Foundation
 
 extension OpenUISession {

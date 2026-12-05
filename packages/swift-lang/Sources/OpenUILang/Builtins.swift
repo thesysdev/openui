@@ -138,12 +138,12 @@ private func isNumericForSort(_ v: PropValue) -> Bool {
     }
 }
 
-/// lang-core builtins.ts: Sort (stable; numeric when both sides are numeric, else localeCompare).
-private func sortBuiltin(_ array: PropValue, _ field: PropValue, _ direction: PropValue) -> PropValue {
+/// lang-core builtins.ts: Sort (stable; numeric when both sides are numeric, else localeCompare
+/// in the user's locale, as JavaScript's `localeCompare` with no locale).
+func sortBuiltin(_ array: PropValue, _ field: PropValue, _ direction: PropValue, locale: Locale = .current) -> PropValue {
     guard let a = array.arrayValue else { return array }
     let f = (field.isNullish ? LangText("") : field.jsString()).string
     let desc = (direction.isNullish ? "asc" : direction.jsString().string) == "desc"
-    let locale = Locale(identifier: "en_US")
     func compare(_ x: PropValue, _ y: PropValue) -> Double {
         let av = f.isEmpty ? x : resolveField(x, f), bv = f.isEmpty ? y : resolveField(y, f)
         if isNumericForSort(av) && isNumericForSort(bv) {
@@ -155,7 +155,39 @@ private func sortBuiltin(_ array: PropValue, _ field: PropValue, _ direction: Pr
         let c: Double = r == .orderedAscending ? -1 : (r == .orderedDescending ? 1 : 0)
         return desc ? -c : c
     }
+    // A list mixing numbers and text (`[9, 10, "2,500"]`) has no consistent order, so the result
+    // depends on the algorithm: a short list is sorted as V8 sorts it, so it matches react-lang.
+    if a.items.count < 64 { return .array(v8ShortSort(a.items, compare)) }
     return .array(stableMergeSort(a.items) { compare($0, $1) <= 0 })
+}
+
+/// V8's `Array.prototype.sort` (third_party/v8/builtins/array-sort.tq) for fewer than 64 items, where
+/// TimSort is one run: `CountAndMakeRun`, then `BinaryInsertionSort` over the rest.
+func v8ShortSort(_ items: [PropValue], _ compare: (PropValue, PropValue) -> Double) -> [PropValue] {
+    var a = items
+    let n = a.count
+    guard n > 1 else { return a }
+    // CountAndMakeRun(0, n): the longest ascending (or strictly descending, then reversed) prefix.
+    var run = 2
+    let descending = compare(a[1], a[0]) < 0
+    while run < n {
+        let order = compare(a[run], a[run - 1])
+        if descending ? order >= 0 : order < 0 { break }
+        run += 1
+    }
+    if descending { a[0..<run].reverse() }
+    // BinaryInsertionSort(0, run, n).
+    for start in run..<n {
+        let pivot = a[start]
+        var left = 0, right = start
+        while left < right {
+            let mid = left + (right - left) >> 1
+            if compare(pivot, a[mid]) < 0 { right = mid } else { left = mid + 1 }
+        }
+        a.remove(at: start)
+        a.insert(pivot, at: left)
+    }
+    return a
 }
 
 /// A stable bottom-up merge sort: `inOrder(a, b)` says `a` may stay before `b`. Unlike the standard

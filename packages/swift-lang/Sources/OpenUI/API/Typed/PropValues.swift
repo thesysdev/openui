@@ -21,11 +21,15 @@ public protocol OpenUIPropValue {
     @MainActor static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self?
     /// One value (an array item, a record value, a binding's value); nil for another type.
     static func _openUIMake(_ value: OpenUIValue) -> Self?
+    /// A two-way prop's or field's value as the control shows it: `_openUIMake`, except that a
+    /// `String` shows a number or boolean as JavaScript `String(x)` (react-ui Input shows `$qty = 1` as "1").
+    static func _openUIMakeShown(_ value: OpenUIValue) -> Self?
     /// The value written to the spec (a default) and to a binding.
     var openUIValue: OpenUIValue { get }
 }
 
 extension OpenUIPropValue {
+    public static func _openUIMakeShown(_ value: OpenUIValue) -> Self? { _openUIMake(value) }
     @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
         _openUIDecode(context.value(prop), in: OpenUIValueScope(context: context, path: prop))
     }
@@ -129,6 +133,12 @@ extension String: OpenUIBindable {
     }
     public static func _openUIMake(_ v: OpenUIValue) -> String? {
         v.stringValue
+    }
+    public static func _openUIMakeShown(_ v: OpenUIValue) -> String? {
+        switch v.kind {
+        case .number, .bool: return v.displayString
+        default: return v.stringValue
+        }
     }
     public var openUIValue: OpenUIValue { .string(self) }
     public static var openUIEmpty: String { "" }
@@ -273,6 +283,10 @@ extension Optional: OpenUIPropValue where Wrapped: OpenUIPropValue {
         if v.isNull { return Self.none }
         return Wrapped._openUIMake(v).map { Self.some($0) }
     }
+    public static func _openUIMakeShown(_ v: OpenUIValue) -> Self? {
+        if v.isNull { return Self.none }
+        return Wrapped._openUIMakeShown(v).map { Self.some($0) }
+    }
     public var openUIValue: OpenUIValue { self?.openUIValue ?? .null }
 }
 
@@ -397,6 +411,9 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
     public var minLength: Double?
     public var maxLength: Double?
     public var pattern: String?
+    /// The rule names in the order the model wrote them: rules are checked in that order (react-lang
+    /// `parseStructuredRules` reads the object's own order), so the first message matches React.
+    private var written: [String] = []
 
     public init(required: Bool? = nil, email: Bool? = nil, url: Bool? = nil, numeric: Bool? = nil, min: Double? = nil,
                 max: Double? = nil, minLength: Double? = nil, maxLength: Double? = nil, pattern: String? = nil) {
@@ -411,23 +428,26 @@ public struct OpenUIRules: OpenUIPropValue, Sendable, Equatable {
         return .object(fields.map { OpenUIProp($0.0, $0.1) })
     }
     public static func _openUIMake(_ v: OpenUIValue) -> OpenUIRules? {
-        guard case .object = v.kind else { return nil }
-        return OpenUIRules(required: v[key: "required"]?.boolValue, email: v[key: "email"]?.boolValue,
-                           url: v[key: "url"]?.boolValue, numeric: v[key: "numeric"]?.boolValue,
-                           min: v[key: "min"]?.numberValue, max: v[key: "max"]?.numberValue,
-                           minLength: v[key: "minLength"]?.numberValue, maxLength: v[key: "maxLength"]?.numberValue,
-                           pattern: v[key: "pattern"]?.stringValue)
+        guard case .object(let o) = v.kind else { return nil }
+        var rules = OpenUIRules(required: v[key: "required"]?.boolValue, email: v[key: "email"]?.boolValue,
+                                url: v[key: "url"]?.boolValue, numeric: v[key: "numeric"]?.boolValue,
+                                min: v[key: "min"]?.numberValue, max: v[key: "max"]?.numberValue,
+                                minLength: v[key: "minLength"]?.numberValue, maxLength: v[key: "maxLength"]?.numberValue,
+                                pattern: v[key: "pattern"]?.stringValue)
+        rules.written = o.entries.map(\.key)
+        return rules
     }
     public var openUIValue: OpenUIValue {
-        var pairs: [(String, OpenUIValue)] = []
-        for (key, value) in [("required", required), ("email", email), ("url", url), ("numeric", numeric)] {
-            if let value { pairs.append((key, .bool(value))) }
-        }
-        for (key, value) in [("min", min), ("max", max), ("minLength", minLength), ("maxLength", maxLength)] {
-            if let value { pairs.append((key, .number(value))) }
-        }
-        if let pattern { pairs.append(("pattern", .string(pattern))) }
-        return .record(pairs)
+        let values: [(String, OpenUIValue?)] = [
+            ("required", required.map(OpenUIValue.bool)), ("email", email.map(OpenUIValue.bool)),
+            ("url", url.map(OpenUIValue.bool)), ("numeric", numeric.map(OpenUIValue.bool)),
+            ("min", min.map(OpenUIValue.number)), ("max", max.map(OpenUIValue.number)),
+            ("minLength", minLength.map(OpenUIValue.number)), ("maxLength", maxLength.map(OpenUIValue.number)),
+            ("pattern", pattern.map(OpenUIValue.string)),
+        ]
+        let rank = { (key: String) in written.firstIndex(of: key) ?? written.count }
+        let ordered = values.enumerated().sorted { (rank($0.element.0), $0.offset) < (rank($1.element.0), $1.offset) }
+        return .record(ordered.compactMap { item in item.element.1.map { (item.element.0, $0) } })
     }
 }
 

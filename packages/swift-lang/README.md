@@ -96,6 +96,8 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
   actions in one frame).
 - **Modifiers** (`.openUILibrary`, `.openUITool`, `.openUITools`, `.onOpenUIAction`,
   `.onOpenUIError`) are environment values: write them on each `OpenUIView` or on a container.
+  Write `.onOpenUIError` on each message: each one reports its own list, so one handler on a
+  container sees a message without errors clear another's.
   Without `.openUILibrary` the view draws a one-line setup error; OpenUI ships no components.
 - **State** (`state:`, optional) is react-lang's `initialState` + `onStateUpdate`: every user
   change (an edit, `@Set`, `@Reset`) writes it, declared defaults included; setting it restores a saved state. Start empty with `OpenUIState([:])` (`@State var state = OpenUIState([:])` for a
@@ -104,6 +106,8 @@ string, price?: number, onBook?: ActionExpression)`; the model replies
 - **Links** (`@OpenUrl`, tapped markdown links) reach `.onOpenUIAction` as `.openURL(url, _)`,
   http and https only (any other `@OpenUrl` link, `javascript:` or `mailto:`, is skipped and the
   plan goes on). OpenUI opens nothing: your handler opens it (react-lang's `onAction` too).
+  Any other link a component opens (`Link` to `tel:` or `mailto:`) goes to the `openURL` around
+  `OpenUIView`, as outside it.
 - **Main-actor default isolation** (new Xcode 26 targets): the expansions compile there; write
   `nonisolated` on a library function's `callAsFunction()`.
 
@@ -286,8 +290,8 @@ FormNameContext): fields and presses inside belong to it, and `form.submit(label
 validates its registered fields before it runs the action (or continues with the label). Nested
 forms are separate; a form's messages go when it leaves the screen. The event carries `formName`
 and `formState`, an `OpenUIState` (`formState?.json` is `{"review": {"email": {"value": "a@b.c"}}}`);
-send them with the next turn. A form with nothing stored sends the whole page state; a renamed form (an edit)
-drops its old entry.
+send them with the next turn. A form with nothing stored sends the whole page state. A form's values are
+kept by its name, so an edit that adds or reorders forms keeps them; a renamed form starts empty.
 `@Environment(\.openUIFormName)` is the innermost form's name, nil outside one (react `useFormName()`).
 
 ## Children and unions
@@ -507,7 +511,9 @@ Model output is untrusted; what does not fit is cut and reported: nesting deeper
 per message (data a component reads itself does not count),
 evaluation past 1,000,000 steps or 4,194,304 UTF-16 units of built strings, more than 200,000
 values searched for components in data props, more than 20 polling
-queries (later ones are fetched once) (`size-limit`). A statement used twice is one shared value,
+queries (later ones are fetched once) (`size-limit`). A query's refresh interval is held between 1 s
+and 2,147,483 s (about 24.8 days, the browser timer limit); a negative or non-number one does not
+poll (`runtime-error`). A statement used twice is one shared value,
 so a few lines can stand for exponentially many values: comparing them visits each shared part
 once, and `json()` (and a query's cache key) writes the values past 4,194,304 UTF-16 units as
 `null`. Tool results are data, never components or bindings.
@@ -522,10 +528,8 @@ once, and `json()` (and a query's cache key) writes the values past 4,194,304 UT
 
 - `onStateUpdate` fires once per field edit (react-lang twice); a stored default fires none and
   has no `componentType`.
-- A field's literal value is stored and submitted (react-ui Input only shows it); a form renamed
-  by an edit of the message drops its old entry (react-lang keeps it and submits it); a program
-  that shows one form or another keeps both entries.
-- Plans and fetches stop when the message is replaced, and when its view is really gone (its state
+- A field's literal value is stored and submitted (react-ui Input only shows it).
+- Plans and fetches go on when the message is replaced (as react-lang); they stop when its view is really gone (its state
   is released, as react-lang's unmount: a mutation in flight completes, the steps after it do not
   run). A view that is only off screen (another tab, under a navigation push, scrolled out of a lazy
   list) stays alive: its plans, fetches and mutation results go on, and only polling pauses until

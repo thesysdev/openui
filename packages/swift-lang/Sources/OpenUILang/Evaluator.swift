@@ -627,12 +627,28 @@ func stepFromData(_ v: PropValue, depth: Int = 0) -> ActionStep? {
 
 /// lang-core: `e instanceof Error ? e.message : String(e)` for a host function's error: a
 /// LocalizedError's description, an NSError's `localizedDescription`, else the error's own text
-/// (as a tool's error).
-func errorMessage(_ error: Error) -> String {
+/// (as a tool's error). A `DecodingError` gives its reason and the path, not its debug dump.
+package func errorMessage(_ error: Error) -> String {
+    if let e = error as? DecodingError { return decodingMessage(e) }
     if let e = error as? LocalizedError, let d = e.errorDescription { return d }
     // Only a real NSError: any Swift error bridges to one, with a generic "couldn't be completed" text.
     if type(of: error) is NSError.Type { return (error as NSError).localizedDescription }
     return String(describing: error)
+}
+
+/// "The given data was not valid JSON." / "No value for key \"id\" at items.0".
+private func decodingMessage(_ error: DecodingError) -> String {
+    let context: DecodingError.Context
+    var reason: String?
+    switch error {
+    case .dataCorrupted(let c): context = c
+    case .keyNotFound(let key, let c): context = c; reason = "No value for key \"\(key.stringValue)\""
+    case .typeMismatch(_, let c), .valueNotFound(_, let c): context = c
+    @unknown default: return error.localizedDescription
+    }
+    let path = context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")
+    let text = reason ?? context.debugDescription
+    return path.isEmpty ? text : "\(text) at \(path)"
 }
 
 /// The longest string `+` builds (UTF-16 units); a longer result fails the prop (size limit).

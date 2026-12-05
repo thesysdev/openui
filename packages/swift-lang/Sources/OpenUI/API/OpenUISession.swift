@@ -38,10 +38,7 @@ final class OpenUISession {
     /// `$` keys of a restored state: passed to every store initialization (they win over defaults).
     @ObservationIgnored var persisted: LangObject = .empty
     @ObservationIgnored var lastDeclarations: LangObject?
-    /// Counts `replace` calls (an edited or regenerated message): a form drawn with a new name after
-    /// one was renamed by the edit.
-    @ObservationIgnored var edits = 0
-    /// Moves on replace, deactivate and a provider swap; plans and fetches check it after awaiting.
+    /// Moves on deactivate and a provider swap; plans and fetches check it after awaiting.
     @ObservationIgnored var generation = 0
     @ObservationIgnored var isActive = true
     @ObservationIgnored var transactionDepth = 0
@@ -114,7 +111,6 @@ final class OpenUISession {
     /// the new text no longer has are dropped when the new text is evaluated.
     func replace(_ source: String, isStreaming streaming: Bool) {
         transaction {
-            edits += 1
             lastQueryInputs = nil
             forms.clearAll()
             textLimitError = nil
