@@ -109,10 +109,7 @@ struct CallModel {
         try cast("""
         extension \(type.trimmed): nonisolated \(raw: proto) {
             nonisolated \(raw: access)init?(openUIParams: OpenUIValue) {
-                guard let openUIMade = Self.openUIMake(openUIParams) else {
-                    return nil
-                }
-                self = openUIMade
+                \(raw: adoptingMade(params, from: "openUIParams").joined(separator: "\n        "))
             }
         }
         """)

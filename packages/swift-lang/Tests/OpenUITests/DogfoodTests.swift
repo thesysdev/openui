@@ -149,6 +149,23 @@ struct DFBoom {
     nonisolated func callAsFunction() throws -> String { throw Kaput() }
 }
 
+/// Join amount and currency (the README's function).
+@OpenUIFunction
+struct FormatPrice {
+    var amount: Double; var currency: String
+    nonisolated func callAsFunction() -> String { "\(currency) \(OpenUIValue.number(amount).displayString)" }
+}
+
+/// Always throws an NSError.
+@OpenUIName("BoomNS")
+@OpenUIFunction
+struct DFBoomNS {
+    var x: String
+    nonisolated func callAsFunction() throws -> String {
+        throw NSError(domain: "qa", code: 1, userInfo: [NSLocalizedDescriptionKey: "boom"])
+    }
+}
+
 /// The screen.
 @OpenUIName("Col")
 @OpenUIComponent
@@ -162,7 +179,7 @@ final class DogfoodTests: XCTestCase {
     static let library = OpenUILibrary(
         root: DFCol.self,
         components: [DFCol.self, DFPop.self, DFTag.self, DFParent.self, DFTitle.self, DFTriggerButton.self, DFCard.self],
-        functions: [DFLen.self, DFEcho.self, DFSize.self, DFBoom.self, DFIncludes.self])
+        functions: [DFLen.self, DFEcho.self, DFSize.self, DFBoom.self, DFBoomNS.self, DFIncludes.self, FormatPrice.self])
 
     override func setUp() { MainActor.assumeIsolated { DF.lines = []; DF.press = nil } }
 
@@ -221,6 +238,24 @@ final class DogfoodTests: XCTestCase {
         XCTAssertEqual(DF.lines.last, "Card A")
         XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"])
         XCTAssertTrue(errors.first?.message.contains("@Boom threw: kaput") == true, "\(errors)")
+        _ = w
+    }
+
+    /// react-lang writes a number as `String(n)`: `INR 6120`, `INR 9.5`.
+    func testTheReadmeFormatPriceWritesNumbersAsJavaScriptDoes() {
+        let (_, w) = render("root = Col([Card(@FormatPrice(6120, \"INR\"), @FormatPrice(9.5, \"EUR\"))])", onError: { _ in },
+                            until: { DF.lines.last == "Card INR 6120EUR 9.5" })
+        XCTAssertEqual(DF.lines.last, "Card INR 6120EUR 9.5")
+        _ = w
+    }
+
+    /// An NSError reads as its localizedDescription (JavaScript `err.message`), as a tool's error.
+    func testAFunctionThatThrowsAnNSErrorReportsItsDescription() {
+        var errors: [OpenUIError] = []
+        let (_, w) = render("root = Col([Card(\"A\", @BoomNS(\"x\"))])", onError: { errors = $0 },
+                            until: { DF.lines.last == "Card A" && !errors.isEmpty })
+        XCTAssertEqual(errors.map(\.code.rawValue), ["runtime-error"])
+        XCTAssertTrue(errors.first?.message.hasSuffix("@BoomNS threw: boom") == true, "\(errors)")
         _ = w
     }
 

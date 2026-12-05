@@ -196,9 +196,12 @@ enum PropReader {
             }
             return .skip
         }
+        // A constant (`let spacing = 8.0`): the view's own, never set by the model.
         if isLet && binding.initializer != nil {
-            context.diagnose(Diagnostic(node: binding.pattern, message: OpenUIDiagnostic.warning(
-                "`let \(name)` has a value, so it is a constant, not a prop; write `var` to let the model set it (with this default)")))
+            if let nameAttribute {
+                context.error("@OpenUIName names a prop; `let \(label)` has a value, so it is a constant: write `var` to let the model set it", at: nameAttribute)
+                return .failed
+            }
             return .skip
         }
         guard let typeSyntax = binding.typeAnnotation?.type else {

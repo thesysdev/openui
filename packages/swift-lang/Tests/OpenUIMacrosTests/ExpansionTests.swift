@@ -121,6 +121,7 @@ final class ExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(value: openUIMade.value, max: openUIMade.max, label: openUIMade.label, onTap: openUIMade.onTap)
                     self = openUIMade
                 }
             }
@@ -180,6 +181,7 @@ final class ExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIValue) else {
                         return nil
                     }
+                    self.init(default: openUIMade.`default`, label: openUIMade.label)
                     self = openUIMade
                 }
 
@@ -281,6 +283,7 @@ final class ExpansionTests: XCTestCase {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(label: openUIMade.label)
                     self = openUIMade
                 }
             }
@@ -481,31 +484,67 @@ final class ExpansionTests: XCTestCase {
         assertMacroExpansion("""
             @OpenUIComponent
             struct Rating: View {
-                let max: Int = 5
+                @OpenUIName("gap") let spacing = 8.0
                 var body: some View { Text("x") }
             }
             """, expandedSource: """
 
             struct Rating: View {
-                let max: Int = 5
-                @_OpenUIBody
+                @OpenUIName("gap") let spacing = 8.0
                 var body: some View { Text("x") }
+            }
+            """, diagnostics: [
+                DiagnosticSpec(message: "@OpenUIName names a prop; `let spacing` has a value, so it is a constant: write `var` to let the model set it",
+                               line: 3, column: 5),
+            ], macros: testMacros)
+    }
+
+    /// Constants, lazy, computed and static members are not props, and the extension's initializer
+    /// calls the memberwise initializer first (a `let` with a value may be set only once).
+    func testConstantsAreNotProps() {
+        assertMacroExpansion("""
+            @OpenUIComponent
+            struct Banner: View {
+                var title: String
+                let spacing = 8.0
+                let gap: Double = 4
+                private let padding = 2.0
+                lazy var cache: [String] = []
+                static let corner = 6.0
+                var label: String { title }
+                var body: some View { Text(title) }
+            }
+            """, expandedSource: """
+
+            struct Banner: View {
+                var title: String
+                let spacing = 8.0
+                let gap: Double = 4
+                private let padding = 2.0
+                lazy var cache: [String] = []
+                static let corner = 6.0
+                var label: String { title }
+                @_OpenUIBody
+                var body: some View { Text(title) }
 
                 nonisolated static let openUIComponent = OpenUIComponentDefinition._typedComponent(
                     Self.self,
-                    name: "Rating",
+                    name: "Banner",
                     description: "",
                     props: [
-
+                        OpenUIProp._typed(String.self, "title", required: true)
                     ]
                 )
 
                 nonisolated static var openUIComponentName: String {
-                    "Rating"
+                    "Banner"
                 }
 
                 @MainActor static func openUIMake(_ openUIContext: OpenUIComponentContext) -> Self? {
-                    var openUIMade = Self()
+                    guard let __openUI_title = openUIContext._read(String.self, "title") else {
+                        return nil
+                    }
+                    var openUIMade = Self(title: __openUI_title)
                     openUIMade._openUIOwner = openUIContext._owner
                     return openUIMade
                 }
@@ -513,17 +552,15 @@ final class ExpansionTests: XCTestCase {
                 var _openUIOwner: _OpenUIOwner? = nil
             }
 
-            extension Rating: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
+            extension Banner: nonisolated OpenUIComponentType, nonisolated OpenUIPropValue {
                 @MainActor init?(openUI openUIContext: OpenUIComponentContext) {
                     guard let openUIMade = Self.openUIMake(openUIContext) else {
                         return nil
                     }
+                    self.init(title: openUIMade.title)
                     self = openUIMade
                 }
             }
-            """, diagnostics: [
-                DiagnosticSpec(message: "`let max` has a value, so it is a constant, not a prop; write `var` to let the model set it (with this default)",
-                               line: 3, column: 9, severity: .warning),
-            ], macros: testMacros)
+            """, macros: testMacros)
     }
 }

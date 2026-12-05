@@ -344,11 +344,12 @@ where it is used), and the macro says so.
 @OpenUIFunction
 struct FormatPrice {                  // @FormatPrice(amount: number, currency: string) → string
     var amount: Double; var currency: String
-    nonisolated func callAsFunction() -> String { "\(currency) \(amount)" }
+    nonisolated func callAsFunction() -> String { "\(currency) \(OpenUIValue.number(amount).displayString)" }
 }
 ```
 
-The model writes `@FormatPrice(6120, "INR")`. Params and results take the prop types; wrong
+The model writes `@FormatPrice(6120, "INR")`, which gives `INR 6120` (`displayString` writes a number as
+JavaScript's `String(n)`; Swift's `"\(amount)"` would write `6120.0`). Params and results take the prop types; wrong
 arguments give null; a throw gives null and is reported as `runtime-error` (`@FormatPrice threw: <message>`); a name clashing with a built-in is a compile error. Functions run
 while the program is evaluated, outside the main actor, so `callAsFunction` is `nonisolated`.
 
@@ -482,7 +483,7 @@ var store = Store()
 store.initialize(defaults: result.stateDeclarations, persisted: .empty)
 let ctx = EvaluationContext(state: store.snapshot, reportError: { print($0.message) })
 let tree = result.evaluateRoot(ctx)              // ElementNode? with evaluated props
-let merged = mergeStatements(currentSource, patch) // an edit; a cut-off last statement is skipped
+let merged = mergeStatements(LangText(currentSource), LangText(patch)).string // an edit (Strings); a cut-off last statement is skipped
 ```
 
 A `$binding` prop is written with `result.setValue(binding, to:, ctx)`; `.set` steps carry

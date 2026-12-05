@@ -32,4 +32,9 @@ let libraryJSON = ##"{"root":"Stack","components":{"Stack":{"signature":"Stack(c
     let merged = mergeStatements(LangText("root = Stack([a])\na = Input(\"x\")\n"), LangText("a = Input(\"y\")\n"))
     #expect(merged.string.contains("Input(\"y\")"))
     #expect(!merged.string.contains("Input(\"x\")"))
+
+    // As the README writes it, with Strings.
+    let currentSource = "root = Stack([a])\na = Input(\"x\")\n", patch = "a = Input(\"y\")\n"
+    let mergedText: String = mergeStatements(LangText(currentSource), LangText(patch)).string
+    #expect(mergedText == merged.string)
 }
