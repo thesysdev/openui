@@ -63,7 +63,7 @@
   "peerDependencies": {
     "@angular/common": "catalog:",
     "@angular/core": "catalog:",
-    "zod": "catalog:"
+    "zod": "^4.0.8"
   },
   "devDependencies": {
     "@angular/common": "catalog:",
