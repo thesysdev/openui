@@ -71,7 +71,7 @@ export const systemPrompt = library.prompt({
 export const schema = library.toJSONSchema();
 ```
 
-`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
+`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update. `defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`; `defineAction` adds a custom action that reaches `onAction` with its name as `type` and its arguments as `params`.
 
 The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. `openui generate` and a server that does not compile `.vue` files, such as a Nuxt server route, cannot load a library that imports them; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt` from `@openuidev/lang-core` there.
 
@@ -189,19 +189,20 @@ A form component can call `provideFormName(toRef(() => props.name))` so descenda
 
 Call composables in `<script setup>` of a component rendered inside `Renderer`. `useOpenUI()` throws when used outside a renderer.
 
-| Composable             | Returns                                       |
-| :--------------------- | :-------------------------------------------- |
-| `useOpenUI()`          | Full `OpenUIContextValue`                     |
-| `useRenderNode()`      | `(value: unknown) => RenderNodeResult`        |
-| `useTriggerAction()`   | Runtime `triggerAction` function              |
-| `useIsStreaming()`     | `Ref<boolean>`                                |
-| `useIsQueryLoading()`  | `Ref<boolean>`                                |
-| `useGetFieldValue()`   | Runtime `getFieldValue` function              |
-| `useSetFieldValue()`   | Runtime `setFieldValue` function              |
-| `useFormName()`        | `Ref<string \| undefined>`, or `undefined`    |
-| `useSetDefaultValue()` | Nothing; persists a default value (see below) |
+| Composable                   | Returns                                                                           |
+| :--------------------------- | :-------------------------------------------------------------------------------- |
+| `useOpenUI()`                | Full `OpenUIContextValue`                                                         |
+| `useRenderNode()`            | `(value: unknown) => RenderNodeResult`                                            |
+| `useTriggerAction()`         | Runtime `triggerAction` function                                                  |
+| `useIsStreaming()`           | `Ref<boolean>`                                                                    |
+| `useIsQueryLoading()`        | `Ref<boolean>`                                                                    |
+| `useGetFieldValue()`         | Runtime `getFieldValue` function                                                  |
+| `useSetFieldValue()`         | Runtime `setFieldValue` function                                                  |
+| `useFormName()`              | `Ref<string \| undefined>`, or `undefined`                                        |
+| `useSetDefaultValue()`       | Nothing; persists a default value (see below)                                     |
+| `useStateField(name, value)` | A field bound to a `$variable` or the enclosing form: `name`, `value`, `setValue` |
 
-The full context also exposes the underlying `store` and `evaluationContext`. `provideOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
+Pass `useStateField` getters (`() => p.props.value`) so the field follows streamed props, and read `field.value` directly: a destructured `value` is a snapshot. The full context also exposes the underlying `store` and `evaluationContext`. `provideOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
 
 ```vue
 <script setup lang="ts">

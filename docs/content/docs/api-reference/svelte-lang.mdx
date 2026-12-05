@@ -63,7 +63,7 @@ export const systemPrompt = library.prompt({
 const schema = library.toJSONSchema();
 ```
 
-`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
+`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update. `defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`; `defineAction` adds a custom action that reaches `onAction` with its name as `type` and its arguments as `params`.
 
 The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. A SvelteKit server route can import the library and call `library.prompt()`. `openui generate` and a server that does not compile `.svelte` files cannot load a library that imports them; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt` from `@openuidev/lang-core` there.
 
@@ -163,6 +163,8 @@ Call `getOpenUIContext()` in the `<script>` block of a component rendered inside
 | `triggerAction(userMessage, formName?, action?)`             | Runs an action (see below)                |
 | `getFieldValue(formName, name)`                              | A field's value                           |
 | `setFieldValue(formName, componentType, name, value, save?)` | Sets a field's value                      |
+
+`createStateField(name, value)` returns a field bound to a `$variable` or the enclosing form; pass getters for props, and assigning `field.value` writes it, so `bind:value` binds it.
 
 Naming: `get*` reads context, `set*Context` provides it, and `create*` returns a reactive object (`useSetDefaultValue` keeps its 0.4 name). The 0.4 helpers remain: `getIsStreaming()` returns a getter, `getFormName()` returns the form name when called, and `getTriggerAction()`, `getGetFieldValue()` and `getSetFieldValue()` return the functions above. `setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
 

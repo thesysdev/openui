@@ -3,7 +3,7 @@ title: Jetpack Compose
 description: Render streamed OpenUI Lang with your own composables on Android.
 ---
 
-The `io.github.thesysdev:openui-compose` library renders OpenUI Lang with your composables as the model streams it. It follows `@openuidev/react-lang` 1.3, and the same library gives the same prompt. For the language itself, see [OpenUI Lang](/docs/openui-lang/overview).
+The `io.github.thesysdev:openui-compose` library renders OpenUI Lang with your composables as the model streams it.
 
 <div className="not-prose mx-auto my-6 max-w-[280px] overflow-hidden rounded-xl border border-fd-border">
   <LazyVideo
@@ -21,14 +21,9 @@ The `io.github.thesysdev:openui-compose` library renders OpenUI Lang with your c
   />
 </div>
 
-<Callout type="tip">
-  **Using a coding agent?** The OpenUI skill can help your agent set up OpenUI in your Jetpack
-  Compose app. [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
-</Callout>
-
 ## Install
 
-The libraries and the Gradle plugin are on Maven Central, group `io.github.thesysdev`. Add `mavenCentral()` to the plugin repositories so Gradle finds the plugin:
+The libraries and the Gradle plugin are on Maven Central. Add `mavenCentral()` to the plugin repositories so Gradle finds the plugin:
 
 ```kotlin title="settings.gradle.kts"
 pluginManagement {
@@ -46,18 +41,7 @@ dependencyResolutionManagement {
 }
 ```
 
-To build from source instead, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang` of a clone of the [openui repository](https://github.com/thesysdev/openui) and add `mavenLocal()` to both repository lists. The build needs JDK 17+ and the Android SDK: set `ANDROID_HOME`, or `sdk.dir` in `packages/kotlin-lang/local.properties`.
-
-Declare the Android Gradle plugin and the Compose compiler plugin at the tested versions. Android Studio's Compose template already declares both.
-
-```kotlin title="build.gradle.kts"
-plugins {
-    id("com.android.application") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
-}
-```
-
-Then apply the plugins in your app module:
+Apply the plugin in your app module, after the Android and Compose compiler plugins:
 
 ```kotlin title="app/build.gradle.kts"
 plugins {
@@ -69,27 +53,13 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Tested with Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, KSP 2.3.14, and minSdk 26, with Compose BOM 2026.09.00 (Compose 1.12.1) at compileSdk 37, and Compose BOM 2026.12.00 (Compose 1.13.1), which requires compileSdk 37.1:
+The plugin adds the runtime, KSP, and the OpenUI processor ([tested versions](/docs/api-reference/kotlin-lang#install)).
 
-```kotlin title="app/build.gradle.kts"
-android {
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
-}
-```
+The app needs the `INTERNET` permission. On the emulator, your machine is `10.0.2.2`: allow cleartext HTTP to it in a debug build (`android:usesCleartextTraffic="true"`), and with targetSdk 37 request `ACCESS_LOCAL_NETWORK`, or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
 
-On the emulator, reach a backend on your machine at `10.0.2.2`. To allow cleartext HTTP in debug builds only, add `app/src/debug/AndroidManifest.xml`:
+## Define components
 
-```xml title="app/src/debug/AndroidManifest.xml"
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
-</manifest>
-```
-
-Declare `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml`; a new project doesn't have it. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
-
-## Define a component
-
-Annotations are in `com.openui.annotations`, the runtime API in `com.openui.compose`, and the value types (`OpenUIValue`, `OpenUIObject`, `OpenUIError`) in `com.openui.lang`. Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only non-prop parameter. The KDoc summary is the description the model reads. The prompt shows only the signature and this summary. A `@param` description goes into the spec's schema, not the prompt, so put what the model must know about a prop (such as "from is an airport code") in the summary.
+Mark a composable with `@OpenUIComponent`. Its parameters are the props, in order; `modifier` is the only other parameter. The KDoc summary is the description the model reads, so put what the model must know about a prop there.
 
 ```kotlin title="Components.kt"
 package com.example.app
@@ -133,13 +103,11 @@ fun Screen(title: String, children: OpenUIChildren, modifier: Modifier = Modifie
 }
 ```
 
-The build generates a handle per component (`FlightCardComponent`) for props, children, and registration. The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. `OpenUIChildren` accepts any component; `List<FlightCardComponent>` accepts only that component. Defaults must be constants. See [Defining Components](/docs/openui-lang/defining-components) for how props map to positional arguments.
+The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. The build generates a handle per component, such as `FlightCardComponent`. Defaults must be constants. `OpenUIChildren` accepts any component; `List<FlightCardComponent>` accepts only that one.
 
-## Library and spec
+## Library
 
-The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including the form and tool types under [Actions, forms, and tools](#actions-forms-and-tools). It is generated in the package your declarations share, so give the files a `package` line and put `AppLibrary.kt` in that package or import it.
-
-Build once (Build > Make Project): `FlightCardComponent` and `AppOpenUI` are generated by the first build; until then Android Studio shows them in red.
+The build also generates one object per Gradle module (`AppOpenUI` for `:app`) that lists every component and tool the module declares, including those under [Actions](#actions), [Forms](#forms), and [Tools](#tools). It is generated in the package your declarations share. Until the first build (**Build > Make Project**), Android Studio shows the generated names in red.
 
 ```kotlin title="AppLibrary.kt"
 package com.example.app
@@ -149,75 +117,13 @@ import com.openui.compose.OpenUILibrary
 val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
 ```
 
-Export the spec next to your backend, and again after you change a component:
+Export the spec, and again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
 
 ```bash
 ./gradlew :app:openuiExportSpec -Popenui.specFile=backend/openui-spec.json
 ```
 
-The path is relative to the root project. Without `-Popenui.specFile`, the spec goes to `app/build/openui/openui-spec.json`.
-
-## Backend prompt
-
-Build the system prompt from the spec with `@openuidev/lang-core` (`npm install @openuidev/lang-core`). It is the same prompt React builds for the same library.
-
-```ts title="server.ts"
-import { readFileSync } from "node:fs";
-import { generateSystemPrompt } from "@openuidev/lang-core";
-
-const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const today = new Date().toISOString().slice(0, 10);
-const systemPrompt = generateSystemPrompt({
-  library: spec,
-  promptOptions: {
-    tools: spec.tools ?? [],
-    toolExamples: [
-      `root = Screen("Flights LHR → CDG", [list])
-flights = Query("search_flights", {from: "LHR", to: "CDG"}, [])
-list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id)))`,
-      `root = Screen("Book flight BA-304", [card, bookForm])
-card = FlightCard("LHR", "CDG", 89)
-bookForm = Form("booking", [seat, confirm])
-seat = SeatField("seat", {required: true})
-confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`,
-    ],
-    additionalRules: [`Today is ${today}.`],
-  },
-});
-```
-
-Write the examples with your own components. Today's date lets the model resolve dates such as "tomorrow".
-
-Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a POST route that sends each chunk as an SSE `data: {"delta": ...}` frame and `{"done": true}` at the end:
-
-```ts title="server.ts"
-import OpenAI from "openai";
-
-const client = new OpenAI();
-
-export async function POST(req: Request) {
-  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
-  const stream = await client.chat.completions.create({
-    model: "gpt-5",
-    stream: true,
-    messages: [{ role: "system", content: systemPrompt }, ...messages],
-  });
-  const encoder = new TextEncoder();
-  const body = new ReadableStream({
-    async start(controller) {
-      for await (const chunk of stream) {
-        const delta = chunk.choices[0]?.delta?.content;
-        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
-      }
-      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
-      controller.close();
-    },
-  });
-  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
-}
-```
-
-See [System Prompts](/docs/openui-lang/system-prompts).
+The path is relative to the root project.
 
 ## Render a streamed message
 
@@ -266,9 +172,9 @@ fun userTurn(message: String, context: String?, formState: String?): String =
         .joinToString("\n")
 ```
 
-In a `LazyColumn`, key each message by its id (`items(messages, key = { it.id })`), or a message inherits another's state.
+`state` keeps what the user changed in the message: `onStateUpdate` persists `state.toJson()`, and `rememberOpenUIState(saved)` restores it. In a `LazyColumn`, key each message by its id (`items(messages, key = { it.id })`).
 
-`AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp (add `implementation("com.squareup.okhttp3:okhttp:5.3.2")` to the app's dependencies):
+Read the frames of the [backend route](/docs/platforms#one-backend-prompt) into the message, for example with OkHttp (`com.squareup.okhttp3:okhttp:5.3.2`):
 
 ```kotlin
 import java.io.IOException
@@ -296,11 +202,38 @@ suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> U
     }
 ```
 
-## Actions, forms, and tools
+## Actions
 
-A `@ToAssistant` press arrives as `ContinueConversation`: send its message, its `context` (`context?.toJson()`), and `formState` (an `OpenUIStateSnapshot`; `formState?.toJson()` is its JSON) as the next user turn. The context is the data the model attached to the action, such as the flight's id. Without it, the model cannot tell which flight was pressed. `@OpenUrl` arrives as `OpenUrl`; the renderer does not open links, so your app decides whether to open them. A custom action arrives as `Custom`, or in a [typed handler](/docs/api-reference/kotlin-lang#actions). See [Actions](/docs/openui-lang/actions).
+A `@ToAssistant` press arrives as `ContinueConversation` with the model's `context`, such as the flight's id, and the `formState`; send them as in `userTurn`. `@OpenUrl` arrives as `OpenUrl`, and a custom action as `Custom` or in a [typed handler](/docs/api-reference/kotlin-lang#actions).
 
-Like react-lang, two fast presses of a button send two events; guard double submits in your `onAction` handler (or your button) if each press costs a model turn.
+A button runs its action with `LocalOpenUITrigger`; without an action, the label is sent as the next message. Material already uses the name `Button`, so name the function differently and give the model the usual name with `@OpenUIName`:
+
+```kotlin
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.openui.annotations.OpenUIComponent
+import com.openui.annotations.OpenUIName
+import com.openui.compose.LocalOpenUIIsStreaming
+import com.openui.compose.LocalOpenUITrigger
+import com.openui.compose.OpenUIActionPlan
+
+/** A button. Without an action, the label is sent as the next message. */
+@OpenUIName("Button")
+@OpenUIComponent
+@Composable
+fun AppButton(label: String, modifier: Modifier = Modifier, action: OpenUIActionPlan? = null) {
+    val trigger = LocalOpenUITrigger.current
+    Button(
+        onClick = { trigger(label, action, validateForm = true) },
+        modifier = modifier,
+        enabled = !LocalOpenUIIsStreaming.current,
+    ) { Text(label) }
+}
+```
+
+## Forms
 
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
@@ -336,21 +269,16 @@ fun SeatField(
 }
 ```
 
-The field's value is stored in its form and sent in `formState`. A field the model binds to a `$variable` stores its value in that variable instead.
+The field's value is sent in `formState`, or stored in the `$variable` the model binds it to.
 
-Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`. The generated handle follows the function name: `AppForm` generates `AppFormComponent`.
+A form holds its fields and its submit button. Name it `Form` for the model with `@OpenUIName`:
 
 ```kotlin
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIName
-import com.openui.compose.LocalOpenUIIsStreaming
-import com.openui.compose.LocalOpenUITrigger
-import com.openui.compose.OpenUIActionPlan
 import com.openui.compose.OpenUIChildren
 import com.openui.compose.OpenUIForm
 
@@ -363,22 +291,11 @@ fun AppForm(name: String, children: OpenUIChildren, modifier: Modifier = Modifie
         Column(modifier) { children.forEach { it.Content() } }
     }
 }
-
-/** A button. Without an action, the label is sent as the next message. */
-@OpenUIName("Button")
-@OpenUIComponent
-@Composable
-fun AppButton(label: String, modifier: Modifier = Modifier, action: OpenUIActionPlan? = null) {
-    val trigger = LocalOpenUITrigger.current
-    Button(
-        onClick = { trigger(label, action, validateForm = true) },
-        modifier = modifier,
-        enabled = !LocalOpenUIIsStreaming.current,
-    ) { Text(label) }
-}
 ```
 
-Declare tools for `Query()` and `Mutation()` as data classes and pass their handlers as `tools`:
+## Tools
+
+Declare tools for `Query()` and `Mutation()` as data classes, and pass their handlers as `tools`. The model calls this one `search_flights`, and handlers may suspend.
 
 ```kotlin
 import com.openui.annotations.OpenUITool
@@ -400,22 +317,19 @@ val AppTools = openUITools {
 }
 ```
 
-The tool is named `search_flights` in the prompt. Handlers may suspend. With `tools` passed, a query of a tool nothing handles reports `tool-not-found`. Without `tools`, as in React without a `toolProvider`, the query keeps its default and nothing is reported. See [Queries and Mutations](/docs/openui-lang/queries-mutations).
+## Errors
 
-## Errors and saved state
-
-Read errors with `onError`, and keep each message's state with `rememberOpenUIState`:
+`onError` receives the message's errors when the stream ends and whenever the list changes; an empty list means they are resolved.
 
 ```kotlin
 OpenUIView(
     source = message.text,
     isStreaming = message.isStreaming,
     library = AppLibrary,
-    state = rememberOpenUIState(message.savedState),
     onError = { errors -> errors.forEach { log("${it.code.wire}: ${it.message}") } },
 )
 ```
 
-`code.wire` is the wire code (`type-mismatch`); `code` alone prints the entry name (`TypeMismatch`). `onError` fires after the stream ends and whenever the error list changes; an empty list means the errors are resolved. `rememberOpenUIState(saved)` survives recomposition, rotation, and process death; persist `state.toJson()` from `onStateUpdate` and pass it back as `saved`. A state over 4,096 characters of JSON is not saved across configuration changes (a `size-limit` warning), so persist it yourself. To also keep a message's query and mutation results while it is scrolled away or the screen rotates, keep an `OpenUIState(saved)` per message in your ViewModel, register it with `addCloseable(state)`, and pass it as `state`.
+## Next steps
 
-See the [Jetpack Compose API reference](/docs/api-reference/kotlin-lang).
+- [Jetpack Compose API reference](/docs/api-reference/kotlin-lang)

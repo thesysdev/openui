@@ -11,7 +11,7 @@ description: Render streamed OpenUI Lang with your own React or React Native com
 npm install @openuidev/react-lang zod
 ```
 
-## Render
+## Define components
 
 ```tsx title="library.tsx"
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
@@ -41,6 +41,8 @@ export const systemPrompt = library.prompt({
 });
 ```
 
+## Render a streamed message
+
 ```tsx title="AssistantMessage.tsx"
 import { Renderer } from "@openuidev/react-lang";
 import { library } from "./library";
@@ -64,7 +66,7 @@ export function AssistantMessage({
 }
 ```
 
-`response` is the accumulated model output.
+`response` is the accumulated model output: append each chunk, and set `isStreaming` to `false` when the stream ends.
 
 ## React Native
 
