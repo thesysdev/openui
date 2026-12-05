@@ -59,7 +59,7 @@
 	},
 	"peerDependencies": {
 		"vue": ">=3.5.0",
-		"zod": "catalog:"
+		"zod": "^4.0.8"
 	},
 	"devDependencies": {
 		"@vitejs/plugin-vue": "^6.0.11",
