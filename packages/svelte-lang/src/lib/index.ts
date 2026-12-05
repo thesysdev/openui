@@ -62,7 +62,7 @@ export type {
   ToolProvider,
 } from "@openuidev/lang-core";
 export { reactive } from "@openuidev/lang-core/runtime";
-export { useStateField } from "./state-field.svelte.js";
+export { createStateField } from "./state-field.svelte.js";
 
 // ─── Form validation ───
 
