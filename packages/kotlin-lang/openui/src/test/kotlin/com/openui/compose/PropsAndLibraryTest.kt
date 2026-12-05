@@ -175,7 +175,7 @@ class PropsAndLibraryTest {
     // ---- tools ----
 
     @Test
-    fun untypedToolsTakeAndReturnKotlinValues() = runBlocking {
+    fun untypedToolsTakeAndReturnKotlinValues(): Unit = runBlocking {
         val tools = openUITools {
             tool("weather") { args -> mapOf("city" to args["city"]?.stringOrNull(), "temps" to listOf(1, 2.5, null), "ok" to true) }
             tool("same") { args -> args }
@@ -184,7 +184,7 @@ class PropsAndLibraryTest {
         assertEquals("""{"city":"Paris","temps":[1,2.5,null],"ok":true}""", out.toJson())
         assertEquals("""{"a":1}""", tools.call("same", OpenUIValue.fromJson("""{"a":1}""")).toJson())
         val missing = assertFailsWith<OpenUIToolNotFound> { tools.call("nope", OpenUIValue.NULL) }
-        assertEquals(listOf("same", "weather"), missing.available)
+        assertEquals(listOf("weather", "same"), missing.available)   // the order they were added (react-lang Object.keys)
         assertFailsWith<IllegalArgumentException> { OpenUIValue.from(Any()) }
     }
 
