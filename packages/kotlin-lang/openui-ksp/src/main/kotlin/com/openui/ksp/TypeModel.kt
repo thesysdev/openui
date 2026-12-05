@@ -146,7 +146,7 @@ internal sealed class TypeModel {
 
     /** `OpenUIValue`: any value. */
     object AnyValue : TypeModel() {
-        override val kotlin: String = "com.openui.lang.PropValue"
+        override val kotlin: String = "com.openui.lang.OpenUIValue"
         override val basePropType: String get() = "OpenUIPropType.AnyValue"
     }
 

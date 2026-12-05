@@ -24,7 +24,7 @@ internal class Program(
     @JvmField val root: Lowered?,
     @JvmField val rootExpression: AstNode?,
     @JvmField val meta: Meta,
-    @JvmField val stateDeclarations: PropObject,
+    @JvmField val stateDeclarations: OpenUIObject,
     @JvmField val queryStatements: List<QueryStatementInfo>,
     @JvmField val mutationStatements: List<MutationStatementInfo>,
 ) {
@@ -35,7 +35,7 @@ internal class Program(
 
     companion object {
         fun empty(library: Library, incomplete: Boolean): Program =
-            Program(library, null, null, Meta(incomplete, emptyList(), emptyList(), 0, emptyList()), PropObject.EMPTY, emptyList(), emptyList())
+            Program(library, null, null, Meta(incomplete, emptyList(), emptyList(), 0, emptyList()), OpenUIObject.Empty, emptyList(), emptyList())
     }
 }
 
@@ -120,13 +120,13 @@ internal object Parser {
      * fresh scratch; all defaults of one parse share one [budget] (past it a default is null and
      * `onBudget` reports once). Program data shaped like AST stays data. Memoized by (container, depth).
      */
-    private class StateDefaults(val library: Library, val declared: Map<String, PropValue>, val budget: EvaluationBudget,
+    private class StateDefaults(val library: Library, val declared: Map<String, OpenUIValue>, val budget: EvaluationBudget,
                                 val onLimit: () -> Unit, val onBudget: (String) -> Unit) {
-        val memo = java.util.IdentityHashMap<Any, HashMap<Int, PropValue>>()
+        val memo = java.util.IdentityHashMap<Any, HashMap<Int, OpenUIValue>>()
 
-        fun value(v: Lowered, depth: Int): PropValue {
+        fun value(v: Lowered, depth: Int): OpenUIValue {
             when (v) {
-                is Lowered.Value -> { val p = v.pv; if (p !is PropArray && p !is PropObject) return p }
+                is Lowered.Value -> { val p = v.pv; if (p !is OpenUIArray && p !is OpenUIObject) return p }
                 is Lowered.Expr -> return part(v, depth)
                 is LArr, is LObj, is LElement -> {}
             }
@@ -138,11 +138,11 @@ internal object Parser {
             return r
         }
 
-        private fun part(v: Lowered, depth: Int): PropValue {
-            if (depth >= NESTING_LIMIT) { onLimit(); return PropValue.NULL }
+        private fun part(v: Lowered, depth: Int): OpenUIValue {
+            if (depth >= NESTING_LIMIT) { onLimit(); return OpenUIValue.NULL }
             return when (v) {
                 is Lowered.Expr -> {
-                    if (!onlyBuiltinFunctions(v.ast)) return PropValue.NULL
+                    if (!onlyBuiltinFunctions(v.ast)) return OpenUIValue.NULL
                     val s = EvalScratch(library, null, null, declared, null, budget)
                     val r = try { Evaluator.evaluate(v.ast, false, s.root, depth, s) } catch (e: SizeLimitExceeded) {
                         if (e is EvaluationBudgetExceeded && budget.reports(e)) onBudget(e.message!!)
@@ -155,15 +155,15 @@ internal object Parser {
                 is LObj -> obj(v, null, depth)
                 is LElement -> Evaluator.finalize(v, depth)
                 is Lowered.Value -> when (val p = v.pv) {
-                    is PropArray -> array(v, p, depth)
-                    is PropObject -> obj(v, p, depth)
-                    is PropValue.Null, is PropValue.Bool, is PropValue.Num, is PropValue.Str, is ElementNode, is ActionPlan, is ReactiveAssign -> p
+                    is OpenUIArray -> array(v, p, depth)
+                    is OpenUIObject -> obj(v, p, depth)
+                    is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> p
                 }
             }
         }
 
         /** Each item's default; a static array that did not change is kept as is. */
-        private fun array(v: Lowered, static: PropArray?, depth: Int): PropValue {
+        private fun array(v: Lowered, static: OpenUIArray?, depth: Int): OpenUIValue {
             val n = JsCoercion.arrayLength(v)
             var changed = static == null
             val items = Array(n) {
@@ -172,10 +172,10 @@ internal object Parser {
                 if (next !== item.pv) changed = true
                 next
             }
-            return if (changed || static == null) PropArray(items, false) else static
+            return if (changed || static == null) OpenUIArray(items, false) else static
         }
 
-        private fun obj(v: Lowered, static: PropObject?, depth: Int): PropValue {
+        private fun obj(v: Lowered, static: OpenUIObject?, depth: Int): OpenUIValue {
             val keys = OwnProperties.keys(v)
             var changed = static == null
             val values = Array(keys.size) {
@@ -184,12 +184,12 @@ internal object Parser {
                 if (next !== item.pv) changed = true
                 next
             }
-            return if (changed || static == null) PropObject(keys.toTypedArray(), values, false) else static
+            return if (changed || static == null) OpenUIObject(keys.toTypedArray(), values, false) else static
         }
     }
 
     private class Extracted(
-        val state: LinkedHashMap<String, PropValue>,
+        val state: LinkedHashMap<String, OpenUIValue>,
         val queries: List<QueryStatementInfo>,
         val mutations: List<MutationStatementInfo>,
     )
@@ -204,7 +204,7 @@ internal object Parser {
 
     /** lang-core parser.ts: extractStatements. */
     private fun extractStatements(stmts: Collection<Statement>, ctx: MaterializeCtx, partialRef: PartialRef?, library: Library): Extracted {
-        val state = LinkedHashMap<String, PropValue>()
+        val state = LinkedHashMap<String, OpenUIValue>()
         val defaultsBudget = EvaluationBudget()
         val queries = ArrayList<QueryStatementInfo>()
         val mutations = ArrayList<MutationStatementInfo>()
@@ -216,7 +216,7 @@ internal object Parser {
                     ctx.ownStatementId = null
                     val sid = stmt.id
                     val defaults = StateDefaults(library, state, defaultsBudget, { ctx.depthFailure(sid) }) {
-                        ctx.errors.add(OpenUIError(OpenUIError.Source.Parser, OpenUIError.Code.SizeLimit, it, sid))
+                        ctx.errors.add(OpenUIError(OpenUIErrorSource.Parser, OpenUIErrorCode.SizeLimit, it, sid))
                     }
                     state[stmt.id] = defaults.value(source, 0)
                 }
@@ -247,7 +247,7 @@ internal object Parser {
             }
             for (node in nodes) for (dep in collectQueryDeps(node)) {
                 if (partialRef != null && dep == partialRef.name && partialRef.stmts.contains(stmt)) continue
-                if (!state.containsKey(dep)) state[dep] = PropValue.NULL
+                if (!state.containsKey(dep)) state[dep] = OpenUIValue.NULL
             }
         }
         return Extracted(state, queries, mutations)
@@ -295,7 +295,7 @@ internal object Parser {
             val m = Materialize.materializeValue(syms[entry.id]!!, ctx, 0, entry.id)
             when (m) {
                 is LElement -> root = m.withStatementId(entry.id)
-                is Lowered.Value -> { val el = m.pv as? ElementNode; if (el != null) root = el.withStatementId(entry.id).lw() }
+                is Lowered.Value -> { val el = m.pv as? OpenUIElement; if (el != null) root = el.withStatementId(entry.id).lw() }
                 is Lowered.Expr -> if (containsComponent(m.ast)) rootExpression = m.ast
                 is LArr, is LObj -> {}
             }

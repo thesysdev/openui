@@ -7,11 +7,11 @@ internal abstract class IssueSink {
     /** lang-core MaterializeCtx.cat; null for runtime checks. */
     abstract val cat: ParamMap?
     /** Every issue reported through this sink, counted so validation can tell a clean check. */
-    fun issue(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?) {
+    fun issue(component: String, path: String, code: OpenUIErrorCode, message: String, severity: OpenUIErrorSeverity?) {
         issues++
         emit(component, path, code, message, severity)
     }
-    protected abstract fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?)
+    protected abstract fun emit(component: String, path: String, code: OpenUIErrorCode, message: String, severity: OpenUIErrorSeverity?)
     @JvmField var issues: Int = 0
     /**
      * Whether unions (`anyOf`/`oneOf`) are checked: on for a component's props (native; lang-core
@@ -27,23 +27,23 @@ internal object SchemaValidation {
 
     private val SCALARS = setOf("string", "number", "boolean")
 
-    fun isUndefined(v: Checked): Boolean = v is Lowered.Value && v.pv.let { it is PropValue.Null && it.isAbsent }
+    fun isUndefined(v: Checked): Boolean = v is Lowered.Value && v.pv.let { it is OpenUIValue.Null && it.isAbsent }
 
-    private fun obj(s: PropValue?): PropObject? = s as? PropObject
+    private fun obj(s: OpenUIValue?): OpenUIObject? = s as? OpenUIObject
 
     /** `{ $ref: "#/$defs/Name" }` → `"Name"`. */
-    private fun refName(s: PropObject): String? = (s["\$ref"] as? PropValue.Str)?.value?.substringAfterLast('/')
+    private fun refName(s: OpenUIObject): String? = (s["\$ref"] as? OpenUIValue.Str)?.value?.substringAfterLast('/')
 
-    private fun isComposite(s: PropObject): Boolean =
+    private fun isComposite(s: OpenUIObject): Boolean =
         s["\$ref"] != null || s["anyOf"] != null || s["oneOf"] != null || s["allOf"] != null
 
-    private class Leaf(val expectedType: String?, val enumValues: List<PropValue>?)
+    private class Leaf(val expectedType: String?, val enumValues: List<OpenUIValue>?)
 
-    private fun leafInfo(s: PropObject): Leaf {
+    private fun leafInfo(s: OpenUIObject): Leaf {
         val e = s["enum"]
-        if (e is PropArray) return Leaf(null, e.items)
+        if (e is OpenUIArray) return Leaf(null, e.items)
         if (s["const"] != null) return Leaf(null, listOf(s["const"]!!))
-        return when ((s["type"] as? PropValue.Str)?.value) {
+        return when ((s["type"] as? OpenUIValue.Str)?.value) {
             "string" -> Leaf("string", null)
             "number", "integer" -> Leaf("number", null)
             "boolean" -> Leaf("boolean", null)
@@ -57,13 +57,13 @@ internal object SchemaValidation {
     }
 
     /** lang-core validation.ts: getTypeFromSchema. */
-    fun typeFromSchema(property: PropValue?): String? {
+    fun typeFromSchema(property: OpenUIValue?): String? {
         val p = obj(property) ?: return null
         refName(p)?.let { return it }
         val leaf = leafInfo(p)
         if (leaf.enumValues != null) return leaf.enumValues.joinToString("|") { stringify(it.lw()) }
         if (leaf.expectedType != null) return leaf.expectedType
-        return (p["type"] as? PropValue.Str)?.value
+        return (p["type"] as? OpenUIValue.Str)?.value
     }
 
     /** lang-core validation.ts: buildParamsSignature, e.g. `Header(title*: string, variant: "a"|"b")`. */
@@ -79,32 +79,32 @@ internal object SchemaValidation {
     // ─── Messages (validation.ts validationMessage) ───
 
     fun typeMismatch(sink: IssueSink, component: String, path: String, expected: String, actual: String) =
-        sink.issue(component, path, OpenUIError.Code.TypeMismatch, "field \"$path\" expects $expected but got $actual", null)
+        sink.issue(component, path, OpenUIErrorCode.TypeMismatch, "field \"$path\" expects $expected but got $actual", null)
 
     fun missingRequired(sink: IssueSink, component: String, path: String, signature: String?) =
-        sink.issue(component, path, OpenUIError.Code.MissingRequired,
+        sink.issue(component, path, OpenUIErrorCode.MissingRequired,
             "missing required field \"$path\"" + (if (signature != null) " — signature: $signature" else ""), null)
 
     fun nullRequired(sink: IssueSink, component: String, path: String, signature: String?) =
-        sink.issue(component, path, OpenUIError.Code.NullRequired,
+        sink.issue(component, path, OpenUIErrorCode.NullRequired,
             "required field \"$path\" cannot be null" + (if (signature != null) " — signature: $signature" else ""), null)
 
     fun unknownComponent(sink: IssueSink, component: String) {
         val available = sink.cat?.components?.keys
-        sink.issue(component, "", OpenUIError.Code.UnknownComponent, "Unknown component \"$component\" — not found in catalog or builtins" +
+        sink.issue(component, "", OpenUIErrorCode.UnknownComponent, "Unknown component \"$component\" — not found in catalog or builtins" +
             (if (available != null && available.isNotEmpty()) ". Available components: ${available.joinToString(", ")}" else ""), null)
     }
 
-    fun inlineReserved(sink: IssueSink, component: String) = sink.issue(component, "", OpenUIError.Code.InlineReserved,
+    fun inlineReserved(sink: IssueSink, component: String) = sink.issue(component, "", OpenUIErrorCode.InlineReserved,
         "$component() must be declared as a top-level statement, not used inline as a value", null)
 
-    fun excessArgs(sink: IssueSink, component: String, declared: Int, got: Int) = sink.issue(component, "", OpenUIError.Code.ExcessArgs,
+    fun excessArgs(sink: IssueSink, component: String, declared: Int, got: Int) = sink.issue(component, "", OpenUIErrorCode.ExcessArgs,
         "$component takes $declared arg(s), got $got (${got - declared} excess dropped)", null)
 
-    fun unknownFunction(sink: IssueSink, component: String) = sink.issue(component, "", OpenUIError.Code.UnknownFunction,
+    fun unknownFunction(sink: IssueSink, component: String) = sink.issue(component, "", OpenUIErrorCode.UnknownFunction,
         "Unknown function \"@$component\": not a built-in or action step. The call evaluates to null", null)
 
-    fun queryCycle(sink: IssueSink, cycle: List<String>) = sink.issue("Query", "", OpenUIError.Code.QueryCycle,
+    fun queryCycle(sink: IssueSink, cycle: List<String>) = sink.issue("Query", "", OpenUIErrorCode.QueryCycle,
         "Queries ${cycle.joinToString(", ")} read each other's results, so none of them can run first. They do not run", null)
 
     fun noRoot(sink: IssueSink, component: String, reason: String) {
@@ -113,11 +113,11 @@ internal object SchemaValidation {
             "fallback" -> "No root statement. Rendering the first statement that calls the root component $component"
             else -> if (component.isNotEmpty()) "No root statement, and no statement calls the root component $component" else "No root statement"
         }
-        sink.issue(component, "", OpenUIError.Code.NoRoot, message, if (reason == "fallback") OpenUIError.Severity.Warning else null)
+        sink.issue(component, "", OpenUIErrorCode.NoRoot, message, if (reason == "fallback") OpenUIErrorSeverity.Warning else null)
     }
 
     /** lang-core validation.ts: resolveInvalidValue. A default, else INVALID when required, else undefined. */
-    fun resolveInvalid(required: Boolean, defaultValue: PropValue?): Checked {
+    fun resolveInvalid(required: Boolean, defaultValue: OpenUIValue?): Checked {
         if (defaultValue != null) return defaultValue.lw()
         return if (required) Invalid else Lowered.UNDEFINED
     }
@@ -129,11 +129,11 @@ internal object SchemaValidation {
         override val partial: Boolean get() = outer.partial
         override val cat: ParamMap? get() = outer.cat
         init { unions = outer.unions }
-        override fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?) = Unit
+        override fun emit(component: String, path: String, code: OpenUIErrorCode, message: String, severity: OpenUIErrorSeverity?) = Unit
     }
 
-    private fun unionOptions(s: PropObject): PropArray? =
-        (s["anyOf"]?.takeUnless { it is PropValue.Null } ?: s["oneOf"]?.takeUnless { it is PropValue.Null }) as? PropArray
+    private fun unionOptions(s: OpenUIObject): OpenUIArray? =
+        (s["anyOf"]?.takeUnless { it is OpenUIValue.Null } ?: s["oneOf"]?.takeUnless { it is OpenUIValue.Null }) as? OpenUIArray
 
     /**
      * A union in a component prop (native; lang-core passes any value through): the first case the
@@ -141,7 +141,7 @@ internal object SchemaValidation {
      * is a plain `string`; any other value that fits no case is a `type-mismatch` and invalid (nothing is
      * reported while the element streams). A named type alone (`$ref`) is not checked.
      */
-    private fun validateUnion(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+    private fun validateUnion(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         val options = unionOptions(s) ?: return value
         val quiet = Quiet(sink)
         for (o in options.array) {
@@ -150,33 +150,33 @@ internal object SchemaValidation {
         }
         val type = JsCoercion.typeOf(value)
         if ((type == "number" || type == "boolean") && options.array.any { o ->
-                o is PropObject && (o["type"] as? PropValue.Str)?.value == "string" && o["enum"] == null && o["const"] == null
-            }) return PropValue.of(JsCoercion.toJsString(value)).lw()
+                o is OpenUIObject && (o["type"] as? OpenUIValue.Str)?.value == "string" && o["enum"] == null && o["const"] == null
+            }) return OpenUIValue.of(JsCoercion.toJsString(value)).lw()
         if (sink.partial) return value
         typeMismatch(sink, component, path, options.array.joinToString(" | ") { typeFromSchema(it) ?: "unknown" }, JsCoercion.jsType(value))
         return Invalid
     }
 
-    private fun elementTypeName(v: Lowered): String = (v as? LElement)?.typeName ?: (v.pv as? ElementNode)?.typeName ?: ""
+    private fun elementTypeName(v: Lowered): String = (v as? LElement)?.typeName ?: (v.pv as? OpenUIElement)?.typeName ?: ""
 
-    private fun elementPosition(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink): Boolean {
+    private fun elementPosition(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink): Boolean {
         if (isComposite(s)) return false
         val t = s["type"]
-        if (t is PropValue.Str || s["enum"] is PropArray || s["const"] != null) {
-            typeMismatch(sink, component, path, if (t is PropValue.Str) t.value else "a literal value", "component \"${elementTypeName(value)}\"")
+        if (t is OpenUIValue.Str || s["enum"] is OpenUIArray || s["const"] != null) {
+            typeMismatch(sink, component, path, if (t is OpenUIValue.Str) t.value else "a literal value", "component \"${elementTypeName(value)}\"")
             return true
         }
         return false
     }
 
-    private fun slotRefNames(s: PropObject): List<String?> {
-        val options = s["anyOf"]?.takeUnless { it is PropValue.Null } ?: s["oneOf"]?.takeUnless { it is PropValue.Null }
+    private fun slotRefNames(s: OpenUIObject): List<String?> {
+        val options = s["anyOf"]?.takeUnless { it is OpenUIValue.Null } ?: s["oneOf"]?.takeUnless { it is OpenUIValue.Null }
         if (options == null) return listOf(refName(s))
-        if (options !is PropArray) return emptyList()
-        return options.array.map { (it as? PropObject)?.let(::refName) }
+        if (options !is OpenUIArray) return emptyList()
+        return options.array.map { (it as? OpenUIObject)?.let(::refName) }
     }
 
-    private fun onlyComponentSlot(s: PropObject, sink: IssueSink): Boolean {
+    private fun onlyComponentSlot(s: OpenUIObject, sink: IssueSink): Boolean {
         val cat = sink.cat ?: return false
         val names = slotRefNames(s)
         return names.isNotEmpty() && names.all { it != null && cat.components.containsKey(it) }
@@ -184,11 +184,11 @@ internal object SchemaValidation {
 
     private fun isObjectValue(v: Lowered): Boolean = when (v) {
         is LObj -> true
-        is Lowered.Value -> v.pv.let { it is PropObject || it is ActionPlan || it is ReactiveAssign }
+        is Lowered.Value -> v.pv.let { it is OpenUIObject || it is OpenUIActionPlanValue || it is ReactiveAssign }
         is Lowered.Expr, is LArr, is LElement -> false
     }
 
-    private fun validateObject(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+    private fun validateObject(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         if (!isObjectValue(value)) {
             typeMismatch(sink, component, path, "object", JsCoercion.jsType(value))
             return Invalid
@@ -203,9 +203,9 @@ internal object SchemaValidation {
             }
             return o
         }
-        val props = s["properties"] as? PropObject ?: PropObject.EMPTY
+        val props = s["properties"] as? OpenUIObject ?: OpenUIObject.Empty
         val requiredV = s["required"]
-        val required: List<String> = if (requiredV is PropArray) requiredV.array.map { JsCoercion.toJsStringLenient(it) } else emptyList()
+        val required: List<String> = if (requiredV is OpenUIArray) requiredV.array.map { JsCoercion.toJsStringLenient(it) } else emptyList()
         var invalid = false
         if (!sink.partial) {
             for (key in required) {
@@ -238,12 +238,12 @@ internal object SchemaValidation {
         return if (value is LObj) o.buildDynamic() else o.build()
     }
 
-    private fun validateArray(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+    private fun validateArray(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         if (!JsCoercion.isArray(value)) {
             typeMismatch(sink, component, path, "array", JsCoercion.jsType(value))
             return Invalid
         }
-        val items = s["items"] as? PropObject ?: return value
+        val items = s["items"] as? OpenUIObject ?: return value
         val n = JsCoercion.arrayLength(value)
         var out: ArrayList<Lowered>? = null
         for (i in 0 until n) {
@@ -258,7 +258,7 @@ internal object SchemaValidation {
         return if (out != null) Values.array(out) else value
     }
 
-    private fun validateLeaf(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink): Boolean {
+    private fun validateLeaf(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink): Boolean {
         val leaf = leafInfo(s)
         if (leaf.expectedType == null && leaf.enumValues == null) return false
         if (leaf.enumValues != null && sink.partial) return false
@@ -281,9 +281,9 @@ internal object SchemaValidation {
      * lang-core validation.ts: validateSchemaValue. The value itself, a cleaned copy, INVALID, or
      * undefined. On the nesting budget: past it the value is returned unchecked.
      */
-    fun validate(value: Lowered, schema: PropValue?, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+    fun validate(value: Lowered, schema: OpenUIValue?, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         val s = obj(schema) ?: return value
-        val container = JsCoercion.isArray(value) || value is LObj || value.pv is PropObject
+        val container = JsCoercion.isArray(value) || value is LObj || value.pv is OpenUIObject
         if (!container) return validateOnce(value, s, component, path, sink, depth)
         // Containers may be shared (a DAG of statements): a clean check is not repeated. A check that
         // reported issues is repeated at each path, as lang-core reports it there (exact diagnostics).
@@ -300,7 +300,7 @@ internal object SchemaValidation {
         return r
     }
 
-    private fun validateOnce(value: Lowered, s: PropObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
+    private fun validateOnce(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         if (JsCoercion.isNullish(value)) return value
         if (value is Lowered.Expr) return value
         if (AstData.isAstData(value)) return value
@@ -317,7 +317,7 @@ internal object SchemaValidation {
                 if (JsCoercion.isArray(value)) "array" else if (JsCoercion.typeOf(value) == "object") "plain object" else JsCoercion.typeOf(value))
             return Invalid
         }
-        val type = (s["type"] as? PropValue.Str)?.value
+        val type = (s["type"] as? OpenUIValue.Str)?.value
         if (type == "object") return validateObject(value, s, component, path, sink, depth)
         if (type == "array") return validateArray(value, s, component, path, sink, depth)
         return if (validateLeaf(value, s, component, path, sink)) Invalid else value

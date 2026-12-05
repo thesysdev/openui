@@ -73,7 +73,7 @@ internal object Builtins {
 
     private fun items(v: Lowered): Array<Lowered>? = when (v) {
         is LArr -> v.items
-        is Lowered.Value -> (v.pv as? PropArray)?.array?.let { a -> Array(a.size) { a[it].lw() } }
+        is Lowered.Value -> (v.pv as? OpenUIArray)?.array?.let { a -> Array(a.size) { a[it].lw() } }
         is Lowered.Expr, is LObj, is LElement -> null
     }
 
@@ -87,7 +87,7 @@ internal object Builtins {
 
     private fun isNumeric(v: Lowered): Boolean {
         val p = v.pv
-        return p is PropValue.Num || (p is PropValue.Str && !JsCoercion.stringToNumber(p.value).isNaN() && p.value != "")
+        return p is OpenUIValue.Num || (p is OpenUIValue.Str && !JsCoercion.stringToNumber(p.value).isNaN() && p.value != "")
     }
 
     /** A built-in function call on evaluated args (`args` by param name, absent when not given). */
@@ -96,17 +96,17 @@ internal object Builtins {
         // On the work budget: each array argument is walked once (elementwise charges its nested lists).
         for (i in 0 until args.size) { val v = args.values[i]; if (JsCoercion.isArray(v)) scratch.work(JsCoercion.arrayLength(v)) }
         when (name) {
-            "Count" -> { val a = items(arg("array")); return PropValue.Num(a?.size?.toDouble() ?: 0.0).lw() }
+            "Count" -> { val a = items(arg("array")); return OpenUIValue.Num(a?.size?.toDouble() ?: 0.0).lw() }
             "First" -> { val a = items(arg("array")) ?: return Lowered.NULL; return if (a.isEmpty()) Lowered.NULL else orNull(a[0]) }
             "Last" -> { val a = items(arg("array")) ?: return Lowered.NULL; return if (a.isEmpty()) Lowered.NULL else orNull(a[a.size - 1]) }
-            "Sum" -> { val a = items(arg("numbers")); return PropValue.Num(if (a != null) sumOf(a) else 0.0).lw() }
-            "Avg" -> { val a = items(arg("numbers")); return PropValue.Num(if (a != null && a.isNotEmpty()) sumOf(a) / a.size else 0.0).lw() }
+            "Sum" -> { val a = items(arg("numbers")); return OpenUIValue.Num(if (a != null) sumOf(a) else 0.0).lw() }
+            "Avg" -> { val a = items(arg("numbers")); return OpenUIValue.Num(if (a != null && a.isNotEmpty()) sumOf(a) / a.size else 0.0).lw() }
             "Min", "Max" -> {
                 val a = items(arg("numbers"))
-                if (a == null || a.isEmpty()) return PropValue.ZERO.lw()
+                if (a == null || a.isEmpty()) return OpenUIValue.ZERO.lw()
                 var acc = JsCoercion.toNumber(a[0])
                 for (b in a) acc = if (name == "Min") Math.min(acc, JsCoercion.toNumber(b)) else Math.max(acc, JsCoercion.toNumber(b))
-                return PropValue.Num(acc).lw()
+                return OpenUIValue.Num(acc).lw()
             }
             "Sort" -> return sort(arg("array"), arg("field"), arg("direction"), scratch)
             "Filter" -> return filter(arg("array"), arg("field"), arg("operator"), arg("value"))
@@ -141,15 +141,15 @@ internal object Builtins {
      * Every result is static (numbers, null past the limit, arrays of them).
      */
     private fun elementwise(value: Lowered, op: Op, factor: Double, scratch: EvalScratch, depth: Int,
-                            memo: java.util.IdentityHashMap<Any, HashMap<Int, PropValue>>): PropValue {
-        val a = items(value) ?: return PropValue.Num(apply(op, JsCoercion.toNumber(value), factor))
-        if (depth >= NESTING_LIMIT) { scratch.depthLimit(); return PropValue.NULL }
+                            memo: java.util.IdentityHashMap<Any, HashMap<Int, OpenUIValue>>): OpenUIValue {
+        val a = items(value) ?: return OpenUIValue.Num(apply(op, JsCoercion.toNumber(value), factor))
+        if (depth >= NESTING_LIMIT) { scratch.depthLimit(); return OpenUIValue.NULL }
         if (depth > scratch.reached) scratch.reached = depth
         val key: Any = value.pv ?: value
-        val byDepth = memo[key] ?: HashMap<Int, PropValue>(2).also { memo[key] = it }
+        val byDepth = memo[key] ?: HashMap<Int, OpenUIValue>(2).also { memo[key] = it }
         byDepth[depth]?.let { return it }
         scratch.work(a.size)
-        val r = PropArray(Array(a.size) { elementwise(a[it], op, factor, scratch, depth + 1, memo) }, false)
+        val r = OpenUIArray(Array(a.size) { elementwise(a[it], op, factor, scratch, depth + 1, memo) }, false)
         byDepth[depth] = r
         return r
     }
@@ -174,7 +174,7 @@ internal object Builtins {
     }
 
     private fun filter(array: Lowered, fieldV: Lowered, opV: Lowered, value: Lowered): Lowered {
-        val a = items(array) ?: return PropArray.EMPTY.lw()
+        val a = items(array) ?: return OpenUIArray.EMPTY.lw()
         val f = JsCoercion.stringOrEmpty(fieldV)
         val o = if (JsCoercion.isNullish(opV)) "==" else JsCoercion.toJsString(opV)
         val out = ArrayList<Lowered>()

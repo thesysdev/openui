@@ -134,8 +134,8 @@ class ProcessorTest {
             "OpenUIProp.of(\"v\", OpenUIPropType.ArrayOf(OpenUIPropType.Choice(listOf(\"Quiet\", \"Loud\"))), required = true, default = OpenUIArray(listOf(OpenUIValue.of(\"Quiet\"), OpenUIValue.of(\"Loud\"))))",
             "OpenUIProp.of(\"w\", OpenUIPropType.ArrayOf(OpenUIPropType.Number))",
             // Maps: `emptyMap()` / `mapOf()` (iOS `[:]`).
-            "OpenUIProp.of(\"x\", OpenUIPropType.Record(OpenUIPropType.Number), required = true, default = OpenUIObject.EMPTY)",
-            "OpenUIProp.of(\"y\", OpenUIPropType.Record(OpenUIPropType.Bool), default = OpenUIObject.EMPTY)",
+            "OpenUIProp.of(\"x\", OpenUIPropType.Record(OpenUIPropType.Number), required = true, default = OpenUIObject.Empty)",
+            "OpenUIProp.of(\"y\", OpenUIPropType.Record(OpenUIPropType.Bool), default = OpenUIObject.Empty)",
         )) assertTrue(decl in code, "missing `$decl` in\n$code")
         // The runtime fallbacks are the same constants, as written (numbers) or re-encoded (strings, enums).
         for (read in listOf("?: -2.5\n", "?: 3L\n", "?: 0x1F\n", "?: t.Tone.Loud\n", "?: \"raw \\\\n text\"\n",

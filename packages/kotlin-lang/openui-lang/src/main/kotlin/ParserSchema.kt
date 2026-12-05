@@ -8,10 +8,10 @@ internal class ParamMap(
 
 /** lang-core parser/parser.ts: compileSchema, compileParams, inlineDataRefs. */
 internal object ParserSchema {
-    private fun own(v: PropValue?, key: String): PropValue? = (v as? PropObject)?.get(key)
+    private fun own(v: OpenUIValue?, key: String): OpenUIValue? = (v as? OpenUIObject)?.get(key)
 
     /** lang-core validation.ts: getSchemaDefaultValue. Null when the fragment has no `default`. */
-    fun schemaDefault(property: PropValue?): PropValue? = own(property, "default")
+    fun schemaDefault(property: OpenUIValue?): OpenUIValue? = own(property, "default")
 
     /** `/^__schema\d+$/`. */
     private fun isZodHoisted(name: String): Boolean {
@@ -25,23 +25,23 @@ internal object ParserSchema {
      * becomes the def's body plus the keys beside the `$ref`; a named type that refers to itself stays
      * a `$ref` inside its own body. Results that met no cycle are memoized per (ref, depth).
      */
-    private class Inliner(val defs: Map<String, PropValue>) {
-        val memo = HashMap<String, PropValue>()
+    private class Inliner(val defs: Map<String, OpenUIValue>) {
+        val memo = HashMap<String, OpenUIValue>()
         val inlining = HashSet<String>()
         var cycles = 0
 
-        fun inline(node: PropValue, depth: Int): PropValue {
+        fun inline(node: OpenUIValue, depth: Int): OpenUIValue {
             if (depth >= NESTING_LIMIT) return node
             return when (node) {
-                is PropObject -> inlineObject(node, depth)
-                is PropArray -> inlineArray(node, depth)
-                is PropValue.Null, is PropValue.Bool, is PropValue.Num, is PropValue.Str, is ElementNode, is ActionPlan, is ReactiveAssign -> node
+                is OpenUIObject -> inlineObject(node, depth)
+                is OpenUIArray -> inlineArray(node, depth)
+                is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> node
             }
         }
 
-        private fun inlineObject(node: PropObject, depth: Int): PropValue {
+        private fun inlineObject(node: OpenUIObject, depth: Int): OpenUIValue {
             val ref = node["\$ref"]
-            if (ref is PropValue.Str) {
+            if (ref is OpenUIValue.Str) {
                 val body = defs[ref.value]
                 if (body == null) return node
                 if (inlining.contains(ref.value)) { cycles++; return node }
@@ -56,9 +56,9 @@ internal object ParserSchema {
                 }
                 // { ...body, ...beside }
                 val b = ObjectBuilder(8)
-                if (inlined is PropObject) for (i in inlined.keyArray.indices) b.set(inlined.keyArray[i], inlined.valueArray[i])
-                else if (inlined is PropArray) for (i in inlined.array.indices) b.set(i.toString(), inlined.array[i])
-                else if (inlined is PropValue.Str) for (i in inlined.value.indices) b.set(i.toString(), PropValue.Str(inlined.value[i].toString()))
+                if (inlined is OpenUIObject) for (i in inlined.keyArray.indices) b.set(inlined.keyArray[i], inlined.valueArray[i])
+                else if (inlined is OpenUIArray) for (i in inlined.array.indices) b.set(i.toString(), inlined.array[i])
+                else if (inlined is OpenUIValue.Str) for (i in inlined.value.indices) b.set(i.toString(), OpenUIValue.Str(inlined.value[i].toString()))
                 for (i in node.keyArray.indices) if (node.keyArray[i] != "\$ref") b.set(node.keyArray[i], node.valueArray[i])
                 return b.build(node.isHost)
             }
@@ -69,10 +69,10 @@ internal object ParserSchema {
                 if (next !== v) changed = true
                 next
             }
-            return if (changed) PropObject(node.keyArray, values, node.isHost) else node
+            return if (changed) OpenUIObject(node.keyArray, values, node.isHost) else node
         }
 
-        private fun inlineArray(node: PropArray, depth: Int): PropValue {
+        private fun inlineArray(node: OpenUIArray, depth: Int): OpenUIValue {
             var changed = false
             val items = Array(node.array.size) {
                 val v = node.array[it]
@@ -80,16 +80,16 @@ internal object ParserSchema {
                 if (next !== v) changed = true
                 next
             }
-            return if (changed) PropArray(items, node.isHost) else node
+            return if (changed) OpenUIArray(items, node.isHost) else node
         }
     }
 
     /** lang-core parser.ts: compileParams. */
-    private fun compileParams(def: PropValue?, inliner: Inliner?): List<ParamDef> {
-        val properties = own(def, "properties") as? PropObject ?: return emptyList()
+    private fun compileParams(def: OpenUIValue?, inliner: Inliner?): List<ParamDef> {
+        val properties = own(def, "properties") as? OpenUIObject ?: return emptyList()
         val required = HashSet<String>()
         val r = own(def, "required")
-        if (r is PropArray) for (x in r.array) if (x is PropValue.Str) required.add(x.value)
+        if (r is OpenUIArray) for (x in r.array) if (x is OpenUIValue.Str) required.add(x.value)
         return properties.keyArray.indices.map { i ->
             val key = properties.keyArray[i]
             val prop = properties.valueArray[i]
@@ -99,14 +99,14 @@ internal object ParserSchema {
     }
 
     /** lang-core parser.ts: compileSchema. */
-    fun compileSchema(schema: PropValue?): ParamMap {
+    fun compileSchema(schema: OpenUIValue?): ParamMap {
         val components = LinkedHashMap<String, List<ParamDef>>()
-        val props = own(schema, "properties") as? PropObject
+        val props = own(schema, "properties") as? OpenUIObject
         val componentNames: Set<String>? = props?.keyArray?.toHashSet()
-        val defsObj = own(schema, "\$defs") as? PropObject
-        val actions = own(schema, "actions") as? PropObject
-        val functions = own(schema, "functions") as? PropObject
-        val defs = LinkedHashMap<String, PropValue>()
+        val defsObj = own(schema, "\$defs") as? OpenUIObject
+        val actions = own(schema, "actions") as? OpenUIObject
+        val functions = own(schema, "functions") as? OpenUIObject
+        val defs = LinkedHashMap<String, OpenUIValue>()
         val actionNames = HashSet<String>(Builtins.ACTION_DEF_NAMES)
         if (actions != null) actionNames.addAll(actions.keyArray)
         if (defsObj != null) for (i in defsObj.keyArray.indices) {

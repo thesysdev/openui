@@ -18,7 +18,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    sourceSets.getByName("test").kotlin.directories += rootDir.resolve("openui/src/testScene/kotlin").path
+    sourceSets.getByName("test").kotlin.directories += rootDir.resolve("openui-compose/src/testScene/kotlin").path
 }
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
@@ -31,7 +31,7 @@ kotlin {
 }
 
 dependencies {
-    testImplementation(project(":openui"))
+    testImplementation(project(":openui-compose"))
     kspTest(project(":openui-ksp"))
     kspTest("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")
     testImplementation(kotlin("test-junit"))   // JUnit 4, which Robolectric runs

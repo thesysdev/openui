@@ -5,8 +5,6 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import com.openui.compose.OpenUILibrary
-import com.openui.compose.OpenUIObject
-import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
 import com.openui.compose.rememberOpenUIState
 import com.openui.compose.TestScene
@@ -16,6 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIObject
 
 /**
  * Named types against lang-core (resources named-types/, reference.mjs): the spec ($defs of named types

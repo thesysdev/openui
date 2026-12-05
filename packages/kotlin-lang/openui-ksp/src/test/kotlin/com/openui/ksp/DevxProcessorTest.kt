@@ -27,7 +27,7 @@ class DevxProcessorTest {
         import com.openui.compose.OpenUIBinding
         import com.openui.compose.OpenUIChildren
         import com.openui.compose.OpenUIRules
-        import com.openui.compose.OpenUIValue
+        import com.openui.lang.OpenUIValue
         import kotlinx.serialization.SerialName
 
         enum class Tone { calm, @SerialName("LOUD") Loud, `extra-loud` }
@@ -286,7 +286,7 @@ class DevxProcessorTest {
             import com.openui.annotations.OpenUIFunction
             import com.openui.annotations.OpenUITool
             import com.openui.compose.OpenUIActionPlan
-            import com.openui.compose.OpenUIActionPlanValue
+            import com.openui.lang.OpenUIActionPlanValue
             import com.openui.compose.OpenUIBinding
             import com.openui.compose.OpenUIChild
 
@@ -807,7 +807,7 @@ class DevxProcessorTest {
             import com.openui.annotations.OpenUIName
             import com.openui.compose.OpenUIBinding
             import com.openui.compose.OpenUIRules
-            import com.openui.compose.OpenUIValue
+            import com.openui.lang.OpenUIValue
 
             @OpenUIName("Node") sealed interface Node { @JvmInline value class Any(val v: OpenUIValue) : Node }
             @OpenUIName("Color") sealed interface Color { @JvmInline value class V(val v: String) : Color }

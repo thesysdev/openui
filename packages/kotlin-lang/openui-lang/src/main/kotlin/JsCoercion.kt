@@ -8,7 +8,7 @@ import java.math.RoundingMode
 /**
  * JavaScript number formatting and coercion (native; JS gives these for free): `Number::toString`,
  * `Number(s)`, `parseFloat`, ToBoolean, `==`, `Object.is`, `String(x)` and `Math.round`, over
- * internal values ([Lowered]: a static [PropValue], an expression, or a dynamic container).
+ * internal values ([Lowered]: a static [OpenUIValue], an expression, or a dynamic container).
  */
 internal object JsCoercion {
     // ─── Whitespace ───
@@ -167,11 +167,11 @@ internal object JsCoercion {
     // ─── Coercions ───
 
     /** lang-core builtins.ts toNumber: numbers, numeric strings (NaN as 0), booleans; anything else 0. */
-    fun toNumber(v: PropValue): Double = when (v) {
-        is PropValue.Num -> v.value
-        is PropValue.Str -> { val n = stringToNumber(v.value); if (n.isNaN()) 0.0 else n }
-        is PropValue.Bool -> if (v.value) 1.0 else 0.0
-        is PropValue.Null, is PropArray, is PropObject, is ElementNode, is ActionPlan, is ReactiveAssign -> 0.0
+    fun toNumber(v: OpenUIValue): Double = when (v) {
+        is OpenUIValue.Num -> v.value
+        is OpenUIValue.Str -> { val n = stringToNumber(v.value); if (n.isNaN()) 0.0 else n }
+        is OpenUIValue.Bool -> if (v.value) 1.0 else 0.0
+        is OpenUIValue.Null, is OpenUIArray, is OpenUIObject, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> 0.0
     }
 
     fun toNumber(v: Lowered): Double = when (v) {
@@ -180,12 +180,12 @@ internal object JsCoercion {
     }
 
     /** ToBoolean. */
-    fun truthy(v: PropValue): Boolean = when (v) {
-        is PropValue.Null -> false
-        is PropValue.Bool -> v.value
-        is PropValue.Num -> !(v.value == 0.0 || v.value.isNaN())
-        is PropValue.Str -> v.value.isNotEmpty()
-        is PropArray, is PropObject, is ElementNode, is ActionPlan, is ReactiveAssign -> true
+    fun truthy(v: OpenUIValue): Boolean = when (v) {
+        is OpenUIValue.Null -> false
+        is OpenUIValue.Bool -> v.value
+        is OpenUIValue.Num -> !(v.value == 0.0 || v.value.isNaN())
+        is OpenUIValue.Str -> v.value.isNotEmpty()
+        is OpenUIArray, is OpenUIObject, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> true
     }
 
     fun truthy(v: Lowered): Boolean = when (v) {
@@ -193,15 +193,15 @@ internal object JsCoercion {
         is Lowered.Expr, is LArr, is LObj, is LElement -> true
     }
 
-    fun isNullish(v: Lowered): Boolean = v is Lowered.Value && v.pv is PropValue.Null
+    fun isNullish(v: Lowered): Boolean = v is Lowered.Value && v.pv is OpenUIValue.Null
 
     /** `typeof` for values (`object` for null and containers). */
-    fun typeOf(v: PropValue): String = when (v) {
-        is PropValue.Null -> if (v.isAbsent) "undefined" else "object"
-        is PropValue.Bool -> "boolean"
-        is PropValue.Num -> "number"
-        is PropValue.Str -> "string"
-        is PropArray, is PropObject, is ElementNode, is ActionPlan, is ReactiveAssign -> "object"
+    fun typeOf(v: OpenUIValue): String = when (v) {
+        is OpenUIValue.Null -> if (v.isAbsent) "undefined" else "object"
+        is OpenUIValue.Bool -> "boolean"
+        is OpenUIValue.Num -> "number"
+        is OpenUIValue.Str -> "string"
+        is OpenUIArray, is OpenUIObject, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> "object"
     }
 
     fun typeOf(v: Lowered): String = when (v) {
@@ -209,21 +209,21 @@ internal object JsCoercion {
         is Lowered.Expr, is LArr, is LObj, is LElement -> "object"
     }
 
-    fun isArray(v: PropValue): Boolean = v is PropArray
-    fun isArray(v: Lowered): Boolean = v is LArr || (v is Lowered.Value && v.pv is PropArray)
+    fun isArray(v: OpenUIValue): Boolean = v is OpenUIArray
+    fun isArray(v: Lowered): Boolean = v is LArr || (v is Lowered.Value && v.pv is OpenUIArray)
 
     /** `Array.isArray(v) ? "array" : typeof v`. */
     fun jsType(v: Lowered): String = if (isArray(v)) "array" else typeOf(v)
-    fun jsType(v: PropValue): String = if (isArray(v)) "array" else typeOf(v)
+    fun jsType(v: OpenUIValue): String = if (isArray(v)) "array" else typeOf(v)
 
-    private fun isPrimitive(v: PropValue): Boolean = v is PropValue.Null || v is PropValue.Bool || v is PropValue.Num || v is PropValue.Str
+    private fun isPrimitive(v: OpenUIValue): Boolean = v is OpenUIValue.Null || v is OpenUIValue.Bool || v is OpenUIValue.Num || v is OpenUIValue.Str
 
     /** Strict equality: primitives by value (NaN unequal), containers by identity. */
-    fun strictEquals(a: PropValue, b: PropValue): Boolean = when {
-        a is PropValue.Num && b is PropValue.Num -> a.value == b.value
-        a is PropValue.Str && b is PropValue.Str -> a.value == b.value
-        a is PropValue.Bool && b is PropValue.Bool -> a.value == b.value
-        a is PropValue.Null && b is PropValue.Null -> a.isAbsent == b.isAbsent
+    fun strictEquals(a: OpenUIValue, b: OpenUIValue): Boolean = when {
+        a is OpenUIValue.Num && b is OpenUIValue.Num -> a.value == b.value
+        a is OpenUIValue.Str && b is OpenUIValue.Str -> a.value == b.value
+        a is OpenUIValue.Bool && b is OpenUIValue.Bool -> a.value == b.value
+        a is OpenUIValue.Null && b is OpenUIValue.Null -> a.isAbsent == b.isAbsent
         else -> a === b
     }
 
@@ -232,14 +232,14 @@ internal object JsCoercion {
         if (a is Lowered.Value && b is Lowered.Value) strictEquals(a.pv, b.pv) else a === b
 
     /** `Object.is`. */
-    fun sameValue(a: PropValue, b: PropValue): Boolean {
-        if (a is PropValue.Num && b is PropValue.Num) return java.lang.Double.doubleToLongBits(a.value) == java.lang.Double.doubleToLongBits(b.value)
+    fun sameValue(a: OpenUIValue, b: OpenUIValue): Boolean {
+        if (a is OpenUIValue.Num && b is OpenUIValue.Num) return java.lang.Double.doubleToLongBits(a.value) == java.lang.Double.doubleToLongBits(b.value)
         return strictEquals(a, b)
     }
 
     /** SameValueZero (`Array.prototype.includes`). */
-    fun sameValueZero(a: PropValue, b: PropValue): Boolean {
-        if (a is PropValue.Num && b is PropValue.Num) return a.value == b.value || (a.value.isNaN() && b.value.isNaN())
+    fun sameValueZero(a: OpenUIValue, b: OpenUIValue): Boolean {
+        if (a is OpenUIValue.Num && b is OpenUIValue.Num) return a.value == b.value || (a.value.isNaN() && b.value.isNaN())
         return strictEquals(a, b)
     }
 
@@ -251,46 +251,46 @@ internal object JsCoercion {
         // is a primitive, which compares with its ToPrimitive form.
         val other = if (a is Lowered.Value) a.pv else if (b is Lowered.Value) b.pv else return false
         val container = if (a is Lowered.Value) b else a
-        if (!isPrimitive(other) || other is PropValue.Null) return false
-        val prim = PropValue.Str(if (isArray(container)) toJsString(container) else "[object Object]")
+        if (!isPrimitive(other) || other is OpenUIValue.Null) return false
+        val prim = OpenUIValue.Str(if (isArray(container)) toJsString(container) else "[object Object]")
         return looseEquals(other, prim)
     }
 
     /** IsLooselyEqual (`==`). */
-    fun looseEquals(a: PropValue, b: PropValue): Boolean {
+    fun looseEquals(a: OpenUIValue, b: OpenUIValue): Boolean {
         val ap = isPrimitive(a)
         val bp = isPrimitive(b)
         if (!ap && !bp) return a === b
-        if (a is PropValue.Null || b is PropValue.Null) return a is PropValue.Null && b is PropValue.Null
+        if (a is OpenUIValue.Null || b is OpenUIValue.Null) return a is OpenUIValue.Null && b is OpenUIValue.Null
         if (ap && bp) {
             if (a.javaClass == b.javaClass) return strictEquals(a, b)
-            if (a is PropValue.Num && b is PropValue.Str) return a.value == stringToNumber(b.value)
-            if (a is PropValue.Str && b is PropValue.Num) return stringToNumber(a.value) == b.value
-            if (a is PropValue.Bool) return looseEquals(PropValue.Num(if (a.value) 1.0 else 0.0), b)
-            if (b is PropValue.Bool) return looseEquals(a, PropValue.Num(if (b.value) 1.0 else 0.0))
+            if (a is OpenUIValue.Num && b is OpenUIValue.Str) return a.value == stringToNumber(b.value)
+            if (a is OpenUIValue.Str && b is OpenUIValue.Num) return stringToNumber(a.value) == b.value
+            if (a is OpenUIValue.Bool) return looseEquals(OpenUIValue.Num(if (a.value) 1.0 else 0.0), b)
+            if (b is OpenUIValue.Bool) return looseEquals(a, OpenUIValue.Num(if (b.value) 1.0 else 0.0))
             return false
         }
         // One container, one primitive (not null).
-        if (a is PropValue.Bool) return looseEquals(PropValue.Num(if (a.value) 1.0 else 0.0), b)
-        if (b is PropValue.Bool) return looseEquals(a, PropValue.Num(if (b.value) 1.0 else 0.0))
+        if (a is OpenUIValue.Bool) return looseEquals(OpenUIValue.Num(if (a.value) 1.0 else 0.0), b)
+        if (b is OpenUIValue.Bool) return looseEquals(a, OpenUIValue.Num(if (b.value) 1.0 else 0.0))
         return if (ap) looseEquals(a, toPrimitive(b)) else looseEquals(toPrimitive(a), b)
     }
 
     /** ToPrimitive of a container: an array joins, anything else is "[object Object]". */
-    private fun toPrimitive(v: PropValue): PropValue = PropValue.Str(if (v is PropArray) toJsString(v) else "[object Object]")
+    private fun toPrimitive(v: OpenUIValue): OpenUIValue = OpenUIValue.Str(if (v is OpenUIArray) toJsString(v) else "[object Object]")
 
     /** `String(v)` for a primitive. */
-    private fun primitiveString(v: PropValue): String? = when (v) {
-        is PropValue.Null -> if (v.isAbsent) "undefined" else "null"
-        is PropValue.Bool -> if (v.value) "true" else "false"
-        is PropValue.Num -> numToStr(v.value)
-        is PropValue.Str -> v.value
-        is PropArray, is PropObject, is ElementNode, is ActionPlan, is ReactiveAssign -> null
+    private fun primitiveString(v: OpenUIValue): String? = when (v) {
+        is OpenUIValue.Null -> if (v.isAbsent) "undefined" else "null"
+        is OpenUIValue.Bool -> if (v.value) "true" else "false"
+        is OpenUIValue.Num -> numToStr(v.value)
+        is OpenUIValue.Str -> v.value
+        is OpenUIArray, is OpenUIObject, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> null
     }
 
     private fun primitiveString(v: Lowered): String? = if (v is Lowered.Value) primitiveString(v.pv) else null
 
-    fun toJsString(v: PropValue): String = toJsString(v.lw())
+    fun toJsString(v: OpenUIValue): String = toJsString(v.lw())
 
     /**
      * `String(v)`, iterative: arrays join their items with "," (null and undefined items as ""),
@@ -302,7 +302,7 @@ internal object JsCoercion {
      * [toJsString] for display: at most [max] characters, cut on a code point. Arrays are walked only as
      * far as the text reaches, so a shared-array DAG costs at most [max] steps. It never throws.
      */
-    fun toJsString(v: PropValue, max: Int): String {
+    fun toJsString(v: OpenUIValue, max: Int): String {
         val bound = max.coerceAtLeast(0)
         val s = jsString(v.lw(), bound)
         if (s.length <= bound) return s
@@ -349,22 +349,22 @@ internal object JsCoercion {
 
     fun arrayLength(v: Lowered): Int = when (v) {
         is LArr -> v.items.size
-        is Lowered.Value -> (v.pv as? PropArray)?.array?.size ?: 0
+        is Lowered.Value -> (v.pv as? OpenUIArray)?.array?.size ?: 0
         is Lowered.Expr, is LObj, is LElement -> 0
     }
 
     fun arrayItem(v: Lowered, i: Int): Lowered = when (v) {
         is LArr -> v.items[i]
-        is Lowered.Value -> (v.pv as? PropArray)?.array?.get(i)?.lw() ?: Lowered.UNDEFINED
+        is Lowered.Value -> (v.pv as? OpenUIArray)?.array?.get(i)?.lw() ?: Lowered.UNDEFINED
         is Lowered.Expr, is LObj, is LElement -> Lowered.UNDEFINED
     }
 
     /** `String(v)` for diagnostics: never throws; past the size limit it is a placeholder. */
     fun toJsStringLenient(v: Lowered): String = try { toJsString(v) } catch (e: SizeLimitExceeded) { "<value too large>" }
-    fun toJsStringLenient(v: PropValue): String = toJsStringLenient(v.lw())
+    fun toJsStringLenient(v: OpenUIValue): String = toJsStringLenient(v.lw())
 
     /** Public `toJsString`: a size-limit becomes [OpenUIException]. */
-    fun toJsStringPublic(v: PropValue): String = try {
+    fun toJsStringPublic(v: OpenUIValue): String = try {
         toJsString(v)
     } catch (e: SizeLimitExceeded) {
         throw OpenUIException(OpenUIError.sizeLimit(null))

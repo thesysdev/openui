@@ -89,7 +89,7 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
 
 /** The types [specialProp] reads: actions, bindings, children, one child, rules. */
 private val SPECIAL_PROP_TYPES = setOf(
-    "$PKG.OpenUIActionPlan", "com.openui.lang.ActionPlan", "$PKG.OpenUIBinding", "$PKG.OpenUIChildren", "$PKG.OpenUIChild", "$PKG.OpenUIRules",
+    "$PKG.OpenUIActionPlan", "com.openui.lang.OpenUIActionPlanValue", "$PKG.OpenUIBinding", "$PKG.OpenUIChildren", "$PKG.OpenUIChild", "$PKG.OpenUIRules",
 )
 
 /** The prop of [p] whose type [qn] is one of [SPECIAL_PROP_TYPES], or null with an error reported at [p]. */
@@ -103,7 +103,7 @@ private fun OpenUIProcessor.specialProp(
             if (!nullDefault(p)) return null
             return Prop(kn, n, "OpenUIProp.of(\"$n\", OpenUIPropType.Action$desc)", listOf("val $k = $CTX.actionPlan(\"$n\")"), listOf("$k = $k"))
         }
-        "com.openui.lang.ActionPlan" -> {
+        "com.openui.lang.OpenUIActionPlanValue" -> {
             log.error("OpenUI: $what: take an action as `$n: OpenUIActionPlan? = null` (call it, or pass it to LocalOpenUITrigger).", p); return null
         }
         "$PKG.OpenUIBinding" -> return bindingProp(p, t, owner, desc, codecs)

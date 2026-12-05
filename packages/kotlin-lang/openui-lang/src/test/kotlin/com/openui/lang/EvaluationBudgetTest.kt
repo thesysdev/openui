@@ -12,9 +12,9 @@ import kotlin.test.assertTrue
 class EvaluationBudgetTest {
     private val library = Library.fromJson(javaClass.getResource("/stack-input-library.json")!!.readText())
 
-    private class Run(val tree: ElementNode?, val errors: List<OpenUIError>, val ms: Double)
+    private class Run(val tree: OpenUIElement?, val errors: List<OpenUIError>, val ms: Double)
 
-    private fun run(program: String, results: Map<String, PropValue> = emptyMap()): Run {
+    private fun run(program: String, results: Map<String, OpenUIValue> = emptyMap()): Run {
         val result = library.parse(program)
         val errors = ArrayList<OpenUIError>()
         val t0 = System.nanoTime()
@@ -22,7 +22,7 @@ class EvaluationBudgetTest {
         return Run(tree, errors, (System.nanoTime() - t0) / 1e6)
     }
 
-    private fun sizeLimits(r: Run) = r.errors.filter { it.code == OpenUIError.Code.SizeLimit }
+    private fun sizeLimits(r: Run) = r.errors.filter { it.code == OpenUIErrorCode.SizeLimit }
 
     /**
      * A hang check, not a benchmark: without its budget each program here does millions of evaluations or
@@ -79,16 +79,16 @@ class EvaluationBudgetTest {
 
     @Test
     fun largeRealDataStaysWithinTheBudgets() {
-        val rows = PropArray((1..2000).map { i ->
-            PropObject(listOf("name" to PropValue.of("Item $i"), "region" to PropValue.of(if (i % 2 == 0) "EU" else "US"), "amount" to PropValue.of(i * 1.5)))
+        val rows = OpenUIArray((1..2000).map { i ->
+            OpenUIObject(listOf("name" to OpenUIValue.of("Item $i"), "region" to OpenUIValue.of(if (i % 2 == 0) "EU" else "US"), "amount" to OpenUIValue.of(i * 1.5)))
         })
         val r = run(
             "root = Stack(@Each(@Sort(q.rows, \"amount\", \"desc\"), \"r\", Stack([Input(r.name + \" \" + r.region, r.region + \": \" + r.amount)])))\n" +
                 "q = Query(\"t\", {}, {rows: []})\n",
-            mapOf("q" to PropObject(listOf("rows" to rows))),
+            mapOf("q" to OpenUIObject(listOf("rows" to rows))),
         )
         assertEquals(emptyList(), r.errors.map { it.message })
-        assertEquals(2000, (r.tree!!.props["children"] as PropArray).array.size)
+        assertEquals(2000, (r.tree!!.props["children"] as OpenUIArray).array.size)
     }
 
     @Test
@@ -101,7 +101,7 @@ class EvaluationBudgetTest {
         val ms = (System.nanoTime() - t0) / 1e6
         assertFinishes(ms)
         assertEquals(50, declarations.keys.size)
-        val limits = result.meta.errors.filter { it.code == OpenUIError.Code.SizeLimit }
+        val limits = result.meta.errors.filter { it.code == OpenUIErrorCode.SizeLimit }
         assertEquals(1, limits.size, result.meta.errors.toString())
         assertTrue(WORK_LIMIT_MESSAGE in limits[0].message)
     }
@@ -117,6 +117,6 @@ class EvaluationBudgetTest {
         for (m in result.mutationStatements) result.toMutationNode(m, EvaluationContext(reportError = { errors += it }))
         val ms = (System.nanoTime() - t0) / 1e6
         assertFinishes(ms)
-        assertEquals(1, errors.count { it.code == OpenUIError.Code.SizeLimit }, errors.toString())
+        assertEquals(1, errors.count { it.code == OpenUIErrorCode.SizeLimit }, errors.toString())
     }
 }

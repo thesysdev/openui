@@ -4,15 +4,16 @@ package com.openui.lang
  * lang-core runtime/store.ts: createStore, headless (subscription is the renderer's). One owner;
  * [snapshot] is an immutable object safe to hand to an [EvaluationContext].
  */
+@OpenUIInternalApi
 public class Store {
-    private val state = LinkedHashMap<String, PropValue>()
+    private val state = LinkedHashMap<String, OpenUIValue>()
     private val pristine = HashSet<String>()
-    private var snap: PropObject = PropObject.EMPTY
+    private var snap: OpenUIObject = OpenUIObject.Empty
 
-    public fun get(name: String): PropValue? = state[name]
+    public fun get(name: String): OpenUIValue? = state[name]
 
     /** lang-core store.ts: getSnapshot. */
-    public val snapshot: PropObject get() = snap
+    public val snapshot: OpenUIObject get() = snap
 
     private fun rebuild() {
         val b = ObjectBuilder(state.size)
@@ -20,17 +21,17 @@ public class Store {
         snap = b.build(false)
     }
 
-    private fun absent(v: PropValue?): PropValue = v ?: PropValue.UNDEFINED
+    private fun absent(v: OpenUIValue?): OpenUIValue = v ?: OpenUIValue.UNDEFINED
 
     /**
      * lang-core store.ts: set. `pristine` restores a declared default that a later parse may still
      * replace. Returns true when the state changed (the renderer notifies its listeners).
      */
-    public fun set(name: String, value: PropValue, pristine: Boolean = false): Boolean {
+    public fun set(name: String, value: OpenUIValue, pristine: Boolean = false): Boolean {
         if (pristine) this.pristine.add(name) else this.pristine.remove(name)
         val existing = absent(state[name])
         if (JsCoercion.sameValue(existing, value)) return false
-        if (value is PropObject && existing is PropObject && value.size == existing.size &&
+        if (value is OpenUIObject && existing is OpenUIObject && value.size == existing.size &&
             value.keyArray.indices.all { JsCoercion.sameValue(value.valueArray[it], absent(existing[value.keyArray[it]])) }) return false
         state[name] = value
         rebuild()
@@ -41,7 +42,7 @@ public class Store {
      * lang-core store.ts: initialize. Defaults replace a pristine value; user-set and persisted values
      * are never overwritten, and keys are never deleted. Returns true when the state changed.
      */
-    public fun initialize(defaults: PropObject, persisted: PropObject): Boolean {
+    public fun initialize(defaults: OpenUIObject, persisted: OpenUIObject): Boolean {
         var changed = false
         for (i in persisted.keyArray.indices) {
             val key = persisted.keyArray[i]

@@ -1,103 +1,127 @@
-# OpenUI for Kotlin and Jetpack Compose 1.3.0
+# OpenUI for Jetpack Compose
 
-Render OpenUI Lang, the compact UI language an LLM streams, as native Compose views. Text renders while the model
-writes; buttons, forms, state, queries and mutations behave as in `@openuidev/react-lang` 1.3 with `react-ui`.
+[![Kotlin CI](https://github.com/thesysdev/openui/actions/workflows/kotlin-lang.yml/badge.svg)](https://github.com/thesysdev/openui/actions/workflows/kotlin-lang.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/com.openui/openui-compose)](https://central.sonatype.com/artifact/com.openui/openui-compose)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
-| Artifact | What |
-| --- | --- |
-| `com.openui:openui-lang` | parser and headless runtime (`com.openui.lang`), a port of `@openuidev/lang-core` 1.3; Kotlin stdlib only |
-| `com.openui:openui` | the Compose runtime: rendering, state, queries, actions, forms, the component API |
-| `com.openui:openui-ksp`, plugin `com.openui` | the KSP processor (build time only); the plugin adds runtime and processor, registers `openuiExportSpec` |
-
-`openui` ships no components and no theme: an app registers its own components (or a component library's), and
-each library owns its look.
+Render OpenUI Lang, the compact UI language an LLM streams, as native Compose UI built from your own
+`@Composable` components. The message draws while the model writes; buttons, forms, state, queries and
+mutations work as in OpenUI on the web.
 
 ## Install
 
-The libraries and the plugin are on Maven Central (group `com.openui`). Resolve the plugin from it:
+The libraries and the Gradle plugin are on Maven Central:
 
-```kotlin
-// settings.gradle.kts
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-        google()
-    }
-}
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-```
+| Coordinate | What |
+| --- | --- |
+| `com.openui:openui-compose` | the Compose runtime (an Android library) |
+| `com.openui:openui-ksp` | the KSP processor that turns annotated composables into components (build time only) |
+| `com.openui:openui-lang` | the parser, which `openui-compose` brings in (Kotlin standard library only) |
+| plugin `com.openui` | adds the two above and KSP, and registers `openuiExportSpec` |
 
-To build from source instead (with the Android SDK: `ANDROID_HOME` or `local.properties`): `./gradlew publishToMavenLocal`
-in `packages/kotlin-lang` (or `publishAllToLocalRepository -Popenui.localRepo=/path/to/folder`), and add `mavenLocal()`
-to both repository lists.
-
-```kotlin
-// build.gradle.kts (root)
-plugins {
-    id("com.android.application") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
-}
-```
+With the plugin, in an Android app or library module:
 
 ```kotlin
 // app/build.gradle.kts
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")   // required; the build says so when it is missing
-    id("com.openui") version "1.3.0"            // adds com.openui:openui, KSP and openui-ksp
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.openui") version "1.3.0"
 }
-openui { library = "ChatLibrary" }              // your library val; openuiExportSpec writes it
+openui { library = "AppLibrary" }   // the library openuiExportSpec writes
 ```
 
-The plugin is for Android app and library modules (`com.openui:openui` is an Android library); applied to any
-other module, the build fails saying so. Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds
-them at its version. Supported versions
-(only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
-2.3.14 (from the plugin; a newer one your build applies wins), AndroidX Compose 1.12.1+ (
-tested with BOM 2026.09.00, Compose 1.12.1, at compileSdk 37 and BOM 2026.12.00, Compose 1.13.1, which requires compileSdk
-37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), minSdk 26, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
-`ksp("com.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options
-`openui.library` and `openui.moduleName` (without it no module object).
+Or with plain dependencies and KSP:
 
-## Quick start
+```kotlin
+// app/build.gradle.kts
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp") version "2.3.14"
+}
+dependencies {
+    implementation("com.openui:openui-compose:1.3.0")
+    ksp("com.openui:openui-ksp:1.3.0")
+    ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")   // your Kotlin version
+}
+```
+
+Resolve the plugin from Maven Central (`pluginManagement { repositories { gradlePluginPortal(); mavenCentral(); google() } }`
+in `settings.gradle.kts`). Tested with Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, the Android
+Gradle plugin 9.5.3, KSP 2.3.14, AndroidX Compose 1.12.1 and 1.13.1, compileSdk 37, minSdk 26.
+
+## Example
 
 ```kotlin
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import com.openui.annotations.OpenUIComponent
-import com.openui.compose.OpenUIActionEvent
 import com.openui.compose.OpenUIActionPlan
 import com.openui.compose.OpenUILibrary
 import com.openui.compose.OpenUIView
-import com.openui.compose.rememberOpenUIState
 
 /** A flight the user can book. */
-@OpenUIComponent @Composable
-fun FlightCard(from: String, to: String, onBook: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
+@OpenUIComponent
+@Composable
+fun FlightCard(from: String, to: String, modifier: Modifier = Modifier, onBook: OpenUIActionPlan? = null) {
     BasicText("$from to $to", modifier.clickable(enabled = onBook != null) { onBook?.invoke() })
 }
-val ChatLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(FlightCardComponent))   // generated
+
+val AppLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(FlightCardComponent))
+
 @Composable
-fun FirstRender() = OpenUIView("root = FlightCard(\"LHR\", \"CDG\")", false, ChatLibrary)   // no backend yet
+fun FlightMessage(modifier: Modifier = Modifier) {
+    OpenUIView(
+        source = "root = FlightCard(\"LHR\", \"CDG\")",
+        isStreaming = false,
+        library = AppLibrary,
+        modifier = modifier,
+    )
+}
+```
+
+`FlightCardComponent` is generated by openui-ksp from `FlightCard`. On your backend, build the system prompt from
+the library's spec (`./gradlew :app:openuiExportSpec`, see [Export the spec](#export-the-spec--backend)) and pass
+the model's text to `OpenUIView` as it streams.
+
+## Reference
+
+The rest of this page is the full reference. Build from source: `./gradlew publishToMavenLocal` in
+`packages/kotlin-lang` (JDK 17+ and the Android SDK: `ANDROID_HOME`, or `sdk.dir` in
+`packages/kotlin-lang/local.properties`), then add `mavenLocal()` to both repository lists.
+
+Packages: `com.openui.compose` (the runtime), `com.openui.annotations` (the annotations) and `com.openui.lang`
+(the value model: `OpenUIValue`, `OpenUIObject`, `OpenUIArray`, `OpenUIElement`, `OpenUIError`). The runtime ships
+no components and no theme: an app registers its own components (or a component library's), and each library owns
+its look. With the plugin, add no KSP plugin line, `openui-compose` or `openui-ksp` yourself: it adds them at its
+own version (a newer KSP your build applies wins). The plugin is for Android app and library modules; applied to
+any other module, the build fails saying so. Without the plugin there is no `openuiExportSpec`, and the module object
+(`AppOpenUI`) is written only with the KSP option `openui.moduleName` (`ksp { arg("openui.moduleName", "App") }`).
+AndroidX Compose 1.13.1 needs compileSdk 37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`.
+
+## Chat integration
+
+```kotlin
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import com.openui.compose.OpenUIActionEvent
+import com.openui.compose.OpenUIView
+import com.openui.compose.rememberOpenUIState
+
 // Your chat's own message and view model; minimal stand-ins:
 data class ChatMessage(val id: String, val source: String, val isStreaming: Boolean, val savedState: String?)
 interface ChatViewModel { fun send(text: String, context: String?, formState: String?); fun saveState(id: String, state: String) }
 @Composable
-fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
+fun AssistantMessage(message: ChatMessage, vm: ChatViewModel, modifier: Modifier = Modifier) {
     val state = rememberOpenUIState(message.savedState)
     val uriHandler = LocalUriHandler.current
-    OpenUIView(message.source, message.isStreaming, ChatLibrary, state = state,
+    OpenUIView(message.source, isStreaming = message.isStreaming, library = AppLibrary, modifier = modifier, state = state,
         onAction = { event ->
             when (event) {   // a press is the next user turn: its message, context and form state
                 is OpenUIActionEvent.ContinueConversation -> vm.send(event.message, event.context?.toJson(),
@@ -109,7 +133,7 @@ fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
         onStateUpdate = { vm.saveState(message.id, state.toJson()) })
 }
 @Composable
-fun Chat(messages: List<ChatMessage>, vm: ChatViewModel) = LazyColumn {
+fun Chat(messages: List<ChatMessage>, vm: ChatViewModel, modifier: Modifier = Modifier) = LazyColumn(modifier) {
     items(messages, key = { it.id }) { AssistantMessage(it, vm) }
 }
 ```
@@ -142,8 +166,8 @@ You annotate a declaration; openui-ksp generates one value for it, which you reg
 - Each is generated in its declaration's package with its visibility. The module object goes in the longest package
   prefix all declarations share (`openui.generated` if none), so a declaration in another package can move it. It
   is named from the Gradle path (`:feature:flights` is `FeatureFlightsOpenUI`) or `openui { moduleName = "Flights" }`. The plugin
-  runs the processor on main and unit-test sources; the test one is `AppTestOpenUI`. Annotations are in `com.openui.annotations`, the rest in
-  `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
+  runs the processor on main and unit-test sources; the test one is `AppTestOpenUI`. Annotations are in `com.openui.annotations`, the value model
+  in `com.openui.lang`, the rest in `com.openui.compose`. A component library's default library is an extension property on `OpenUILibrary`'s
   companion (`OpenUILibrary.Standard`).
 
 ## Components and props
@@ -261,7 +285,7 @@ state. A nested form is its own. A value belongs to the form it is called or dra
 component's own props, to the form the component is drawn in. `LocalOpenUIFormName.current` is the innermost form's name, null outside one (react `useFormName()`). Without a name prop, key by statement:
 `LocalOpenUIStatementId.current ?: "picker"` (react `statementId`).
 
-## Children and unions (+ OpenUIRender)
+## Children and unions (+ OpenUIValueContent)
 
 A union is a sealed interface; the first fitting case wins (zod) and `when` is exhaustive:
 
@@ -283,9 +307,9 @@ draw nothing). Each `OpenUIChild` has `typeName` (null for a value) and
 (`List<List<ButtonComponent>>`); components cannot go in an object inside a list, a map, or an action, tool or
 function param.
 
-`OpenUIRender(value)` draws an `OpenUIValue` as react `renderNode`: parser-made components as children, scalars as
+`OpenUIValueContent(value)` draws an `OpenUIValue` as react `renderNode`: parser-made components as children, scalars as
 text, lists item by item; null and objects draw nothing; tool results shaped like components stay data. It is the
-only way to draw components inside an `OpenUIValue` (`OpenUIRender(rows[0]["label"])`). String and number children
+only way to draw components inside an `OpenUIValue` (`OpenUIValueContent(rows[0]["label"])`). String and number children
 are drawn in `LocalOpenUITextStyle.current` (default `TextStyle.Default`), which a component library provides.
 
 ## Models
@@ -323,14 +347,14 @@ val AppTools = openUITools { on(GetWeatherTool) { args -> api.weather(args.city)
   keep their defaults and nothing is reported. `tool("name") { ... }` answers by name (not in
   the spec); `OpenUIToolProvider { name, args -> ... }` plugs in any source (MCP).
 - `OpenUITools(mapOf("search" to { args -> ... }))` is the function-map provider (react Renderer's function map,
-  Swift `OpenUITools`); `names` lists its tools. A provider throws `OpenUIToolNotFound(name, available)` for a
+  Swift `OpenUITools`); `names` lists its tools. A provider throws `OpenUIToolNotFoundException(name, available)` for a
   name it does not answer: the message reports `tool-not-found`, its hint the `available` names.
 - A failed query reads its defaults. A query refetches when its args change, at most once per burst; a stale answer
-  never overwrites a newer one; fetches stop when the message leaves (and nothing keeps its holder). New text (an edit, a regenerated message)
+  never overwrites a newer one; fetches stop when the message leaves (and nothing keeps its state). New text (an edit, a regenerated message)
   keeps the query results and mutation results: an unchanged query is not fetched again. While streaming a
   query has not run: `q.x` reads null (react).
 - A mutation step awaits its tool; a failure halts the plan (`mutation/tool-error`). The call itself is not
-  cancelled when the view leaves; the rest of the plan stops unless the holder is kept.
+  cancelled when the view leaves; the rest of the plan stops unless its `OpenUIState` is kept.
 
 ## The library
 
@@ -354,20 +378,20 @@ components; `library.component(name)` gives one's `name` and positional `props`,
 - `state = rememberOpenUIState(saved)` survives recomposition, rotation and process death. Persist `state.toJson()`
   (from `onStateUpdate`) and pass it back; a `saved` arriving later loads while the user has not edited. A state
   over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
-  message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(state)` fires once per user edit or action
+  message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(snapshot)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore; the state it reports holds every `$variable`, declared
   defaults included (`{"$name": "Ann", "$trip": "Round trip"}`).
-- Hoist the holder per message to keep its query and mutation results too (in memory, never in the Bundle). A
-  holder from `rememberOpenUIState` called above the `LazyColumn` (in a `key(message.id)` per message), or one
-  the app keeps in a ViewModel (`OpenUIStateHolder(saved)`, registered with `addCloseable(holder)`), keeps the
+- Hoist the `OpenUIState` per message to keep its query and mutation results too (in memory, never in the Bundle). A
+  state from `rememberOpenUIState` called above the `LazyColumn` (in a `key(message.id)` per message), or one
+  the app keeps in a ViewModel (`OpenUIState(saved)`, registered with `addCloseable(state)`), keeps the
   message's runtime while the view is away: a message scrolled back (or, from a ViewModel, rotated) shows its
   results without fetching again, a mutation that finished meanwhile shows its result and its plan's later steps
-  ran, and only polling pauses. A holder remembered next to the view leaves with it: the message starts fresh
-  (react-lang remounting a Renderer) and a plan waiting on a mutation stops. `close()` releases an app holder.
-- `OpenUIState.fromJson(json)` throws `OpenUIException` (`parse-failed`) on invalid JSON or JSON that is not an
-  object (Swift `OpenUIState(json:)`); `rememberOpenUIState(saved)` starts empty for such a `saved`. An
-  `OpenUIState` has `keys`, `state[key]`, `toJson()` and `OpenUIState.EMPTY`; `holder.state` is the state now
-  (snapshot state). `OpenUIStateHolder.Saver` is the Bundle saver, `MAX_SAVED_CHARS` (4,096) its cap.
+  ran, and only polling pauses. A state remembered next to the view leaves with it: the message starts fresh
+  (react-lang remounting a Renderer) and a plan waiting on a mutation stops. `close()` releases an app-kept state.
+- `OpenUIStateSnapshot.fromJson(json)` throws `OpenUIException` (`parse-failed`) on invalid JSON or JSON that is not an
+  object; `rememberOpenUIState(saved)` starts empty for such a `saved`. An
+  `OpenUIStateSnapshot` has `keys`, `snapshot[key]`, `toJson()` and `OpenUIStateSnapshot.Empty`; `state.snapshot` is the state now
+  (snapshot state). `OpenUIState.Saver` is the Bundle saver, `MaxSavedChars` (4,096) its cap.
 - Values: `OpenUIValue.of(String | Double | Boolean)`, `OpenUIValue.from(x)` for a Kotlin value (null, String,
   Boolean, Number, Map, List or an `OpenUIValue`), and `openUIDisplayText(value, maxCharacters)`, JavaScript
   `String(value)` cut to a bound (chart labels).
@@ -426,7 +450,7 @@ own tools), holds back a model call's text until the call ends without a tool ca
 | `severity` | `Warning` when the rest still renders, else null |
 
 The enums are `OpenUIErrorCode`, `OpenUIErrorSource` and `OpenUIErrorSeverity`: `errors.filter { it.source == OpenUIErrorSource.Query }`.
-An API that rejects its input (`OpenUIState.fromJson`) throws `OpenUIException`, whose `error` is an `OpenUIError`.
+An API that rejects its input (`OpenUIStateSnapshot.fromJson`) throws `OpenUIException`, whose `error` is an `OpenUIError`.
 
 ## v1 gaps and deviations
 

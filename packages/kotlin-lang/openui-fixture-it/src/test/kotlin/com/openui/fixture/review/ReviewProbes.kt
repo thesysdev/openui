@@ -11,7 +11,6 @@ import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIFunction
 import com.openui.compose.OpenUIChildren
 import com.openui.compose.OpenUILibrary
-import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
 import com.openui.compose.rememberOpenUIState
 import com.openui.compose.TestScene
@@ -19,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.openui.lang.OpenUIValue
 
 /** A component (for the probes below). */
 @OpenUIComponent
@@ -66,7 +66,7 @@ fun rvKind(v: OpenUIValue? = null): String = if (v == null) "absent" else if (v.
 class ReviewProbes {
     private val lib = OpenUILibrary(root = RvListComponent, components = listOf(RvListComponent, RvShowComponent, RvTagComponent), functions = listOf(RvKindFunction))
 
-    var errors: List<com.openui.compose.OpenUIError> = emptyList()
+    var errors: List<com.openui.lang.OpenUIError> = emptyList()
     private fun drawn(program: String): List<String> {
         val scene = TestScene(400, 800, Density(1f)) { OpenUIView(program, false, lib, state = rememberOpenUIState(), onError = { errors = it }) }
         try {

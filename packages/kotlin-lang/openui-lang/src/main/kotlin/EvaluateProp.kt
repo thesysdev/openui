@@ -8,7 +8,7 @@ package com.openui.lang
  */
 internal object EvaluateProp {
     private fun isObjectish(v: Lowered): Boolean = when (v) {
-        is Lowered.Value -> v.pv.let { it !is PropValue.Null && it !is PropValue.Bool && it !is PropValue.Num && it !is PropValue.Str }
+        is Lowered.Value -> v.pv.let { it !is OpenUIValue.Null && it !is OpenUIValue.Bool && it !is OpenUIValue.Num && it !is OpenUIValue.Str }
         is Lowered.Expr, is LArr, is LObj, is LElement -> true
     }
 
@@ -66,14 +66,14 @@ internal object EvaluateProp {
         if (depth > s.reached) s.reached = depth
         when (value) {
             is Lowered.Value -> when (val p = value.pv) {
-                is PropValue.Null, is PropValue.Bool, is PropValue.Num, is PropValue.Str -> return value
+                is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str -> return value
                 is ReactiveAssign -> return if (reactive) value else s.getState(p.target)
                 // A static container without AST-shaped program data holds no dynamic part (plans and
                 // dynamic elements are lowered to dynamic forms), so evaluating it gives an equal value:
                 // it is returned as is, unwalked. One holding AST data (an @Each item) is walked, memoized.
-                is PropArray -> if (!p.hasAstData) return value
-                is PropObject -> if (!p.hasAstData) return value
-                is ElementNode, is ActionPlan -> {}
+                is OpenUIArray -> if (!p.hasAstData) return value
+                is OpenUIObject -> if (!p.hasAstData) return value
+                is OpenUIElement, is OpenUIActionPlanValue -> {}
             }
             is Lowered.Expr -> return expression(value.ast, reactive, tree, scope, depth, s)
             is LArr, is LObj, is LElement -> {}
@@ -83,7 +83,7 @@ internal object EvaluateProp {
         if (JsCoercion.isArray(value)) return mapArray(value, reactive, tree, scope, depth, s)
         if (Values.isElement(value)) return recurseElement(value, tree, scope, depth + 1, s)
         if (Plans.isProgramPlan(value)) return value
-        if (value is LObj || value.pv is PropObject) return plainObject(value, reactive, tree, scope, depth, s)
+        if (value is LObj || value.pv is OpenUIObject) return plainObject(value, reactive, tree, scope, depth, s)
         return value
     }
 

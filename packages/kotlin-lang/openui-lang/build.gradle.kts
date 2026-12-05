@@ -7,8 +7,10 @@ plugins {
 }
 
 kotlin {
+    explicitApi()
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_1_8)
+        optIn.add("com.openui.lang.OpenUIInternalApi")
     }
 }
 java {

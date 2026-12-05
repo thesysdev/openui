@@ -8,9 +8,10 @@ package com.openui.lang
  * host's query manager holds; a query outside it reads null, not its defaults (lang-core getResult
  * of a query it never registered, as while the message streams). Null: every query reads its defaults.
  */
+@OpenUIInternalApi
 public class EvaluationContext(
-    public val state: PropObject = PropObject.EMPTY,
-    public val queryResults: Map<String, PropValue> = emptyMap(),
+    public val state: OpenUIObject = OpenUIObject.Empty,
+    public val queryResults: Map<String, OpenUIValue> = emptyMap(),
     public val mutationResults: Map<String, MutationResult> = emptyMap(),
     public val reportError: (OpenUIError) -> Unit = {},
     public val registeredQueries: Set<String>? = null,
@@ -29,47 +30,47 @@ internal object OwnProperties {
         return if (l > Int.MAX_VALUE) -1 else l.toInt()
     }
 
-    fun get(v: PropValue, key: String): PropValue? = when (v) {
-        is PropObject -> v[key]
-        is PropArray -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.array.size) v.array[i] else null) else if (key == "length") PropValue.Num(v.array.size.toDouble()) else null }
-        is PropValue.Str -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.value.length) PropValue.Str(v.value[i].toString()) else null) else if (key == "length") PropValue.Num(v.value.length.toDouble()) else null }
-        is ElementNode -> elementField(key, v.typeName, v.partial, v.hasDynamicProps, v.componentId, v.statementId) ?: if (key == "props") v.props else null
-        is ActionPlan -> if (key == "steps") PropArray(Array(v.stepArray.size) { OrderedJson.stepData(v.stepArray[it]) }, false) else null
+    fun get(v: OpenUIValue, key: String): OpenUIValue? = when (v) {
+        is OpenUIObject -> v[key]
+        is OpenUIArray -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.array.size) v.array[i] else null) else if (key == "length") OpenUIValue.Num(v.array.size.toDouble()) else null }
+        is OpenUIValue.Str -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.value.length) OpenUIValue.Str(v.value[i].toString()) else null) else if (key == "length") OpenUIValue.Num(v.value.length.toDouble()) else null }
+        is OpenUIElement -> elementField(key, v.typeName, v.partial, v.hasDynamicProps, v.componentId, v.statementId) ?: if (key == "props") v.props else null
+        is OpenUIActionPlanValue -> if (key == "steps") OpenUIArray(Array(v.stepArray.size) { OrderedJson.stepData(v.stepArray[it]) }, false) else null
         is ReactiveAssign -> when (key) {
-            "__reactive" -> PropValue.Str("assign")
-            "target" -> PropValue.Str(v.target)
+            "__reactive" -> OpenUIValue.Str("assign")
+            "target" -> OpenUIValue.Str(v.target)
             "expr" -> AstData.toData(v.expr)
             else -> null
         }
-        is PropValue.Null, is PropValue.Bool, is PropValue.Num -> null
+        is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num -> null
     }
 
     fun get(v: Lowered, key: String): Lowered? = when (v) {
         is Lowered.Value -> get(v.pv, key)?.lw()
         is LObj -> { val i = v.indexOf(key); if (i < 0) null else v.values[i] }
-        is LArr -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.items.size) v.items[i] else null) else if (key == "length") PropValue.Num(v.items.size.toDouble()).lw() else null }
+        is LArr -> { val i = arrayIndex(key); if (i >= 0) (if (i < v.items.size) v.items[i] else null) else if (key == "length") OpenUIValue.Num(v.items.size.toDouble()).lw() else null }
         is LElement -> elementField(key, v.typeName, v.partial, true, v.componentId, v.statementId)?.lw() ?: if (key == "props") v.props else null
         is Lowered.Expr -> get(AstData.toData(v.ast), key)?.lw()
     }
 
     /** An element's fields as lang-core's element objects carry them (`props` is the caller's). */
-    private fun elementField(key: String, typeName: String, partial: Boolean, dynamic: Boolean, componentId: String?, statementId: String?): PropValue? = when (key) {
-        "type" -> PropValue.Str("element")
-        "typeName" -> PropValue.Str(typeName)
-        "partial" -> PropValue.of(partial)
-        "hasDynamicProps" -> PropValue.of(dynamic)
-        "componentId" -> componentId?.let { PropValue.Str(it) }
-        "statementId" -> statementId?.let { PropValue.Str(it) }
+    private fun elementField(key: String, typeName: String, partial: Boolean, dynamic: Boolean, componentId: String?, statementId: String?): OpenUIValue? = when (key) {
+        "type" -> OpenUIValue.Str("element")
+        "typeName" -> OpenUIValue.Str(typeName)
+        "partial" -> OpenUIValue.of(partial)
+        "hasDynamicProps" -> OpenUIValue.of(dynamic)
+        "componentId" -> componentId?.let { OpenUIValue.Str(it) }
+        "statementId" -> statementId?.let { OpenUIValue.Str(it) }
         else -> null
     }
 
     /** Own enumerable keys in JS order. */
-    fun keys(v: PropValue): List<String> = when (v) {
-        is PropObject -> v.keys
-        is PropArray -> List(v.array.size) { it.toString() }
-        is ActionPlan -> listOf("steps")
+    fun keys(v: OpenUIValue): List<String> = when (v) {
+        is OpenUIObject -> v.keys
+        is OpenUIArray -> List(v.array.size) { it.toString() }
+        is OpenUIActionPlanValue -> listOf("steps")
         is ReactiveAssign -> listOf("__reactive", "target", "expr")
-        is PropValue.Null, is PropValue.Bool, is PropValue.Num, is PropValue.Str, is ElementNode -> emptyList()
+        is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIElement -> emptyList()
     }
 
     fun keys(v: Lowered): List<String> = when (v) {
@@ -130,8 +131,8 @@ internal class EvalScratch(
     @JvmField val program: Program?,
     @JvmField val ctx: EvaluationContext?,
     /** lang-core stateDefault: `getState` reads the defaults declared above. */
-    @JvmField val declared: Map<String, PropValue>?,
-    @JvmField val extraScope: PropObject?,
+    @JvmField val declared: Map<String, OpenUIValue>?,
+    @JvmField val extraScope: OpenUIObject?,
     /** The work and string budget this call draws from (shared by the calls of one pass, see [ParseResult]). */
     @JvmField val budget: EvaluationBudget = EvaluationBudget(),
 ) {
@@ -196,8 +197,8 @@ internal class EvalScratch(
     private fun emit(e: OpenUIError) { ctx?.reportError?.invoke(e) }
 
     private fun wrap(w: Wrapper?, msg: String): OpenUIError =
-        if (w == null) OpenUIError(OpenUIError.Source.Runtime, OpenUIError.Code.RuntimeError, msg)
-        else OpenUIError(OpenUIError.Source.Runtime, OpenUIError.Code.RuntimeError,
+        if (w == null) OpenUIError(OpenUIErrorSource.Runtime, OpenUIErrorCode.RuntimeError, msg)
+        else OpenUIError(OpenUIErrorSource.Runtime, OpenUIErrorCode.RuntimeError,
             "Evaluating prop \"${w.key}\" on ${w.typeName} failed: $msg", w.statementId, w.typeName,
             hint = "Check the expression used for prop \"${w.key}\"")
 
@@ -251,10 +252,10 @@ internal class EvalScratch(
     /** lang-core getState: `extraScope[name] ?? getState(name)`, where getState is `store.get(name) ?? null`. */
     fun getState(name: String): Lowered {
         val scoped = extraScope?.get(name)
-        if (scoped != null && scoped !is PropValue.Null) return scoped.lw()
-        if (declared != null) { val d = declared[name]; return if (d == null || d is PropValue.Null) Lowered.NULL else d.lw() }
+        if (scoped != null && scoped !is OpenUIValue.Null) return scoped.lw()
+        if (declared != null) { val d = declared[name]; return if (d == null || d is OpenUIValue.Null) Lowered.NULL else d.lw() }
         val v = ctx?.state?.get(name)
-        return if (v == null || v is PropValue.Null) Lowered.NULL else v.lw()
+        return if (v == null || v is OpenUIValue.Null) Lowered.NULL else v.lw()
     }
 
     /** lang-core `context.resolveRef(name)` (reference.ts:88-93), with the `@Each` scope chain. */
@@ -340,7 +341,7 @@ internal object Evaluator {
     private fun node(node: AstNode, sc: Boolean, scope: Scope, depth: Int, s: EvalScratch): Lowered = when (node) {
         is AstNode.Str -> node.pv.lw()
         is AstNode.Num -> node.pv.lw()
-        is AstNode.Bool -> PropValue.of(node.value).lw()
+        is AstNode.Bool -> OpenUIValue.of(node.value).lw()
         is AstNode.Null, is AstNode.Ph -> Lowered.NULL
         is AstNode.StateRef -> s.getState(node.name)
         is AstNode.Ref -> s.resolveRef(node.name, scope, depth)
@@ -351,7 +352,7 @@ internal object Evaluator {
         is AstNode.BinOp -> binary(node, scope, depth, s)
         is AstNode.UnaryOp -> {
             val v = evaluate(node.operand, false, scope, depth + 1, s)
-            if (node.op == UnaryOperator.Not) PropValue.of(!JsCoercion.truthy(v)).lw() else PropValue.Num(-JsCoercion.toNumber(v)).lw()
+            if (node.op == UnaryOperator.Not) OpenUIValue.of(!JsCoercion.truthy(v)).lw() else OpenUIValue.Num(-JsCoercion.toNumber(v)).lw()
         }
         is AstNode.Ternary -> if (JsCoercion.truthy(evaluate(node.cond, false, scope, depth + 1, s)))
             evaluate(node.then, false, scope, depth + 1, s) else evaluate(node.otherwise, false, scope, depth + 1, s)
@@ -377,26 +378,26 @@ internal object Evaluator {
         if (node.op == BinaryOperator.Or) return if (JsCoercion.truthy(l)) l else evaluate(node.right, false, scope, depth + 1, s)
         val r = evaluate(node.right, false, scope, depth + 1, s)
         val v = binaryValue(node.op, l, r)
-        if (v is PropValue.Str) s.built(v.value)
+        if (v is OpenUIValue.Str) s.built(v.value)
         return v.lw()
     }
 
-    private fun binaryValue(op: BinaryOperator, l: Lowered, r: Lowered): PropValue {
+    private fun binaryValue(op: BinaryOperator, l: Lowered, r: Lowered): OpenUIValue {
         return when (op) {
-            BinaryOperator.Add -> if (l.pv is PropValue.Str || r.pv is PropValue.Str)
-                PropValue.Str(concatBounded(JsCoercion.stringOrEmpty(l), JsCoercion.stringOrEmpty(r)))
-                else PropValue.Num(JsCoercion.toNumber(l) + JsCoercion.toNumber(r))
-            BinaryOperator.Sub -> PropValue.Num(JsCoercion.toNumber(l) - JsCoercion.toNumber(r))
-            BinaryOperator.Mul -> PropValue.Num(JsCoercion.toNumber(l) * JsCoercion.toNumber(r))
-            BinaryOperator.Div -> { val d = JsCoercion.toNumber(r); if (d == 0.0) PropValue.ZERO else PropValue.Num(JsCoercion.toNumber(l) / d) }
-            BinaryOperator.Mod -> { val d = JsCoercion.toNumber(r); if (d == 0.0) PropValue.ZERO else PropValue.Num(JsCoercion.toNumber(l) % d) }
-            BinaryOperator.Eq -> PropValue.of(JsCoercion.looseEquals(l, r))
-            BinaryOperator.Ne -> PropValue.of(!JsCoercion.looseEquals(l, r))
-            BinaryOperator.Gt -> PropValue.of(JsCoercion.toNumber(l) > JsCoercion.toNumber(r))
-            BinaryOperator.Lt -> PropValue.of(JsCoercion.toNumber(l) < JsCoercion.toNumber(r))
-            BinaryOperator.Ge -> PropValue.of(JsCoercion.toNumber(l) >= JsCoercion.toNumber(r))
-            BinaryOperator.Le -> PropValue.of(JsCoercion.toNumber(l) <= JsCoercion.toNumber(r))
-            BinaryOperator.And, BinaryOperator.Or -> PropValue.NULL
+            BinaryOperator.Add -> if (l.pv is OpenUIValue.Str || r.pv is OpenUIValue.Str)
+                OpenUIValue.Str(concatBounded(JsCoercion.stringOrEmpty(l), JsCoercion.stringOrEmpty(r)))
+                else OpenUIValue.Num(JsCoercion.toNumber(l) + JsCoercion.toNumber(r))
+            BinaryOperator.Sub -> OpenUIValue.Num(JsCoercion.toNumber(l) - JsCoercion.toNumber(r))
+            BinaryOperator.Mul -> OpenUIValue.Num(JsCoercion.toNumber(l) * JsCoercion.toNumber(r))
+            BinaryOperator.Div -> { val d = JsCoercion.toNumber(r); if (d == 0.0) OpenUIValue.ZERO else OpenUIValue.Num(JsCoercion.toNumber(l) / d) }
+            BinaryOperator.Mod -> { val d = JsCoercion.toNumber(r); if (d == 0.0) OpenUIValue.ZERO else OpenUIValue.Num(JsCoercion.toNumber(l) % d) }
+            BinaryOperator.Eq -> OpenUIValue.of(JsCoercion.looseEquals(l, r))
+            BinaryOperator.Ne -> OpenUIValue.of(!JsCoercion.looseEquals(l, r))
+            BinaryOperator.Gt -> OpenUIValue.of(JsCoercion.toNumber(l) > JsCoercion.toNumber(r))
+            BinaryOperator.Lt -> OpenUIValue.of(JsCoercion.toNumber(l) < JsCoercion.toNumber(r))
+            BinaryOperator.Ge -> OpenUIValue.of(JsCoercion.toNumber(l) >= JsCoercion.toNumber(r))
+            BinaryOperator.Le -> OpenUIValue.of(JsCoercion.toNumber(l) <= JsCoercion.toNumber(r))
+            BinaryOperator.And, BinaryOperator.Or -> OpenUIValue.NULL
         }
     }
 
@@ -406,7 +407,7 @@ internal object Evaluator {
         if (JsCoercion.isNullish(obj)) return Lowered.NULL
         if (JsCoercion.isArray(obj)) {
             val n = JsCoercion.arrayLength(obj)
-            if (node.field == "length") return PropValue.Num(n.toDouble()).lw()
+            if (node.field == "length") return OpenUIValue.Num(n.toDouble()).lw()
             s.work(n)
             return Values.array(Array(n) {
                 val item = JsCoercion.arrayItem(obj, it)
@@ -495,16 +496,16 @@ internal object Evaluator {
         }
     }
 
-    /** Public finalization: a dynamic container becomes a [PropValue]; a left-over expression becomes AST data. */
-    fun finalize(v: Lowered, depth: Int): PropValue {
+    /** Public finalization: a dynamic container becomes a [OpenUIValue]; a left-over expression becomes AST data. */
+    fun finalize(v: Lowered, depth: Int): OpenUIValue {
         if (v is Lowered.Value) return v.pv
-        if (depth >= NESTING_LIMIT) return PropValue.NULL
+        if (depth >= NESTING_LIMIT) return OpenUIValue.NULL
         return when (v) {
             is Lowered.Value -> v.pv
             is Lowered.Expr -> AstData.toData(v.ast)
-            is LArr -> PropArray(Array(v.items.size) { finalize(v.items[it], depth + 1) }, false)
-            is LObj -> PropObject(v.keys, Array(v.values.size) { finalize(v.values[it], depth + 1) }, false)
-            is LElement -> ElementNode(v.typeName, PropObject(v.props.keys, Array(v.props.values.size) { finalize(v.props.values[it], depth + 1) }, false),
+            is LArr -> OpenUIArray(Array(v.items.size) { finalize(v.items[it], depth + 1) }, false)
+            is LObj -> OpenUIObject(v.keys, Array(v.values.size) { finalize(v.values[it], depth + 1) }, false)
+            is LElement -> OpenUIElement(v.typeName, OpenUIObject(v.props.keys, Array(v.props.values.size) { finalize(v.props.values[it], depth + 1) }, false),
                 v.statementId, v.componentId, v.partial, true)
         }
     }
@@ -544,26 +545,26 @@ internal object EvaluatorCalls {
         return args
     }
 
-    private fun requiredOf(params: PropValue?): List<String> =
-        ((params as? PropObject)?.get("required") as? PropArray)?.array?.mapNotNull { (it as? PropValue.Str)?.value } ?: emptyList()
+    private fun requiredOf(params: OpenUIValue?): List<String> =
+        ((params as? OpenUIObject)?.get("required") as? OpenUIArray)?.array?.mapNotNull { (it as? OpenUIValue.Str)?.value } ?: emptyList()
 
     /** lang-core evaluator.ts: callArgs. An explicit null for an optional param is omitted, so its default applies. */
-    private fun callArgs(node: AstNode.Comp, params: PropValue?, scope: Scope, depth: Int, s: EvalScratch): LoweredObjectBuilder {
-        val props = (params as? PropObject)?.get("properties") as? PropObject
+    private fun callArgs(node: AstNode.Comp, params: OpenUIValue?, scope: Scope, depth: Int, s: EvalScratch): LoweredObjectBuilder {
+        val props = (params as? OpenUIObject)?.get("properties") as? OpenUIObject
         val names = props?.keyArray?.map { ParamDef(it, false, null, null) } ?: emptyList()
         val args = evaluateArgs(node, names, scope, depth, s)
         val required = requiredOf(params)
         for (key in ArrayList(args.keys)) {
             val v = args.get(key)
             val p = v?.pv
-            if (p is PropValue.Null && !p.isAbsent && !required.contains(key)) args.remove(key)
+            if (p is OpenUIValue.Null && !p.isAbsent && !required.contains(key)) args.remove(key)
         }
         return args
     }
 
     /** lang-core evaluator.ts: missesRequired. */
-    private fun missesRequired(args: LoweredObjectBuilder, params: PropValue?): Boolean {
-        val props = (params as? PropObject)?.get("properties") as? PropObject
+    private fun missesRequired(args: LoweredObjectBuilder, params: OpenUIValue?): Boolean {
+        val props = (params as? OpenUIObject)?.get("properties") as? OpenUIObject
         return requiredOf(params).any { key ->
             val v = args.get(key)
             (v == null || JsCoercion.isNullish(v)) && ParserSchema.schemaDefault(props?.get(key)) == null
@@ -575,13 +576,13 @@ internal object EvaluatorCalls {
         override val partial: Boolean get() = false
         override val cat: ParamMap? get() = null
         val messages = ArrayList<String>()
-        override fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?) {
+        override fun emit(component: String, path: String, code: OpenUIErrorCode, message: String, severity: OpenUIErrorSeverity?) {
             messages.add(message)
         }
     }
 
     /** lang-core evaluator.ts: checkValue. Reports `@Name: message`; strict: any error gives INVALID. */
-    private fun checkValue(value: Lowered, schema: PropValue?, name: String, path: String, strict: Boolean, depth: Int, s: EvalScratch): Checked {
+    private fun checkValue(value: Lowered, schema: OpenUIValue?, name: String, path: String, strict: Boolean, depth: Int, s: EvalScratch): Checked {
         val c = Collector()
         val checked = SchemaValidation.validate(value, schema, name, path, c, depth)
         for (m in c.messages) s.reportRaw("@$name: $m")
@@ -589,8 +590,8 @@ internal object EvaluatorCalls {
     }
 
     /** lang-core evaluator.ts: callFunction. */
-    private fun callFunction(name: String, def: PropValue, node: AstNode.Comp, scope: Scope, depth: Int, s: EvalScratch): Lowered {
-        val params = (def as? PropObject)?.get("params")
+    private fun callFunction(name: String, def: OpenUIValue, node: AstNode.Comp, scope: Scope, depth: Int, s: EvalScratch): Lowered {
+        val params = (def as? OpenUIObject)?.get("params")
         val raw = callArgs(node, params, scope, depth, s)
         if (missesRequired(raw, params)) return Lowered.NULL
         val args = when (val c = checkValue(raw.build(), params, name, "", false, depth, s)) {
@@ -603,15 +604,15 @@ internal object EvaluatorCalls {
             return Lowered.NULL
         }
         val finalArgs = Evaluator.finalize(args, depth)
-        val result: PropValue = try {
-            impl.call(finalArgs as? PropObject ?: PropObject.EMPTY)
+        val result: OpenUIValue = try {
+            impl.call(finalArgs as? OpenUIObject ?: OpenUIObject.Empty)
         } catch (e: Throwable) {
             // Any throw, an Error too (`TODO()`, a StackOverflowError), as lang-core's catch; the VM's own failures propagate.
             if (e is VirtualMachineError && e !is StackOverflowError) throw e
             s.reportRaw("@$name threw: ${e.message ?: e.toString()}")
             return Lowered.NULL
         }
-        val returns = (def as? PropObject)?.get("returns")
+        val returns = (def as? OpenUIObject)?.get("returns")
         if (returns == null || !JsCoercion.truthy(returns)) return result.lw()
         return when (val checked = checkValue(result.lw(), returns, name, "/returns", false, depth, s)) {
             is Invalid -> Lowered.NULL
@@ -620,16 +621,16 @@ internal object EvaluatorCalls {
     }
 
     /** A library action: a one-step plan; any invalid arg gives an empty plan, a no-op. */
-    private fun customAction(name: String, def: PropValue, node: AstNode.Comp, scope: Scope, depth: Int, s: EvalScratch): Lowered {
-        val params = (def as? PropObject)?.get("params")
+    private fun customAction(name: String, def: OpenUIValue, node: AstNode.Comp, scope: Scope, depth: Int, s: EvalScratch): Lowered {
+        val params = (def as? OpenUIObject)?.get("params")
         val args = callArgs(node, params, scope, depth, s)
-        if (missesRequired(args, params)) return ActionPlan.EMPTY.lw()
+        if (missesRequired(args, params)) return OpenUIActionPlanValue.EMPTY.lw()
         val checked = when (val c = checkValue(args.build(), params, name, "", true, depth, s)) {
             is Lowered -> c
-            is Invalid -> return ActionPlan.EMPTY.lw()
+            is Invalid -> return OpenUIActionPlanValue.EMPTY.lw()
         }
-        val p = Evaluator.finalize(checked, depth) as? PropObject ?: PropObject.EMPTY
-        return ActionPlan(arrayOf(ActionStep.Custom(name, p))).lw()
+        val p = Evaluator.finalize(checked, depth) as? OpenUIObject ?: OpenUIObject.Empty
+        return OpenUIActionPlanValue(arrayOf(ActionStep.Custom(name, p))).lw()
     }
 
     /** lang-core evaluator.ts: the mappedProps case, an element evaluated inline (dynamic). */
@@ -664,16 +665,16 @@ internal object EvaluatorCalls {
 
     /** lang-core evaluator.ts: evaluateLazyBuiltin (`@Each`). */
     private fun each(args: Array<AstNode>, sc: Boolean, scope: Scope, depth: Int, s: EvalScratch): Lowered {
-        if (args.size < 3) return PropArray.EMPTY.lw()
+        if (args.size < 3) return OpenUIArray.EMPTY.lw()
         val arr = Evaluator.evaluate(args[0], false, scope, depth + 1, s)
-        if (!JsCoercion.isArray(arr)) return PropArray.EMPTY.lw()
+        if (!JsCoercion.isArray(arr)) return OpenUIArray.EMPTY.lw()
         val varArg = args[1]
         val varName = when (varArg) {
             is AstNode.Ref -> varArg.name
             is AstNode.Str -> varArg.value
             else -> null
         }
-        if (varName.isNullOrEmpty()) return PropArray.EMPTY.lw()
+        if (varName.isNullOrEmpty()) return OpenUIArray.EMPTY.lw()
         val template = args[2]
         val n = JsCoercion.arrayLength(arr)
         val out = ArrayList<Lowered>(n)
@@ -693,7 +694,7 @@ internal object EvaluatorCalls {
         val name = node.name
         val args = node.argArray
         if (name == "Action") {
-            val list = if (args.isNotEmpty()) Evaluator.evaluate(args[0], false, scope, depth + 1, s) else PropArray.EMPTY.lw()
+            val list = if (args.isNotEmpty()) Evaluator.evaluate(args[0], false, scope, depth + 1, s) else OpenUIArray.EMPTY.lw()
             return Plans.flatten(list, depth).lw()
         }
         val step: ActionStep? = when (name) {
@@ -715,7 +716,7 @@ internal object EvaluatorCalls {
             }
             else -> null
         }
-        return (if (step == null) ActionPlan.EMPTY else ActionPlan(arrayOf(step))).lw()
+        return (if (step == null) OpenUIActionPlanValue.EMPTY else OpenUIActionPlanValue(arrayOf(step))).lw()
     }
 }
 
@@ -728,25 +729,25 @@ internal object Plans {
     fun isProgramPlan(v: Lowered): Boolean = when (v) {
         is LObj -> { val i = v.indexOf("steps"); i >= 0 && JsCoercion.isArray(v.values[i]) }
         is Lowered.Value -> when (val p = v.pv) {
-            is ActionPlan -> true
-            is PropObject -> !p.isHost && p["steps"].let { it != null && JsCoercion.isArray(it) }
-            is PropValue.Null, is PropValue.Bool, is PropValue.Num, is PropValue.Str, is PropArray, is ElementNode, is ReactiveAssign -> false
+            is OpenUIActionPlanValue -> true
+            is OpenUIObject -> !p.isHost && p["steps"].let { it != null && JsCoercion.isArray(it) }
+            is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIArray, is OpenUIElement, is ReactiveAssign -> false
         }
         is Lowered.Expr, is LArr, is LElement -> false
     }
 
     /** A plan-shaped program value as a typed plan; custom steps read from data are dropped (ownSteps). */
-    fun toPlan(v: Lowered, depth: Int): ActionPlan {
-        val plan = v.pv as? ActionPlan
+    fun toPlan(v: Lowered, depth: Int): OpenUIActionPlanValue {
+        val plan = v.pv as? OpenUIActionPlanValue
         if (plan != null) return plan
         val steps = OwnProperties.get(v, "steps")!!
         val out = ArrayList<ActionStep>()
         for (i in 0 until JsCoercion.arrayLength(steps)) step(JsCoercion.arrayItem(steps, i), depth)?.let { out.add(it) }
-        return ActionPlan(out.toTypedArray())
+        return OpenUIActionPlanValue(out.toTypedArray())
     }
 
     /** A lowered value read as a JS string, or null. */
-    private fun str(v: Lowered?): String? = (v?.pv as? PropValue.Str)?.value
+    private fun str(v: Lowered?): String? = (v?.pv as? OpenUIValue.Str)?.value
 
     /** A step object read from program data: a legacy typed step, nothing for a data custom step, else Unknown. */
     private fun step(v: Lowered, depth: Int): ActionStep? {
@@ -788,19 +789,19 @@ internal object Plans {
     /** A program object (not host data) that carries a `type`: lang-core flattens it as a step. */
     private fun isProgramStepObject(v: Lowered): Boolean = when (v) {
         is LObj -> v.indexOf("type") >= 0
-        is Lowered.Value -> { val p = v.pv; p is PropObject && !p.isHost && p["type"] != null }
+        is Lowered.Value -> { val p = v.pv; p is OpenUIObject && !p.isHost && p["type"] != null }
         is Lowered.Expr, is LArr, is LElement -> false
     }
 
     /** lang-core evaluator.ts: flattenPlans. Plans and program step objects; other values are dropped. */
-    fun flatten(list: Lowered, depth: Int): ActionPlan {
-        if (!JsCoercion.isArray(list)) return ActionPlan.EMPTY
+    fun flatten(list: Lowered, depth: Int): OpenUIActionPlanValue {
+        if (!JsCoercion.isArray(list)) return OpenUIActionPlanValue.EMPTY
         val out = ArrayList<ActionStep>()
         for (i in 0 until JsCoercion.arrayLength(list)) {
             val v = JsCoercion.arrayItem(list, i)
             if (isProgramPlan(v)) out.addAll(toPlan(v, depth).steps)
             else if (Values.isElement(v) || isProgramStepObject(v)) step(v, depth)?.let { out.add(it) }
         }
-        return ActionPlan(out.toTypedArray())
+        return OpenUIActionPlanValue(out.toTypedArray())
     }
 }

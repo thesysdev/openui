@@ -5,32 +5,16 @@ package com.openui.lang
  * message and hint ([EnrichErrors]). Structural equality; [toString] shows the code and message.
  */
 public class OpenUIError(
-    public val source: Source,
-    public val code: Code,
+    public val source: OpenUIErrorSource,
+    public val code: OpenUIErrorCode,
     public val message: String,
     public val statementId: String? = null,
     public val component: String? = null,
     public val path: String? = null,
     public val toolName: String? = null,
     public val hint: String? = null,
-    public val severity: Severity? = null,
+    public val severity: OpenUIErrorSeverity? = null,
 ) {
-    /** lang-core OpenUIErrorCode, plus the native limits. */
-    public enum class Code(public val wire: String) {
-        MissingRequired("missing-required"), NullRequired("null-required"), UnknownComponent("unknown-component"),
-        InlineReserved("inline-reserved"), ExcessArgs("excess-args"), TypeMismatch("type-mismatch"),
-        UnknownFunction("unknown-function"), QueryCycle("query-cycle"), NoRoot("no-root"),
-        RuntimeError("runtime-error"), RenderError("render-error"), ParseException("parse-exception"),
-        ParseFailed("parse-failed"), ToolNotFound("tool-not-found"), ToolError("tool-error"), McpError("mcp-error"),
-        DepthLimit("depth-limit"), SizeLimit("size-limit"),
-    }
-
-    /** lang-core OpenUIErrorSource. */
-    public enum class Source(public val wire: String) { Parser("parser"), Runtime("runtime"), Query("query"), Mutation("mutation") }
-
-    /** "warning" when the program still renders. */
-    public enum class Severity(public val wire: String) { Warning("warning") }
-
     override fun toString(): String = "${code.wire}: $message"
 
     override fun equals(other: Any?): Boolean = other is OpenUIError && other.source == source && other.code == code &&
@@ -49,13 +33,29 @@ public class OpenUIError(
 
     public companion object {
         internal fun sizeLimit(statementId: String?, message: String = SIZE_LIMIT_MESSAGE): OpenUIError =
-            OpenUIError(Source.Runtime, Code.SizeLimit, message, statementId)
+            OpenUIError(OpenUIErrorSource.Runtime, OpenUIErrorCode.SizeLimit, message, statementId)
 
         internal fun depthLimit(statementId: String?, component: String?): OpenUIError = OpenUIError(
-            Source.Runtime, Code.DepthLimit, DEPTH_LIMIT_MESSAGE, statementId, component,
+            OpenUIErrorSource.Runtime, OpenUIErrorCode.DepthLimit, DEPTH_LIMIT_MESSAGE, statementId, component,
             hint = "Flatten the structure: nest fewer components, arrays or operators")
     }
 }
+
+/** What an [OpenUIError] is (lang-core OpenUIErrorCode, plus the native limits); [wire] is lang-core's string. */
+public enum class OpenUIErrorCode(public val wire: String) {
+    MissingRequired("missing-required"), NullRequired("null-required"), UnknownComponent("unknown-component"),
+    InlineReserved("inline-reserved"), ExcessArgs("excess-args"), TypeMismatch("type-mismatch"),
+    UnknownFunction("unknown-function"), QueryCycle("query-cycle"), NoRoot("no-root"),
+    RuntimeError("runtime-error"), RenderError("render-error"), ParseException("parse-exception"),
+    ParseFailed("parse-failed"), ToolNotFound("tool-not-found"), ToolError("tool-error"), McpError("mcp-error"),
+    DepthLimit("depth-limit"), SizeLimit("size-limit"),
+}
+
+/** Where an [OpenUIError] came from (lang-core OpenUIErrorSource): `errors.filter { it.source == OpenUIErrorSource.Query }`. */
+public enum class OpenUIErrorSource(public val wire: String) { Parser("parser"), Runtime("runtime"), Query("query"), Mutation("mutation") }
+
+/** An [OpenUIError]'s severity: [Warning] when the program still renders, else null. */
+public enum class OpenUIErrorSeverity(public val wire: String) { Warning("warning") }
 
 /** A library operation failed with a structured error (invalid library JSON, a value past a limit). */
 public class OpenUIException(public val error: OpenUIError) : Exception(error.toString())
@@ -75,25 +75,25 @@ public class Meta(
 }
 
 /**
- * lang-core types.ts: ElementNode, one component invocation with named props. A static element
+ * lang-core types.ts ElementNode: one component invocation with named props. A static element
  * (`hasDynamicProps == false`) is returned unchanged by every evaluation, so renderers can skip it
  * by identity.
  */
-public class ElementNode internal constructor(
+public class OpenUIElement internal constructor(
     public val typeName: String,
-    public val props: PropObject,
+    public val props: OpenUIObject,
     public val statementId: String?,
     public val componentId: String?,
     public val partial: Boolean,
     public val hasDynamicProps: Boolean,
-) : PropValue() {
+) : OpenUIValue() {
     override val height: Int = props.height
     @Volatile private var hash = 0
 
-    internal fun withStatementId(id: String): ElementNode =
-        if (statementId == id) this else ElementNode(typeName, props, id, componentId, partial, hasDynamicProps)
+    internal fun withStatementId(id: String): OpenUIElement =
+        if (statementId == id) this else OpenUIElement(typeName, props, id, componentId, partial, hasDynamicProps)
 
-    override fun equals(other: Any?): Boolean = this === other || (other is ElementNode && ValueEquality.equal(this, other))
+    override fun equals(other: Any?): Boolean = this === other || (other is OpenUIElement && ValueEquality.equal(this, other))
     override fun hashCode(): Int {
         var h = hash
         if (h == 0) { h = ValueEquality.hash(this); hash = h }
@@ -102,13 +102,13 @@ public class ElementNode internal constructor(
     override fun toString(): String = OrderedJson.encodeLenient(this)
 }
 
-/** lang-core types.ts: ActionPlan, the ordered steps a click runs. */
-public class ActionPlan internal constructor(internal val stepArray: Array<ActionStep>) : PropValue() {
+/** lang-core types.ts ActionPlan: the ordered steps a click runs. */
+public class OpenUIActionPlanValue internal constructor(internal val stepArray: Array<ActionStep>) : OpenUIValue() {
     public val steps: List<ActionStep> = ArrayView(stepArray)
     /** 1 + the tallest value a step carries (a context, custom params, an unknown step's data). */
-    override val height: Int = 1 + stepArray.maxOfOrNull { s -> ActionPlan.payloadHeight(s) }.let { it ?: 0 }
+    override val height: Int = 1 + stepArray.maxOfOrNull { s -> OpenUIActionPlanValue.payloadHeight(s) }.let { it ?: 0 }
     @Volatile private var hash = 0
-    override fun equals(other: Any?): Boolean = this === other || (other is ActionPlan && ValueEquality.equal(this, other))
+    override fun equals(other: Any?): Boolean = this === other || (other is OpenUIActionPlanValue && ValueEquality.equal(this, other))
     override fun hashCode(): Int {
         var h = hash
         if (h == 0) { h = ValueEquality.hash(this); hash = h }
@@ -117,10 +117,10 @@ public class ActionPlan internal constructor(internal val stepArray: Array<Actio
     override fun toString(): String = OrderedJson.encodeLenient(this)
 
     internal companion object {
-        val EMPTY: ActionPlan = ActionPlan(emptyArray())
+        val EMPTY: OpenUIActionPlanValue = OpenUIActionPlanValue(emptyArray())
 
         /** The value a step carries, if any (walked iteratively by equality and hashing). */
-        fun payload(s: ActionStep): PropValue? = when (s) {
+        fun payload(s: ActionStep): OpenUIValue? = when (s) {
             is ActionStep.ContinueConversation -> s.context
             is ActionStep.Custom -> s.params
             is ActionStep.Unknown -> s.raw
@@ -143,7 +143,7 @@ public sealed class ActionStep {
     }
 
     /** `@ToAssistant(message, context?)`; `context` is null when absent. */
-    public class ContinueConversation(public val message: String, public val context: PropValue?) : ActionStep() {
+    public class ContinueConversation(public val message: String, public val context: OpenUIValue?) : ActionStep() {
         override fun equals(other: Any?): Boolean = other is ContinueConversation && other.message == message && other.context == context
         override fun hashCode(): Int = message.hashCode() * 31 + (context?.hashCode() ?: 0)
     }
@@ -155,6 +155,7 @@ public sealed class ActionStep {
     }
 
     /** `@Set($target, value)`: evaluate [valueAst] at click time with [ParseResult.evaluate] and write it. */
+    @OpenUIInternalApi
     public class SetState(public val target: String, public val valueAst: AstNode) : ActionStep() {
         override fun equals(other: Any?): Boolean = other is SetState && other.target == target && other.valueAst === valueAst
         override fun hashCode(): Int = target.hashCode() * 31 + System.identityHashCode(valueAst)
@@ -167,13 +168,13 @@ public sealed class ActionStep {
     }
 
     /** A library action, delivered as `{type: name, params}`. */
-    public class Custom(public val name: String, public val params: PropObject) : ActionStep() {
+    public class Custom(public val name: String, public val params: OpenUIObject) : ActionStep() {
         override fun equals(other: Any?): Boolean = other is Custom && other.name == name && other.params == params
         override fun hashCode(): Int = name.hashCode() * 31 + params.hashCode()
     }
 
     /** A program step object of a type the library does not know; running the plan skips it (react-lang). */
-    public class Unknown(public val raw: PropValue) : ActionStep() {
+    public class Unknown(public val raw: OpenUIValue) : ActionStep() {
         override fun equals(other: Any?): Boolean = other is Unknown && other.raw == raw
         override fun hashCode(): Int = raw.hashCode()
     }
@@ -183,7 +184,8 @@ public sealed class ActionStep {
  * lang-core runtime/evaluator.ts: ReactiveAssign, a `$binding` prop. Apply a user edit with
  * [ParseResult.setValue] and write the result to [target].
  */
-public class ReactiveAssign internal constructor(public val target: String, public val expr: AstNode) : PropValue() {
+@OpenUIInternalApi
+public class ReactiveAssign internal constructor(public val target: String, public val expr: AstNode) : OpenUIValue() {
     override val height: Int get() = 1
     override fun equals(other: Any?): Boolean = other is ReactiveAssign && other.target == target && other.expr === expr
     override fun hashCode(): Int = target.hashCode()
@@ -192,19 +194,20 @@ public class ReactiveAssign internal constructor(public val target: String, publ
 
 /**
  * lang-core types.ts: ParamDef, a positional parameter. `defaultValue` is null when the schema has
- * no `default` (a `default: null` is [PropValue.NULL]).
+ * no `default` (a `default: null` is [OpenUIValue.NULL]).
  */
 public class ParamDef(
     public val name: String,
     public val required: Boolean,
-    public val defaultValue: PropValue?,
-    public val schema: PropValue?,
+    public val defaultValue: OpenUIValue?,
+    public val schema: OpenUIValue?,
 )
 
 /**
  * lang-core types.ts: QueryStatementInfo. No public constructor: it holds program AST. `complete` is
  * always true, as in lang-core 1.3 (parser.ts `complete: true`).
  */
+@OpenUIInternalApi
 public class QueryStatementInfo internal constructor(
     public val statementId: String,
     public val toolAst: AstNode?,
@@ -217,6 +220,7 @@ public class QueryStatementInfo internal constructor(
 )
 
 /** lang-core types.ts: MutationStatementInfo. No public constructor: it holds program AST. */
+@OpenUIInternalApi
 public class MutationStatementInfo internal constructor(
     public val statementId: String,
     public val toolAst: AstNode?,
@@ -239,8 +243,10 @@ public class ParseResult internal constructor(private val library: Library, buil
     public val hasRoot: Boolean get() = built.root != null || built.rootExpression != null
     public val meta: Meta get() = built.meta
     /** `$name` declarations and their defaults, in declaration order. */
-    public val stateDeclarations: PropObject get() = built.stateDeclarations
+    public val stateDeclarations: OpenUIObject get() = built.stateDeclarations
+    @OpenUIInternalApi
     public val queryStatements: List<QueryStatementInfo> get() = built.queryStatements
+    @OpenUIInternalApi
     public val mutationStatements: List<MutationStatementInfo> get() = built.mutationStatements
 
     /**
@@ -251,24 +257,26 @@ public class ParseResult internal constructor(private val library: Library, buil
     @Volatile private var passBudget: EvaluationBudget? = null
 
     /** lang-core runtime/evaluate-tree.ts: evaluateRoot. Static subtrees are returned as the same instances. */
-    public fun evaluateRoot(ctx: EvaluationContext): ElementNode? {
+    @OpenUIInternalApi
+    public fun evaluateRoot(ctx: EvaluationContext): OpenUIElement? {
         passBudget = EvaluationBudget()
         return EvaluateTree.evaluateRoot(built, EvalScratch(library, built, ctx, null, null, EvaluationBudget()))
     }
 
     /** lang-core runtime/evaluator.ts: evaluate, finalized. Errors go to the context's sink. */
-    public fun evaluate(node: AstNode, ctx: EvaluationContext): PropValue = evaluateWith(node, ctx, null)
+    @OpenUIInternalApi
+    public fun evaluate(node: AstNode, ctx: EvaluationContext): OpenUIValue = evaluateWith(node, ctx, null)
 
-    private fun evaluateWith(node: AstNode, ctx: EvaluationContext, extra: PropObject?): PropValue {
+    private fun evaluateWith(node: AstNode, ctx: EvaluationContext, extra: OpenUIObject?): OpenUIValue {
         val s = EvalScratch(library, built, ctx, null, extra, passBudget ?: EvaluationBudget())
         return try {
             Evaluator.finalize(Evaluator.evaluate(node, false, s.root, 0, s), 0)
         } catch (e: SizeLimitExceeded) {
             if (s.reports(e)) ctx.reportError(OpenUIError.sizeLimit(null, e.message!!))
-            PropValue.NULL
+            OpenUIValue.NULL
         } catch (e: QueryCycleError) {
             s.reportRaw(e.message!!)
-            PropValue.NULL
+            OpenUIValue.NULL
         }
     }
 
@@ -276,15 +284,18 @@ public class ParseResult internal constructor(private val library: Library, buil
      * lang-core runtime/state-field.ts: resolveStateField's setValue: the binding's expression with
      * `$value` = `value`. Write the result to [ReactiveAssign.target].
      */
-    public fun setValue(binding: ReactiveAssign, value: PropValue, ctx: EvaluationContext): PropValue =
+    @OpenUIInternalApi
+    public fun setValue(binding: ReactiveAssign, value: OpenUIValue, ctx: EvaluationContext): OpenUIValue =
         // react-lang reads `$value` as `extraScope.$value ?? getState("$value")`, and nothing is stored under
         // "$value": a null written straight to the variable stores undefined (the key leaves the JSON state).
-        if (value is PropValue.Null && (binding.expr as? AstNode.StateRef)?.name == "\$value") PropValue.UNDEFINED
-        else evaluateWith(binding.expr, ctx, PropObject(arrayOf("\$value"), arrayOf(value), false))
+        if (value is OpenUIValue.Null && (binding.expr as? AstNode.StateRef)?.name == "\$value") OpenUIValue.UNDEFINED
+        else evaluateWith(binding.expr, ctx, OpenUIObject(arrayOf("\$value"), arrayOf(value), false))
 
     /** lang-core runtime/queryManager.ts: toQueryNode, a query evaluated with the current state and results. */
+    @OpenUIInternalApi
     public fun toQueryNode(query: QueryStatementInfo, ctx: EvaluationContext): QueryNode = QueryManager.toQueryNode(query, this, ctx)
 
     /** A mutation evaluated with the current state: its tool name and arguments (an empty object when none). */
+    @OpenUIInternalApi
     public fun toMutationNode(mutation: MutationStatementInfo, ctx: EvaluationContext): MutationNode = QueryManager.toMutationNode(mutation, this, ctx)
 }

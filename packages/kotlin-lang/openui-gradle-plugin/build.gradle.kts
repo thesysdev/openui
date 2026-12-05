@@ -6,7 +6,7 @@ plugins {
 }
 
 apply(from = rootDir.resolve("../gradle/openui-coordinates.gradle.kts"))
-description = "The com.openui Gradle plugin: OpenUI runtime and KSP processor setup, and the openuiExportSpec task."
+description = "The OpenUI Gradle plugin: OpenUI runtime and KSP processor setup, and the openuiExportSpec task."
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -24,7 +24,7 @@ dependencies {
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.4.21")   // what gradle-api 9.5.3 needs, at this build's Kotlin
 }
 
-// The plugin adds <group>:openui and <group>:openui-ksp at its own version: both compiled in from
+// The plugin adds <group>:openui-compose and <group>:openui-ksp at its own version: both compiled in from
 // the coordinates above (OpenUIBuildInfo), so a published plugin always matches its libraries.
 val buildInfo = tasks.register("openuiBuildInfo") {
     val group = project.group.toString()
@@ -58,7 +58,7 @@ gradlePlugin {
     vcsUrl.set("https://github.com/thesysdev/openui")
     plugins {
         create("openui") {
-            id = "com.openui"
+            id = project.extra["openui.pluginId"] as String
             implementationClass = "com.openui.gradle.OpenUIPlugin"
             displayName = "OpenUI"
             description = "Adds the OpenUI runtime and processor to a Compose module and registers openuiExportSpec"

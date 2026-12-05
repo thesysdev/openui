@@ -64,8 +64,8 @@ internal class MaterializeCtx(
         }
     }
 
-    override fun emit(component: String, path: String, code: OpenUIError.Code, message: String, severity: OpenUIError.Severity?) {
-        val sid = if (code == OpenUIError.Code.UnknownComponent && ownStatementId != null) ownStatementId else currentStatementId
+    override fun emit(component: String, path: String, code: OpenUIErrorCode, message: String, severity: OpenUIErrorSeverity?) {
+        val sid = if (code == OpenUIErrorCode.UnknownComponent && ownStatementId != null) ownStatementId else currentStatementId
         errors.add(enrich.error(code, component, path, message, sid, severity))
     }
 
@@ -76,7 +76,7 @@ internal class MaterializeCtx(
     fun depthFailure(statementId: String?) {
         if (frames.isNotEmpty()) frames[frames.size - 1].limited = true
         if (!depthReported.add(statementId)) return
-        errors.add(OpenUIError(OpenUIError.Source.Parser, OpenUIError.Code.DepthLimit, DEPTH_LIMIT_MESSAGE, statementId, "", null,
+        errors.add(OpenUIError(OpenUIErrorSource.Parser, OpenUIErrorCode.DepthLimit, DEPTH_LIMIT_MESSAGE, statementId, "", null,
             hint = "Flatten the structure: nest fewer components, arrays or operators"))
     }
 
@@ -88,7 +88,7 @@ internal class MaterializeCtx(
         while (i < e.errEnd) {
             if (spans != null && s < spans.size && i == spans[s]) { i = spans[s + 1]; s += 2; continue }
             // A statement's depth-limit error is reported once, never replayed.
-            if (errors[i].code != OpenUIError.Code.DepthLimit) errors.add(errors[i])
+            if (errors[i].code != OpenUIErrorCode.DepthLimit) errors.add(errors[i])
             i++
         }
         for (j in e.unresStart until e.unresEnd) unres.add(unres[j])
@@ -224,7 +224,7 @@ internal object Materialize {
     /** lang-core materialize.ts: withStatementId, for an element reached through an alias. */
     private fun tagged(value: Lowered, name: String): Lowered = when (value) {
         is LElement -> value.withStatementId(name)
-        is Lowered.Value -> (value.pv as? ElementNode)?.withStatementId(name)?.lw() ?: value
+        is Lowered.Value -> (value.pv as? OpenUIElement)?.withStatementId(name)?.lw() ?: value
         is Lowered.Expr, is LArr, is LObj -> value
     }
 
@@ -245,8 +245,8 @@ internal object Materialize {
         val errorsBefore = ctx.errors.size
         for (p in params) {
             val arg = mapped[p.name]
-            val lit: PropValue = if (arg != null) (Ast.literalValue(arg, depth + 1) ?: continue) else PropValue.UNDEFINED
-            if (lit is PropValue.Null) {
+            val lit: OpenUIValue = if (arg != null) (Ast.literalValue(arg, depth + 1) ?: continue) else OpenUIValue.UNDEFINED
+            if (lit is OpenUIValue.Null) {
                 if (!p.required || p.defaultValue != null) continue
                 val sig = SchemaValidation.paramsSignature(name, params)
                 if (arg != null) SchemaValidation.nullRequired(ctx, name, "/${p.name}", sig)
@@ -355,7 +355,7 @@ internal object Materialize {
             is AstNode.Ref -> resolveRef(node.name, ctx, VALUE, depth)
             is AstNode.Str -> node.pv.lw()
             is AstNode.Num -> node.pv.lw()
-            is AstNode.Bool -> PropValue.of(node.value).lw()
+            is AstNode.Bool -> OpenUIValue.of(node.value).lw()
             is AstNode.Null, is AstNode.Ph -> Lowered.NULL
             is AstNode.Arr -> valueArray(node, ctx, depth)
             is AstNode.Obj -> valueObject(node, ctx, depth)
@@ -372,7 +372,7 @@ internal object Materialize {
             if (e is AstNode.Ph) continue
             val v = materializeValue(e, ctx, depth + 1, null)
             val p = v.pv
-            if (p is PropValue.Null && !p.isAbsent && (e is AstNode.Comp || e is AstNode.Ref)) continue
+            if (p is OpenUIValue.Null && !p.isAbsent && (e is AstNode.Comp || e is AstNode.Ref)) continue
             items.add(v)
         }
         return Values.array(items)
@@ -394,7 +394,7 @@ internal object Materialize {
         if (steps != null && JsCoercion.isArray(steps)) return b.buildDynamic()
         // lang-core containsDynamicValue: AST-shaped program data makes its element dynamic; it stays data.
         val k = b.get("k")?.pv
-        if (k is PropValue.Str && AstData.isAstKind(k.value)) return b.buildDynamic()
+        if (k is OpenUIValue.Str && AstData.isAstKind(k.value)) return b.buildDynamic()
         return b.build()
     }
 
@@ -449,7 +449,7 @@ internal object Materialize {
             if (!p.required) continue
             val v = props.get(p.name)
             val pv = v?.pv
-            if (v != null && !(pv is PropValue.Null && !pv.isAbsent)) continue
+            if (v != null && !(pv is OpenUIValue.Null && !pv.isAbsent)) continue
             if (p.defaultValue != null) { props.set(p.name, p.defaultValue.lw()); continue }
             (stillInvalid ?: ArrayList<ParamDef>().also { stillInvalid = it }).add(p)
         }

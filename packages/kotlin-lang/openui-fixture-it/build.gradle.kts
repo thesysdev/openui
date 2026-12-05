@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // src/test/resources/shared-fixture/reference.mjs (react-lang's zod) written with the typed API. The
 // test compares the exported spec with react-lang's (expected-spec.json) and the prompt lang-core
 // builds from it with react-lang's (expected-prompt.txt). The Swift renderer has the same fixture.
-// An Android library like :openui; its tests run on the JVM with Robolectric. The nested-list test is
+// An Android library like :openui-compose; its tests run on the JVM with Robolectric. The nested-list test is
 // the module :openui-fixture-it:nested-list (nested-list/).
 plugins {
     id("com.android.library")
@@ -21,7 +21,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    sourceSets.getByName("test").kotlin.directories += rootDir.resolve("openui/src/testScene/kotlin").path
+    sourceSets.getByName("test").kotlin.directories += rootDir.resolve("openui-compose/src/testScene/kotlin").path
 }
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
@@ -34,7 +34,7 @@ kotlin {
 }
 
 dependencies {
-    testImplementation(project(":openui"))
+    testImplementation(project(":openui-compose"))
     kspTest(project(":openui-ksp"))
     kspTest("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")   // the processor's lexer, at this build's Kotlin version
     testImplementation(kotlin("test-junit"))   // JUnit 4, which Robolectric runs

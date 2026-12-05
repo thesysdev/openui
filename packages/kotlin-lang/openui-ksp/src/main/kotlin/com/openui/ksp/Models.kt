@@ -75,7 +75,7 @@ internal fun OpenUIProcessor.model(t: KSType, at: KSNode, what: String, where: W
     fun fail(hint: String): TypeModel? { log.error("OpenUI: $what has type `${qn ?: t}`, which OpenUI cannot fill.$hint $SUPPORTED.", at); return null }
     when (qn) {
         "kotlin.String", "kotlin.Double", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Boolean" -> return TypeModel.Scalar(qn)
-        "com.openui.lang.PropValue" -> return TypeModel.AnyValue
+        "com.openui.lang.OpenUIValue" -> return TypeModel.AnyValue
         "kotlin.Pair", "kotlin.Triple" -> return fail(" `${d.simpleName.asString()}` is not supported: use a data class (an object `{a, b}`).")
         "kotlin.collections.List", IMMUTABLE_LIST -> {
             val item = t.arguments.firstOrNull()?.type?.resolve() ?: return fail("")
@@ -417,7 +417,7 @@ internal fun OpenUIProcessor.fieldDefault(p: KSValueParameter, m: TypeModel): Ty
             else TypeModel.Default(m.wrap("listOf<${m.itemKotlin}>(${items.joinToString { it!!.kotlin }})"), "OpenUIArray(listOf(${items.joinToString { it!!.json }}))")
         }
         c == SourceDefaults.Constant.EmptyMap && m is TypeModel.MapOf ->
-            TypeModel.Default(Codecs(propText = true).empty(m, false)!!, "OpenUIObject.EMPTY")
+            TypeModel.Default(Codecs(propText = true).empty(m, false)!!, "OpenUIObject.Empty")
         else -> constantOf(c, m)
     }
     if (d == null) badDefault(p, SourceDefaults.text(defaultTokens(p)!!), ex)

@@ -1,11 +1,11 @@
 package com.openui.fixture
 
-import com.openui.compose.OpenUIArray
-import com.openui.compose.OpenUIObject
-import com.openui.compose.OpenUIValue
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIObject
+import com.openui.lang.OpenUIArray
 
 /** A spec and prompt captured from react-lang / lang-core (resources `<dir>/expected-spec.json`, `expected-prompt.txt`). */
 internal class LangCoreOracle(private val dir: String) {

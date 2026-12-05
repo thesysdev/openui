@@ -55,7 +55,7 @@ class ToolTypeCheckTest {
             val out = ByteArrayOutputStream()
             val code = K2JVMCompiler().exec(PrintStream(out), src.path, "-d", File(root, "classes").path,
                 "-classpath", classpath.joinToString(File.pathSeparator), "-no-stdlib", "-no-reflect", "-jvm-target", "17",
-                "-opt-in=com.openui.compose.OpenUIInternalApi")
+                "-opt-in=com.openui.lang.OpenUIInternalApi")
             return code to out.toString()
         } finally {
             root.deleteRecursively()
@@ -101,7 +101,7 @@ class ToolTypeCheckTest {
         val (code, messages) = compile("""
             @androidx.compose.runtime.Composable
             fun Chips(name: String) {
-                val field: com.openui.compose.OpenUIField<com.openui.compose.OpenUIValue> = com.openui.compose.rememberOpenUIField(name, rules = null)
+                val field: com.openui.compose.OpenUIField<com.openui.lang.OpenUIValue> = com.openui.compose.rememberOpenUIField(name, rules = null)
             }
         """)
         assertEquals(ExitCode.OK, code, messages)

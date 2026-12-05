@@ -11,13 +11,11 @@ import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIFunction
 import com.openui.compose.LocalOpenUIRenderObserver
 import com.openui.compose.OpenUIChildren
-import com.openui.compose.OpenUIError
-import com.openui.compose.OpenUIInternalApi
+import com.openui.lang.OpenUIInternalApi
 import com.openui.compose.OpenUILibrary
 import com.openui.compose.OpenUINodeInfo
-import com.openui.compose.OpenUIRender
+import com.openui.compose.OpenUIValueContent
 import com.openui.compose.OpenUIRenderObserver
-import com.openui.compose.OpenUIValue
 import com.openui.compose.OpenUIView
 import com.openui.compose.TestScene
 import kotlin.test.Test
@@ -25,6 +23,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIError
 
 /** Throws. */
 @OpenUIFunction
@@ -41,7 +41,7 @@ fun Kinds(children: OpenUIChildren) {
 @OpenUIComponent
 @Composable
 fun Show(value: OpenUIValue) {
-    OpenUIRender(value)
+    OpenUIValueContent(value)
 }
 
 /**
@@ -111,7 +111,7 @@ class ReactParityTest {
         // react: "[icon x][icon x]" for both.
         assertEquals(listOf("icon x", "icon x"), draw("root = Popover(items)\nitems = [a, a]\na = Icon(\"x\")").texts.drop(1))
         assertEquals(listOf("icon x", "icon x"), draw("root = Box([i, i])\ni = Icon(\"x\")").texts.drop(1))
-        // Each place is its own instance (react: one RenderNode per array index), also through OpenUIRender.
+        // Each place is its own instance (react: one RenderNode per array index), also through OpenUIValueContent.
         val shown = draw("root = Show(items)\nitems = [a, a]\na = Icon(\"x\")")
         assertEquals(listOf("icon x", "icon x"), shown.texts)
         assertEquals(2, shown.mounted.count { it.first == "Icon" }, shown.mounted.toString())

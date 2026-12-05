@@ -12,7 +12,7 @@ import org.gradle.api.provider.Provider;
 /**
  * {@code plugins { id("com.openui") }}:
  * <ul>
- *   <li>adds the runtime, {@code com.openui:openui:<this plugin's version>} (the group and version it was
+ *   <li>adds the runtime, {@code com.openui:openui-compose:<this plugin's version>} (the group and version it was
  *   built with, {@link OpenUIBuildInfo}), to {@code implementation};</li>
  *   <li>applies KSP ({@code com.google.devtools.ksp}) unless the module applies it itself (then the
  *   app's KSP version is used), and adds the processor {@code com.openui:openui-ksp:<this plugin's version>}
@@ -46,7 +46,7 @@ public class OpenUIPlugin implements Plugin<Project> {
             project.getPluginManager().apply("com.google.devtools.ksp");
         project.getConfigurations().configureEach(c -> {
             if (c.getName().equals("implementation")) {
-                c.getDependencies().add(project.getDependencies().create(OpenUIBuildInfo.GROUP + ":openui:" + OpenUIBuildInfo.VERSION));
+                c.getDependencies().add(project.getDependencies().create(OpenUIBuildInfo.GROUP + ":openui-compose:" + OpenUIBuildInfo.VERSION));
                 return;
             }
             if (!c.getName().equals("ksp") && !c.getName().equals("kspTest")) return;

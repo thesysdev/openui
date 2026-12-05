@@ -1,9 +1,9 @@
 package com.openui.fixture
 
-import com.openui.compose.OpenUIObject
-import com.openui.compose.OpenUIValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIObject
 
 /**
  * The shared cross-platform fixture (resources shared-fixture/): the library of reference.mjs written

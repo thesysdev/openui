@@ -11,16 +11,10 @@ import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIFunction
 import com.openui.compose.LocalOpenUITrigger
 import com.openui.compose.OpenUIActionPlan
-import com.openui.compose.OpenUIElement
-import com.openui.compose.OpenUIError
-import com.openui.compose.OpenUIErrorCode
-import com.openui.compose.OpenUIErrorSeverity
-import com.openui.compose.OpenUIErrorSource
 import com.openui.compose.OpenUIForm
 import com.openui.compose.LocalOpenUIFormName
 import com.openui.compose.OpenUILibrary
-import com.openui.compose.OpenUIRender
-import com.openui.compose.OpenUIValue
+import com.openui.compose.OpenUIValueContent
 import com.openui.compose.OpenUIView
 import com.openui.compose.TestScene
 import kotlin.test.Test
@@ -28,6 +22,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIElement
+import com.openui.lang.OpenUIError
+import com.openui.lang.OpenUIErrorSource
+import com.openui.lang.OpenUIErrorCode
+import com.openui.lang.OpenUIErrorSeverity
 
 // Cases a port of a real library (open-intelligent-ui, 55 components) ran into, each against what
 // react-lang 1.3 does with the same library and program (captured in jsdom).
@@ -44,7 +44,7 @@ sealed interface PopTrigger {
 fun Pop(trigger: PopTrigger) {
     when (trigger) {
         is PopTrigger.Text -> BasicText(trigger.v)
-        is PopTrigger.Items -> Column { trigger.v.forEach { OpenUIRender((it as AnyNode.Any).v) } }
+        is PopTrigger.Items -> Column { trigger.v.forEach { OpenUIValueContent((it as AnyNode.Any).v) } }
     }
 }
 

@@ -10,12 +10,14 @@ package com.openui.lang
  * a structured `depth-limit` diagnostic is reported: by the parser once per statement (with its id),
  * at runtime once per evaluation pass per prop.
  */
+@OpenUIInternalApi
 public const val NESTING_LIMIT: Int = 128
 
 /**
  * The longest string the library produces, in UTF-16 code units (concatenation, `String(x)`, JSON,
  * cache keys, serialization). Past it the producer reports `size-limit`.
  */
+@OpenUIInternalApi
 public const val MAX_STRING_LENGTH: Int = 1 shl 24
 
 /** The one inequality of the budget: a part of height `height` placed at `depth` stays within it. */

@@ -13,26 +13,26 @@ import kotlin.test.fail
  * and JS object key order. Skipped when Node or the built packages are missing.
  */
 class StreamingParityTest {
-    private val fixture: PropObject get() = reference
-    private val library by lazy { Library.fromSpec(fixture["spec"] as PropObject) }
-    private val step by lazy { (fixture["step"] as PropValue.Num).value.toInt() }
+    private val fixture: OpenUIObject get() = reference
+    private val library by lazy { Library.fromSpec(fixture["spec"] as OpenUIObject) }
+    private val step by lazy { (fixture["step"] as OpenUIValue.Num).value.toInt() }
 
     private companion object {
-        val reference: PropObject by lazy {
-            PropValue.fromJson(NodeReference.run("/lang-core/reference.mjs", "openui.langCore", "openui.reactUi")) as PropObject
+        val reference: OpenUIObject by lazy {
+            OpenUIValue.fromJson(NodeReference.run("/lang-core/reference.mjs", "openui.langCore", "openui.reactUi")) as OpenUIObject
         }
     }
 
     @Test
     fun everyPrefixOfEveryCorpusProgramMatchesLangCore() {
-        val programs = fixture["programs"] as PropArray
+        val programs = fixture["programs"] as OpenUIArray
         assertTrue(programs.size >= 29)
         var prefixes = 0
         for (i in 0 until programs.size) {
-            val p = programs[i] as PropObject
+            val p = programs[i] as OpenUIObject
             val name = str(p["name"])
             val source = str(p["source"])
-            val checkpoints = p["checkpoints"] as PropArray
+            val checkpoints = p["checkpoints"] as OpenUIArray
             val stream = library.stream()
             val frames = ArrayList<String>()
             for (c in source) frames.add(project(stream.push(c.toString())))
@@ -50,12 +50,12 @@ class StreamingParityTest {
 
     @Test
     fun handWrittenStreamsMatchLangCoreFrameByFrame() {
-        val cases = fixture["cases"] as PropArray
+        val cases = fixture["cases"] as OpenUIArray
         for (i in 0 until cases.size) {
-            val c = cases[i] as PropObject
+            val c = cases[i] as OpenUIObject
             val name = str(c["name"])
-            val chunks = c["chunks"] as PropArray
-            val frames = c["frames"] as PropArray
+            val chunks = c["chunks"] as OpenUIArray
+            val frames = c["frames"] as OpenUIArray
             val stream = library.stream()
             for (k in 0 until chunks.size) assertEquals(canon(frames[k]), project(stream.push(str(chunks[k]))), "$name frame $k")
             assertEquals(canon(c["finish"]!!), project(stream.finish()), "$name finished")
@@ -65,14 +65,14 @@ class StreamingParityTest {
     /** lang-core returns the streamed result on completion, even where a one-shot parse would split the text differently. */
     @Test
     fun aFinishedStreamIsTheStreamedResultNotAOneShotParse() {
-        val cases = fixture["cases"] as PropArray
+        val cases = fixture["cases"] as OpenUIArray
         var differs = 0
         for (i in 0 until cases.size) {
-            val c = cases[i] as PropObject
+            val c = cases[i] as OpenUIObject
             if (canon(c["finish"]!!) == canon(c["batch"]!!)) continue
             differs++
             val stream = library.stream()
-            val chunks = c["chunks"] as PropArray
+            val chunks = c["chunks"] as OpenUIArray
             for (k in 0 until chunks.size) stream.push(str(chunks[k]))
             assertEquals(canon(c["finish"]!!), project(stream.finish()), str(c["name"]))
         }
@@ -81,21 +81,21 @@ class StreamingParityTest {
 
     @Test
     fun objectKeysFollowJsOrderStaticAndEvaluated() {
-        val k = fixture["keyOrder"] as PropObject
+        val k = fixture["keyOrder"] as OpenUIObject
         val expectedState = strings(k["stateKeys"])
         val expectedEvaluated = strings(k["evaluatedKeys"])
         assertEquals(listOf("2", "10", "b", "a"), expectedState)
         assertEquals(expectedState, expectedEvaluated)
 
         val parsed = library.parse(str(k["source"]))
-        assertEquals(expectedState, (parsed.stateDeclarations["\$s"] as PropObject).keys)
+        assertEquals(expectedState, (parsed.stateDeclarations["\$s"] as OpenUIObject).keys)
         val streamed = library.stream().apply { push(str(k["source"])) }.finish()
-        assertEquals(expectedState, (streamed.stateDeclarations["\$s"] as PropObject).keys)
+        assertEquals(expectedState, (streamed.stateDeclarations["\$s"] as OpenUIObject).keys)
 
         val ast = ExpressionParser.parseExpression(Lexer.tokenize(str(k["expression"]))).expr
-        val state = Store().apply { set("\$x", PropValue.of(1.0)) }.snapshot
+        val state = Store().apply { set("\$x", OpenUIValue.of(1.0)) }.snapshot
         val value = library.parse("").evaluate(ast, EvaluationContext(state = state))
-        assertEquals(expectedEvaluated, (value as PropObject).keys)
+        assertEquals(expectedEvaluated, (value as OpenUIObject).keys)
     }
 
     // ---- the projection (reference.mjs `project`), as JSON with sorted keys ----
@@ -134,16 +134,16 @@ class StreamingParityTest {
 
     private fun write(sb: StringBuilder, v: Any) {
         when (v) {
-            NULL, PropValue.NULL -> sb.append("null")
-            is ElementNode, is ActionPlan, is ReactiveAssign -> write(sb, PropValue.fromJson(OrderedJson.encode(v)))
+            NULL, OpenUIValue.NULL -> sb.append("null")
+            is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> write(sb, OpenUIValue.fromJson(OrderedJson.encode(v)))
             is Boolean -> sb.append(v)
             is Int -> sb.append(v)
             is String -> OrderedJson.quote(v, sb)
-            is PropValue.Bool -> sb.append(v.value)
-            is PropValue.Num -> sb.append(v.toJsString())
-            is PropValue.Str -> OrderedJson.quote(v.value, sb)
-            is PropArray -> { sb.append('['); for (i in 0 until v.size) { if (i > 0) sb.append(','); write(sb, v[i]) }; sb.append(']') }
-            is PropObject -> writeObject(sb, v.keys.associateWith { v[it] })
+            is OpenUIValue.Bool -> sb.append(v.value)
+            is OpenUIValue.Num -> sb.append(v.toJsString())
+            is OpenUIValue.Str -> OrderedJson.quote(v.value, sb)
+            is OpenUIArray -> { sb.append('['); for (i in 0 until v.size) { if (i > 0) sb.append(','); write(sb, v[i]) }; sb.append(']') }
+            is OpenUIObject -> writeObject(sb, v.keys.associateWith { v[it] })
             is List<*> -> { sb.append('['); v.forEachIndexed { i, x -> if (i > 0) sb.append(','); write(sb, x ?: NULL) }; sb.append(']') }
             is Map<*, *> -> writeObject(sb, v.entries.associate { (k, x) -> k as String to x })
             else -> error("cannot project ${v::class}")
@@ -167,6 +167,6 @@ class StreamingParityTest {
     private fun sha(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.substring(0, 16)
 
-    private fun str(v: PropValue?): String = (v as PropValue.Str).value
-    private fun strings(v: PropValue?): List<String> = (v as PropArray).let { a -> (0 until a.size).map { str(a[it]) } }
+    private fun str(v: OpenUIValue?): String = (v as OpenUIValue.Str).value
+    private fun strings(v: OpenUIValue?): List<String> = (v as OpenUIArray).let { a -> (0 until a.size).map { str(a[it]) } }
 }

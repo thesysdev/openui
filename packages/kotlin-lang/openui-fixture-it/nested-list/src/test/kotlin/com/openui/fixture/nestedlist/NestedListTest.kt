@@ -9,16 +9,16 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIName
-import com.openui.compose.OpenUIError
 import com.openui.compose.OpenUILibrary
-import com.openui.compose.OpenUIRender
-import com.openui.compose.OpenUIValue
+import com.openui.compose.OpenUIValueContent
 import com.openui.compose.OpenUIView
 import com.openui.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.openui.lang.OpenUIValue
+import com.openui.lang.OpenUIError
 
 // A list of a named any type (OIU's `Node = tagSchemaId(z.any(), "Node")`), against react-lang.
 
@@ -32,7 +32,7 @@ sealed interface AnyNode {
 @OpenUIComponent
 @Composable
 fun Col(children: List<AnyNode>) {
-    Column { children.forEach { when (it) { is AnyNode.Any -> OpenUIRender(it.v) } } }
+    Column { children.forEach { when (it) { is AnyNode.Any -> OpenUIValueContent(it.v) } } }
 }
 
 /** Text. */
@@ -64,8 +64,8 @@ class NestedListTest {
     @Test
     fun theSignatureIsReacts() {
         assertEquals(listOf("Col", "Text", "Tag"), lib.componentNames)
-        val spec = OpenUIValue.fromJson(lib.specJson) as com.openui.compose.OpenUIObject
-        val col = ((spec["components"] as com.openui.compose.OpenUIObject)["Col"] as com.openui.compose.OpenUIObject)["signature"]
+        val spec = OpenUIValue.fromJson(lib.specJson) as com.openui.lang.OpenUIObject
+        val col = ((spec["components"] as com.openui.lang.OpenUIObject)["Col"] as com.openui.lang.OpenUIObject)["signature"]
         assertEquals("Col(children: Node[])", col?.stringOrNull())
     }
 

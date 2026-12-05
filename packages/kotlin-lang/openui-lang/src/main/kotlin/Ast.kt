@@ -1,12 +1,14 @@
 package com.openui.lang
 
 /** Binary operators of `BinOp` (lang-core ast.ts `op` strings). */
+@OpenUIInternalApi
 public enum class BinaryOperator(internal val symbol: String) {
     Add("+"), Sub("-"), Mul("*"), Div("/"), Mod("%"), Eq("=="), Ne("!="),
     Gt(">"), Lt("<"), Ge(">="), Le("<="), And("&&"), Or("||"),
 }
 
 /** Unary operators of `UnaryOp`. */
+@OpenUIInternalApi
 public enum class UnaryOperator(internal val symbol: String) { Not("!"), Neg("-") }
 
 /**
@@ -14,6 +16,7 @@ public enum class UnaryOperator(internal val symbol: String) { Not("!"), Neg("-"
  * Each node records its height in budget units (a leaf is 0) and whether it is the shared result
  * of a statement (memoized by identity during evaluation).
  */
+@OpenUIInternalApi
 public sealed class AstNode {
     internal abstract val height: Int
 
@@ -23,6 +26,7 @@ public sealed class AstNode {
     internal open val shared: Boolean get() = false
 
     /** A component, builtin, function or action call. `isFunctionCall` is lang-core's `fn` (an `@Name(...)` that is no builtin). */
+    @OpenUIInternalApi
     public class Comp internal constructor(
         public val name: String,
         internal val argArray: Array<AstNode>,
@@ -41,22 +45,28 @@ public sealed class AstNode {
         override val height: Int = 1 + maxOf(maxHeight(argArray), if (mappedValues == null) -1 else maxHeight(mappedValues))
     }
 
+    @OpenUIInternalApi
     public class Str internal constructor(public val value: String) : AstNode() {
         override val height: Int get() = 0
-        internal val pv: PropValue.Str = PropValue.Str(value)
+        internal val pv: OpenUIValue.Str = OpenUIValue.Str(value)
     }
+    @OpenUIInternalApi
     public class Num internal constructor(public val value: Double) : AstNode() {
         override val height: Int get() = 0
-        internal val pv: PropValue.Num = PropValue.Num(value)
+        internal val pv: OpenUIValue.Num = OpenUIValue.Num(value)
     }
+    @OpenUIInternalApi
     public class Bool internal constructor(public val value: Boolean) : AstNode() { override val height: Int get() = 0 }
+    @OpenUIInternalApi
     public class Null internal constructor() : AstNode() { override val height: Int get() = 0 }
 
+    @OpenUIInternalApi
     public class Arr internal constructor(internal val elArray: Array<AstNode>, override val shared: Boolean) : AstNode() {
         public val elements: List<AstNode> = ArrayView(elArray)
         override val height: Int = 1 + maxHeight(elArray)
     }
 
+    @OpenUIInternalApi
     public class Obj internal constructor(internal val keyArray: Array<String>, internal val valueArray: Array<AstNode>, override val shared: Boolean) : AstNode() {
         public val keys: List<String> = ArrayView(keyArray)
         public val values: List<AstNode> = ArrayView(valueArray)
@@ -64,35 +74,45 @@ public sealed class AstNode {
     }
 
     /** A reference to another statement. */
+    @OpenUIInternalApi
     public class Ref internal constructor(public val name: String) : AstNode() { override val height: Int get() = 0 }
     /** A placeholder for an unresolvable reference. */
+    @OpenUIInternalApi
     public class Ph internal constructor(public val name: String) : AstNode() { override val height: Int get() = 0 }
     /** A `$name` state read; `name` includes the `$`. */
+    @OpenUIInternalApi
     public class StateRef internal constructor(public val name: String) : AstNode() { override val height: Int get() = 0 }
     /** A reference resolved at runtime: a Query result or a Mutation status. */
+    @OpenUIInternalApi
     public class RuntimeRef internal constructor(public val name: String, public val refType: RefType) : AstNode() { override val height: Int get() = 0 }
 
+    @OpenUIInternalApi
     public class BinOp internal constructor(public val op: BinaryOperator, public val left: AstNode, public val right: AstNode, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + maxOf(left.height, right.height)
     }
 
+    @OpenUIInternalApi
     public class UnaryOp internal constructor(public val op: UnaryOperator, public val operand: AstNode, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + operand.height
     }
 
+    @OpenUIInternalApi
     public class Ternary internal constructor(public val cond: AstNode, public val then: AstNode, public val otherwise: AstNode, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + maxOf(cond.height, maxOf(then.height, otherwise.height))
     }
 
+    @OpenUIInternalApi
     public class Member internal constructor(public val obj: AstNode, public val field: String, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + obj.height
     }
 
+    @OpenUIInternalApi
     public class Index internal constructor(public val obj: AstNode, public val index: AstNode, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + maxOf(obj.height, index.height)
     }
 
     /** `$target = value`. */
+    @OpenUIInternalApi
     public class Assign internal constructor(public val target: String, public val value: AstNode, override val shared: Boolean) : AstNode() {
         override val height: Int = 1 + value.height
     }
@@ -101,7 +121,8 @@ public sealed class AstNode {
      * A value substituted for an `@Each` loop variable (native: lang-core substitutes `toLiteralAST(item)`).
      * Evaluates to the value itself; AST height 0.
      */
-    public class Value internal constructor(public val value: PropValue) : AstNode() { override val height: Int get() = 0 }
+    @OpenUIInternalApi
+    public class Value internal constructor(public val value: OpenUIValue) : AstNode() { override val height: Int get() = 0 }
 
     internal companion object {
         val NULL: Null = Null()
@@ -158,18 +179,18 @@ internal object Ast {
     }
 
     /** lang-core ast.ts: literalValue. `{v}` for a literal tree, or null for a ref, call or expression. */
-    fun literalValue(node: AstNode, depth: Int): PropValue? = literalValue(node, depth, java.util.IdentityHashMap())
+    fun literalValue(node: AstNode, depth: Int): OpenUIValue? = literalValue(node, depth, java.util.IdentityHashMap())
 
     /** Shared subtrees (a DAG from the statement memo) are read once per depth; the result shares them too. */
-    private val NOT_LITERAL: PropValue = PropValue.Str("")
+    private val NOT_LITERAL: OpenUIValue = OpenUIValue.Str("")
 
-    private fun literalValue(node: AstNode, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, PropValue>>): PropValue? {
+    private fun literalValue(node: AstNode, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, OpenUIValue>>): OpenUIValue? {
         if (depth >= NESTING_LIMIT) return null
         return when (node) {
-            is AstNode.Str -> PropValue.Str(node.value)
-            is AstNode.Num -> PropValue.Num(node.value)
-            is AstNode.Bool -> PropValue.of(node.value)
-            is AstNode.Null -> PropValue.NULL
+            is AstNode.Str -> OpenUIValue.Str(node.value)
+            is AstNode.Num -> OpenUIValue.Num(node.value)
+            is AstNode.Bool -> OpenUIValue.of(node.value)
+            is AstNode.Null -> OpenUIValue.NULL
             is AstNode.Arr -> memoized(node, depth, memo) { literalArray(node, depth, memo) }
             is AstNode.Obj -> memoized(node, depth, memo) { literalObject(node, depth, memo) }
             is AstNode.Ref, is AstNode.Ph, is AstNode.StateRef, is AstNode.RuntimeRef, is AstNode.BinOp, is AstNode.UnaryOp,
@@ -177,8 +198,8 @@ internal object Ast {
         }
     }
 
-    private inline fun memoized(node: AstNode, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, PropValue>>, compute: () -> PropValue?): PropValue? {
-        val byDepth = memo[node] ?: HashMap<Int, PropValue>(2).also { memo[node] = it }
+    private inline fun memoized(node: AstNode, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, OpenUIValue>>, compute: () -> OpenUIValue?): OpenUIValue? {
+        val byDepth = memo[node] ?: HashMap<Int, OpenUIValue>(2).also { memo[node] = it }
         val hit = byDepth[depth]
         if (hit != null) return if (hit === NOT_LITERAL) null else hit
         val r = compute()
@@ -186,13 +207,13 @@ internal object Ast {
         return r
     }
 
-    private fun literalArray(node: AstNode.Arr, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, PropValue>>): PropValue? {
-        val out = arrayOfNulls<PropValue>(node.elArray.size)
+    private fun literalArray(node: AstNode.Arr, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, OpenUIValue>>): OpenUIValue? {
+        val out = arrayOfNulls<OpenUIValue>(node.elArray.size)
         for (i in node.elArray.indices) out[i] = literalValue(node.elArray[i], depth + 1, memo) ?: return null
-        return PropArray(out.requireNoNulls(), false)
+        return OpenUIArray(out.requireNoNulls(), false)
     }
 
-    private fun literalObject(node: AstNode.Obj, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, PropValue>>): PropValue? {
+    private fun literalObject(node: AstNode.Obj, depth: Int, memo: java.util.IdentityHashMap<AstNode, HashMap<Int, OpenUIValue>>): OpenUIValue? {
         val b = ObjectBuilder(node.keyArray.size)
         for (i in node.keyArray.indices) {
             val v = literalValue(node.valueArray[i], depth + 1, memo) ?: return null
@@ -206,12 +227,12 @@ internal object Ast {
      * becomes an [AstNode.Value] holding it (it evaluates to the same value without walking it, so a
      * shared literal DAG stays shared); scalars become their literal nodes.
      */
-    fun toLiteralAst(value: PropValue): AstNode = when (value) {
-        is PropValue.Null -> AstNode.NULL
-        is PropValue.Str -> AstNode.Str(value.value)
-        is PropValue.Num -> AstNode.Num(value.value)
-        is PropValue.Bool -> AstNode.Bool(value.value)
-        is PropArray, is PropObject, is ElementNode, is ActionPlan, is ReactiveAssign -> AstNode.Value(value)
+    fun toLiteralAst(value: OpenUIValue): AstNode = when (value) {
+        is OpenUIValue.Null -> AstNode.NULL
+        is OpenUIValue.Str -> AstNode.Str(value.value)
+        is OpenUIValue.Num -> AstNode.Num(value.value)
+        is OpenUIValue.Bool -> AstNode.Bool(value.value)
+        is OpenUIArray, is OpenUIObject, is OpenUIElement, is OpenUIActionPlanValue, is ReactiveAssign -> AstNode.Value(value)
     }
 }
 
@@ -232,15 +253,15 @@ internal object AstData {
      */
     fun isAstData(v: Lowered): Boolean {
         return when (v) {
-            is LObj -> { val i = v.indexOf("k"); val k = if (i < 0) null else v.values[i].pv; k is PropValue.Str && AST_KINDS.contains(k.value) }
-            is Lowered.Value -> (v.pv as? PropObject)?.isAstNode == true
+            is LObj -> { val i = v.indexOf("k"); val k = if (i < 0) null else v.values[i].pv; k is OpenUIValue.Str && AST_KINDS.contains(k.value) }
+            is Lowered.Value -> (v.pv as? OpenUIObject)?.isAstNode == true
             is Lowered.Expr, is LArr, is LElement -> false
         }
     }
 
     fun isAstKind(k: String): Boolean = AST_KINDS.contains(k)
 
-    private val UNDEFINED_NODE: AstNode = AstNode.Value(PropValue.UNDEFINED)
+    private val UNDEFINED_NODE: AstNode = AstNode.Value(OpenUIValue.UNDEFINED)
 
     /**
      * AST data read as a node, as lang-core's evaluator reads such an object (evaluate-prop.ts:63-90):
@@ -258,13 +279,13 @@ internal object AstData {
             return Array(JsCoercion.arrayLength(a)) { fromData(JsCoercion.arrayItem(a, it), depth + 1) }
         }
         fun literal(): AstNode { val x = get("v") ?: return UNDEFINED_NODE; return AstNode.Value(Evaluator.finalize(x, depth + 1)) }
-        return when ((get("k")?.pv as? PropValue.Str)?.value) {
+        return when ((get("k")?.pv as? OpenUIValue.Str)?.value) {
             "Str", "Num", "Bool" -> literal()
             "Null" -> AstNode.NULL
             "Ph" -> AstNode.Ph(name("n"))
             "Ref" -> AstNode.Ref(name("n"))
             "StateRef" -> AstNode.StateRef(name("n"))
-            "RuntimeRef" -> AstNode.RuntimeRef(name("n"), if ((get("refType")?.pv as? PropValue.Str)?.value == "mutation") RefType.Mutation else RefType.Query)
+            "RuntimeRef" -> AstNode.RuntimeRef(name("n"), if ((get("refType")?.pv as? OpenUIValue.Str)?.value == "mutation") RefType.Mutation else RefType.Query)
             "Arr" -> AstNode.Arr(list("els"), false)
             "Obj" -> {
                 val e = get("entries")
@@ -284,12 +305,12 @@ internal object AstData {
                 val m = get("mappedProps")
                 var mk: Array<String>? = null
                 var mv: Array<AstNode>? = null
-                if (m != null && (m is LObj || m.pv is PropObject)) {
+                if (m != null && (m is LObj || m.pv is OpenUIObject)) {
                     val ks = OwnProperties.keys(m)
                     mk = ks.toTypedArray()
                     mv = Array(ks.size) { fromData(OwnProperties.get(m, ks[it])!!, depth + 1) }
                 }
-                val cid = get("componentId")?.pv as? PropValue.Str
+                val cid = get("componentId")?.pv as? OpenUIValue.Str
                 AstNode.Comp(name("name"), list("args"), mk, mv, JsCoercion.truthy(get("fn") ?: Lowered.UNDEFINED), cid?.value, false)
             }
             "BinOp" -> {
@@ -310,9 +331,9 @@ internal object AstData {
         }
     }
 
-    fun toData(root: AstNode): PropValue {
+    fun toData(root: AstNode): OpenUIValue {
         if (root is AstNode.Value) return root.value
-        val done = java.util.IdentityHashMap<AstNode, PropValue>()
+        val done = java.util.IdentityHashMap<AstNode, OpenUIValue>()
         val stack = ArrayList<AstNode>()
         val children = ArrayList<AstNode>()
         stack.add(root)
@@ -330,18 +351,18 @@ internal object AstData {
         return done[root]!!
     }
 
-    private fun s(v: String): PropValue = PropValue.Str(v)
+    private fun s(v: String): OpenUIValue = OpenUIValue.Str(v)
 
-    private fun list(nodes: Array<AstNode>, done: Map<AstNode, PropValue>): PropArray =
-        PropArray(Array(nodes.size) { done[nodes[it]]!! }, false)
+    private fun list(nodes: Array<AstNode>, done: Map<AstNode, OpenUIValue>): OpenUIArray =
+        OpenUIArray(Array(nodes.size) { done[nodes[it]]!! }, false)
 
     /** One node's data from its children's data. */
-    private fun build(node: AstNode, d: Map<AstNode, PropValue>): PropValue {
+    private fun build(node: AstNode, d: Map<AstNode, OpenUIValue>): OpenUIValue {
         val b = ObjectBuilder(4)
         when (node) {
             is AstNode.Comp -> {
                 b.set("k", s("Comp")); b.set("name", s(node.name)); b.set("args", list(node.argArray, d))
-                if (node.isFunctionCall) b.set("fn", PropValue.of(true))
+                if (node.isFunctionCall) b.set("fn", OpenUIValue.of(true))
                 val cid = node.componentId
                 if (cid != null) b.set("componentId", s(cid))
                 val mk = node.mappedKeys
@@ -353,14 +374,14 @@ internal object AstData {
                 }
             }
             is AstNode.Str -> { b.set("k", s("Str")); b.set("v", s(node.value)) }
-            is AstNode.Num -> { b.set("k", s("Num")); b.set("v", PropValue.Num(node.value)) }
-            is AstNode.Bool -> { b.set("k", s("Bool")); b.set("v", PropValue.of(node.value)) }
+            is AstNode.Num -> { b.set("k", s("Num")); b.set("v", OpenUIValue.Num(node.value)) }
+            is AstNode.Bool -> { b.set("k", s("Bool")); b.set("v", OpenUIValue.of(node.value)) }
             is AstNode.Null -> b.set("k", s("Null"))
             is AstNode.Arr -> { b.set("k", s("Arr")); b.set("els", list(node.elArray, d)) }
             is AstNode.Obj -> {
                 b.set("k", s("Obj"))
-                b.set("entries", PropArray(Array(node.keyArray.size) {
-                    PropArray(arrayOf(s(node.keyArray[it]), d[node.valueArray[it]]!!), false)
+                b.set("entries", OpenUIArray(Array(node.keyArray.size) {
+                    OpenUIArray(arrayOf(s(node.keyArray[it]), d[node.valueArray[it]]!!), false)
                 }, false))
             }
             is AstNode.Ref -> { b.set("k", s("Ref")); b.set("n", s(node.name)) }

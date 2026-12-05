@@ -15,7 +15,7 @@ internal object JsSort {
     fun sort(items: Array<Lowered>, compare: Compare): Array<Lowered> {
         val defined = ArrayList<Lowered>(items.size)
         var undefinedCount = 0
-        for (v in items) if (v === Lowered.UNDEFINED || (v.pv as? PropValue.Null)?.isAbsent == true) undefinedCount++ else defined.add(v)
+        for (v in items) if (v === Lowered.UNDEFINED || (v.pv as? OpenUIValue.Null)?.isAbsent == true) undefinedCount++ else defined.add(v)
         val a = defined.toTypedArray()
         if (a.size >= 2) { if (a.size < 64) smallSort(a, compare) else mergeSort(a, compare) }
         if (undefinedCount == 0) return a
