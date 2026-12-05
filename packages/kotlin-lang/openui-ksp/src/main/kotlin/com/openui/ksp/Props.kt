@@ -42,6 +42,7 @@ internal fun OpenUIProcessor.componentProp(p: KSValueParameter, owner: String, d
     val qn = t.qn()
     val desc = if (description.isEmpty()) "" else ", description = ${SourceDefaults.literal(description)}"
     val what = "$owner parameter `$kn`"
+    if (varargParam(p, what)) return null
     if (t.isFunctionType || t.isSuspendFunctionType) {
         val composable = p.type.annotations.any { it.shortName.asString() == "Composable" }
         if (composable) log.error("OpenUI: $what: a `@Composable` lambda is not a prop; for children of any component type take `$n: OpenUIChildren`, for one component type its `<Name>Component` (`List<CardComponent>`).", p)
@@ -200,8 +201,21 @@ private fun OpenUIProcessor.bindingProp(p: KSValueParameter, t: KSType, owner: S
     val required = !valueNullable
     val reads = ArrayList<String>()
     if (required) reads += "if (!$CTX.has(\"$n\")) { $PENDING }"
-    reads += "val $k = $CTX.binding<$tk>(\"$n\", $empty, { __openui_v -> ${codecs.read(m, "__openui_v")} }, $encode)"
+    // A String binding shows any other value as its text, JavaScript String(x) (react's `<input value={5}>`
+    // shows "5"; an array "x,y"), so the field shows what a submit sends.
+    val decode = if (m is TypeModel.Scalar && m.simple == "String") "__openui_v.stringOrNull() ?: __openui_v.toJsString()" else codecs.read(m, "__openui_v")
+    reads += "val $k = $CTX.binding<$tk>(\"$n\", $empty, { __openui_v -> $decode }, $encode)"
     return Prop(kn, n, "OpenUIProp.of(\"$n\", ${m.propType}${if (required) ", required = true" else ""}, bindable = true$desc)", reads, listOf("$k = $k"))
+}
+
+/**
+ * Reports a `vararg` parameter [p] ([what] names it): OpenUI passes a prop or param as one value, so the
+ * generated code could not call the declaration with it. True when [p] is one.
+ */
+internal fun OpenUIProcessor.varargParam(p: KSValueParameter, what: String): Boolean {
+    if (!p.isVararg) return false
+    log.error("OpenUI: $what: a vararg parameter is not supported; take a list: `${p.name!!.asString()}: List<${shortType(p.type.resolve())}>`.", p)
+    return true
 }
 
 /** [t] with simple names, for messages: `List<String>`. */
@@ -217,9 +231,9 @@ private fun shortType(t: KSType): String =
 /** An expression reading [m] (it holds components) from [value], whose slot is [path] (a string expression), as `T?`. */
 internal fun OpenUIProcessor.slotRead(m: TypeModel, value: String, path: String, codecs: Codecs): String = when {
     m is TypeModel.Element ->
-        "$CTX.childOf($path)?.let { __openui_c -> if (__openui_c.typeName == ${SourceDefaults.literal(m.leafName)}) ${m.of}($CTX, __openui_c) else null }"
+        "$CTX.childOf($path)?.let { __openui_c -> if (__openui_c.typeName == ${SourceDefaults.literal(m.leafName)}) ${m.of}($CTX, __openui_c) else $CTX.wrongChild($path, __openui_c) }"
     m is TypeModel.Object -> "${objectSlotReader(m, codecs)}($CTX, $value, $path)"
-    else -> "${cursorReader(m, codecs)}($CTX, $value, OpenUIChildCursor($CTX.childrenOf($path)))"
+    else -> "${cursorReader(m, codecs)}($CTX, $value, OpenUIChildCursor($CTX.childrenOf($path), $path))"
 }
 
 /** A helper `(ctx, value, path) -> T?` for an object prop with component fields (each read at `path.field`). */
@@ -244,16 +258,17 @@ private fun OpenUIProcessor.cursorReader(m: TypeModel, codecs: Codecs): String =
         is TypeModel.Element -> head +
             "    if (v !is OpenUIElement) { k.skip(v); return null }\n" +
             "    val ch = k.next() ?: return null\n" +
-            "    return if (ch.typeName == ${SourceDefaults.literal(m.leafName)}) ${m.of}($CTX, ch) else null\n}\n"
+            "    return if (ch.typeName == ${SourceDefaults.literal(m.leafName)}) ${m.of}($CTX, ch) else k.wrong($CTX, ch)\n}\n"
         is TypeModel.Union -> head + elementLeaves(m).let { leaves ->
             if (leaves.isEmpty()) "    if (v is OpenUIElement) { k.skip(v); return null }\n"
             else "    if (v is OpenUIElement) {\n" +
                 "        val ch = k.next() ?: return null\n" +
-                "        return when (ch.typeName) { " + leaves.joinToString("; ") { (c, make) -> "${SourceDefaults.literal(c)} -> ${make("ch")}" } + "; else -> null }\n" +
+                "        return when (ch.typeName) { " + leaves.joinToString("; ") { (c, make) -> "${SourceDefaults.literal(c)} -> ${make("ch")}" } + "; else -> k.wrong($CTX, ch) }\n" +
                 "    }\n"
         } +
             m.cases.filter { it.type is TypeModel.ListOf && it.type.holdsComponents }.joinToString("") { c ->
-                "    if (v is OpenUIArray) return ${cursorReader(c.type, codecs)}($CTX, v, k)?.let { ${c.kotlin}(it) }\n"
+                // A list of components fits an array of components only (`["w"]` is another case's, or none).
+                "    if (v is OpenUIArray && k.holdsOnlyComponents(v)) return ${cursorReader(c.type, codecs)}($CTX, v, k)?.let { ${c.kotlin}(it) }\n"
             } +
             "    k.skip(v)\n" + codecs.unionValueCases(m, "v") + nestedValueCases(m, "v", codecs) +
             "    return null\n}\n"
@@ -287,7 +302,7 @@ private fun nestedValueCases(u: TypeModel.Union, v: String, codecs: Codecs, wrap
         val inner = c.type as TypeModel.Union
         val up = { x: String -> wrap(if (c.property == null) x else "${c.kotlin}($x)") }
         inner.cases.filter { !it.type.holdsComponents }.joinToString("") { ic ->
-            "    ${codecs.read(ic.type, v)}?.let { return ${up(if (ic.property == null) "it" else "${ic.kotlin}(it)")} }\n"
+            "    ${codecs.readCase(ic.type, v)}?.let { return ${up(if (ic.property == null) "it" else "${ic.kotlin}(it)")} }\n"
         } + nestedValueCases(inner, v, codecs, up)
     }
 

@@ -45,14 +45,20 @@ class HolderKeepsRuntimeTest {
     }
 
     /** A chat with one message; [shown] adds and removes its view, as a lazy list does. */
-    private inner class Chat(holder: @Composable () -> OpenUIState?, val tools: Tools = Tools()) : AutoCloseable {
+    private inner class Chat(
+        holder: @Composable () -> OpenUIState?,
+        val tools: Tools = Tools(),
+        initialSource: String = program,
+        onStateUpdate: (OpenUIStateSnapshot) -> Unit = {},
+    ) : AutoCloseable {
         var shown by mutableStateOf(true)
+        var source by mutableStateOf(initialSource)
         val actions = ArrayList<OpenUIActionEvent>()
         private val scene = TestScene(780, 600, Density(2f)) {
             NoBrowser {
                 val h = holder()
-                if (shown) OpenUIView(source = program, isStreaming = false, library = basicLibrary(), state = h ?: rememberOpenUIState(),
-                    tools = tools.provider, onAction = { actions.add(it) })
+                if (shown) OpenUIView(source = source, isStreaming = false, library = basicLibrary(), state = h ?: rememberOpenUIState(),
+                    tools = tools.provider, onAction = { actions.add(it) }, onStateUpdate = onStateUpdate)
             }
         }
         private var t = 0L
@@ -137,6 +143,53 @@ class HolderKeepsRuntimeTest {
             tools.gate!!.complete(Unit)
             c.frames()
             assertEquals(emptyList(), c.actions, "a closed holder's plan stops")
+        }
+    }
+
+    /**
+     * QA 60: the README's two patterns together (the holder hoisted above the list, and every change saved
+     * back as `saved`): a change the plan makes while the message is away does not replace the holder, so
+     * the plan goes on.
+     */
+    @Test
+    fun savingStateBackWhileTheViewIsAwayKeepsThePlanRunning() {
+        val source = """
+            ${'$'}x = "start"
+            root = Stack([t, b])
+            m = Mutation("save", {})
+            m2 = Mutation("save2", {})
+            t = TextContent("x=" + ${'$'}x + " m=" + m.status + " m2=" + m2.status)
+            b = Button("Go", Action([@Run(m), @Set(${'$'}x, "done"), @Run(m2), @ToAssistant("all done")]))
+        """.trimIndent()
+        val tools = Tools().apply { gate = CompletableDeferred() }
+        var saved by mutableStateOf<String?>(null)
+        var holder: OpenUIState? = null
+        Chat({ rememberOpenUIState(saved).also { holder = it } }, tools, source, onStateUpdate = { saved = holder!!.toJson() }).use { c ->
+            c.frames()
+            c.press("Go")
+            c.shown = false; c.frames()
+            val before = holder
+            tools.gate!!.complete(Unit)
+            c.frames()
+            assertEquals("""{"${'$'}x":"done"}""", saved)
+            assertTrue(holder === before, "saving the state back keeps the holder")
+            assertEquals(listOf("all done"), c.actions.map { (it as OpenUIActionEvent.ContinueConversation).message }, "the plan's later steps ran")
+            c.shown = true; c.frames()
+            assertTrue("x=done m=success m2=success" in c.texts(), c.texts().toString())
+        }
+    }
+
+    /** Swift 36: the README's "a plan stops when its message is replaced" holds here: a regenerated text ends the old plan. */
+    @Test
+    fun aReplacedMessageStopsItsPlan() {
+        val tools = Tools().apply { gate = CompletableDeferred() }
+        Chat({ rememberOpenUIState() }, tools).use { c ->
+            c.frames()
+            c.press("Go")
+            c.source = program.replace("Plan: ", "Plan now: "); c.frames()
+            tools.gate!!.complete(Unit)
+            c.frames()
+            assertEquals(emptyList(), c.actions, "the old plan's later step does not run")
         }
     }
 }

@@ -197,7 +197,10 @@ cannot fill is a build error (read services in the body).
 - Types are checked when the message is parsed (`type-mismatch`, as react-lang); a runtime value of the wrong type
   (`$var`, query result) is not reported. A required prop then has no value, an optional one its default; a number
   or boolean given to a `String` prop, or to a union prop with a `String` case, is its text, JavaScript `String(x)`
-  (`42` -> `"42"`, `true` -> `"true"`). Function, action and tool arguments are not converted.
+  (`42` -> `"42"`, `true` -> `"true"`), and an `OpenUIBinding<String>` shows any value as its text (`["x", "y"]` ->
+  `"x,y"`, as react's input). Function, action and tool arguments are not converted. A component in a typed slot
+  that does not list it (`List<CardComponent>` given a `Badge`) is not drawn, nor what is inside it, and is a
+  `type-mismatch` warning (react-lang draws it).
 - `XComponent` is the handle: props as typed fields, `invoke()` draws it, the companion is the definition. A child
   joins its parent once its required props arrived. Equal props give equal handles, so composables skip;
   recomposition is per node. Do not mutate a list after passing it. Previews and tests:
@@ -271,7 +274,8 @@ fun SeatField(name: String, rules: OpenUIRules? = null, value: OpenUIBinding<Str
   focused" is not a blur. One call per field.
 - Its value: the model's `$var` if passed, else the value under `name` in the enclosing form (the literal is the
   initial value, stored once streaming ends so a submit sends what is shown), else page state; always saved with
-  the message state. A press in a form sends `{form: entry}`, or `{}` while the form has no entry.
+  the message state. A press in a form sends `{form: entry}`, or the page state with its `$variables` while the form
+  has no entry (react-lang).
 - No value prop (react-ui Chips): `rememberOpenUIField(name, rules = rules)`, an `OpenUIField<OpenUIValue>`, NULL when empty.
   `default` shows while streaming and is stored once at the end if nothing is; a cleared value stays cleared.
 - After streaming, a field with rules registers with its form while shown; submit validates registered raw values
@@ -376,7 +380,8 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   and no errors are reported.
 - `state = rememberOpenUIState(saved)` survives recomposition, rotation and process death. Persist `state.toJson()`
   (from `onStateUpdate`) and pass it back; a `saved` arriving later loads while the user has not edited. A state
-  over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. A
+  over 4,096 characters of JSON is not put in the Bundle and reports a `size-limit` warning: persist it yourself. The
+  holder stays the same when `saved` changes, so saving every change back keeps the message's runtime. A
   message scrolled out of a `LazyColumn` returns as saved. `onStateUpdate(snapshot)` fires once per user edit or action
   change (`@Set`, `@Reset`), never for defaults or restore; it reports declared defaults too.
 - Hoist the `OpenUIState` per message to keep its query and mutation results too (in memory, never in the Bundle). A
@@ -396,7 +401,8 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   cut to a bound (chart labels).
 - Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 components and values drawn as children (data a
   component reads itself does not count; at most 200,000 values searched for components), 65,536 characters of one text, a query
-  polling at most once a second and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and
+  polling at most once a second (at least every 2,147,483 s; a NaN or negative `refreshInterval` is a `runtime-error`
+  and does not poll) and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and
   4,194,304 UTF-16 units of built strings. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
   never crashes.
 - `content` (react Renderer slots) runs on `OpenUIViewScope`: `query` (`isLoading`, `errors`, `isRetrying`,

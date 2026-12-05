@@ -222,12 +222,27 @@ internal class Codecs(private val propText: Boolean) {
 
     /** The statements trying each value case (not components) of [u] in order: `...?.let { return Case(it) }`. */
     fun unionValueCases(u: TypeModel.Union, v: String): String = u.cases.filter { !it.type.holdsComponents }.joinToString("") { c ->
-        if (c.property == null) "    ${read(c.type, v)}?.let { return it }\n"
-        else "    ${read(c.type, v)}?.let { return ${c.kotlin}(it) }\n"
+        if (c.property == null) "    ${readCase(c.type, v)}?.let { return it }\n"
+        else "    ${readCase(c.type, v)}?.let { return ${c.kotlin}(it) }\n"
     } + u.cases.firstOrNull { c -> propText && c.property != null && (c.type as? TypeModel.Scalar)?.simple == "String" }?.let { c ->
         // A prop: no case fits a number or boolean, so the String case reads it as text (JavaScript String(x)).
         "    if ($v.numberOrNull() != null || $v.boolOrNull() != null) return ${c.kotlin}($v.toJsString())\n"
     }.orEmpty()
+
+    /**
+     * [read] for a union case: a list reads only when each of its items does (the case fits whole, as zod), so
+     * `[1, 2]` is not a `List<String>` case read as empty but the next case. Null items are skipped, as [read] does.
+     */
+    fun readCase(t: TypeModel, v: String): String =
+        if (t is TypeModel.ListOf && !t.itemNullable && t.item !is TypeModel.AnyValue && !t.holdsComponents) "${exactListReader(t)}($v)" else read(t, v)
+
+    private fun exactListReader(t: TypeModel.ListOf): String = helper("exact:${t.kotlin}") { name ->
+        "private fun $name(v: OpenUIValue): ${t.kotlin}? {\n" +
+            "    val items = (v as? OpenUIArray)?.items ?: return null\n" +
+            "    val out = ArrayList<${t.itemKotlin}>(items.size)\n" +
+            "    for (x in items) if (!x.isNull) out.add(${readCase(t.item, "x")} ?: return null)\n" +
+            "    return ${t.wrap("out")}\n}\n"
+    }
 
     /**
      * A reader of an object from its fields (also an action's or tool's params): absent or null fields

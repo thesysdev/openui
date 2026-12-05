@@ -609,7 +609,10 @@ internal object EvaluatorCalls {
         } catch (e: Throwable) {
             // Any throw, an Error too (`TODO()`, a StackOverflowError), as lang-core's catch; the VM's own failures propagate.
             if (e is VirtualMachineError && e !is StackOverflowError) throw e
-            s.reportRaw("@$name threw: ${e.message ?: e.toString()}")
+            // The message's first line: a decoder's message goes on with the input it read (kotlinx.serialization
+            // `JSON input: ...`, Jackson `at [Source: ...]`), which is no reason and may hold the app's data.
+            val reason = e.message?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: e.toString()
+            s.reportRaw("@$name threw: $reason")
             return Lowered.NULL
         }
         val returns = (def as? OpenUIObject)?.get("returns")

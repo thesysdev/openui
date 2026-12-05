@@ -2,6 +2,7 @@ package com.openui.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,17 @@ public class OpenUIState internal constructor(initial: OpenUIStateSnapshot, priv
 
     internal fun update(state: OpenUIStateSnapshot) { current.value = state }
 
+    /**
+     * A new `saved` reached [rememberOpenUIState]: loaded into this holder (and its message) while the user
+     * has not edited the message, ignored after. The holder stays the same, so an app saving every change
+     * back (`onStateUpdate`) keeps the message's runtime and its running plans.
+     */
+    internal fun savedArrived(saved: OpenUIStateSnapshot) {
+        val s = session
+        if (s == null) { if (saved.keys.isNotEmpty()) update(saved); return }
+        if (s.loadSavedState(saved)) update(saved)
+    }
+
     public companion object {
         /**
          * The largest state, in characters of JSON, saved in the instance-state Bundle (8 KB in the
@@ -92,8 +104,9 @@ public class OpenUIState internal constructor(initial: OpenUIStateSnapshot, priv
 /**
  * A message's state holder, saved with the composition ([rememberSaveable]): pass it to [OpenUIView]
  * as `state`. [saved] is a state persisted earlier with [OpenUIState.toJson] (invalid JSON, or JSON
- * that is not an object, starts empty); a new [saved] makes a new holder from it, and the view loads it into the message while the
- * user has not edited it yet (so `saved` may arrive after the message is first shown).
+ * that is not an object, starts empty). The holder is the same for every [saved]: a new one loads into the message while
+ * the user has not edited it yet (so `saved` may arrive after the message is first shown), and saving each change
+ * back from `onStateUpdate` keeps the message's runtime (its query results and running plans).
  *
  * What the app persists is the source of truth: the instance-state Bundle is a cache for configuration
  * changes and process death, and a state over [OpenUIState.MaxSavedChars] is not put in it: the
@@ -101,8 +114,17 @@ public class OpenUIState internal constructor(initial: OpenUIStateSnapshot, priv
  */
 @Composable
 public fun rememberOpenUIState(saved: String? = null): OpenUIState {
-    val holder = rememberSaveable(saved, saver = OpenUIState.Saver) { OpenUIState(OpenUIState.parse(saved), appOwned = false) }
+    val holder = rememberSaveable(saver = OpenUIState.Saver) { OpenUIState(OpenUIState.parse(saved), appOwned = false) }
     remember(holder) { HolderLease(holder) }
+    // One holder for the message, whatever `saved` becomes: a later one loads into it (a state the app loaded
+    // late), and the app's own save of a change (the usual echo) changes nothing.
+    val last = remember(holder) { arrayOf(saved) }
+    SideEffect {
+        if (last[0] != saved) {
+            last[0] = saved
+            holder.savedArrived(OpenUIState.parse(saved))
+        }
+    }
     return holder
 }
 

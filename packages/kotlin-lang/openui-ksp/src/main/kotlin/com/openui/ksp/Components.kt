@@ -65,6 +65,8 @@ private fun OpenUIProcessor.componentClassParams(f: KSFunctionDeclaration): Comp
     for (p in f.parameters) {
         val n = p.name!!.asString()
         if (p.type.resolve().qn() == "androidx.compose.ui.Modifier") { takesModifier = true; continue }
+        // The generated class would pass the props to `fn` as one value each.
+        if (varargParam(p, "`$fn` parameter `$n`")) return null
         // `<Fn>Component.invoke(modifier: Modifier)` passes the caller's modifier on as `modifier`.
         if (n == "modifier") {
             log.error("OpenUI: `$fn` parameter `modifier`: a component's `modifier` is the caller's `Modifier` (`$cls` passes it on by that name); " +

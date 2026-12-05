@@ -141,9 +141,12 @@ public class OpenUIRules(
     public val maxLength: Double? = null,
     public val pattern: String? = null,
 ) {
+    /** The rules' names in the order the model wrote them (read by [of]): validation checks them in that order, as react-ui. */
+    private var order: List<String>? = null
+
     override fun equals(other: Any?): Boolean = other is OpenUIRules && other.required == required && other.email == email &&
         other.url == url && other.numeric == numeric && other.min == min && other.max == max &&
-        other.minLength == minLength && other.maxLength == maxLength && other.pattern == pattern
+        other.minLength == minLength && other.maxLength == maxLength && other.pattern == pattern && other.order == order
     override fun hashCode(): Int = listOf(required, email, url, numeric, min, max, minLength, maxLength, pattern).hashCode()
 
     public companion object {
@@ -168,6 +171,8 @@ public class OpenUIRules(
             rules.minLength?.let { entries.add("minLength" to OpenUIValue.of(it)) }
             rules.maxLength?.let { entries.add("maxLength" to OpenUIValue.of(it)) }
             rules.pattern?.let { entries.add("pattern" to OpenUIValue.of(it)) }
+            // As written (`{minLength: 5, email: true}` reports the length first); the others after.
+            rules.order?.let { o -> entries.sortBy { e -> o.indexOf(e.first).let { if (it < 0) Int.MAX_VALUE else it } } }
             return OpenUIObject.of(*entries.toTypedArray())
         }
 
@@ -177,6 +182,7 @@ public class OpenUIRules(
             fun b(k: String) = o[k]?.boolOrNull()
             fun n(k: String) = o[k]?.numberOrNull()?.takeIf { it.isFinite() }
             return OpenUIRules(b("required"), b("email"), b("url"), b("numeric"), n("min"), n("max"), n("minLength"), n("maxLength"), o["pattern"]?.stringOrNull())
+                .also { it.order = o.keys.toList() }
         }
     }
 }
@@ -185,15 +191,18 @@ public class OpenUIRules(
  * The component children of one slot (a prop, or an object prop's field by dotted path) in the order
  * the runtime found them: every component value inside the slot's arrays, depth first. What the code
  * openui-ksp generates reads lists and unions of components with: each component value it meets takes
- * the next child. Not for app code.
+ * the next child. [prop] names the slot in a report of a child of another type. Not for app code.
  */
 @OpenUIInternalApi
-public class OpenUIChildCursor(children: List<OpenUIChild>) {
+public class OpenUIChildCursor(children: List<OpenUIChild>, private val prop: String = "") {
     private val items = children.filter { it.typeName != null }
     private var position = 0
 
     /** The next component child; null when there is none left. */
     public fun next(): OpenUIChild? = items.getOrNull(position)?.also { position++ }
+
+    /** [child] is none of the slot's components: reported ([OpenUIComponentContext.wrongChild]); null. */
+    public fun wrong(ctx: OpenUIComponentContext, child: OpenUIChild): Nothing? = ctx.wrongChild(prop, child)
 
     /** Passes over the component children of [value] that are not read (components inside its arrays, depth first). */
     public fun skip(value: OpenUIValue) { skip(value, 0) }
@@ -208,6 +217,19 @@ public class OpenUIChildCursor(children: List<OpenUIChild>) {
             else read(x)?.let { out.add(it) }
         }
         for (x in items) add(x, 0)
+    }
+
+    /**
+     * Whether every item of [value] is a component (nested arrays in place, null items skipped): a union's
+     * list-of-components case fits it, and an array holding a string or number is another case's.
+     */
+    public fun holdsOnlyComponents(value: OpenUIArray): Boolean {
+        fun fits(x: OpenUIValue, depth: Int): Boolean = when {
+            x is OpenUIElement || x.isNull -> true
+            x is OpenUIArray -> depth < OpenUILimits.NESTING_LIMIT && x.items.all { fits(it, depth + 1) }
+            else -> false
+        }
+        return value.items.all { fits(it, 0) }
     }
 
     private fun skip(value: OpenUIValue, depth: Int) {

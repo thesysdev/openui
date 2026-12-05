@@ -316,6 +316,7 @@ internal fun OpenUIProcessor.fieldsOf(
     var ok = true
     for (p in params) {
         val n = p.name!!.asString()
+        if (varargParam(p, "$owner parameter `$n`")) { ok = false; continue }
         val t = p.type.resolve()
         // A compiled class (another module, a library) has no source here: its parameters are reported at the use.
         val compiled = p.location !is FileLocation

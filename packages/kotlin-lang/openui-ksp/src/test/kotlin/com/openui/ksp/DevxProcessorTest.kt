@@ -173,7 +173,7 @@ class DevxProcessorTest {
             "OpenUIProp.of(\"rules\", OpenUIRules.type)",
             // Optional: the value type is nullable.
             "OpenUIProp.of(\"value\", OpenUIPropType.Text, bindable = true)",
-            "val value = __openui_ctx.binding<kotlin.String?>(\"value\", null, { __openui_v -> __openui_v.stringOrNull() }, { __openui_x -> if (__openui_x == null) OpenUIValue.NULL else OpenUIValue.of(__openui_x) })",
+            "val value = __openui_ctx.binding<kotlin.String?>(\"value\", null, { __openui_v -> __openui_v.stringOrNull() ?: __openui_v.toJsString() }, { __openui_x -> if (__openui_x == null) OpenUIValue.NULL else OpenUIValue.of(__openui_x) })",
         )) assertTrue(s in seat, "missing `$s` in\n$seat")
         assertTrue("role =" !in seat, seat)
         val counter = run.generated.getValue("CounterOpenUIComponent.kt")
@@ -358,7 +358,7 @@ class DevxProcessorTest {
         val shelf = run.generated.getValue("ShelfOpenUIComponent.kt")
         assertTrue("OpenUIProp.of(\"tile\", OpenUIPropType.Component(listOf(\"Tile\")), required = true)" in shelf, shelf)
         assertTrue("OpenUIProp.of(\"other\", OpenUIPropType.Component(listOf(\"Card\")), required = true)" in shelf, shelf)
-        assertTrue("if (__openui_c.typeName == \"Card\") n.ElsewhereComponent.of(__openui_ctx, __openui_c) else null" in shelf, shelf)
+        assertTrue("if (__openui_c.typeName == \"Card\") n.ElsewhereComponent.of(__openui_ctx, __openui_c) else __openui_ctx.wrongChild(\"other\", __openui_c)" in shelf, shelf)
     }
 
     @Test
@@ -443,7 +443,7 @@ class DevxProcessorTest {
             "OpenUIProp.of(\"button\", OpenUIPropType.Component(listOf(\"Button\"))))), required = true)") in card, card)
         assertTrue("p + \".button\"" in card && "p + \".price\"" in card, "object fields read their components at `footer.x`:\n$card")
         assertTrue("OpenUIProp.of(\"grid\", OpenUIPropType.ArrayOf(OpenUIPropType.ArrayOf(OpenUIPropType.Component(listOf(\"Button\")))), required = true)" in card, card)
-        assertTrue("OpenUIChildCursor(__openui_ctx.childrenOf(\"grid\"))" in card, card)
+        assertTrue("OpenUIChildCursor(__openui_ctx.childrenOf(\"grid\"), \"grid\")" in card, card)
         val bad = process("""
             package c
 
@@ -616,7 +616,7 @@ class DevxProcessorTest {
         val chart = run.generated.getValue("LineChartOpenUIComponent.kt")
         // Prompt: `series: Series[]`, as react-lang prints a ref to a component.
         assertTrue("OpenUIProp.of(\"series\", OpenUIPropType.ArrayOf(OpenUIPropType.Component(listOf(\"Series\"))), required = true)" in chart, chart)
-        assertTrue("if (ch.typeName == \"Series\") m.SeriesModel.of(__openui_ctx, ch) else null" in chart, chart)
+        assertTrue("if (ch.typeName == \"Series\") m.SeriesModel.of(__openui_ctx, ch) else k.wrong(__openui_ctx, ch)" in chart, chart)
         assertTrue("public val series: List<Series> get()" in run.generated.getValue("LineChartComponent.kt"))
         // A plain data class stays an inline object.
         val card = run.generated.getValue("CardOpenUIComponent.kt")
@@ -964,5 +964,29 @@ class DevxProcessorTest {
         assertEquals(listOf(7 to "OpenUI: `Badge` parameter `modifier`: a component's `modifier` is the caller's `Modifier` (`BadgeComponent` passes it on by that name); " +
             "rename this parameter or make it `modifier: Modifier`."), run.errors)
         assertTrue("ChipComponent.kt" in run.generated, run.generated.keys.toString())
+    }
+
+    /**
+     * QA 66: a vararg parameter is rejected on the declaration, not left to fail inside the generated code (a data
+     * class cannot take one: the compiler rejects it).
+     */
+    @Test
+    fun aVarargParameterIsABuildErrorNamingTheList() {
+        val run = process("""
+            package v
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import com.openui.annotations.OpenUIComponent
+            import com.openui.annotations.OpenUIFunction
+
+            @OpenUIComponent @Composable fun Tags(vararg tags: String, modifier: Modifier = Modifier) {}
+            @OpenUIFunction fun joinAll(vararg parts: String): String = parts.joinToString()
+        """)
+        val messages = run.errors.map { it.second }
+        fun has(s: String) = assertTrue(messages.any { s in it }, "no error with `$s` in\n${messages.joinToString("\n")}")
+        has("OpenUI: `Tags` parameter `tags`: a vararg parameter is not supported; take a list: `tags: List<String>`.")
+        has("function `joinAll` parameter `parts`: a vararg parameter is not supported; take a list: `parts: List<String>`.")
+        assertEquals(2, run.errors.size, messages.joinToString("\n"))
     }
 }

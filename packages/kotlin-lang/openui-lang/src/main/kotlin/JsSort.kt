@@ -89,9 +89,12 @@ internal object JsSort {
     }
 }
 
-/** `String.prototype.localeCompare` with the root locale; one instance per evaluation (no shared collator). */
+/**
+ * `String.prototype.localeCompare` in the user's locale (the default locale, as a browser uses the user's
+ * language: Swedish sorts ä after z); one instance per evaluation (no shared collator).
+ */
 internal class LocaleCompare {
-    private val collator: Collator = Collator.getInstance(Locale.ROOT).also {
+    private val collator: Collator = Collator.getInstance(Locale.getDefault()).also {
         it.strength = Collator.TERTIARY
         it.decomposition = Collator.CANONICAL_DECOMPOSITION
     }

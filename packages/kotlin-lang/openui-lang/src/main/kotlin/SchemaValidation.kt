@@ -137,16 +137,18 @@ internal object SchemaValidation {
 
     /**
      * A union in a component prop (native; lang-core passes any value through): the first case the
-     * value fits gives it. A number or boolean that fits no case becomes its JavaScript text when a case
+     * value fits whole gives it. A number or boolean that fits no case becomes its JavaScript text when a case
      * is a plain `string`; any other value that fits no case is a `type-mismatch` and invalid (nothing is
      * reported while the element streams). A named type alone (`$ref`) is not checked.
      */
     private fun validateUnion(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         val options = unionOptions(s) ?: return value
-        val quiet = Quiet(sink)
         for (o in options.array) {
+            // A case fits when its check reports nothing: one that only keeps a value by dropping some of
+            // it (the items of `[1, 2]` checked as `string[]`) does not fit (zod).
+            val quiet = Quiet(sink)
             val r = validate(value, o, component, path, quiet, depth + 1)
-            if (r is Lowered) return r
+            if (r is Lowered && quiet.issues == 0) return r
         }
         val type = JsCoercion.typeOf(value)
         if ((type == "number" || type == "boolean") && options.array.any { o ->

@@ -25,6 +25,9 @@ import com.openui.lang.OpenUIValue
 import com.openui.lang.OpenUIError
 import com.openui.lang.OpenUIException
 
+/** The longest polling interval, in seconds (about 24.8 days, the browser `setInterval` limit); a longer one polls this often. */
+internal const val MAX_REFRESH_SECONDS = 2_147_483.0
+
 /**
  * What the query manager needs from its session: the provider read at call time (react-lang's
  * stable provider ref), the coroutine scope, and a way to ask for a refresh after a change.
@@ -79,6 +82,9 @@ internal class QueryManager(private val host: QueryHost) {
     private val queries = LinkedHashMap<String, Entry>()
     /** Queries whose cache key could not be built (arguments past the parser's string limit). */
     private val keyErrors = LinkedHashMap<String, OpenUIError>()
+    /** Queries whose `refreshInterval` is not a number of seconds, 0 or more (NaN, negative): reported, they do not poll. */
+    private val invalidIntervals = ArrayList<OpenUIError>()
+
     /** More queries ask to poll than [QueryHost.pollingQueries]: one `size-limit` error for the message. */
     private var pollingLimit: OpenUIError? = null
     private val mutations = LinkedHashMap<String, MutationEntry>()
@@ -144,6 +150,7 @@ internal class QueryManager(private val host: QueryHost) {
         val out = ArrayList<OpenUIError>()
         for (q in queries.values) q.error?.let(out::add)
         out.addAll(keyErrors.values)
+        out.addAll(invalidIntervals)
         pollingLimit?.let(out::add)
         for (m in mutations.values) m.error?.let(out::add)
         return out
@@ -200,6 +207,7 @@ internal class QueryManager(private val host: QueryHost) {
         }
         var polling = 0
         pollingLimit = null
+        invalidIntervals.clear()
         for (node in queryNodes) {
             if (!node.complete) continue
             val cacheKey = try {
@@ -225,9 +233,13 @@ internal class QueryManager(private val host: QueryHost) {
             val entry = cache[cacheKey]
             val settled = entry != null && (entry.data != null || entry.failed)
             if (host.provider != null && !settled && entry?.inFlight != true) executeFetch(cacheKey, node.statementId)
-            // A non-finite or non-positive interval does not poll; a shorter one than the floor uses the floor.
+            // 0 (or none) does not poll; NaN or a negative one does not either and is reported; the rest is
+            // clamped to the floor and to MAX_REFRESH_SECONDS (the Swift renderer's limits).
             val requested = node.refreshInterval ?: 0.0
-            var interval = if (!requested.isFinite() || requested <= 0) 0.0 else maxOf(requested, host.minRefreshSeconds.coerceAtLeast(0.001))
+            if (requested.isNaN() || requested < 0) invalidIntervals += OpenUIError(ErrorSource.Runtime, ErrorCode.RuntimeError,
+                "Query refreshInterval must be a number of seconds, 0 or more; it does not poll", node.statementId, "Query", toolName = node.toolName)
+            var interval = if (requested.isNaN() || requested <= 0) 0.0
+                else minOf(maxOf(requested, host.minRefreshSeconds.coerceAtLeast(0.001)), MAX_REFRESH_SECONDS)
             // Past the polling cap a query is fetched as usual but does not poll.
             if (interval > 0 && ++polling > host.pollingQueries) {
                 interval = 0.0
