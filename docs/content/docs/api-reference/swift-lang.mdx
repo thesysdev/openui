@@ -109,7 +109,7 @@ OpenUIView(text, isStreaming: isStreaming, state: $state)
 | `.onOpenUIAction(_:_:)` | A typed handler for one `@OpenUIAction`; it consumes the action        |
 | `.onOpenUIError(_:)`    | `[OpenUIError]` after the stream ends and when the list changes        |
 
-The modifiers are environment values: set them on each view or on a container.
+The modifiers are environment values: set them on each view or on a container, except `.onOpenUIError`, which goes on each view because each message reports its own list.
 
 Pass a trailing closure to compose the message with your own loading and failure UI, like `Renderer` slots in React:
 
