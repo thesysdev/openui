@@ -11,14 +11,18 @@ Angular bindings for OpenUI Lang. Define model-renderable Angular components, ge
 ## Install
 
 ```bash
-npm install @openuidev/angular-lang
-# or
-pnpm add @openuidev/angular-lang
+npm install @openuidev/angular-lang zod
 ```
 
-**Peer dependencies:** `@angular/core`, `@angular/common`, `rxjs`, `zod`
+**Peer dependencies:** `@angular/core`, `@angular/common`, `zod ^4.0.8`
 
-This package works with `@openuidev/lang-core` ^0.4 (OpenUI Lang 0.5). OpenUI Lang 1.0 features need the React renderer, `@openuidev/react-lang` 1.x, for now.
+This package is a thin Angular view layer over the `@openuidev/lang-core` 1.3 runtime
+(`@openuidev/lang-core/runtime`): parsing, state, queries, mutations, actions and error
+collection run in lang-core, the same code `@openuidev/react-lang` runs on. lang-core comes in as
+a dependency and angular-lang re-exports what components need; if your app also imports
+`@openuidev/lang-core` directly, keep it on 1.3.
+
+Upgrading from 0.4: see the [changelog](https://github.com/thesysdev/openui/blob/main/packages/angular-lang/CHANGELOG.md).
 
 ## Overview
 
@@ -30,166 +34,397 @@ This package works with `@openuidev/lang-core` ^0.4 (OpenUI Lang 0.5). OpenUI La
 
 ## Quick Start
 
-### 1. Define a component
+One file: three components bound to their schemas, the library, and a view that renders a
+streamed message and shows its errors. `defineComponent` checks that each component's `props`
+input accepts what its schema produces, so a schema paired with the wrong component does not
+compile.
 
-```ts
-import { Component, Input } from "@angular/core";
-import { defineComponent } from "@openuidev/angular-lang";
+```ts openui-quickstart
+import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
 import { z } from "zod/v4";
+import {
+  RenderNode,
+  Renderer,
+  action,
+  createLibrary,
+  defineComponent,
+  injectIsStreaming,
+  injectTriggerAction,
+  type ActionEvent,
+  type OpenUIError,
+  type ToolProviderInput,
+} from "@openuidev/angular-lang";
 
+const stackSchema = z.object({ children: z.array(z.unknown()) });
 @Component({
-  selector: "demo-greeting",
-  standalone: true,
-  template: `<div>Hello, {{ props?.name }}!</div>`,
+  selector: "qs-stack",
+  imports: [RenderNode],
+  template: `<div class="qs-stack"><openui-render-node [value]="props().children" /></div>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DemoGreetingComponent {
-  @Input() props: { name: string; mood?: "happy" | "excited" } | null = null;
-  @Input() renderNode: ((value: unknown) => unknown) | null = null;
-  @Input() statementId: string | undefined = undefined;
+class StackView {
+  readonly props = input.required<z.infer<typeof stackSchema>>();
 }
 
-export const Greeting = defineComponent({
-  name: "Greeting",
-  description: "Displays a greeting message",
-  props: z.object({
-    name: z.string().describe("The person's name"),
-    mood: z.enum(["happy", "excited"]).optional().describe("Tone of the greeting"),
-  }),
-  component: DemoGreetingComponent,
+const textSchema = z.object({
+  text: z.string(),
+  size: z.enum(["default", "large-heavy"]).optional(),
 });
-```
-
-### 2. Create a library
-
-```ts
-import { createLibrary } from "@openuidev/angular-lang";
-
-export const library = createLibrary({
-  components: [Greeting],
-  root: "Greeting",
-});
-```
-
-### 3. Generate a system prompt
-
-```ts
-const systemPrompt = library.prompt({
-  preamble: "You are a helpful assistant.",
-  additionalRules: ["Always greet the user by name."],
-  examples: ['root = Greeting("Alice", "happy")'],
-});
-```
-
-### 4. Render streamed output
-
-```ts
-import { Component } from "@angular/core";
-import { Renderer } from "@openuidev/angular-lang";
-
 @Component({
-  selector: "assistant-message",
-  standalone: true,
-  imports: [Renderer],
-  template: `
-    <openui-renderer
-      [response]="response"
-      [library]="library"
-      [isStreaming]="isStreaming"
-      (action)="handleAction($event)"
-    />
-  `,
+  selector: "qs-text",
+  template: `@if (props().size === "large-heavy") {
+      <h2>{{ props().text }}</h2>
+    } @else {
+      <p>{{ props().text }}</p>
+    }`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AssistantMessageComponent {
-  response: string | null = null;
-  isStreaming = false;
-  library = library;
+class TextView {
+  readonly props = input.required<z.infer<typeof textSchema>>();
+}
 
-  handleAction(event: unknown) {
-    console.log("Action:", event);
+const buttonSchema = z.object({
+  label: z.string(),
+  action: action().optional(),
+  variant: z.enum(["primary", "secondary"]).optional(),
+});
+@Component({
+  selector: "qs-button",
+  template: `<button [disabled]="isStreaming()" (click)="press()">{{ props().label }}</button>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ButtonView {
+  readonly props = input.required<z.infer<typeof buttonSchema>>();
+  private readonly trigger = injectTriggerAction();
+  protected readonly isStreaming = injectIsStreaming();
+  press(): void {
+    const { label, action } = this.props();
+    void this.trigger(label, undefined, action);
   }
 }
+
+/** Built once at module scope: every message shares the library and its cached schema. */
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: stackSchema,
+      component: StackView,
+    }),
+    defineComponent({
+      name: "TextContent",
+      description: "A paragraph of text",
+      props: textSchema,
+      component: TextView,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button that runs its action",
+      props: buttonSchema,
+      component: ButtonView,
+    }),
+  ],
+});
+
+@Component({
+  selector: "quick-start-view",
+  imports: [Renderer],
+  template: ` <openui-renderer
+      [response]="source()"
+      [isStreaming]="isStreaming()"
+      [library]="library"
+      [toolProvider]="toolProvider()"
+      [initialState]="initialState()"
+      (action)="action.emit($event)"
+      (stateUpdate)="stateUpdate.emit($event)"
+      (error)="errors.set($event)"
+    />
+    @if (errors().length) {
+      <ul data-testid="errors">
+        @for (e of errors(); track $index) {
+          <li>
+            {{ e.message }}
+            @if (e.hint) {
+              ({{ e.hint }})
+            }
+          </li>
+        }
+      </ul>
+    }`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class QuickStartView {
+  readonly source = input.required<string>();
+  readonly isStreaming = input.required<boolean>();
+  readonly toolProvider = input.required<ToolProviderInput>();
+  readonly initialState = input<Record<string, unknown>>();
+  readonly action = output<ActionEvent>();
+  readonly stateUpdate = output<Record<string, unknown>>();
+  protected readonly library = library;
+  protected readonly errors = signal<OpenUIError[]>([]);
+}
 ```
+
+- `source` is the raw model output (or a stored message written with `buildMessage`), growing as
+  it streams; set `isStreaming` to `false` when the stream ends.
+- `toolProvider` answers `Query()` and `Mutation()`: a map of async functions, or an MCP client.
+  Each call reads the current provider, so a new object is used by the next fetch without a
+  refetch.
+- `(action)` receives button events (`continue_conversation` carries the form state); send them
+  back to the model as the next user turn.
+- The prompt for the model comes from the same library: `library.prompt({ preamble, examples })`.
 
 ## API Reference
 
 ### Component Definition
 
-| Export | Description |
-| :--- | :--- |
-| `defineComponent(config)` | Define a single component with a name, Zod props schema, description, and Angular renderer |
-| `createLibrary(definition)` | Create a library from an array of defined components |
+| Export                      | Description                                                                                                                                                                                        |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defineComponent(config)`   | Define a single component with a name, Zod props schema, description, and Angular renderer                                                                                                         |
+| `defineFunction(config)`    | A library function the model calls as `@Name(...)` ([docs](https://openui.com/docs/openui-lang/functions))                                                                                         |
+| `defineAction(config)`      | A custom action step a button can run, delivered to `(action)` as `{ type: name, params }` ([docs](https://openui.com/docs/openui-lang/actions))                                                   |
+| `createLibrary(definition)` | A library from components, functions and actions                                                                                                                                                   |
+| `library.extend(extension)` | Derive a new library (`LibraryExtension`: components `add` / `override` / `remove`, functions and actions `add`); the base stays untouched. Create it at module scope: parsers memoize by identity |
+| `action()`                  | Schema for an action prop (one step, or `Action([...])`)                                                                                                                                           |
+| `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read and write it with `injectStateField()`                                                                                                             |
+
+Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
+
+```ts
+import { Component, input } from "@angular/core";
+import {
+  action,
+  createLibrary,
+  defineAction,
+  defineComponent,
+  defineFunction,
+  reactive,
+} from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+
+const Percent = defineFunction({
+  name: "Percent",
+  description: "part as a percentage of total",
+  params: z.object({ part: z.number(), total: z.number() }),
+  returns: z.number(),
+  fn: ({ part, total }) => (total ? (part / total) * 100 : 0),
+});
+const Share = defineAction({
+  name: "Share",
+  description: "share the result",
+  params: z.object({ to: z.string() }),
+});
+// In a component's props: an action prop, and a prop a `$variable` can bind both ways
+const greetingProps = z.object({ name: z.string(), action: action().optional() });
+export const inputProps = z.object({ name: z.string(), value: reactive(z.string().optional()) });
+
+@Component({ selector: "app-greeting", template: `<p>Hello, {{ props().name }}</p>` })
+class GreetingView {
+  readonly props = input.required<z.infer<typeof greetingProps>>();
+}
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Greets someone by name",
+  props: greetingProps,
+  component: GreetingView,
+});
+
+export const library = createLibrary({
+  components: [Greeting],
+  root: "Greeting",
+  functions: [Percent],
+  actions: [Share],
+});
+```
 
 ### Rendering
 
-| Export | Description |
-| :--- | :--- |
-| `Renderer` | Standalone Angular component class for OpenUI Lang rendering |
-| `OpenUiRendererComponent` | Named Angular component export for the same renderer |
-| `<openui-renderer>` | Renderer selector used in templates |
+| Export                                        | Description                                                    |
+| :-------------------------------------------- | :------------------------------------------------------------- |
+| `Renderer`                                    | Standalone Angular component class for OpenUI Lang rendering   |
+| `OpenUiRendererComponent`                     | Named Angular component export for the same renderer           |
+| `<openui-renderer>`                           | Renderer selector used in templates                            |
+| `RenderNode` / `<openui-render-node [value]>` | Renders a prop value (element, array, text) inside a component |
 
-**`RendererProps`:**
+`response` may also be a stored message with protocol markers (`buildMessage` / `parseMessage`).
+Without projected content the Renderer shows its default content. Project slots to compose your own
+(react-lang `Renderer.Root` + slots):
 
-| Prop | Type | Description |
-| :--- | :--- | :--- |
-| `response` | `string \| null` | Raw OpenUI Lang text from the model |
-| `library` | `Library` | Component library from `createLibrary()` |
-| `isStreaming` | `boolean` | Whether the model is still streaming |
-| `onAction` / `(action)` | `(event: ActionEvent) => void` | Callback or output when a component triggers an action |
-| `onStateUpdate` / `(stateUpdate)` | `(state: Record<string, unknown>) => void` | Callback or output when form field values change |
-| `initialState` | `Record<string, unknown>` | Initial form state for hydration |
-| `onParseResult` / `(parseResult)` | `(result: ParseResult \| null) => void` | Callback or output when the parse result changes |
-| `toolProvider` | `Record<string, Function> \| McpClientLike \| null` | Tool provider for executing `Query()` and `Mutation()` calls |
-| `queryLoader` | `Type<unknown> \| null` | Custom Angular loading component shown during query loading |
-| `onError` / `(error)` | `(errors: OpenUIError[]) => void` | Callback or output for structured parser, query, and render errors |
+```html
+<openui-renderer [response]="response" [library]="library" [toolProvider]="tools">
+  <openui-renderer-query-loading />
+  <openui-renderer-content />
+  <openui-renderer-query-error>
+    Data failed to load <button openuiRendererRetry>Retry</button>
+  </openui-renderer-query-error>
+</openui-renderer>
+```
+
+| Slot                                | Description                                                                                           |
+| :---------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `<openui-renderer-default-content>` | What the Renderer shows without projected content: content dimmed while queries load, with the loader |
+| `<openui-renderer-content>`         | Generated content; hidden while queries fail or while `[hideContent]` is set (it stays mounted)       |
+| `<openui-renderer-query-loading>`   | Projected content (or the loader) while queries load and none failed                                  |
+| `<openui-renderer-query-error>`     | Projected content while queries fail                                                                  |
+| `button[openuiRendererRetry]`       | Retries failed queries; disabled while loading or when nothing failed                                 |
+| `injectRendererQuery()`             | `Signal<{ isLoading, errors, retry, isRetrying }>` of the nearest Renderer                            |
+
+Angular creates projected content even while its slot is hidden. Wrap a slot's content in an
+`<ng-template>` to create it only while the slot shows (as react-lang renders a slot's children).
+
+**Inputs:**
+
+| Input          | Type                                                                                        | Description                                                                             |
+| :------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- |
+| `response`     | `string \| null`                                                                            | OpenUI Lang text from the model, or a stored message with protocol markers              |
+| `library`      | `Library \| null`                                                                           | Component library from `createLibrary()`; `null` (e.g. `lib$ \| async`) renders nothing |
+| `isStreaming`  | `boolean`                                                                                   | Whether the model is still streaming                                                    |
+| `initialState` | `Record<string, unknown>`                                                                   | State to restore: `$`-prefixed keys are binding defaults, the rest is form state        |
+| `toolProvider` | `ToolProviderInput` (`Record<string, (args) => Promise<unknown>> \| McpClientLike \| null`) | Tool provider for `Query()` and `Mutation()` calls; a new identity is a new provider    |
+| `queryLoader`  | `Type<unknown> \| null`                                                                     | Component shown while queries load (default: a spinner)                                 |
+
+**Outputs:**
+
+| Output          | Payload                   | Description                                                   |
+| :-------------- | :------------------------ | :------------------------------------------------------------ |
+| `(action)`      | `ActionEvent`             | A component triggered an action (the only action channel)     |
+| `(stateUpdate)` | `Record<string, unknown>` | The state store changed (declared defaults do not count)      |
+| `(parseResult)` | `ParseResult \| null`     | The parse result changed                                      |
+| `(error)`       | `OpenUIError[]`           | Structured errors, `[]` when resolved (see [Errors](#errors)) |
 
 #### Errors
 
-`ParseResult.meta.errors` contains structured `OpenUIError` objects. Each error has a `code` for consumer-side filtering:
+`(error)` emits the current list of structured `OpenUIError`s whenever it changes: parser and
+validation errors, runtime evaluation errors, render errors and query errors together. It emits
+`[]` when they are resolved, and once when a new response starts streaming (errors are not
+reported while streaming, so a correction loop sees a clean slate). Without an `(error)` listener
+the Renderer logs them once with `console.error`. See
+[Reliability](https://www.openui.com/docs/openui-lang/reliability) for how to send them back to the
+model.
 
-| Code | Meaning |
-| :--- | :--- |
-| `missing-required` | Required prop absent with no default |
-| `null-required` | Required prop explicitly null with no default |
-| `unknown-component` | Component name not found in the library schema |
-| `excess-args` | More positional args passed than the schema defines |
-| `tool-not-found` | A `Query()` or `Mutation()` tool was not registered |
-| `tool-error` | A registered query tool threw an error |
-| `mcp-error` | An MCP tool call returned an MCP error envelope |
-| `render-error` | An Angular component threw during render and the last good subtree was preserved |
+```ts
+interface OpenUIError {
+  source: "parser" | "runtime" | "query" | "mutation";
+  code: OpenUIErrorCode;
+  message: string; // human and LLM readable
+  statementId?: string; // the statement to patch, e.g. "header"
+  component?: string; // component type, e.g. "BarChart" or "Query"
+  path?: string; // prop path, e.g. "/title"
+  toolName?: string; // query and mutation errors
+  hint?: string; // actionable fix context: available components, signatures
+  severity?: "warning"; // the program still renders; absent means error
+}
+```
 
-Errors stay structured so host apps can log them, surface them, or feed them back into an automated correction loop.
+| Code                | Meaning                                                                                     |
+| :------------------ | :------------------------------------------------------------------------------------------ |
+| `missing-required`  | Required prop absent with no default                                                        |
+| `null-required`     | Required prop explicitly null with no default                                               |
+| `unknown-component` | Component name not found in the library                                                     |
+| `inline-reserved`   | `Query()` or `Mutation()` used inline as a value instead of as a top-level statement        |
+| `excess-args`       | More positional arguments than the schema defines                                           |
+| `type-mismatch`     | An argument does not match the prop's type                                                  |
+| `unknown-function`  | `@Name(...)` is not a built-in, library function or action step; the call evaluates to null |
+| `query-cycle`       | Queries read each other's results in a cycle, so none of them runs                          |
+| `no-root`           | No usable `root` statement (a warning when another statement renders instead)               |
+| `runtime-error`     | Evaluating an expression failed                                                             |
+| `render-error`      | An Angular component threw while rendering; its last good element is shown instead          |
+| `parse-exception`   | The parser threw                                                                            |
+| `parse-failed`      | The response is not openui-lang at all                                                      |
+| `tool-not-found`    | A `Query()` or `Mutation()` tool is not provided                                            |
+| `tool-error`        | A query tool threw                                                                          |
+| `mcp-error`         | An MCP tool call returned an MCP error envelope                                             |
 
-### Parser, Prompt, and Server-Side Utilities
+Errors with `severity: "warning"` describe a program that still renders (for example `no-root`
+when there is no `root` statement and the first statement calling the root component renders
+instead); filter on it to decide whether to ask the model for a fix. In a correction loop, send the
+non-warning errors (message, statementId, hint) back to the model and stream its patch, merged
+with `mergeStatements`:
 
-| Export | Description |
-| :--- | :--- |
-| `createParser(library)` | Create a one-shot parser for complete OpenUI Lang text |
-| `createStreamingParser(library)` | Create an incremental parser for streaming input |
-| `generatePrompt(spec)` | Generate OpenUI prompt text from a prompt spec |
-| `generateSystemPrompt(spec)` | Generate a complete system prompt |
-| `mergeStatements(...)` | Merge statement fragments into stable OpenUI Lang output |
-| `parse(source)` | Parse a full OpenUI Lang source string |
+```ts
+onError(errors: OpenUIError[]) {
+  const fixable = errors.filter((e) => e.severity !== "warning");
+  if (fixable.length) this.requestFix(fixable); // your call to the model
+}
+```
+
+Each element has its own error boundary (react-lang's ElementErrorBoundary). A component that
+throws is destroyed, and a fresh instance renders the last element that rendered well in its
+place (nothing if there is none, or if that throws too). Its `render-error` is reported once
+streaming has ended. On the next change of its element, the state, query results or the streaming
+flag, that instance takes the element again; the error clears when it renders.
+
+### Parser and prompt (server-side)
+
+Parsers take the library's JSON Schema, not the library itself:
+
+```ts
+import { createParser, createStreamingParser } from "@openuidev/angular-lang";
+
+const parser = createParser(library.toJSONSchema(), library.root);
+const result = parser.parse(output);
+
+const streaming = createStreamingParser(library.toJSONSchema(), library.root);
+streaming.push(chunk); // returns the latest ParseResult; push(chunk, true) once the stream ends
+```
+
+`result.meta.errors` holds the structured validation errors above. The parser stays permissive and
+renders what it can. `meta.unresolved` lists names referenced but never defined; during streaming
+these are expected forward references.
+
+| Export                                                   | Description                                                                                |
+| :------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `createParser(schema, rootName?)`                        | A one-shot parser: `parse(text)` returns a `ParseResult`                                   |
+| `createStreamingParser(schema, rootName?)`               | An incremental parser: `push(chunk, complete?)`, `set(fullText, complete?)`, `getResult()` |
+| `generatePrompt(spec)` / `generateSystemPrompt(spec)`    | Prompt text from a prompt spec (`library.prompt()` builds one from a library)              |
+| `mergeStatements(existing, patch, rootId?)`              | Merge a patch into a program; patch statements replace existing ones by name               |
+| `buildMessage({ content, context?, attributes?, end? })` | Write a stored message with its marker lines                                               |
+| `parseMessage(raw, { streaming? })`                      | Split a stored message into `{ content, context, attributes, end }`                        |
+
+Stored messages are described in the [message protocol](https://openui.com/docs/openui-lang/message-protocol).
 
 ### Context Helpers
 
 Use these inside Angular component renderers to interact with the OpenUI runtime.
-Call injection helpers in a constructor or field initializer. In lifecycle hooks
-such as `ngOnChanges`, pass an already-injected context to
-`setDefaultValue(options, this.openUi)`; hooks are not injection contexts.
+Call injection helpers in a constructor or field initializer of a component rendered by
+`<openui-renderer>` (hooks such as `ngOnChanges` are not injection contexts).
 
-| Helper | Description |
-| :--- | :--- |
-| `injectOpenUiContext()` | Access the full OpenUI runtime context |
-| `injectRenderNode()` | Get the recursive child renderer |
-| `injectTriggerAction()` | Trigger an action event |
-| `injectIsStreaming()` | Return a `Signal<boolean>` that tracks whether the model is streaming |
-| `injectIsQueryLoading()` | Return a `Signal<boolean>` that tracks whether any query is loading |
-| `injectGetFieldValue()` | Read a form field's current value |
-| `injectSetFieldValue()` | Set a form field's value |
-| `injectFormName()` | Get the current form name |
-| `injectStore()` | Access the underlying store |
-| `injectEvaluationContext()` | Access the runtime evaluation context |
-| `setDefaultValue(options, context?)` | Persist a default field value once streaming finishes |
+| Helper                                      | Description                                                                                                                                                                                                                                                                    |
+| :------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `injectOpenUiContext()`                     | Access the full OpenUI runtime context                                                                                                                                                                                                                                         |
+| `injectRenderNode()`                        | Deprecated: returns its argument unchanged; render children with `<openui-render-node [value]>`                                                                                                                                                                                |
+| `injectTriggerAction()`                     | Trigger an action event                                                                                                                                                                                                                                                        |
+| `injectIsStreaming()`                       | Return a `Signal<boolean>` that tracks whether the model is streaming                                                                                                                                                                                                          |
+| `injectIsQueryLoading()`                    | Return a `Signal<boolean>` that tracks whether any query is loading                                                                                                                                                                                                            |
+| `injectGetFieldValue()`                     | Read a form field's current value                                                                                                                                                                                                                                              |
+| `injectSetFieldValue()`                     | Set a form field's value                                                                                                                                                                                                                                                       |
+| `injectFormName()`                          | The enclosing form's name when the component is created (`string \| undefined`); `injectStateField` follows the name as it changes                                                                                                                                             |
+| `injectStateField(() => ({ name, value }))` | react-lang `useStateField`: `{ name, value: WritableSignal, isReactive }`. A `$binding` reads and writes the store, anything else is a form field. `value` follows the store and the props; setting it writes through the store, so `[(ngModel)]="field.value"` binds an input |
+| `injectStore()`                             | Access the underlying store                                                                                                                                                                                                                                                    |
+| `injectEvaluationContext()`                 | Access the runtime evaluation context                                                                                                                                                                                                                                          |
+| `injectSetDefaultValue(() => options)`      | react-lang `useSetDefaultValue`: an effect that hands `{ formName, componentType, name, existingValue, defaultValue }` to the runtime, which writes the default once streaming finishes unless the user set a value. Re-runs when the signals `options` reads change           |
+| `OPENUI_CONTEXT`                            | Injection token of the nearest Renderer's `OpenUiContextValue`                                                                                                                                                                                                                 |
+| `OPENUI_FORM_NAME`                          | Injection token of the enclosing form's name when the component is created (`string \| undefined`); `provideOpenUiForm()` and `RenderNode`'s `[formName]` provide it                                                                                                           |
+
+A form field binds its value signal both ways (`FormsModule` for `ngModel`):
+
+```ts
+@Component({
+  selector: "app-input",
+  imports: [FormsModule],
+  template: `<input [(ngModel)]="field.value" [disabled]="isStreaming()" />`,
+})
+export class InputView {
+  readonly props = input.required<z.infer<typeof inputSchema>>(); // { name, value: reactive(...) }
+  protected readonly field = injectStateField(() => ({
+    name: this.props().name,
+    value: this.props().value,
+  }));
+  protected readonly isStreaming = injectIsStreaming();
+}
+```
 
 Capture the streaming/loading signals once during component construction, then
 call them in templates or event handlers:
@@ -208,13 +443,14 @@ Read the field inside that reactive consumer instead of saving its initial value
 
 ### Form Validation
 
-| Export | Description |
-| :--- | :--- |
-| `injectFormValidation()` | Access form validation state |
-| `createFormValidation()` | Create a validation context |
-| `provideFormValidation()` | Provide validation state to Angular subtrees |
-| `validate(value, rules)` | Run validation rules against a value |
-| `builtInValidators` | Built-in validators such as required, email, min, and max |
+| Export                                       | Description                                                                        |
+| :------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `injectFormValidation()`                     | Access form validation state                                                       |
+| `createFormValidation()`                     | Create a validation context                                                        |
+| `provideFormValidation()`                    | Provide validation state to Angular subtrees                                       |
+| `provideOpenUiForm()` / `injectOpenUiForm()` | Providers for a Form component: its name signal (set it from props) and validation |
+| `validate(value, rules)`                     | Run validation rules against a value                                               |
+| `builtInValidators`                          | Built-in validators such as required, email, min, and max                          |
 
 ### Types
 
@@ -227,18 +463,28 @@ import type {
   ComponentRenderProps,
   ComponentGroup,
   PromptOptions,
-  RendererProps,
   ActionEvent,
   ActionPlan,
   ElementNode,
+  InjectedStateField,
   ParseResult,
   OpenUIError,
-  LibraryJSONSchema,
+  LibraryExtension,
   McpClientLike,
+  OpenUiContextValue,
+  RendererQueryState,
+  StateField,
   ToolProvider,
-  ValidationErrorCode,
 } from "@openuidev/angular-lang";
 ```
+
+| Type                      | Description                                                                                                                                              |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ComponentRenderProps<P>` | `{ props, renderNode, statementId? }`; `P` is the props type or its Zod schema (`ComponentRenderProps<typeof schema>`)                                   |
+| `InjectedStateField<T>`   | `{ name: Signal<string>, value: WritableSignal<T>, isReactive: Signal<boolean> }`, returned by `injectStateField()`                                      |
+| `LibraryExtension`        | The argument of `library.extend()`                                                                                                                       |
+| `OpenUiContextValue`      | What `injectOpenUiContext()` returns: library, streaming and loading flags, store, field accessors, `triggerAction`, `evaluationContext`, `queryManager` |
+| `RendererQueryState`      | `{ isLoading, errors, retry, isRetrying }`, from `injectRendererQuery()`                                                                                 |
 
 ## Tool Provider Support
 
@@ -266,50 +512,58 @@ The renderer accepts either:
 - a plain async function map
 - an MCP-like client with `callTool({ name, arguments })`
 
+## Known differences from react-lang
+
+- A component that throws while Angular refreshes it for one of its own local signals reaches
+  Angular's `ErrorHandler`, not `(error)`. React catches every render in the element's error
+  boundary; here the boundary covers the renders the Renderer drives (new props, state, query
+  results, the streaming flag).
+- Local component state does not survive a render error: the last good element renders in a new
+  instance (React remounts its last valid children too). While the element keeps failing, each
+  retry renders in a separate instance that replaces the fallback only once it renders, so the
+  fallback is not remounted per retry; recovery costs one remount.
+- A component that throws while tearing down: when the Renderer removes one element, the error
+  goes to Angular's `ErrorHandler` and the other elements are still torn down; when the whole
+  Renderer is destroyed, Angular tears its views down and the error propagates as in any Angular
+  view tree.
+- Omitted react-lang exports: provenance (`readSourceTarget`), `useDataSources`,
+  `WithPreviewRenderer` / `useRendererPreview`, and React's context objects (`FormNameContext`,
+  `FormValidationContext`: use `OPENUI_FORM_NAME`, `OPENUI_FORM_VALIDATION`).
+
+## API parity with react-lang
+
+| react-lang                                     | angular-lang                                                                                                                                      |
+| :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Renderer` and its slots                       | `<openui-renderer>` (`OpenUiRendererComponent`, alias `Renderer`) with projected `openui-renderer-*` slots; `Renderer.Root` is the element itself |
+| `useRendererQuery`                             | `injectRendererQuery`                                                                                                                             |
+| `createLibrary`, `defineComponent`             | same names                                                                                                                                        |
+| context hooks `use*`                           | `inject*`                                                                                                                                         |
+| `useCreateFormValidation`, `useFormValidation` | `createFormValidation`, `injectFormValidation` (over lang-core's `createFieldValidator`)                                                          |
+| `ToolProviderInput`                            | `ToolProviderInput` (and `OpenUiToolProvider` for one minor)                                                                                      |
+
 ## Component Authoring Contract
 
-Angular components registered with `defineComponent()` should accept these inputs:
+Angular components registered with `defineComponent()` declare the inputs they use; the
+renderer sets only declared ones:
 
-- `props`
-- `renderNode`
-- `statementId`
+- `props` (the evaluated props; required)
+- `renderNode` and `statementId` (optional)
 
-Nested rendering, state access, query loading state, and action dispatch all flow through the injected OpenUI context.
+Declare `props` as a signal input so templates, `computed()` and effects follow it without a
+mirrored signal:
 
-## Testing Locally
-
-From the workspace root:
-
-```bash
-pnpm --filter @openuidev/angular-lang test
-pnpm --filter @openuidev/angular-lang typecheck
-pnpm --filter @openuidev/angular-lang build
-pnpm --filter @openuidev/angular-lang lint:check
-pnpm --filter @openuidev/angular-lang format:check
-pnpm --filter @openuidev/angular-lang pack
+```ts
+@Component({ template: `<h2>{{ props().title }}</h2>` })
+export class Heading {
+  readonly props = input.required<{ title: string }>();
+}
 ```
 
-This package declares its development Node.js runtime through
-`devEngines.runtime`. With the repository's pinned pnpm version, installation
-provisions Node.js 24.15.0 and package scripts use it without changing the Node.js
-version used by other workspace packages.
+Plain `@Input()` fields still work: `@Input({ required: true }) props!: { title: string }`.
 
-`ng-packagr` builds the library into this package's `dist/` folder. The package
-manifest declares the runtime and type entry points directly, and `pnpm pack`
-resolves workspace and catalog dependencies when creating the archive. It does
-not publish to npm.
+A component's host element is `display: contents` unless its own `:host` sets a display.
 
-Suggested manual smoke-test flow:
-
-1. Register a tiny standalone library with two or three demo components.
-2. Render a static response.
-3. Render nested child references through `renderNode`.
-4. Hydrate `initialState` and confirm field reads.
-5. Trigger `setFieldValue()` and verify `(stateUpdate)`.
-6. Execute a `Query()` through a mock `toolProvider`.
-7. Execute a `Mutation()` through a `run` action step.
-8. Confirm custom `queryLoader` behavior during an in-flight query.
-9. Confirm `(error)` receives structured parser, tool, and render errors.
+Nested rendering, state access, query loading state, and action dispatch all flow through the injected OpenUI context.
 
 ## JSON Schema Output
 
@@ -323,7 +577,7 @@ const schema = library.toJSONSchema();
 ## Documentation
 
 - [OpenUI Lang guide](https://openui.com/docs/openui-lang)
-- [Language specification 0.5](https://openui.com/docs/openui-lang/specification/v0.5)
+- [Language specification 1.0](https://openui.com/docs/openui-lang/specification)
 - [Source on GitHub](https://github.com/thesysdev/openui/tree/main/packages/angular-lang)
 
 ## License
