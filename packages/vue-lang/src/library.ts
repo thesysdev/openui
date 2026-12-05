@@ -10,7 +10,7 @@ import {
 } from "@openuidev/lang-core";
 import { markRaw, type Component, type PropType, type VNode } from "vue";
 import type { z } from "zod/v4";
-import type { $ZodObject } from "zod/v4/core";
+import type { $ZodObject, $ZodType } from "zod/v4/core";
 
 // Re-export framework-agnostic types unchanged
 export type {
@@ -30,14 +30,15 @@ export type {
 export type RenderNodeResult = VNode | VNode[] | string | null;
 
 /**
- * Props passed to every component renderer: `props`, `renderNode` and `statementId`. A
- * component with a `props` option receives only the ones it declares (so nothing falls
- * through as a DOM attribute); a plain function component receives all three. Read state through
- * the composables (`useStateField`, `useGetFieldValue`, ...): they are tracked, so the component
- * re-renders when the state it reads changes.
+ * Props passed to every component renderer: `props`, `renderNode` and `statementId`. `P` is the
+ * props type or the component's Zod schema: `defineProps<ComponentRenderProps<typeof Schema>>()`
+ * types `props` as `z.infer<typeof Schema>`. A component with a `props` option receives only the
+ * ones it declares (so nothing falls through as a DOM attribute); a plain function component
+ * receives all three. Read state through the composables (`useStateField`, `useGetFieldValue`,
+ * ...): they are tracked, so the component re-renders when the state it reads changes.
  */
 export type ComponentRenderProps<P = Record<string, unknown>> = CoreRenderProps<
-  P,
+  P extends $ZodType ? z.infer<P> : P,
   RenderNodeResult
 >;
 
