@@ -31,15 +31,48 @@ The system prompt is built from a library spec, not from a platform. Define the 
 ```ts title="server.ts"
 import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
+import OpenAI from "openai";
 
 const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
 const systemPrompt = generateSystemPrompt({
   library: spec,
-  promptOptions: { tools: spec.tools ?? [] },
+  promptOptions: {
+    tools: spec.tools ?? [],
+    // Written with your own components
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id)))`,
+    ],
+  },
 });
+
+const client = new OpenAI();
+
+// Streams the reply as SSE frames: data: {"delta": "..."}, then data: {"done": true}
+export async function POST(req: Request) {
+  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
+  const stream = await client.chat.completions.create({
+    model: "gpt-5",
+    stream: true,
+    messages: [{ role: "system", content: systemPrompt }, ...messages],
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
 ```
 
-With tools, also pass `toolExamples` written for your own components. See the backend prompt for [SwiftUI](/docs/platforms/swiftui#backend-prompt) or [Jetpack Compose](/docs/platforms/jetpack-compose#backend-prompt).
+The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Get started
 
