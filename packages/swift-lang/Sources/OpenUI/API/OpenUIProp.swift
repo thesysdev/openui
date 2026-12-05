@@ -71,6 +71,18 @@ public indirect enum OpenUIPropType: Sendable {
         }
     }
 
+    /// The components a value of this type can be, or an item of it (refs, through arrays, unions
+    /// and names; not object fields).
+    var slotComponents: [String] {
+        switch self {
+        case .component(let names): return names
+        case .array(let item): return item.slotComponents
+        case .union(let types): return types.flatMap(\.slotComponents)
+        case .named(_, let inner): return inner.slotComponents
+        default: return []
+        }
+    }
+
     /// An array can be a value of this type (an array, `any`, or a union with one of them).
     var takesArray: Bool {
         switch self {

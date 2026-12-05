@@ -42,6 +42,14 @@ struct QACall: View {
     }
 }
 
+/// Lines of text only (a typed slot).
+@OpenUIName("Lines")
+@OpenUIComponent
+struct QALines: View {
+    var items: [RFText]
+    var body: some View { VStack { ForEach(items.indices, id: \.self) { items[$0] } } }
+}
+
 public enum QAOuter {}
 
 public extension QAOuter {
@@ -57,8 +65,24 @@ public extension QAOuter {
 
 final class QAFixTests: ParityCase {
     static let library = OpenUILibrary(root: RFStack.self, components: [
-        RFStack.self, RFText.self, RFNote.self, RFForm.self, RFAny.self, QAChart.self, QACall.self, QAOuter.Badge.self,
+        RFStack.self, RFText.self, RFNote.self, RFForm.self, RFAny.self, QAChart.self, QACall.self, QAOuter.Badge.self, QALines.self,
     ])
+
+    // MARK: Kotlin 57
+
+    /// A component in a typed slot that does not list it is not drawn and is reported as a
+    /// `type-mismatch` warning (it used to vanish silently).
+    func testWrongChildInATypedSlotIsReported() {
+        var errors: [OpenUIError] = []
+        let session = OpenUISession(library: Self.library, onError: { errors = $0 })
+        session.update(source: "root = Stack([l])\nl = Lines([Text(\"a\"), Chart([1])])", isStreaming: false)
+        let w = host(session, until: { !errors.isEmpty })
+        let warning = errors.first { $0.severity == .warning }
+        XCTAssertEqual(warning?.message, "Component \"Lines\": prop \"items\" got component Chart, which fits none of its types; it is not drawn")
+        XCTAssertEqual(warning?.statementId, "l")
+        XCTAssertEqual(warning?.path, "items")
+        _ = w
+    }
 
     // MARK: 37
 

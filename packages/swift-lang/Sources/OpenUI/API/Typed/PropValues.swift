@@ -31,7 +31,10 @@ public protocol OpenUIPropValue {
 extension OpenUIPropValue {
     public static func _openUIMakeShown(_ value: OpenUIValue) -> Self? { _openUIMake(value) }
     @MainActor public static func _openUIRead(_ context: OpenUIComponentContext, _ prop: String) -> Self? {
-        _openUIDecode(context.value(prop), in: OpenUIValueScope(context: context, path: prop))
+        let value = context.value(prop), scope = OpenUIValueScope(context: context, path: prop)
+        let read = _openUIDecode(value, in: scope)
+        if read == nil, case .element(let element) = value.kind { scope.reportWrongChild(element, type: openUIPropType) }
+        return read
     }
     @MainActor public static func _openUIReadArray(_ context: OpenUIComponentContext, _ prop: String) -> [Self]? {
         let scope = OpenUIValueScope(context: context, path: prop)
@@ -53,7 +56,11 @@ extension OpenUIPropValue {
             }
             values.forEach { add($0, 0) }
         }
-        return zip(items, scope.items(items)).compactMap { _openUIDecode($0, in: $1) }
+        return zip(items, scope.items(items)).compactMap { value, itemScope in
+            let read = _openUIDecode(value, in: itemScope)
+            if read == nil, case .element(let element) = value.kind { scope.reportWrongChild(element, type: type) }
+            return read
+        }
     }
     @MainActor public static func _openUIDecode(_ value: OpenUIValue, in scope: OpenUIValueScope) -> Self? {
         _openUIMake(value)
@@ -99,6 +106,14 @@ public struct OpenUIValueScope {
             }
             return scope
         }
+    }
+
+    /// A component in a slot whose types do not list it is not drawn: a `type-mismatch` warning
+    /// (react draws it). A listed component that does not build (a required prop missing) is not one.
+    func reportWrongChild(_ element: OpenUIElement, type: OpenUIPropType) {
+        let listed = type.slotComponents
+        guard !listed.isEmpty, !listed.contains(element.typeName), let context else { return }
+        context.reportWrongChild(prop: path, child: element.typeName)
     }
 
     /// Reports a whole number written with a fraction (`2.6` for an Int prop, read as 3).
@@ -480,6 +495,14 @@ extension OpenUIComponentContext {
     func pressLabel(_ plan: OpenUIActionPlanValue) -> String {
         for case .continueConversation(let message, _) in plan.steps where !message.string.isEmpty { return message.string }
         return typeName
+    }
+
+    /// A component in prop `prop` that fits none of its types (it is not drawn).
+    func reportWrongChild(prop: String, child: String) {
+        reports?.add(OpenUIError(source: .runtime, code: .typeMismatch,
+                                 message: "Component \"\(node.typeName)\": prop \"\(prop)\" got component \(child), which fits none of its types; it is not drawn",
+                                 statementId: node.element.statementId, component: node.typeName, path: prop,
+                                 hint: "Pass one of the components the signature lists for \"\(prop)\"", severity: .warning))
     }
 
     /// Reports an Int prop written with a fraction: a `type-mismatch` warning (the value is rounded).
