@@ -11,68 +11,14 @@ Svelte 5 bindings for OpenUI Lang. Define model-renderable Svelte components, ge
 ## Install
 
 ```bash
-npm install @openuidev/svelte-lang @openuidev/lang-core zod
+npm install @openuidev/svelte-lang zod
 # or
-pnpm add @openuidev/svelte-lang @openuidev/lang-core zod
+pnpm add @openuidev/svelte-lang zod
 ```
 
 **Peer dependencies:** `svelte ^5.50.3` (the lowest version the test suite passes on), `zod ^4.0.8`
 
 This package is a thin Svelte layer over the `@openuidev/lang-core` 1.3 runtime (`@openuidev/lang-core/runtime`): parsing, `$state`, queries and mutations, action plans and structured errors all run in lang-core. svelte-lang supplies the views (components, slots, the element error boundary) and wires one renderer runtime per `Renderer` into Svelte's reactivity.
-
-## Query failures
-
-Without slot children, `Renderer` keeps query defaults or cached results visible while loading and after failures. A spinner is shown while queries load, and `onError` receives structured errors. Provide `queryLoader` to customize the indicator, or slot children for custom layouts. No error/retry view is shown by default.
-
-Compose the slots to customize loading and failure views:
-
-```svelte
-<script lang="ts">
-  import {
-    RendererContent,
-    RendererQueryError,
-    RendererQueryLoading,
-    RendererRetry,
-    RendererRoot,
-    type OpenUIError,
-  } from "@openuidev/svelte-lang";
-  import { library } from "./library";
-
-  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
-
-  // Tools for Query() and Mutation(): a map of async functions, or an MCP client
-  const toolProvider = {
-    list_tickets: async (args: Record<string, unknown>) =>
-      (await fetch(`/api/tickets?status=${args.status}`)).json(),
-  };
-
-  function onError(errors: OpenUIError[]) {
-    // Send fixable errors back to the model; retry data-source failures instead
-    console.warn(errors);
-  }
-</script>
-
-<RendererRoot {response} {library} {isStreaming} {toolProvider} {onError}>
-  <div style="position: relative">
-    <RendererContent />
-    <RendererQueryLoading>Loading data…</RendererQueryLoading>
-    <RendererQueryError>
-      <div role="alert">
-        <p>We couldn't load your data. Please try again.</p>
-        <RendererRetry>Try again</RendererRetry>
-      </div>
-    </RendererQueryError>
-  </div>
-</RendererRoot>
-```
-
-`RendererRoot` owns one runtime and renders only its children. Slots can sit inside wrappers under that root. `RendererContent` keeps generated components mounted while queries load or fail; failed results remain hidden until recovery. Omitting a slot omits its presentation. Plain `Renderer` supplies content and a loading indicator without hiding results on failure.
-
-`RendererQueryLoading` shows its children while queries await generation or fetch data, unless failures are being displayed. Omit children to use `queryLoader`, falling back to the default spinner. Position custom overlays within your own relative container. `RendererQueryError` shows its children on failure and renders nothing without children. Add `RendererRetry` explicitly if you want a retry button: it disables itself during loading and when no queries have failed, accepts standard button props, and its click handler can prevent the retry with `event.preventDefault()`.
-
-Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, isRetrying }` (live getters) in your own markup. Generation progress remains available through `getOpenUIContext().isStreaming`. Do not create another root for each slot.
-
-`Renderer` accepts slot children to replace its default content composition.
 
 ## Overview
 
@@ -84,7 +30,7 @@ Call `getRendererQuery()` in a component under the root to read `{ isLoading, er
 
 ## Quick Start
 
-One app, split into files at the `<!-- @file name -->` lines: three components whose props come from their Zod schemas, a library built once at module scope, and a view that renders a streamed response and shows its errors.
+One app, split into files at the `<!-- @file name -->` lines: three components whose props come from their Zod schemas, a library built once at module scope, and a view that renders a streamed response.
 
 ```svelte openui-quickstart
 <!-- @file Stack.svelte -->
@@ -142,25 +88,16 @@ export const library = createLibrary({
   ],
 });
 
-<!-- @file QuickStartView.svelte -->
+<!-- @file AssistantMessage.svelte -->
 <script lang="ts">
-  import { Renderer, type ActionEvent, type OpenUIError, type RendererProps } from "@openuidev/svelte-lang";
+  import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/svelte-lang";
   import { library } from "./library";
-  let { source, isStreaming, toolProvider, onAction, initialState, onStateUpdate }: {
-    source: string;
-    isStreaming: boolean;
-    toolProvider: RendererProps["toolProvider"];
-    onAction: (event: ActionEvent) => void;
-    initialState?: Record<string, unknown>;
-    onStateUpdate?: (state: Record<string, unknown>) => void;
-  } = $props();
-  let errors: OpenUIError[] = $state.raw([]);
+  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
+  // Send the action's message as the next user turn, and fixable errors back to the model
+  const onAction = (event: ActionEvent) => console.log(event.humanFriendlyMessage, event.formState);
+  const onError = (errors: OpenUIError[]) => console.warn(errors);
 </script>
-<Renderer response={source} {isStreaming} {library} {toolProvider} {initialState} {onAction} {onStateUpdate}
-  onError={(next) => (errors = next)} />
-{#if errors.length}
-  <ul data-testid="errors">{#each errors as e}<li>{e.message}{e.hint ? ` (${e.hint})` : ""}</li>{/each}</ul>
-{/if}
+<Renderer {response} {isStreaming} {library} {onAction} {onError} />
 ```
 
 `defineComponent` checks the component against its schema: a component whose props do not match the schema does not compile. Generate the system prompt from the same library:
@@ -206,15 +143,72 @@ Library functions must be pure: a renderer may call them more than once per upda
 | `queryLoader`   | `Snippet`                                  | Loading indicator while queries fetch (default: a spinner)                   |
 | `children`      | `Snippet`                                  | Slot composition instead of the default content                              |
 
+#### Query failures
+
+Without slot children, `Renderer` keeps query defaults or cached results visible while loading and after failures. A spinner is shown while queries load, and `onError` receives structured errors. Provide `queryLoader` to customize the indicator, or slot children for custom layouts. No error/retry view is shown by default.
+
+Compose the slots to customize loading and failure views:
+
+```svelte
+<script lang="ts">
+  import {
+    RendererContent,
+    RendererQueryError,
+    RendererQueryLoading,
+    RendererRetry,
+    RendererRoot,
+    type OpenUIError,
+  } from "@openuidev/svelte-lang";
+  import { library } from "./library";
+
+  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
+
+  // Tools for Query() and Mutation(): a map of async functions, or an MCP client
+  const toolProvider = {
+    list_tickets: async (args: Record<string, unknown>) =>
+      (await fetch(`/api/tickets?status=${args.status}`)).json(),
+  };
+
+  function onError(errors: OpenUIError[]) {
+    // Send fixable errors back to the model; retry data-source failures instead
+    console.warn(errors);
+  }
+</script>
+
+<RendererRoot {response} {library} {isStreaming} {toolProvider} {onError}>
+  <div style="position: relative">
+    <RendererContent />
+    <RendererQueryLoading>Loading data…</RendererQueryLoading>
+    <RendererQueryError>
+      <div role="alert">
+        <p>We couldn't load your data. Please try again.</p>
+        <RendererRetry>Try again</RendererRetry>
+      </div>
+    </RendererQueryError>
+  </div>
+</RendererRoot>
+```
+
+`RendererRoot` owns one runtime and renders only its children. Slots can sit inside wrappers under that root. `RendererContent` keeps generated components mounted while queries load or fail; failed results remain hidden until recovery. Omitting a slot omits its presentation. Plain `Renderer` supplies content and a loading indicator without hiding results on failure.
+
+`RendererQueryLoading` shows its children while queries await generation or fetch data, unless failures are being displayed. Omit children to use `queryLoader`, falling back to the default spinner. Position custom overlays within your own relative container. `RendererQueryError` shows its children on failure and renders nothing without children. Add `RendererRetry` explicitly if you want a retry button: it disables itself during loading and when no queries have failed, accepts standard button props, and its click handler can prevent the retry with `event.preventDefault()`.
+
+Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, isRetrying }` (live getters) in your own markup. Generation progress remains available through `getOpenUIContext().isStreaming`. Do not create another root for each slot.
+
+`Renderer` accepts slot children to replace its default content composition.
+
 ### Children Rendering
 
 Svelte components receive `renderNode` as a **snippet prop** (not via context). Use it to render child element nodes:
 
 ```svelte
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ children: z.array(z.unknown()).optional() });
+</script>
 <script lang="ts">
-  import type { Snippet } from "svelte";
-
-  let { props, renderNode }: { props: { children?: unknown }; renderNode: Snippet<[unknown]> } = $props();
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
 </script>
 
 <div>
@@ -228,30 +222,26 @@ Svelte components receive `renderNode` as a **snippet prop** (not via context). 
 
 A component that holds a value reads and writes it through `createStateField`, never local
 state: bound to a `$variable` when the program passes one, else stored as a form field (in
-the enclosing `Form`, if any). Keep the schema in a plain `.ts` module, so the component can
-type its props with it and the library can import both without a cycle.
-
-```ts
-// rating.schema.ts
-import { action, reactive } from "@openuidev/svelte-lang";
-import { z } from "zod/v4";
-
-export const RatingSchema = z.object({
-  name: z.string(),
-  // Bindable: Rating("score", $score) reads and writes $score
-  value: reactive(z.number().optional()),
-  // Runs on submit: Rating("score", $score, @ToAssistant("Rated"))
-  action: action().optional(),
-});
-```
+the enclosing `Form`, if any).
 
 ```svelte
 <!-- Rating.svelte -->
+<script module lang="ts">
+  import { action, reactive } from "@openuidev/svelte-lang";
+  import { z } from "zod/v4";
+
+  export const schema = z.object({
+    name: z.string(),
+    // Bindable: Rating("score", $score) reads and writes $score
+    value: reactive(z.number().optional()),
+    // Runs on submit: Rating("score", $score, @ToAssistant("Rated"))
+    action: action().optional(),
+  });
+</script>
 <script lang="ts">
   import { createStateField, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
-  import type { RatingSchema } from "./rating.schema";
 
-  let { props }: ComponentRenderProps<typeof RatingSchema> = $props();
+  let { props }: ComponentRenderProps<typeof schema> = $props();
 
   // Getters, so the field follows props that stream in or change
   const field = createStateField(() => props.name, () => props.value);
@@ -274,8 +264,7 @@ export const RatingSchema = z.object({
 ```ts
 // library.ts
 import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
-import Rating from "./Rating.svelte";
-import { RatingSchema } from "./rating.schema";
+import Rating, { schema as RatingSchema } from "./Rating.svelte";
 
 const RatingComponent = defineComponent({
   name: "Rating",
@@ -451,6 +440,7 @@ const schema = library.toJSONSchema();
 ## Known differences
 
 - Server rendering: a component that throws fails `render()` unless it gets `transformError` (Svelte 5.53 or later).
+- Server rendering: `$state` defaults and `initialState` are applied on the client (react-lang behaves the same).
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` / `useRendererPreview` or observability publishing (`publishObservability`): these react-lang APIs have no Svelte counterpart yet.
 
 ## Correction loop
