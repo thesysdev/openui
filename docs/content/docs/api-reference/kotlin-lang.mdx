@@ -10,26 +10,26 @@ Use these libraries to define composables a model can render, export their spec 
 ```kotlin title="app/build.gradle.kts"
 plugins {
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("io.github.thesysdev.openui") version "1.3.0"
 }
 
 openui { library = "AppLibrary" }
 ```
 
-The libraries and the plugin are on Maven Central, group `com.openui`. Add `mavenCentral()` to the
+The libraries and the plugin are on Maven Central, group `io.github.thesysdev`. Add `mavenCentral()` to the
 `pluginManagement` repositories in `settings.gradle.kts` so Gradle finds the plugin. See
 [Install](/docs/platforms/jetpack-compose#install) for the full steps.
 
-Without the plugin, apply KSP and add `implementation("com.openui:openui-compose:1.3.0")`, `ksp("com.openui:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin version>")`.
+Without the plugin, apply KSP and add `implementation("io.github.thesysdev:openui-compose:1.3.0")`, `ksp("io.github.thesysdev:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin version>")`.
 
 Version `1.3.0` follows the openui-lang spec 1.3. It is tested with Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, KSP 2.3.14, and minSdk 26, with Compose 1.12.1 (BOM 2026.09.00) at compileSdk 37 and Compose 1.13.1 (BOM 2026.12.00), which requires compileSdk 37.1.
 
-| Artifact                    | Contents                                                               |
-| :-------------------------- | :--------------------------------------------------------------------- |
-| `com.openui:openui-compose` | The Compose runtime: rendering, state, queries, actions, forms         |
-| `com.openui:openui-lang`    | The parser, matching `@openuidev/lang-core` 1.3                        |
-| `com.openui:openui-ksp`     | The KSP processor (build time only)                                    |
-| plugin `com.openui`         | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
+| Artifact                             | Contents                                                               |
+| :----------------------------------- | :--------------------------------------------------------------------- |
+| `io.github.thesysdev:openui-compose` | The Compose runtime: rendering, state, queries, actions, forms         |
+| `io.github.thesysdev:openui-lang`    | The parser, matching `@openuidev/lang-core` 1.3                        |
+| `io.github.thesysdev:openui-ksp`     | The KSP processor (build time only)                                    |
+| plugin `io.github.thesysdev.openui`  | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
 
 Annotations are in `com.openui.annotations`, the runtime in `com.openui.compose`, and the value types (`OpenUIValue`, `OpenUIObject`, `OpenUIArray`, `OpenUIElement`, `OpenUIError`, `OpenUIException`) in `com.openui.lang`.
 
