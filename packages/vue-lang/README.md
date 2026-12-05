@@ -11,9 +11,9 @@ Vue 3 bindings for OpenUI Lang. Define model-renderable Vue components, generate
 ## Install
 
 ```bash
-npm install @openuidev/vue-lang @openuidev/lang-core zod
+npm install @openuidev/vue-lang zod
 # or
-pnpm add @openuidev/vue-lang @openuidev/lang-core zod
+pnpm add @openuidev/vue-lang zod
 ```
 
 **Peer dependencies:** `vue ^3.5.28`, `zod ^4.0.8`
@@ -215,6 +215,7 @@ export const Card = defineComponent({
 Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$variable`
 (`TextField("q", $query)`), it reads and writes the variable; otherwise it is a form field.
 Assigning `field.value` calls `field.setValue`, so `v-model="field.value"` binds an input.
+Use `field.value` directly; destructuring `value` gives a snapshot.
 
 ```ts
 // schemas.ts
@@ -267,6 +268,10 @@ const systemPrompt = library.prompt({
 });
 ```
 
+`openui generate` and a server that does not compile `.vue` files, such as a Nuxt server route,
+cannot load a library that imports them; write its spec from your app with `library.toSpec()`
+and pass it to `generateSystemPrompt` from `@openuidev/lang-core` there.
+
 ### 4. Render streamed output
 
 See `AssistantMessage.vue` in the Quick Start. `response` is the raw model output, or a stored
@@ -286,12 +291,19 @@ With custom actions (`defineAction`), `@action`'s event is typed by the library'
 ### 5. Compose your own loading and error views
 
 `Renderer` without a slot renders the content with a loading indicator. To place the loading and
-failure views yourself, put the slot components under one `Renderer.Root` (or under `Renderer`,
+failure views yourself, put the slot components under one `RendererRoot` (or under `Renderer`,
 whose default slot replaces its default content). They share that root's runtime:
 
 ```vue
 <script setup lang="ts">
-import { Renderer, type OpenUIError } from "@openuidev/vue-lang";
+import {
+  RendererContent,
+  RendererQueryError,
+  RendererQueryLoading,
+  RendererRetry,
+  RendererRoot,
+  type OpenUIError,
+} from "@openuidev/vue-lang";
 import { library } from "./library";
 
 defineProps<{ response: string | null; isStreaming: boolean }>();
@@ -309,7 +321,7 @@ function onError(errors: OpenUIError[]) {
 </script>
 
 <template>
-  <Renderer.Root
+  <RendererRoot
     :response="response"
     :library="library"
     :is-streaming="isStreaming"
@@ -317,32 +329,34 @@ function onError(errors: OpenUIError[]) {
     :on-error="onError"
   >
     <div style="position: relative">
-      <Renderer.Content class="message" />
-      <Renderer.QueryLoading>Loading data…</Renderer.QueryLoading>
-      <Renderer.QueryError>
+      <RendererContent class="message" />
+      <RendererQueryLoading>Loading data…</RendererQueryLoading>
+      <RendererQueryError>
         <div role="alert">
           <p>We couldn't load your data. Please try again.</p>
-          <Renderer.Retry>Try again</Renderer.Retry>
+          <RendererRetry>Try again</RendererRetry>
         </div>
-      </Renderer.QueryError>
+      </RendererQueryError>
     </div>
-  </Renderer.Root>
+  </RendererRoot>
 </template>
 ```
 
-- `Renderer.Root` owns the runtime and renders only its slot; the slot components can sit inside
+- `RendererRoot` owns the runtime and renders only its slot; the slot components can sit inside
   your own wrappers. Do not create another root per slot.
-- `Renderer.Content` renders the generated components in one `div` that takes your attributes.
+- `RendererContent` renders the generated components in one `div` that takes your attributes.
   It keeps them mounted while queries load or fail, dims them while loading, and hides them while
   a failure shows.
-- `Renderer.QueryLoading` shows its slot while queries load, unless a failure shows. Without a
+- `RendererQueryLoading` shows its slot while queries load, unless a failure shows. Without a
   slot it renders `queryLoader`, or the default spinner (positioned absolutely, so give it a
   `position: relative` container).
-- `Renderer.QueryError` shows its slot when queries fail and renders nothing without one.
-- `Renderer.Retry` is a button that retries the failed queries. It is disabled while loading and
+- `RendererQueryError` shows its slot when queries fail and renders nothing without one.
+- `RendererRetry` is a button that retries the failed queries. It is disabled while loading and
   when nothing failed, takes button attributes, and a click handler can call
   `event.preventDefault()` to skip the retry.
-- `Renderer.DefaultContent` is what `Renderer` renders without a slot, to compose with your own.
+- `RendererDefaultContent` is what `Renderer` renders without a slot, to compose with your own.
+- `Renderer.Root`, `Renderer.Content` and so on name the same components; `Renderer.Root` also
+  types `@action`'s event by the library's custom actions.
 - `useRendererQuery()` in a component under the root returns a ref of
   `{ isLoading, errors, retry, isRetrying }` for your own markup.
 
@@ -386,9 +400,6 @@ function onError(errors: OpenUIError[]) {
   react-lang), not in the first render.
 - Errors reach `onError` aggregated (warnings included); without `onError`, one `console.error`.
 - `ToolProviderInput` is lang-core's type.
-- `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
-  `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
-  `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
 - A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 
 ## Rules for apps
@@ -405,6 +416,7 @@ errors back to the model.
 
 ## Known differences and limits
 
+- Server rendering: `$state` defaults and `initialState` are applied on the client (react-lang behaves the same).
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
 - As in React, an element's boundary catches only errors thrown while the element renders
@@ -429,12 +441,12 @@ Library functions must be pure: a renderer may call them more than once per upda
 
 ### Rendering
 
-| Export                                                                                   | Description                                                                                                            |
-| :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `Renderer`                                                                               | Vue component that parses and renders OpenUI Lang output                                                               |
-| `Renderer.Root`, `.Content`, `.DefaultContent`, `.QueryLoading`, `.QueryError`, `.Retry` | Slots to compose your own presentation around one runtime (`Renderer` without a default slot renders `DefaultContent`) |
-| `useRendererQuery()`                                                                     | Query loading, failures and `retry` of the nearest Renderer root                                                       |
-| `RenderNode`                                                                             | `<RenderNode :value="...">` renders child elements in a component's template                                           |
+| Export                                                                                                                     | Description                                                                                                                                               |
+| :------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Renderer`                                                                                                                 | Vue component that parses and renders OpenUI Lang output                                                                                                  |
+| `RendererRoot`, `RendererContent`, `RendererDefaultContent`, `RendererQueryLoading`, `RendererQueryError`, `RendererRetry` | Slots to compose your own presentation around one runtime, also `Renderer.Root` etc. (`Renderer` without a default slot renders `RendererDefaultContent`) |
+| `useRendererQuery()`                                                                                                       | Query loading, failures and `retry` of the nearest Renderer root                                                                                          |
+| `RenderNode`                                                                                                               | `<RenderNode :value="...">` renders child elements in a component's template                                                                              |
 
 **`RendererProps`:**
 
@@ -518,8 +530,10 @@ import type {
   RendererProps,
   RenderNodeResult,
   SubComponentOf,
+  ActionConfig,
   ActionEvent,
   ElementNode,
+  LibraryJSONSchema,
   ParseResult,
 } from "@openuidev/vue-lang";
 ```
