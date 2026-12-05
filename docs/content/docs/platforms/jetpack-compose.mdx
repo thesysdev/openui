@@ -48,10 +48,11 @@ dependencyResolutionManagement {
 
 To build from source instead, run `./gradlew publishToMavenLocal` in `packages/kotlin-lang` of a clone of the [openui repository](https://github.com/thesysdev/openui) (JDK 17+) and add `mavenLocal()` to both repository lists.
 
-Declare the Compose compiler plugin at your Kotlin version. Android Studio's Compose template already does.
+Declare the Android Gradle plugin and the Compose compiler plugin at the tested versions. Android Studio's Compose template already declares both.
 
 ```kotlin title="build.gradle.kts"
 plugins {
+    id("com.android.application") version "9.5.3" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
 }
 ```
@@ -68,7 +69,23 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37 or newer, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. Declare `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml`; a new project doesn't have it. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later, and minSdk 26. Tested with Compose BOM 2026.09.00 (Compose 1.12.1) at compileSdk 37, and Compose BOM 2026.12.00 (Compose 1.13.1), which requires compileSdk 37.1:
+
+```kotlin title="app/build.gradle.kts"
+android {
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
+}
+```
+
+On the emulator, reach a backend on your machine at `10.0.2.2`. To allow cleartext HTTP in debug builds only, add `app/src/debug/AndroidManifest.xml`:
+
+```xml title="app/src/debug/AndroidManifest.xml"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+```
+
+Declare `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml`; a new project doesn't have it. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
 
 ## Define a component
 
@@ -251,12 +268,19 @@ In a `LazyColumn`, key each message by its id: `items(messages, key = { it.id })
 `AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp (add `implementation("com.squareup.okhttp3:okhttp:5.3.2")` to the app's dependencies):
 
 ```kotlin
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+
 // Calls onDelta on the main thread with each chunk and returns at {"done": true}: then set
 // isStreaming to false. If the stream fails or ends without it, this throws: show the error.
 suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> Unit) =
     withContext(Dispatchers.IO) {
         http.newCall(request).execute().use { response ->
-            val source = response.body!!.source()
+            val source = response.body.source()
             while (true) {
                 val line = source.readUtf8Line() ?: throw IOException("The reply ended before it was done")
                 if (!line.startsWith("data: ")) continue
@@ -278,6 +302,16 @@ Like react-lang, two fast presses of a button send two events; guard double subm
 A form field takes a `name`, optional `rules`, and an `OpenUIBinding` value, and reads and writes it through `rememberOpenUIField`:
 
 ```kotlin
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import com.openui.annotations.OpenUIComponent
+import com.openui.compose.OpenUIBinding
+import com.openui.compose.OpenUIRules
+import com.openui.compose.rememberOpenUIField
+
 /** A seat number. */
 @OpenUIComponent
 @Composable
@@ -304,6 +338,19 @@ The field's value is stored in its form and sent in `formState`. A field the mod
 Define a form and its submit button. Material already uses the name `Button`, so name your functions differently and give the model the usual names with `@OpenUIName`. The generated handle follows the function name: `AppForm` generates `AppFormComponent`.
 
 ```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.openui.annotations.OpenUIComponent
+import com.openui.annotations.OpenUIName
+import com.openui.compose.LocalOpenUIIsStreaming
+import com.openui.compose.LocalOpenUITrigger
+import com.openui.compose.OpenUIActionPlan
+import com.openui.compose.OpenUIChildren
+import com.openui.compose.OpenUIForm
+
 /** A form. Put its fields and its submit Button in children. */
 @OpenUIName("Form")
 @OpenUIComponent
@@ -331,6 +378,9 @@ fun AppButton(label: String, action: OpenUIActionPlan? = null, modifier: Modifie
 Declare tools for `Query()` and `Mutation()` as data classes and pass their handlers as `tools`:
 
 ```kotlin
+import com.openui.annotations.OpenUITool
+import com.openui.compose.openUITools
+
 /** Search flights between two airports. */
 @OpenUITool
 data class SearchFlights(val from: String, val to: String) : OpenUITool.Returns<List<Flight>>
