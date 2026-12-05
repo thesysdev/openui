@@ -21,21 +21,19 @@ It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Angular component class. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.
 
-Registered components should accept the `props`, `renderNode`, and `statementId` inputs. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
+Registered components declare a `props` input, as a signal input (`input.required<…>()` or `input<…>()`); the renderer also sets `renderNode` and `statementId` when a component declares them. Plain `@Input()` fields still work. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
 
 ```ts
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { createLibrary, defineComponent } from "@openuidev/angular-lang";
 import { z } from "zod/v4";
 
 @Component({
   selector: "demo-greeting",
-  template: `<p>Hello, {{ props?.name }}!</p>`,
+  template: `<p>Hello, {{ props()?.name }}!</p>`,
 })
 export class GreetingComponent {
-  @Input() props: { name?: string } | null = null;
-  @Input() renderNode: ((value: unknown) => unknown) | null = null;
-  @Input() statementId: string | undefined;
+  readonly props = input<{ name?: string }>();
 }
 
 const Greeting = defineComponent({
@@ -67,7 +65,7 @@ The order of schema properties determines the positional argument order in OpenU
 `Renderer` is an alias for `OpenUiRendererComponent`. Import it in the host component's `imports` and use the `<openui-renderer>` selector. Pass the accumulated response text as it streams.
 
 ```ts
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { Renderer, type ActionEvent } from "@openuidev/angular-lang";
 import { library } from "./library";
 
@@ -76,16 +74,16 @@ import { library } from "./library";
   imports: [Renderer],
   template: `
     <openui-renderer
-      [response]="response"
+      [response]="response()"
       [library]="library"
-      [isStreaming]="isStreaming"
+      [isStreaming]="isStreaming()"
       (action)="handleAction($event)"
     />
   `,
 })
 export class AssistantMessageComponent {
-  @Input() response: string | null = null;
-  @Input() isStreaming = false;
+  readonly response = input<string | null>(null);
+  readonly isStreaming = input(false);
   readonly library = library;
 
   handleAction(event: ActionEvent): void {
@@ -126,7 +124,7 @@ The renderer preserves matching component instances as their props change during
 Use the parent renderer's context when rendering nested children:
 
 ```ts
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { RenderNode, injectOpenUiContext } from "@openuidev/angular-lang";
 
 @Component({
@@ -135,7 +133,7 @@ import { RenderNode, injectOpenUiContext } from "@openuidev/angular-lang";
   template: `
     <section>
       <openui-render-node
-        [value]="openUi.renderNode(props?.children)"
+        [value]="openUi.renderNode(props()?.children)"
         [library]="openUi.library"
         [context]="openUi"
       />
@@ -143,9 +141,7 @@ import { RenderNode, injectOpenUiContext } from "@openuidev/angular-lang";
   `,
 })
 export class ContainerComponent {
-  @Input() props: { children?: unknown[] } | null = null;
-  @Input() renderNode: ((value: unknown) => unknown) | null = null;
-  @Input() statementId: string | undefined;
+  readonly props = input<{ children?: unknown[] }>();
   readonly openUi = injectOpenUiContext();
 }
 ```
