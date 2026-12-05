@@ -51,7 +51,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")   // required; the build says so when it is missing
     id("com.openui") version "1.3.0"            // adds com.openui:openui, KSP and openui-ksp
 }
-openui { library = "AppLibrary" }               // the library openuiExportSpec writes
+openui { library = "ChatLibrary" }              // your library val; openuiExportSpec writes it
 ```
 
 Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
