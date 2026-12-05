@@ -25,7 +25,7 @@ import {
 } from "@angular/core";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import { rendersSame } from "@openuidev/lang-core/runtime";
-import type { OpenUiContextValue } from "./context";
+import { deferredDefaults, type OpenUiContextValue } from "./context";
 import type { Library } from "./library";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 
@@ -277,8 +277,9 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     const healthy = !!entry.ref && !entry.failing;
     try {
       if (healthy) {
-        this.setInputs(entry.ref!, entry.type, ctx, entry.node);
-        entry.ref!.changeDetectorRef.detectChanges();
+        const ref = entry.ref!;
+        this.setInputs(ref, entry.type, ctx, entry.node);
+        this.detectChanges(ref, ctx);
       } else {
         this.create(entry, ctx, entry.node, index);
       }
@@ -344,7 +345,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
           });
       (ref.location.nativeElement as HTMLElement).style.display = "contents";
       this.setInputs(ref, entry.type, ctx, node);
-      ref.changeDetectorRef.detectChanges();
+      this.detectChanges(ref, ctx);
     } catch (error) {
       this.dispose(ref, injector);
       throw error;
@@ -355,6 +356,16 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
       this.slot.insert(ref.hostView, at);
     }
     Object.assign(entry, { ref, injector });
+  }
+
+  /**
+   * Render the instance. A deprecated setDefaultValue call its ngOnChanges makes while streaming
+   * is held for this instance, and dropped if it is destroyed before streaming ends.
+   */
+  private detectChanges(ref: ComponentRef<object>, ctx: OpenUiContextValue): void {
+    const defaults = deferredDefaults(ctx);
+    if (defaults) defaults.renderAs(ref, () => ref.changeDetectorRef.detectChanges());
+    else ref.changeDetectorRef.detectChanges();
   }
 
   private setInputs(
@@ -413,6 +424,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   }
 
   private dispose(ref?: ComponentRef<object>, injector?: DestroyableInjector): void {
+    if (ref && this.renderedContext) deferredDefaults(this.renderedContext)?.drop(ref);
     try {
       ref?.destroy();
     } catch (error) {

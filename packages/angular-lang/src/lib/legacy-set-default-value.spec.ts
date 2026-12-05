@@ -132,4 +132,46 @@ describe("setDefaultValue from ngOnChanges (0.4 pattern)", () => {
       },
     });
   });
+  it("drops the default of an element destroyed before streaming ends", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", library);
+    const set = async (response: string, isStreaming: boolean) => {
+      fixture.componentRef.setInput("response", response);
+      fixture.componentRef.setInput("isStreaming", isStreaming);
+      fixture.detectChanges();
+      await settle(fixture);
+    };
+    await set(program, true);
+    // The model rewrites the reply: the color field is gone before streaming ends
+    const rewritten = 'root = LegacyForm("contact", [a])\na = LegacyDefault("size", "large")';
+    await set(rewritten, true);
+    await set(rewritten, false);
+    expect(fixture.componentInstance.context.store.getSnapshot()).toEqual({
+      contact: { size: { value: "large", componentType: "LegacyDefault" } },
+    });
+  });
+  it("drops the defaults of a message the runtime was replaced for before streaming ends", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    const set = async (lib: typeof library, response: string, isStreaming: boolean) => {
+      fixture.componentRef.setInput("library", lib);
+      fixture.componentRef.setInput("response", response);
+      fixture.componentRef.setInput("isStreaming", isStreaming);
+      fixture.detectChanges();
+      await settle(fixture);
+    };
+    await set(library, program, true);
+    // A new library starts a new message, whose reply has only the size field
+    const next = createLibrary({
+      root: library.root!,
+      components: Object.values(library.components),
+    });
+    const reply = 'root = LegacyForm("contact", [a])\na = LegacyDefault("size", "large")';
+    await set(next, reply, true);
+    await set(next, reply, false);
+    expect(fixture.componentInstance.context.store.getSnapshot()).toEqual({
+      contact: { size: { value: "large", componentType: "LegacyDefault" } },
+    });
+  });
 });

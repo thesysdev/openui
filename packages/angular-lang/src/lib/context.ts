@@ -82,11 +82,21 @@ export interface OpenUiContextValue {
   readonly queryManager: QueryManager;
 }
 
-/**
- * Per context a Renderer provides: holds a default the deprecated setDefaultValue skipped while
- * streaming, to write it once streaming ends.
- */
-const deferDefaultOf = new WeakMap<object, (request: DefaultValueRequest) => void>();
+/** The deprecated setDefaultValue's defaults skipped while streaming, per Renderer context. */
+interface DeferredDefaults {
+  /** Hold `request` to write once streaming ends (or write it now when not streaming). */
+  defer(request: DefaultValueRequest): void;
+  /** Run `render` with `owner` as the element whose setDefaultValue calls `defer` records. */
+  renderAs(owner: object, render: () => void): void;
+  /** Drop the defaults `owner` deferred: its element is destroyed. */
+  drop(owner: object): void;
+}
+const deferredDefaultsOf = new WeakMap<object, DeferredDefaults>();
+
+/** The context's deferred defaults, for the render node that renders its elements. */
+export function deferredDefaults(context: object): DeferredDefaults | undefined {
+  return deferredDefaultsOf.get(context);
+}
 
 /**
  * The context a Renderer provides, over its renderer runtime. Every member reads the current
@@ -114,14 +124,26 @@ export function createOpenUiContext(
   // The deprecated setDefaultValue's calls skipped while streaming, the last per field. 0.4 wrote
   // them from the ngOnChanges that ran when streaming ended; 1.3 keeps the element's props, so
   // ngOnChanges does not run then, and they are written here instead, with the field's value then.
-  const pendingDefaults = new Map<string, DefaultValueRequest>();
+  // Each with the element that asked for it, dropped when that element is destroyed. All are
+  // dropped when the runtime is replaced (a new library starts a new message).
+  const pendingDefaults = new Map<string, { request: DefaultValueRequest; owner: object | null }>();
+  let pendingRuntime = untracked(runtime);
+  const dropIfReset = () => {
+    const rt = untracked(runtime);
+    if (rt === pendingRuntime) return;
+    pendingDefaults.clear();
+    pendingRuntime = rt;
+  };
+  let rendering: object | null = null;
   const writeDefault = (request: DefaultValueRequest) => {
     const existingValue = current().getFieldValue(request.formName, request.name);
     current().applyDefault({ ...request, existingValue });
   };
   afterRenderEffect(() => {
+    runtime();
+    dropIfReset();
     if (isStreaming() || !pendingDefaults.size) return;
-    const requests = [...pendingDefaults.values()];
+    const requests = [...pendingDefaults.values()].map(({ request }) => request);
     pendingDefaults.clear();
     untracked(() => requests.forEach(writeDefault));
   });
@@ -166,9 +188,27 @@ export function createOpenUiContext(
       return current().queryManager;
     },
   };
-  deferDefaultOf.set(context, (request) => {
-    if (!untracked(isStreaming)) return writeDefault(request);
-    pendingDefaults.set(JSON.stringify([request.formName, request.name]), request);
+  deferredDefaultsOf.set(context, {
+    defer(request) {
+      if (!untracked(isStreaming)) return writeDefault(request);
+      dropIfReset();
+      const key = JSON.stringify([request.formName, request.name]);
+      pendingDefaults.set(key, { request, owner: rendering });
+    },
+    renderAs(owner, render) {
+      const outer = rendering;
+      rendering = owner;
+      try {
+        render();
+      } finally {
+        rendering = outer;
+      }
+    },
+    drop(owner) {
+      for (const [key, pending] of pendingDefaults) {
+        if (pending.owner === owner) pendingDefaults.delete(key);
+      }
+    },
   });
   return context;
 }
@@ -317,7 +357,7 @@ export function setDefaultValue(
         "componentType, name, existingValue, defaultValue })) in the constructor instead.",
     );
   }
-  const defer = deferDefaultOf.get(resolvedContext);
+  const defer = deferredDefaultsOf.get(resolvedContext)?.defer;
   if (options.isStreaming && defer && options.defaultValue !== undefined) {
     defer({
       formName: formNameOf(options.formName),
