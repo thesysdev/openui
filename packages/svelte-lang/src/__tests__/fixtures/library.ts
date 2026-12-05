@@ -78,6 +78,7 @@ export const library = createLibrary({
         effectFail: z.boolean().optional(),
         failOnState: z.string().optional(),
         failWhileStreaming: z.boolean().optional(),
+        cleanupFail: z.boolean().optional(),
       }),
       description: "Throws while fail is true",
       component: Thrower,

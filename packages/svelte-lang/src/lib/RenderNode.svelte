@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { ElementNode } from "@openuidev/lang-core";
   import { rendersSame } from "@openuidev/lang-core/runtime";
-  import { onDestroy, untrack } from "svelte";
+  import { getContext, onDestroy, setContext, untrack } from "svelte";
   import { getOpenUIContext } from "./context.svelte.js";
-  import RenderElement, { type Rendered } from "./RenderElement.svelte";
+  import RenderElement, { BOUNDARIES, removals, type Rendered } from "./RenderElement.svelte";
   import { getRendererRuntime } from "./runtime.svelte.js";
 
   let { node }: { node: ElementNode } = $props();
@@ -42,9 +42,29 @@
   let failure: { token: Token; reset: () => void } | null = $state.raw(null);
   // This boundary's key for its render error
   const owner = {};
+  setContext(BOUNDARIES, [...(getContext<object[]>(BOUNDARIES) ?? []), owner]);
+  // The key for the error of a component this element's update destroyed, whose effect cleanup
+  // threw (kept until the element's inputs change), and the inputs it was reported for
+  const removedOwner = {};
+  let removedError: Token | null = null;
 
   // Svelte calls this from a task queued after the failed flush.
   function onerror(error: unknown, reset: () => void) {
+    // A component inside, destroyed by this update (replaced or removed), threw from an effect
+    // cleanup: the update itself is good. Report the error for that component and render the
+    // update again, as React shows the update and reports the error.
+    const removing = removals.get(message) ?? [];
+    // The innermost: the one whose cleanup threw
+    const removed = [...removing].reverse().find((r) => r.boundaries.includes(owner));
+    removing.length = 0;
+    if (removed) {
+      removedError = untrack(() => token);
+      message.runtime.setRenderError(removedOwner, { component: removed.component, error });
+      lastGood = null;
+      failure = null;
+      queueMicrotask(reset);
+      return;
+    }
     const failed = attempt;
     // The fallback threw too, with nothing changed: show nothing instead of retrying it.
     if (failure && failure.token === failed) lastGood = null;
@@ -57,6 +77,15 @@
     );
     failure = { token: failed, reset };
   }
+
+  // The error of a destroyed component is cleared once this element's inputs change.
+  $effect(() => {
+    const current = token;
+    if (removedError && removedError !== current) {
+      removedError = null;
+      untrack(() => message.runtime.setRenderError(removedOwner, null));
+    }
+  });
 
   // Retry once anything the failed render depended on has changed. Without a component the
   // boundary is gone ({#if Comp}): forget its failure and its error instead.
@@ -80,12 +109,16 @@
   onDestroy(() => {
     failure = null;
     message.runtime.setRenderError(owner, null);
+    message.runtime.setRenderError(removedOwner, null);
   });
 </script>
 
 {#if Comp}
   <svelte:boundary {onerror}>
-    <RenderElement {el} {Comp} {onattempt} {onrender} />
+    <!-- One RenderElement per component, so it marks the component's destruction -->
+    {#key Comp}
+      <RenderElement {el} {Comp} {onattempt} {onrender} />
+    {/key}
     {#snippet failed()}
       {#if lastGood}
         <!-- The last good element rendered afresh, never a copy of old DOM -->
