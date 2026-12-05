@@ -11,9 +11,9 @@ Svelte 5 bindings for OpenUI Lang. Define model-renderable Svelte components, ge
 ## Install
 
 ```bash
-npm install @openuidev/svelte-lang zod
+npm install @openuidev/svelte-lang @openuidev/lang-core zod
 # or
-pnpm add @openuidev/svelte-lang zod
+pnpm add @openuidev/svelte-lang @openuidev/lang-core zod
 ```
 
 **Peer dependencies:** `svelte >=5.20.4` (the lowest version the test suite passes on), `zod ^3.25.0 || ^4.0.0`
@@ -441,7 +441,7 @@ const schema = library.toJSONSchema();
 - `getFormName()` returns a getter (`formName()` reads the current name). 0.4 code that passes its result on as the form name (`setFieldValue(formName, ...)`, `getFieldValue(formName, ...)`, `triggerAction(..., formName)`, `useSetDefaultValue({ formName })`) keeps working and type-checks: these accept a `FormNameArg` (the name or a getter for it) and read the getter. Code that uses the result as a string must call it: a getter is always truthy, so `{#if formName}` is now true outside a Form too (write `{#if formName()}`), and `` `${formName}` `` prints the function.
 - `Renderer` without children renders the root inside two wrapper `div`s, the same markup as react-lang: a `position: relative` wrapper (with `aria-busy` while queries load) that anchors the loading indicator, and a `div` that dims the content while queries load. 0.4 rendered the root component directly. A root that relied on being the direct child of your flex or grid container, or on `height: 100%` of it, may lay out differently. For full control, compose the slots yourself: in `<RendererRoot ...><RendererContent /></RendererRoot>` the root sits in a single `div` that takes your attributes (for example `class="h-full"` or `style="display: contents"`), and you place `RendererQueryLoading` where you want the indicator (see [Query failures](#query-failures)).
 - `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
-- A stored message without a `root =` statement does not render, as in react-lang.
+- A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 - A new `initialState` adds or overwrites state, as in react-lang; it no longer clears the forms it does not list. To show another message with a clean form state, give each message its own `<Renderer>` (for example inside a keyed `{#each}` or `{#key}` block).
 - The peer range is `svelte >=5.20.4` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later.
 
