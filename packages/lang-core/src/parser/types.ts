@@ -9,6 +9,8 @@ export type JSONSchemaDef = {
   /** A string, or an array for a union of basic types: `["number", "string"]`. */
   type?: string | string[];
   anyOf?: JSONSchemaProperty[];
+  /** Any other JSON Schema keyword: `oneOf`, `enum`, `allOf`, `const`, `id`, ... */
+  [keyword: string]: unknown;
 };
 
 /** A function's params and return value as JSON Schema. */
