@@ -36,16 +36,16 @@ A registered component receives the parsed values as `props`, and a `renderNode`
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
+Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
 
 ```svelte title="TextField.svelte"
 <script lang="ts">
-  import { useStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import { createStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
   import type { TextFieldProps } from "./library";
 
   let { props }: ComponentRenderProps<TextFieldProps> = $props();
   // Getters, so the field follows props that stream in
-  const field = useStateField(
+  const field = createStateField(
     () => props.name,
     () => props.value,
   );
