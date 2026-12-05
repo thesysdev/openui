@@ -296,11 +296,9 @@ export function injectFormName(): string | undefined {
  */
 export function injectFormNameSignal(): Signal<string | undefined> {
   const live = inject(OPENUI_LIVE_FORM_NAME, { optional: true });
-  const plain: unknown = inject(OPENUI_FORM_NAME, { optional: true });
-  if (live && (plain === null || live.issued.has(plain as string | undefined))) return live.name;
-  // A signal provided as `OPENUI_FORM_NAME` is read too.
-  if (typeof plain === "function") return plain as Signal<string | undefined>;
-  return plain === null ? NO_FORM : signal(plain as string | undefined).asReadonly();
+  const plain = inject(OPENUI_FORM_NAME, { optional: true });
+  if (live && (plain === null || live.issued.has(plain))) return live.name;
+  return plain === null ? NO_FORM : signal(plain).asReadonly();
 }
 
 /** The field `injectStateField` resolves: its name and its prop value (a `$binding` or a value). */
