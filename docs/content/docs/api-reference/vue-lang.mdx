@@ -15,7 +15,7 @@ npm install @openuidev/vue-lang zod
 
 Version `1.3.0` requires Vue `>=3.5.0` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas.
 
-In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly: Nuxt auto-imports Vue's versions, and Vue's `defineComponent` silently drops the prop signature while Vue's `reactive` throws.
+In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly, as Nuxt auto-imports Vue's own versions.
 
 It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`@openuidev/react-lang`](/docs/api-reference/react-lang)'s behavior, so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
@@ -62,7 +62,7 @@ export const systemPrompt = library.prompt({
 const schema = library.toJSONSchema();
 ```
 
-`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`.
+`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
 
 The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a server route, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing `.vue` files. `openui generate` cannot load a library that imports `.vue` files; write its spec from your app with `library.toSpec()` and pass it to `generateSystemPrompt`.
 
@@ -132,9 +132,9 @@ const Children = () => renderNode(p.props.children);
 </template>
 ```
 
-Do not write `<component :is="() => renderNode(props.children)" />`: the inline function is a new component on every render, so Vue remounts the children each time the state changes, and a bound input loses what the user types.
+Do not write `<component :is="() => renderNode(props.children)" />`: Vue remounts the children on every state change, and a bound input loses what the user types.
 
-Register the container with `defineComponent` and describe its allowed children with their `.ref` schemas. Type the container's props from that schema with `z.infer`: `defineComponent` checks that the component accepts what the schema produces, and a hand-written `children?: unknown[]` does not type-check against `z.array(Greeting.ref)`. The library from [Define a library](#define-a-library), with `Card` added:
+Register the container with `defineComponent` and describe its allowed children with their `.ref` schemas. Type the container's props from that schema with `z.infer`; a hand-written `children?: unknown[]` does not type-check. The library from [Define a library](#define-a-library), with `Card` added:
 
 ```ts title="library.ts"
 import { createLibrary, defineComponent } from "@openuidev/vue-lang";

@@ -20,7 +20,7 @@ The libraries and the plugin are on Maven Central, group `io.github.thesysdev`. 
 `pluginManagement` repositories in `settings.gradle.kts` so Gradle finds the plugin. See
 [Install](/docs/platforms/jetpack-compose#install) for the full steps.
 
-Without the plugin, apply KSP and add `implementation("io.github.thesysdev:openui-compose:1.3.0")`, `ksp("io.github.thesysdev:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin version>")`.
+Without the plugin, apply KSP and add `implementation("io.github.thesysdev:openui-compose:1.3.0")`, `ksp("io.github.thesysdev:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin version>")`. The module object is then generated only with the `openui.moduleName` KSP option.
 
 Version `1.3.0` follows the openui-lang spec 1.3. It is tested with Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, KSP 2.3.14, and minSdk 26, with Compose 1.12.1 (BOM 2026.09.00) at compileSdk 37 and Compose 1.13.1 (BOM 2026.12.00), which requires compileSdk 37.1.
 
