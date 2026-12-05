@@ -13,22 +13,31 @@ npm install @openuidev/svelte-lang zod
 
 ## Components
 
-A registered component receives the parsed values as `props`, and a `renderNode` snippet that renders child elements. Props may be incomplete while the model streams; use optional access in markup.
+Each component exports its Zod schema from `<script module>` and types its props with `ComponentRenderProps<typeof schema>`. It receives the parsed values as `props`, and a `renderNode` snippet that renders child elements. Props may be incomplete while the model streams; use optional access in markup.
 
 ```svelte title="Greeting.svelte"
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ name: z.string() });
+</script>
+
 <script lang="ts">
-  let { props }: { props: { name?: string } } = $props();
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props }: ComponentRenderProps<typeof schema> = $props();
 </script>
 
 <p>Hello, {props.name}!</p>
 ```
 
 ```svelte title="Stack.svelte"
-<script lang="ts">
-  import type { Snippet } from "svelte";
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ children: z.array(z.unknown()) });
+</script>
 
-  let { props, renderNode }: { props: { children?: unknown[] }; renderNode: Snippet<[unknown]> } =
-    $props();
+<script lang="ts">
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
 </script>
 
 <div class="stack">{@render renderNode(props.children)}</div>
@@ -36,14 +45,20 @@ A registered component receives the parsed values as `props`, and a `renderNode`
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `bind:value` binds the input:
+Mark the prop with `reactive()` in its schema and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `bind:value` binds the input:
 
 ```svelte title="TextField.svelte"
+<script module lang="ts">
+  import { reactive } from "@openuidev/svelte-lang";
+  import { z } from "zod/v4";
+  // TextField("q", $query) reads and writes $query
+  export const schema = z.object({ name: z.string(), value: reactive(z.string().optional()) });
+</script>
+
 <script lang="ts">
   import { createStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
-  import type { textFieldSchema } from "./library";
 
-  let { props }: ComponentRenderProps<typeof textFieldSchema> = $props();
+  let { props }: ComponentRenderProps<typeof schema> = $props();
   // Getters, so the field follows props that stream in
   const field = createStateField(
     () => props.name,
@@ -59,11 +74,16 @@ Mark the prop with `reactive()` in its schema (see `library.ts` below) and read 
 An `action()` prop holds the action the model wrote; `ui.triggerAction` runs it, or sends the label as the next message when there is none. `getOpenUIContext()` returns one object whose fields (`ui.isStreaming`, `ui.formName`, ...) are live; read them where you need them, since destructuring the object loses reactivity:
 
 ```svelte title="Button.svelte"
+<script module lang="ts">
+  import { action } from "@openuidev/svelte-lang";
+  import { z } from "zod/v4";
+  export const schema = z.object({ label: z.string(), action: action().optional() });
+</script>
+
 <script lang="ts">
   import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
-  import type { buttonSchema } from "./library";
 
-  let { props }: ComponentRenderProps<typeof buttonSchema> = $props();
+  let { props }: ComponentRenderProps<typeof schema> = $props();
   const ui = getOpenUIContext();
 </script>
 
@@ -81,26 +101,16 @@ One library for the components above, with a custom function and a custom action
 
 ```ts title="library.ts"
 import {
-  action,
   createLibrary,
   defineAction,
   defineComponent,
   defineFunction,
-  reactive,
 } from "@openuidev/svelte-lang";
 import { z } from "zod/v4";
-import ButtonComponent from "./Button.svelte";
-import GreetingComponent from "./Greeting.svelte";
-import StackComponent from "./Stack.svelte";
-import TextFieldComponent from "./TextField.svelte";
-
-export const textFieldSchema = z.object({
-  name: z.string(),
-  // TextField("q", $query) reads and writes $query
-  value: reactive(z.string().optional()),
-});
-
-export const buttonSchema = z.object({ label: z.string(), action: action().optional() });
+import Button, { schema as button } from "./Button.svelte";
+import Greeting, { schema as greeting } from "./Greeting.svelte";
+import Stack, { schema as stack } from "./Stack.svelte";
+import TextField, { schema as textField } from "./TextField.svelte";
 
 const Percent = defineFunction({
   name: "Percent",
@@ -122,26 +132,26 @@ export const library = createLibrary({
     defineComponent({
       name: "Stack",
       description: "Vertical stack of children",
-      props: z.object({ children: z.array(z.unknown()) }),
-      component: StackComponent,
+      props: stack,
+      component: Stack,
     }),
     defineComponent({
       name: "Greeting",
       description: "Greet the user by name.",
-      props: z.object({ name: z.string() }),
-      component: GreetingComponent,
+      props: greeting,
+      component: Greeting,
     }),
     defineComponent({
       name: "TextField",
       description: "A text input; bind value to a $variable",
-      props: textFieldSchema,
-      component: TextFieldComponent,
+      props: textField,
+      component: TextField,
     }),
     defineComponent({
       name: "Button",
       description: "A button; action runs on press",
-      props: buttonSchema,
-      component: ButtonComponent,
+      props: button,
+      component: Button,
     }),
   ],
   functions: [Percent],
