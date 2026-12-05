@@ -23,6 +23,10 @@ of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILan
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
 are visible with Xcode's member import visibility on.
 
+When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click
+Trust & Enable. A package added by path is trusted without asking. Command-line builds
+(`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
+
 Xcode 27 (Swift 6.4) or later: `@OpenUIComponent` puts a body macro on your view's `var body`, which
 Swift accepts on a property from 6.4. Xcode 26 (Swift 6.2, 6.3) reports the package's tools version
 6.4 when it resolves it.
@@ -58,17 +62,26 @@ struct Screen: View {
 
 let library = OpenUILibrary(root: Screen.self, components: [Screen.self, FlightCard.self])
 
-// In your chat, for each assistant message (text: the OpenUI Lang so far; state: an
-// OpenUIState, empty at first: `var state = OpenUIState([:])`):
-OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
-    .openUILibrary(library)
-    .onOpenUIAction { event in
-        switch event {
-        case .openURL(let url, _): openURL(url) // @Environment(\.openURL) private var openURL
-        case .continueConversation: send(event.humanFriendlyMessage)
-        case .custom: break
-        }
+// One assistant message in your chat. `send` is your chat's own: it sends the next user turn.
+struct AssistantMessage: View {
+    var text: String // the OpenUI Lang so far
+    var isStreaming: Bool
+    var send: (String) -> Void
+    @State private var state = OpenUIState([:])
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        OpenUIView(text, isStreaming: isStreaming, state: $state)
+            .openUILibrary(library)
+            .onOpenUIAction { event in
+                switch event {
+                case .openURL(let url, _): openURL(url)
+                case .continueConversation: send(event.humanFriendlyMessage)
+                case .custom: break
+                }
+            }
     }
+}
 ```
 
 The prompt lists `Screen(title: string, children: FlightCard[])` and `FlightCard(from: string, to:
