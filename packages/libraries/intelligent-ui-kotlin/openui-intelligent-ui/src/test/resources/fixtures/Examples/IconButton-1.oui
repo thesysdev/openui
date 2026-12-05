@@ -1,0 +1,4 @@
+// title: A guest stepper
+// note: From upstream's first prompt example. The minus and plus buttons change $guests within 1 to 20.
+root = Col([Title("Pasta night for " + @Plural($guests, "guest"), "lg"), Row([IconButton("minus", @Set($guests, @Clamp($guests - 1, 1, 20)), "Fewer"), Text($guests + "", "lg", null, "semibold"), IconButton("plus", @Set($guests, @Clamp($guests + 1, 1, 20)), "More"), IconButton("rotate-ccw", @Set($guests, 4), "Reset", "ghost"), IconButton("star", @Set($guests, 8), "Party", "solid")], 3)], 3)
+$guests = 4

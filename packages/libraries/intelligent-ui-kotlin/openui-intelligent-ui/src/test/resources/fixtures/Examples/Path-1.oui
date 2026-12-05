@@ -1,0 +1,2 @@
+// title: A curve and a closed path
+root = Svg([Path("M10 70 C 60 0, 100 0, 150 70", "none"), Path("M160 70 L190 10 L215 70 Z", "chart3")], "0 0 220 80", "A curve and a triangle")

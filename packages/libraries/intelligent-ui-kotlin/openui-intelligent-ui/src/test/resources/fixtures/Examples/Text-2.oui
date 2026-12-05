@@ -1,0 +1,3 @@
+// title: A line mixing text and components
+// note: text may be a list of strings and inline components.
+root = Col([Text([Icon("clock", "sm"), " 25 min · ", Badge("Easy", "success"), " · serves 4"], "sm"), Text([Icon("map-pin", "sm"), " São Jorge Castle"], "sm", "muted")], 2)

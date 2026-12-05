@@ -1,0 +1,3 @@
+// title: A text trigger and an icon trigger
+// note: Click a trigger to open its panel; Escape, a click outside or scrolling closes it.
+root = Col([Row([Text("Inflation is measured by the"), Popover("CPI", [Title("Consumer Price Index", "sm"), Caption("The average change over time in the prices paid for a basket of goods.")])], 1, null, null, true), Row([Text("Sources"), Popover(Icon("info", "sm"), [Caption("National statistics office, March release.")])], 1)], 3, "start")

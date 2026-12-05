@@ -1,0 +1,3 @@
+// title: Backgrounds, padding, radius and borders
+// note: A Box takes any colour token as a soft background; text on it picks a readable colour.
+root = Col([Row([Box([Text("surface", "sm")], null, 1, 3, "surface", "lg", false, 110, 64), Box([Text("info", "sm")], null, 1, 3, "info", "lg", false, 110, 64), Box([Text("success", "sm")], null, 1, 3, "success", "lg", false, 110, 64), Box([Text("warning", "sm")], null, 1, 3, "warning", "lg", false, 110, 64), Box([Text("danger", "sm")], null, 1, 3, "danger", "lg", false, 110, 64)], 2, null, null, true), Box([Text("A bordered row box"), Spacer(), Badge("Right")], "row", 2, 3, null, "md", true), Box([Text("Solid colour #1d3557", "sm")], null, 0, 3, "#1d3557", "lg")], 4)
