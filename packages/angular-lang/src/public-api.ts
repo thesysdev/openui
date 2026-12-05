@@ -12,6 +12,7 @@ import {
   resolveStateField as coreResolveStateField,
   stripReactiveAssign as coreStripReactiveAssign,
 } from "@openuidev/lang-core";
+import type { ToolProviderInput as CoreToolProviderInput } from "@openuidev/lang-core/runtime";
 
 // ── Define a library ──
 export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openuidev/lang-core";
@@ -51,7 +52,7 @@ export {
 } from "./lib/renderer.component";
 export type { OpenUiRendererProps, OpenUiRendererProps as RendererProps } from "./lib/types";
 /** @deprecated Use `ToolProviderInput` (kept for one minor). */
-export type { ToolProviderInput as OpenUiToolProvider } from "@openuidev/lang-core/runtime";
+export type OpenUiToolProvider = CoreToolProviderInput;
 
 // ── Action types ──
 export { ACTION_STEPS, BuiltinActionType } from "@openuidev/lang-core";

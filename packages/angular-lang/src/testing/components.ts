@@ -29,6 +29,7 @@ import { reactive, type ActionConfig } from "@openuidev/lang-core/runtime";
 import { z } from "zod/v4";
 import {
   injectEvaluationContext,
+  injectFormNameSignal,
   injectIsStreaming,
   injectSetDefaultValue,
   injectStateField,
@@ -38,7 +39,6 @@ import { injectOpenUiForm, provideOpenUiForm } from "../lib/form";
 import { createLibrary, defineComponent } from "../lib/library";
 import { OpenUiRenderNodeComponent } from "../lib/render-node.component";
 import { OpenUiRendererComponent } from "../lib/renderer.component";
-import { OPENUI_FORM_NAME } from "../lib/tokens";
 import { injectFormValidation } from "../lib/validation";
 
 /** Render counts by text, from ngOnChanges (a package render). */
@@ -285,7 +285,7 @@ class BoundInputComponent implements OnChanges {
 class ButtonComponent {
   @Input() props!: { label: string; action?: ActionPlan | ActionConfig; variant?: string };
   private readonly trigger = injectTriggerAction();
-  private readonly formName = inject(OPENUI_FORM_NAME, { optional: true });
+  private readonly formName = injectFormNameSignal();
   private readonly validation = injectFormValidation();
   protected readonly streaming = injectIsStreaming();
 
@@ -303,7 +303,7 @@ class ButtonComponent {
         );
       if (validates && !this.validation.validateForm()) return;
     }
-    void this.trigger(label, this.formName?.(), action);
+    void this.trigger(label, this.formName(), action);
   }
 }
 

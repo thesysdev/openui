@@ -28,7 +28,7 @@ import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import { rendersSame } from "@openuidev/lang-core/runtime";
 import { deferredDefaults, type OpenUiContextValue } from "./context";
 import type { Library } from "./library";
-import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
+import { FORM_NAME_FROM_LIVE, OPENUI_CONTEXT, OPENUI_LIVE_FORM_NAME } from "./tokens";
 
 interface TextContext {
   $implicit: string;
@@ -330,7 +330,13 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     const providers: StaticProvider[] = [];
     if (this.context) providers.push({ provide: OPENUI_CONTEXT, useValue: this.context });
     if (this.formNameBound) {
-      providers.push({ provide: OPENUI_FORM_NAME, useValue: this.formNameInput.asReadonly() });
+      providers.push(
+        {
+          provide: OPENUI_LIVE_FORM_NAME,
+          useValue: { name: this.formNameInput.asReadonly(), issued: new Set() },
+        },
+        FORM_NAME_FROM_LIVE,
+      );
     }
     const injector = providers.length
       ? Injector.create({ providers, parent: this.injector })
