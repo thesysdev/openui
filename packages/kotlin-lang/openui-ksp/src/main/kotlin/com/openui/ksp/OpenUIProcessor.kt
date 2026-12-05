@@ -15,7 +15,6 @@ import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSNode
-import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSTypeAlias
 import com.google.devtools.ksp.symbol.Modifier
@@ -115,7 +114,8 @@ public class OpenUIProcessor(
         val lib = libraryOption?.takeIf { it.isNotEmpty() }
         if (lib != null && exported == null) {
             val pending = pendingLibrary
-            if (pending != null) writeExported(pending)
+            // Aggregating: the declaration of an earlier round cannot be named as the source here.
+            if (pending != null) writeExported(pending, Dependencies(true))
             // A warning: the test compilation (kspTest) sees the option too, with the library in main.
             else if (componentClasses.isNotEmpty() || actions.isNotEmpty() || toolNames.isNotEmpty())
                 log.warn("OpenUI: `openui { library = \"$lib\" }`: this compilation has no top-level `val $lib: OpenUILibrary` (or one in a top-level object); openuiExportSpec will find no library.")
@@ -125,8 +125,9 @@ public class OpenUIProcessor(
     // ---------------------------------------------------------------------------------------------
     // The exported library.
 
-    internal var exported: KSPropertyDeclaration? = null
-    internal var pendingLibrary: KSPropertyDeclaration? = null
+    /** The JVM reference of the exported library once written, and of one whose type resolves only after its round. */
+    internal var exported: String? = null
+    internal var pendingLibrary: String? = null
 
     // ---------------------------------------------------------------------------------------------
     // Rounds.

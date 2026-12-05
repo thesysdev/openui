@@ -24,11 +24,10 @@ internal fun OpenUIProcessor.jvmReference(l: KSPropertyDeclaration): String? {
     }
 }
 
-/** Writes `META-INF/openui/exported-library.txt` (`<class>.<property>`), which the com.openui plugin reads. */
-internal fun OpenUIProcessor.writeExported(l: KSPropertyDeclaration) {
-    val ref = jvmReference(l) ?: return
-    exported = l
-    gen.createNewFile(Dependencies(false, *listOfNotNull(l.containingFile).toTypedArray()), "META-INF.openui", "exported-library", "txt")
+/** Writes `META-INF/openui/exported-library.txt` ([ref], `<class>.<property>`), which the com.openui plugin reads. */
+internal fun OpenUIProcessor.writeExported(ref: String, dependencies: Dependencies) {
+    exported = ref
+    gen.createNewFile(dependencies, "META-INF.openui", "exported-library", "txt")
         .use { it.write("$ref\n".toByteArray()) }
 }
 
@@ -48,8 +47,13 @@ internal fun OpenUIProcessor.libraryFromOption(resolver: Resolver) {
             if (p.simpleName.asString() != name && p.qualifiedName?.asString() != name) continue
             val t = p.type.resolve()
             when {
-                t.isError -> pendingLibrary = p   // its type names a generated aggregate: decided in a later round
-                t.qn() == "$PKG.OpenUILibrary" -> { writeExported(p); return }
+                // Its type names a generated aggregate: written in finish(). The reference is worked out now, while
+                // the declaration is valid (KSP2 invalidates it after this round: "PSI has changed since creation").
+                t.isError -> pendingLibrary = jvmReference(p)
+                t.qn() == "$PKG.OpenUILibrary" -> {
+                    jvmReference(p)?.let { writeExported(it, Dependencies(false, *listOfNotNull(p.containingFile).toTypedArray())) }
+                    return
+                }
                 else -> { log.error("OpenUI: `openui { library = \"$name\" }` names `${p.simpleName.asString()}`, which is not a `val` of type OpenUILibrary.", p); return }
             }
         }

@@ -252,6 +252,30 @@ class DevxProcessorTest {
     }
 
     @Test
+    fun anExportedLibraryWhoseTypeNeedsTheModuleObjectIsWrittenAtTheEnd() {
+        // The val's type is inferred from a call on the generated AppOpenUI, so it resolves only after the
+        // first round; its declaration is no longer valid in finish() (KSP2: "PSI has changed since creation").
+        for (library in listOf(
+            "OpenUILibrary(AppOpenUI, root = CardComponent)",
+            "OpenUILibrary(root = CardComponent, components = listOf(CardComponent)).extend(AppOpenUI)",
+        )) {
+            val run = process("""
+                package e
+
+                import androidx.compose.runtime.Composable
+                import com.openui.annotations.OpenUIComponent
+                import com.openui.compose.OpenUILibrary
+
+                @OpenUIComponent @Composable fun Card(title: String) {}
+
+                val AppLibrary = $library
+            """, mapOf("openui.library" to "AppLibrary", "openui.moduleName" to "App"))
+            assertEquals(emptyList(), run.errors, library)
+            assertEquals("e.InputKt.AppLibrary\n", run.generated["exported-library.txt"], library)
+        }
+    }
+
+    @Test
     fun everyParameterOpenUICannotFillIsAnErrorNamingTheFix() {
         val run = process("""
             package r
