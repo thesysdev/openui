@@ -13,7 +13,7 @@ For a runnable chat integration with NG-ZORRO X, see the [Angular example](https
 npm install @openuidev/angular-lang zod
 ```
 
-Version `1.3.0` requires `@angular/core` and `@angular/common` `^22.1.5` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas. Your Angular application supplies its normal compiler and build tooling; the renderer does not require `zone.js` or `@angular/platform-browser-dynamic`.
+Version `1.3.0` requires `@angular/core` and `@angular/common` `^22.1.5` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas. Your Angular application supplies its normal compiler and build tooling; the renderer does not require `zone.js` or `@angular/platform-browser-dynamic`.
 
 It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`@openuidev/react-lang`](/docs/api-reference/react-lang)'s behavior, so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
@@ -152,18 +152,19 @@ Register the container with `defineComponent` and describe its allowed children 
 
 Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`.
 
-| Helper                      | Returns                          |
-| :-------------------------- | :------------------------------- |
-| `injectOpenUiContext()`     | Full `OpenUiContextValue`        |
-| `injectRenderNode()`        | `(value: unknown) => unknown`    |
-| `injectTriggerAction()`     | Runtime `triggerAction` function |
-| `injectIsStreaming()`       | `Signal<boolean>`                |
-| `injectIsQueryLoading()`    | `Signal<boolean>`                |
-| `injectGetFieldValue()`     | Runtime `getFieldValue` function |
-| `injectSetFieldValue()`     | Runtime `setFieldValue` function |
-| `injectFormName()`          | `Signal<string \| undefined>`    |
-| `injectStore()`             | Underlying runtime store         |
-| `injectEvaluationContext()` | Runtime evaluation context       |
+| Helper                                      | Returns                                       |
+| :------------------------------------------ | :-------------------------------------------- |
+| `injectOpenUiContext()`                     | Full `OpenUiContextValue`                     |
+| `injectRenderNode()`                        | `(value: unknown) => unknown`                 |
+| `injectTriggerAction()`                     | Runtime `triggerAction` function              |
+| `injectIsStreaming()`                       | `Signal<boolean>`                             |
+| `injectIsQueryLoading()`                    | `Signal<boolean>`                             |
+| `injectGetFieldValue()`                     | Runtime `getFieldValue` function              |
+| `injectSetFieldValue()`                     | Runtime `setFieldValue` function              |
+| `injectFormName()`                          | `Signal<string \| undefined>`                 |
+| `injectStateField(() => ({ name, value }))` | `{ name, value: WritableSignal, isReactive }` |
+| `injectStore()`                             | Underlying runtime store                      |
+| `injectEvaluationContext()`                 | Runtime evaluation context                    |
 
 Capture the signals once, then invoke them in templates or event handlers:
 
@@ -204,6 +205,8 @@ setFieldValue(
   shouldTriggerSaveCallback?: boolean,
 ): void;
 ```
+
+`injectStateField(() => ({ name, value }))` binds a `reactive()` prop: a `$variable` value reads and writes the store, anything else is a form field. Its `value` signal follows the store and the props, and setting it writes the field, so `[(ngModel)]="field.value"` or a control's `[(value)]` binds it both ways.
 
 `injectSetDefaultValue(() => options)` persists a default once streaming finishes, unless the user has set a value. Call it in an injection context, such as a field initializer. `options` is `{ formName, componentType, name, existingValue, defaultValue }`; the effect re-runs when the signals it reads change.
 
@@ -257,6 +260,6 @@ Inspect `ParseResult.meta.errors` and the renderer's `(error)` output. `OpenUIEr
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, and error types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
+The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps` (`ComponentRenderProps<typeof schema>` or `ComponentRenderProps<Props>`), `InjectedStateField`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, and error types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
 
 See all [integrations](/docs/integrations).

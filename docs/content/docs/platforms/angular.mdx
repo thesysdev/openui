@@ -16,13 +16,14 @@ npm install @openuidev/angular-lang zod
 One file: the components, a custom function, a custom action, and the library. Build the library once, at module scope.
 
 - A component declares a `props` input. Type it with `z.infer<typeof schema>` when the schema has a `reactive()` prop: that prop is a `StateField`, not a string.
-- **Bind an input to `$state`:** mark the prop with `reactive()` and read it with `injectStateField()`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field.
+- **Bind an input to `$state`:** mark the prop with `reactive()` and read it with `injectStateField(() => ({ name, value }))`. Its `value` is a writable signal, so `[(ngModel)]="field.value"` binds the input. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field.
 - **A button that runs an action:** an `action()` prop holds the action the model wrote; `injectTriggerAction()` runs it, or sends the label as the next message when there is none.
 
 ```ts title="library.ts"
-import { Component, computed, input } from "@angular/core";
+import { Component, input } from "@angular/core";
+import { FormsModule } from "@angular/forms";
 import {
-  OpenUiRenderNodeComponent,
+  RenderNode,
   action,
   createLibrary,
   defineAction,
@@ -36,7 +37,7 @@ import { z } from "zod/v4";
 
 @Component({
   selector: "demo-stack",
-  imports: [OpenUiRenderNodeComponent],
+  imports: [RenderNode],
   template: `<div class="stack"><openui-render-node [value]="props().children" /></div>`,
 })
 export class StackComponent {
@@ -59,21 +60,16 @@ const textFieldSchema = z.object({
 
 @Component({
   selector: "demo-text-field",
-  template: `<input
-    [name]="field().name"
-    [value]="field().value ?? ''"
-    (input)="onInput($event)"
-  />`,
+  imports: [FormsModule],
+  template: `<input [(ngModel)]="field.value" />`,
 })
 export class TextFieldComponent {
   // Typed from the schema: value is a StateField, not a string
   readonly props = input.required<z.infer<typeof textFieldSchema>>();
-  private readonly stateField = injectStateField();
-  protected readonly field = computed(() => this.stateField(this.props().name, this.props().value));
-
-  onInput(event: Event): void {
-    this.field().setValue((event.target as HTMLInputElement).value);
-  }
+  protected readonly field = injectStateField(() => ({
+    name: this.props().name,
+    value: this.props().value,
+  }));
 }
 
 const buttonSchema = z.object({ label: z.string(), action: action().optional() });
