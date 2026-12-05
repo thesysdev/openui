@@ -30,10 +30,7 @@ import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
 /** A component's default value (react-lang useSetDefaultValue); the runtime decides the write. */
 export type SetDefaultValueOptions = DefaultValueRequest;
 
-/**
- * A form name: a string, or the signal `injectFormName()` returns (0.4 code passed its result on
- * as the name; the signal is read).
- */
+/** A form name: a string, or a signal of one (`OPENUI_FORM_NAME`'s; the signal is read). */
 export type FormNameArg = string | undefined | (() => string | undefined);
 
 function formNameOf(formName: FormNameArg): string | undefined {
@@ -283,9 +280,16 @@ export function injectEvaluationContext(): EvaluationContext {
   return injectRendererContext("injectEvaluationContext").evaluationContext;
 }
 
-/** The enclosing Form's name (undefined outside a form). */
-export function injectFormName(): Signal<string | undefined> {
+/**
+ * The enclosing Form's name when the component is created (undefined outside a form), as 0.4.
+ * For a name that follows the form (a streamed name grows), inject `OPENUI_FORM_NAME`, a signal.
+ */
+export function injectFormName(): string | undefined {
   assertInjectionContext(injectFormName);
+  return untracked(injectFormNameSignal());
+}
+
+function injectFormNameSignal(): Signal<string | undefined> {
   return inject(OPENUI_FORM_NAME, { optional: true }) ?? NO_FORM;
 }
 
@@ -317,7 +321,7 @@ export function injectStateField<T = unknown>(
   assertInjectionContext(injectStateField);
   type V = InferStateFieldValue<T>;
   const context = injectRendererContext("injectStateField");
-  const formName = injectFormName();
+  const formName = injectFormNameSignal();
   const resolve = (): StateField<V> => {
     const { name, value } = options();
     const form = formName();
@@ -375,7 +379,7 @@ let warnedDeprecated = false;
  */
 export function setDefaultValue(
   options: Omit<SetDefaultValueOptions, "formName"> & {
-    /** The form name, or the signal `injectFormName()` returns (read here). */
+    /** The form name, or a signal of one (read here). */
     formName?: FormNameArg;
     isStreaming?: boolean;
   },
