@@ -503,6 +503,15 @@ The renderer accepts either:
   `injectSetDefaultValue(() => options)`; the runtime holds the rule
   (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has
   `isStreaming` (`setDefaultValue` still accepts it).
+- **A `setDefaultValue` call in `ngOnChanges` no longer writes the default of a streamed reply.**
+  0.4 ran `ngOnChanges` again when streaming ended; 1.3 keeps the element's props, so the call
+  made while streaming (skipped) is the last one, and the default is not written (development
+  builds log one warning). Move it to the constructor:
+  `ngOnChanges() { setDefaultValue({ formName, componentType, name, existingValue, defaultValue, isStreaming }, this.openUi) }`
+  becomes
+  `constructor() { injectSetDefaultValue(() => ({ formName: this.formName(), componentType, name: this.props().name, existingValue: this.openUi.getFieldValue(this.formName(), this.props().name), defaultValue: this.props().defaultValue })) }`,
+  with `props` kept in a signal set from `ngOnChanges` (or a signal `input()`), and `isStreaming`
+  dropped.
 - **`OpenUiToolProvider` is now `ToolProviderInput`** (the old name stays for one minor).
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
   `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
