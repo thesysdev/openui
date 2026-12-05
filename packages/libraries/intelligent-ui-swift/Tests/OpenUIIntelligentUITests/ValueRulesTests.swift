@@ -71,7 +71,7 @@ private func describe(_ v: Any) -> String { value(v).jsonString }
         let all = try cases("fg")
         #expect(all.count > 100)
         for c in all {
-            #expect(ColorValue.foreground(OIUColor(_openUIValue: value(c.input))) == expectedColor(c.output, tokens: tokens),
+            #expect(ColorValue.foreground(OIUColor._openUIMake(value(c.input))) == expectedColor(c.output, tokens: tokens),
                     "fg(\(describe(c.input)))")
         }
     }
@@ -79,7 +79,7 @@ private func describe(_ v: Any) -> String { value(v).jsonString }
     @Test func backgroundAcceptsAndRejectsExactlyWhatUpstreamsBgDoes() throws {
         let tokens = try tokenText()
         for c in try cases("bg") {
-            #expect(ColorValue.background(OIUColor(_openUIValue: value(c.input))) == expectedColor(c.output, tokens: tokens),
+            #expect(ColorValue.background(OIUColor._openUIMake(value(c.input))) == expectedColor(c.output, tokens: tokens),
                     "bg(\(describe(c.input)))")
         }
     }
@@ -88,7 +88,7 @@ private func describe(_ v: Any) -> String { value(v).jsonString }
         let all = try cases("size")
         #expect(all.count > 50)
         for c in all {
-            #expect(Length(OIULength(_openUIValue: value(c.input))) == expectedLength(c.output), "size(\(describe(c.input)))")
+            #expect(Length(OIULength._openUIMake(value(c.input))) == expectedLength(c.output), "size(\(describe(c.input)))")
         }
     }
 
@@ -104,7 +104,7 @@ private func describe(_ v: Any) -> String { value(v).jsonString }
             } else {
                 expected = nil
             }
-            #expect(Radius(OIURadius(_openUIValue: value(c.input))) == expected, "radius(\(describe(c.input)))")
+            #expect(Radius(OIURadius._openUIMake(value(c.input))) == expected, "radius(\(describe(c.input)))")
         }
     }
 
