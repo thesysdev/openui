@@ -17,8 +17,7 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0
 .product(name: "OpenUI", package: "openui"),
 ```
 
-In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`. Until
-the `1.3.0` tag exists, use `branch: "main"`. The macros are a compiler
+In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`. The macros are a compiler
 plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 604 up to 700); nothing
 of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
@@ -536,15 +535,3 @@ The Android SDK reads the same declarations from Kotlin and exports the same spe
 - Android generates one object per module listing what it annotates
   (`OpenUILibrary(AppOpenUI, root = ScreenComponent)`); Swift lists the types.
 - `@OpenUIName` goes in the same places (Kotlin also names an enum entry's wire value).
-
-## Releasing (maintainers)
-
-SwiftPM resolves versions from git tags, so a release is a tag on `thesysdev/openui`. The tag must
-point at a commit on `main` that has `Package.swift` at the repository root.
-
-1. After this package's PR merges, tag its merge commit on `main` and push the tag:
-   `git tag 1.3.0 <merge commit on main> && git push https://github.com/thesysdev/openui.git 1.3.0`.
-2. Check it: in a fresh SPM project, depend on
-   `.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")` and run `swift build`.
-
-Patch releases (`1.3.1`, ...) are tags the same way; a tag is permanent once people resolve it.
