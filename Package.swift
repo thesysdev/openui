@@ -1,0 +1,37 @@
+// swift-tools-version:6.4
+// OpenUI for Swift, installable by URL: SwiftPM reads a package from the root of a repository, so
+// this manifest exposes the products of packages/swift-lang with targets that point at its sources.
+// That package keeps its own manifest for local development and tests; this one has no tests. Keep
+// the products and targets here equal to its (packages/swift-lang/Tests/OpenUITests/RootManifestTests.swift
+// checks the product lists).
+//
+//   .package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
+//   .product(name: "OpenUI", package: "openui")
+import CompilerPluginSupport
+import PackageDescription
+
+let lang = "packages/swift-lang"
+
+let package = Package(
+    name: "openui",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [
+        // packages/swift-lang
+        .library(name: "OpenUILang", targets: ["OpenUILang"]),
+        .library(name: "OpenUI", targets: ["OpenUI"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"700.0.0"),
+    ],
+    targets: [
+        // packages/swift-lang
+        .target(name: "OpenUILang", path: "\(lang)/Sources/OpenUILang", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .macro(name: "OpenUIMacros", dependencies: [
+            .product(name: "SwiftSyntax", package: "swift-syntax"),
+            .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+            .product(name: "SwiftDiagnostics", package: "swift-syntax"),
+            .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+        ], path: "\(lang)/Sources/OpenUIMacros"),
+        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI"),
+    ]
+)
