@@ -19,55 +19,18 @@ import {
 import Image from "next/image";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { iconFor } from "./model-icons";
+import {
+  FREE_MODELS,
+  groupOf,
+  isListed,
+  isZdr,
+  type Model,
+  type ModelGroup,
+  MODELS_URL,
+  PROVIDERS,
+  slugOf,
+} from "./models-data";
 import styles from "./page.module.css";
-
-const MODELS_URL = "https://openrouter.ai/api/v1/models";
-
-// Must match the free-model allowlist in the Billing promotion config.
-const FREE_MODELS = [
-  { id: "google/gemini-4-neon-free", base: "google/gemini-4-neon" },
-  { id: "google/gemini-4-hydrogen-free", base: "google/gemini-4-hydrogen" },
-  { id: "google/gemini-4-carbon-free", base: "google/gemini-4-carbon" },
-  { id: "google/gemini-3.6-flash-free", base: "google/gemini-3.6-flash" },
-  { id: "google/gemini-3.5-flash-free", base: "google/gemini-3.5-flash" },
-  { id: "google/gemini-3.1-pro-free", base: "google/gemini-3.1-pro-preview" },
-  { id: "google/gemini-3.1-flash-lite-free", base: "google/gemini-3.1-flash-lite" },
-];
-
-const PROVIDERS = [
-  { group: "openai", prefix: "openai/", label: "OpenAI" },
-  { group: "anthropic", prefix: "anthropic/", label: "Anthropic" },
-  { group: "gemini", prefix: "google/gemini", label: "Gemini" },
-] as const;
-
-type ModelGroup = (typeof PROVIDERS)[number]["group"] | "other";
-
-type Model = {
-  id: string;
-  name: string;
-  created: number;
-  context_length: number | null;
-  pricing: { prompt?: string; completion?: string };
-  architecture: { output_modalities: string[] };
-};
-
-// Alias IDs such as "~openai/gpt-sol-latest" carry a leading "~".
-const slugOf = (id: string) => id.replace(/^~/, "");
-
-const groupOf = (m: Model): ModelGroup =>
-  PROVIDERS.find((p) => slugOf(m.id).startsWith(p.prefix))?.group ?? "other";
-
-// Drops batch variants, OpenAI/Anthropic/Gemini "-latest" aliases, OpenAI pro/chat/codex/oss variants,
-// and models that can output images or audio.
-// OpenRouter has no field that marks these variants, so the ID is the only signal.
-// OpenAI, Anthropic, and Gemini models use Zero Data Retention, except Claude Fable.
-const isZdr = (m: Model) => !m.id.includes("claude-fable");
-
-const isListed = (m: Model) =>
-  !m.id.endsWith(":batch") &&
-  !/^~?(openai\/|anthropic\/|google\/gemini).*-latest$/.test(m.id) &&
-  !/^openai\/(.+-pro$|gpt-oss|.*(chat|codex))/.test(m.id) &&
-  m.architecture.output_modalities.every((modality) => modality === "text");
 
 // Each request runs once per page view and every table shares it. A failure allows a retry.
 function sharedRequest<T>(load: () => Promise<T>) {
@@ -89,11 +52,13 @@ const getModels = sharedRequest(() =>
   getJson<{ data: Model[] }>(MODELS_URL).then(({ data }) => data),
 );
 
-function useRequest<T>(get: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
+/** Starts from `initial` (the list the server rendered); fetches only without it. */
+function useRequest<T>(get: () => Promise<T>, initial: T | null = null) {
+  const [data, setData] = useState<T | null>(initial);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (initial !== null) return;
     let active = true;
     get()
       .then((result) => {
@@ -105,7 +70,7 @@ function useRequest<T>(get: () => Promise<T>) {
     return () => {
       active = false;
     };
-  }, [get]);
+  }, [get, initial]);
 
   return { data, failed };
 }
@@ -190,8 +155,8 @@ function useScrollToHashOnLoad(loaded: boolean) {
   }, [loaded]);
 }
 
-export function FreeModelsTable() {
-  const { data: models } = useRequest(getModels);
+export function FreeModelsTable({ initialModels = null }: { initialModels?: Model[] | null }) {
+  const { data: models } = useRequest(getModels, initialModels);
   useScrollToHashOnLoad(models !== null);
   const byId = useMemo(() => new Map((models ?? []).map((m) => [m.id, m])), [models]);
 
@@ -248,12 +213,15 @@ export function ModelsTable({
   group,
   preview,
   pageSize,
+  initialModels = null,
 }: {
   group: ModelGroup;
   preview?: number;
   pageSize?: number;
+  /** The list the server fetched; the table loads it in the browser when this is null. */
+  initialModels?: Model[] | null;
 }) {
-  const { data: allModels, failed } = useRequest(getModels);
+  const { data: allModels, failed } = useRequest(getModels, initialModels);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>({ key: "released", dir: "desc" });
   const [expanded, setExpanded] = useState(false);

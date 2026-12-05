@@ -64,7 +64,7 @@ export function QuotaErrorRow({ info }: { info: QuotaErrorInfo }) {
               onClick={() =>
                 window.open(
                   withDevtoolsAttribution(
-                    "https://console.thesys.dev/billing",
+                    "https://console.thesys.dev/credits",
                     "quota_error_purchase_credits",
                   ),
                   "_blank",
