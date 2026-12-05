@@ -443,7 +443,7 @@ const schema = library.toJSONSchema();
 - `onStateUpdate` fires as in react-lang: on every store write, including `setFieldValue(..., shouldTriggerSaveCallback = false)` and a default applied when streaming ends, and once more for `shouldTriggerSaveCallback = true`. 0.4 held back writes made with `false`.
 - A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 - A new `initialState` adds or overwrites state, as in react-lang; it no longer clears the forms it does not list. To show another message with a clean form state, give each message its own `<Renderer>` (for example inside a keyed `{#each}` or `{#key}` block).
-- The peer range is `svelte >=5.50.3` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later, and recovers in the flush that threw only from 5.50.3, which propagates `$effect` errors to `<svelte:boundary>`.
+- The peer range is `svelte >=5.50.3` (0.4: `>=5.0.0`): the element error boundary needs the `failed` snippet timing of 5.20.4 and later, and catches an error a component throws in an `$effect` (keeping the last valid render) only from 5.50.3, which propagates `$effect` errors to `<svelte:boundary>` (sveltejs/svelte#17684); before it the error escapes the boundary.
 - **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
 
 ## Known differences
