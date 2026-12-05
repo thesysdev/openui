@@ -16,7 +16,7 @@ npm install @openuidev/angular-lang @openuidev/lang-core
 pnpm add @openuidev/angular-lang @openuidev/lang-core
 ```
 
-**Peer dependencies:** `@angular/core`, `@angular/common`, `zod`
+**Peer dependencies:** `@angular/core`, `@angular/common`, `zod ^4.0.8`
 
 This package is a thin Angular view layer over the `@openuidev/lang-core` 1.3 runtime
 (`@openuidev/lang-core/runtime`): parsing, state, queries, mutations, actions and error
@@ -488,6 +488,7 @@ The renderer accepts either:
 - **Runtime moved to lang-core.** The package no longer carries its own state, actions, errors,
   tool provider or bundle reader; `@openuidev/lang-core ~1.3.0` provides them through
   `@openuidev/lang-core/runtime`. Nothing to change in templates.
+- **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
 - **Upgrade `@openuidev/lang-core` alongside.** If your app depends on `@openuidev/lang-core`
   directly, upgrade it to 1.3 with angular-lang, so the app does not end up with two copies of
   lang-core.

@@ -327,7 +327,7 @@ importers:
         specifier: 'catalog:'
         version: 2.8.1
       zod:
-        specifier: 'catalog:'
+        specifier: ^4.0.8
         version: 4.4.3
     devDependencies:
       '@angular/common':
