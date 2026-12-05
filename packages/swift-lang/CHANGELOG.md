@@ -2,8 +2,7 @@
 
 ## 1.3.0 (unreleased)
 
-First release: OpenUI Lang rendering for SwiftUI. It follows the openui-lang spec 1.3 (as
-`@openuidev/lang-core` and `@openuidev/react-lang` 1.3 do); fixes ship as 1.3.x patch releases.
+First release: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.3.
 
 - `OpenUILang`: the OpenUI Lang parser and headless runtime, a port of `@openuidev/lang-core` 1.3.
 - `OpenUI`: `OpenUIView(text, isStreaming:, state:)` with the setup modifiers (`.openUILibrary`,
