@@ -89,9 +89,14 @@ struct CartesianPlot: View {
                     // A new chart when the labels on the axis change. Swift Charts keeps each tick's
                     // label box, so another label arriving at a tick (rows swapped, removed or
                     // moved) was placed for the old one. The scroll position is this view's own.
-                    // Keyed on every category's label, not the visible window's: a window that
-                    // moves while scrolling would make a new chart mid-drag and end the drag.
+                    #if os(iOS)
+                    // On a touch screen the key is every category's label, not the visible
+                    // window's: a window that moves while scrolling would make a new chart
+                    // mid-drag and end the drag.
                     .id((0..<last).map { ExactText(text: data.row(forCategory: $0)?.label ?? "") })
+                    #else
+                    .id((start..<end).map { ExactText(text: data.row(forCategory: $0)?.label ?? "") })
+                    #endif
             }
         }
     }
