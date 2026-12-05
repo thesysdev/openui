@@ -55,7 +55,9 @@ plugins {
 openui { library = "ChatLibrary" }              // your library val; openuiExportSpec writes it
 ```
 
-Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
+The plugin is for Android app and library modules (`com.openui:openui` is an Android library); applied to any
+other module, the build fails saying so. Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds
+them at its version. Supported versions
 (only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
 2.3.14 (from the plugin; a newer one your build applies wins), AndroidX Compose 1.12.1+ (
 tested with BOM 2026.09.00, Compose 1.12.1, at compileSdk 37 and BOM 2026.12.00, Compose 1.13.1, which requires compileSdk

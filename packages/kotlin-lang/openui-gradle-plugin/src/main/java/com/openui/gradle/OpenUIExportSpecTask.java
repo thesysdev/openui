@@ -33,7 +33,7 @@ import org.gradle.process.ExecOperations;
  */
 @CacheableTask
 public abstract class OpenUIExportSpecTask extends DefaultTask {
-    /** Runtime classpath: dependencies, and for Kotlin/JVM the module's classes. */
+    /** Runtime classpath: the variant's dependencies. */
     @Classpath
     public abstract ConfigurableFileCollection getClasspath();
 
@@ -55,7 +55,7 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
     @Inject
     protected abstract ExecOperations getExec();
 
-    /** The Android variant, for messages; empty for Kotlin/JVM. */
+    /** The Android variant, for messages. */
     @Internal
     public abstract org.gradle.api.provider.Property<String> getVariantName();
 

@@ -30,6 +30,9 @@ import org.robolectric.Shadows.shadowOf
  * the scene has its own Recomposer and frame clock: [render] sends one frame at its time and runs the main
  * looper (effects, layout). [semanticsOwners] are this scene's roots (its view and its dialogs). The content
  * is measured with loose constraints, as on a screen that is larger than it.
+ *
+ * The root callback ([ViewRootForTest.onViewCreatedCallback]) and the list it fills are static: tests that use
+ * a TestScene must run serially in their process (Gradle's default; no parallel JUnit execution).
  */
 internal class TestScene(width: Int, height: Int, density: Density, content: @Composable () -> Unit) : AutoCloseable {
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
