@@ -11,9 +11,9 @@ Vue 3 bindings for OpenUI Lang. Define model-renderable Vue components, generate
 ## Install
 
 ```bash
-npm install @openuidev/vue-lang zod
+npm install @openuidev/vue-lang @openuidev/lang-core zod
 # or
-pnpm add @openuidev/vue-lang zod
+pnpm add @openuidev/vue-lang @openuidev/lang-core zod
 ```
 
 **Peer dependencies:** `vue >=3.5.0`, `zod ^3.25.0 || ^4.0.0`
@@ -381,7 +381,7 @@ function onError(errors: OpenUIError[]) {
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
   `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
   `import type { LibraryJSONSchema } from "@openuidev/lang-core"`.
-- A stored message without a `root =` statement does not render, as in react-lang.
+- A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 
 ## Rules for apps
 
