@@ -385,6 +385,9 @@ function onError(errors: OpenUIError[]) {
 
 - **Keep the library at module scope.** Build it once: a new library starts a new message, so its
   state resets and its queries run again.
+- **In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly.** Nuxt
+  auto-imports Vue's versions: Vue's `defineComponent` silently drops the prop signature and Vue's
+  `reactive` throws.
 
 ## Errors and the correction loop
 
