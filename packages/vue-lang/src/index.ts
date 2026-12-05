@@ -19,7 +19,7 @@ export type {
 
 // ─── Renderer and slots ───
 
-export type { ToolProviderInput } from "@openuidev/lang-core/runtime";
+export type { ActionConfig, ToolProviderInput } from "@openuidev/lang-core/runtime";
 export {
   Renderer,
   RendererContent,
@@ -81,6 +81,7 @@ export { ToolNotFoundError, extractToolResult } from "@openuidev/lang-core";
 export type {
   ElementNode,
   EvaluationContext,
+  LibraryJSONSchema,
   McpClientLike,
   OpenUIError,
   ParseResult,
