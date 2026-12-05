@@ -1,0 +1,52 @@
+name: Intelligent UI (Swift)
+
+# packages/libraries/intelligent-ui-swift: a build with no compiler warnings, then the tests that
+# run on a shared runner (the spec, functions, Markdown, data, image and example-program suites).
+# They need no Node and no secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/libraries/intelligent-ui-swift/**"
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - ".github/workflows/intelligent-ui-swift.yml"
+  pull_request:
+    paths:
+      - "packages/libraries/intelligent-ui-swift/**"
+      - "packages/swift-lang/**"
+      - "Package.swift"
+      - ".github/workflows/intelligent-ui-swift.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: intelligent-ui-swift-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  intelligent-ui-swift:
+    # The oldest Xcode the runtime supports: Swift 6.4 (Xcode 27.0), see packages/swift-lang/README.md.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_27.0.app && swift --version
+      - name: Build with no warnings and test
+        working-directory: packages/libraries/intelligent-ui-swift
+        # scripts/check.sh, less two kinds of test that need a developer machine: the timing
+        # budgets (a shared runner's speed varies) and the suites that read the drawn text back from
+        # the test window, which a runner's session does not give them. Run scripts/check.sh
+        # locally for all of them.
+        run: |
+          OIU_STRICT=1 swift build --build-tests
+          OIU_STRICT=1 swift test --skip PerformanceTests \
+            --skip 'ButtonDrawingTests|CarouselDrawingTests|ChartAxisAndTooltipTests|ChartDrawingTests' \
+            --skip 'ChildIdentityTests|ChoiceDrawingTests|CodeDrawingTests|DrawingEdgeTests|FlashcardTests' \
+            --skip 'FormDrawingTests|IconDrawingTests|LayoutDrawingTests|PopoverDrawingTests|RegressionTests' \
+            --skip 'SmokeTests|TableDrawingTests|TextDrawingTests|TimerDrawingTests'
+      - name: Build the root manifest (installs by URL)
+        run: swift build

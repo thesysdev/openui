@@ -1,5 +1,6 @@
 // The repository's root Package.swift (the one an install by URL reads) exposes the same products
-// as this package, and its targets have the same names as theirs.
+// as this package and the Swift component libraries together (packages/libraries/intelligent-ui-swift),
+// and its targets have the same names as theirs.
 #if os(macOS)
 import Foundation
 import XCTest
@@ -25,10 +26,12 @@ final class RootManifestTests: XCTestCase {
         return out
     }
 
-    func testRootExposesTheProductsOfThisPackage() throws {
-        let root = try manifest("../.."), lang = try manifest(".")
-        XCTAssertEqual(names(root, ["library", "plugin"]), names(lang, ["library", "plugin"]))
-        XCTAssertEqual(names(root, ["target", "macro", "plugin"]), names(lang, ["target", "macro", "plugin"]))
+    func testRootExposesTheProductsOfThePackages() throws {
+        let root = try manifest("../.."), packages = [try manifest("."), try manifest("../libraries/intelligent-ui-swift")]
+        let products = packages.map { names($0, ["library", "plugin"]) }.reduce(Set()) { $0.union($1) }
+        let targets = packages.map { names($0, ["target", "macro", "plugin"]) }.reduce(Set()) { $0.union($1) }
+        XCTAssertEqual(names(root, ["library", "plugin"]), products)
+        XCTAssertEqual(names(root, ["target", "macro", "plugin"]), targets)
     }
 }
 #endif

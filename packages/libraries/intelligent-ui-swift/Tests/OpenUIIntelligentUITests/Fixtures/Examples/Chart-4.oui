@@ -1,0 +1,3 @@
+// title: Stacked area chart
+root = Col([Title("Energy mix", "md"), Chart("area", rows, "hour", ["solar", "wind", "gas"], null, true)])
+rows = [{hour: "06", solar: 2, wind: 30, gas: 40}, {hour: "09", solar: 25, wind: 28, gas: 30}, {hour: "12", solar: 48, wind: 22, gas: 20}, {hour: "15", solar: 40, wind: 26, gas: 22}, {hour: "18", solar: 10, wind: 34, gas: 38}]

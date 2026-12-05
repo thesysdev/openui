@@ -1,0 +1,2 @@
+// title: Filled, stroked and faded circles
+root = Svg([Circle(40, 40, 30, "chart1"), Circle(110, 40, 30, "none", "chart2", 4), Circle(180, 40, 30, "chart3", "ink", 2, 0.5)], "0 0 220 80", "Three circles")
