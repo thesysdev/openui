@@ -6,8 +6,10 @@ import {
   computed,
   effect,
   ElementRef,
+  EventEmitter,
   inject,
   Input,
+  Output,
   signal,
   type OnChanges,
 } from "@angular/core";
@@ -21,6 +23,7 @@ import {
   type ActionPlan,
   type ElementNode,
   type OpenUIError,
+  type StateField,
 } from "@openuidev/lang-core";
 import { reactive, type ActionConfig } from "@openuidev/lang-core/runtime";
 import { z } from "zod/v4";
@@ -198,28 +201,31 @@ class FormComponent implements OnChanges {
 @Component({
   selector: "t-input",
   template: `<input
-      [name]="field().name"
-      [value]="field().value ?? ''"
+      [name]="field.name()"
+      [value]="field.value() ?? ''"
       [disabled]="streaming()"
       (input)="onInput($event)"
-    /><span class="error">{{ validation?.errors()[field().name] }}</span>`,
+    /><span class="error">{{ validation?.errors()[field.name()] }}</span>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class InputComponent implements OnChanges {
-  @Input() props!: { name: string; rules?: unknown; value?: unknown };
-  private readonly p = signal<{ name: string; rules?: unknown; value?: unknown }>({ name: "" });
-  private readonly stateField = injectStateField();
+  @Input() props!: Props;
+  // JIT specs have no signal inputs: the props input feeds a signal
+  private readonly p = signal<Props>({ name: "" });
+  protected readonly field = injectStateField(() => ({
+    name: this.p().name,
+    value: this.p().value,
+  }));
   protected readonly streaming = injectIsStreaming();
   protected readonly validation = injectFormValidation();
-  protected readonly field = computed(() => this.stateField(this.p().name, this.p().value));
   private readonly rules = computed(() => parseStructuredRules(this.p().rules));
 
   constructor() {
     effect((onCleanup) => {
-      const name = this.p().name;
+      const name = this.field.name();
       const rules = this.rules();
       if (this.streaming() || !rules.length || !this.validation) return;
-      this.validation.registerField(name, rules, () => this.stateField(name, this.p().value).value);
+      this.validation.registerField(name, rules, () => this.field.value());
       onCleanup(() => this.validation?.unregisterField(name));
     });
   }
@@ -229,25 +235,42 @@ class InputComponent implements OnChanges {
   }
 
   onInput(event: Event): void {
-    this.field().setValue((event.target as HTMLInputElement).value);
+    this.field.value.set((event.target as HTMLInputElement).value);
   }
 }
 
-// Writes by assigning field().value, as [(ngModel)]="field().value" does
+type Props = { name: string; rules?: unknown; value?: StateField<string | undefined> };
+
+/** A control with a value input and a valueChange output, as ngModel or a model() input has. */
 @Component({
-  selector: "t-bound-input",
+  selector: "t-bound-control",
   template: `<input
-    [name]="field().name"
-    [value]="field().value ?? ''"
-    (input)="field().value = $any($event.target).value"
+    [name]="name"
+    [value]="value ?? ''"
+    (input)="valueChange.emit($any($event.target).value)"
   />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
+class BoundControlComponent {
+  @Input() name = "";
+  @Input() value: string | undefined;
+  @Output() readonly valueChange = new EventEmitter<string>();
+}
+
+// Binds the field's value signal both ways, as [(ngModel)]="field.value" does
+@Component({
+  selector: "t-bound-input",
+  imports: [BoundControlComponent],
+  template: `<t-bound-control [name]="field.name()" [(value)]="field.value" />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 class BoundInputComponent implements OnChanges {
-  @Input() props!: { name: string; value?: unknown };
-  private readonly p = signal<{ name: string; value?: unknown }>({ name: "" });
-  private readonly stateField = injectStateField();
-  protected readonly field = computed(() => this.stateField(this.p().name, this.p().value));
+  @Input() props!: Props;
+  private readonly p = signal<Props>({ name: "" });
+  protected readonly field = injectStateField(() => ({
+    name: this.p().name,
+    value: this.p().value,
+  }));
 
   ngOnChanges(): void {
     this.p.set(this.props);
@@ -292,7 +315,7 @@ const Text = defineComponent({
 });
 const BoundInput = defineComponent({
   name: "BoundInput",
-  description: "input written by assigning field().value",
+  description: "input bound two-way to the field's value signal",
   props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
   component: BoundInputComponent,
 });
