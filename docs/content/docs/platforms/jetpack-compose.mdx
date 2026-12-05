@@ -68,7 +68,7 @@ plugins {
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
 ```
 
-The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37 or newer, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
+The plugin adds the runtime, KSP, and the OpenUI processor. Requires Gradle 9.8.2, Kotlin 2.4.21, Android Gradle plugin 9.5.3, AndroidX Compose 1.12.1 or later (or a Compose BOM that includes it), compileSdk 37 or newer, and minSdk 26. On the emulator, reach a backend on your machine at `10.0.2.2` and allow cleartext HTTP for it in development. Declare `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml`; a new project doesn't have it. With targetSdk 37 (Android 17), the app must also declare and request the `ACCESS_LOCAL_NETWORK` permission to reach it; or run `adb reverse tcp:<port> tcp:<port>` and use `localhost`.
 
 ## Define a component
 
@@ -248,7 +248,7 @@ fun userTurn(message: String, context: String?, formState: String?): String =
 
 In a `LazyColumn`, key each message by its id: `items(messages, key = { it.id }) { AssistantMessage(it, chat) }`. Without a key, a message's slot goes to the next message, which then inherits its state and results.
 
-`AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp:
+`AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp (add `implementation("com.squareup.okhttp3:okhttp:5.3.2")` to the app's dependencies):
 
 ```kotlin
 // Calls onDelta on the main thread with each chunk and returns at {"done": true}: then set
