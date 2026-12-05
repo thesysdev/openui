@@ -18,8 +18,8 @@ import com.openui.lang.OpenUIInternalApi
 public class OpenUIToolDefinition<A : Any, R> @OpenUIInternalApi constructor(
     public val name: String,
     public val description: String,
-    public val params: List<OpenUIProp>,
-    public val returns: OpenUIPropType?,
+    @property:OpenUIInternalApi public val params: List<OpenUIProp>,
+    @property:OpenUIInternalApi public val returns: OpenUIPropType?,
     /** The generated value's name (`SearchFlightsTool`), for messages. */
     public val valueName: String,
     /** The arguments the model wrote as an [A]; null when they do not fit. */

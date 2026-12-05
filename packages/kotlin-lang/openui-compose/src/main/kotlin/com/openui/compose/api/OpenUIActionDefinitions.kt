@@ -28,7 +28,7 @@ import com.openui.lang.OpenUIInternalApi
 public class OpenUIActionDefinition<T : Any> @OpenUIInternalApi constructor(
     public val name: String,
     public val description: String = "",
-    public val params: List<OpenUIProp>,
+    @property:OpenUIInternalApi public val params: List<OpenUIProp>,
     public val decode: (OpenUIObject) -> T?,
 ) {
     override fun toString(): String = "OpenUIActionDefinition($name)"
@@ -43,8 +43,8 @@ public class OpenUIActionDefinition<T : Any> @OpenUIInternalApi constructor(
 public class OpenUIFunctionDefinition @OpenUIInternalApi constructor(
     public val name: String,
     public val description: String = "",
-    public val params: List<OpenUIProp>,
-    public val returns: OpenUIPropType? = null,
+    @property:OpenUIInternalApi public val params: List<OpenUIProp>,
+    @property:OpenUIInternalApi public val returns: OpenUIPropType? = null,
     public val implementation: OpenUIFunctionImpl,
 ) {
     override fun toString(): String = "OpenUIFunctionDefinition($name)"

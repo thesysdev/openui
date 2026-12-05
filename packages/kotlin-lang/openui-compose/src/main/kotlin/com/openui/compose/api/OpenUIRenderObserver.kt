@@ -33,6 +33,7 @@ public val LocalOpenUIRenderObserver: ProvidableCompositionLocal<OpenUIRenderObs
 @OpenUIInternalApi
 public class OpenUINodeInfo internal constructor(internal val node: Node) {
     /** How the component is drawn. */
+    @OpenUIInternalApi
     public enum class Kind { View, Part, Placeholder }
 
     /** Stable for the instance's life. */

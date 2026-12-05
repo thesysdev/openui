@@ -78,10 +78,10 @@ public class OpenUIPlugin implements Plugin<Project> {
             boolean android = false;
             for (String id : ANDROID_PLUGINS) android |= pr.getPluginManager().hasPlugin(id);
             if (!android)
-                throw new GradleException("OpenUI's Compose runtime is an Android library; apply com.openui to an Android app or library module ("
+                throw new GradleException("OpenUI's Compose runtime is an Android library; apply " + OpenUIBuildInfo.PLUGIN_ID + " to an Android app or library module ("
                     + pr.getPath() + " applies no Android Gradle plugin).");
             if (!pr.getPluginManager().hasPlugin(COMPOSE_PLUGIN))
-                throw new GradleException("The com.openui plugin needs the Compose compiler plugin in " + pr.getPath()
+                throw new GradleException("The " + OpenUIBuildInfo.PLUGIN_ID + " plugin needs the Compose compiler plugin in " + pr.getPath()
                     + ": add id(\"" + COMPOSE_PLUGIN + "\") to its plugins { } block, at your Kotlin version.");
         });
     }

@@ -147,7 +147,8 @@ public class OpenUIRules(
     override fun hashCode(): Int = listOf(required, email, url, numeric, min, max, minLength, maxLength, pattern).hashCode()
 
     public companion object {
-        /** The schema of a `rules` prop. */
+        /** The schema of a `rules` prop. For generated code. */
+        @OpenUIInternalApi
         public val type: OpenUIPropType = OpenUIPropType.ObjectOf(listOf(
             OpenUIProp.bool("required"), OpenUIProp.bool("email"), OpenUIProp.bool("url"), OpenUIProp.bool("numeric"),
             OpenUIProp.number("min"), OpenUIProp.number("max"), OpenUIProp.number("minLength"), OpenUIProp.number("maxLength"),

@@ -9,6 +9,7 @@ package com.openui.lang
  * the batch parse of the same text, as it does in lang-core; `complete` only stops holding back a
  * trailing `$name`.
  */
+@OpenUIInternalApi
 public class StreamParser internal constructor(private val library: Library) {
     private var buf = StringBuilder()
     private var pre = IncrementalPreprocess(buf)

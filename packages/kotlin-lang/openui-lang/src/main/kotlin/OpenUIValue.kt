@@ -93,10 +93,46 @@ public sealed class OpenUIValue {
         public fun of(d: Double): Num = Num(d)
         public fun of(b: Boolean): Bool = if (b) Bool.TRUE else Bool.FALSE
 
+        /** A number from an Int. */
+        public fun of(i: Int): Num = Num(i.toDouble())
+
+        /**
+         * A Kotlin value as an OpenUI value: null, String, Boolean, any Number, Char, an enum (its
+         * name), Map (string keys, in iteration order), List/Array/Iterable, or an OpenUIValue as is.
+         * Anything else, or nesting past 128 levels, throws IllegalArgumentException.
+         */
+        public fun from(value: Any?): OpenUIValue = fromKotlin(value, 0)
+
+        private fun fromKotlin(value: Any?, depth: Int): OpenUIValue {
+            require(depth <= NESTING_LIMIT) { "value nested deeper than $NESTING_LIMIT levels" }
+            return when (value) {
+                null -> NULL
+                is OpenUIValue -> value
+                is String -> of(value)
+                is Boolean -> of(value)
+                is Number -> of(value.toDouble())
+                is Char -> of(value.toString())
+                is Enum<*> -> of(value.name)
+                is Map<*, *> -> OpenUIObject.of(*value.entries.map { (k, v) ->
+                    require(k is String) { "map keys must be strings, got ${k?.let { it::class.simpleName }}" }
+                    k to fromKotlin(v, depth + 1)
+                }.toTypedArray())
+                is Array<*> -> OpenUIArray(value.map { fromKotlin(it, depth + 1) })
+                is Iterable<*> -> OpenUIArray(value.map { fromKotlin(it, depth + 1) })
+                else -> throw IllegalArgumentException("cannot convert ${value::class.qualifiedName} to an OpenUI value (use a Map, List, String, Number, Boolean or null)")
+            }
+        }
+
         /** `JSON.parse`, iterative, keeping every key (`__proto__` too). Throws [OpenUIException] (`depth-limit`) past [NESTING_LIMIT]. */
         public fun fromJson(json: String): OpenUIValue = OrderedJson.decodePublic(json)
     }
 }
+
+/** An own property of an object value; null for a missing key or a value that is not an object. */
+public operator fun OpenUIValue.get(key: String): OpenUIValue? = (this as? OpenUIObject)?.get(key)
+
+/** An array item; null out of range or for a value that is not an array. */
+public operator fun OpenUIValue.get(index: Int): OpenUIValue? = (this as? OpenUIArray)?.getOrNull(index)
 
 /** A child that is or holds AST-shaped program data (flags cached at construction, so O(1)). */
 internal fun holdsAstData(v: OpenUIValue): Boolean = (v is OpenUIArray && v.hasAstData) || (v is OpenUIObject && v.hasAstData)

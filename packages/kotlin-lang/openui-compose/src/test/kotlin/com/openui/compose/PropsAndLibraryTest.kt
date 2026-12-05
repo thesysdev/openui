@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import com.openui.lang.OpenUIValue
 import com.openui.lang.OpenUIObject
 import com.openui.lang.OpenUIError
+import com.openui.lang.get
 
 /**
  * Props and libraries: defaults when absent, per-prop descriptions,

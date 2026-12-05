@@ -18,6 +18,7 @@ import com.openui.lang.OpenUIError
 import com.openui.lang.OpenUIErrorCode
 import com.openui.lang.OpenUIException
 import com.openui.lang.OpenUIFunctionImpl
+import com.openui.lang.get
 
 /** The developer API at runtime without the processor: definitions, the spec they write, handlers, plans, typed fields, state. */
 class DevxRuntimeTest {

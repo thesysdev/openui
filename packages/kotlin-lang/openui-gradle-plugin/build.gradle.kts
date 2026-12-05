@@ -25,13 +25,16 @@ dependencies {
 }
 
 // The plugin adds <group>:openui-compose and <group>:openui-ksp at its own version: both compiled in from
-// the coordinates above (OpenUIBuildInfo), so a published plugin always matches its libraries.
+// the coordinates above (OpenUIBuildInfo), so a published plugin always matches its libraries. Its own id
+// is compiled in too, for its error messages.
 val buildInfo = tasks.register("openuiBuildInfo") {
     val group = project.group.toString()
     val version = project.version.toString()
+    val pluginId = project.extra["openui.pluginId"] as String
     val out = layout.buildDirectory.dir("generated/sources/openuiBuildInfo")
     inputs.property("group", group)
     inputs.property("version", version)
+    inputs.property("pluginId", pluginId)
     outputs.dir(out)
     doLast {
         val file = out.get().file("com/openui/gradle/OpenUIBuildInfo.java").asFile
@@ -46,6 +49,7 @@ val buildInfo = tasks.register("openuiBuildInfo") {
             |
             |    static final String GROUP = "$group";
             |    static final String VERSION = "$version";
+            |    static final String PLUGIN_ID = "$pluginId";
             |}
             |""".trimMargin()
         )

@@ -35,7 +35,6 @@ public final class com/openui/compose/OpenUIActionDefinition {
 	public final fun getDecode ()Lkotlin/jvm/functions/Function1;
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
-	public final fun getParams ()Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -248,8 +247,6 @@ public final class com/openui/compose/OpenUIFunctionDefinition {
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getImplementation ()Lcom/openui/lang/OpenUIFunctionImpl;
 	public final fun getName ()Ljava/lang/String;
-	public final fun getParams ()Ljava/util/List;
-	public final fun getReturns ()Lcom/openui/compose/OpenUIPropType;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -298,182 +295,6 @@ public abstract class com/openui/compose/OpenUIModule {
 	public final fun getTools ()Ljava/util/List;
 }
 
-public final class com/openui/compose/OpenUINodeInfo$Kind : java/lang/Enum {
-	public static final field Part Lcom/openui/compose/OpenUINodeInfo$Kind;
-	public static final field Placeholder Lcom/openui/compose/OpenUINodeInfo$Kind;
-	public static final field View Lcom/openui/compose/OpenUINodeInfo$Kind;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/openui/compose/OpenUINodeInfo$Kind;
-	public static fun values ()[Lcom/openui/compose/OpenUINodeInfo$Kind;
-}
-
-public final class com/openui/compose/OpenUIProp$Companion {
-	public final fun of (Ljava/lang/String;Lcom/openui/compose/OpenUIPropType;ZLcom/openui/lang/OpenUIValue;ZLjava/lang/String;)Lcom/openui/compose/OpenUIProp;
-	public static synthetic fun of$default (Lcom/openui/compose/OpenUIProp$Companion;Ljava/lang/String;Lcom/openui/compose/OpenUIPropType;ZLcom/openui/lang/OpenUIValue;ZLjava/lang/String;ILjava/lang/Object;)Lcom/openui/compose/OpenUIProp;
-}
-
-public final class com/openui/compose/OpenUIPropType$Action : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/openui/compose/OpenUIPropType$Action;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$AnyValue : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/openui/compose/OpenUIPropType$AnyValue;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$ArrayOf : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Lcom/openui/compose/OpenUIPropType;)V
-	public final fun component1 ()Lcom/openui/compose/OpenUIPropType;
-	public final fun copy (Lcom/openui/compose/OpenUIPropType;)Lcom/openui/compose/OpenUIPropType$ArrayOf;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$ArrayOf;Lcom/openui/compose/OpenUIPropType;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$ArrayOf;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getItem ()Lcom/openui/compose/OpenUIPropType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Bool : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/openui/compose/OpenUIPropType$Bool;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Choice : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lcom/openui/compose/OpenUIPropType$Choice;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Choice;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Choice;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValues ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Component : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lcom/openui/compose/OpenUIPropType$Component;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Component;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Component;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getNames ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$IntChoice : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lcom/openui/compose/OpenUIPropType$IntChoice;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$IntChoice;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$IntChoice;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValues ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Literal : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Lcom/openui/lang/OpenUIValue;)V
-	public final fun component1 ()Lcom/openui/lang/OpenUIValue;
-	public final fun copy (Lcom/openui/lang/OpenUIValue;)Lcom/openui/compose/OpenUIPropType$Literal;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Literal;Lcom/openui/lang/OpenUIValue;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Literal;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValue ()Lcom/openui/lang/OpenUIValue;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Named : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lcom/openui/compose/OpenUIPropType;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lcom/openui/compose/OpenUIPropType;
-	public final fun copy (Ljava/lang/String;Lcom/openui/compose/OpenUIPropType;)Lcom/openui/compose/OpenUIPropType$Named;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Named;Ljava/lang/String;Lcom/openui/compose/OpenUIPropType;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Named;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getName ()Ljava/lang/String;
-	public final fun getType ()Lcom/openui/compose/OpenUIPropType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Nullable : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Lcom/openui/compose/OpenUIPropType;)V
-	public final fun component1 ()Lcom/openui/compose/OpenUIPropType;
-	public final fun copy (Lcom/openui/compose/OpenUIPropType;)Lcom/openui/compose/OpenUIPropType$Nullable;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Nullable;Lcom/openui/compose/OpenUIPropType;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Nullable;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getType ()Lcom/openui/compose/OpenUIPropType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Number : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/openui/compose/OpenUIPropType$Number;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$ObjectOf : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lcom/openui/compose/OpenUIPropType$ObjectOf;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$ObjectOf;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$ObjectOf;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFields ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Record : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Lcom/openui/compose/OpenUIPropType;)V
-	public final fun component1 ()Lcom/openui/compose/OpenUIPropType;
-	public final fun copy (Lcom/openui/compose/OpenUIPropType;)Lcom/openui/compose/OpenUIPropType$Record;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Record;Lcom/openui/compose/OpenUIPropType;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Record;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValue ()Lcom/openui/compose/OpenUIPropType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Text : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/openui/compose/OpenUIPropType$Text;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPropType$Union : com/openui/compose/OpenUIPropType {
-	public static final field $stable I
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lcom/openui/compose/OpenUIPropType$Union;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPropType$Union;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPropType$Union;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getTypes ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class com/openui/compose/OpenUIQueryState {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
@@ -504,28 +325,7 @@ public final class com/openui/compose/OpenUIRules {
 }
 
 public final class com/openui/compose/OpenUIRules$Companion {
-	public final fun getType ()Lcom/openui/compose/OpenUIPropType;
 	public final fun of (Lcom/openui/lang/OpenUIValue;)Lcom/openui/compose/OpenUIRules;
-}
-
-public final class com/openui/compose/OpenUISlotItem$Child : com/openui/compose/OpenUISlotItem {
-	public static final field $stable I
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getIndex ()I
-	public final fun getInfo ()Lcom/openui/compose/OpenUINodeInfo;
-	public final fun getTypeName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUISlotItem$Scalar : com/openui/compose/OpenUISlotItem {
-	public static final field $stable I
-	public fun <init> (Lcom/openui/lang/OpenUIValue;I)V
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getIndex ()I
-	public final fun getValue ()Lcom/openui/lang/OpenUIValue;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/openui/compose/OpenUIState : java/lang/AutoCloseable {
@@ -573,8 +373,6 @@ public final class com/openui/compose/OpenUIToolDefinition {
 	public static final field $stable I
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
-	public final fun getParams ()Ljava/util/List;
-	public final fun getReturns ()Lcom/openui/compose/OpenUIPropType;
 	public final fun getValueName ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
@@ -639,12 +437,5 @@ public abstract interface class com/openui/compose/OpenUIViewScope {
 public final class com/openui/compose/OpenUIViewScope$ComposeDefaultImpls {
 	public static final fun Content$default (Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIViewScope;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DefaultContent$default (Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIViewScope;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class com/openui/compose/ValueBridgeKt {
-	public static final fun from (Lcom/openui/lang/OpenUIValue$Companion;Ljava/lang/Object;)Lcom/openui/lang/OpenUIValue;
-	public static final fun get (Lcom/openui/lang/OpenUIValue;I)Lcom/openui/lang/OpenUIValue;
-	public static final fun get (Lcom/openui/lang/OpenUIValue;Ljava/lang/String;)Lcom/openui/lang/OpenUIValue;
-	public static final fun of (Lcom/openui/lang/OpenUIValue$Companion;I)Lcom/openui/lang/OpenUIValue;
 }
 

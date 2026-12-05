@@ -11,33 +11,43 @@ import com.openui.lang.OpenUIInternalApi
 @OpenUIInternalApi
 public sealed interface OpenUIPropType {
     /** `string`. */
+    @OpenUIInternalApi
     public data object Text : OpenUIPropType
 
     /** `number`. */
+    @OpenUIInternalApi
     public data object Number : OpenUIPropType
 
     /** `boolean`. */
+    @OpenUIInternalApi
     public data object Bool : OpenUIPropType
 
     /** `any`: any value, including components. */
+    @OpenUIInternalApi
     public data object AnyValue : OpenUIPropType
 
     /** An action plan (`ActionExpression`). */
+    @OpenUIInternalApi
     public data object Action : OpenUIPropType
 
     /** One of the listed strings. */
+    @OpenUIInternalApi
     public data class Choice(val values: List<String>) : OpenUIPropType
 
     /** One of the named components. */
+    @OpenUIInternalApi
     public data class Component(val names: List<String>) : OpenUIPropType
 
     /** An array of [item]. */
+    @OpenUIInternalApi
     public data class ArrayOf(val item: OpenUIPropType) : OpenUIPropType
 
     /** A plain object with these fields. */
+    @OpenUIInternalApi
     public data class ObjectOf(val fields: List<OpenUIProp>) : OpenUIPropType
 
     /** Any of [types]. */
+    @OpenUIInternalApi
     public data class Union(val types: List<OpenUIPropType>) : OpenUIPropType
 
     /**
@@ -45,12 +55,14 @@ public sealed interface OpenUIPropType {
      * schema `{"type": "object", "propertyNames": {"type": "string"}, "additionalProperties": <value>}`,
      * signature `Record<string, V>`. For example CheckBoxGroup's `Record<string, boolean>` value.
      */
+    @OpenUIInternalApi
     public data class Record(val value: OpenUIPropType) : OpenUIPropType
 
     /**
      * One of the listed integers (an Int enum; zod `z.union([z.literal(1), z.literal(2)])`): schema
      * `{"anyOf": [{"type": "number", "const": 1}, ...]}`, signature `1 | 2`.
      */
+    @OpenUIInternalApi
     public data class IntChoice(val values: List<Int>) : OpenUIPropType
 
     /**
@@ -58,6 +70,7 @@ public sealed interface OpenUIPropType {
      * signature shows `name` (`(name)[]` for a union's array), the schema is `{"$ref": "#/$defs/name"}`
      * with [type]'s schema in `$defs` under that name.
      */
+    @OpenUIInternalApi
     public data class Named(val name: String, val type: OpenUIPropType) : OpenUIPropType
 
     /**
@@ -65,6 +78,7 @@ public sealed interface OpenUIPropType {
      * [type]'s (lang-core unwraps nullable), and a prop of this type prints optional (`x?: T`), also
      * when the schema requires it (lang-core isOptionalType). The items of `List<Double?>`.
      */
+    @OpenUIInternalApi
     public data class Nullable(val type: OpenUIPropType) : OpenUIPropType
 
     /**
@@ -72,6 +86,7 @@ public sealed interface OpenUIPropType {
      * `{"type": "string", "const": "percent"}` (`{"type": "null", "const": null}` for null), signature
      * `"percent"` (`null`, `240`). A `data object` case of a union.
      */
+    @OpenUIInternalApi
     public data class Literal(val value: OpenUIValue) : OpenUIPropType
 }
 
@@ -95,6 +110,7 @@ public class OpenUIProp internal constructor(
 ) {
     override fun toString(): String = "OpenUIProp($name)"
 
+    @OpenUIInternalApi
     public companion object {
         /** A prop of [type] (what openui-ksp generates). */
         public fun of(

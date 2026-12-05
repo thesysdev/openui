@@ -22,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import com.openui.lang.OpenUIValue
 import com.openui.lang.OpenUIObject
 import com.openui.lang.OpenUIInternalApi
+import com.openui.lang.get
 
 /**
  * The runtime half of the typed API, as the code openui-ksp generates uses it (generated code runs

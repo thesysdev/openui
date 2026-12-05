@@ -61,6 +61,7 @@ public enum class OpenUIErrorSeverity(public val wire: String) { Warning("warnin
 public class OpenUIException(public val error: OpenUIError) : Exception(error.toString())
 
 /** lang-core ParseResult.meta. Structural equality. */
+@OpenUIInternalApi
 public class Meta(
     public val incomplete: Boolean,
     public val unresolved: List<String>,
@@ -196,6 +197,7 @@ public class ReactiveAssign internal constructor(public val target: String, publ
  * lang-core types.ts: ParamDef, a positional parameter. `defaultValue` is null when the schema has
  * no `default` (a `default: null` is [OpenUIValue.NULL]).
  */
+@OpenUIInternalApi
 public class ParamDef(
     public val name: String,
     public val required: Boolean,
@@ -234,6 +236,7 @@ public class MutationStatementInfo internal constructor(
  * `rootExpression` are internal: [hasRoot] says whether there is an entry, and [evaluateRoot]
  * evaluates it.
  */
+@OpenUIInternalApi
 public class ParseResult internal constructor(private val library: Library, build: () -> Program) {
     private val built: Program by lazy(LazyThreadSafetyMode.SYNCHRONIZED, build)
 

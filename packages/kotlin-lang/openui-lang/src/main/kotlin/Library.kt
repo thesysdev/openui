@@ -10,28 +10,14 @@ public fun interface OpenUIFunctionImpl {
 }
 
 /**
- * OpenUI Lang for Kotlin: the library a renderer imports (lang-core 1.3: `createLibrary` (JSON part)
- * + `createParser` + `createStreamingParser`). Immutable and shareable across documents and threads;
- * every type in `com.openui.lang` is deeply immutable except [StreamParser] and [Store], which have
- * one owner each.
- *
- * Quick start (run by QuickStartTest):
- * ```
- * val library = Library.fromJson(specJson, functions = mapOf("Upper" to OpenUIFunctionImpl { a ->
- *   val t = a["text"]; OpenUIValue.of(if (t == null || t.isNull) "" else t.toJsString().uppercase()) }))
- * val stream = library.stream()
- * for (delta in deltas) render(stream.push(delta))                 // forgiving partial results
- * val result = stream.finish()                                      // the host ends the stream
- * val store = Store().apply { initialize(result.stateDeclarations, OpenUIObject.Empty) }
- * val errors = ArrayList<OpenUIError>()
- * val tree = result.evaluateRoot(EvaluationContext(state = store.snapshot, reportError = { errors += it }))
- * val binding = tree?.props?.get("value") as? ReactiveAssign        // a $binding prop
- * if (binding != null) store.set(binding.target, result.setValue(binding, OpenUIValue.of("typed"), EvaluationContext(store.snapshot)))
- * val edited = library.parse(mergeStatements(source, patch))       // EDIT
- * ```
- * Re-evaluate after every store change; static subtrees come back as the same instances, so a
- * renderer can skip them by identity. Deviations from lang-core are listed in the README.
+ * OpenUI Lang for Kotlin: the parser for one component library (lang-core 1.3: `createLibrary` (JSON
+ * part) + `createParser` + `createStreamingParser`), what the Compose runtime parses and evaluates
+ * messages with. Apps do not use it: they give `OpenUIView` the message text and read its errors and
+ * state there. Immutable and shareable across documents and threads; every type in `com.openui.lang`
+ * is deeply immutable except [StreamParser] and [Store], which have one owner each. Run end to end by
+ * QuickStartTest. Deviations from lang-core are listed in the README.
  */
+@OpenUIInternalApi
 public class Library private constructor(
     internal val schema: OpenUIObject?,
     public val rootName: String?,
@@ -60,6 +46,7 @@ public class Library private constructor(
     /** lang-core createStreamingParser(schema). */
     public fun stream(): StreamParser = StreamParser(this)
 
+    @OpenUIInternalApi
     public companion object {
         /**
          * Build from a LibrarySpec value: `{root, components: {Name: {signature, bindable?}}, schema}`.

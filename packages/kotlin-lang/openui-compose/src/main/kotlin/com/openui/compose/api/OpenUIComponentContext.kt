@@ -23,6 +23,7 @@ public sealed interface OpenUISlotItem {
     public val index: Int
 
     /** A string, number or boolean inside an array prop (drawn as its JavaScript `String(x)`). */
+    @OpenUIInternalApi
     public class Scalar(public val value: OpenUIValue, override val index: Int) : OpenUISlotItem {
         override fun equals(other: Any?): Boolean = other is Scalar && other.index == index && other.value == value
         override fun hashCode(): Int = value.hashCode() * 31 + index
@@ -30,6 +31,7 @@ public sealed interface OpenUISlotItem {
     }
 
     /** A child component. */
+    @OpenUIInternalApi
     public class Child internal constructor(internal val node: Node, override val index: Int) : OpenUISlotItem {
         public val typeName: String get() = node.typeName
 

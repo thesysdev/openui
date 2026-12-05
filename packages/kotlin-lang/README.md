@@ -392,9 +392,10 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   object; `rememberOpenUIState(saved)` starts empty for such a `saved`. An
   `OpenUIStateSnapshot` has `keys`, `snapshot[key]`, `toJson()` and `OpenUIStateSnapshot.Empty`; `state.snapshot` is the state now
   (snapshot state). `OpenUIState.Saver` is the Bundle saver, `MaxSavedChars` (4,096) its cap.
-- Values: `OpenUIValue.of(String | Double | Boolean)`, `OpenUIValue.from(x)` for a Kotlin value (null, String,
-  Boolean, Number, Map, List or an `OpenUIValue`), and `openUIDisplayText(value, maxCharacters)`, JavaScript
-  `String(value)` cut to a bound (chart labels).
+- Values (`com.openui.lang`): `OpenUIValue.of(String | Double | Int | Boolean)`, `OpenUIValue.from(x)` for a Kotlin
+  value (null, String, Boolean, Number, Map, List or an `OpenUIValue`), `value["key"]` and `value[0]` (null when
+  absent; `import com.openui.lang.get`), and `openUIDisplayText(value, maxCharacters)`, JavaScript `String(value)`
+  cut to a bound (chart labels).
 - Fixed limits: a message of 1,048,576 UTF-8 bytes, 10,000 components and values drawn as children (data a
   component reads itself does not count; at most 200,000 values searched for components), 65,536 characters of one text, a query
   polling at most once a second and 20 polling queries, nesting 128 deep, and per evaluation 1,000,000 steps and

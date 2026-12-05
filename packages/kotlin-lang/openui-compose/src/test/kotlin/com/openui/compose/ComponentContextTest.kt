@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import com.openui.lang.OpenUIValue
 import com.openui.lang.OpenUIObject
 import com.openui.lang.OpenUIArray
+import com.openui.lang.get
 
 /**
  * The component context generated readers use, without a UI: `has`, components inside plain

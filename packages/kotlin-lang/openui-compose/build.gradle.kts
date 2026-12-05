@@ -3,8 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // The OpenUI Compose renderer (:openui-compose): the runtime an app depends on (parsing, state, queries,
 // actions, forms, what generated components draw with). It ships no components: those come from
 // component libraries (yours, or a published one). An Android library: its only dependencies are
-// AndroidX Compose and the OpenUI Lang parser (:openui-lang), exported with `api` because parser
-// value types reach apps through typealiases in com.openui.compose.
+// AndroidX Compose and the OpenUI Lang parser (:openui-lang), exported with `api` because the runtime's
+// public API uses its value types (com.openui.lang: OpenUIValue, OpenUIObject, OpenUIError, ...).
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
