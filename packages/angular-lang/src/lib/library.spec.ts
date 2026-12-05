@@ -1,7 +1,7 @@
 import { Component, input, Input } from "@angular/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod/v4";
-import { createLibrary, defineComponent } from "./library";
+import { createLibrary, defineComponent, type ComponentRenderProps } from "./library";
 
 @Component({
   selector: "test-card",
@@ -71,5 +71,20 @@ describe("angular-lang library wrapper", () => {
       component: OptionalPropsComponent,
     });
     expect(def.component).toBe(OptionalPropsComponent);
+  });
+
+  it("ComponentRenderProps takes a props type or its Zod schema", () => {
+    const schema = z.object({ title: z.string(), count: z.number().optional() });
+    type Props = z.infer<typeof schema>;
+    expectTypeOf<ComponentRenderProps<typeof schema>["props"]>().toEqualTypeOf<Props>();
+    expectTypeOf<ComponentRenderProps<Props>["props"]>().toEqualTypeOf<Props>();
+    expectTypeOf<ComponentRenderProps<{ label: string }>["props"]>().toEqualTypeOf<{
+      label: string;
+    }>();
+    expectTypeOf<ComponentRenderProps["props"]>().toEqualTypeOf<Record<string, unknown>>();
+    expectTypeOf<ComponentRenderProps<z.ZodString>["props"]>().toEqualTypeOf<string>();
+    // @ts-expect-error a schema's props are its output type, not the schema
+    const wrong: ComponentRenderProps<typeof schema>["props"] = schema;
+    expect(wrong).toBe(schema);
   });
 });
