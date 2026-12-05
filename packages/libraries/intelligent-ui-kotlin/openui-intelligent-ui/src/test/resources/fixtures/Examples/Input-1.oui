@@ -1,0 +1,5 @@
+// title: Text and number fields bound to state
+// note: Type in either field; the lines below read the same $variables.
+root = Col([Input($name, "Name", "text", "Your name"), Input($people, "People", "number"), Text("Hello, " + (@Default($name, "") == "" ? "stranger" : $name) + "."), Text("Pasta for " + @Clamp(@Default($people, 1), 1, 50) + ": " + @Clamp(@Default($people, 1), 1, 50) * 100 + " g", "sm", "muted")], 3)
+$name = ""
+$people = 4

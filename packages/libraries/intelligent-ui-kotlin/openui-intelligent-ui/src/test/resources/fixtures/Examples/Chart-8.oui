@@ -1,0 +1,3 @@
+// title: Radar chart (an addition to upstream)
+root = Col([Title("Two laptops compared", "md"), Chart("radar", rows, "trait", ["air", "pro"])])
+rows = [{trait: "Battery", air: 9, pro: 7}, {trait: "Speed", air: 6, pro: 9}, {trait: "Weight", air: 9, pro: 6}, {trait: "Screen", air: 7, pro: 9}, {trait: "Price", air: 8, pro: 5}]
