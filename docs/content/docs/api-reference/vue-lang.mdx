@@ -114,19 +114,17 @@ Changing `library` starts a new message: its state resets and its queries run ag
 
 ```vue title="Card.vue"
 <script setup lang="ts">
-import { useRenderNode, type RenderNodeResult } from "@openuidev/vue-lang";
+import { useRenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { CardProps } from "./library";
 
-const p = defineProps<{
-  props: { title?: string; children?: unknown[] };
-  renderNode: (value: unknown) => RenderNodeResult;
-}>();
+const p = defineProps<ComponentRenderProps<CardProps>>();
 const renderNode = useRenderNode();
 const Children = () => renderNode(p.props.children);
 </script>
 
 <template>
   <section>
-    <h3 v-if="props.title">{{ props.title }}</h3>
+    <h3 v-if="p.props.title">{{ p.props.title }}</h3>
     <Children />
   </section>
 </template>
@@ -134,7 +132,43 @@ const Children = () => renderNode(p.props.children);
 
 Do not write `<component :is="() => renderNode(props.children)" />`: the inline function is a new component on every render, so Vue remounts the children each time the state changes, and a bound input loses what the user types.
 
-Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. The same function is also passed to every registered component as the `renderNode` prop.
+Register the container with `defineComponent` and describe its allowed children with their `.ref` schemas. Type the container's props from that schema with `z.infer`: `defineComponent` checks that the component accepts what the schema produces, and a hand-written `children?: unknown[]` does not type-check against `z.array(Greeting.ref)`. The library from [Define a library](#define-a-library), with `Card` added:
+
+```ts title="library.ts"
+import { createLibrary, defineComponent } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+import CardComponent from "./Card.vue";
+import GreetingComponent from "./Greeting.vue";
+
+const Greeting = defineComponent({
+  name: "Greeting",
+  description: "Greet the user by name.",
+  props: z.object({ name: z.string() }),
+  component: GreetingComponent,
+});
+
+const cardSchema = z.object({
+  title: z.string().optional(),
+  // Only Greeting elements are allowed as children
+  children: z.array(Greeting.ref),
+});
+// Card.vue types its props from the schema, so the registration below type-checks
+export type CardProps = z.infer<typeof cardSchema>;
+
+const Card = defineComponent({
+  name: "Card",
+  description: "A titled card of greetings.",
+  props: cardSchema,
+  component: CardComponent,
+});
+
+export const library = createLibrary({
+  components: [Card, Greeting],
+  root: "Card",
+});
+```
+
+The model can now write `root = Card("Hi", [Greeting("Alice")])`. The same render function is also passed to every registered component as the `renderNode` prop.
 
 A form component can call `provideFormName(toRef(() => props.name))` so descendants can read it with `useFormName()`.
 
