@@ -29,7 +29,7 @@ function isDevelopment(): boolean {
  * ```ts
  * const field = useStateField(() => p.props.name, () => p.props.value);
  * field.value; // the current value (tracked)
- * field.setValue("x");
+ * field.setValue("x"); // or field.value = "x", so <input v-model="field.value" /> works
  * ```
  *
  * The returned object's members are live: reading them in a render re-renders on change of
@@ -66,6 +66,10 @@ export function useStateField<T = unknown>(
     },
     get value() {
       return field.value.value;
+    },
+    // Writing value is setValue, so `v-model="field.value"` works
+    set value(next) {
+      field.value.setValue(next);
     },
     get isReactive() {
       return field.value.isReactive;
