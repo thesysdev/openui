@@ -17,16 +17,17 @@ import {
   type ComputedRef,
   type InjectionKey,
   type PropType,
+  type PublicProps,
   type VNode,
 } from "vue";
 import { provideOpenUIContext, type OpenUIContextValue } from "./context.js";
 import type { Library } from "./library.js";
 import { Button, Spinner, View } from "./parts.js";
 import {
+  ElementRenderer,
   NOTHING_PASSED_ON,
   PASSED_ON,
   renderDeep,
-  RenderNode,
   SET_RENDER_ERROR,
   type OptionsComponent,
 } from "./RenderNode.js";
@@ -210,7 +211,7 @@ export const RendererContent: OptionsComponent<{ hidden: BooleanConstructor }> =
           hidden: props.hidden || errors.length > 0,
           dimmed: isLoading,
         },
-        () => h(RenderNode, { node: root.value! }),
+        () => h(ElementRenderer, { node: root.value! }),
       );
     };
   },
@@ -271,7 +272,7 @@ export const RendererDefaultContent: OptionsComponent = defineComponent({
       // Fixed child slots: toggling the loader never moves the content.
       return h(View, { "aria-busy": loading, style: { position: "relative" } }, () => [
         loading ? loader() : null,
-        h(View, { dimmed: loading }, () => h(RenderNode, { node: root.value! })),
+        h(View, { dimmed: loading }, () => h(ElementRenderer, { node: root.value! })),
       ]);
     };
   },
@@ -294,9 +295,27 @@ const DefaultRenderer: typeof RendererRoot = defineComponent({
   },
 });
 
-/** `Renderer` and its slots, named so the emitted declaration stays a DefineComponent. */
-export type RendererComponent = typeof RendererRoot & {
-  Root: typeof RendererRoot;
+/** The Renderer's props in a template, with `onAction` typed by the library's custom actions. */
+type GenericRendererProps<L extends Library> = Omit<
+  RendererProps,
+  "library" | "response" | "onAction"
+> & {
+  library: L;
+  response?: string | null;
+  onAction?: RendererProps<L>["onAction"];
+} & PublicProps;
+
+/**
+ * Generic over the library, so a template types `@action`'s event by `:library`'s custom actions,
+ * as `RendererProps<typeof library>` does in script. Types only: the component is RendererRoot's.
+ */
+type GenericRenderer = new <L extends Library = Library>(
+  props: GenericRendererProps<L>,
+) => Omit<InstanceType<typeof RendererRoot>, "$props"> & { $props: GenericRendererProps<L> };
+
+/** `Renderer` and its slots; `Renderer` and `Renderer.Root` are generic over the library. */
+export type RendererComponent = GenericRenderer & {
+  Root: GenericRenderer;
   Content: typeof RendererContent;
   DefaultContent: typeof RendererDefaultContent;
   QueryLoading: typeof RendererQueryLoading;
@@ -304,12 +323,15 @@ export type RendererComponent = typeof RendererRoot & {
   Retry: typeof RendererRetry;
 };
 
-/** Render with the default presentation, or compose slots around one shared runtime. */
-export const Renderer: RendererComponent = Object.assign(DefaultRenderer, {
+/**
+ * Render with the default presentation, or compose slots around one shared runtime. Cast to add
+ * the generic signature, which `defineComponent` cannot infer; the component is unchanged.
+ */
+export const Renderer = Object.assign(DefaultRenderer, {
   Root: RendererRoot,
   Content: RendererContent,
   DefaultContent: RendererDefaultContent,
   QueryLoading: RendererQueryLoading,
   QueryError: RendererQueryError,
   Retry: RendererRetry,
-});
+}) as unknown as RendererComponent;

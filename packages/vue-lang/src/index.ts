@@ -31,6 +31,7 @@ export {
   useRendererQuery,
 } from "./Renderer.js";
 export type { RendererComponent, RendererProps, RendererQueryState } from "./Renderer.js";
+export { RenderNode } from "./RenderNode.js";
 
 // ─── Context (composables for use inside component renderers) ───
 

@@ -115,13 +115,13 @@ function renderPropsOf(comp: Component): readonly RenderProp[] {
  * or query results change (the epoch). A component that threw re-rendering itself keeps its
  * props, so it is remounted with the last good element.
  */
-const renderNodeProps = {
+const elementProps = {
   node: { type: Object as PropType<ElementNode>, required: true as const },
 };
 
-export const RenderNode: OptionsComponent<typeof renderNodeProps> = defineComponent({
-  name: "OpenUIRenderNode",
-  props: renderNodeProps,
+export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComponent({
+  name: "OpenUIElement",
+  props: elementProps,
   setup(props) {
     const ctx = useOpenUI();
     const setRenderError = inject(SET_RENDER_ERROR)!;
@@ -251,7 +251,21 @@ export function renderDeep(value: unknown): RenderNodeResult {
     return value.map((v, i) => h(Fragment, { key: i }, [renderDeep(v)]));
   }
   if (typeof value === "object" && isElementNode(toRaw(value))) {
-    return h(RenderNode, { node: toRaw(value) as ElementNode });
+    return h(ElementRenderer, { node: toRaw(value) as ElementNode });
   }
   return null;
 }
+
+/**
+ * Renders a parsed value (an element, an array, a string) where it sits in a template, as
+ * `renderNode(value)` does in a render function: `<RenderNode :value="p.props.children" />`.
+ * Use it under a `Renderer`.
+ */
+export const RenderNode: OptionsComponent<{ value: null }> = defineComponent({
+  name: "RenderNode",
+  props: { value: null },
+  setup(props) {
+    const ctx = useOpenUI();
+    return () => ctx.renderNode(props.value);
+  },
+});
