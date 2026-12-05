@@ -11,7 +11,9 @@ description: Render streamed OpenUI Lang with your own Svelte 5 components.
 npm install @openuidev/svelte-lang zod
 ```
 
-## Render
+## Components
+
+A registered component receives the parsed values as `props`, and a `renderNode` snippet that renders child elements. Props may be incomplete while the model streams; use optional access in markup.
 
 ```svelte title="Greeting.svelte"
 <script lang="ts">
@@ -21,68 +23,25 @@ npm install @openuidev/svelte-lang zod
 <p>Hello, {props.name}!</p>
 ```
 
-```ts title="library.ts"
-import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
-import { z } from "zod/v4";
-import GreetingComponent from "./Greeting.svelte";
-
-const Greeting = defineComponent({
-  name: "Greeting",
-  description: "Greet the user by name.",
-  props: z.object({ name: z.string() }),
-  component: GreetingComponent,
-});
-
-export const library = createLibrary({
-  components: [Greeting],
-  root: "Greeting",
-});
-
-// Send this as the system prompt from your backend
-export const systemPrompt = library.prompt({
-  preamble: "You are a helpful assistant.",
-  examples: ['root = Greeting("Alice")'],
-});
-```
-
-```svelte title="AssistantMessage.svelte"
+```svelte title="Stack.svelte"
 <script lang="ts">
-  import { Renderer, type ActionEvent } from "@openuidev/svelte-lang";
-  import { library } from "./library";
+  import type { Snippet } from "svelte";
 
-  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
-
-  function handleAction(event: ActionEvent) {
-    // Forward continuation actions to your application's normal send-message path.
-    console.log(event.humanFriendlyMessage, event.formState);
-  }
+  let { props, renderNode }: { props: { children?: unknown[] }; renderNode: Snippet<[unknown]> } =
+    $props();
 </script>
 
-<Renderer {response} {library} {isStreaming} onAction={handleAction} />
+<div class="stack">{@render renderNode(props.children)}</div>
 ```
 
-`response` is the accumulated model output.
+### Bind an input to `$state`
 
-## Bind an input to `$state`
-
-Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Keep the schema in a plain `.ts` module so the component can type its props from it:
-
-```ts title="text-field.schema.ts"
-import { reactive } from "@openuidev/svelte-lang";
-import { z } from "zod/v4";
-
-export const TextFieldSchema = z.object({
-  name: z.string(),
-  // TextField("q", $query) reads and writes $query
-  value: reactive(z.string().optional()),
-});
-export type TextFieldProps = z.infer<typeof TextFieldSchema>;
-```
+Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
 
 ```svelte title="TextField.svelte"
 <script lang="ts">
   import { useStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
-  import type { TextFieldProps } from "./text-field.schema";
+  import type { TextFieldProps } from "./library";
 
   let { props }: ComponentRenderProps<TextFieldProps> = $props();
   // Getters, so the field follows props that stream in
@@ -99,17 +58,51 @@ export type TextFieldProps = z.infer<typeof TextFieldSchema>;
 />
 ```
 
-Register it with `defineComponent({ name: "TextField", description: "A text input; bind value to a $variable", props: TextFieldSchema, component: TextFieldComponent })`.
+### A button that runs an action
 
-## Custom actions and functions
+An `action()` prop holds the action the model wrote; `getTriggerAction()` runs it, or sends the label as the next message when there is none:
 
-`defineFunction` adds a function the model calls as `@Percent(...)`; `defineAction` adds an action step a button can run, delivered to `onAction` with its params. Pass them to `createLibrary`, or add them to an existing library with `library.extend()`:
+```svelte title="Button.svelte"
+<script lang="ts">
+  import { getTriggerAction, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import type { ButtonProps } from "./library";
+
+  let { props }: ComponentRenderProps<ButtonProps> = $props();
+  const triggerAction = getTriggerAction();
+</script>
+
+<button onclick={() => triggerAction(props.label, undefined, props.action)}>{props.label}</button>
+```
+
+## Library
+
+One library for the components above, with a custom function and a custom action. Build it once, at module scope.
 
 ```ts title="library.ts"
-import { createLibrary, defineAction, defineFunction } from "@openuidev/svelte-lang";
+import {
+  action,
+  createLibrary,
+  defineAction,
+  defineComponent,
+  defineFunction,
+  reactive,
+} from "@openuidev/svelte-lang";
 import { z } from "zod/v4";
+import ButtonComponent from "./Button.svelte";
+import GreetingComponent from "./Greeting.svelte";
+import StackComponent from "./Stack.svelte";
+import TextFieldComponent from "./TextField.svelte";
 
-// Greeting and TextField as above
+const textFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+export type TextFieldProps = z.infer<typeof textFieldSchema>;
+
+const buttonSchema = z.object({ label: z.string(), action: action().optional() });
+export type ButtonProps = z.infer<typeof buttonSchema>;
+
 const Percent = defineFunction({
   name: "Percent",
   description: "part as a percentage of total",
@@ -125,15 +118,66 @@ const CopyToClipboard = defineAction({
 });
 
 export const library = createLibrary({
-  components: [Greeting, TextField],
-  root: "Greeting",
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: z.object({ children: z.array(z.unknown()) }),
+      component: StackComponent,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: z.object({ name: z.string() }),
+      component: GreetingComponent,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: textFieldSchema,
+      component: TextFieldComponent,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: buttonSchema,
+      component: ButtonComponent,
+    }),
+  ],
   functions: [Percent],
   actions: [CopyToClipboard],
 });
-// Or: baseLibrary.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+  additionalRules: [
+    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: build forms from this app's own field and button components.",
+  ],
+});
 ```
 
-Library functions must be pure: the renderer may call them more than once per update. `LibraryActionEvent<typeof library>` types the event by the library's actions:
+### Custom actions and functions
+
+`defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`. `defineAction` adds an action step a button can run; it reaches `onAction` with its name as `type` and its arguments as `params`. Arguments are positional, in the order of the action's `params` schema, so the model writes:
+
+```text
+$query = ""
+root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
+```
+
+Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
+
+### Prompts with tools
+
+When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
+
+## Render
 
 ```svelte title="AssistantMessage.svelte"
 <script lang="ts">
@@ -155,20 +199,7 @@ Library functions must be pure: the renderer may call them more than once per up
 <Renderer {response} {library} {isStreaming} onAction={handleAction} />
 ```
 
-## Prompts with tools
-
-When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. Write the examples with your own components, and add a rule that those components do not exist:
-
-```ts title="library.ts"
-export const systemPrompt = library.prompt({
-  preamble: "You are a helpful assistant.",
-  tools: ["search_flights"],
-  examples: ['root = Greeting("Alice")'],
-  additionalRules: [
-    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as TextField and the submit button directly in your Form component's children.",
-  ],
-});
-```
+`response` is the accumulated model output. `LibraryActionEvent<typeof library>` types the event by the library's actions.
 
 ## Next steps
 
