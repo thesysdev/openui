@@ -5,7 +5,6 @@ import {
   type Library as CoreLibrary,
   type LibraryDefinition as CoreLibraryDefinition,
   type LibraryExtension as CoreLibraryExtension,
-  type ComponentRenderProps as CoreRenderProps,
   type DefinedAction,
 } from "@openuidev/lang-core";
 import { markRaw, type Component, type PropType, type VNode } from "vue";
@@ -32,13 +31,20 @@ export type RenderNodeResult = VNode | VNode[] | string | null;
 /**
  * Props passed to every component renderer: `props`, `renderNode` and `statementId`. A
  * component with a `props` option receives only the ones it declares (so nothing falls
- * through as a DOM attribute); a plain function component receives all three. Read state through the composables (`useStateField`, `useGetFieldValue`, ...): they are
- * tracked, so the component re-renders when the state it reads changes.
+ * through as a DOM attribute); a plain function component receives all three. Read state through
+ * the composables (`useStateField`, `useGetFieldValue`, ...): they are tracked, so the component
+ * re-renders when the state it reads changes.
+ *
+ * The same shape as lang-core's `ComponentRenderProps<P, RenderNodeResult>`, declared here so
+ * `defineProps` resolves it without reading lang-core's declarations: before 3.5.28 the Vue SFC
+ * compiler does not parse the `.d.cts` a NodeNext project resolves them to.
  */
-export type ComponentRenderProps<P = Record<string, unknown>> = CoreRenderProps<
-  P,
-  RenderNodeResult
->;
+export interface ComponentRenderProps<P = Record<string, unknown>> {
+  props: P;
+  renderNode: (value: unknown) => RenderNodeResult;
+  /** The statement ID from the parsed program (e.g., "header", "prose1"). Undefined for inline components. */
+  statementId?: string;
+}
 
 export type ComponentRenderer<P = Record<string, unknown>> = Component<ComponentRenderProps<P>>;
 
