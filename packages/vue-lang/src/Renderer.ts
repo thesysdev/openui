@@ -295,14 +295,18 @@ const DefaultRenderer: typeof RendererRoot = defineComponent({
   },
 });
 
-/** The Renderer's props in a template, with `onAction` typed by the library's custom actions. */
+/**
+ * The Renderer's props in a template, with `onAction` typed by the library's custom actions.
+ * `onAction` is a method, so props typed `RendererProps<typeof library>` also check where the
+ * library is not inferred, as in `h(Renderer, props)`.
+ */
 type GenericRendererProps<L extends Library> = Omit<
   RendererProps,
   "library" | "response" | "onAction"
 > & {
   library: L;
   response?: string | null;
-  onAction?: RendererProps<L>["onAction"];
+  onAction?(event: LibraryActionEvent<L>): void;
 } & PublicProps;
 
 /**
