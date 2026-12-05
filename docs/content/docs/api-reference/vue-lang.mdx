@@ -13,7 +13,7 @@ For a runnable Nuxt chat integration with the Vercel AI SDK, see the [Vue exampl
 npm install @openuidev/vue-lang zod
 ```
 
-Version `1.3.0` requires Vue `>=3.5.0` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas.
+Version `1.3.0` requires Vue `^3.5.28` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas.
 
 In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly, as Nuxt auto-imports Vue's own versions.
 
@@ -23,29 +23,36 @@ It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Vue component. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.
 
-Registered components receive a `props` prop containing the parsed values, plus a `renderNode` prop. Declare both, or Vue forwards the undeclared `renderNode` function to the root element as an attribute. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
+Registered components receive a `props` prop containing the parsed values, plus `renderNode` and `statementId`. `defineProps<ComponentRenderProps<typeof Schema>>()` declares them and types `props` from the schema; `ComponentRenderProps<P>` also takes a props type. Keep the schemas in a `.ts` file that both the SFCs and the library import. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
+
+```ts title="schemas.ts"
+import { z } from "zod/v4";
+
+export const GreetingSchema = z.object({ name: z.string() });
+```
 
 ```vue title="Greeting.vue"
 <script setup lang="ts">
 import type { ComponentRenderProps } from "@openuidev/vue-lang";
+import type { GreetingSchema } from "./schemas";
 
-defineProps<ComponentRenderProps<{ name: string }>>();
+const p = defineProps<ComponentRenderProps<typeof GreetingSchema>>();
 </script>
 
 <template>
-  <p>Hello, {{ props.name }}!</p>
+  <p>Hello, {{ p.props.name }}!</p>
 </template>
 ```
 
 ```ts title="library.ts"
 import { createLibrary, defineComponent } from "@openuidev/vue-lang";
-import { z } from "zod/v4";
 import GreetingComponent from "./Greeting.vue";
+import { GreetingSchema } from "./schemas";
 
 const Greeting = defineComponent({
   name: "Greeting",
   description: "Greet the user by name.",
-  props: z.object({ name: z.string() }),
+  props: GreetingSchema,
   component: GreetingComponent,
 });
 
@@ -59,7 +66,7 @@ export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: ['root = Greeting("Alice")'],
 });
-const schema = library.toJSONSchema();
+export const schema = library.toJSONSchema();
 ```
 
 `createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update.
@@ -68,7 +75,7 @@ The order of schema properties determines the positional argument order in OpenU
 
 ## `Renderer`
 
-Pass the accumulated response text as it streams. Callbacks are ordinary props, not emitted events, so bind them with `:on-action` rather than `@action`.
+Pass the accumulated response text as it streams. Bind the callbacks as events (`@action`, `@error`, `@state-update`, `@parse-result`) or as props (`:on-action`); either way vue-tsc checks the handler's type. `Renderer` and `Renderer.Root` are generic over `library`, so `@action`'s event is typed by the library's custom actions (`LibraryActionEvent<typeof library>`); without custom actions it is an `ActionEvent`.
 
 ```vue title="AssistantMessage.vue"
 <script setup lang="ts">
@@ -88,7 +95,7 @@ function handleAction(event: ActionEvent) {
     :response="response"
     :library="library"
     :is-streaming="isStreaming"
-    :on-action="handleAction"
+    @action="handleAction"
   />
 </template>
 ```
@@ -110,57 +117,59 @@ Changing `library` starts a new message: its state resets and its queries run ag
 
 `onError` is called once streaming finishes and again whenever the error set changes; it is reset to `[]` when a new stream starts. Without `onError`, errors are logged once with `console.error`. A component that throws while rendering keeps its last good render and reports a `render-error`.
 
-## Nested components with `useRenderNode`
+## Nested components with `RenderNode`
 
-`useRenderNode()` returns a function that turns a parsed value, array, or element node into VNodes. Render the result through a functional component defined once in `<script setup>`:
+`<RenderNode :value="...">` renders a parsed value, array, or element node where it sits in the template. Inside a render function, call `useRenderNode()` (or the `renderNode` prop) and place the VNodes it returns.
 
 ```vue title="Card.vue"
 <script setup lang="ts">
-import { useRenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
-import type { CardProps } from "./library";
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { CardSchema } from "./schemas";
 
-const p = defineProps<ComponentRenderProps<CardProps>>();
-const renderNode = useRenderNode();
-const Children = () => renderNode(p.props.children);
+const p = defineProps<ComponentRenderProps<typeof CardSchema>>();
 </script>
 
 <template>
   <section>
     <h3 v-if="p.props.title">{{ p.props.title }}</h3>
-    <Children />
+    <RenderNode :value="p.props.children" />
   </section>
 </template>
 ```
 
-Do not write `<component :is="() => renderNode(props.children)" />`: Vue remounts the children on every state change, and a bound input loses what the user types.
+Describe the container's allowed children with their schemas, here `GreetingSchema` (a component's `.ref` is the same schema):
 
-Register the container with `defineComponent` and describe its allowed children with their `.ref` schemas. Type the container's props from that schema with `z.infer`; a hand-written `children?: unknown[]` does not type-check. The library from [Define a library](#define-a-library), with `Card` added:
+```ts title="schemas.ts"
+import { z } from "zod/v4";
+
+export const GreetingSchema = z.object({ name: z.string() });
+
+export const CardSchema = z.object({
+  title: z.string().optional(),
+  // Only Greeting elements are allowed as children
+  children: z.array(GreetingSchema),
+});
+```
+
+The library from [Define a library](#define-a-library), with `Card` added:
 
 ```ts title="library.ts"
 import { createLibrary, defineComponent } from "@openuidev/vue-lang";
-import { z } from "zod/v4";
 import CardComponent from "./Card.vue";
 import GreetingComponent from "./Greeting.vue";
+import { CardSchema, GreetingSchema } from "./schemas";
 
 const Greeting = defineComponent({
   name: "Greeting",
   description: "Greet the user by name.",
-  props: z.object({ name: z.string() }),
+  props: GreetingSchema,
   component: GreetingComponent,
 });
-
-const cardSchema = z.object({
-  title: z.string().optional(),
-  // Only Greeting elements are allowed as children
-  children: z.array(Greeting.ref),
-});
-// Card.vue types its props from the schema, so the registration below type-checks
-export type CardProps = z.infer<typeof cardSchema>;
 
 const Card = defineComponent({
   name: "Card",
   description: "A titled card of greetings.",
-  props: cardSchema,
+  props: CardSchema,
   component: CardComponent,
 });
 
@@ -170,7 +179,7 @@ export const library = createLibrary({
 });
 ```
 
-The model can now write `root = Card("Hi", [Greeting("Alice")])`. The same render function is also passed to every registered component as the `renderNode` prop.
+The model can now write `root = Card("Hi", [Greeting("Alice")])`.
 
 A form component can call `provideFormName(toRef(() => props.name))` so descendants can read it with `useFormName()`.
 
@@ -286,7 +295,7 @@ Inspect `ParseResult.meta.errors` and the renderer's `onError` callback. `OpenUI
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Vue `Component`), `ComponentRenderProps`, `RenderNodeResult`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `RendererProps`, `OpenUIContextValue`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `ElementNode`, `EvaluationContext`, `McpClientLike`, `OpenUIError`, `ParseResult`, and `ToolProvider` types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
+The package exports the `RenderNode` component, and the types `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (a Vue `Component`), `ComponentRenderProps`, `RenderNodeResult`, `ComponentGroup`, `SubComponentOf`, `PromptOptions`, `RendererProps`, `OpenUIContextValue`, `FormValidationContextValue`, `ParsedRule`, `ValidatorFn`, and the shared Lang Core `ActionEvent`, `LibraryActionEvent`, `ElementNode`, `EvaluationContext`, `McpClientLike`, `OpenUIError`, `ParseResult`, and `ToolProvider` types. Import `ActionConfig` from `@openuidev/lang-core/runtime` and `LibraryJSONSchema` from `@openuidev/lang-core`.
 
 Other value exports are `tagSchemaId`, `BuiltinActionType`, `ToolNotFoundError`, and `extractToolResult`, re-exported from Lang Core. `extractToolResult` unwraps an MCP `callTool` result: it returns `structuredContent` when present, otherwise the text content parsed as JSON when possible, and throws when the result is an error.
 

@@ -13,45 +13,58 @@ npm install @openuidev/vue-lang zod
 
 ## Components
 
-A registered component receives the parsed values as `props`; `useRenderNode()` renders child elements. Props may be incomplete while the model streams; use optional access in templates.
+Keep the prop schemas in a `.ts` file. A component types its props from its schema with `defineProps<ComponentRenderProps<typeof Schema>>()`, and `<RenderNode :value="...">` renders child elements. Props may be incomplete while the model streams; use optional access in templates.
+
+```ts title="schemas.ts"
+import { action, reactive } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+
+export const GreetingSchema = z.object({ name: z.string() });
+export const StackSchema = z.object({ children: z.array(z.unknown()) });
+export const TextFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+export const ButtonSchema = z.object({ label: z.string(), action: action().optional() });
+```
 
 ```vue title="Greeting.vue"
 <script setup lang="ts">
 import type { ComponentRenderProps } from "@openuidev/vue-lang";
+import type { GreetingSchema } from "./schemas";
 
-defineProps<ComponentRenderProps<{ name: string }>>();
+const p = defineProps<ComponentRenderProps<typeof GreetingSchema>>();
 </script>
 
 <template>
-  <p>Hello, {{ props.name }}!</p>
+  <p>Hello, {{ p.props.name }}!</p>
 </template>
 ```
 
 ```vue title="Stack.vue"
 <script setup lang="ts">
-import { useRenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { StackSchema } from "./schemas";
 
-const p = defineProps<ComponentRenderProps<{ children: unknown[] }>>();
-const renderNode = useRenderNode();
-// Defined once: an inline `() => ...` in the template would remount the children on every render
-const Children = () => renderNode(p.props.children);
+const p = defineProps<ComponentRenderProps<typeof StackSchema>>();
 </script>
 
 <template>
-  <div class="stack"><Children /></div>
+  <div class="stack"><RenderNode :value="p.props.children" /></div>
 </template>
 ```
 
 ### Bind an input to `$state`
 
-Mark the prop with `reactive()` in its schema (see `library.ts` below) and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input:
+Mark the prop with `reactive()` in its schema and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Assigning `field.value` calls `field.setValue`, so `v-model` binds the input:
 
 ```vue title="TextField.vue"
 <script setup lang="ts">
 import { useStateField, type ComponentRenderProps } from "@openuidev/vue-lang";
-import type { TextFieldProps } from "./library";
+import type { TextFieldSchema } from "./schemas";
 
-const p = defineProps<ComponentRenderProps<TextFieldProps>>();
+const p = defineProps<ComponentRenderProps<typeof TextFieldSchema>>();
 // Getters, so the field follows props that stream in
 const field = useStateField(
   () => p.props.name,
@@ -71,9 +84,9 @@ An `action()` prop holds the action the model wrote; `useTriggerAction()` runs i
 ```vue title="Button.vue"
 <script setup lang="ts">
 import { useTriggerAction, type ComponentRenderProps } from "@openuidev/vue-lang";
-import type { ButtonProps } from "./library";
+import type { ButtonSchema } from "./schemas";
 
-const p = defineProps<ComponentRenderProps<ButtonProps>>();
+const p = defineProps<ComponentRenderProps<typeof ButtonSchema>>();
 const triggerAction = useTriggerAction();
 </script>
 
@@ -89,29 +102,13 @@ const triggerAction = useTriggerAction();
 One library for the components above, with a custom function and a custom action. Build it once, at module scope.
 
 ```ts title="library.ts"
-import {
-  action,
-  createLibrary,
-  defineAction,
-  defineComponent,
-  defineFunction,
-  reactive,
-} from "@openuidev/vue-lang";
+import { createLibrary, defineAction, defineComponent, defineFunction } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 import ButtonComponent from "./Button.vue";
 import GreetingComponent from "./Greeting.vue";
+import { ButtonSchema, GreetingSchema, StackSchema, TextFieldSchema } from "./schemas";
 import StackComponent from "./Stack.vue";
 import TextFieldComponent from "./TextField.vue";
-
-const textFieldSchema = z.object({
-  name: z.string(),
-  // TextField("q", $query) reads and writes $query
-  value: reactive(z.string().optional()),
-});
-export type TextFieldProps = z.infer<typeof textFieldSchema>;
-
-const buttonSchema = z.object({ label: z.string(), action: action().optional() });
-export type ButtonProps = z.infer<typeof buttonSchema>;
 
 const Percent = defineFunction({
   name: "Percent",
@@ -133,25 +130,25 @@ export const library = createLibrary({
     defineComponent({
       name: "Stack",
       description: "Vertical stack of children",
-      props: z.object({ children: z.array(z.unknown()) }),
+      props: StackSchema,
       component: StackComponent,
     }),
     defineComponent({
       name: "Greeting",
       description: "Greet the user by name.",
-      props: z.object({ name: z.string() }),
+      props: GreetingSchema,
       component: GreetingComponent,
     }),
     defineComponent({
       name: "TextField",
       description: "A text input; bind value to a $variable",
-      props: textFieldSchema,
+      props: TextFieldSchema,
       component: TextFieldComponent,
     }),
     defineComponent({
       name: "Button",
       description: "A button; action runs on press",
-      props: buttonSchema,
+      props: ButtonSchema,
       component: ButtonComponent,
     }),
   ],
@@ -177,14 +174,15 @@ root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToC
 
 ```vue title="AssistantMessage.vue"
 <script setup lang="ts">
-import { Renderer, type ActionEvent } from "@openuidev/vue-lang";
+import { Renderer, type LibraryActionEvent } from "@openuidev/vue-lang";
 import { library } from "./library";
 
 defineProps<{ response: string | null; isStreaming: boolean }>();
 
-function handleAction(event: ActionEvent) {
+function handleAction(event: LibraryActionEvent<typeof library>) {
   if (event.type === "CopyToClipboard") {
-    void navigator.clipboard.writeText(String(event.params.text));
+    // Typed by the action's params schema
+    void navigator.clipboard.writeText(event.params.text);
     return;
   }
   // Forward continuation actions to your application's normal send-message path.
@@ -197,12 +195,12 @@ function handleAction(event: ActionEvent) {
     :response="response"
     :library="library"
     :is-streaming="isStreaming"
-    :on-action="handleAction"
+    @action="handleAction"
   />
 </template>
 ```
 
-`response` is the accumulated model output. Callbacks are props, so bind them with `:on-action` rather than `@action`.
+`response` is the accumulated model output. `@action`, `@error` and `@state-update` bind the `onAction`, `onError` and `onStateUpdate` callbacks and are type-checked like them; `@action`'s event is typed by the library's custom actions.
 
 ## Next steps
 
