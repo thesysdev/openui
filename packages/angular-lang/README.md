@@ -42,8 +42,8 @@ compile.
 import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
 import { z } from "zod/v4";
 import {
-  OpenUiRenderNodeComponent,
-  OpenUiRendererComponent,
+  RenderNode,
+  Renderer,
   action,
   createLibrary,
   defineComponent,
@@ -57,7 +57,7 @@ import {
 const stackSchema = z.object({ children: z.array(z.unknown()) });
 @Component({
   selector: "qs-stack",
-  imports: [OpenUiRenderNodeComponent],
+  imports: [RenderNode],
   template: `<div class="qs-stack"><openui-render-node [value]="props().children" /></div>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -129,7 +129,7 @@ export const library = createLibrary({
 
 @Component({
   selector: "quick-start-view",
-  imports: [OpenUiRendererComponent],
+  imports: [Renderer],
   template: ` <openui-renderer
       [response]="source()"
       [isStreaming]="isStreaming()"
@@ -187,7 +187,7 @@ export class QuickStartView {
 | `createLibrary(definition)` | A library from components, functions and actions                                                                                                                                                   |
 | `library.extend(extension)` | Derive a new library (`LibraryExtension`: components `add` / `override` / `remove`, functions and actions `add`); the base stays untouched. Create it at module scope: parsers memoize by identity |
 | `action()`                  | Schema for an action prop (one step, or `Action([...])`)                                                                                                                                           |
-| `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read it with `injectStateField()`                                                                                                                       |
+| `reactive(schema)`          | Marks a prop as bindable to a `$variable`; read and write it with `injectStateField()`                                                                                                             |
 
 Library functions must be pure: a renderer may call them more than once per update (react-lang does too).
 
@@ -375,22 +375,40 @@ Use these inside Angular component renderers to interact with the OpenUI runtime
 Call injection helpers in a constructor or field initializer (hooks such as `ngOnChanges` are
 not injection contexts).
 
-| Helper                                 | Description                                                                                                                                                                                                                                                          |
-| :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `injectOpenUiContext()`                | Access the full OpenUI runtime context                                                                                                                                                                                                                               |
-| `injectRenderNode()`                   | Returns its argument unchanged (react-lang parity); render children with `<openui-render-node [value]>`                                                                                                                                                              |
-| `injectTriggerAction()`                | Trigger an action event                                                                                                                                                                                                                                              |
-| `injectIsStreaming()`                  | Return a `Signal<boolean>` that tracks whether the model is streaming                                                                                                                                                                                                |
-| `injectIsQueryLoading()`               | Return a `Signal<boolean>` that tracks whether any query is loading                                                                                                                                                                                                  |
-| `injectGetFieldValue()`                | Read a form field's current value                                                                                                                                                                                                                                    |
-| `injectSetFieldValue()`                | Set a form field's value                                                                                                                                                                                                                                             |
-| `injectFormName()`                     | `Signal<string \| undefined>`: the enclosing form's name                                                                                                                                                                                                             |
-| `injectStateField()`                   | Returns `(name, value) => StateField` (react-lang `useStateField`): a `$binding` reads and writes the store, anything else is a form field. Tracks the store in templates and `computed()`. Assigning `value` calls `setValue`, so `[(ngModel)]="field().value"` binds an input                                                                           |
-| `injectStore()`                        | Access the underlying store                                                                                                                                                                                                                                          |
-| `injectEvaluationContext()`            | Access the runtime evaluation context                                                                                                                                                                                                                                |
-| `injectSetDefaultValue(() => options)` | react-lang `useSetDefaultValue`: an effect that hands `{ formName, componentType, name, existingValue, defaultValue }` to the runtime, which writes the default once streaming finishes unless the user set a value. Re-runs when the signals `options` reads change |
-| `OPENUI_CONTEXT`                       | Injection token of the nearest Renderer's `OpenUiContextValue`                                                                                                                                                                                                       |
-| `OPENUI_FORM_NAME`                     | Injection token of the enclosing form's name, a `Signal<string \| undefined>`; provide it from a Form component (`provideOpenUiForm()` does)                                                                                                                         |
+| Helper                                      | Description                                                                                                                                                                                                                                                                    |
+| :------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `injectOpenUiContext()`                     | Access the full OpenUI runtime context                                                                                                                                                                                                                                         |
+| `injectRenderNode()`                        | Returns its argument unchanged (react-lang parity); render children with `<openui-render-node [value]>`                                                                                                                                                                        |
+| `injectTriggerAction()`                     | Trigger an action event                                                                                                                                                                                                                                                        |
+| `injectIsStreaming()`                       | Return a `Signal<boolean>` that tracks whether the model is streaming                                                                                                                                                                                                          |
+| `injectIsQueryLoading()`                    | Return a `Signal<boolean>` that tracks whether any query is loading                                                                                                                                                                                                            |
+| `injectGetFieldValue()`                     | Read a form field's current value                                                                                                                                                                                                                                              |
+| `injectSetFieldValue()`                     | Set a form field's value                                                                                                                                                                                                                                                       |
+| `injectFormName()`                          | `Signal<string \| undefined>`: the enclosing form's name                                                                                                                                                                                                                       |
+| `injectStateField(() => ({ name, value }))` | react-lang `useStateField`: `{ name, value: WritableSignal, isReactive }`. A `$binding` reads and writes the store, anything else is a form field. `value` follows the store and the props; setting it writes through the store, so `[(ngModel)]="field.value"` binds an input |
+| `injectStore()`                             | Access the underlying store                                                                                                                                                                                                                                                    |
+| `injectEvaluationContext()`                 | Access the runtime evaluation context                                                                                                                                                                                                                                          |
+| `injectSetDefaultValue(() => options)`      | react-lang `useSetDefaultValue`: an effect that hands `{ formName, componentType, name, existingValue, defaultValue }` to the runtime, which writes the default once streaming finishes unless the user set a value. Re-runs when the signals `options` reads change           |
+| `OPENUI_CONTEXT`                            | Injection token of the nearest Renderer's `OpenUiContextValue`                                                                                                                                                                                                                 |
+| `OPENUI_FORM_NAME`                          | Injection token of the enclosing form's name, a `Signal<string \| undefined>`; provide it from a Form component (`provideOpenUiForm()` does)                                                                                                                                   |
+
+A form field binds its value signal both ways (`FormsModule` for `ngModel`):
+
+```ts
+@Component({
+  selector: "app-input",
+  imports: [FormsModule],
+  template: `<input [(ngModel)]="field.value" [disabled]="isStreaming()" />`,
+})
+export class InputView {
+  readonly props = input.required<z.infer<typeof inputSchema>>(); // { name, value: reactive(...) }
+  protected readonly field = injectStateField(() => ({
+    name: this.props().name,
+    value: this.props().value,
+  }));
+  protected readonly isStreaming = injectIsStreaming();
+}
+```
 
 Capture the streaming/loading signals once during component construction, then
 call them in templates or event handlers:
@@ -432,6 +450,7 @@ import type {
   ActionEvent,
   ActionPlan,
   ElementNode,
+  InjectedStateField,
   ParseResult,
   OpenUIError,
   LibraryExtension,
@@ -443,12 +462,13 @@ import type {
 } from "@openuidev/angular-lang";
 ```
 
-| Type                 | Description                                                                                                                                              |
-| :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `StateField<T>`      | `{ name, value, setValue(value), isReactive }`, returned by `injectStateField()`                                                                         |
-| `LibraryExtension`   | The argument of `library.extend()`                                                                                                                       |
-| `OpenUiContextValue` | What `injectOpenUiContext()` returns: library, streaming and loading flags, store, field accessors, `triggerAction`, `evaluationContext`, `queryManager` |
-| `RendererQueryState` | `{ isLoading, errors, retry, isRetrying }`, from `injectRendererQuery()`                                                                                 |
+| Type                      | Description                                                                                                                                              |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ComponentRenderProps<P>` | `{ props, renderNode, statementId? }`; `P` is the props type or its Zod schema (`ComponentRenderProps<typeof schema>`)                                   |
+| `InjectedStateField<T>`   | `{ name: Signal<string>, value: WritableSignal<T>, isReactive: Signal<boolean> }`, returned by `injectStateField()`                                      |
+| `LibraryExtension`        | The argument of `library.extend()`                                                                                                                       |
+| `OpenUiContextValue`      | What `injectOpenUiContext()` returns: library, streaming and loading flags, store, field accessors, `triggerAction`, `evaluationContext`, `queryManager` |
+| `RendererQueryState`      | `{ isLoading, errors, retry, isRetrying }`, from `injectRendererQuery()`                                                                                 |
 
 ## Tool Provider Support
 
