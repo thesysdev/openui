@@ -1,6 +1,6 @@
 // The POM of every OpenUI for Kotlin publication, for Maven Central. Applied by the published modules
 // and the openui-gradle-plugin build after com.vanniktech.maven.publish, which adds the sources and
-// javadoc jars, signs, and uploads to the Central Portal (see PUBLISHING.md). The module's
+// javadoc jars, signs, and uploads to the Central Portal. The module's
 // `description` is the POM's.
 //   - on every Maven publication (the plugin's marker too): name, description, url, MIT license,
 //     organization, developers, scm;

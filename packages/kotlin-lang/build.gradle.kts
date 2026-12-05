@@ -8,7 +8,7 @@ plugins {
 // Maven coordinates <openui.group, default com.openui>:<module>:<version> (gradle/openui-coordinates.gradle.kts).
 // A build that includes this one (includeBuild) gets these projects substituted for those coordinates.
 // Publishing: com.vanniktech.maven.publish (sources and javadoc jars, signing, the Central Portal upload)
-// and gradle/openui-publishing.gradle.kts (the POM). Maintainers: PUBLISHING.md.
+// and gradle/openui-publishing.gradle.kts (the POM).
 val descriptions = mapOf(
     "openui-lang" to "OpenUI Lang for Kotlin: the parser and headless runtime (Kotlin standard library only).",
     "openui" to "OpenUI for Jetpack Compose: renders OpenUI Lang with a component library.",
@@ -35,7 +35,7 @@ configure(published) {
 // Publishes the libraries and the com.openui Gradle plugin (an included build) together:
 //   ./gradlew publishToMavenLocal
 //   ./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo   (a folder, not ~/.m2)
-//   ./gradlew publishToMavenCentral                                          (maintainers: PUBLISHING.md)
+//   ./gradlew publishToMavenCentral
 tasks.register("publishToMavenLocal") {
     group = "publishing"
     description = "Publishes the libraries and the com.openui Gradle plugin to the local Maven repository"
