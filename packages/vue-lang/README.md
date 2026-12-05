@@ -267,8 +267,7 @@ function handleError(errors: OpenUIError[]) {
 
 `response` is the raw model output, or a stored message written with `buildMessage`. An
 OpenUI Cloud scripts section in a stored message is cut out; an invalid one is reported to
-`onError` as `parse-failed` (`Invalid scripts bundle`), as in react-lang, and the content still
-renders.
+`onError` as `parse-failed`, and the content still renders.
 
 ### 5. Compose your own loading and error views
 
@@ -342,7 +341,7 @@ function onError(errors: OpenUIError[]) {
 
 - If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 alongside vue-lang, so
   the app does not end up with two copies of lang-core.
-- **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
+- The zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`), which `library.extend` with slots or overrides needs.
 - `createLibrary` returns a raw (never proxied) library; `library.extend()` derives one.
 - `RenderNodeResult` is `VNode | VNode[] | string | null`: arrays render as keyed fragments, and
   `renderNode` returns `null` for nothing, as in 0.4.
@@ -351,13 +350,10 @@ function onError(errors: OpenUIError[]) {
   without a `props` option receives `props` and `renderNode` as attrs, as in 0.4.
 - Attributes on `<Renderer>` (`class`, `style`, `id`, `data-*`, listeners) land on its root
   `div`, as in 0.4 (with a default slot, there is no root `div` and they are not applied).
-  Unlike 0.4, which always rendered that `div`, `Renderer` renders nothing until the response
-  has a root (a `null` response, or a stream before its `root =` statement): until then your
-  `class` and `style` have no element, so a min-height or placeholder background set on
-  `<Renderer>` does not show. Put such styles on your own wrapper element.
-- A custom `queryLoader` renders in flow at the top of the content, as in react-lang. 0.4
-  wrapped it in an absolutely positioned box at the top-right corner; to keep that placement,
-  position the loader yourself (the default spinner still positions itself there).
+  Unlike 0.4, `Renderer` renders nothing until the response has a root, so put placeholder
+  styles such as a min-height on your own wrapper.
+- A custom `queryLoader` renders in flow, as in react-lang (0.4: an absolutely positioned box at
+  the top right).
 - `OpenUIContextValue` adds `epoch` (bumped on every store or query notification),
   `storeSnapshot`, `querySnapshot`, `applyDefault`, `getParseResult` and `queryManager`;
   `evaluationContext`, `queryManager` and `store` are live getters. Element boundaries
@@ -385,9 +381,8 @@ function onError(errors: OpenUIError[]) {
 
 - **Keep the library at module scope.** Build it once: a new library starts a new message, so its
   state resets and its queries run again.
-- **In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly.** Nuxt
-  auto-imports Vue's versions: Vue's `defineComponent` silently drops the prop signature and Vue's
-  `reactive` throws.
+- **In Nuxt, import `defineComponent` and `reactive` from `@openuidev/vue-lang` explicitly,** as Nuxt
+  auto-imports Vue's own versions.
 
 ## Errors and the correction loop
 
@@ -398,14 +393,10 @@ errors back to the model.
 
 - No provenance (`readSourceTarget`, `bindSource`), `useDataSources`, `WithPreviewRenderer` or
   observability publishing: these react-lang APIs have no Vue counterpart yet.
-- As in React, an element's boundary catches only errors thrown while the element renders: its
-  component's setup, render and mount or update hooks, its children's too, and watchers that run
-  because the element's props changed. Those are reported through `onError` as `render-error`,
-  and the element keeps its last good render; the app's `errorHandler` is not called. Errors
-  from event handlers, from watchers run by other state (a `$variable` another component writes,
-  a ref of the app) and from async code go to the app's `errorHandler`; 0.4 caught them all. An
-  inner component of an element re-rendering on its own is outside that window, so its render
-  error goes to the app too.
+- As in React, an element's boundary catches only errors thrown while the element renders
+  (setup, render, mount and update hooks, and watchers run by its props changing); they reach
+  `onError` as `render-error`. Errors from event handlers, other watchers and async code go to
+  the app's `errorHandler` (0.4 caught them all).
 
 ## API Reference
 
@@ -445,9 +436,8 @@ Library functions must be pure: a renderer may call them more than once per upda
 | `queryLoader`   | `Component \| VNode \| null`                        | Custom loading spinner / loader component shown during query loading            |
 | `onError`       | `(errors: OpenUIError[]) => void`                   | Callback triggered with structured, LLM-friendly errors                         |
 
-`RendererProps<typeof library>` types `onAction`'s event by the library's custom actions (a union
-discriminated on `type`), for props you build in script, such as a wrapper component's props or
-`h(Renderer, props)`. In a template, `:on-action` takes an `ActionEvent`.
+`RendererProps<typeof library>` types `onAction`'s event by the library's custom actions, for props
+built in script; in a template, `:on-action` takes an `ActionEvent`.
 
 #### Errors and the parser
 
