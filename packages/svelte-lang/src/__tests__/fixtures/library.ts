@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { action, createLibrary, defineComponent, reactive } from "../../lib/index.js";
+import BoundField from "./BoundField.svelte";
 import Box from "./Box.svelte";
 import Defaulted from "./Defaulted.svelte";
 import Field from "./Field.svelte";
@@ -30,6 +31,12 @@ export const library = createLibrary({
       props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
       description: "A text input",
       component: Field,
+    }),
+    defineComponent({
+      name: "BoundField",
+      props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
+      description: "A text input bound with bind:value",
+      component: BoundField,
     }),
     defineComponent({
       name: "Group",
