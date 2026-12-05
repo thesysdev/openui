@@ -49,19 +49,19 @@ export function injectRendererQuery(): Signal<RendererQueryState> {
   return renderer.query;
 }
 
-/** Default query loader: a small spinner pinned to the top-right corner. */
+/**
+ * Default query loader: a small spinner pinned to the top-right corner. Styled from the
+ * component stylesheet, not a style attribute, so a Content Security Policy without
+ * 'unsafe-inline' (Angular's styles take the app's ngCspNonce) does not hide it.
+ */
 @Component({
   selector: "div[openuiRendererSpinner]",
   template: "",
-  host: {
-    role: "status",
-    "aria-label": "Loading data",
-    style:
-      "position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border: 2px solid #e5e7eb; border-top-color: #3b82f6; border-radius: 50%; animation: openui-spin 0.6s linear infinite; z-index: 10;",
-  },
-  // Unscoped: the inline animation refers to the keyframes by their global name
+  host: { class: "openui-renderer-spinner", role: "status", "aria-label": "Loading data" },
+  // Unscoped: the keyframes keep their global name
   encapsulation: ViewEncapsulation.None,
   styles: [
+    ".openui-renderer-spinner { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border: 2px solid #e5e7eb; border-top-color: #3b82f6; border-radius: 50%; animation: openui-spin 0.6s linear infinite; z-index: 10; }",
     "@keyframes openui-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }",
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,13 +95,13 @@ export class OpenUiRendererLoader {
     <div
       [attr.aria-busy]="renderer.query().isLoading"
       [hidden]="hideContent || renderer.query().errors.length > 0"
+      class="openui-dims"
       [style.opacity]="renderer.query().isLoading ? 0.7 : 1"
-      style="transition: opacity 0.2s ease"
     >
       <openui-render-node [value]="root" />
     </div>
   }`,
-  styles: [":host { display: contents; }"],
+  styles: [":host { display: contents; }", ".openui-dims { transition: opacity 0.2s ease; }"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererContent {
@@ -115,19 +115,20 @@ export class OpenUiRendererContent {
   selector: "openui-renderer-default-content",
   imports: [OpenUiRenderNodeComponent, OpenUiRendererLoader],
   template: `@if (renderer.root(); as root) {
-    <div [attr.aria-busy]="renderer.query().isLoading" style="position: relative">
+    <div [attr.aria-busy]="renderer.query().isLoading" class="openui-busy">
       @if (renderer.query().isLoading) {
         <openui-renderer-loader />
       }
-      <div
-        [style.opacity]="renderer.query().isLoading ? 0.7 : 1"
-        style="transition: opacity 0.2s ease"
-      >
+      <div class="openui-dims" [style.opacity]="renderer.query().isLoading ? 0.7 : 1">
         <openui-render-node [value]="root" />
       </div>
     </div>
   }`,
-  styles: [":host { display: contents; }"],
+  styles: [
+    ":host { display: contents; }",
+    ".openui-busy { position: relative; }",
+    ".openui-dims { transition: opacity 0.2s ease; }",
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererDefaultContent {
