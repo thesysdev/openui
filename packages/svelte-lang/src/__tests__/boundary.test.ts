@@ -230,3 +230,37 @@ describe("element error boundary", () => {
     });
   });
 });
+
+describe("a component whose effect cleanup throws", () => {
+  const removedErrors = (view: { onError: { mock: { calls: unknown[][] } } }) =>
+    (view.onError.mock.calls.at(-1)![0] as { code: string; component?: string }[]).map((e) => [
+      e.code,
+      e.component,
+    ]);
+
+  it("is removed from inside an element, the new reply shows, and the error names it", async () => {
+    const view = renderProgram(
+      'root = Box("", [Box("a", [Thrower("gone", false, false, null, false, true)]), Box("b")])',
+    );
+    expect(view.container.textContent).toBe("agoneb");
+    await view.update({ response: 'root = Box("", [Box("a"), Box("c")])' });
+    await settle();
+    expect(view.container.textContent).toBe("ac");
+    expect(removedErrors(view)).toEqual([["render-error", "Thrower"]]);
+    // Cleared once the element changes again
+    await view.update({ response: 'root = Box("", [Box("a2"), Box("c")])' });
+    await settle();
+    expect(view.onError.mock.calls.at(-1)![0]).toEqual([]);
+  });
+
+  it("is replaced, the new reply shows, and the error names that component", async () => {
+    const view = renderProgram(
+      'root = Box("", [Thrower("gone", false, false, null, false, true), Box("sibling")])',
+    );
+    expect(view.container.textContent).toBe("gonesibling");
+    await view.update({ response: 'root = Box("", [Box("new")])' });
+    await settle();
+    expect(view.container.textContent).toBe("new");
+    expect(removedErrors(view)).toEqual([["render-error", "Thrower"]]);
+  });
+});

@@ -3,6 +3,7 @@
 
   // Broken when `fail`, while the store key `failOnState` is truthy, or while
   // `failWhileStreaming` and streaming. Throws while rendering, or from an effect when `effectFail`.
+  // With `cleanupFail`, its effect's cleanup throws when it is removed.
   let {
     props,
   }: ComponentRenderProps<{
@@ -11,6 +12,7 @@
     effectFail?: boolean;
     failOnState?: string;
     failWhileStreaming?: boolean;
+    cleanupFail?: boolean;
   }> = $props();
   const ctx = getOpenUIContext();
   const broken = $derived(
@@ -24,6 +26,12 @@
   });
   $effect(() => {
     if (broken && props.effectFail) throw new Error("effect boom");
+  });
+  $effect(() => {
+    if (!props.cleanupFail) return;
+    return () => {
+      throw new Error("cleanup boom");
+    };
   });
 </script>
 
