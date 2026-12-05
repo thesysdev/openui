@@ -1,14 +1,26 @@
 // @openuidev/angular-lang: Angular views over the lang-core runtime kit
 // (@openuidev/lang-core/runtime). Names map to react-lang's exports.ts; see README "API parity".
 
+// 0.4 names kept as deprecated aliases. Local declarations, not `export ... from`: the bundled
+// .d.ts merges re-exports into one statement and drops their @deprecated JSDoc.
+import type {
+  OpenUIErrorCode as CoreOpenUIErrorCode,
+  ValidationErrorCode as CoreValidationErrorCode,
+} from "@openuidev/lang-core";
+import {
+  parse as coreParse,
+  resolveStateField as coreResolveStateField,
+  stripReactiveAssign as coreStripReactiveAssign,
+} from "@openuidev/lang-core";
+
 // ── Define a library ──
 export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openuidev/lang-core";
 export type { ActionRef, DefinedAction, DefinedFunction } from "@openuidev/lang-core";
 export { createLibrary, defineComponent } from "./lib/library";
 export type {
   ComponentGroup,
-  ComponentRenderProps,
   ComponentRenderer,
+  ComponentRenderProps,
   DefinedComponent,
   Library,
   LibraryDefinition,
@@ -25,12 +37,12 @@ export {
   OpenUiRenderNodeComponent as RenderNode,
 } from "./lib/render-node.component";
 export {
+  injectRendererQuery,
   OpenUiRendererContent,
   OpenUiRendererDefaultContent,
   OpenUiRendererQueryError,
   OpenUiRendererQueryLoading,
   OpenUiRendererRetry,
-  injectRendererQuery,
 } from "./lib/renderer-slots";
 export type { RendererQueryState } from "./lib/renderer-slots";
 export {
@@ -52,6 +64,10 @@ export type {
   OpenUIError,
   ParseResult,
 } from "@openuidev/lang-core";
+/** @deprecated Import `OpenUIErrorCode` from `@openuidev/lang-core` (kept for one minor). */
+export type OpenUIErrorCode = CoreOpenUIErrorCode;
+/** @deprecated Import `ValidationErrorCode` from `@openuidev/lang-core` (kept for one minor). */
+export type ValidationErrorCode = CoreValidationErrorCode;
 
 // ── Parser (server-side use), message protocol, prompts, edit/merge ──
 export {
@@ -67,13 +83,15 @@ export type {
   BuildMessageInput,
   ComponentPromptSpec,
   LibraryJSONSchema,
-  ParseMessageOptions,
   ParsedMessage,
+  ParseMessageOptions,
   PromptSpec,
   SystemPromptOptions,
   SystemPromptSpec,
   ToolSpec,
 } from "@openuidev/lang-core";
+/** @deprecated Use `createParser(schema).parse(text)`, or import `parse` from `@openuidev/lang-core` (kept for one minor). */
+export const parse: typeof coreParse = coreParse;
 
 // ── Context for component authors (react-lang context hooks) ──
 export {
@@ -103,7 +121,7 @@ export type { OpenUiForm } from "./lib/form";
 export { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./lib/tokens";
 
 // ── Runtime: reactive bindings, tools, field binding ──
-export { ToolNotFoundError, extractToolResult, isReactiveAssign } from "@openuidev/lang-core";
+export { extractToolResult, isReactiveAssign, ToolNotFoundError } from "@openuidev/lang-core";
 export type {
   EvaluationContext,
   McpClientLike,
@@ -112,6 +130,10 @@ export type {
   ToolProvider,
 } from "@openuidev/lang-core";
 export { reactive } from "@openuidev/lang-core/runtime";
+/** @deprecated Use `injectStateField()`, or import `resolveStateField` from `@openuidev/lang-core` (kept for one minor). */
+export const resolveStateField: typeof coreResolveStateField = coreResolveStateField;
+/** @deprecated Import `stripReactiveAssign` from `@openuidev/lang-core` (kept for one minor). */
+export const stripReactiveAssign: typeof coreStripReactiveAssign = coreStripReactiveAssign;
 
 // ── Form validation ──
 export {
@@ -122,9 +144,9 @@ export {
 } from "@openuidev/lang-core";
 export type { ParsedRule, ValidatorFn } from "@openuidev/lang-core";
 export {
-  OPENUI_FORM_VALIDATION,
   createFormValidation,
   injectFormValidation,
+  OPENUI_FORM_VALIDATION,
   provideFormValidation,
 } from "./lib/validation";
 export type { FormValidationContextValue } from "./lib/validation";
