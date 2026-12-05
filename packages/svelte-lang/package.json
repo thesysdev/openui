@@ -61,8 +61,8 @@
 		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"svelte": ">=5.20.4",
-		"zod": "catalog:"
+		"svelte": ">=5.50.3",
+		"zod": "^4.0.8"
 	},
 	"devDependencies": {
 		"@sveltejs/package": "^2.3.0",
