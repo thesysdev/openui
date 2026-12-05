@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, Input, signal, type OnDestroy, type OnInit } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { library, mount, settle } from "../testing/components";
@@ -68,6 +68,53 @@ class Lazy {
   readonly response = 'data = Query("load", {}, {rows: []})\nroot = Stack([Text("x")])';
 }
 
+// Lifecycle counts of projected (non-template) slot content
+const lifecycleCounts: Record<string, { init: number; destroy: number }> = {};
+@Component({ selector: "t-life", template: "<i>{{ name }}</i>" })
+class Life implements OnInit, OnDestroy {
+  @Input() name = "";
+  ngOnInit(): void {
+    (lifecycleCounts[this.name] ??= { init: 0, destroy: 0 }).init++;
+  }
+  ngOnDestroy(): void {
+    (lifecycleCounts[this.name] ??= { init: 0, destroy: 0 }).destroy++;
+  }
+}
+
+const pending: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
+const program = (n: number) =>
+  `data = Query("load", {n: ${n}}, {rows: []})\nroot = Stack([Text("rows " + @Count(data.rows))])`;
+
+@Component({
+  selector: "t-toggled",
+  imports: [
+    OpenUiRendererComponent,
+    OpenUiRendererContent,
+    OpenUiRendererQueryError,
+    OpenUiRendererQueryLoading,
+    OpenUiRendererRetry,
+    Life,
+  ],
+  template: `<openui-renderer [library]="library" [response]="response()" [toolProvider]="tools">
+    <openui-renderer-query-loading
+      ><b class="loading"><t-life name="loading" /></b
+    ></openui-renderer-query-loading>
+    <openui-renderer-content />
+    <openui-renderer-query-error
+      ><b class="error"
+        ><t-life name="error" /><button openuiRendererRetry>Retry</button></b
+      ></openui-renderer-query-error
+    >
+  </openui-renderer>`,
+})
+class Toggled {
+  readonly library = library;
+  readonly tools = {
+    load: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+  };
+  readonly response = signal(program(1));
+}
+
 describe("Renderer slots", () => {
   afterEach(() => TestBed.resetTestingModule());
 
@@ -120,5 +167,44 @@ describe("Renderer slots", () => {
     await settle(failing);
     expect(constructed).toBe(1);
     expect(failing.nativeElement.textContent).toContain("counted");
+  });
+
+  it("shows projected slot content again on every toggle; it is created once, hidden or not", async () => {
+    const fixture = TestBed.createComponent(Toggled);
+    const root: HTMLElement = fixture.nativeElement;
+    const shown = () => ({
+      loading: root.querySelector(".loading i")?.textContent ?? null,
+      error: root.querySelector(".error i")?.textContent ?? null,
+    });
+    const step = async (act: () => void) => {
+      act();
+      fixture.detectChanges();
+      await settle(fixture);
+    };
+    await step(() => {});
+    expect(shown()).toEqual({ loading: "loading", error: null });
+    await step(() => pending.shift()!.resolve({ rows: [1] }));
+    expect(shown()).toEqual({ loading: null, error: null });
+    expect(root.textContent).toContain("rows 1");
+    await step(() => fixture.componentInstance.response.set(program(2)));
+    expect(shown()).toEqual({ loading: "loading", error: null });
+    await step(() => pending.shift()!.reject(new Error("down")));
+    expect(shown()).toEqual({ loading: null, error: "error" });
+    // Retrying: loading feedback stays hidden while the failure shows
+    await step(() => root.querySelector<HTMLButtonElement>(".error button")!.click());
+    expect(shown()).toEqual({ loading: null, error: "error" });
+    await step(() => pending.shift()!.resolve({ rows: [1, 2] }));
+    expect(shown()).toEqual({ loading: null, error: null });
+    expect(root.textContent).toContain("rows 2");
+    await step(() => fixture.componentInstance.response.set(program(3)));
+    expect(shown()).toEqual({ loading: "loading", error: null });
+    await step(() => pending.shift()!.reject(new Error("down")));
+    expect(shown()).toEqual({ loading: null, error: "error" });
+    // Projected content is created by the host with the Renderer, the error slot's too before
+    // any failure, and kept while hidden (use an <ng-template> to create it only while shown)
+    expect(lifecycleCounts).toEqual({
+      loading: { init: 1, destroy: 0 },
+      error: { init: 1, destroy: 0 },
+    });
   });
 });
