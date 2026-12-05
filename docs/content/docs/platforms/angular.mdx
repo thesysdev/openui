@@ -161,6 +161,8 @@ root = Stack([TextField("q", $query), Button("Copy", @CopyToClipboard($query))])
 
 Library functions must be pure: the renderer may call them more than once per update. To add functions or actions to an existing library, use `library.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })`.
 
+With `moduleResolution` set to `NodeNext` (or `Node16`), relative imports need the `.js` extension: `import { library } from "./library.js"`.
+
 ### Prompts with tools
 
 When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. The `additionalRules` line in `library.ts` tells the model they do not exist; name your own form and field components in it, and write the examples with your own components.
