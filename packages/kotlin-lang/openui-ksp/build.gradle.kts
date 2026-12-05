@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The OpenUI KSP processor (:openui-ksp): turns `@OpenUIComponent @Composable fun X(...)`, `@OpenUIAction`
 // data classes and `@OpenUIFunction` functions into `XComponent`, `XAction` and `XFunction` values built on :openui-compose's internal component representation
-// (one generated file per declaration). The com.openui Gradle plugin adds it to `ksp`; it
+// (one generated file per declaration). The io.github.thesysdev.openui Gradle plugin adds it to `ksp`; it
 // is never needed at runtime. KSP provides its own API to the processor, so the API is compile-only here.
 plugins {
     kotlin("jvm")
@@ -33,7 +33,7 @@ val openuiClasses = configurations.create("openuiClasses") {
 dependencies {
     compileOnly("com.google.devtools.ksp:symbol-processing-api:2.3.14")
     // Kotlin's own lexer, to read parameter defaults from source (SourceDefaults). Compile-only: the
-    // app's build provides it at its own Kotlin version (the com.openui plugin adds
+    // app's build provides it at its own Kotlin version (the io.github.thesysdev.openui plugin adds
     // kotlin-compiler-embeddable:<the app's Kotlin version> to `ksp`), so the KSP classpath shared
     // with other processors never gets a second, pinned copy.
     compileOnly("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")

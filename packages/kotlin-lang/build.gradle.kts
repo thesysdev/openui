@@ -15,7 +15,7 @@ apiValidation {
     nonPublicMarkers += "com.openui.lang.OpenUIInternalApi"
 }
 
-// Maven coordinates <openui.group, default com.openui>:<module>:<version> (gradle/openui-coordinates.gradle.kts).
+// Maven coordinates <openui.group, default io.github.thesysdev>:<module>:<version> (gradle/openui-coordinates.gradle.kts).
 // A build that includes this one (includeBuild) gets these projects substituted for those coordinates.
 // Publishing: com.vanniktech.maven.publish (sources and javadoc jars, signing, the Central Portal upload)
 // and gradle/openui-publishing.gradle.kts (the POM).
@@ -44,25 +44,25 @@ configure(published) {
     }
 }
 
-// Publishes the libraries and the com.openui Gradle plugin (an included build) together:
+// Publishes the libraries and the io.github.thesysdev.openui Gradle plugin (an included build) together:
 //   ./gradlew publishToMavenLocal
 //   ./gradlew publishAllToLocalRepository -Popenui.localRepo=/path/to/repo   (a folder, not ~/.m2)
 //   ./gradlew publishToMavenCentral
 tasks.register("publishToMavenLocal") {
     group = "publishing"
-    description = "Publishes the libraries and the com.openui Gradle plugin to the local Maven repository"
+    description = "Publishes the libraries and the io.github.thesysdev.openui Gradle plugin to the local Maven repository"
     dependsOn(published.map { "${it.path}:publishToMavenLocal" })
     dependsOn(gradle.includedBuild("openui-gradle-plugin").task(":publishToMavenLocal"))
 }
 tasks.register("publishAllToLocalRepository") {
     group = "publishing"
-    description = "Publishes the libraries and the com.openui Gradle plugin to the folder -Popenui.localRepo names"
+    description = "Publishes the libraries and the io.github.thesysdev.openui Gradle plugin to the folder -Popenui.localRepo names"
     dependsOn(published.map { "${it.path}:publishAllPublicationsToLocalRepository" })
     dependsOn(gradle.includedBuild("openui-gradle-plugin").task(":publishAllPublicationsToLocalRepository"))
 }
 tasks.register("publishToMavenCentral") {
     group = "publishing"
-    description = "Uploads the libraries and the com.openui Gradle plugin to the Maven Central Portal (released by hand there)"
+    description = "Uploads the libraries and the io.github.thesysdev.openui Gradle plugin to the Maven Central Portal (released by hand there)"
     dependsOn(published.map { "${it.path}:publishToMavenCentral" })
     dependsOn(gradle.includedBuild("openui-gradle-plugin").task(":publishToMavenCentral"))
 }

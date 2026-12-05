@@ -71,13 +71,13 @@ public class OpenUIProcessor(
     /** KSP option `openui.library` (Gradle `openui { library = "AppLibrary" }`): the library `openuiExportSpec` writes. */
     internal val libraryOption: String? = null,
     /**
-     * KSP option `openui.moduleName` (set by the com.openui plugin from the Gradle module, `openui {
+     * KSP option `openui.moduleName` (set by the io.github.thesysdev.openui plugin from the Gradle module, `openui {
      * moduleName = ... }`): the module object listing everything annotated is `<moduleName>OpenUI`
      * (`<moduleName><Compilation>OpenUI` for a test compilation). Without it no module object is written.
      */
     internal val moduleName: String? = null,
     /**
-     * KSP option `openui.compilation`, which the com.openui plugin sets on each KSP task from the
+     * KSP option `openui.compilation`, which the io.github.thesysdev.openui plugin sets on each KSP task from the
      * compilation it runs for: `main` for every main compilation (each Android variant and flavor, KMP
      * common and platform main), `test` for unit tests (`test`, `<variant>UnitTest`, KMP `<target>Test`),
      * `androidTest` for instrumented tests, `testFixtures`. Absent means `main`. Never read from the

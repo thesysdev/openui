@@ -10,12 +10,12 @@ import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
 
 /**
- * {@code plugins { id("com.openui") }}:
+ * {@code plugins { id("io.github.thesysdev.openui") }}:
  * <ul>
- *   <li>adds the runtime, {@code com.openui:openui-compose:<this plugin's version>} (the group and version it was
+ *   <li>adds the runtime, {@code io.github.thesysdev:openui-compose:<this plugin's version>} (the group and version it was
  *   built with, {@link OpenUIBuildInfo}), to {@code implementation};</li>
  *   <li>applies KSP ({@code com.google.devtools.ksp}) unless the module applies it itself (then the
- *   app's KSP version is used), and adds the processor {@code com.openui:openui-ksp:<this plugin's version>}
+ *   app's KSP version is used), and adds the processor {@code io.github.thesysdev:openui-ksp:<this plugin's version>}
  *   to {@code ksp} and {@code kspTest}, with the Kotlin lexer it needs at the app's Kotlin version;</li>
  *   <li>names the module object openui-ksp generates ({@code AppOpenUI} for {@code :app}, or
  *   {@code openui { moduleName = "Flights" }} for {@code FlightsOpenUI}; a test compilation's is

@@ -4,7 +4,7 @@
 //   :openui-ksp           openui-ksp/             the @OpenUIComponent processor (build time only)
 //   :openui-fixture-it    openui-fixture-it/      the shared cross-platform fixture: react-lang spec and prompt parity (test only)
 //   :openui-fixture-it:nested-list                the fixture's nested-list test, a compilation of its own (test only)
-//   openui-gradle-plugin/ (included build)        the Gradle plugin `com.openui`
+//   openui-gradle-plugin/ (included build)        the Gradle plugin `io.github.thesysdev.openui`
 // This build depends on nothing else in the repository (the shared fixture's prompt tests use packages/react-lang when built).
 pluginManagement {
     repositories {

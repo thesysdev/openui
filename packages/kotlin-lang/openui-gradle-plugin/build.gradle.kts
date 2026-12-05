@@ -1,4 +1,4 @@
-// `id("com.openui")`: adds the runtime and the openui-ksp processor (with KSP), registers `openuiExportSpec`.
+// `id("io.github.thesysdev.openui")`: adds the runtime and the openui-ksp processor (with KSP), registers `openuiExportSpec`.
 // Written in Java so it loads on any Gradle 9 regardless of the Kotlin version Gradle embeds.
 plugins {
     `java-gradle-plugin`
@@ -71,8 +71,8 @@ gradlePlugin {
     }
 }
 
-// The plugin's own publication (pluginMaven) and its marker (com.openui:com.openui.gradle.plugin, which
-// `plugins { id("com.openui") }` resolves from Maven Central) are created by java-gradle-plugin;
+// The plugin's own publication (pluginMaven) and its marker (io.github.thesysdev.openui:io.github.thesysdev.openui.gradle.plugin, which
+// `plugins { id("io.github.thesysdev.openui") }` resolves from Maven Central) are created by java-gradle-plugin;
 // com.vanniktech.maven.publish adds the sources and javadoc jars, signing and the Central upload, and the
 // shared script the POM fields.
 mavenPublishing {
