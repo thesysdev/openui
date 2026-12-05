@@ -229,7 +229,7 @@ struct AssistantMessage: View {
 }
 ```
 
-The modifiers are environment values, so you can also set them once on a container. `SearchFlights` is defined under [Actions, forms, and tools](#actions-forms-and-tools).
+The modifiers are environment values: set the library, tools, and action handler on each message as here, or once on the container that holds the messages. Set `onOpenUIError` on each message: each message reports its own error list, so one handler on a container would see a message without errors clear another message's errors. `SearchFlights` is defined under [Actions, forms, and tools](#actions-forms-and-tools).
 
 Read the route's frames into the message:
 
@@ -356,7 +356,7 @@ The tool is named `search_flights` in the prompt. With a tool handler attached, 
 
 ## Errors and saved state
 
-Read errors with `onOpenUIError`, and keep each message's state in the `state` binding:
+Read each message's errors with `onOpenUIError` on that message, and keep each message's state in the `state` binding:
 
 ```swift
 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
