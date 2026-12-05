@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+	// For the SFC test; the package itself has no .vue files
 	plugins: [vue()],
 	build: {
 		lib: {
@@ -11,7 +12,8 @@ export default defineConfig({
 			fileName: "index",
 		},
 		rollupOptions: {
-			external: ["vue", "zod", "@openuidev/lang-core"],
+			// Every lang-core entry stays external: one copy of lang-core per app (brands, registry).
+			external: [/^vue$/, /^zod(\/.*)?$/, /^@openuidev\/lang-core(\/.*)?$/],
 		},
 	},
 	test: {

@@ -1,93 +1,46 @@
 import {
-  builtInValidators,
-  parseRules,
-  parseStructuredRules,
-  validate,
-  type ParsedRule,
-  type ValidatorFn,
-} from "@openuidev/lang-core";
+  createFieldValidator,
+  type FieldErrors,
+  type FieldValidator,
+} from "@openuidev/lang-core/runtime";
 import type { InjectionKey } from "vue";
 import { inject, provide, reactive } from "vue";
 
-// ─── Re-exports from lang-core ───
-
-export { builtInValidators, parseRules, parseStructuredRules, validate };
-export type { ParsedRule, ValidatorFn };
-
 // ─── Form validation context ───
 
-export interface FormValidationContextValue {
-  errors: Record<string, string | undefined>;
-  validateField: (name: string, value: unknown, rules: ParsedRule[]) => boolean;
-  registerField: (name: string, rules: ParsedRule[], getValue: () => unknown) => void;
-  unregisterField: (name: string) => void;
-  validateForm: () => boolean;
-  clearFieldError: (name: string) => void;
+export interface FormValidationContextValue extends FieldValidator {
+  /** The current field errors by name: one reactive object (reading it in a render tracks it). */
+  readonly errors: FieldErrors;
 }
 
 const FORM_VALIDATION_CONTEXT_KEY: InjectionKey<FormValidationContextValue> =
   Symbol("openui-form-validation");
 
 /**
- * Create a form validation instance backed by Vue reactive state.
+ * Create a form validation instance: lang-core's field validator with its errors in a Vue ref.
  *
  * Call this in the Form component's `setup` and then
  * provide the result via `provideFormValidation()`.
  */
 export function createFormValidation(): FormValidationContextValue {
-  const errors = reactive<Record<string, string | undefined>>({});
-  const fields: Record<string, { rules: ParsedRule[]; getValue: () => unknown }> = {};
-
-  function validateField(name: string, value: unknown, rules: ParsedRule[]): boolean {
-    const error = validate(value, rules);
-    if (errors[name] !== error) {
-      errors[name] = error;
-    }
-    return !error;
-  }
-
-  function registerField(name: string, rules: ParsedRule[], getValue: () => unknown): void {
-    fields[name] = { rules, getValue };
-  }
-
-  function unregisterField(name: string): void {
-    delete fields[name];
-  }
-
-  function validateForm(): boolean {
-    let allValid = true;
-    const newErrors: Record<string, string | undefined> = {};
-
-    for (const [name, reg] of Object.entries(fields)) {
-      const value = reg.getValue();
-      const error = validate(value, reg.rules);
-      newErrors[name] = error;
-      if (error) allValid = false;
-    }
-
-    // Clear old keys and set new ones
-    for (const key of Object.keys(errors)) {
-      delete errors[key];
-    }
-    Object.assign(errors, newErrors);
-
-    return allValid;
-  }
-
-  function clearFieldError(name: string): void {
-    if (errors[name] !== undefined) {
-      errors[name] = undefined;
-    }
-  }
-
-  return {
-    errors,
-    validateField,
-    registerField,
-    unregisterField,
-    validateForm,
-    clearFieldError,
-  };
+  // The validator replaces its record on every change; `errors` is one reactive object kept equal
+  // to it, so `const { errors } = useFormValidation()` stays current (as in 0.4).
+  let record: FieldErrors = {};
+  const errors = reactive<FieldErrors>({});
+  const validator = createFieldValidator({
+    get: () => record,
+    update: (next) => {
+      record = typeof next === "function" ? next(record) : next;
+      for (const name of Object.keys(errors)) {
+        if (!Object.prototype.hasOwnProperty.call(record, name)) delete errors[name];
+      }
+      for (const name of Object.keys(record)) {
+        if (errors[name] !== record[name]) errors[name] = record[name];
+      }
+    },
+  });
+  // Read the reactive mirror, so a render that calls getFieldError re-renders when it changes.
+  return { ...validator, getFieldError: (name) => errors[name], errors };
 }
 
 /**

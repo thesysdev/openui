@@ -12,13 +12,13 @@
   "dependencies": {
     "@ai-sdk/openai": "^3.0.41",
     "@ai-sdk/vue": "^3.0.0",
-    "@openuidev/lang-core": "0.4.1",
-    "@openuidev/vue-lang": "0.4.2",
+    "@openuidev/lang-core": "link:../../../packages/lang-core",
+    "@openuidev/vue-lang": "link:../../../packages/vue-lang",
     "ai": "^6.0.116",
     "chart.js": "^4.5.1",
     "dompurify": "^3.4.17",
     "marked": "^18.1.1",
-    "zod": "^4.3.6"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@openuidev/cli": "0.6.3",
@@ -27,7 +27,7 @@
     "nuxt": "^3.17.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vue": "^3.5.0",
+    "vue": "^3.5.28",
     "vue-router": "^4.5.0"
   },
   "pnpm": {

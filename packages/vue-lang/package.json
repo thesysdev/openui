@@ -1,6 +1,6 @@
 {
 	"name": "@openuidev/vue-lang",
-	"version": "0.4.2",
+	"version": "1.2.1",
 	"description": "Define component libraries, generate LLM system prompts, and render streaming OpenUI Lang output in Vue 3 — the Vue runtime for OpenUI generative UI",
 	"license": "MIT",
 	"type": "module",
@@ -12,12 +12,12 @@
 	],
 	"exports": {
 		".": {
-			"import": "./dist/index.js",
-			"types": "./dist/index.d.ts"
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
 		}
 	},
 	"scripts": {
-		"build": "vite build && vue-tsc --declaration --emitDeclarationOnly --outDir dist",
+		"build": "vite build && vue-tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist",
 		"check": "vue-tsc --noEmit",
 		"test": "vitest run",
 		"lint:check": "eslint ./src",
@@ -25,7 +25,7 @@
 		"format:fix": "prettier --write ./src",
 		"format:check": "prettier --check ./src",
 		"prepare": "pnpm run build",
-		"ci": "pnpm run lint:check && pnpm run format:check && pnpm run test && tsc -p tsconfig.test.json --noEmit"
+		"ci": "pnpm run lint:check && pnpm run format:check && pnpm run test && vue-tsc -p tsconfig.test.json --noEmit"
 	},
 	"keywords": [
 		"openui",
@@ -55,20 +55,20 @@
 	},
 	"author": "engineering@thesys.dev",
 	"dependencies": {
-		"@openuidev/lang-core": "^0.4.1"
+		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"vue": ">=3.5.0",
-		"zod": "catalog:"
+		"vue": "^3.5.28",
+		"zod": "^4.0.8"
 	},
 	"devDependencies": {
-		"@vitejs/plugin-vue": "^6.0.7",
+		"@vitejs/plugin-vue": "^6.0.11",
 		"@vue/test-utils": "^2.4.0",
 		"jsdom": "catalog:",
 		"typescript": "catalog:",
 		"vite": "^6.0.0",
 		"vitest": "^4.1.0",
-		"vue": "^3.5.0",
+		"vue": "^3.5.28",
 		"vue-tsc": "^2.0.0"
 	}
 }
