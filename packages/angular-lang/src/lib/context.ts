@@ -25,12 +25,12 @@ import type {
 import { assertInjectionContext } from "./assert-injection-context";
 import type { Library } from "./library";
 import type { RendererRuntimeBinding } from "./renderer-runtime";
-import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
+import { OPENUI_CONTEXT, OPENUI_FORM_NAME, OPENUI_LIVE_FORM_NAME } from "./tokens";
 
 /** A component's default value (react-lang useSetDefaultValue); the runtime decides the write. */
 export type SetDefaultValueOptions = DefaultValueRequest;
 
-/** A form name: a string, or a signal of one (`OPENUI_FORM_NAME`'s; the signal is read). */
+/** A form name: a string, or a function returning one (a signal is read). */
 export type FormNameArg = string | undefined | (() => string | undefined);
 
 function formNameOf(formName: FormNameArg): string | undefined {
@@ -282,15 +282,24 @@ export function injectEvaluationContext(): EvaluationContext {
 
 /**
  * The enclosing Form's name when the component is created (undefined outside a form), as 0.4.
- * For a name that follows the form (a streamed name grows), inject `OPENUI_FORM_NAME`, a signal.
+ * `injectStateField` follows the name as it changes (a streamed name grows).
  */
 export function injectFormName(): string | undefined {
   assertInjectionContext(injectFormName);
   return untracked(injectFormNameSignal());
 }
 
-function injectFormNameSignal(): Signal<string | undefined> {
-  return inject(OPENUI_FORM_NAME, { optional: true }) ?? NO_FORM;
+/**
+ * Internal: the enclosing Form's name as a signal. An `OPENUI_FORM_NAME` the app provides itself
+ * (0.4: a string) wins over an outer form's live name.
+ */
+export function injectFormNameSignal(): Signal<string | undefined> {
+  const live = inject(OPENUI_LIVE_FORM_NAME, { optional: true });
+  const plain: unknown = inject(OPENUI_FORM_NAME, { optional: true });
+  if (live && (plain === null || live.issued.has(plain as string | undefined))) return live.name;
+  // A signal provided as `OPENUI_FORM_NAME` is read too.
+  if (typeof plain === "function") return plain as Signal<string | undefined>;
+  return plain === null ? NO_FORM : signal(plain as string | undefined).asReadonly();
 }
 
 /** The field `injectStateField` resolves: its name and its prop value (a `$binding` or a value). */

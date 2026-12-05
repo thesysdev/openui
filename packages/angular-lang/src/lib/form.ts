@@ -1,6 +1,6 @@
 import { inject, InjectionToken, signal, type Provider, type WritableSignal } from "@angular/core";
 import { assertInjectionContext } from "./assert-injection-context";
-import { OPENUI_FORM_NAME } from "./tokens";
+import { FORM_NAME_FROM_LIVE, OPENUI_LIVE_FORM_NAME, type LiveFormName } from "./tokens";
 import {
   createFormValidation,
   OPENUI_FORM_VALIDATION,
@@ -28,7 +28,14 @@ export function provideOpenUiForm(): Provider[] {
         validation: createFormValidation(),
       }),
     },
-    { provide: OPENUI_FORM_NAME, useFactory: () => inject(OPENUI_FORM).name.asReadonly() },
+    {
+      provide: OPENUI_LIVE_FORM_NAME,
+      useFactory: (): LiveFormName => ({
+        name: inject(OPENUI_FORM).name.asReadonly(),
+        issued: new Set(),
+      }),
+    },
+    FORM_NAME_FROM_LIVE,
     { provide: OPENUI_FORM_VALIDATION, useFactory: () => inject(OPENUI_FORM).validation },
   ];
 }
