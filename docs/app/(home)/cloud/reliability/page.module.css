@@ -153,7 +153,7 @@
     color: var(--openui-border-danger-emphasis, #d93a3a);
   }
 }
-/* "Fix" in Debug's headline: the same fade, ink to the accent blue and
+/* "Resolve" in Debug's headline: the same fade, ink to the accent blue and
    back. */
 .debugPulse {
   animation: debugPulse 6s ease-in-out infinite;

@@ -390,7 +390,7 @@ export default function CloudPage() {
           product="Debug"
           title={
             <>
-              <span className={styles.debugPulse}>Fix</span> the cause, not just the symptom.
+              <span className={styles.debugPulse}>Resolve</span> the cause, not just the symptom.
             </>
           }
           prompt={DEBUG_PROMPT}
