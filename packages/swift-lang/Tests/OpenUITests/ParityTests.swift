@@ -6,7 +6,6 @@
 import AppKit
 @testable import OpenUI
 import SwiftUI
-import Vision
 import XCTest
 
 @MainActor enum PT {
@@ -198,21 +197,6 @@ struct PTRatio {
 
 struct PTDown: Error, LocalizedError { var errorDescription: String? { "down" } }
 
-/// The lines of text in `image`, by Vision's accurate OCR. A virtual Mac without the Neural Engine (a
-/// hosted CI runner) cannot run it (`nilError`); the test is skipped there, since fast recognition
-/// drops short numbers and first letters.
-func recognizedText(_ image: CGImage) throws -> [String] {
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.usesLanguageCorrection = false
-    do {
-        try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
-    } catch {
-        throw XCTSkip("accurate text recognition cannot run on this machine (\(error)); the drawn text is not checked")
-    }
-    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-}
-
 @MainActor
 class ParityCase: XCTestCase {
     override func setUp() { MainActor.assumeIsolated { PT.reset() } }
@@ -220,7 +204,7 @@ class ParityCase: XCTestCase {
     func settle(_ s: Double = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 
     /// Draws `session` and waits until `drawn` holds; with no condition (an error sequence recorded
-    /// as it comes, or text read by OCR) it waits a fixed time.
+    /// as it comes, or the drawn text read from the view tree) it waits a fixed time.
     func host(_ session: OpenUISession, _ observer: (any OpenUIRenderObserver)? = nil, until drawn: (() -> Bool)? = nil) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
@@ -232,22 +216,13 @@ class ParityCase: XCTestCase {
         return window
     }
 
-    /// The window's text, by OCR.
-    func visibleText(_ window: NSWindow) throws -> [String] {
-        let view = try XCTUnwrap(window.contentView)
-        view.layoutSubtreeIfNeeded()
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-        view.cacheDisplay(in: view.bounds, to: rep)
-        return try recognizedText(try XCTUnwrap(rep.cgImage))
-    }
-
     /// Renders a settled program; returns the window's text and the observer.
     func render(_ library: OpenUILibrary, _ program: String) throws -> (text: [String], observer: PTObserver, window: NSWindow) {
         let observer = PTObserver()
         let session = OpenUISession(library: library, toolProvider: OpenUITools(["lookup": { _ in .number(1) }]))
         session.update(source: program, isStreaming: false)
         let w = host(session, observer)
-        return (try visibleText(w), observer, w)
+        return (try renderedText(w), observer, w)
     }
 }
 

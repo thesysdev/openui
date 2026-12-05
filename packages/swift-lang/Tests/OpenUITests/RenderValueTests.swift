@@ -5,7 +5,6 @@
 import AppKit
 @testable import OpenUI
 import SwiftUI
-import Vision
 import XCTest
 
 @MainActor enum RV {
@@ -119,15 +118,6 @@ final class RenderValueTests: XCTestCase {
         return window
     }
 
-    /// The window's text, by OCR.
-    func visibleText(_ window: NSWindow) throws -> [String] {
-        let view = try XCTUnwrap(window.contentView)
-        view.layoutSubtreeIfNeeded()
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-        view.cacheDisplay(in: view.bounds, to: rep)
-        return try recognizedText(try XCTUnwrap(rep.cgImage))
-    }
-
     /// `[Tag("Paid"), "pending", 3, {label: "x"}, null]`: react renders the Tag, "pending", "3",
     /// and nothing for the object and the null.
     func testDrawsWhatReactDraws() throws {
@@ -141,7 +131,7 @@ final class RenderValueTests: XCTestCase {
         settle(until: { RV.lines.contains("Tag Paid") })
         XCTAssertTrue(RV.lines.contains("Tag Paid"), "\(RV.lines)")
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
-        let text = try visibleText(w)
+        let text = try renderedText(w)
         XCTAssertEqual(text, ["Paid", "pending", "3"], "\(text)")
         _ = w
     }
@@ -169,7 +159,7 @@ final class RenderValueTests: XCTestCase {
         XCTAssertNotNil(observer.renders["Holder"], "\(observer.renders)")
         XCTAssertEqual(observer.mounts["Tag"], 2, "\(observer.mounts)")
         XCTAssertTrue(RV.lines.contains("Tag One") && RV.lines.contains("Tag Three"), "\(RV.lines)")
-        let text = try visibleText(w)
+        let text = try renderedText(w)
         XCTAssertEqual(text, ["One", "two", "Three"], "\(text)")
         _ = w
     }
@@ -190,7 +180,7 @@ final class RenderValueTests: XCTestCase {
         session.update(source: source, isStreaming: false)
         let w = host(session, observer, until: { observer.mounts["Tag"] == 7 })
         XCTAssertEqual(observer.mounts["Tag"], 7, "\(observer.mounts)")
-        let text = try visibleText(w)
+        let text = try renderedText(w)
         XCTAssertEqual(text, ["Alpha", "Bravo", "Alpha", "Charlie", "plain", "Delta", "Echo", "Foxtrot"], "\(text)")
         _ = w
     }
@@ -209,7 +199,7 @@ final class RenderValueTests: XCTestCase {
         XCTAssertTrue(RV.lines.contains { $0.hasPrefix("ValueBox {") && $0.contains("Fake") }, "the tool answered: \(RV.lines)")
         XCTAssertFalse(RV.lines.contains { $0.hasPrefix("Tag") }, "\(RV.lines)")
         XCTAssertNil(observer.mounts["Tag"], "\(observer.mounts)")
-        let text = try visibleText(w)
+        let text = try renderedText(w)
         XCTAssertEqual(text, ["after"], "\(text)")
         _ = w
     }
@@ -331,16 +321,16 @@ extension RenderValueTests {
             scope.content
         }.openUIRenderObserver(observer), until: { session.query.errors.count == 1 && RV.retry != nil })
         XCTAssertEqual(session.query.errors.count, 1)
-        let failed = try visibleText(w)
+        let failed = try renderedText(w)
         XCTAssertEqual(failed, ["Failed", "Retry"], "the bar, the content hidden")
         RV.retry?()
         settle(until: { session.query.isRetrying })
         XCTAssertTrue(session.query.isRetrying)
-        let retrying = try visibleText(w)
+        let retrying = try renderedText(w)
         XCTAssertEqual(retrying, ["Retrying", "Retry"], "still hidden while retrying")
         settle(until: { session.query.errors.isEmpty && !session.query.isLoading && !session.query.isRetrying })
         XCTAssertTrue(session.query.errors.isEmpty)
-        let back = try visibleText(w)
+        let back = try renderedText(w)
         XCTAssertEqual(back, ["Kept", "2"], "the bar gone, the content back with the answer")
         XCTAssertEqual(observer.mounts["Tag"], 1, "kept, not remounted: \(observer.mounts)")
         _ = w
@@ -353,7 +343,7 @@ extension RenderValueTests {
         let session = failingOnce()
         let w = hostSlots(OpenUIView(session: session).openUIRenderObserver(observer), until: { session.query.errors.count == 1 })
         XCTAssertEqual(session.query.errors.count, 1)
-        let text = try visibleText(w)
+        let text = try renderedText(w)
         XCTAssertEqual(text, ["Kept", "0"])
         XCTAssertEqual(observer.mounts["Tag"], 1, "\(observer.mounts)")
         _ = w
