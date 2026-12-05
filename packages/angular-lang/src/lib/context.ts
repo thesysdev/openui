@@ -82,6 +82,12 @@ export interface OpenUiContextValue {
 }
 
 /**
+ * Per context a Renderer provides: holds a default the deprecated setDefaultValue skipped while
+ * streaming, to write it once streaming ends.
+ */
+const deferDefaultOf = new WeakMap<object, (request: DefaultValueRequest) => void>();
+
+/**
  * The context a Renderer provides, over its renderer runtime. Every member reads the current
  * runtime and view; each signal notifies only when what it reads changes identity (not on every
  * chunk). Members only called from handlers or read untracked read `untracked(view)` directly.
@@ -104,7 +110,22 @@ export function createOpenUiContext(
     equal: (a, b) => a.epoch === b.epoch && a.streaming === b.streaming,
   });
 
-  return {
+  // The deprecated setDefaultValue's calls skipped while streaming, the last per field. 0.4 wrote
+  // them from the ngOnChanges that ran when streaming ended; 1.3 keeps the element's props, so
+  // ngOnChanges does not run then, and they are written here instead, with the field's value then.
+  const pendingDefaults = new Map<string, DefaultValueRequest>();
+  const writeDefault = (request: DefaultValueRequest) => {
+    const existingValue = current().getFieldValue(request.formName, request.name);
+    current().applyDefault({ ...request, existingValue });
+  };
+  afterRenderEffect(() => {
+    if (isStreaming() || !pendingDefaults.size) return;
+    const requests = [...pendingDefaults.values()];
+    pendingDefaults.clear();
+    untracked(() => requests.forEach(writeDefault));
+  });
+
+  const context: OpenUiContextValue = {
     get library() {
       return library();
     },
@@ -144,6 +165,11 @@ export function createOpenUiContext(
       return current().queryManager;
     },
   };
+  deferDefaultOf.set(context, (request) => {
+    if (!untracked(isStreaming)) return writeDefault(request);
+    pendingDefaults.set(JSON.stringify([request.formName, request.name]), request);
+  });
+  return context;
 }
 
 const NO_FORM: Signal<string | undefined> = signal(undefined).asReadonly();
@@ -227,7 +253,7 @@ export function injectSetDefaultValue(options: () => SetDefaultValueOptions): vo
   afterRenderEffect(() => context.applyDefault(options()));
 }
 
-let warnedStreamingDefault = false;
+let warnedDeprecated = false;
 
 /**
  * @deprecated Use `injectSetDefaultValue(() => options)`, or `OpenUiContextValue.applyDefault`
@@ -236,9 +262,10 @@ let warnedStreamingDefault = false;
  * Writes `defaultValue` when `existingValue` is undefined and `isStreaming` is not true, through
  * `context` (the injected context when null, so call it in an injection context).
  *
- * Unlike 0.4, a component's `ngOnChanges` does not run again when streaming ends (its props keep
- * their identity), so a call from `ngOnChanges` that is skipped while streaming is not repeated
- * and the default is never written. In development this logs one warning.
+ * A call made while streaming, through a Renderer's context, writes its default once streaming
+ * ends, unless the field has a value then. 0.4 wrote it from the `ngOnChanges` that ran when
+ * streaming ended; in 1.3 that does not run (the element's props keep their identity). In
+ * development the first call logs a deprecation warning.
  */
 export function setDefaultValue(
   options: Omit<SetDefaultValueOptions, "formName"> & {
@@ -257,14 +284,25 @@ export function setDefaultValue(
   } | null = null,
 ): void {
   const resolvedContext = context ?? injectOpenUiContext();
-  if (options.isStreaming && !warnedStreamingDefault && isDevMode()) {
-    warnedStreamingDefault = true;
+  if (!warnedDeprecated && isDevMode()) {
+    warnedDeprecated = true;
     console.warn(
-      "[openui] setDefaultValue (deprecated) skips its default while streaming, and since 1.3 " +
-        "ngOnChanges does not run again when streaming ends, so the default may never be written. " +
-        "Call injectSetDefaultValue(() => ({ formName, componentType, name, existingValue, " +
-        "defaultValue })) in the constructor instead.",
+      "[openui] setDefaultValue is deprecated and will be removed in a future minor; it still " +
+        "writes its default, after streaming ends. Call injectSetDefaultValue(() => ({ formName, " +
+        "componentType, name, existingValue, defaultValue })) in the constructor instead.",
     );
+  }
+  const defer = deferDefaultOf.get(resolvedContext);
+  if (options.isStreaming && defer && options.defaultValue !== undefined) {
+    defer({
+      formName: formNameOf(options.formName),
+      componentType: options.componentType,
+      name: options.name,
+      existingValue: options.existingValue,
+      defaultValue: options.defaultValue,
+      shouldTriggerSaveCallback: options.shouldTriggerSaveCallback,
+    });
+    return;
   }
   if (
     !options.isStreaming &&

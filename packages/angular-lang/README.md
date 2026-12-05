@@ -504,10 +504,11 @@ The renderer accepts either:
   `injectSetDefaultValue(() => options)`; the runtime holds the rule
   (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has
   `isStreaming` (`setDefaultValue` still accepts it).
-- **A `setDefaultValue` call in `ngOnChanges` no longer writes the default of a streamed reply.**
-  0.4 ran `ngOnChanges` again when streaming ended; 1.3 keeps the element's props, so the call
-  made while streaming (skipped) is the last one, and the default is not written (development
-  builds log one warning). Move it to the constructor:
+- **A `setDefaultValue` call in `ngOnChanges` still writes the default of a streamed reply.**
+  0.4 ran `ngOnChanges` again when streaming ended; 1.3 keeps the element's props, so
+  `ngOnChanges` does not run then, and the call made while streaming writes its default once
+  streaming ends, unless the field has a value by then (development builds log one deprecation
+  warning). To drop the deprecated call, move it to the constructor:
   `ngOnChanges() { setDefaultValue({ formName, componentType, name, existingValue, defaultValue, isStreaming }, this.openUi) }`
   becomes
   `constructor() { injectSetDefaultValue(() => ({ formName: this.formName(), componentType, name: this.props().name, existingValue: this.openUi.getFieldValue(this.formName(), this.props().name), defaultValue: this.props().defaultValue })) }`,
