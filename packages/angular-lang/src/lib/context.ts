@@ -21,6 +21,7 @@ import type {
   RendererRuntime,
   TriggerAction,
 } from "@openuidev/lang-core/runtime";
+import { assertInjectionContext } from "./assert-injection-context";
 import type { Library } from "./library";
 import type { RendererRuntimeBinding } from "./renderer-runtime";
 import { OPENUI_CONTEXT, OPENUI_FORM_NAME } from "./tokens";
@@ -175,70 +176,93 @@ export function createOpenUiContext(
 const NO_FORM: Signal<string | undefined> = signal(undefined).asReadonly();
 
 export function injectOpenUiContext(): OpenUiContextValue {
+  assertInjectionContext(injectOpenUiContext);
   return inject(OPENUI_CONTEXT);
 }
 
 export function injectRenderNode(): OpenUiContextValue["renderNode"] {
+  assertInjectionContext(injectRenderNode);
   return injectOpenUiContext().renderNode;
 }
 
 export function injectTriggerAction(): OpenUiContextValue["triggerAction"] {
+  assertInjectionContext(injectTriggerAction);
   return injectOpenUiContext().triggerAction;
 }
 
 export function injectIsStreaming(): Signal<boolean> {
+  assertInjectionContext(injectIsStreaming);
   const context = injectOpenUiContext();
   return computed(() => context.isStreaming);
 }
 
 export function injectIsQueryLoading(): Signal<boolean> {
+  assertInjectionContext(injectIsQueryLoading);
   const context = injectOpenUiContext();
   return computed(() => context.isQueryLoading);
 }
 
 export function injectGetFieldValue(): OpenUiContextValue["getFieldValue"] {
+  assertInjectionContext(injectGetFieldValue);
   return injectOpenUiContext().getFieldValue;
 }
 
 export function injectSetFieldValue(): OpenUiContextValue["setFieldValue"] {
+  assertInjectionContext(injectSetFieldValue);
   return injectOpenUiContext().setFieldValue;
 }
 
 export function injectStore(): Store {
+  assertInjectionContext(injectStore);
   return injectOpenUiContext().store;
 }
 
 export function injectEvaluationContext(): EvaluationContext {
+  assertInjectionContext(injectEvaluationContext);
   return injectOpenUiContext().evaluationContext;
 }
 
 /** The enclosing Form's name (undefined outside a form). */
 export function injectFormName(): Signal<string | undefined> {
+  assertInjectionContext(injectFormName);
   return inject(OPENUI_FORM_NAME, { optional: true }) ?? NO_FORM;
 }
 
 /**
  * react-lang `useStateField`: returns `(name, value) => StateField`. A `$binding` value reads and
  * writes the store; anything else is a field of the enclosing form. Calls made in a template or
- * computed re-run when the store or the form name changes.
+ * computed re-run when the store or the form name changes. Assigning the field's `value` calls
+ * `setValue`, so `[(ngModel)]="field().value"` binds an input.
  */
 export function injectStateField(): <T = unknown>(
   name: string,
   value?: T,
 ) => StateField<InferStateFieldValue<T>> {
+  assertInjectionContext(injectStateField);
   const context = injectOpenUiContext();
   const formName = injectFormName();
-  return (name, value) => {
+  return <T = unknown>(name: string, value?: T): StateField<InferStateFieldValue<T>> => {
     context.storeSnapshot();
     const form = formName();
-    return resolveStateField(
+    const field = resolveStateField<InferStateFieldValue<T>>(
       name,
       value,
       context.store,
       context.evaluationContext,
-      (field) => context.getFieldValue(form, field),
-      (field, next) => context.setFieldValue(form, undefined, field, next),
+      (fieldName) => context.getFieldValue(form, fieldName),
+      (fieldName, next) => context.setFieldValue(form, undefined, fieldName, next),
     );
+    return {
+      name: field.name,
+      isReactive: field.isReactive,
+      setValue: field.setValue,
+      get value() {
+        return field.value;
+      },
+      set value(next) {
+        field.setValue(next);
+      },
+    };
   };
 }
 
@@ -249,6 +273,7 @@ export function injectStateField(): <T = unknown>(
  * form name, the field's current value) changes.
  */
 export function injectSetDefaultValue(options: () => SetDefaultValueOptions): void {
+  assertInjectionContext(injectSetDefaultValue);
   const context = injectOpenUiContext();
   afterRenderEffect(() => context.applyDefault(options()));
 }

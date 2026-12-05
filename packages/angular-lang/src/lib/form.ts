@@ -1,4 +1,5 @@
 import { inject, InjectionToken, signal, type Provider, type WritableSignal } from "@angular/core";
+import { assertInjectionContext } from "./assert-injection-context";
 import { OPENUI_FORM_NAME } from "./tokens";
 import {
   createFormValidation,
@@ -33,5 +34,6 @@ export function provideOpenUiForm(): Provider[] {
 }
 
 export function injectOpenUiForm(): OpenUiForm {
+  assertInjectionContext(injectOpenUiForm);
   return inject(OPENUI_FORM);
 }

@@ -17,6 +17,7 @@ import {
   type RendererTree,
   type RendererView,
 } from "@openuidev/lang-core/runtime";
+import { assertInjectionContext } from "./assert-injection-context";
 import type { Library } from "./library";
 
 /** One message's runtime bridged into Angular signals; null while there is no library. */
@@ -48,6 +49,7 @@ export interface RendererRuntimeInputs extends Omit<RendererOptions, "library"> 
  * The glue never branches on runtime state: every gate is inside the runtime.
  */
 export function injectRendererRuntime(inputs: RendererRuntimeInputs): RendererRuntimeBinding {
+  assertInjectionContext(injectRendererRuntime);
   const injector = inject(Injector);
   const { library: libraryIn, response, isStreaming, ...options } = inputs;
   const runtime = computed(() => {
