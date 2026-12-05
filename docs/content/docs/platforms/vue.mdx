@@ -74,6 +74,105 @@ function handleAction(event: ActionEvent) {
 
 `response` is the accumulated model output. Callbacks are props, so bind them with `:on-action` rather than `@action`.
 
+## Bind an input to `$state`
+
+Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field:
+
+```vue title="TextField.vue"
+<script setup lang="ts">
+import { useStateField, type ComponentRenderProps, type StateField } from "@openuidev/vue-lang";
+
+const p =
+  defineProps<ComponentRenderProps<{ name: string; value: StateField<string | undefined> }>>();
+// Getters, so the field follows props that stream in
+const field = useStateField(
+  () => p.props.name,
+  () => p.props.value,
+);
+</script>
+
+<template>
+  <input
+    :name="field.name"
+    :value="field.value ?? ''"
+    @input="field.setValue(($event.target as HTMLInputElement).value)"
+  />
+</template>
+```
+
+```ts title="library.ts"
+import { defineComponent, reactive } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+import TextFieldComponent from "./TextField.vue";
+
+const TextField = defineComponent({
+  name: "TextField",
+  description: "A text input; bind value to a $variable",
+  props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
+  component: TextFieldComponent,
+});
+```
+
+## Custom actions and functions
+
+`defineFunction` adds a function the model calls as `@Percent(...)`; `defineAction` adds an action step a button can run, delivered to `onAction` with its params. Pass them to `createLibrary`, or add them to an existing library with `library.extend()`:
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineFunction } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+
+// Greeting and TextField as above
+const Percent = defineFunction({
+  name: "Percent",
+  description: "part as a percentage of total",
+  params: z.object({ part: z.number(), total: z.number() }),
+  returns: z.number(),
+  fn: ({ part, total }) => (total ? (part / total) * 100 : 0),
+});
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  components: [Greeting, TextField],
+  root: "Greeting",
+  functions: [Percent],
+  actions: [CopyToClipboard],
+});
+// Or: baseLibrary.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })
+```
+
+Library functions must be pure: the renderer may call them more than once per update. A custom action reaches `onAction` with its name as `type`:
+
+```ts title="AssistantMessage.vue"
+function handleAction(event: ActionEvent) {
+  if (event.type === "CopyToClipboard") {
+    void navigator.clipboard.writeText(String(event.params.text));
+    return;
+  }
+  // Forward continuation actions to your application's normal send-message path.
+  console.log(event.humanFriendlyMessage, event.formState);
+}
+```
+
+## Prompts with tools
+
+When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. Write the examples with your own components, and add a rule that those components do not exist:
+
+```ts title="library.ts"
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  tools: ["search_flights"],
+  examples: ['root = Greeting("Alice")'],
+  additionalRules: [
+    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as TextField and the submit button directly in your Form component's children.",
+  ],
+});
+```
+
 ## Next steps
 
 - [`@openuidev/vue-lang` API reference](/docs/api-reference/vue-lang)

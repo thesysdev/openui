@@ -78,6 +78,109 @@ export class AssistantMessageComponent {
 
 `response` is the accumulated model output.
 
+## Bind an input to `$state`
+
+Mark the prop with `reactive()` and read it with `injectStateField()`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Type `props` from the schema with `z.infer`: `defineComponent` checks that the component's `props` input accepts what the schema produces, and a hand-written type such as `{ name: string; value?: string }` does not compile.
+
+```ts title="text-field.ts"
+import { Component, computed, input } from "@angular/core";
+import { defineComponent, injectStateField, reactive } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+
+const textFieldSchema = z.object({
+  name: z.string(),
+  // TextField("q", $query) reads and writes $query
+  value: reactive(z.string().optional()),
+});
+
+@Component({
+  selector: "app-text-field",
+  template: `<input
+    [name]="field().name"
+    [value]="field().value ?? ''"
+    (input)="onInput($event)"
+  />`,
+})
+export class TextFieldComponent {
+  // Typed from the schema, so defineComponent accepts the component
+  readonly props = input.required<z.infer<typeof textFieldSchema>>();
+  private readonly stateField = injectStateField();
+  protected readonly field = computed(() => this.stateField(this.props().name, this.props().value));
+
+  onInput(event: Event): void {
+    this.field().setValue((event.target as HTMLInputElement).value);
+  }
+}
+
+export const TextField = defineComponent({
+  name: "TextField",
+  description: "A text input; bind value to a $variable",
+  props: textFieldSchema,
+  component: TextFieldComponent,
+});
+```
+
+## Custom actions and functions
+
+`defineFunction` adds a function the model calls as `@Percent(...)`; `defineAction` adds an action step a button can run, delivered to `(action)` as `{ type: name, params }`. Pass them to `createLibrary`, or add them to an existing library with `library.extend()`:
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineFunction } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+import { TextField } from "./text-field";
+
+// Greeting as above
+const Percent = defineFunction({
+  name: "Percent",
+  description: "part as a percentage of total",
+  params: z.object({ part: z.number(), total: z.number() }),
+  returns: z.number(),
+  fn: ({ part, total }) => (total ? (part / total) * 100 : 0),
+});
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  components: [Greeting, TextField],
+  root: "Greeting",
+  functions: [Percent],
+  actions: [CopyToClipboard],
+});
+// Or: baseLibrary.extend({ functions: { add: [Percent] }, actions: { add: [CopyToClipboard] } })
+```
+
+Library functions must be pure: the renderer may call them more than once per update. Handle the custom action in the message component:
+
+```ts title="assistant-message.component.ts"
+handleAction(event: ActionEvent): void {
+  if (event.type === "CopyToClipboard") {
+    void navigator.clipboard.writeText(String(event.params["text"]));
+    return;
+  }
+  // Forward continuation actions to your application's normal send-message path.
+  console.log(event.humanFriendlyMessage, event.formState);
+}
+```
+
+## Prompts with tools
+
+When you pass `tools` to `library.prompt`, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`) that your library does not have, and the model copies them. Write the examples with your own components, and add a rule that those components do not exist:
+
+```ts title="library.ts"
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  tools: ["search_flights"],
+  examples: ['root = Greeting("Alice")'],
+  additionalRules: [
+    "Use ONLY the components listed under Components. FormControl, Input, Select, SelectItem and TextContent do not exist in this app: put fields such as TextField and the submit button directly in your Form component's children.",
+  ],
+});
+```
+
 ## Next steps
 
 - [`@openuidev/angular-lang` API reference](/docs/api-reference/angular-lang)
