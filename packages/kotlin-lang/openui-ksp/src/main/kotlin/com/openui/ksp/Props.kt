@@ -262,11 +262,7 @@ private fun OpenUIProcessor.cursorReader(m: TypeModel, codecs: Codecs): String =
             "    val out = ArrayList<${m.item.kotlin}>(items.size)\n" +
             (if (m.item.holdsComponents && !m.item.takesArray) {
                 // react-lang renderDeep: a nested array (`[list]` with `list` an @Each) is its items in place.
-                "    fun add(x: OpenUIValue, d: Int) {\n" +
-                    "        if (x is OpenUIArray && d < com.openui.lang.NESTING_LIMIT) for (y in x.items) add(y, d + 1)\n" +
-                    "        else ${cursorReader(m.item, codecs)}($CTX, x, k)?.let { out.add(it) }\n" +
-                    "    }\n" +
-                    "    for (x in items) add(x, 0)\n"
+                "    k.readFlattened(items, out) { x -> ${cursorReader(m.item, codecs)}($CTX, x, k) }\n"
             } else {
                 "    for (x in items) ${if (m.item.holdsComponents) "${cursorReader(m.item, codecs)}($CTX, x, k)" else codecs.read(m.item, "x")}?.let { out.add(it) }\n"
             }) +

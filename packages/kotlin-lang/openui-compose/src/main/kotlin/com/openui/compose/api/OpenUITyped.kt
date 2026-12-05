@@ -198,6 +198,18 @@ public class OpenUIChildCursor(children: List<OpenUIChild>) {
     /** Passes over the component children of [value] that are not read (components inside its arrays, depth first). */
     public fun skip(value: OpenUIValue) { skip(value, 0) }
 
+    /**
+     * Reads each of [items] with [read] into [out], the items of a nested array in place (react-lang
+     * renderDeep: `[list]` with `list` an @Each is its items), [OpenUILimits.NESTING_LIMIT] levels deep.
+     */
+    public fun <T> readFlattened(items: List<OpenUIValue>, out: MutableList<T>, read: (OpenUIValue) -> T?) {
+        fun add(x: OpenUIValue, depth: Int) {
+            if (x is OpenUIArray && depth < OpenUILimits.NESTING_LIMIT) for (y in x.items) add(y, depth + 1)
+            else read(x)?.let { out.add(it) }
+        }
+        for (x in items) add(x, 0)
+    }
+
     private fun skip(value: OpenUIValue, depth: Int) {
         // The runtime walks no deeper than this either.
         if (depth > OpenUILimits.NESTING_LIMIT) return
