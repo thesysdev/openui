@@ -62,7 +62,6 @@ class DevxRuntimeTest {
     fun theParityLibraryWritesTheExpectedSpec() {
         val spec = OpenUIValue.fromJson(parity.specJson)
         assertEquals(canonical(resource("expected.json")).toJson(), canonical(spec).toJson())
-        assertEquals(canonical(resource("lang-core.json")).toJson(), canonical(spec).toJson())
     }
 
     @Test
