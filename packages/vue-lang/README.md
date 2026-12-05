@@ -16,7 +16,7 @@ npm install @openuidev/vue-lang @openuidev/lang-core zod
 pnpm add @openuidev/vue-lang @openuidev/lang-core zod
 ```
 
-**Peer dependencies:** `vue ^3.5.0`, `zod ^4.0.8`
+**Peer dependencies:** `vue ^3.5.28`, `zod ^4.0.8`
 
 This package runs on `@openuidev/lang-core` 1.3 (OpenUI Lang 1.0), at parity with `@openuidev/react-lang`: reactive `$state`, queries and mutations, action plans, custom actions and library functions. Parsing, state, queries, actions and error collection run in lang-core's renderer runtime (`@openuidev/lang-core/runtime`); this package is the Vue view layer over it.
 
