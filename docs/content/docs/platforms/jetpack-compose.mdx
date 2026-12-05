@@ -170,7 +170,7 @@ confirm = Button("Confirm booking", @ToAssistant("Confirm booking for BA-304"))`
 
 Write the examples with your own components. When the library has tools, the prompt's Forms, Interactive Filters, and Mutation sections use React components (`FormControl`, `Input`, `Select`, `TextContent`, `Form(name, buttons, fields)`), so the second rule tells the model they do not exist. Today's date lets the model resolve dates such as "tomorrow".
 
-Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a route in `server.ts` that sends each chunk as an SSE `data: {"delta": ...}` frame:
+Send `systemPrompt` and the conversation to your model, and stream the reply's text to the app. The reply is OpenUI Lang, without prose or code fences. For example, a POST route in your server, written here as a Next.js-style route handler, that sends each chunk as an SSE `data: {"delta": ...}` frame and `{"done": true}` at the end. `new OpenAI()` reads the `OPENAI_API_KEY` environment variable:
 
 ```ts title="server.ts"
 import OpenAI from "openai";
@@ -214,6 +214,10 @@ import com.openui.compose.OpenUIActionEvent
 import com.openui.compose.OpenUIView
 import com.openui.compose.rememberOpenUIState
 
+// Your chat's own message and chat; minimal stand-ins:
+data class ChatMessage(val id: String, val text: String, val isStreaming: Boolean, val savedState: String?)
+interface Chat { fun send(text: String); fun saveState(id: String, state: String) }
+
 @Composable
 fun AssistantMessage(message: ChatMessage, chat: Chat) {
     val state = rememberOpenUIState(message.savedState)
@@ -227,7 +231,7 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
         onAction = { event ->
             when (event) {
                 is OpenUIActionEvent.ContinueConversation ->
-                    chat.send(userTurn(event.message, event.context?.toJson(), event.formState?.toJson()))
+                    chat.send(userTurn(event.message, event.context?.toJson(), event.formState?.takeIf { it.keys.isNotEmpty() }?.toJson()))
                 is OpenUIActionEvent.OpenUrl -> uriHandler.openUri(event.url)
                 is OpenUIActionEvent.Custom -> Unit
             }
@@ -236,7 +240,7 @@ fun AssistantMessage(message: ChatMessage, chat: Chat) {
     )
 }
 
-// The next user turn: the message, the action's context, and the form state
+// The next user turn: the message, the action's context, and the form state when it has any
 fun userTurn(message: String, context: String?, formState: String?): String =
     listOfNotNull(message, context?.let { "Context: $it" }, formState?.let { "Form state: $it" })
         .joinToString("\n")
@@ -247,16 +251,19 @@ In a `LazyColumn`, key each message by its id: `items(messages, key = { it.id })
 `AppTools` is defined under [Actions, forms, and tools](#actions-forms-and-tools). Read the route's frames into the message, for example with OkHttp:
 
 ```kotlin
-// Calls onDelta on the main thread with each chunk; set isStreaming to false when it returns.
+// Calls onDelta on the main thread with each chunk and returns at {"done": true}: then set
+// isStreaming to false. If the stream fails or ends without it, this throws: show the error.
 suspend fun receive(http: OkHttpClient, request: Request, onDelta: (String) -> Unit) =
     withContext(Dispatchers.IO) {
         http.newCall(request).execute().use { response ->
             val source = response.body!!.source()
             while (true) {
-                val line = source.readUtf8Line() ?: break
+                val line = source.readUtf8Line() ?: throw IOException("The reply ended before it was done")
                 if (!line.startsWith("data: ")) continue
-                val delta = JSONObject(line.removePrefix("data: ")).optString("delta")
+                val frame = JSONObject(line.removePrefix("data: "))
+                val delta = frame.optString("delta")
                 if (delta.isNotEmpty()) withContext(Dispatchers.Main) { onDelta(delta) }
+                if (frame.optBoolean("done")) break
             }
         }
     }
@@ -329,6 +336,11 @@ Declare tools for `Query()` and `Mutation()` as data classes and pass their hand
 data class SearchFlights(val from: String, val to: String) : OpenUITool.Returns<List<Flight>>
 
 data class Flight(val id: String, val price: Double)
+
+// A stand-in flights client: replace with your own client.
+object FlightsApi {
+    suspend fun search(from: String, to: String): List<Flight> = listOf(Flight("BA-304", 89.0))
+}
 
 val AppTools = openUITools {
     on(SearchFlightsTool) { args -> FlightsApi.search(args.from, args.to) }
