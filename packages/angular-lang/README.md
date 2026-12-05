@@ -174,7 +174,6 @@ export class QuickStartView {
 - `(action)` receives button events (`continue_conversation` carries the form state); send them
   back to the model as the next user turn.
 - The prompt for the model comes from the same library: `library.prompt({ preamble, examples })`.
-- Plain `@Input()` fields still work: `@Input({ required: true }) props!: z.infer<typeof textSchema>`.
 
 ## API Reference
 
@@ -482,7 +481,7 @@ The renderer accepts either:
 - **Runtime moved to lang-core.** The package no longer carries its own state, actions, errors,
   tool provider or bundle reader; `@openuidev/lang-core ~1.3.0` provides them through
   `@openuidev/lang-core/runtime`. Nothing to change in templates.
-- **zod 4.0.8 or later.** `library.extend` with a component placed in a slot or overriding a component calls a zod helper added in 4.0.8 (it throws "mergeDefs is not a function" on zod 3.25 and 4.0.0–4.0.7), so the zod peer range is `^4.0.8` (0.4: `^3.25.0 || ^4.0.0`).
+- **zod `^4.0.8`** (0.4: `^3.25.0 || ^4.0.0`): `library.extend` with slots or overrides needs it.
 - **Upgrade `@openuidev/lang-core` alongside.** If your app depends on `@openuidev/lang-core`
   directly, upgrade it to 1.3 with angular-lang, so the app does not end up with two copies of
   lang-core.
@@ -492,22 +491,13 @@ The renderer accepts either:
   `@openuidev/lang-core/runtime`: the schema's static type is the
   v0.1 config, the evaluated value an `ActionPlan`). A component without a `props` input accepts
   any schema.
-- **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4; its
-  `formName` also takes the signal `injectFormName()` returns, so
-  `setDefaultValue({ formName: injectFormName(), ... })` keeps type-checking). Use
+- **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4). Use
   `injectSetDefaultValue(() => options)`; the runtime holds the rule
   (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has
   `isStreaming` (`setDefaultValue` still accepts it).
-- **A `setDefaultValue` call in `ngOnChanges` still writes the default of a streamed reply.**
-  0.4 ran `ngOnChanges` again when streaming ended; 1.3 keeps the element's props, so
-  `ngOnChanges` does not run then, and the call made while streaming writes its default once
-  streaming ends, unless the field has a value by then (development builds log one deprecation
-  warning). To drop the deprecated call, move it to the constructor:
-  `ngOnChanges() { setDefaultValue({ formName, componentType, name, existingValue, defaultValue, isStreaming }, this.openUi) }`
-  becomes
-  `constructor() { injectSetDefaultValue(() => ({ formName: this.formName(), componentType, name: this.props().name, existingValue: this.openUi.getFieldValue(this.formName(), this.props().name), defaultValue: this.props().defaultValue })) }`,
-  with `props` kept in a signal set from `ngOnChanges` (or a signal `input()`), and `isStreaming`
-  dropped.
+- **A `setDefaultValue` call in `ngOnChanges` still works:** called while streaming, it writes
+  its default once streaming ends. To migrate, call `injectSetDefaultValue(() => ({ ... }))` in
+  the constructor, reading signal inputs, and drop `isStreaming`.
 - **`OpenUiToolProvider` is now `ToolProviderInput`** (the old name stays for one minor).
 - `ActionConfig` and `LibraryJSONSchema` are no longer exported, as in react-lang:
   `import type { ActionConfig } from "@openuidev/lang-core/runtime"` and
@@ -515,9 +505,8 @@ The renderer accepts either:
 - `parse`, `resolveStateField`, `stripReactiveAssign`, `OpenUIErrorCode` and `ValidationErrorCode` are no longer re-exported; import them from `@openuidev/lang-core`.
 - **`injectFormName()` returns a `Signal<string | undefined>`** (read it as `formName()`). 0.4
   code that passes its result on as the form name (`getFieldValue`, `setFieldValue`,
-  `triggerAction`, `setDefaultValue`) keeps working: these take a `FormNameArg` and read the
-  signal. Code that uses the result as a string must call it: a signal is always truthy, so
-  `@if (formName)` is now true outside a form too (write `@if (formName())`). `<openui-render-node
+  `triggerAction`, `setDefaultValue`) keeps working: these take a `FormNameArg`. Code that uses
+  it as a string must call it: write `@if (formName())`, not `@if (formName)`. `<openui-render-node
 [formName]="...">` still gives the rendered components their form name; a Form built with
   `provideOpenUiForm()` does not need it.
 - **`OPENUI_FORM_NAME` holds a signal.** Its type is
@@ -539,23 +528,14 @@ The renderer accepts either:
 - A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 - **`<openui-renderer>`'s host is `display: contents`** (0.4: `display: block`), and the
   `.openui-renderer-shell`, `.openui-renderer-content`, `.openui-renderer-loading`,
-  `.openui-query-loader` and `.openui-default-loader` classes are gone. The default content is the
-  same markup as react-lang: a `position: relative` `div` (with `aria-busy` while queries load)
-  holding the loader and a `div` that dims the content while queries load. Styles that targeted
-  the host as a box (width, margin, padding, borders) or those classes no longer apply: put them
-  on your own wrapper, or project `<openui-renderer-content>` and the other slots and style those.
-  Nothing renders until the response has a root.
-- **A custom `queryLoader` renders in flow**, at the top of the content, as in react-lang. 0.4
-  wrapped it in an absolutely positioned box at the top-right corner; to keep that placement,
-  position the loader component yourself (the default spinner still positions itself there).
-- **`library` is a required input** (`@Input({ required: true })`): a template without
-  `[library]` no longer compiles.
-- **`OpenUiContextValue` changed shape.** It no longer has `reportParseResult`, `reportErrors`,
-  `reportError` or `clearError` (the runtime reports parse results and errors through the
-  renderer's outputs), and it requires `storeSnapshot`, `revision`, `applyDefault`,
-  `getParseResult` and `queryManager`. Code that builds its own context object for
-  `<openui-render-node [context]>` or `OPENUI_CONTEXT` must provide the new members (or pass on
-  the context `injectOpenUiContext()` returns).
+  `.openui-query-loader` and `.openui-default-loader` classes are gone: put host styles on your
+  own wrapper. Nothing renders until the response has a root.
+- **A custom `queryLoader` renders in flow**, as in react-lang (0.4: an absolutely positioned box
+  at the top right).
+- **`library` is a required input.**
+- **`OpenUiContextValue` changed shape:** it drops `reportParseResult`, `reportErrors`,
+  `reportError` and `clearError`, and requires `storeSnapshot`, `revision`, `applyDefault`,
+  `getParseResult` and `queryManager`. Code that builds its own `[context]` must provide them.
 
 ## Known differences from react-lang
 
