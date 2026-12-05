@@ -131,7 +131,7 @@ function resolveSlot(slot: string, name: string, slots: string[], byName: Map<st
   if (!byName.has(parent)) fail(`${what}: "${parent}" is not in the library.`);
   if (!candidates.length)
     fail(
-      `${what}: "${parent}" has no content slot (a prop that is a union of components, or an optional or array of one).`,
+      `${what}: "${parent}" has no content slot. A content slot is a prop whose type is a union of components, or an optional or array of such a union; a single component type (z.array(A.ref), A.ref.optional()) is not one. Declare the prop as a union, such as z.array(z.union([A.ref, B.ref])).`,
     );
   return fail(`${what} must be one content slot. Candidates: ${candidates.join(", ")}.`);
 }

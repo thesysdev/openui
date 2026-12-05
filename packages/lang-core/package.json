@@ -11,6 +11,9 @@
     "*": {
       "cloud": [
         "dist/cloud.d.cts"
+      ],
+      "runtime": [
+        "dist/runtime.d.cts"
       ]
     }
   },
@@ -39,6 +42,16 @@
       "require": {
         "types": "./dist/cloud.d.cts",
         "default": "./dist/cloud.cjs"
+      }
+    },
+    "./runtime": {
+      "import": {
+        "types": "./dist/runtime.d.mts",
+        "default": "./dist/runtime.mjs"
+      },
+      "require": {
+        "types": "./dist/runtime.d.cts",
+        "default": "./dist/runtime.cjs"
       }
     }
   },
