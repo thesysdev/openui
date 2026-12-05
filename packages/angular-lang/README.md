@@ -39,14 +39,7 @@ input accepts what its schema produces, so a schema paired with the wrong compon
 compile.
 
 ```ts openui-quickstart
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  signal,
-} from "@angular/core";
+import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
 import { z } from "zod/v4";
 import {
   OpenUiRenderNodeComponent,
@@ -58,17 +51,18 @@ import {
   injectTriggerAction,
   type ActionEvent,
   type OpenUIError,
+  type ToolProviderInput,
 } from "@openuidev/angular-lang";
 
 const stackSchema = z.object({ children: z.array(z.unknown()) });
 @Component({
   selector: "qs-stack",
   imports: [OpenUiRenderNodeComponent],
-  template: `<div class="qs-stack"><openui-render-node [value]="props.children" /></div>`,
+  template: `<div class="qs-stack"><openui-render-node [value]="props().children" /></div>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class StackView {
-  @Input({ required: true }) props!: z.infer<typeof stackSchema>;
+  readonly props = input.required<z.infer<typeof stackSchema>>();
 }
 
 const textSchema = z.object({
@@ -77,15 +71,15 @@ const textSchema = z.object({
 });
 @Component({
   selector: "qs-text",
-  template: `@if (props.size === "large-heavy") {
-      <h2>{{ props.text }}</h2>
+  template: `@if (props().size === "large-heavy") {
+      <h2>{{ props().text }}</h2>
     } @else {
-      <p>{{ props.text }}</p>
+      <p>{{ props().text }}</p>
     }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TextView {
-  @Input({ required: true }) props!: z.infer<typeof textSchema>;
+  readonly props = input.required<z.infer<typeof textSchema>>();
 }
 
 const buttonSchema = z.object({
@@ -95,15 +89,16 @@ const buttonSchema = z.object({
 });
 @Component({
   selector: "qs-button",
-  template: `<button [disabled]="isStreaming()" (click)="press()">{{ props.label }}</button>`,
+  template: `<button [disabled]="isStreaming()" (click)="press()">{{ props().label }}</button>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class ButtonView {
-  @Input({ required: true }) props!: z.infer<typeof buttonSchema>;
+  readonly props = input.required<z.infer<typeof buttonSchema>>();
   private readonly trigger = injectTriggerAction();
   protected readonly isStreaming = injectIsStreaming();
   press(): void {
-    void this.trigger(this.props.label, undefined, this.props.action);
+    const { label, action } = this.props();
+    void this.trigger(label, undefined, action);
   }
 }
 
@@ -136,11 +131,11 @@ export const library = createLibrary({
   selector: "quick-start-view",
   imports: [OpenUiRendererComponent],
   template: ` <openui-renderer
-      [response]="source"
-      [isStreaming]="isStreaming"
+      [response]="source()"
+      [isStreaming]="isStreaming()"
       [library]="library"
-      [toolProvider]="toolProvider"
-      [initialState]="initialState"
+      [toolProvider]="toolProvider()"
+      [initialState]="initialState()"
       (action)="action.emit($event)"
       (stateUpdate)="stateUpdate.emit($event)"
       (error)="errors.set($event)"
@@ -160,12 +155,12 @@ export const library = createLibrary({
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickStartView {
-  @Input({ required: true }) source!: string;
-  @Input({ required: true }) isStreaming!: boolean;
-  @Input({ required: true }) toolProvider!: OpenUiRendererComponent["toolProvider"];
-  @Input() initialState: Record<string, unknown> | undefined;
-  @Output() readonly action = new EventEmitter<ActionEvent>();
-  @Output() readonly stateUpdate = new EventEmitter<Record<string, unknown>>();
+  readonly source = input.required<string>();
+  readonly isStreaming = input.required<boolean>();
+  readonly toolProvider = input.required<ToolProviderInput>();
+  readonly initialState = input<Record<string, unknown>>();
+  readonly action = output<ActionEvent>();
+  readonly stateUpdate = output<Record<string, unknown>>();
   protected readonly library = library;
   protected readonly errors = signal<OpenUIError[]>([]);
 }
@@ -179,8 +174,7 @@ export class QuickStartView {
 - `(action)` receives button events (`continue_conversation` carries the form state); send them
   back to the model as the next user turn.
 - The prompt for the model comes from the same library: `library.prompt({ preamble, examples })`.
-- Signal inputs work too: `readonly props = input.required<z.infer<typeof textSchema>>()`
-  (with JIT and no Angular CLI, also add `@Input({ isSignal: true, alias: "props", required: true } as Input)`).
+- Plain `@Input()` fields still work: `@Input({ required: true }) props!: z.infer<typeof textSchema>`.
 
 ## API Reference
 
@@ -616,8 +610,7 @@ export class Heading {
 }
 ```
 
-With the Angular CLI or AOT that is all. In JIT without the CLI (no JIT transform), also give the
-field the decorator the transform would add: `@Input({ isSignal: true, alias: "props", required: true } as Input)`.
+Plain `@Input()` fields still work: `@Input({ required: true }) props!: { title: string }`.
 
 Nested rendering, state access, query loading state, and action dispatch all flow through the injected OpenUI context.
 
