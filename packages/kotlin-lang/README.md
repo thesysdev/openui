@@ -37,6 +37,14 @@ To build from source instead: `./gradlew publishToMavenLocal` in `packages/kotli
 `publishAllToLocalRepository -Popenui.localRepo=/path/to/folder`), and add `mavenLocal()` to both repository lists.
 
 ```kotlin
+// build.gradle.kts (root)
+plugins {
+    id("com.android.application") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+}
+```
+
+```kotlin
 // app/build.gradle.kts
 plugins {
     id("com.android.application")
@@ -48,14 +56,29 @@ openui { library = "AppLibrary" }               // the library openuiExportSpec 
 
 Add no KSP plugin line, `com.openui:openui` or `openui-ksp`: the plugin adds them at its version. Supported versions
 (only these): Gradle 9.8.2 (JDK 17+), Kotlin and the Compose compiler 2.4.21, Android Gradle plugin 9.5.3, KSP
-2.3.14 (from the plugin; a newer one your build applies wins), Compose Multiplatform 1.12.2 (on Android, AndroidX Compose 1.12.1+ or the Compose BOM),
-minSdk 26, compileSdk 37 or newer, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
+2.3.14 (from the plugin; a newer one your build applies wins), Compose Multiplatform 1.12.2 (on Android, AndroidX Compose 1.12.1+;
+tested with BOM 2026.09.00, Compose 1.12.1, at compileSdk 37 and BOM 2026.12.00, Compose 1.13.1, which requires compileSdk
+37.1: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), minSdk 26, Java 17 bytecode. Without the plugin: KSP 2.3.14, `implementation("com.openui:openui")`,
 `ksp("com.openui:openui-ksp")`, `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin>")`, KSP options
 `openui.library` and `openui.moduleName` (without it no module object).
 
 ## Quick start
 
 ```kotlin
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import com.openui.annotations.OpenUIComponent
+import com.openui.compose.OpenUIActionEvent
+import com.openui.compose.OpenUIActionPlan
+import com.openui.compose.OpenUILibrary
+import com.openui.compose.OpenUIView
+import com.openui.compose.rememberOpenUIState
+
 /** A flight the user can book. */
 @OpenUIComponent @Composable
 fun FlightCard(from: String, to: String, onBook: OpenUIActionPlan? = null, modifier: Modifier = Modifier) {
@@ -66,12 +89,20 @@ val ChatLibrary = OpenUILibrary(root = FlightCardComponent, components = listOf(
 fun FirstRender() = OpenUIView("root = FlightCard(\"LHR\", \"CDG\")", false, ChatLibrary)   // no backend yet
 // Your chat's own message and view model; minimal stand-ins:
 data class ChatMessage(val id: String, val source: String, val isStreaming: Boolean, val savedState: String?)
-interface ChatViewModel { fun send(text: String, formState: String?); fun saveState(id: String, state: String) }
+interface ChatViewModel { fun send(text: String, context: String?, formState: String?); fun saveState(id: String, state: String) }
 @Composable
 fun AssistantMessage(message: ChatMessage, vm: ChatViewModel) {
     val state = rememberOpenUIState(message.savedState)
+    val uriHandler = LocalUriHandler.current
     OpenUIView(message.source, message.isStreaming, ChatLibrary, state = state,
-        onAction = { vm.send(it.humanFriendlyMessage, it.formState?.takeIf { s -> s.keys.isNotEmpty() }?.toJson()) },   // a press is the next user turn
+        onAction = { event ->
+            when (event) {   // a press is the next user turn: its message, context and form state
+                is OpenUIActionEvent.ContinueConversation -> vm.send(event.message, event.context?.toJson(),
+                    event.formState?.takeIf { it.keys.isNotEmpty() }?.toJson())
+                is OpenUIActionEvent.OpenUrl -> uriHandler.openUri(event.url)
+                is OpenUIActionEvent.Custom -> Unit
+            }
+        },
         onStateUpdate = { vm.saveState(message.id, state.toJson()) })
 }
 @Composable

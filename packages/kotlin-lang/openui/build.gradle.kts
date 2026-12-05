@@ -23,10 +23,13 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// Compose Multiplatform 1.12.2 is AndroidX Compose 1.12.1 on Android.
+val composeMultiplatform = "1.12.2"
+val androidxCompose = "1.12.1"
+val composeArtifacts = listOf("runtime", "ui", "foundation")
+
 dependencies {
-    api("org.jetbrains.compose.runtime:runtime:1.12.2")
-    api("org.jetbrains.compose.ui:ui:1.12.2")
-    api("org.jetbrains.compose.foundation:foundation:1.12.2")
+    for (name in composeArtifacts) api("org.jetbrains.compose.$name:$name:$composeMultiplatform")
     api(project(":openui-lang"))
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
@@ -49,5 +52,27 @@ tasks.withType<Test>().configureEach {
             .orElse(rootDir.resolve("../$dir").canonicalPath).get()
         systemProperty(name, path)
         inputs.files(fileTree("$path/dist")).withPropertyName("$name.dist").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
+// Gradle reads the .module file, where these stay the multiplatform artifacts (Android or desktop per consumer).
+// The Kotlin plugin writes their desktop artifacts into the POM, which builds that read only the POM would take
+// on Android too. The POM names the AndroidX Compose artifacts instead, as JetBrains' own runtime POM does.
+plugins.withId("maven-publish") {
+    extensions.configure<PublishingExtension> {
+        publications.withType<MavenPublication>().configureEach {
+            pom.withXml {
+                val dependencies = asElement().getElementsByTagName("dependency")
+                for (i in 0 until dependencies.length) {
+                    val dependency = dependencies.item(i) as org.w3c.dom.Element
+                    fun child(tag: String) = dependency.getElementsByTagName(tag).item(0)
+                    val name = child("groupId").textContent.removePrefix("org.jetbrains.compose.")
+                    if (name !in composeArtifacts || child("artifactId").textContent.removeSuffix("-desktop") != name) continue
+                    child("groupId").textContent = "androidx.compose.$name"
+                    child("artifactId").textContent = name
+                    child("version").textContent = androidxCompose
+                }
+            }
+        }
     }
 }
