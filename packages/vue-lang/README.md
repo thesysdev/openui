@@ -30,150 +30,185 @@ This package runs on `@openuidev/lang-core` 1.3 (OpenUI Lang 1.0), at parity wit
 
 ## Quick Start
 
-One SFC: three components, a library built once at module scope, and a view that renders a
-message and lists its errors. `p.props` is typed from each schema; `p.renderNode` renders child
-elements.
+Components are SFCs that type their props from a Zod schema. Keep the schemas in a `.ts` file:
+the SFCs import their types, and the library imports both.
 
-```vue openui-quickstart
-<script lang="ts">
-import { h } from "vue";
+```ts
+// schemas.ts
 import { z } from "zod/v4";
-import {
-  action,
-  createLibrary,
-  defineComponent,
-  useIsStreaming,
-  useTriggerAction,
-} from "@openuidev/vue-lang";
+import { action } from "@openuidev/vue-lang";
 
-const Stack = defineComponent({
-  name: "Stack",
-  description: "Vertical stack of children",
-  props: z.object({ children: z.array(z.unknown()) }),
-  component: (p) => h("div", { class: "qs-stack" }, [p.renderNode(p.props.children)]),
-});
+export const StackSchema = z.object({ children: z.array(z.unknown()) });
+export const TextSchema = z.object({ text: z.string() });
+export const ButtonSchema = z.object({ label: z.string(), action: action().optional() });
+```
 
-const TextContent = defineComponent({
-  name: "TextContent",
-  description: "A paragraph of text",
-  props: z.object({ text: z.string(), size: z.enum(["default", "large-heavy"]).optional() }),
-  component: (p) => h(p.props.size === "large-heavy" ? "h2" : "p", p.props.text),
-});
+```vue
+<!-- Stack.vue -->
+<script setup lang="ts">
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { StackSchema } from "./schemas";
 
-const Button = defineComponent({
-  name: "Button",
-  description: "A button that runs its action",
-  props: z.object({
-    label: z.string(),
-    action: action().optional(),
-    variant: z.enum(["primary", "secondary"]).optional(),
-  }),
-  component: (p) => {
-    const trigger = useTriggerAction();
-    const isStreaming = useIsStreaming();
-    return h(
-      "button",
-      {
-        disabled: isStreaming.value,
-        onClick: () => trigger(p.props.label, undefined, p.props.action),
-      },
-      p.props.label,
-    );
-  },
-});
-
-/** Built once at module scope: every message shares the library and its cached schema. */
-export const library = createLibrary({ root: "Stack", components: [Stack, TextContent, Button] });
+const p = defineProps<ComponentRenderProps<typeof StackSchema>>();
 </script>
 
+<template>
+  <div class="stack"><RenderNode :value="p.props.children" /></div>
+</template>
+```
+
+```vue
+<!-- Text.vue -->
+<script setup lang="ts">
+import type { ComponentRenderProps } from "@openuidev/vue-lang";
+import type { TextSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof TextSchema>>();
+</script>
+
+<template>
+  <p>{{ p.props.text }}</p>
+</template>
+```
+
+```vue
+<!-- Button.vue -->
+<script setup lang="ts">
+import { useIsStreaming, useTriggerAction, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { ButtonSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof ButtonSchema>>();
+const triggerAction = useTriggerAction();
+const isStreaming = useIsStreaming();
+</script>
+
+<template>
+  <button :disabled="isStreaming" @click="triggerAction(p.props.label, undefined, p.props.action)">
+    {{ p.props.label }}
+  </button>
+</template>
+```
+
+```ts
+// library.ts
+import { createLibrary, defineComponent } from "@openuidev/vue-lang";
+import ButtonView from "./Button.vue";
+import { ButtonSchema, StackSchema, TextSchema } from "./schemas";
+import StackView from "./Stack.vue";
+import TextView from "./Text.vue";
+
+/** Built once at module scope: every message shares the library and its cached schema. */
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: StackSchema,
+      component: StackView,
+    }),
+    defineComponent({
+      name: "Text",
+      description: "A paragraph of text",
+      props: TextSchema,
+      component: TextView,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button that runs its action",
+      props: ButtonSchema,
+      component: ButtonView,
+    }),
+  ],
+});
+```
+
+```vue
+<!-- AssistantMessage.vue -->
 <script setup lang="ts">
 import { ref } from "vue";
-import {
-  Renderer,
-  type ActionEvent,
-  type OpenUIError,
-  type RendererProps,
-} from "@openuidev/vue-lang";
+import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/vue-lang";
+import { library } from "./library";
 
-defineProps<{
-  source: string;
-  isStreaming: boolean;
-  toolProvider: RendererProps["toolProvider"];
-  onAction: (event: ActionEvent) => void;
-  initialState?: Record<string, unknown>;
-  onStateUpdate?: (state: Record<string, unknown>) => void;
-}>();
+defineProps<{ response: string | null; isStreaming: boolean }>();
 const errors = ref<OpenUIError[]>([]);
-const showErrors = (next: OpenUIError[]) => {
-  errors.value = next;
-};
+
+function onAction(event: ActionEvent) {
+  // continue_conversation: send event.humanFriendlyMessage as the next user turn
+  console.log(event.type, event.humanFriendlyMessage);
+}
 </script>
 
 <template>
   <Renderer
-    :response="source"
-    :is-streaming="isStreaming"
+    :response="response"
     :library="library"
-    :tool-provider="toolProvider"
-    :initial-state="initialState"
-    :on-action="onAction"
-    :on-state-update="onStateUpdate"
-    :on-error="showErrors"
+    :is-streaming="isStreaming"
+    @action="onAction"
+    @error="errors = $event"
   />
-  <ul v-if="errors.length" data-testid="errors">
-    <li v-for="(e, i) in errors" :key="i">
-      {{ e.message }}<template v-if="e.hint"> ({{ e.hint }})</template>
-    </li>
+  <ul v-if="errors.length">
+    <li v-for="(e, i) in errors" :key="i">{{ e.message }}</li>
   </ul>
 </template>
 ```
 
-Pass `onAction` to receive button presses (`continue_conversation` with the label, or the
-action's own event), `toolProvider` to answer `Query()`/`Mutation()` calls, and show `errors` to
-the model to correct its output (see "Errors and the correction loop").
+`@action` receives button presses (`continue_conversation` with the label, or the action's own
+event), `@error` the errors to show the model so it corrects its output (see "Errors and the
+correction loop"), and `@state-update` the state. They bind the `onAction`, `onError` and
+`onStateUpdate` props, and are type-checked like them.
 
 ## Components in depth
 
 ### 1. Define a component
 
-A renderer receives `props` (the evaluated props), `renderNode` and `statementId`. A plain
-function component gets all three; a component with a `props` option gets the ones it declares;
-any other component without a `props` option gets `props` and `renderNode` as attrs (as in 0.4).
-`componentRenderProps` declares all three:
+`defineProps<ComponentRenderProps<typeof Schema>>()` declares the three render props: `props`
+(the evaluated props, typed from the schema), `renderNode` and `statementId`.
+`ComponentRenderProps<P>` also takes a props type. Props may be incomplete while the model
+streams; a component missing a required prop is not rendered.
+
+`<RenderNode :value="...">` renders child elements (an element, an array, a string) in a
+template. In a render function, call `p.renderNode(value)` instead.
 
 ```ts
-// greeting.ts
-import { componentRenderProps, defineComponent } from "@openuidev/vue-lang";
-import { defineComponent as defineVueComponent, h, type PropType } from "vue";
-import { z } from "zod/v4";
-
-const GreetingProps = z.object({
-  name: z.string().describe("The person's name"),
-  mood: z.enum(["happy", "excited"]).optional().describe("Tone of the greeting"),
-});
-
-const GreetingView = defineVueComponent({
-  props: {
-    ...componentRenderProps,
-    props: { type: Object as PropType<z.infer<typeof GreetingProps>>, required: true as const },
-  },
-  setup: (p) => () =>
-    h(
-      "div",
-      { class: p.props.mood === "excited" ? "text-xl font-bold" : "" },
-      `Hello, ${p.props.name}!`,
-    ),
-});
-
-export const Greeting = defineComponent({
-  name: "Greeting",
-  description: "Displays a greeting message",
-  props: GreetingProps,
-  component: GreetingView,
+// schemas.ts
+export const CardSchema = z.object({
+  title: z.string().describe("The card's heading"),
+  children: z.array(z.unknown()),
+  tone: z.enum(["plain", "accent"]).optional(),
 });
 ```
 
-An SFC works too: `defineProps<ComponentRenderProps<P>>()` declares the same three props.
+```vue
+<!-- Card.vue -->
+<script setup lang="ts">
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { CardSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof CardSchema>>();
+</script>
+
+<template>
+  <section :class="['card', p.props.tone]">
+    <h3>{{ p.props.title }}</h3>
+    <RenderNode :value="p.props.children" />
+  </section>
+</template>
+```
+
+```ts
+// card.ts
+import { defineComponent } from "@openuidev/vue-lang";
+import CardView from "./Card.vue";
+import { CardSchema } from "./schemas";
+
+export const Card = defineComponent({
+  name: "Card",
+  description: "A titled card of content",
+  props: CardSchema,
+  component: CardView,
+});
+```
 
 #### A custom input bound to `$state`
 
@@ -181,13 +216,23 @@ Mark the prop with `reactive()` and read it with `useStateField`. Bound to a `$v
 (`TextField("q", $query)`), it reads and writes the variable; otherwise it is a form field.
 Assigning `field.value` calls `field.setValue`, so `v-model="field.value"` binds an input.
 
+```ts
+// schemas.ts
+import { reactive } from "@openuidev/vue-lang";
+
+export const TextFieldSchema = z.object({
+  name: z.string(),
+  value: reactive(z.string().optional()),
+});
+```
+
 ```vue
 <!-- TextField.vue -->
 <script setup lang="ts">
-import { useStateField, type ComponentRenderProps, type StateField } from "@openuidev/vue-lang";
+import { useStateField, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { TextFieldSchema } from "./schemas";
 
-const p =
-  defineProps<ComponentRenderProps<{ name: string; value: StateField<string | undefined> }>>();
+const p = defineProps<ComponentRenderProps<typeof TextFieldSchema>>();
 const field = useStateField(
   () => p.props.name,
   () => p.props.value,
@@ -199,29 +244,16 @@ const field = useStateField(
 </template>
 ```
 
-```ts
-import { defineComponent, reactive } from "@openuidev/vue-lang";
-import { z } from "zod/v4";
-import TextFieldView from "./TextField.vue";
-
-export const TextField = defineComponent({
-  name: "TextField",
-  description: "Text input; bind value to a $variable",
-  props: z.object({ name: z.string(), value: reactive(z.string().optional()) }),
-  component: TextFieldView,
-});
-```
-
 ### 2. Create a library
 
 ```ts
 // library.ts
 import { createLibrary } from "@openuidev/vue-lang";
-import { Greeting } from "./greeting";
+import { Card } from "./card";
 
 export const library = createLibrary({
-  components: [Greeting /* , ... */],
-  root: "Greeting", // the component a program's `root` statement calls
+  components: [Card /* , ... */],
+  root: "Card", // the component a program's `root` statement calls
 });
 ```
 
@@ -230,44 +262,26 @@ export const library = createLibrary({
 ```ts
 const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
-  additionalRules: ["Always greet the user by name."],
-  examples: ['root = Greeting("Alice", "happy")'],
+  additionalRules: ["Group related content in Cards."],
+  examples: ['root = Card("Hello", [])'],
 });
 ```
 
 ### 4. Render streamed output
 
+See `AssistantMessage.vue` in the Quick Start. `response` is the raw model output, or a stored
+message written with `buildMessage`. An OpenUI Cloud scripts section in a stored message is cut
+out; an invalid one is reported to `onError` as `parse-failed`, and the content still renders.
+
+With custom actions (`defineAction`), `@action`'s event is typed by the library's actions:
+
 ```vue
-<!-- AssistantMessage.vue -->
-<script setup lang="ts">
-import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/vue-lang";
-import { library } from "./library";
-
-defineProps<{ response: string | null; isStreaming: boolean }>();
-
-function handleAction(event: ActionEvent) {
-  console.log("Action:", event.type, event.params);
-}
-
-function handleError(errors: OpenUIError[]) {
-  console.warn(errors);
-}
-</script>
-
-<template>
-  <Renderer
-    :response="response"
-    :library="library"
-    :is-streaming="isStreaming"
-    :on-action="handleAction"
-    :on-error="handleError"
-  />
-</template>
+<Renderer
+  :response="response"
+  :library="library"
+  @action="(e) => e.type === 'CopyToClipboard' && copy(e.params.text)"
+/>
 ```
-
-`response` is the raw model output, or a stored message written with `buildMessage`. An
-OpenUI Cloud scripts section in a stored message is cut out; an invalid one is reported to
-`onError` as `parse-failed`, and the content still renders.
 
 ### 5. Compose your own loading and error views
 
@@ -420,6 +434,7 @@ Library functions must be pure: a renderer may call them more than once per upda
 | `Renderer`                                                                               | Vue component that parses and renders OpenUI Lang output                                                               |
 | `Renderer.Root`, `.Content`, `.DefaultContent`, `.QueryLoading`, `.QueryError`, `.Retry` | Slots to compose your own presentation around one runtime (`Renderer` without a default slot renders `DefaultContent`) |
 | `useRendererQuery()`                                                                     | Query loading, failures and `retry` of the nearest Renderer root                                                       |
+| `RenderNode`                                                                             | `<RenderNode :value="...">` renders child elements in a component's template                                           |
 
 **`RendererProps`:**
 
@@ -436,8 +451,10 @@ Library functions must be pure: a renderer may call them more than once per upda
 | `queryLoader`   | `Component \| VNode \| null`                        | Custom loading spinner / loader component shown during query loading            |
 | `onError`       | `(errors: OpenUIError[]) => void`                   | Callback triggered with structured, LLM-friendly errors                         |
 
-`RendererProps<typeof library>` types `onAction`'s event by the library's custom actions, for props
-built in script; in a template, `:on-action` takes an `ActionEvent`.
+Bind the callbacks as props (`:on-action`) or as events (`@action`, `@error`, `@state-update`,
+`@parse-result`). `<Renderer>` and `Renderer.Root` type `@action`'s event by the library's custom
+actions, as `RendererProps<typeof library>` does in script; without custom actions it is an
+`ActionEvent`.
 
 #### Errors and the parser
 
@@ -468,7 +485,7 @@ Use these inside component renderers to interact with the rendering context:
 | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
 | `useIsStreaming()`           | Whether the model is still streaming                                                                                         |
 | `useIsQueryLoading()`        | Whether any Query is currently fetching data                                                                                 |
-| `useRenderNode()`            | Render child element nodes                                                                                                   |
+| `useRenderNode()`            | Render child element nodes in a render function (`<RenderNode>` in a template)                                               |
 | `useTriggerAction()`         | Trigger an action event                                                                                                      |
 | `useGetFieldValue()`         | Get a form field's current value                                                                                             |
 | `useSetFieldValue()`         | Set a form field's value                                                                                                     |
@@ -476,7 +493,7 @@ Use these inside component renderers to interact with the rendering context:
 | `useFormName()`              | Get the current form's name                                                                                                  |
 | `useStateField(name, value)` | A field bound to a `$variable` (props marked with `reactive()`) or a form field; pass getters or refs; `field.value` is live |
 
-A component renderer receives `props`, `renderNode` and `statementId` (those it declares, or all three for a plain function component): declare them with `componentRenderProps`. Read state through these composables: they are tracked, so the component re-renders when the state it reads changes.
+A component renderer receives `props`, `renderNode` and `statementId` (those it declares, or all three for a plain function component): declare them with `defineProps<ComponentRenderProps<typeof Schema>>()`, or `componentRenderProps` in a render function. Read state through these composables: they are tracked, so the component re-renders when the state it reads changes.
 
 ### Form Validation
 
@@ -557,6 +574,34 @@ Libraries can also produce a JSON Schema representation of their components:
 const schema = library.toJSONSchema();
 // schema.$defs["Card"]     → { properties: {...}, required: [...] }
 // schema.$defs["Greeting"] → { properties: {...}, required: [...] }
+```
+
+## Appendix: render functions
+
+A component can be a render function instead of an SFC. A plain function receives all three
+render props; with `defineComponent` from Vue, spread `componentRenderProps` into `props` and
+type `props` from the schema. Pass `renderNode`'s result to `h()` in a children array.
+
+```ts
+import { componentRenderProps, defineComponent } from "@openuidev/vue-lang";
+import { defineComponent as defineVueComponent, h, type PropType } from "vue";
+import type { z } from "zod/v4";
+import { CardSchema, StackSchema } from "./schemas";
+
+const Stack = defineComponent({
+  name: "Stack",
+  description: "Vertical stack of children",
+  props: StackSchema,
+  component: (p) => h("div", { class: "stack" }, [p.renderNode(p.props.children)]),
+});
+
+const CardView = defineVueComponent({
+  props: {
+    ...componentRenderProps,
+    props: { type: Object as PropType<z.infer<typeof CardSchema>>, required: true as const },
+  },
+  setup: (p) => () => h("section", [h("h3", p.props.title), p.renderNode(p.props.children)]),
+});
 ```
 
 ## Documentation
