@@ -19,7 +19,7 @@ export type {
 } from "./lib/library";
 
 // ── Renderer (react-lang Renderer, Renderer.Root = <openui-renderer> with projected slots) ──
-export type { ToolProviderInput } from "@openuidev/lang-core/runtime";
+export type { ActionConfig, ToolProviderInput } from "@openuidev/lang-core/runtime";
 export {
   OpenUiRenderNodeComponent,
   OpenUiRenderNodeComponent as RenderNode,
@@ -66,6 +66,7 @@ export {
 export type {
   BuildMessageInput,
   ComponentPromptSpec,
+  LibraryJSONSchema,
   ParseMessageOptions,
   ParsedMessage,
   PromptSpec,
