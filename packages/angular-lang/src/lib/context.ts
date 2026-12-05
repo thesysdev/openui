@@ -1,4 +1,12 @@
-import { afterRenderEffect, computed, inject, signal, untracked, type Signal } from "@angular/core";
+import {
+  afterRenderEffect,
+  computed,
+  inject,
+  isDevMode,
+  signal,
+  untracked,
+  type Signal,
+} from "@angular/core";
 import {
   resolveStateField,
   type EvaluationContext,
@@ -219,12 +227,18 @@ export function injectSetDefaultValue(options: () => SetDefaultValueOptions): vo
   afterRenderEffect(() => context.applyDefault(options()));
 }
 
+let warnedStreamingDefault = false;
+
 /**
  * @deprecated Use `injectSetDefaultValue(() => options)`, or `OpenUiContextValue.applyDefault`
  * for a one-off call. Kept from 0.4 for one minor.
  *
  * Writes `defaultValue` when `existingValue` is undefined and `isStreaming` is not true, through
  * `context` (the injected context when null, so call it in an injection context).
+ *
+ * Unlike 0.4, a component's `ngOnChanges` does not run again when streaming ends (its props keep
+ * their identity), so a call from `ngOnChanges` that is skipped while streaming is not repeated
+ * and the default is never written. In development this logs one warning.
  */
 export function setDefaultValue(
   options: Omit<SetDefaultValueOptions, "formName"> & {
@@ -243,6 +257,15 @@ export function setDefaultValue(
   } | null = null,
 ): void {
   const resolvedContext = context ?? injectOpenUiContext();
+  if (options.isStreaming && !warnedStreamingDefault && isDevMode()) {
+    warnedStreamingDefault = true;
+    console.warn(
+      "[openui] setDefaultValue (deprecated) skips its default while streaming, and since 1.3 " +
+        "ngOnChanges does not run again when streaming ends, so the default may never be written. " +
+        "Call injectSetDefaultValue(() => ({ formName, componentType, name, existingValue, " +
+        "defaultValue })) in the constructor instead.",
+    );
+  }
   if (
     !options.isStreaming &&
     options.existingValue === undefined &&
