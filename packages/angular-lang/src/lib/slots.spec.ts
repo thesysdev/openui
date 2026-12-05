@@ -181,6 +181,24 @@ describe("Renderer slots", () => {
     expect(m.fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
   });
 
+  it("styles the spinner and the default content from stylesheets, with no inline style attribute (strict CSP)", async () => {
+    let resolve!: (v: unknown) => void;
+    const m = await mount('data = Query("slow", {}, {})\nroot = Stack([Text("x")])', {
+      tools: { slow: () => new Promise((r) => (resolve = r)) },
+    });
+    const root: HTMLElement = m.fixture.nativeElement;
+    const spinner = root.querySelector('[role="status"]') as HTMLElement;
+    // A policy without 'unsafe-inline' blocks style attributes in markup; the opacity binding
+    // is set through element.style, which it allows
+    expect(root.innerHTML).not.toMatch(/style="[^"]*(position|animation|transition)/);
+    const style = getComputedStyle(spinner);
+    expect(style.position).toBe("absolute");
+    expect(style.borderRadius).toBe("50%");
+    expect(getComputedStyle(root.querySelector("[aria-busy]")!).position).toBe("relative");
+    resolve({});
+    await settle(m.fixture);
+  });
+
   it("creates a slot's template content only while the slot shows", async () => {
     constructed = 0;
     fail = false;
