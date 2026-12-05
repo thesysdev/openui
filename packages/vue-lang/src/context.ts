@@ -103,7 +103,9 @@ export function provideFormName(formName: Ref<string | undefined>): void {
 
 /** Access the full OpenUI context. Throws if used outside a <Renderer />. */
 export function useOpenUI(): OpenUIContextValue {
-  const ctx = inject(OPENUI_CONTEXT_KEY);
+  // null default: outside a Renderer the error below is the first message, not Vue's
+  // "injection not found" warning
+  const ctx = inject(OPENUI_CONTEXT_KEY, null);
   if (!ctx) {
     throw new Error("useOpenUI must be used within a <Renderer /> component.");
   }

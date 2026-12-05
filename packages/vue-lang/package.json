@@ -58,7 +58,7 @@
 		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"vue": ">=3.5.0",
+		"vue": "^3.5.0",
 		"zod": "^4.0.8"
 	},
 	"devDependencies": {
