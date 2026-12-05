@@ -11,9 +11,9 @@ Angular bindings for OpenUI Lang. Define model-renderable Angular components, ge
 ## Install
 
 ```bash
-npm install @openuidev/angular-lang
+npm install @openuidev/angular-lang @openuidev/lang-core
 # or
-pnpm add @openuidev/angular-lang
+pnpm add @openuidev/angular-lang @openuidev/lang-core
 ```
 
 **Peer dependencies:** `@angular/core`, `@angular/common`, `zod`
@@ -531,7 +531,7 @@ The renderer accepts either:
   `ViewContainerRef`; a failed first mount holds its index without a DOM node.
 - **State initializes after mount, as in react-lang:** server-rendered HTML does not show
   declared `$var` defaults or restored `initialState`.
-- A stored message without a `root =` statement does not render, as in react-lang.
+- A stored message without a `root =` statement renders the first statement that calls the library's root component and reports a `no-root` warning, as in react-lang.
 - **`<openui-renderer>`'s host is `display: contents`** (0.4: `display: block`), and the
   `.openui-renderer-shell`, `.openui-renderer-content`, `.openui-renderer-loading`,
   `.openui-query-loader` and `.openui-default-loader` classes are gone. The default content is the
