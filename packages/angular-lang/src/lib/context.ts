@@ -3,6 +3,7 @@ import {
   computed,
   inject,
   isDevMode,
+  linkedSignal,
   signal,
   untracked,
   type Signal,
@@ -343,19 +344,19 @@ export function injectStateField<T = unknown>(
       (fieldName, next) => context.setFieldValue(form, undefined, fieldName, next),
     );
   };
-  const value = computed(() => {
+  // A real writable signal whose value is the store's: it re-derives from the store snapshot,
+  // the props and the form name. Its writes go to the store's setValue instead of a local copy
+  // (as ngxtension's linkedQueryParam and injectLocalStorage do); the store's notification then
+  // re-runs the source, so the signal shows exactly what the store holds.
+  const value = linkedSignal<V>(() => {
     context.storeSnapshot();
     return resolve().value;
   });
-  const set = (next: V) => untracked(resolve).setValue(next);
-  const writable = Object.assign(value, {
-    set,
-    update: (fn: (current: V) => V) => set(fn(untracked(value))),
-    asReadonly: () => computed(() => value()),
-  }) as unknown as WritableSignal<V>;
+  value.set = (next: V) => untracked(resolve).setValue(next);
+  value.update = (fn: (current: V) => V) => value.set(fn(untracked(value)));
   return {
     name: computed(() => options().name),
-    value: writable,
+    value,
     isReactive: computed(() => resolve().isReactive),
   };
 }

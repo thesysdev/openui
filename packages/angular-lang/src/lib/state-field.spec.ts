@@ -1,7 +1,8 @@
 import { isWritableSignal } from "@angular/core";
+import { SIGNAL, type SignalNode } from "@angular/core/primitives/signals";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount, settle } from "../testing/components";
 import { injectStateField, type InjectedStateField } from "./context";
 
@@ -145,6 +146,87 @@ root = Stack([BoundInput("q", $q), Text("You: " + $q)])`);
     expect(m.text()).toContain("You: typed");
     const input: HTMLInputElement = m.fixture.nativeElement.querySelector('input[name="q"]');
     expect(input.value).toBe("typed");
+  });
+});
+
+describe("the field's value is a real signal over the store", () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const fieldOf = (m: Awaited<ReturnType<typeof mount>>) =>
+    (
+      m.fixture.debugElement.query(By.css("t-bound-input")).componentInstance as {
+        field: InjectedStateField<string>;
+      }
+    ).field;
+
+  it("is a linkedSignal, not a computed with set attached", async () => {
+    const m = await mount(`root = Stack([BoundInput("note")])`);
+    const node = (fieldOf(m).value as unknown as { [SIGNAL]: SignalNode<unknown> })[SIGNAL];
+    expect(node.kind).toBe("linkedSignal");
+  });
+
+  it("writes the store once per user write, bound and unbound, as react-lang's onStateUpdate", async () => {
+    const m = await mount(`$q = "a"
+root = Stack([BoundInput("q", $q), Form("f", [Button("Send", @ToAssistant("Send"))], [BoundInput("email")])])`);
+    const set = vi.spyOn(m.fixture.componentInstance.context.store, "set");
+    const before = m.states.length;
+    await m.type("q", "ab");
+    await m.type("email", "x@y");
+    expect(set).toHaveBeenCalledTimes(2);
+    // lang-core's payloads, as react-lang's useStateField gets them: a form field's write reports
+    // once from setFieldValue and once from the store listener (one store write).
+    expect(m.states.slice(before)).toEqual([
+      { $q: "ab" },
+      { $q: "ab", f: { email: { value: "x@y" } } },
+      { $q: "ab", f: { email: { value: "x@y" } } },
+    ]);
+  });
+
+  it("follows a store write made elsewhere, without writing back", async () => {
+    const m = await mount(`$q = "a"
+root = Stack([BoundInput("q", $q), Button("Fill", @Set($q, "z"))])`);
+    const field = fieldOf(m);
+    await m.type("q", "typed");
+    const set = vi.spyOn(m.fixture.componentInstance.context.store, "set");
+    await m.press("Fill");
+    expect(field.value()).toBe("z");
+    expect(set).toHaveBeenCalledTimes(1);
+    const input: HTMLInputElement = m.fixture.nativeElement.querySelector('input[name="q"]');
+    expect(input.value).toBe("z");
+    m.fixture.componentInstance.context.store.set("$q", "w");
+    await settle(m.fixture);
+    expect(field.value()).toBe("w");
+    expect(input.value).toBe("w");
+    expect(set).toHaveBeenCalledTimes(2);
+  });
+
+  it("set and update write once and read back what the store holds", async () => {
+    const m = await mount(
+      `root = Stack([Form("f", [Button("Send", @ToAssistant("Send"))], [BoundInput("n")])])`,
+    );
+    const field = fieldOf(m);
+    const set = vi.spyOn(m.fixture.componentInstance.context.store, "set");
+    field.value.set("a");
+    expect(field.value()).toBe("a");
+    field.value.update((v) => v + "b");
+    expect(field.value()).toBe("ab");
+    expect(set).toHaveBeenCalledTimes(2);
+    await settle(m.fixture);
+    expect(set).toHaveBeenCalledTimes(2);
+    await m.press("Send");
+    expect(m.events.at(-1)?.formState).toEqual({ f: { n: { value: "ab" } } });
+  });
+
+  it("typed into while a form streams and after it completes", async () => {
+    const program = `root = Stack([Form("f", [Button("Send", @ToAssistant("Send"))], [BoundInput("n")])])`;
+    const m = await mount(program.slice(0, -2), { isStreaming: true });
+    await m.type("n", "early");
+    expect(fieldOf(m).value()).toBe("early");
+    await m.set(program, false);
+    expect(fieldOf(m).value()).toBe("early");
+    await m.type("n", "late");
+    await m.press("Send");
+    expect(m.events.at(-1)?.formState).toEqual({ f: { n: { value: "late" } } });
   });
 });
 
