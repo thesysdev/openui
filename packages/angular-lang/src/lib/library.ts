@@ -10,7 +10,7 @@ import {
   type DefinedAction,
 } from "@openuidev/lang-core";
 import type { z } from "zod/v4";
-import type { $ZodObject } from "zod/v4/core";
+import type { $ZodObject, $ZodType } from "zod/v4/core";
 
 export type {
   ComponentGroup,
@@ -19,8 +19,15 @@ export type {
   ToolDescriptor,
 } from "@openuidev/lang-core";
 
+/** A Zod schema's output type, or `P` itself when it is not a schema. */
+type PropsFrom<P> = P extends $ZodType ? z.infer<P> : P;
+
+/**
+ * What a component renders from. `P` is the props type or its Zod schema:
+ * `ComponentRenderProps<typeof schema>` is `ComponentRenderProps<z.infer<typeof schema>>`.
+ */
 export interface ComponentRenderProps<P = Record<string, unknown>> extends CoreComponentRenderProps<
-  P,
+  PropsFrom<P>,
   unknown
 > {}
 
