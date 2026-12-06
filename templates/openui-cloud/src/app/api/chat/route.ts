@@ -1,6 +1,7 @@
 import { graph } from "@/agent";
 import { resolveRequestedModel } from "@/lib/models";
-import { openui, ownsThread } from "@/lib/openui";
+import { appId, openui, ownsThread } from "@/lib/openui";
+import { getSessionUserId } from "@/lib/session";
 import {
   coerceMessageLikeToMessage,
   isHumanMessage,
@@ -14,6 +15,11 @@ export const runtime = "nodejs";
  * the browser's last message, the new question, is used.
  */
 export async function POST(request: Request) {
+  const userId = getSessionUserId(request, appId);
+  if (!userId) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const {
     messages: input,
     threadId,
@@ -51,7 +57,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "model is not available in this agent" }, { status: 400 });
   }
 
-  if (!(await ownsThread(threadId, request.signal))) {
+  if (!(await ownsThread(threadId, userId, request.signal))) {
     return Response.json({ error: "Thread not found" }, { status: 404 });
   }
   const history = await openui.langgraph.conversations.items.list(threadId, {

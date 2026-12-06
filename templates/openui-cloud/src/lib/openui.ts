@@ -1,19 +1,22 @@
 import { OpenUIApiError, OpenUIClient } from "@openuidev/server";
-import { envOr } from "./env";
 
-/**
- * The one local user: there's no sign-in. For multi-user apps, use the signed-in user's id from
- * your server-side session here, never one from the request.
- */
-export const userId = envOr("DEMO_USER_ID", "demo-user");
+export const appId = process.env.APP_ID?.trim() || undefined;
 
 /** Reads THESYS_API_KEY. APP_ID keeps this app's threads apart from other apps on the same key. */
-export const openui = new OpenUIClient({ appId: process.env.APP_ID || undefined });
+export const openui = new OpenUIClient({ appId });
 
-/** Whether the thread is this user's. The id comes from the browser, so check before using it. */
-export async function ownsThread(threadId: string, signal?: AbortSignal): Promise<boolean> {
+/** Whether the thread belongs to this server-verified user and this app. */
+export async function ownsThread(
+  threadId: string,
+  userId: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  if (!userId.trim()) return false;
   try {
-    return (await openui.conversations.get(threadId, { signal })).userId === userId;
+    const conversation = await openui.conversations.get(threadId, { signal });
+    const conversationAppId =
+      typeof conversation.appId === "string" ? conversation.appId.trim() || undefined : undefined;
+    return conversation.userId === userId && conversationAppId === appId;
   } catch (error) {
     if (error instanceof OpenUIApiError && error.status === 404) return false;
     throw error;

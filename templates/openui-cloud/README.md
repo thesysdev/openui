@@ -7,8 +7,10 @@ This project is built with [OpenUI](https://www.openui.com). Before changing it,
 ## Setup
 
 The CLI writes `.env` for you. If you cloned the generated project elsewhere,
-run `pnpm generate:apiKey` to mint `THESYS_API_KEY`, then add `DEMO_USER_ID`
-and `APP_ID`. All backends use `THESYS_API_KEY`; no `OPENAI_API_KEY` is needed.
+run `pnpm generate:apiKey` to mint `THESYS_API_KEY`, then add `APP_ID`
+(and optionally `SESSION_SECRET` to sign browser session cookies with a
+dedicated key instead of deriving one from `THESYS_API_KEY`). All backends use
+`THESYS_API_KEY`; no `OPENAI_API_KEY` is needed.
 
 ## Getting Started
 
@@ -75,14 +77,26 @@ starters do not attach Responses-only provider tools.
 ## Conversation storage
 
 The browser creates and reads conversations through `useOpenuiCloudStorage()`
-with a short-lived token from `/api/frontend-token`. The chat route checks the
-thread is this user's, then loads its earlier turns with
-`openui.langgraph.conversations.items.list` from `@openuidev/server`: only the
-browser's last message, the new question, is used. The LangGraph `afterAgent`
+with a short-lived token from `/api/frontend-token`. Each browser session gets
+an isolated opaque `user_id` stored in a server-signed `HttpOnly` cookie
+(`openui_session`). The chat route verifies that cookie and checks the thread
+belongs to both this session's `user_id` and this deployment's `APP_ID`, then
+loads its earlier turns with `openui.langgraph.conversations.items.list` from
+`@openuidev/server`: only the browser's last message, the new question, is used. The LangGraph `afterAgent`
 middleware saves the complete new turn with `items.create` once after a
 successful run: user message, assistant messages, tool calls, and tool results.
 Persistence finishes before the stream ends; failed or stopped runs are not
 persisted.
+
+Because each browser gets its own opaque session identity instead of a shared
+`DEMO_USER_ID`, any pre-existing conversations created under the legacy shared
+`demo-user` identity are no longer listed or accessible to browser sessions.
+Clearing browser cookies, letting the 30-day `openui_session` cookie expire,
+rotating `SESSION_SECRET` (or `THESYS_API_KEY` when `SESSION_SECRET` is unset),
+or changing `APP_ID` invalidates the previous anonymous session identity (and
+Eve session proofs); affected browsers receive a fresh anonymous session on
+their next `/api/frontend-token` call and lose access to earlier anonymous
+threads.
 
 The model route sends the loaded history to stateless Chat Completions. The
 browser storage adapter does not write messages, so turns are not saved twice.
