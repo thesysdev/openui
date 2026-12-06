@@ -9,6 +9,7 @@ export const DEPLOY_ENV_ALLOWLIST = [
   "OPENAI_MODEL",
   "OPENUI_MODEL",
   "APP_ID",
+  "SESSION_SECRET",
   "DEMO_USER_ID",
   "LANGGRAPH_API_URL",
   "LANGGRAPH_ASSISTANT_ID",
@@ -18,6 +19,7 @@ export const DEPLOY_ENV_ALLOWLIST = [
 /** Prefer secret storage on platforms that distinguish secret vs config. */
 export const SENSITIVE_DEPLOY_ENV_KEYS = new Set([
   "THESYS_API_KEY",
+  "SESSION_SECRET",
   "OPENAI_API_KEY",
   "LANGSMITH_API_KEY",
 ]);

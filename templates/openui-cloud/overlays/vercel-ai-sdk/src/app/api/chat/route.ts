@@ -13,7 +13,8 @@ import {
 import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
-import { ownsThread } from "@/lib/openui";
+import { appId, ownsThread } from "@/lib/openui";
+import { getSessionUserId } from "@/lib/session";
 import { appTools } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -25,6 +26,11 @@ const apiKey = requiredEnv("THESYS_API_KEY");
 const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1/embed", apiKey });
 
 export async function POST(req: Request) {
+  const userId = getSessionUserId(req, appId);
+  if (!userId) {
+    return Response.json({ error: { message: "Unauthorized" } }, { status: 401 });
+  }
+
   const {
     messages,
     threadId,
@@ -43,7 +49,7 @@ export async function POST(req: Request) {
     return badRequest("threadId is required");
   }
 
-  if (!(await ownsThread(threadId, req.signal))) {
+  if (!(await ownsThread(threadId, userId, req.signal))) {
     return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
   }
 
