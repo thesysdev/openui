@@ -632,6 +632,18 @@ describe("state restored at mount", () => {
     expect(onStateUpdate).toHaveBeenCalledTimes(1);
     msg.unmount();
   });
+
+  it("a new initialState on a mounted renderer fires no onStateUpdate", () => {
+    const onStateUpdate = vi.fn();
+    const msg = createHeadlessRenderer({ onStateUpdate });
+    msg.update(inputs({ initialState: { $count: 3, form: { f: { value: 1 } } } }));
+    // Restoring another saved state is not a user change either. It used to fire once, with
+    // the new form entry next to the old $count.
+    msg.update(inputs({ initialState: { $count: 7, form: { f: { value: 2 } } } }));
+    expect(onStateUpdate).not.toHaveBeenCalled();
+    expect(msg.view()!.store.getSnapshot()).toEqual({ $count: 7, form: { f: { value: 2 } } });
+    msg.unmount();
+  });
 });
 
 describe("server rendering", () => {
