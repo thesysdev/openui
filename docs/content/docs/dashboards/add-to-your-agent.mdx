@@ -25,7 +25,7 @@ export const createDashboardTool: OpenAI.ChatCompletionTool = {
   function: {
     name: "create_dashboard",
     description:
-      "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns as soon as the dashboard has an id.",
+      "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
     parameters: {
       type: "object",
       properties: {
@@ -54,7 +54,7 @@ export function dashboardTools(context: { userId: string }) {
   return {
     create_dashboard: tool({
       description:
-        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns as soon as the dashboard has an id.",
+        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
       inputSchema: z.object({
         title: z.string().min(1).describe('A short title, such as "Orders, last 30 days".'),
         prompt: z
@@ -88,7 +88,7 @@ export const editDashboardTool: OpenAI.ChatCompletionTool = {
   function: {
     name: "edit_dashboard",
     description:
-      "Change a dashboard in place, such as adding a chart or a section. Returns as soon as the change has started.",
+      "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
     parameters: {
       type: "object",
       properties: {
@@ -110,7 +110,7 @@ export function dashboardTools(context: { userId: string }) {
     create_dashboard: tool({/* … */}),
     edit_dashboard: tool({
       description:
-        "Change a dashboard in place, such as adding a chart or a section. Returns as soon as the change has started.",
+        "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
       inputSchema: z.object({
         id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
         prompt: z.string().min(1).describe("The change to make."),
