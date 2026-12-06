@@ -135,6 +135,11 @@ export interface ValidationError {
   statementId?: string;
   /** "warning" when the program still renders (e.g. the `no-root` fallback); absent means error. */
   severity?: "warning";
+  /**
+   * Arguments a call passed beyond its signature, in source order.
+   * Present on `excess-args` only — the args the component never received.
+   */
+  dropped?: ASTNode[];
 }
 
 export interface MaterializeCtx {
@@ -202,6 +207,11 @@ export interface OpenUIError {
   hint?: string;
   /** "warning" when the program still renders; absent means error. */
   severity?: "warning";
+  /**
+   * Arguments a call passed beyond its signature, in source order.
+   * Present on `excess-args` only — the args the component never received.
+   */
+  dropped?: ASTNode[];
 }
 
 /**
