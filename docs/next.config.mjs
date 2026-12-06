@@ -487,14 +487,32 @@ const config = {
       },
     ];
 
+    const markdownNotFoundFallback = [
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "header",
+            key: "accept",
+            value: ".*text/markdown.*",
+          },
+        ],
+        destination: "/llms-404?path=/:path*",
+      },
+    ];
+
     if (!demoGatewayOrigin) {
-      return [
-        ...Object.entries(proxiedDemos).flatMap(([path, origin]) => [
-          { source: `/demo/${path}`, destination: `${origin}/demo/${path}` },
-          { source: `/demo/${path}/:rest*`, destination: `${origin}/demo/${path}/:rest*` },
-        ]),
-        ...docsRewrites,
-      ];
+      return {
+        beforeFiles: [],
+        afterFiles: [
+          ...Object.entries(proxiedDemos).flatMap(([path, origin]) => [
+            { source: `/demo/${path}`, destination: `${origin}/demo/${path}` },
+            { source: `/demo/${path}/:rest*`, destination: `${origin}/demo/${path}/:rest*` },
+          ]),
+          ...docsRewrites,
+        ],
+        fallback: markdownNotFoundFallback,
+      };
     }
 
     // beforeFiles, so the gateway also wins over the docs app's own /demo/github page.
@@ -504,6 +522,7 @@ const config = {
         { source: "/demo/:path*", destination: `${demoGatewayOrigin}/demo/:path*` },
       ],
       afterFiles: docsRewrites,
+      fallback: markdownNotFoundFallback,
     };
   },
 };
