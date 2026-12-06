@@ -141,19 +141,20 @@ Register the container with `defineComponent` and describe its allowed children 
 
 Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`; in development, a call outside a component rendered by `<openui-renderer>` throws an error naming the helper.
 
-| Helper                                      | Returns                                       |
-| :------------------------------------------ | :-------------------------------------------- |
-| `injectOpenUiContext()`                     | Full `OpenUiContextValue`                     |
-| `injectRenderNode()`                        | Deprecated; returns its argument              |
-| `injectTriggerAction()`                     | Runtime `triggerAction` function              |
-| `injectIsStreaming()`                       | `Signal<boolean>`                             |
-| `injectIsQueryLoading()`                    | `Signal<boolean>`                             |
-| `injectGetFieldValue()`                     | Runtime `getFieldValue` function              |
-| `injectSetFieldValue()`                     | Runtime `setFieldValue` function              |
-| `injectFormName()`                          | `Signal<string \| undefined>`                 |
-| `injectStateField(() => ({ name, value }))` | `{ name, value: WritableSignal, isReactive }` |
-| `injectStore()`                             | Underlying runtime store                      |
-| `injectEvaluationContext()`                 | Runtime evaluation context                    |
+| Helper                                       | Returns                                                                            |
+| :------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `injectOpenUiContext()`                      | Full `OpenUiContextValue`                                                          |
+| `injectRenderNode()`                         | Deprecated; returns its argument                                                   |
+| `injectTriggerAction()`                      | Runtime `triggerAction` function                                                   |
+| `injectIsStreaming()`                        | `Signal<boolean>`                                                                  |
+| `injectIsQueryLoading()`                     | `Signal<boolean>`                                                                  |
+| `injectGetFieldValue()`                      | Runtime `getFieldValue` function                                                   |
+| `injectSetFieldValue()`                      | Runtime `setFieldValue` function                                                   |
+| `injectFormName()`                           | The enclosing form's name when the component is created (`string \| undefined`)    |
+| `provideOpenUiForm()` / `injectOpenUiForm()` | Providers for a Form component: its name signal (set it from props) and validation |
+| `injectStateField(() => ({ name, value }))`  | `{ name, value: WritableSignal, isReactive }`                                      |
+| `injectStore()`                              | Underlying runtime store                                                           |
+| `injectEvaluationContext()`                  | Runtime evaluation context                                                         |
 
 Capture the signals once, then invoke them in templates or event handlers:
 

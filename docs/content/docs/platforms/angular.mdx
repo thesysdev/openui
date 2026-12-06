@@ -138,7 +138,12 @@ An `action()` prop holds the action the model wrote. `injectTriggerAction()` ret
 
 ```ts title="button.ts"
 import { Component, input } from "@angular/core";
-import { action, injectIsStreaming, injectTriggerAction } from "@openuidev/angular-lang";
+import {
+  action,
+  injectFormName,
+  injectIsStreaming,
+  injectTriggerAction,
+} from "@openuidev/angular-lang";
 import { z } from "zod/v4";
 
 export const buttonSchema = z.object({ label: z.string(), action: action().optional() });
@@ -151,9 +156,10 @@ export class ButtonComponent {
   readonly props = input.required<z.infer<typeof buttonSchema>>();
   protected readonly isStreaming = injectIsStreaming();
   private readonly trigger = injectTriggerAction();
+  private readonly formName = injectFormName();
 
   press(): void {
-    void this.trigger(this.props().label, undefined, this.props().action);
+    void this.trigger(this.props().label, this.formName, this.props().action);
   }
 }
 ```
