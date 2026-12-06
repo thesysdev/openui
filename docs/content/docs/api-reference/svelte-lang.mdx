@@ -100,7 +100,7 @@ Pass the accumulated response text as it streams. Callbacks are ordinary props.
 | `isStreaming`   | `boolean`                               | Whether the model is still producing text; defaults to `false` |
 | `onAction`      | `(event: ActionEvent) => void`          | Continuation or URL action dispatched by a component           |
 | `onStateUpdate` | `(state: Record<string, any>) => void`  | Updated form state map                                         |
-| `initialState`  | `Record<string, any>`                   | Form state to hydrate; replaced when a new object is passed    |
+| `initialState`  | `Record<string, any>`                   | State to hydrate; a new object adds or overwrites keys         |
 | `onParseResult` | `(result: ParseResult \| null) => void` | Current parse result                                           |
 
 The renderer builds its parser from `library` once when it mounts. To switch libraries, wrap the `Renderer` in a `{#key library}` block.
@@ -169,12 +169,12 @@ Call these helpers during component initialization, in the `<script>` block of a
 ```ts
 triggerAction(
   userMessage: string,
-  formName?: string,
-  action?: ActionConfig,
-): void;
+  formName?: string | (() => string | undefined),
+  action?: ActionPlan | ActionConfig,
+): void | Promise<void>;
 ```
 
-Calling `triggerAction("Explain the chart")` emits a `BuiltinActionType.ContinueConversation` action. Pass `{ type, params }` as `action` to emit a different type, such as `BuiltinActionType.OpenUrl`. Handle `onAction` in the host to send a new model turn or open the URL. The renderer does not call an LLM itself.
+Calling `triggerAction("Explain the chart")` emits a `BuiltinActionType.ContinueConversation` action. Pass an action plan, or `{ type, params }`, as `action` to emit a different type, such as `BuiltinActionType.OpenUrl`. Handle `onAction` in the host to send a new model turn or open the URL. The renderer does not call an LLM itself.
 
 `ActionEvent` includes `type`, `params`, `humanFriendlyMessage`, and optional `formState` and `formName`. When `formName` names a form that has values, `formState` contains only that form. Otherwise it contains all form state, or is `undefined` when no field has a value yet.
 
