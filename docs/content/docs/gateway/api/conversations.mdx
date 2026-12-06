@@ -7,10 +7,12 @@ The Conversations API stores persistent threads and their items. Responses can r
 
 **Base URL:** `https://api.thesys.dev/v1`
 
-```ts title="lib/conversations.ts"
+Conversations share the base URL of Chat Completions and Responses, so one client covers all three:
+
+```ts title="lib/gateway.ts"
 import OpenAI from "openai";
 
-export const conversations = new OpenAI({
+export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
   baseURL: "https://api.thesys.dev/v1",
 });
@@ -22,7 +24,7 @@ export const conversations = new OpenAI({
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import library from "./openui.spec.json";
 
-const conversation = await conversations.conversations.create({
+const conversation = await gateway.conversations.create({
   metadata: { workspace: "acme" },
 });
 
@@ -41,7 +43,7 @@ Later Responses calls can reuse `conversation.id` and send only the new turn.
 ## Read conversation items
 
 ```ts
-const page = await conversations.conversations.items.list(conversation.id, {
+const page = await gateway.conversations.items.list(conversation.id, {
   order: "asc",
   limit: 100,
 });

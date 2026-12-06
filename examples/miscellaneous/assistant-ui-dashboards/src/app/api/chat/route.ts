@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!apiKey) throw new Error("Set THESYS_API_KEY in .env.local, then restart.");
 
   // The chat runs on OpenUI Gateway's Chat Completions API, with the same key as the dashboards.
-  const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1/embed` });
+  const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1` });
   // create_dashboard, edit_dashboard and get_dashboard, as this user. Streamed, so the card opens
   // the dashboard as soon as it has an id; the request's signal stops a build when the chat ends.
   const tools = await dashboards.tools(

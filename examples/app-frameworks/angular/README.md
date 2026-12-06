@@ -37,7 +37,7 @@ pnpm dev
 # or: bun run dev
 ```
 
-Open **http://127.0.0.1:4200**. The development command generates the Cloud library configuration, starts the loopback-only Cloud proxy on port 4300, and starts Angular with an `/api` proxy. Only the backend reads the key; browser requests contain conversation messages. The proxy calls `https://api.thesys.dev/v1/embed/chat/completions`.
+Open **http://127.0.0.1:4200**. The development command generates the Cloud library configuration, starts the loopback-only Cloud proxy on port 4300, and starts Angular with an `/api` proxy. Only the backend reads the key; browser requests contain conversation messages. The proxy calls `https://api.thesys.dev/v1/chat/completions`.
 
 For different ports, pass `PORT` and `API_PORT` to the development command:
 

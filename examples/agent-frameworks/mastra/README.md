@@ -6,7 +6,7 @@ An [OpenUI](https://openui.com) example showing how to wire a [Mastra](https://m
 
 - Using `agUIAdapter()` as the `streamAdapter` in the `llm` config of OpenUI's `<AgentInterface />` component
 - A Mastra `Agent` with `createTool` tools (weather and stock price) running in a Next.js API route
-- An [OpenUI Cloud custom gateway](https://mastra.ai/models/gateways/custom-gateways) so Mastra talks Completions at `https://api.thesys.dev/v1/embed`
+- An [OpenUI Cloud custom gateway](https://mastra.ai/models/gateways/custom-gateways) so Mastra talks Completions at `https://api.thesys.dev/v1`
 - Streaming AG-UI protocol events from the server to the client via SSE
 
 ## Getting started

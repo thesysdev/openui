@@ -22,7 +22,7 @@ const { promptOptions, ...library } = librarySpec;
 export const runtime = "nodejs";
 
 const apiKey = requiredEnv("THESYS_API_KEY");
-const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1/embed", apiKey });
+const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });
 
 export async function POST(req: Request) {
   const {

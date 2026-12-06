@@ -81,7 +81,7 @@ for (const valid of [true, false]) {
     const events = (await response.text()).trim().split("\n").map(JSON.parse);
     assert.equal(response.status, 200);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "https://api.thesys.dev/v1/embed/chat/completions");
+    assert.equal(calls[0].url, "https://api.thesys.dev/v1/chat/completions");
     const body = calls[0].body;
     assert.equal(body.model, "google/gemini-3.6-flash-free");
     assert.equal(body.stream, true);

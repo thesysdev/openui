@@ -45,7 +45,7 @@ const app = new App({
 });
 const gateway = createOpenAICompatible({
   name: "openui",
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
   apiKey: process.env.THESYS_API_KEY,
 });
 const ui = createSlackUI();
@@ -122,7 +122,7 @@ const app = new App({
 });
 const gateway = createOpenAICompatible({
   name: "openui",
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
   apiKey: process.env.THESYS_API_KEY,
 });
 
