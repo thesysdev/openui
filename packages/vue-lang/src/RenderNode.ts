@@ -6,6 +6,7 @@ import {
   Fragment,
   h,
   inject,
+  onBeforeUnmount,
   onErrorCaptured,
   onMounted,
   onUnmounted,
@@ -59,10 +60,15 @@ export const SET_RENDER_ERROR: InjectionKey<RendererRuntime["setRenderError"]> =
  * every boundary (or after the current task, when a component on the way stops it), so a later
  * throw of the same value is caught again.
  */
-export const PASSED_ON: InjectionKey<{ error: unknown }> = Symbol("openui-passed-on");
+export const PASSED_ON: InjectionKey<{ error: unknown; removed?: string }> =
+  Symbol("openui-passed-on");
 export const NOTHING_PASSED_ON = Symbol("nothing");
 
 // ─── Render props: only the ones a component declares ───
+
+// Vue's error info for an unmount hook and for a render function, in development and production
+const UNMOUNT_HOOK = /^(beforeUnmount hook|unmounted hook)$|#runtime-b?um$/;
+const RENDER_FUNCTION = /^render function$|#runtime-1$/;
 
 const RENDER_PROPS = ["props", "renderNode", "statementId"] as const;
 type RenderProp = (typeof RENDER_PROPS)[number];
@@ -146,10 +152,29 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
     // outside it (event handlers, async code, watchers run on their own) go on to the app.
     let rendering = false;
     let childUpdating = false;
-    onErrorCaptured((error) => {
+    // A component this element no longer shows threw while unmounted: its error, kept until the
+    // element changes again. The update itself is good and stays, as React shows it.
+    const removedBoundary = {};
+    let removedReported = false;
+    let unmounting = false;
+    onBeforeUnmount(() => (unmounting = true));
+    onErrorCaptured((error, _instance, info) => {
       // A nested element's boundary passed it on: not a render error here either
       if (error === passed.error) return;
-      if (!rendering && !childUpdating) {
+      if (UNMOUNT_HOOK.test(info)) {
+        const component = passed.removed ?? (good ?? shown).typeName;
+        // Unmounted with it: a boundary that stays reports it, naming this element
+        if (unmounting) {
+          passed.removed = component;
+          return;
+        }
+        passed.removed = undefined;
+        removedReported = true;
+        setRenderError(removedBoundary, { component, error });
+        return false;
+      }
+      // A component inside re-rendered itself: a render error too
+      if (!rendering && !childUpdating && !RENDER_FUNCTION.test(info)) {
         passed.error = error;
         // Errors pass up the boundaries synchronously. A component between them that stops the
         // error keeps it from the Renderer, so it is also cleared once this pass is over.
@@ -189,9 +214,16 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
     };
     onMounted(rendered);
     onUpdated(rendered);
-    onUnmounted(() => setRenderError(boundary, null));
+    onUnmounted(() => {
+      setRenderError(boundary, null);
+      setRenderError(removedBoundary, null);
+    });
 
     const clearRecovered = () => {
+      if (removedReported) {
+        removedReported = false;
+        setRenderError(removedBoundary, null);
+      }
       if (!recovered) return;
       recovered = false;
       setRenderError(boundary, null);

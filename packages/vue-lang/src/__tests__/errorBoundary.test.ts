@@ -1,8 +1,16 @@
 // react-lang Renderer.tsx ElementErrorBoundary: per-element error boundary, and render errors in onError.
 import type { OpenUIError } from "@openuidev/lang-core";
 import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, expect, it, vi } from "vitest";
-import { h, onErrorCaptured, onMounted, ref, watch } from "vue";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  defineComponent as defineVueComponent,
+  h,
+  onErrorCaptured,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from "vue";
 import { z } from "zod/v4";
 import { createLibrary, defineComponent } from "../library.js";
 import { Renderer } from "../Renderer.js";
@@ -463,4 +471,101 @@ it("reports an element reading a query result that still fails once the query re
   await wrapper.setProps({ isStreaming: false });
   await flushPromises();
   expect((errors.at(-1) ?? []).map((e) => e.code)).toEqual(["render-error"]);
+});
+
+describe("a component that throws while it is unmounted", () => {
+  const Leaving = defineComponent({
+    name: "Leaving",
+    props: z.object({}),
+    description: "throws from onUnmounted",
+    component: defineRenderer<Record<string, never>>(() => {
+      onUnmounted(() => {
+        throw new Error("unmount boom");
+      });
+      return () => h("button", "leaving");
+    }),
+  });
+  const lib = createLibrary({ root: "Stack", components: [Stack, Text, Leaving] });
+  function leavingView(response: string) {
+    const errors: OpenUIError[][] = [];
+    const wrapper = mount(Renderer, {
+      props: { library: lib, response, isStreaming: false, onError: (e) => errors.push(e) },
+    });
+    const reported = () => (errors.at(-1) ?? []).map((e) => [e.code, e.component]);
+    return { wrapper, reported };
+  }
+
+  it("is replaced: the new element shows, the error names it, and the next change clears it", async () => {
+    const { wrapper, reported } = leavingView("root = Stack([Leaving()])");
+    await flushPromises();
+    await wrapper.setProps({ response: 'root = Stack([Text("final")])' });
+    await flushPromises();
+    expect(wrapper.text()).toBe("final");
+    expect(reported()).toEqual([["render-error", "Leaving"]]);
+    await wrapper.setProps({ response: 'root = Stack([Text("final"), Text("more")])' });
+    await flushPromises();
+    expect(wrapper.text()).toBe("finalmore");
+    expect(reported()).toEqual([]);
+  });
+
+  it("is the root and is replaced: the new root shows", async () => {
+    const { wrapper, reported } = leavingView("root = Leaving()");
+    await flushPromises();
+    await wrapper.setProps({ response: 'root = Text("final")' });
+    await flushPromises();
+    expect(wrapper.text()).toBe("final");
+    expect(reported()).toEqual([["render-error", "Leaving"]]);
+  });
+
+  it("is removed: the rest shows and the error names it", async () => {
+    const { wrapper, reported } = leavingView('root = Stack([Text("a"), Leaving()])');
+    await flushPromises();
+    await wrapper.setProps({ response: 'root = Stack([Text("a")])' });
+    await flushPromises();
+    expect(wrapper.text()).toBe("a");
+    expect(reported()).toEqual([["render-error", "Leaving"]]);
+  });
+});
+
+it("catches a plain Vue child that throws re-rendering itself, and remounts the last good element", async () => {
+  const Counter = defineVueComponent({
+    setup() {
+      const n = ref(0);
+      return () => {
+        if (n.value > 0) throw new Error("child boom");
+        return h("button", { onClick: () => n.value++ }, `count ${n.value}`);
+      };
+    },
+  });
+  const Card = defineComponent({
+    name: "Card",
+    props: z.object({ title: z.string() }),
+    description: "card",
+    component: defineRenderer<{ title: string }>(
+      (p) => () => h("div", [p.props.title, h(Counter)]),
+    ),
+  });
+  const errorHandler = vi.fn();
+  const errors: OpenUIError[][] = [];
+  const wrapper = mount(Renderer, {
+    props: {
+      library: createLibrary({ root: "Stack", components: [Stack, Text, Card] }),
+      response: 'root = Stack([Card("T"), Text("sibling")])',
+      isStreaming: false,
+      onError: (e) => errors.push(e),
+    },
+    global: { config: { errorHandler } },
+  });
+  await flushPromises();
+  await wrapper.find("button").trigger("click");
+  await flushPromises();
+  expect(errorHandler).not.toHaveBeenCalled();
+  expect(wrapper.text()).toBe("Tcount 0sibling");
+  expect((errors.at(-1) ?? []).map((e) => [e.code, e.component])).toEqual([
+    ["render-error", "Card"],
+  ]);
+  await wrapper.setProps({ response: 'root = Stack([Card("T2"), Text("sibling2")])' });
+  await flushPromises();
+  expect(wrapper.text()).toBe("T2count 0sibling2");
+  expect(errors.at(-1)).toEqual([]);
 });
