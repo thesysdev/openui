@@ -1,5 +1,6 @@
 import { Mark } from "@/components/charts/primitives";
 import { BRIEFS, completionMean, FORMATS, MODELS, production } from "@/lib/benchmark-data";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Minus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { BevelButton } from "../components/Button/BevelButton";
@@ -35,7 +36,12 @@ const CHANGES = [
 function Foot({ href, label }: { href: string; label: string }) {
   return (
     <div className={styles.foot}>
-      <BevelButton href={href} variant="secondary" label={label} badge={null} />
+      <BevelButton
+        href={href}
+        variant="secondary"
+        label={label}
+        badge={<ArrowRight size={16} weight="bold" />}
+      />
     </div>
   );
 }

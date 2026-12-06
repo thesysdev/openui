@@ -132,7 +132,7 @@ export default function OneShotAssistantsPage() {
         >
           <ProblemPair />
         </section>
-        <div className={styles.featuresBand}>
+        <div className={`${styles.featuresBand} ${page.featuresBand}`}>
           <div className={`${styles.featuresInner} ${page.featureList}`}>
             <IllustratedFeatures>
               {FEATURES.map((feature) => (

@@ -68,8 +68,8 @@ export type ProductSectionProps = {
   headingLevel?: "h2" | "h3";
   headingId?: string;
   /* "light" sits on the page background and follows the site theme. "dark" sits
-     on the black Cloud band, which is black on either theme, so its buttons use
-     the theme-independent variants instead of the adaptive ones. */
+     on the Cloud band, the inverse of the page, so its stylesheet sets the
+     buttons' colours to the opposite theme's. */
   tone?: "light" | "dark";
   /* Basename under /public, which -light and -dark hang off. Until the artwork
      exists the stage renders its brief instead, at the same aspect ratio, so
@@ -121,8 +121,6 @@ export function ProductSection({
   stageMobileAspectRatio,
   cards,
 }: ProductSectionProps) {
-  const primaryVariant = tone === "dark" ? "light" : "primary";
-  const secondaryVariant = tone === "dark" ? "dark" : "secondary";
   const Headline = headingLevel;
 
   return (
@@ -141,7 +139,7 @@ export function ProductSection({
             {!actions && primaryCta && (
               <BevelButton
                 className={styles.primaryCta}
-                variant={primaryVariant}
+                variant="primary"
                 href={primaryCta.href}
                 label={primaryCta.label}
                 external={primaryCta.external}
@@ -157,7 +155,7 @@ export function ProductSection({
             {!actions && secondaryCta && (
               <BevelButton
                 className={styles.secondaryCta}
-                variant={secondaryVariant}
+                variant="secondary"
                 href={secondaryCta.href}
                 label={secondaryCta.label}
                 external={secondaryCta.external}

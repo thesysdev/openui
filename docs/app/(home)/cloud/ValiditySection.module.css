@@ -176,18 +176,11 @@
   color: #fff;
 }
 
-/* The card's button, left-aligned and pinned to the bottom. No arrow badge:
-   the empty badge is dropped and the right padding matches the left. */
+/* The card's button, left-aligned and pinned to the bottom. */
 .foot {
   display: flex;
   margin: auto 0 0;
   padding-top: 32px;
-}
-.foot a {
-  padding-right: 1.25rem;
-}
-.foot a > span:last-child:empty {
-  display: none;
 }
 /* The failure figure in the right card's title, in the danger red. */
 .danger {
