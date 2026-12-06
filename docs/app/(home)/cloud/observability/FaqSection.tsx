@@ -8,8 +8,14 @@ const FAQS: MarketingFaq[] = [
   {
     question: "How is OpenUI Observability different from tracing tools?",
     answer: [
-      "Tracing tools show how your agent ran. OpenUI Observability shows what users experienced, including generated UI, interactions, errors, corrections, and fallbacks.",
+      "Tracing tools show how your agent ran. OpenUI Observability starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
       "They work together. Export flagged responses as eval cases to tools such as Braintrust or LangSmith.",
+    ],
+  },
+  {
+    question: "Can my team comment on sessions?",
+    answer: [
+      "Yes. Add an annotation to any response in a session and @mention a teammate. Every annotation is listed on the Annotations page, with a link back to its session.",
     ],
   },
   {
