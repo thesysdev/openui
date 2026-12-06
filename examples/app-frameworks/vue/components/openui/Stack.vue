@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
-import type { StackSchema } from "~/lib/schemas";
+import { useRenderNode } from "@openuidev/vue-lang";
 
-const { props } = defineProps<ComponentRenderProps<typeof StackSchema>>();
+const { props } = defineProps<{ props: { children?: unknown } }>();
+const renderNode = useRenderNode();
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <RenderNode :value="props.children" />
+    <component v-if="props.children" :is="() => renderNode(props.children)" />
   </div>
 </template>

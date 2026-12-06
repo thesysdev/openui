@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Renderer, type ActionEvent } from "@openuidev/vue-lang";
-import { library } from "~/lib/library";
+import { Renderer, type ActionEvent, type Library } from "@openuidev/vue-lang";
 
-const props = defineProps<{ parts: any[]; isStreaming: boolean }>();
-const emit = defineEmits<{ action: [ActionEvent] }>();
+const props = defineProps<{
+  parts: any[];
+  library: Library;
+  isStreaming: boolean;
+  onAction: (event: ActionEvent) => void;
+}>();
 
 const textContent = computed(() =>
   props.parts
@@ -63,7 +66,7 @@ function getToolName(part: any): string {
         :response="textContent"
         :library="library"
         :is-streaming="isStreaming"
-        @action="emit('action', $event)"
+        :on-action="onAction"
       />
     </div>
   </div>

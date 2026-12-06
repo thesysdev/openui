@@ -1,6 +1,5 @@
 import { createLibrary, defineComponent, type PromptOptions } from "@openuidev/vue-lang";
-import type { Component } from "vue";
-import { ButtonSchema, CardSchema, ChartSchema, StackSchema, TextContentSchema } from "./schemas";
+import { z } from "zod";
 
 const placeholder = { name: "OpenUISpecPlaceholder" };
 
@@ -9,50 +8,74 @@ const placeholder = { name: "OpenUISpecPlaceholder" };
  * no Vue compiler), so it calls this with placeholders. The client passes the
  * real renderers.
  */
-export function createOpenUILibrary(
-  renderers: Record<"TextContent" | "Button" | "Chart" | "Card" | "Stack", Component> = {
+export function createOpenUILibrary(components?: {
+  TextContent: unknown;
+  Button: unknown;
+  Chart: unknown;
+  Card: unknown;
+  Stack: unknown;
+}) {
+  const renderers = components ?? {
     TextContent: placeholder,
     Button: placeholder,
     Chart: placeholder,
     Card: placeholder,
     Stack: placeholder,
-  },
-) {
+  };
+
+  const TextContentDef = defineComponent({
+    name: "TextContent",
+    props: z.object({ text: z.string() }),
+    description: "Displays a block of text. Supports markdown formatting within the string.",
+    component: renderers.TextContent as never,
+  });
+
+  const ButtonDef = defineComponent({
+    name: "Button",
+    props: z.object({
+      label: z.string(),
+      action: z.string().optional(),
+    }),
+    description:
+      "A clickable button. The label is shown to the user and used as the follow-up message.",
+    component: renderers.Button as never,
+  });
+
+  const ChartDef = defineComponent({
+    name: "Chart",
+    props: z.object({
+      title: z.string(),
+      type: z.enum(["bar", "line", "pie", "doughnut"]),
+      labels: z.array(z.string()),
+      values: z.array(z.number()),
+      datasetLabel: z.string().optional(),
+    }),
+    description:
+      "Renders a chart. Use bar for comparisons, line for trends, pie/doughnut for proportions.",
+    component: renderers.Chart as never,
+  });
+
+  const CardDef = defineComponent({
+    name: "Card",
+    props: z.object({
+      title: z.string(),
+      children: z.array(z.union([TextContentDef.ref, ButtonDef.ref, ChartDef.ref])),
+    }),
+    description: "A card container with a title and child components",
+    component: renderers.Card as never,
+  });
+
+  const StackDef = defineComponent({
+    name: "Stack",
+    props: z.object({
+      children: z.array(z.union([CardDef.ref, TextContentDef.ref, ButtonDef.ref, ChartDef.ref])),
+    }),
+    description: "Vertical layout container. Use as the root.",
+    component: renderers.Stack as never,
+  });
+
   return createLibrary({
-    components: [
-      defineComponent({
-        name: "TextContent",
-        props: TextContentSchema,
-        description: "Displays a block of text. Supports markdown formatting within the string.",
-        component: renderers.TextContent,
-      }),
-      defineComponent({
-        name: "Button",
-        props: ButtonSchema,
-        description:
-          "A clickable button. The label is shown to the user and used as the follow-up message.",
-        component: renderers.Button,
-      }),
-      defineComponent({
-        name: "Chart",
-        props: ChartSchema,
-        description:
-          "Renders a chart. Use bar for comparisons, line for trends, pie/doughnut for proportions.",
-        component: renderers.Chart,
-      }),
-      defineComponent({
-        name: "Card",
-        props: CardSchema,
-        description: "A card container with a title and child components",
-        component: renderers.Card,
-      }),
-      defineComponent({
-        name: "Stack",
-        props: StackSchema,
-        description: "Vertical layout container. Use as the root.",
-        component: renderers.Stack,
-      }),
-    ],
+    components: [TextContentDef, ButtonDef, ChartDef, CardDef, StackDef],
     root: "Stack",
   });
 }

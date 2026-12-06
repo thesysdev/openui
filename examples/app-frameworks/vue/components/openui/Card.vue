@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
-import type { CardSchema } from "~/lib/schemas";
+import { useRenderNode } from "@openuidev/vue-lang";
 
-const { props } = defineProps<ComponentRenderProps<typeof CardSchema>>();
+const { props } = defineProps<{ props: { title?: string; children?: unknown } }>();
+const renderNode = useRenderNode();
 </script>
 
 <template>
@@ -13,7 +13,7 @@ const { props } = defineProps<ComponentRenderProps<typeof CardSchema>>();
       {{ props.title }}
     </h3>
     <div v-if="props.children" class="space-y-2">
-      <RenderNode :value="props.children" />
+      <component :is="() => renderNode(props.children)" />
     </div>
   </div>
 </template>

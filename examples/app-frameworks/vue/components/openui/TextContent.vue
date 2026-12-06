@@ -2,13 +2,11 @@
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { computed } from "vue";
-import type { ComponentRenderProps } from "@openuidev/vue-lang";
-import type { TextContentSchema } from "~/lib/schemas";
 
-const { props } = defineProps<ComponentRenderProps<typeof TextContentSchema>>();
+const { props } = defineProps<{ props: { text?: string } }>();
 
 // The model writes markdown here, so render it. Sanitize because it ends up in v-html.
-const html = computed(() => DOMPurify.sanitize(marked.parse(props.text, { async: false })));
+const html = computed(() => DOMPurify.sanitize(marked.parse(props.text ?? "", { async: false })));
 </script>
 
 <template>

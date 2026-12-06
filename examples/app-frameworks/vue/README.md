@@ -13,20 +13,13 @@ A chat application built with [Nuxt 3](https://nuxt.com), [Vercel AI SDK](https:
 
 ### Prerequisites
 
-- Node.js 20.19+ or 22.12+
-- pnpm
-- An OpenUI Cloud API key (https://console.thesys.dev/keys), required: set `THESYS_API_KEY`.
+- Node.js 18+
+- pnpm, npm, or Bun
+- An OpenUI Cloud API key (https://console.thesys.dev/keys)
 
 ### Install dependencies
 
-The example uses `@openuidev/vue-lang` and `@openuidev/lang-core` from this repository (`link:` dependencies). Build them first, from the repository root:
-
-```bash
-pnpm install
-pnpm --filter @openuidev/lang-core --filter @openuidev/vue-lang build
-```
-
-Then, from this example directory:
+From this example directory:
 
 ```bash
 pnpm install --ignore-workspace
@@ -73,8 +66,7 @@ components/
     ├── Button.vue
     └── Chart.vue
 lib/
-├── schemas.ts                 # Zod props schemas, also typing the Vue components' props
-├── define-library.ts          # Shared library (server cannot import .vue files)
+├── define-library.ts          # Shared schemas (server cannot import .vue files)
 ├── library.ts                 # Vue renderers wired onto those schemas
 └── tools.ts                   # AI tool definitions (weather, stocks, math, search)
 server/
@@ -86,7 +78,7 @@ assets/
 ## Adding components
 
 1. Create a Vue component in `components/openui/`
-2. Add its schema to `lib/schemas.ts`, register it in `lib/define-library.ts` and wire the Vue file in `lib/library.ts`
+2. Register it in `lib/define-library.ts` and wire the Vue file in `lib/library.ts`
 3. Restart the dev server so the chat route picks up the new spec
 
 See the [`@openuidev/vue-lang` README](../../../packages/vue-lang/README.md) for the full API.
