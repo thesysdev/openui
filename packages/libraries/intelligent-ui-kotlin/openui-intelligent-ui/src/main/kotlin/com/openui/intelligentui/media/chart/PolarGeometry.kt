@@ -111,7 +111,8 @@ internal fun ChartData.polarGeometry(plot: ChartPlot, hidden: Set<String>): Pola
             ChartArc(arc.start + outerTrim, 2 * (half - outerTrim)),
             ChartArc(arc.start + innerTrim, 2 * (half - innerTrim)),
             if (fullCircle) ChartPoint(0f, 0f) else ChartPoint((sin(middle) * 8).toFloat(), (-cos(middle) * 8).toFloat()),
-            ChartHit(slice.rowIndex, 0, "${slice.label}\n$value"))
+            ChartHit(slice.rowIndex, 0, "${slice.label}\n$value", slice.label,
+                listOf(ChartHitItem(seriesKeys.firstOrNull().orEmpty().ifEmpty { "value" }, value, colors.getValue(slice.rowIndex)))))
     }
     return PolarGeometry(ChartPoint(plot.width / 2, plot.height / 2), outer, inner, sectors, legend, inset, band)
 }

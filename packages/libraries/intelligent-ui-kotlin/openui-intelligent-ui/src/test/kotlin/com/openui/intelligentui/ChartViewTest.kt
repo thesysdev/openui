@@ -32,10 +32,11 @@ class ChartViewTest {
         assertEquals(emptyList(), lastErrors.map { it.message })
         val plot = nodes().first { description(it).startsWith("Bar chart") }.boundsInRoot
         tap(Offset(plot.center.x / 2, plot.center.y / 2))
-        assertTrue("April\nsales: 25\ncosts: 12" in texts(), texts().toString())
+        // The tooltip: the category, then each series' name and value.
+        assertTrue(texts().containsAll(listOf("April", "sales", "25", "costs", "12")), texts().toString())
         click("sales")
         tap(Offset(plot.center.x / 2, plot.center.y / 2))
-        assertTrue("April\ncosts: 12" in texts(), texts().toString())
+        assertTrue(texts().containsAll(listOf("April", "costs", "12")) && "25" !in texts(), texts().toString())
         click("costs")
         assertTrue(nodes().any { description(it).endsWith(", costs") })
     }

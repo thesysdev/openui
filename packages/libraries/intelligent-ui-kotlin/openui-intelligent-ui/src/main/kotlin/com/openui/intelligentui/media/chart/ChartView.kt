@@ -13,7 +13,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import com.openui.intelligentui.oiuShadow
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -63,30 +79,42 @@ import com.openui.intelligentui.IntelligentUITheme
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** A chart's plot laid out in a room of some width and height (dp): its geometry and the space around it. */
+private class ChartLayout(
+    val geometry: ChartGeometry,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    /** The width of the plot. Wider than the room beside the y axis when [scrolls]. */
+    val contentWidth: Float,
+    val scrolls: Boolean,
+    val labels: ChartAxisLabels?,
+)
+
+/** A pointer's hit and where the pointer was, in the plot's own pixels (before any scroll). */
+private class ChartPointer(val hit: ChartHit, val position: Offset)
+
 @Composable
 internal fun ChartView(model: ChartData, modifier: Modifier = Modifier) {
     val theme = IntelligentUITheme.current
     val palette = theme.colors.charts
-    val axisStyle = theme.typography.caption.copy(color = theme.colors.muted)
+    // Upstream's tick labels: 12 on a line of 15.
+    val axisStyle = theme.typography.caption.copy(color = theme.colors.muted, lineHeight = 15.sp)
     val measurer = rememberTextMeasurer()
     val polar = model.kind.isPolar
-    val tooltipShape = RoundedCornerShape(theme.radii.sm)
     val legendKeys = if (polar) model.slices.map { it.label } else model.seriesKeys
     // Saved: the series a reader turned off stay off through a rotation or a scroll out of a lazy list.
     var hidden by rememberSaveable(model.kind, legendKeys, stateSaver = HiddenSeriesSaver) { mutableStateOf(emptySet<String>()) }
-    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var room by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
-    val left = if (polar) 0f else 48f
-    val top = if (polar) 0f else 10f
-    val right = if (polar) 0f else 18f
-    val bottom = if (polar) 0f else 26f
-    val plotWidth = canvasSize.width / density.density - left - right
-    val plotHeight = canvasSize.height / density.density - top - bottom
-    val geometry = remember(model, plotWidth, plotHeight, hidden) { model.geometry(plotWidth, plotHeight, hidden) }
-    var hit by remember(geometry) { mutableStateOf<ChartHit?>(null) }
-    val axisLabels = remember(geometry, measurer, axisStyle, density) {
-        (geometry as? CartesianGeometry)?.let { with(density) { measureAxisLabels(it, measurer, axisStyle, left) } }
+    val layout = remember(model, room, hidden, measurer, axisStyle, density) {
+        with(density) { chartLayout(model, room.width / density.density, room.height / density.density, hidden, measurer, axisStyle) }
     }
+    val geometry = layout.geometry
+    var pointer by remember(geometry) { mutableStateOf<ChartPointer?>(null) }
+    val hit = pointer?.hit
+    val scroll = rememberScrollState()
     val visible = geometry.legend.filterNot { it.hidden }
     val summary = buildString {
         append(model.kind.name.replaceFirstChar { it.uppercase() })
@@ -101,65 +129,115 @@ internal fun ChartView(model: ChartData, modifier: Modifier = Modifier) {
             append(visible.joinToString { it.label })
         }
     }
+    // A mouse shows the values under it as it moves. A finger shows them where it presses and as it
+    // drags, and they stay when it lifts; a tap on what is already shown puts it away. A drag another
+    // gesture took (the plot's own scroll, the page's) leaves what was shown as it was.
+    val hover = Modifier.pointerInput(geometry, density, layout) {
+        awaitPointerEventScope {
+            var before: ChartPointer? = null
+            var taken = false
+            var moved = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+                val change = event.changes.firstOrNull() ?: continue
+                val point = ChartPoint(change.position.x / density.density, change.position.y / density.density - layout.top)
+                fun at(): ChartPointer? = geometry.hit(point)?.let { ChartPointer(it, change.position) }
+                val mouse = change.type == PointerType.Mouse
+                when (event.type) {
+                    PointerEventType.Exit -> if (mouse) pointer = null
+                    PointerEventType.Enter -> if (mouse) pointer = at()
+                    PointerEventType.Press -> if (!mouse) {
+                        before = pointer
+                        taken = false
+                        moved = false
+                        pointer = at()
+                    }
+                    PointerEventType.Move -> when {
+                        mouse -> pointer = at()
+                        taken || !change.pressed -> Unit
+                        change.isConsumed -> {
+                            taken = true
+                            pointer = before
+                        }
+                        else -> at().let { next ->
+                            if (next?.hit != pointer?.hit) moved = true
+                            pointer = next
+                        }
+                    }
+                    PointerEventType.Release -> when {
+                        mouse -> if (!change.isConsumed) pointer = at()
+                        taken -> Unit
+                        change.isConsumed -> pointer = before
+                        else -> at().let { next -> pointer = if (!moved && before?.hit == next?.hit) null else next }
+                    }
+                }
+            }
+        }
+    }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val polarSize = if (maxWidth >= 400.dp) (maxWidth - theme.spacing.group) / 2 else maxWidth
-        val plot = @Composable {
-            val plotModifier = if (polar) {
-                Modifier.size(polarSize.coerceAtMost(300.dp))
-            } else {
-                Modifier.fillMaxWidth().height((model.height ?: 296.0).coerceAtMost(32_000.0).dp)
+        // A given height is the whole chart's, its legend included (as upstream); the plot takes what is left.
+        val given = model.height?.coerceAtMost(32_000.0)?.dp.takeIf { !polar }
+        val plot = @Composable { fill: Modifier? ->
+            val plotModifier = when {
+                polar -> Modifier.size(polarSize.coerceAtMost(300.dp))
+                fill != null -> Modifier.fillMaxWidth().then(fill)
+                else -> Modifier.fillMaxWidth().height(given ?: 296.dp)
             }
-            Box(plotModifier, contentAlignment = Alignment.Center) {
-                Canvas(
-                    Modifier.matchParentSize().onSizeChanged { canvasSize = it }
-                        .semantics { contentDescription = summary }
-                        .pointerInput(geometry, density) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val pointer = event.changes.firstOrNull() ?: continue
-                                    val point = ChartPoint(pointer.position.x / density.density - left,
-                                        pointer.position.y / density.density - top)
-                                    when (event.type) {
-                                        PointerEventType.Exit -> hit = null
-                                        PointerEventType.Enter, PointerEventType.Move ->
-                                            if (pointer.type == PointerType.Mouse) hit = geometry.hit(point)
-                                        PointerEventType.Release ->
-                                            if (!pointer.isConsumed) {
-                                                val next = geometry.hit(point)
-                                                hit = if (pointer.type != PointerType.Mouse && hit == next) null else next
-                                            }
+            Box(plotModifier.onSizeChanged { room = it }) {
+                if (geometry is PolarGeometry) {
+                    Canvas(Modifier.matchParentSize().semantics { contentDescription = summary }.then(hover)) {
+                        scale(this.density, pivot = Offset.Zero) { drawPolar(geometry, palette, theme.colors.surface, hit) }
+                    }
+                } else if (geometry is CartesianGeometry) {
+                    // The plot is drawn left to right in every layout direction, its y axis on the left.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(Modifier.matchParentSize()) {
+                            Canvas(Modifier.width(layout.left.dp).fillMaxHeight()) {
+                                layout.labels?.let { drawYLabels(geometry, it, layout.top * this.density) }
+                            }
+                            // Categories that do not fit side by side scroll under the y axis, as upstream.
+                            Box(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll, enabled = layout.scrolls)) {
+                                Canvas(
+                                    Modifier.width((layout.contentWidth + layout.right).dp).fillMaxHeight()
+                                        .semantics { contentDescription = summary }.then(hover),
+                                ) {
+                                    translate(0f, layout.top * this.density) {
+                                        scale(this.density, pivot = Offset.Zero) {
+                                            val category = hit?.let { model.categories.indexOf(model.rows[it.rowIndex].label) }
+                                            drawCartesian(geometry, palette, theme.colors.border, theme.colors.canvas,
+                                                theme.colors.ink, hit, category)
+                                        }
+                                        layout.labels?.let { drawXLabels(geometry, it, layout.right * this.density) }
                                     }
                                 }
                             }
-                        },
-                ) {
-                    translate(left * this.density, top * this.density) {
-                        scale(this.density, pivot = Offset.Zero) {
-                            when (geometry) {
-                                is CartesianGeometry -> {
-                                    val category = hit?.let { model.categories.indexOf(model.rows[it.rowIndex].label) }
-                                    drawCartesian(geometry, palette, theme.colors.border, theme.colors.canvas, hit, category)
-                                }
-                                is PolarGeometry -> drawPolar(geometry, palette, theme.colors.surface, hit)
-                            }
-                        }
-                        if (geometry is CartesianGeometry && axisLabels != null) {
-                            drawAxes(geometry, axisLabels, left * this.density, right * this.density)
                         }
                     }
                 }
                 if (model.kind == ChartKind.scatter && model.seriesKeys.isEmpty()) {
-                    BasicText("No data available", style = axisStyle)
+                    BasicText("No data available", Modifier.align(Alignment.Center), style = axisStyle)
                 }
-                hit?.let {
-                    BasicText(
-                        it.text,
-                        Modifier.align(Alignment.TopEnd).padding(theme.spacing.inner)
-                            .background(theme.colors.canvas, tooltipShape)
-                            .border(1.dp, theme.colors.border, tooltipShape).padding(theme.spacing.inner),
-                        style = theme.typography.textSm.copy(color = theme.colors.ink),
+                pointer?.let { shown ->
+                    // Beside the pointer: to its right, or to its left where the right has no room, and inside the chart.
+                    val anchor = Offset(
+                        shown.position.x + if (polar) 0f else layout.left * density.density - scroll.value,
+                        shown.position.y,
                     )
+                    ChartTooltip(shown.hit, palette, Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
+                        val edge = 8.dp.roundToPx()
+                        val gap = 20.dp.roundToPx()
+                        val card = measurable.measure(Constraints(maxWidth = (constraints.maxWidth - 2 * edge).coerceAtLeast(0)))
+                        val x = (anchor.x + gap).roundToInt().let {
+                            if (it + card.width + edge > room.width) (anchor.x - gap).roundToInt() - card.width else it
+                        }
+                        layout(0, 0) {
+                            card.place(
+                                x.coerceIn(edge, (room.width - edge - card.width).coerceAtLeast(edge)),
+                                anchor.y.roundToInt().coerceIn(edge, (room.height - edge - card.height).coerceAtLeast(edge)),
+                            )
+                        }
+                    })
                 }
             }
         }
@@ -169,14 +247,65 @@ internal fun ChartView(model: ChartData, modifier: Modifier = Modifier) {
         }
         if (polar && maxWidth >= 400.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(theme.spacing.group), verticalAlignment = Alignment.CenterVertically) {
-                plot()
+                plot(null)
                 Box(Modifier.weight(1f)) { legend() }
             }
         } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(theme.spacing.inner)) {
-                plot()
-                if (geometry.legend.isNotEmpty()) legend()
+            val withLegend = geometry.legend.isNotEmpty()
+            Column(
+                if (given != null && withLegend) Modifier.height(given) else Modifier,
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(theme.spacing.inner),
+            ) {
+                plot(if (given != null && withLegend) Modifier.weight(1f) else null)
+                if (withLegend) legend()
             }
+        }
+    }
+}
+
+/**
+ * The values under the pointer, as upstream's tooltip shows them: the category, then a line for each
+ * series with its colour, its name and its value. One or two series put the value under the name; more
+ * put it at the end of the line. Past ten series it shows the first five and how many more there are.
+ */
+@Composable
+private fun ChartTooltip(hit: ChartHit, palette: List<Color>, modifier: Modifier = Modifier) {
+    val theme = IntelligentUITheme.current
+    val shape = RoundedCornerShape(theme.radii.md)
+    val text = theme.typography.caption.copy(lineHeight = 15.sp)
+    val name = text.copy(color = theme.colors.muted)
+    val value = text.copy(color = theme.colors.ink, fontFeatureSettings = "tnum")
+    val rule = @Composable { Box(Modifier.fillMaxWidth().height(1.dp).background(theme.colors.border)) }
+    val shown = if (hit.items.size > 10) hit.items.take(5) else hit.items
+    val stacked = hit.items.size <= 2
+    Column(
+        modifier.widthIn(min = 128.dp, max = 240.dp).width(IntrinsicSize.Max)
+            .oiuShadow(theme.shadowSm, shape).background(theme.colors.canvas, shape)
+            .border(1.dp, theme.colors.border, shape).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        BasicText(hit.label, style = text.copy(color = theme.colors.ink))
+        if (shown.isNotEmpty()) rule()
+        shown.forEachIndexed { index, item ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically) {
+                Box(Modifier.padding(top = if (stacked) 2.dp else 0.dp).size(10.dp)
+                    .background(palette[item.colorIndex], RoundedCornerShape(2.dp)))
+                if (stacked) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        BasicText(item.name, style = name)
+                        BasicText(item.value, style = value, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                } else {
+                    BasicText(item.name, Modifier.weight(1f), style = name)
+                    BasicText(item.value, style = value, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (index < shown.lastIndex) rule()
+        }
+        if (shown.size < hit.items.size) {
+            rule()
+            BasicText("${hit.items.size - shown.size} more", style = name)
         }
     }
 }
@@ -237,6 +366,7 @@ private fun DrawScope.drawCartesian(
     palette: List<Color>,
     grid: Color,
     canvas: Color,
+    ink: Color,
     hit: ChartHit?,
     activeCategory: Int?,
 ) {
@@ -254,14 +384,18 @@ private fun DrawScope.drawCartesian(
     }
     val activeTick = activeCategory?.let { geometry.xTicks.getOrNull(it) }
     activeTick?.let {
-        val band = width / geometry.xTicks.size
         if (geometry.bars.isNotEmpty()) {
-            drawRect(grid.copy(alpha = 0.4f), Offset(it.position - band / 2, 0f), Size(band, height))
-        } else drawLine(grid, Offset(it.position, 0f), Offset(it.position, height), 1f)
+            // The category under the pointer: a faint band as wide as its bars' band.
+            val band = width / geometry.xTicks.size * 0.8f
+            drawRoundRect(ink.copy(alpha = 0.04f), Offset(it.position - band / 2, 0f), Size(band, height), CornerRadius(4f))
+        } else {
+            drawLine(grid, Offset(it.position, 0f), Offset(it.position, height), 1f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f)))
+        }
     }
     for (bar in geometry.bars) {
         val bounds = bar.bounds
-        val color = palette[bar.colorIndex].let { if (hit == null || hit.rowIndex == bar.rowIndex) it else it.copy(alpha = 0.45f) }
+        val color = palette[bar.colorIndex]
         val rect = Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
         // The outer end of a bar is rounded, by no more than half its width or height.
         val corner = CornerRadius(minOf(4f, rect.width / 2, rect.height / 2))
@@ -271,6 +405,11 @@ private fun DrawScope.drawCartesian(
                 addRoundRect(if (bar.roundedEnd > 0) RoundRect(rect, topLeft = corner, topRight = corner)
                     else RoundRect(rect, bottomLeft = corner, bottomRight = corner))
             }, color)
+        }
+        // Upstream's bars carry a faint light line down their middle, clear of both ends.
+        if (rect.height >= 8f && rect.width >= 3f) {
+            drawLine(Color.White.copy(alpha = 0.3f), Offset(rect.center.x, rect.top + 6f),
+                Offset(rect.center.x, rect.bottom - 6f), 1f, cap = StrokeCap.Round)
         }
     }
     for (curve in geometry.curves) {
@@ -294,8 +433,15 @@ private fun DrawScope.drawCartesian(
                 0.05f to color.copy(alpha = 0.6f), 0.95f to color.copy(alpha = 0f), startY = bounds.top, endY = bounds.bottom))
         }
         drawPath(path, color, style = Stroke(width = 2f))
-        val active = activeTick?.let { tick -> curve.points.firstOrNull { it.x == tick.position } }
-        (active ?: curve.points.singleOrNull())?.let { drawCircle(color, 4f, Offset(it.x, it.y)) }
+        curve.points.singleOrNull()?.let { drawCircle(color, 3f, Offset(it.x, it.y)) }
+    }
+    // Over every curve: a dot on each at the category under the pointer, ringed in the canvas colour.
+    if (activeTick != null) for (curve in geometry.curves) {
+        val active = curve.points.firstOrNull { it.x == activeTick.position } ?: continue
+        val center = Offset(active.x, active.y)
+        drawCircle(canvas, 4f, center)
+        drawCircle(grid, 4f, center, style = Stroke(1f))
+        drawCircle(palette[curve.colorIndex], 2f, center)
     }
     for (dot in geometry.dots) {
         val center = Offset(dot.position.x, dot.position.y)
@@ -317,43 +463,110 @@ private fun Path.smoothTo(points: List<ChartPoint>) {
     }
 }
 
-/** The axis labels of one layout of a chart, measured once: drawing only places them. A null x label is one left out. */
-private class ChartAxisLabels(val y: List<TextLayoutResult>, val x: List<TextLayoutResult?>)
+/** The axis labels of one layout of a chart, measured once: drawing only places them. */
+private class ChartAxisLabels(val y: List<TextLayoutResult>, val x: List<TextLayoutResult>)
 
 /**
- * Measures the axis labels. The x axis shows every label whole: when they do not fit side by side it
- * shows every second, third, ... one, as upstream's charts do, and never cuts a label short unless
- * it alone is wider than the plot.
+ * Lays a chart out in a room [width] by [height] (dp), much as upstream's charts do. The y axis is as
+ * wide as its widest label. A bar, line or area chart gives each category 72, or more (up to three
+ * times that, and half the room) where a label needs it to show whole on up to three lines; categories
+ * that do not fit side by side, even at 56 each, make the plot wider than the room, and it scrolls. Every category's label is
+ * drawn, wrapped between words and cut short only when it still does not fit.
  */
-private fun Density.measureAxisLabels(geometry: CartesianGeometry, measurer: TextMeasurer, style: TextStyle, left: Float): ChartAxisLabels {
-    val (width, _) = geometry.plot
-    val yRoom = ((left - 6) * density).toInt().coerceAtLeast(1)
-    val y = geometry.yTicks.map {
-        measurer.measure(it.label, style, maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = yRoom))
+private fun Density.chartLayout(
+    model: ChartData,
+    width: Float,
+    height: Float,
+    hidden: Set<String>,
+    measurer: TextMeasurer,
+    style: TextStyle,
+): ChartLayout {
+    if (model.kind.isPolar) return ChartLayout(model.geometry(width, height, hidden), 0f, 0f, 0f, 0f, width, false, null)
+    val top = 10f
+    val line = style.lineHeight.toPx() / density
+    val oneLine = maxOf(line + 13f, 30f)
+    val scatter = model.kind == ChartKind.scatter
+    // A scatter plot keeps room for the half of a dot that sits on its last value.
+    val right = if (scatter) 8f else 0f
+    fun wide(text: String): Float = measurer.measure(text, style, maxLines = 1).size.width / density
+    fun pixels(dp: Float): Int = (dp * density).toInt().coerceIn(1, 30_000)
+    val rough = model.geometry(100f, height - top - oneLine, hidden) as CartesianGeometry
+    val left = (ceil(rough.yTicks.maxOfOrNull { wide(it.label) } ?: 0f) + 10f).coerceIn(20f, maxOf(20f, minOf(200f, width / 2)))
+    val room = (width - left - right).coerceAtLeast(0f)
+    fun yLabels(geometry: CartesianGeometry) = geometry.yTicks.map {
+        measurer.measure(it.label, style, maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = pixels(left - 4f)))
     }
-    val ticks = geometry.xTicks
-    val plotWidth = (width * density).toInt().coerceIn(1, 30_000)
-    val whole = ticks.map {
-        measurer.measure(it.label, style, maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = plotWidth))
+    if (scatter) {
+        val geometry = model.geometry(room, height - top - oneLine, hidden) as CartesianGeometry
+        val x = geometry.xTicks.map { measurer.measure(it.label, style, maxLines = 1) }
+        return ChartLayout(geometry, left, top, right, oneLine, room, false, ChartAxisLabels(yLabels(geometry), x))
     }
-    val slot = width * density / maxOf(1, if (geometry.xScale == null) ticks.size else ticks.size - 1)
-    val widest = whole.maxOfOrNull { it.size.width } ?: 0
-    val step = if (slot <= 0f) 1 else kotlin.math.ceil((widest + 8.dp.toPx()) / slot).toInt().coerceAtLeast(1)
-    return ChartAxisLabels(y, whole.mapIndexed { index, label -> label.takeIf { index % step == 0 } })
+    val count = model.categories.size.coerceAtLeast(1)
+    val share = if (model.kind == ChartKind.bar) 0.8f else 1f
+    val lines = (((height - top) * 0.5f - 13f) / line).toInt().coerceIn(1, 3)
+    val blank = Regex("\\s+")
+    /** Whether the label shows whole in [within]: on one line, or wrapped between words into the lines there are. */
+    fun fits(label: String, within: Float): Boolean = when {
+        wide(label) <= within -> true
+        lines <= 1 || label.split(blank).any { wide(it) > within } -> false
+        else -> measurer.measure(label, style, constraints = Constraints(maxWidth = pixels(within))).lineCount <= lines
+    }
+    val base = 72f
+    var slot = base
+    if (room > base) {
+        val most = maxOf(base, minOf(3 * base, room / 2))
+        var needed = base * share
+        for (label in model.categories.take(200)) {
+            if (fits(label, needed) || !fits(label, most * share)) continue
+            var low = needed
+            var high = minOf(most * share, wide(label))
+            repeat(8) {
+                val middle = (low + high) / 2
+                if (fits(label, middle)) high = middle else low = middle
+            }
+            needed = high
+        }
+        if (needed > base * share) {
+            val tight = ceil(needed / share)
+            val even = room / count
+            slot = minOf(most, maxOf(base, if (tight <= even) minOf(tight + 8f, even) else tight + 8f))
+        }
+    }
+    // A narrow room (a phone) squeezes its categories to 56 before it scrolls, unless a label asked for more.
+    val scrolls = count * (if (slot == base) 56f else slot) > room + 0.5f
+    val content = if (scrolls) count * slot else room
+    if (!scrolls) slot = minOf(slot, content / count)
+    val pitch = when {
+        model.kind == ChartKind.bar || count < 2 -> content / count
+        else -> (content - minOf(slot, content)) / (count - 1)
+    }
+    val x = model.categories.map {
+        measurer.measure(it, style.copy(textAlign = TextAlign.Center), maxLines = lines, overflow = TextOverflow.Ellipsis,
+            constraints = Constraints(maxWidth = pixels(maxOf(pitch, minOf(slot, content)) * share - 4f)))
+    }
+    val bottom = maxOf((x.maxOfOrNull { it.lineCount } ?: 1) * line + 13f, 30f)
+    val geometry = model.geometry(content, height - top - bottom, hidden, slot) as CartesianGeometry
+    return ChartLayout(geometry, left, top, right, bottom, content, scrolls, ChartAxisLabels(yLabels(geometry), x))
 }
 
-private fun DrawScope.drawAxes(geometry: CartesianGeometry, labels: ChartAxisLabels, left: Float, right: Float) {
-    val (width, height) = geometry.plot
-    if (width <= 0 || height <= 0) return
+/** The y axis: each tick's label ends a little before the plot, centred on its grid line. */
+private fun DrawScope.drawYLabels(geometry: CartesianGeometry, labels: ChartAxisLabels, top: Float) {
+    if (geometry.plot.width <= 0 || geometry.plot.height <= 0) return
     geometry.yTicks.forEachIndexed { index, tick ->
         val label = labels.y.getOrNull(index) ?: return@forEachIndexed
-        drawText(label, topLeft = Offset(-label.size.width - 6.dp.toPx(), tick.position * density - label.size.height / 2f))
+        drawText(label, topLeft = Offset(size.width - label.size.width - 6.dp.toPx(), top + tick.position * density - label.size.height / 2f))
     }
+}
+
+/** The x axis: each label centred under its tick, kept inside the plot. */
+private fun DrawScope.drawXLabels(geometry: CartesianGeometry, labels: ChartAxisLabels, right: Float) {
+    val (width, height) = geometry.plot
+    if (width <= 0 || height <= 0) return
     geometry.xTicks.forEachIndexed { index, tick ->
         val label = labels.x.getOrNull(index) ?: return@forEachIndexed
         val x = tick.position * density - label.size.width / 2f
         drawText(label, topLeft = Offset(
-            x.coerceIn(-left, (width * density + right - label.size.width).coerceAtLeast(-left)),
+            x.coerceIn(0f, (width * density + right - label.size.width).coerceAtLeast(0f)),
             height * density + 4.dp.toPx(),
         ))
     }
