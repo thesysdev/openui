@@ -33,11 +33,31 @@ export interface ComponentRenderProps<P = Record<string, unknown>> extends Omit<
   renderNode: Snippet<[unknown]>;
 }
 
+// The schema's fields at the top level. A field named like one of the three props below is
+// reachable through `props` only.
+type FlatProps<P> = Omit<InferProps<P>, "props" | "renderNode" | "statementId">;
+
+/**
+ * A component's props with the schema's fields at the top level, next to `props`:
+ * `ComponentProps<typeof schema>` (or a props type).
+ *
+ * @example
+ * ```ts
+ * let { title, tone = "plain", renderNode }: ComponentProps<typeof schema> = $props();
+ * ```
+ */
+export type ComponentProps<P = Record<string, unknown>> = ComponentRenderProps<P> & FlatProps<P>;
+
 // Spelled out rather than ComponentRenderProps<P>, so a component typed by the schema and one
-// typed by its z.infer are compared by their props
-export type ComponentRenderer<P = Record<string, unknown>> = Component<
-  Omit<CoreRenderProps<InferProps<P>>, "renderNode"> & { renderNode: Snippet<[unknown]> }
->;
+// typed by its z.infer are compared by their props. `any` is any component: a library holds
+// components of every schema.
+export type ComponentRenderer<P = Record<string, unknown>> = 0 extends 1 & P
+  ? Component<any>
+  : Component<
+      Omit<CoreRenderProps<InferProps<P>>, "renderNode"> & {
+        renderNode: Snippet<[unknown]>;
+      } & FlatProps<P>
+    >;
 
 export type DefinedComponent<T extends $ZodObject = $ZodObject> = CoreDefinedComponent<
   T,

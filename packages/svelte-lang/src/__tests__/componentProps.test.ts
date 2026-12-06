@@ -1,7 +1,12 @@
 import type { Component } from "svelte";
 import { describe, expectTypeOf, it } from "vitest";
 import { z } from "zod/v4";
-import { defineComponent, type ComponentRenderProps } from "../lib/index.js";
+import {
+  createLibrary,
+  defineComponent,
+  type ComponentProps,
+  type ComponentRenderProps,
+} from "../lib/index.js";
 import Live from "./fixtures/Live.svelte";
 import Static from "./fixtures/Static.svelte";
 import { liveSchema } from "./fixtures/live.schema.js";
@@ -48,5 +53,33 @@ describe("ComponentRenderProps", () => {
     defineComponent({ ...base, component: Static });
     // @ts-expect-error props do not match the schema
     defineComponent({ ...base, component: WrongProps });
+  });
+
+  it("ComponentProps adds the schema's fields at the top level", () => {
+    expectTypeOf<ComponentProps<typeof schema>["title"]>().toEqualTypeOf<string>();
+    expectTypeOf<ComponentProps<typeof schema>["count"]>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<ComponentProps<typeof schema>["props"]>().toEqualTypeOf<z.infer<typeof schema>>();
+    // A field named like one of the three props is reachable through `props` only
+    const reserved = z.object({ props: z.string(), title: z.string() });
+    expectTypeOf<ComponentProps<typeof reserved>["props"]>().toEqualTypeOf<
+      z.infer<typeof reserved>
+    >();
+  });
+
+  it("defineComponent accepts a component that takes the fields and rejects a mismatch", () => {
+    const Flat = {} as Component<ComponentProps<typeof schema>>;
+    const Plain = {} as Component<{ title: string; count?: number }>;
+    const WrongType = {} as Component<{ title: number }>;
+    const Extra = {} as Component<{ title: string; missing: string }>;
+    const base = { name: "C", description: "c", props: schema };
+    const flat = defineComponent({ ...base, component: Flat });
+    // A component written without this package: its props are the schema's fields
+    const plain = defineComponent({ ...base, name: "P", component: Plain });
+    // @ts-expect-error a field of another type
+    defineComponent({ ...base, component: WrongType });
+    // @ts-expect-error a required prop the schema does not have
+    defineComponent({ ...base, component: Extra });
+    // Components of different schemas go into one library
+    createLibrary({ root: "C", components: [flat, plain] });
   });
 });

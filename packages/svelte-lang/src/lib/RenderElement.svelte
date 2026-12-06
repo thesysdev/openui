@@ -91,4 +91,6 @@
   {/if}
 {/snippet}
 
-<Comp props={el.props} {renderNode} statementId={el.statementId} />
+<!-- The schema's fields are passed at the top level too, so a component can take them straight
+     from $props(); `props`, `renderNode` and `statementId` win over a field of the same name. -->
+<Comp {...el.props} props={el.props} {renderNode} statementId={el.statementId} />

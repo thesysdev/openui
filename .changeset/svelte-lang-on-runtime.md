@@ -11,3 +11,5 @@ Breaking changes (see "Migration from 0.4" in the README):
 - `Renderer` without children wraps the root in two `div`s, as react-lang.
 - A new `initialState` adds or overwrites state instead of clearing unlisted forms.
 - A new `library` starts a new message (state resets, queries rerun): build it once at module scope.
+
+New: a component also receives the schema's fields as top-level props, so it can take them straight from `$props()`; type it `ComponentProps<typeof schema>`. `props` is still passed.

@@ -198,6 +198,25 @@ Call `getRendererQuery()` in a component under the root to read `{ isLoading, er
 
 `Renderer` accepts slot children to replace its default content composition.
 
+### Props at the top level
+
+A component also gets the schema's fields as its own props, so it can take them straight from `$props()`, with defaults. Type it `ComponentProps<typeof schema>`; `props` is still passed, and both forms work in one library.
+
+```svelte
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ text: z.string(), tone: z.string().optional() });
+</script>
+<script lang="ts">
+  import type { ComponentProps } from "@openuidev/svelte-lang";
+  let { text, tone = "plain" }: ComponentProps<typeof schema> = $props();
+</script>
+
+<h1 data-tone={tone}>{text}</h1>
+```
+
+Destructure from `$props()` only: `const { text } = props` copies the value once and does not follow the stream. A field named `props`, `renderNode` or `statementId` is reachable through `props` only.
+
 ### Children Rendering
 
 Svelte components receive `renderNode` as a **snippet prop** (not via context). Use it to render child element nodes:

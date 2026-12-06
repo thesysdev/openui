@@ -13,6 +13,7 @@ export type {
 } from "@openuidev/lang-core";
 export { createLibrary, defineComponent } from "./library.js";
 export type {
+  ComponentProps,
   ComponentRenderProps,
   ComponentRenderer,
   DefinedComponent,
