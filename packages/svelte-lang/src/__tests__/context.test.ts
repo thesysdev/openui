@@ -36,18 +36,16 @@ describe("getOpenUIContext() fields are live", () => {
     expect(view.container.textContent).toContain("done");
   });
 
-  it("ui.formName, and getFormName() as a string", async () => {
+  it("getFormName() gives the enclosing form's name when called, as a string", async () => {
     const view = renderProgram('root = Box("", [Live()])');
     expect(live(view).getAttribute("data-form")).toBe("-");
-    expect(live(view).textContent).toBe("no-form");
     await view.update({ response: 'root = Group("f", [Live()])' });
     expect(live(view).getAttribute("data-form")).toBe("f");
-    expect(live(view).textContent).toBe("in-form");
     await view.update({ response: 'root = Group("g", [Live()])' });
-    expect(live(view).getAttribute("data-form")).toBe("g");
+    expect(live(view).getAttribute("data-form")).toBe("f");
   });
 
-  it("ui.getFieldValue and ui.triggerAction use the form", async () => {
+  it("ui.getFieldValue and ui.triggerAction use getFormName()", async () => {
     const view = renderProgram(
       'root = Group("f", [Live("q"), LegacyField("q"), Probe("Send", @ToAssistant("s"))])',
     );

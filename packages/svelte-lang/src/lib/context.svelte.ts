@@ -51,9 +51,6 @@ export interface OpenUIContextValue {
   /** Whether any Query is currently fetching data. */
   readonly isQueryLoading: boolean;
 
-  /** The nearest Form's name (undefined outside a Form). `getOpenUIContext()` fills it in. */
-  readonly formName?: string;
-
   /** Get a field value. Top-level for $bindings, nested under formName for form fields. */
   getFieldValue: (formName: FormNameArg, name: string) => any;
 
@@ -110,7 +107,7 @@ export function setFormNameContext(formName: FormNameArg): void {
 
 /**
  * The OpenUI context for this component: `const ui = getOpenUIContext()`, then read
- * `ui.isStreaming`, `ui.formName`, ... where you need them (each read is live).
+ * `ui.isStreaming`, `ui.isQueryLoading`, ... where you need them (each read is live).
  * Throws if used outside a <Renderer />.
  */
 export function getOpenUIContext(): OpenUIContextValue {
@@ -118,14 +115,7 @@ export function getOpenUIContext(): OpenUIContextValue {
   if (!ctx) {
     throw new Error("getOpenUIContext must be used within a <Renderer /> component.");
   }
-  // The Renderer's context with this component's form name, as own members so a spread keeps them
-  return Object.defineProperties(
-    {},
-    {
-      ...Object.getOwnPropertyDescriptors(ctx),
-      formName: { get: formNameGetter(), enumerable: true },
-    },
-  ) as OpenUIContextValue;
+  return ctx;
 }
 
 /**
@@ -160,7 +150,7 @@ export function getSetFieldValue() {
 
 /**
  * The current form name (set by the nearest parent Form component), or undefined outside a
- * Form. Read once: use `getOpenUIContext().formName` for the live value.
+ * Form. Read when called.
  */
 export function getFormName(): string | undefined {
   return formNameGetter()();

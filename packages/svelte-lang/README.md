@@ -66,11 +66,12 @@ One app, split into files at the `<!-- @file name -->` lines: three components w
   });
 </script>
 <script lang="ts">
-  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import { getFormName, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
   let { props }: ComponentRenderProps<typeof schema> = $props();
   const ui = getOpenUIContext();
+  const formName = getFormName();
 </script>
-<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label, ui.formName, props.action)}>{props.label}</button>
+<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label, formName, props.action)}>{props.label}</button>
 
 <!-- @file library.ts -->
 import { createLibrary, defineComponent } from "@openuidev/svelte-lang";
@@ -240,13 +241,19 @@ the enclosing `Form`, if any). Bind `field.value` itself: a `$derived` copy or a
   });
 </script>
 <script lang="ts">
-  import { createStateField, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import {
+    createStateField,
+    getFormName,
+    getOpenUIContext,
+    type ComponentRenderProps,
+  } from "@openuidev/svelte-lang";
 
   let { props }: ComponentRenderProps<typeof schema> = $props();
 
   // Getters, so the field follows props that stream in or change
   const field = createStateField(() => props.name, () => props.value);
   const ui = getOpenUIContext();
+  const formName = getFormName();
 </script>
 
 {#each [1, 2, 3, 4, 5] as star}
@@ -256,7 +263,7 @@ the enclosing `Form`, if any). Bind `field.value` itself: a `$derived` copy or a
 {/each}
 <button
   disabled={ui.isStreaming}
-  onclick={() => ui.triggerAction("Submit rating", ui.formName, props.action)}
+  onclick={() => ui.triggerAction("Submit rating", formName, props.action)}
 >
   Submit
 </button>
@@ -340,7 +347,6 @@ Inside a component, `const ui = getOpenUIContext()` gives one object whose field
 | :-------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | `ui.isStreaming`                                                | Whether the model is still streaming                                    |
 | `ui.isQueryLoading`                                             | Whether any Query is fetching                                           |
-| `ui.formName`                                                   | The enclosing Form's name, undefined outside a Form                     |
 | `ui.triggerAction(label, formName?, action?)`                   | Fire an action (an action plan, a legacy `{ type, params }` or nothing) |
 | `ui.getFieldValue(formName, name)`                              | A form field's value                                                    |
 | `ui.setFieldValue(formName, componentType, name, value, save?)` | Set a form field's value                                                |
@@ -353,7 +359,7 @@ Naming: `get*` reads context, `set*Context` provides it, `create*` returns a rea
 | `createStateField(name, value)`                                  | A field bound to a `$variable` or stored as a form field. Takes getters: `createStateField(() => props.name, () => props.value)`; `field.value` is live, and assigning it calls `setValue` (`bind:value={field.value}`) |
 | `useSetDefaultValue(opts)`                                       | Set a field's default value once streaming completes                                                                                                                                                                    |
 | `setFormNameContext(name)`                                       | Give children a form name: a getter (`() => props.name`) or a fixed string                                                                                                                                              |
-| `getFormName()`                                                  | The form name when called (as in 0.4); `ui.formName` is the live value                                                                                                                                                  |
+| `getFormName()`                                                  | The enclosing Form's name when called, undefined outside a Form (as in 0.4)                                                                                                                                             |
 | `getIsStreaming()`                                               | A getter for `ui.isStreaming` (as in 0.4): `isStreaming()`                                                                                                                                                              |
 | `getTriggerAction()`, `getGetFieldValue()`, `getSetFieldValue()` | `ui.triggerAction`, `ui.getFieldValue`, `ui.setFieldValue` (as in 0.4)                                                                                                                                                  |
 
