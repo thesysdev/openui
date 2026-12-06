@@ -132,7 +132,13 @@ export const WelcomeDither = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     // Hidden by CSS under reduced motion, where no animationend would come.
-    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      !canvas ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)")?.matches)
+    ) {
+      return;
+    }
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false });
     if (!gl) return;
 
