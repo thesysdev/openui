@@ -12,6 +12,7 @@ import Probe from "./Probe.svelte";
 import Rows from "./Rows.svelte";
 import Setter from "./Setter.svelte";
 import Thrower from "./Thrower.svelte";
+import Wrap from "./Wrap.svelte";
 
 export const library = createLibrary({
   root: "Box",
@@ -21,6 +22,12 @@ export const library = createLibrary({
       props: z.object({ label: z.string().optional(), children: z.array(z.any()).optional() }),
       description: "A box",
       component: Box,
+    }),
+    defineComponent({
+      name: "Wrap",
+      props: z.object({ children: z.array(z.any()).optional() }),
+      description: "Wraps the context's triggerAction",
+      component: Wrap,
     }),
     defineComponent({
       name: "Probe",

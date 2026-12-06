@@ -9,7 +9,7 @@ import type {
 import type { ActionConfig } from "@openuidev/lang-core/runtime";
 import { getContext, setContext, untrack } from "svelte";
 import type { Library } from "./library.js";
-import { getRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelte.js";
+import { findRendererRuntime, type RendererRuntimeBinding } from "./runtime.svelte.js";
 
 // ─── OpenUI context ───
 
@@ -118,8 +118,14 @@ export function getOpenUIContext(): OpenUIContextValue {
   if (!ctx) {
     throw new Error("getOpenUIContext must be used within a <Renderer /> component.");
   }
-  // The Renderer's context, with this component's form name
-  return Object.create(ctx, { formName: { get: formNameGetter(), enumerable: true } });
+  // The Renderer's context with this component's form name, as own members so a spread keeps them
+  return Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(ctx),
+      formName: { get: formNameGetter(), enumerable: true },
+    },
+  ) as OpenUIContextValue;
 }
 
 /**
@@ -194,7 +200,20 @@ export function useSetDefaultValue({
   shouldTriggerSaveCallback?: boolean;
 }): void {
   const ctx = getOpenUIContext();
-  const message = getRendererRuntime();
+  const message = findRendererRuntime();
+
+  // Under a context built without a Renderer: write through its setFieldValue, as in 0.4
+  if (!message) {
+    $effect(() => {
+      const form = read(formName);
+      const field = read(name);
+      const value = read(defaultValue);
+      if (!ctx.isStreaming && ctx.getFieldValue(form, field) === undefined && value !== undefined) {
+        ctx.setFieldValue(form, componentType, field, value, shouldTriggerSaveCallback);
+      }
+    });
+    return;
+  }
 
   // The runtime decides whether to write (never while streaming, only over undefined); this
   // effect re-runs when any input changes, as react-lang's useEffect dependencies do.

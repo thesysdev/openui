@@ -96,9 +96,14 @@ export function setRendererRuntime(state: RendererRuntimeBinding): void {
   setContext(RUNTIME_CONTEXT_KEY, state);
 }
 
-/** The renderer runtime of the nearest Renderer (internal: element boundaries, set-default). */
+/** The renderer runtime of the nearest Renderer, if any (internal: element boundaries, set-default). */
+export function findRendererRuntime(): RendererRuntimeBinding | undefined {
+  return getContext<RendererRuntimeBinding | undefined>(RUNTIME_CONTEXT_KEY);
+}
+
+/** As findRendererRuntime, and throws outside a Renderer. */
 export function getRendererRuntime(): RendererRuntimeBinding {
-  const state = getContext<RendererRuntimeBinding | undefined>(RUNTIME_CONTEXT_KEY);
+  const state = findRendererRuntime();
   if (!state) throw new Error("OpenUI components must be rendered within a <Renderer />.");
   return state;
 }

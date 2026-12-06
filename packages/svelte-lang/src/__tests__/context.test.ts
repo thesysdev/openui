@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { render } from "@testing-library/svelte";
+import { flushSync } from "svelte";
+import { describe, expect, it, vi } from "vitest";
+import type { OpenUIContextValue } from "../lib/index.js";
+import Defaulted from "./fixtures/Defaulted.svelte";
+import HandBuilt from "./fixtures/HandBuilt.svelte";
+import { library } from "./fixtures/library.js";
+import { probes } from "./fixtures/probes.js";
 import { renderProgram, settle } from "./fixtures/render.js";
 
 const live = (view: { container: HTMLElement }) => view.container.querySelector("output")!;
@@ -49,4 +56,34 @@ describe("getOpenUIContext() fields are live", () => {
     await view.click("Send");
     expect(view.events()[0]![1]).toMatchObject({ formName: "f" });
   });
+});
+
+describe("a context built from getOpenUIContext()", () => {
+  it("spread into setOpenUIContext keeps every member, so children render and act", async () => {
+    const view = renderProgram('root = Box("", [Wrap([Probe("Go")])])');
+    await settle();
+    expect(view.onError.mock.calls.at(-1)?.[0] ?? []).toEqual([]);
+    await view.click("Go");
+    expect(probes.wrapped).toEqual(["Go"]);
+    expect(view.events().map(([type]) => type)).toEqual(["continue_conversation"]);
+  });
+});
+
+it("useSetDefaultValue under a context built by hand writes the default with its setFieldValue", () => {
+  const values: Record<string, unknown> = {};
+  const setFieldValue = vi.fn(
+    (_form, _type, name: string, value: unknown) => (values[name] = value),
+  );
+  const ctx = {
+    library,
+    isStreaming: false,
+    triggerAction: () => {},
+    getFieldValue: (_form: unknown, name: string) => values[name],
+    setFieldValue,
+  } as unknown as OpenUIContextValue;
+  render(HandBuilt, {
+    props: { Child: Defaulted, childProps: { name: "a", initial: "x" }, ctx },
+  });
+  flushSync();
+  expect(setFieldValue).toHaveBeenCalledWith(undefined, "Defaulted", "a", "x", false);
 });
