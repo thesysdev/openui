@@ -1287,7 +1287,7 @@ importers:
         specifier: workspace:~
         version: link:../lang-core
       zod:
-        specifier: ^4.0.8
+        specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
       '@vitejs/plugin-vue':
