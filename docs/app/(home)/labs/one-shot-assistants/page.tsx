@@ -1,15 +1,15 @@
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
-import gatewayStyles from "../cloud/gateway/page.module.css";
-import { BevelButton } from "../components/Button/BevelButton";
-import { FadedDither } from "../components/FadedDither/FadedDither";
-import { IllustratedFeatures } from "../components/IllustratedFeatures/IllustratedFeatures";
-import featureStyles from "../components/IllustratedFeatures/IllustratedFeatures.module.css";
-import styles from "../components/ProductLanding.module.css";
-import deviceStyles from "../dashboards/DashboardHero.module.css";
-import homeStyles from "../page.module.css";
-import { Footer } from "../sections/Footer/Footer";
-import { HeroSection } from "../sections/HeroSection/HeroSection";
+import gatewayStyles from "../../cloud/gateway/page.module.css";
+import { BevelButton } from "../../components/Button/BevelButton";
+import { FadedDither } from "../../components/FadedDither/FadedDither";
+import { IllustratedFeatures } from "../../components/IllustratedFeatures/IllustratedFeatures";
+import featureStyles from "../../components/IllustratedFeatures/IllustratedFeatures.module.css";
+import styles from "../../components/ProductLanding.module.css";
+import deviceStyles from "../../dashboards/DashboardHero.module.css";
+import homeStyles from "../../page.module.css";
+import { Footer } from "../../sections/Footer/Footer";
+import { HeroSection } from "../../sections/HeroSection/HeroSection";
 import { BuiltWith } from "./BuiltWith";
 import page from "./page.module.css";
 import { ProblemPair } from "./ProblemPair";
@@ -21,11 +21,11 @@ export const metadata: Metadata = {
   title: "One-shot assistants | Assistants that respond as you type",
   description:
     "Intent-1 and OpenUI let people book, order and buy in one go. The interface builds itself as they type.",
-  alternates: { canonical: "/one-shot-assistants" },
+  alternates: { canonical: "/labs/one-shot-assistants" },
   openGraph: {
     title: "One-shot assistants | Assistants that respond as you type",
     description: "Intent-1 understands what people want as they type. OpenUI shows it as live UI.",
-    url: "/one-shot-assistants",
+    url: "/labs/one-shot-assistants",
     type: "website",
   },
 };
@@ -48,6 +48,9 @@ const FEATURES = [
     stage: <SurfaceStage />,
   },
 ];
+
+/* The live one-shot assistant demo. */
+const DEMO = "https://ai-autocomplete.com/demo/openui?demoId=27ab72f5-3bcd-4969-a689-489c716c6ac8";
 
 /* The Intent-1 + OpenUI starter app. */
 const STARTER = "https://github.com/magicx-ai/intent-1-openui-starter";
@@ -110,10 +113,17 @@ export default function OneShotAssistantsPage() {
           commandSlot={
             <div className={gatewayStyles.ctaGroup}>
               <BevelButton
-                href={STARTER}
+                href={DEMO}
                 external
                 variant="primary"
-                label="Visit GitHub"
+                label="Live Demo"
+                badge={<ArrowUpRight size={16} strokeWidth={2.25} />}
+              />
+              <BevelButton
+                href={STARTER}
+                external
+                variant="secondary"
+                label="Explore GitHub"
                 badge={<ArrowUpRight size={16} strokeWidth={2.25} />}
               />
             </div>
@@ -171,17 +181,24 @@ export default function OneShotAssistantsPage() {
           </div>
         </section>
 
-        {/* The closing line and the one action, as the Cloud pages close. */}
+        {/* The closing line and the hero's two actions, as the Cloud pages close. */}
         <div className={`${styles.statementBand} ${styles.closingBand} ${page.closing}`}>
           <h2 className={`${styles.statement} ${styles.statementLarge}`}>
             Build your first <span className={page.nowrap}>one-shot</span> assistant.
           </h2>
           <div className={`${gatewayStyles.ctaGroup} ${styles.statementActions}`}>
             <BevelButton
-              href={STARTER}
+              href={DEMO}
               external
               variant="primary"
-              label="Visit GitHub"
+              label="Live Demo"
+              badge={<ArrowUpRight size={16} strokeWidth={2.25} />}
+            />
+            <BevelButton
+              href={STARTER}
+              external
+              variant="secondary"
+              label="Explore GitHub"
               badge={<ArrowUpRight size={16} strokeWidth={2.25} />}
             />
           </div>

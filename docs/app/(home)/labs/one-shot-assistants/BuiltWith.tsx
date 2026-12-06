@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { BevelButton } from "../components/Button/BevelButton";
-import fork from "../dashboards/DashboardForkCards.module.css";
+import { BevelButton } from "../../components/Button/BevelButton";
+import fork from "../../dashboards/DashboardForkCards.module.css";
 import styles from "./BuiltWith.module.css";
 import { IntentScreen, RenderScreen } from "./BuiltWithScreens";
 
