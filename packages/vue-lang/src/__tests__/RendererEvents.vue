@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { z } from "zod/v4";
 import { defineAction, type ActionEvent, type OpenUIError } from "../index.js";
-import { Renderer } from "../Renderer.js";
+import { Renderer, RendererRoot } from "../Renderer.js";
 import { library } from "./fixtures.js";
 
 const copy = defineAction({
@@ -38,6 +38,17 @@ const takesNumber = (n: number) => n;
     :response="null"
     :library="withActions"
     @action="(e) => e.type === 'Copy' && takesString(e.params.text)"
+  />
+  <RendererRoot
+    :response="null"
+    :library="withActions"
+    @action="(e) => e.type === 'Copy' && takesString(e.params.text)"
+  />
+  <!-- @vue-expect-error Copy's params have no `nope` -->
+  <RendererRoot
+    :response="null"
+    :library="withActions"
+    @action="(e) => e.type === 'Copy' && e.params.nope"
   />
   <!-- @vue-expect-error the handler does not take an ActionEvent -->
   <Renderer :response="null" :library="library" @action="takesNumber" />

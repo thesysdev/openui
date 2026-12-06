@@ -1,8 +1,8 @@
 // Type test (vue-tsc, run by `ci`): props typed `RendererProps<typeof library>`, for a library
-// with custom actions, pass to Renderer and Renderer.Root in a render function.
+// with custom actions, pass to Renderer, Renderer.Root and RendererRoot in a render function.
 import { h } from "vue";
 import { z } from "zod/v4";
-import { defineAction, Renderer, type RendererProps } from "../index.js";
+import { defineAction, Renderer, RendererRoot, type RendererProps } from "../index.js";
 import { library } from "./fixtures.js";
 
 const copy = defineAction({
@@ -19,7 +19,9 @@ const props: RendererProps<typeof withActions> = {
 };
 const plain: RendererProps<typeof library> = { response: null, library };
 
-void [h(Renderer, props), h(Renderer.Root, props), h(Renderer, plain)];
+void [h(Renderer, props), h(Renderer.Root, props), h(RendererRoot, props), h(Renderer, plain)];
 void h(Renderer, { response: null, library: withActions });
 // @ts-expect-error the handler does not take an action event
 void h(Renderer, { ...plain, onAction: (n: number) => n });
+// @ts-expect-error the handler does not take an action event
+void h(RendererRoot, { ...plain, onAction: (n: number) => n });

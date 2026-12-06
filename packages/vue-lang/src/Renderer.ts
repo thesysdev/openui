@@ -185,7 +185,7 @@ const RendererMessage = defineComponent({
 });
 
 /** The runtime without presentation: renders its default slot. */
-export const RendererRoot: OptionsComponent<typeof rendererProps> = defineComponent({
+const Root: OptionsComponent<typeof rendererProps> = defineComponent({
   name: "RendererRoot",
   props: rendererProps,
   setup(props, { slots }) {
@@ -278,10 +278,10 @@ export const RendererDefaultContent: OptionsComponent = defineComponent({
   },
 });
 
-// Typed as RendererRoot (same props), so the emitted declaration names that type instead of
+// Typed as Root (same props), so the emitted declaration names that type instead of
 // expanding it: the expanded instance type does not check with skipLibCheck off.
 // Attributes (class, style, id, listeners) go on the default content's root div, as in 0.4.
-const DefaultRenderer: typeof RendererRoot = defineComponent({
+const DefaultRenderer: typeof Root = defineComponent({
   name: "Renderer",
   inheritAttrs: false,
   props: rendererProps,
@@ -289,7 +289,7 @@ const DefaultRenderer: typeof RendererRoot = defineComponent({
     // One vnode, not an array: a single root chain down to the div carries scoped-style ids,
     // directives (v-show) and $el, as in 0.4.
     return () =>
-      h(RendererRoot, props, {
+      h(Root, props, {
         default: () => (slots["default"] ? slots["default"]() : h(RendererDefaultContent, attrs)),
       });
   },
@@ -311,11 +311,14 @@ type GenericRendererProps<L extends Library> = Omit<
 
 /**
  * Generic over the library, so a template types `@action`'s event by `:library`'s custom actions,
- * as `RendererProps<typeof library>` does in script. Types only: the component is RendererRoot's.
+ * as `RendererProps<typeof library>` does in script. Types only: the component is Root's.
  */
 type GenericRenderer = new <L extends Library = Library>(
   props: GenericRendererProps<L>,
-) => Omit<InstanceType<typeof RendererRoot>, "$props"> & { $props: GenericRendererProps<L> };
+) => Omit<InstanceType<typeof Root>, "$props"> & { $props: GenericRendererProps<L> };
+
+/** The runtime without presentation: renders its default slot. Generic over the library. */
+export const RendererRoot = Root as unknown as GenericRenderer;
 
 /** `Renderer` and its slots; `Renderer` and `Renderer.Root` are generic over the library. */
 export type RendererComponent = GenericRenderer & {
