@@ -2,14 +2,23 @@ package com.openui.intelligentui.media.chart
 
 import com.openui.intelligentui.functions.jsText
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sign
 
 internal data class ChartPoint(val x: Float, val y: Float)
 internal data class ChartRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
-internal data class ChartHit(val rowIndex: Int, val seriesIndex: Int?, val text: String)
+/** One line of a tooltip: a series (or a value's name), its value as text and its slot in the chart palette. */
+internal data class ChartHitItem(val name: String, val value: String, val colorIndex: Int)
+
+/** What a pointer is on. [text] is the whole of it as plain text; [label] and [items] are the same, in parts, for a tooltip. */
+internal data class ChartHit(
+    val rowIndex: Int,
+    val seriesIndex: Int?,
+    val text: String,
+    val label: String = text.substringBefore('\n'),
+    val items: List<ChartHitItem> = emptyList(),
+)
 internal data class ChartLegendEntry(
     val key: String,
     val label: String,
@@ -77,26 +86,35 @@ internal data class CartesianGeometry(
             return nearest
         }
         if (categoryHits.isEmpty()) return null
-        val category = point.x.toDouble() / plot.width * categoryHits.size
-        val index = if (barsChooseRightAtBoundary) floor(category) else ceil(category) - 1
-        return categoryHits[index.toInt().coerceIn(categoryHits.indices)]
+        if (barsChooseRightAtBoundary) {
+            val category = point.x.toDouble() / plot.width * categoryHits.size
+            return categoryHits[floor(category).toInt().coerceIn(categoryHits.indices)]
+        }
+        // A line or an area: the category whose point is nearest, the left one half way between two.
+        var nearest = 0
+        for (index in xTicks.indices) {
+            if (abs(xTicks[index].position - point.x) < abs(xTicks[nearest].position - point.x)) nearest = index
+        }
+        return categoryHits[nearest.coerceIn(categoryHits.indices)]
     }
 }
 
 /**
  * Lays out a chart inside a plot of the given width and height, with origin at its top left.
  * Axis labels and legends sit outside that plot. Pass current legend state in [hidden].
- * Use the same measurement units for [width], [height], and subsequent hit tests.
+ * Use the same measurement units for [width], [height], and subsequent hit tests. [slot] is the width
+ * one category is given when the plot scrolls: a line or an area keeps half of it clear at each end, as
+ * upstream's charts do (default: the plot shared evenly between the categories).
  */
-internal fun ChartData.geometry(width: Float, height: Float, hidden: Set<String> = emptySet()): ChartGeometry {
+internal fun ChartData.geometry(width: Float, height: Float, hidden: Set<String> = emptySet(), slot: Float? = null): ChartGeometry {
     val plot = ChartPlot(width.takeIf { it.isFinite() && it > 0 } ?: 0f,
         height.takeIf { it.isFinite() && it > 0 } ?: 0f)
-    return if (kind.isPolar) polarGeometry(plot, hidden) else cartesianGeometry(plot, hidden)
+    return if (kind.isPolar) polarGeometry(plot, hidden) else cartesianGeometry(plot, hidden, slot)
 }
 
 private data class StackBand(val row: Int, val series: Int, val bottom: Double, val top: Double)
 
-private fun ChartData.cartesianGeometry(plot: ChartPlot, hidden: Set<String>): CartesianGeometry {
+private fun ChartData.cartesianGeometry(plot: ChartPlot, hidden: Set<String>, given: Float?): CartesianGeometry {
     val lastIndices = seriesKeys.withIndex().associate { (index, key) -> key to index }
     val legend = seriesKeys.mapIndexed { index, key ->
         ChartLegendEntry(key, key, paletteIndex(
@@ -132,7 +150,17 @@ private fun ChartData.cartesianGeometry(plot: ChartPlot, hidden: Set<String>): C
         bands.minOfOrNull { minOf(0.0, it.bottom, it.top) } ?: 0.0,
         bands.maxOfOrNull { maxOf(0.0, it.bottom, it.top) } ?: 0.0, unit, yTickCount(plot.height))
     fun y(value: Double): Float = ((1 - scale.fractionInUnits(value)) * plot.height).toFloat()
-    val centers = rows.map { (categoryIndex.getValue(it.label) + 0.5) * slot }
+    // Bars sit in equal bands across the plot. The points of a line or an area run from half a
+    // category in from the left edge to half a category in from the right one.
+    val edge = if (kind == ChartKind.bar) slot / 2
+        else (given?.toDouble()?.takeIf { it.isFinite() && it > 0 } ?: slot).coerceAtMost(plot.width.toDouble()) / 2
+    val pitch = if (kind == ChartKind.bar || categories.size < 2) slot else (plot.width - 2 * edge) / (categories.size - 1)
+    fun center(index: Int): Double = when {
+        kind == ChartKind.bar -> (index + 0.5) * slot
+        categories.size < 2 -> plot.width / 2.0
+        else -> edge + index * pitch
+    }
+    val centers = rows.map { center(categoryIndex.getValue(it.label)) }
     val bySeries = bands.groupBy { it.series }
     val ranks = visible.withIndex().associate { (rank, series) -> series to rank }
     val orderedBars = if (stacked) visible.flatMap { bySeries[it].orEmpty() } else bands
@@ -142,9 +170,11 @@ private fun ChartData.cartesianGeometry(plot: ChartPlot, hidden: Set<String>): C
         it.row == band.row && if (band.bottom >= 0 && band.top > 0) it.top > band.top else it.bottom < band.bottom
     }
     val bars = if (kind == ChartKind.bar) orderedBars.filter { it.top != it.bottom }.map { band ->
+        // A category's band is 0.8 of its share of the plot. Grouped bars split it evenly, a twentieth
+        // of a bar apart, and no bar is wider than 16.
         val groups = if (stacked) 1 else visible.size
-        val spacing = slot * 0.8 / groups
-        val width = minOf(16.0, spacing * 0.95)
+        val spacing = if (stacked) slot * 0.8 else slot * 0.8 / (groups + 0.05)
+        val width = minOf(16.0, if (stacked) spacing else spacing * 0.95)
         val shift = if (stacked) 0.0 else (ranks.getValue(band.series) - (groups - 1) / 2.0) * spacing
         val left = centers[band.row] + shift - width / 2
         val y0 = y(band.bottom)
@@ -159,10 +189,11 @@ private fun ChartData.cartesianGeometry(plot: ChartPlot, hidden: Set<String>): C
             samples.map { ChartPoint(centers[it.row].toFloat(), y(it.top)) },
             if (kind == ChartKind.area) samples.map { ChartPoint(centers[it.row].toFloat(), y(it.bottom)) } else emptyList())
     } else emptyList()
-    val labels = categories.mapIndexed { index, label -> ChartTick(((index + 0.5) * slot).toFloat(), label) }
+    val labels = categories.mapIndexed { index, label -> ChartTick(center(index).toFloat(), label) }
     val hits = rows.withIndex().distinctBy { it.value.label }.map { (index, row) ->
         val tooltip = (listOf(row.label) + visible.map { "${seriesKeys[it]}: ${jsText(row.values[it])}" }).joinToString("\n")
-        ChartHit(index, null, tooltip)
+        ChartHit(index, null, tooltip, row.label,
+            visible.map { ChartHitItem(seriesKeys[it], formatChartValue(row.values[it]), legend[it].colorIndex) })
     }
     return CartesianGeometry(plot, legend, labels, scale.ticks(plot.height, invert = true), scale, null,
         bars, curves, emptyList(), hits, emptyList(), kind == ChartKind.bar)
@@ -187,8 +218,10 @@ private fun ChartData.scatterGeometry(
             val value = row.values[series]
             val point = ChartPoint((xScale.fraction(row.x) * plot.width).toFloat(),
                 ((1 - yScale.fraction(value)) * plot.height).toFloat())
-            ChartDot(point, legend[series].colorIndex, ChartHit(index, series,
-                "${seriesKeys[series]}\nX: ${jsText(row.x)}\nY: ${jsText(value)}"))
+            val color = legend[series].colorIndex
+            ChartDot(point, color, ChartHit(index, series,
+                "${seriesKeys[series]}\nX: ${jsText(row.x)}\nY: ${jsText(value)}", seriesKeys[series],
+                listOf(ChartHitItem("X", formatChartValue(row.x), color), ChartHitItem("Y", formatChartValue(value), color))))
         }
     }
     // Hover uses the first dataset at coincident points. Paint uses the last dataset.

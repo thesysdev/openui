@@ -171,6 +171,35 @@ internal class ChartLogicTest {
     }
 
     @Test
+    fun aLineKeepsHalfACategoryClearAtEachEndAndHitsTheNearestPoint() {
+        val rows = """[{"x":"A","a":1},{"x":"B","a":2},{"x":"C","a":3}]"""
+        val line = chart(ChartKind.line, rows).geometry(272f, 100f, slot = 72f) as CartesianGeometry
+        assertEquals(listOf(36f, 136f, 236f), line.curves.single().points.map { it.x })
+        assertEquals(listOf(36f, 136f, 236f), line.xTicks.map { it.position })
+        assertEquals("A", line.hit(ChartPoint(86f, 50f))?.label)
+        assertEquals("B", line.hit(ChartPoint(87f, 50f))?.label)
+        assertEquals("C", line.hit(ChartPoint(272f, 50f))?.label)
+        // Bars stay in equal bands across the plot, whatever a category is given.
+        val bars = chart(ChartKind.bar, rows).geometry(300f, 100f, slot = 72f) as CartesianGeometry
+        assertEquals(listOf(50f, 150f, 250f), bars.xTicks.map { it.position })
+        assertEquals(50f, chart(ChartKind.line, """[{"x":"A","a":1}]""").geometry(100f, 100f, slot = 72f)
+            .let { it as CartesianGeometry }.curves.single().points.single().x)
+    }
+
+    @Test
+    fun aHitCarriesItsTooltipInParts() {
+        val bars = chart(ChartKind.bar, """[{"x":"A","a":1234.5,"b":250000}]""").geometry(200f, 100f) as CartesianGeometry
+        val hit = assertNotNull(bars.hit(ChartPoint(100f, 50f)))
+        assertEquals("A", hit.label)
+        assertEquals(listOf("a" to "1,234.5", "b" to "250K"), hit.items.map { it.name to it.value })
+        assertEquals(bars.legend.map { it.colorIndex }, hit.items.map { it.colorIndex })
+        val dots = chart(ChartKind.scatter, """[{"x":1,"y":2}]""", "x", listOf("y")).geometry(300f, 300f) as CartesianGeometry
+        assertEquals(listOf("X" to "1", "Y" to "2"), dots.dots.single().hit.items.map { it.name to it.value })
+        val pie = chart(ChartKind.pie, """[{"k":"a","v":1},{"k":"b","v":3}]""", format = ChartFormat.percent).geometry(200f, 200f) as PolarGeometry
+        assertEquals("b" to listOf("v" to "75.0%"), pie.sectors.first().hit.let { it.label to it.items.map { item -> item.name to item.value } })
+    }
+
+    @Test
     fun aDonutHasAThinBandAroundASmallHole() {
         val donut = chart(ChartKind.donut, """[{"k":"a","v":1},{"k":"b","v":1}]""").geometry(200f, 200f) as PolarGeometry
         assertEquals(donut.outerRadius * 0.9f, donut.bandRadius)
