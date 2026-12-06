@@ -1,0 +1,441 @@
+public abstract interface annotation class com/openui/annotations/OpenUIAction : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUIComponent : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUIComponentName : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUIFunction : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUIModel : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUIName : java/lang/annotation/Annotation {
+	public abstract fun value ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/openui/annotations/OpenUITool : java/lang/annotation/Annotation {
+}
+
+public abstract interface class com/openui/annotations/OpenUITool$Returns {
+}
+
+public final class com/openui/compose/ComposableSingletons$OpenUIComponentKt {
+	public static final field INSTANCE Lcom/openui/compose/ComposableSingletons$OpenUIComponentKt;
+	public fun <init> ()V
+	public final fun getLambda$-1527708533$openui_compose ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class com/openui/compose/OpenUIActionDefinition {
+	public static final field $stable I
+	public final fun getDecode ()Lkotlin/jvm/functions/Function1;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIActionDefinitionsKt {
+	public static final fun getLocalOpenUIIsStreaming ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun getLocalOpenUIQuery ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun getLocalOpenUIQueryLoading ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun getLocalOpenUITrigger ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun openUIActions (Lkotlin/jvm/functions/Function1;)Lcom/openui/compose/OpenUIActionHandlers;
+}
+
+public abstract interface class com/openui/compose/OpenUIActionEvent {
+	public abstract fun getFormName ()Ljava/lang/String;
+	public abstract fun getFormState ()Lcom/openui/compose/OpenUIStateSnapshot;
+	public abstract fun getHumanFriendlyMessage ()Ljava/lang/String;
+	public abstract fun getParams ()Lcom/openui/lang/OpenUIValue;
+	public abstract fun getType ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIActionEvent$ContinueConversation : com/openui/compose/OpenUIActionEvent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;Ljava/lang/String;Lcom/openui/compose/OpenUIStateSnapshot;Lcom/openui/lang/OpenUIValue;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;Ljava/lang/String;Lcom/openui/compose/OpenUIStateSnapshot;Lcom/openui/lang/OpenUIValue;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContext ()Lcom/openui/lang/OpenUIValue;
+	public fun getFormName ()Ljava/lang/String;
+	public fun getFormState ()Lcom/openui/compose/OpenUIStateSnapshot;
+	public fun getHumanFriendlyMessage ()Ljava/lang/String;
+	public final fun getItem ()Lcom/openui/lang/OpenUIValue;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun getParams ()Lcom/openui/lang/OpenUIValue;
+	public fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIActionEvent$Custom : com/openui/compose/OpenUIActionEvent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;Ljava/lang/String;Lcom/openui/compose/OpenUIStateSnapshot;)V
+	public fun getFormName ()Ljava/lang/String;
+	public fun getFormState ()Lcom/openui/compose/OpenUIStateSnapshot;
+	public fun getHumanFriendlyMessage ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun getParams ()Lcom/openui/lang/OpenUIValue;
+	public fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIActionEvent$OpenUrl : com/openui/compose/OpenUIActionEvent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/openui/compose/OpenUIStateSnapshot;)V
+	public fun getFormName ()Ljava/lang/String;
+	public fun getFormState ()Lcom/openui/compose/OpenUIStateSnapshot;
+	public fun getHumanFriendlyMessage ()Ljava/lang/String;
+	public fun getParams ()Lcom/openui/lang/OpenUIValue;
+	public fun getType ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIActionHandlers {
+	public static final field $stable I
+}
+
+public final class com/openui/compose/OpenUIActionHandlersBuilder {
+	public static final field $stable I
+	public final fun on (Lcom/openui/compose/OpenUIActionDefinition;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/openui/compose/OpenUIActionPlan : kotlin/jvm/functions/Function0 {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIActionPlan$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public synthetic fun invoke ()Ljava/lang/Object;
+	public fun invoke ()V
+}
+
+public final class com/openui/compose/OpenUIActionPlan$Companion {
+	public final fun preview (Lkotlin/jvm/functions/Function0;)Lcom/openui/compose/OpenUIActionPlan;
+	public static synthetic fun preview$default (Lcom/openui/compose/OpenUIActionPlan$Companion;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/openui/compose/OpenUIActionPlan;
+}
+
+public final class com/openui/compose/OpenUIBinding {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIBinding$Companion;
+	public final fun clear ()V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public final fun setValue (Ljava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIBinding$Companion {
+	public final fun preview (Ljava/lang/Object;)Lcom/openui/compose/OpenUIBinding;
+}
+
+public final class com/openui/compose/OpenUIChild {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIChild$Companion;
+	public final fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public final fun component (Lcom/openui/compose/OpenUITypedComponent;)Ljava/lang/Object;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTypeName ()Ljava/lang/String;
+	public final fun getValue ()Lcom/openui/lang/OpenUIValue;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIChild$Companion {
+	public final fun preview (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Lcom/openui/compose/OpenUIChild;
+}
+
+public final class com/openui/compose/OpenUIChildren : java/util/List, kotlin/jvm/internal/markers/KMappedMarker {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIChildren$Companion;
+	public fun add (ILcom/openui/compose/OpenUIChild;)V
+	public synthetic fun add (ILjava/lang/Object;)V
+	public fun add (Lcom/openui/compose/OpenUIChild;)Z
+	public synthetic fun add (Ljava/lang/Object;)Z
+	public fun addAll (ILjava/util/Collection;)Z
+	public fun addAll (Ljava/util/Collection;)Z
+	public fun addFirst (Lcom/openui/compose/OpenUIChild;)V
+	public synthetic fun addFirst (Ljava/lang/Object;)V
+	public fun addLast (Lcom/openui/compose/OpenUIChild;)V
+	public synthetic fun addLast (Ljava/lang/Object;)V
+	public fun clear ()V
+	public fun contains (Lcom/openui/compose/OpenUIChild;)Z
+	public final fun contains (Ljava/lang/Object;)Z
+	public fun containsAll (Ljava/util/Collection;)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public fun get (I)Lcom/openui/compose/OpenUIChild;
+	public synthetic fun get (I)Ljava/lang/Object;
+	public fun getSize ()I
+	public fun hashCode ()I
+	public fun indexOf (Lcom/openui/compose/OpenUIChild;)I
+	public final fun indexOf (Ljava/lang/Object;)I
+	public final fun invoke (Landroidx/compose/runtime/Composer;I)V
+	public fun isEmpty ()Z
+	public fun iterator ()Ljava/util/Iterator;
+	public fun lastIndexOf (Lcom/openui/compose/OpenUIChild;)I
+	public final fun lastIndexOf (Ljava/lang/Object;)I
+	public fun listIterator ()Ljava/util/ListIterator;
+	public fun listIterator (I)Ljava/util/ListIterator;
+	public fun remove (I)Lcom/openui/compose/OpenUIChild;
+	public synthetic fun remove (I)Ljava/lang/Object;
+	public fun remove (Ljava/lang/Object;)Z
+	public fun removeAll (Ljava/util/Collection;)Z
+	public fun removeFirst ()Lcom/openui/compose/OpenUIChild;
+	public synthetic fun removeFirst ()Ljava/lang/Object;
+	public fun removeLast ()Lcom/openui/compose/OpenUIChild;
+	public synthetic fun removeLast ()Ljava/lang/Object;
+	public fun replaceAll (Ljava/util/function/UnaryOperator;)V
+	public fun retainAll (Ljava/util/Collection;)Z
+	public fun set (ILcom/openui/compose/OpenUIChild;)Lcom/openui/compose/OpenUIChild;
+	public synthetic fun set (ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun size ()I
+	public fun sort (Ljava/util/Comparator;)V
+	public fun subList (II)Ljava/util/List;
+	public fun toArray ()[Ljava/lang/Object;
+	public fun toArray ([Ljava/lang/Object;)[Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIChildren$Companion {
+	public final fun getEmpty ()Lcom/openui/compose/OpenUIChildren;
+	public final fun preview ([Lkotlin/jvm/functions/Function2;)Lcom/openui/compose/OpenUIChildren;
+}
+
+public class com/openui/compose/OpenUIComponentDefinition {
+	public static final field $stable I
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIComponentInfo {
+	public static final field $stable I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProps ()Ljava/util/List;
+}
+
+public abstract interface class com/openui/compose/OpenUIField : androidx/compose/runtime/MutableState {
+	public abstract fun focusChanged (Z)V
+	public abstract fun getEnabled ()Z
+	public abstract fun getError ()Ljava/lang/String;
+	public abstract fun validate ()V
+}
+
+public final class com/openui/compose/OpenUIFieldKt {
+	public static final fun rememberOpenUIField (Ljava/lang/String;Lcom/openui/compose/OpenUIBinding;Lcom/openui/compose/OpenUIRules;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Lcom/openui/compose/OpenUIField;
+	public static final fun rememberOpenUIField (Ljava/lang/String;Lcom/openui/compose/OpenUIRules;Lcom/openui/lang/OpenUIValue;Landroidx/compose/runtime/Composer;II)Lcom/openui/compose/OpenUIField;
+}
+
+public final class com/openui/compose/OpenUIFormKt {
+	public static final fun OpenUIForm (Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalOpenUIFormName ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun getLocalOpenUIStatementId ()Landroidx/compose/runtime/CompositionLocal;
+}
+
+public final class com/openui/compose/OpenUIFormScope {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun submit (Ljava/lang/String;Lcom/openui/compose/OpenUIActionPlan;)V
+}
+
+public final class com/openui/compose/OpenUIFunctionDefinition {
+	public static final field $stable I
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getImplementation ()Lcom/openui/lang/OpenUIFunctionImpl;
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIGroup {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getComponents ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNotes ()Ljava/util/List;
+}
+
+public final class com/openui/compose/OpenUILibrary {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUILibrary$Companion;
+	public fun <init> (Lcom/openui/compose/OpenUIComponentDefinition;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/openui/compose/OpenUIComponentDefinition;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/openui/compose/OpenUIModule;Lcom/openui/compose/OpenUIComponentDefinition;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/openui/compose/OpenUIModule;Lcom/openui/compose/OpenUIComponentDefinition;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component (Ljava/lang/String;)Lcom/openui/compose/OpenUIComponentInfo;
+	public final fun extend (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/openui/compose/OpenUILibrary;
+	public final fun extend ([Lcom/openui/compose/OpenUIModule;Ljava/util/List;)Lcom/openui/compose/OpenUILibrary;
+	public static synthetic fun extend$default (Lcom/openui/compose/OpenUILibrary;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUILibrary;
+	public static synthetic fun extend$default (Lcom/openui/compose/OpenUILibrary;[Lcom/openui/compose/OpenUIModule;Ljava/util/List;ILjava/lang/Object;)Lcom/openui/compose/OpenUILibrary;
+	public final fun getComponentNames ()Ljava/util/List;
+	public final fun getRoot ()Ljava/lang/String;
+	public final fun getSpecJson ()Ljava/lang/String;
+	public final fun getTools ()Ljava/util/List;
+}
+
+public final class com/openui/compose/OpenUILibrary$Companion {
+}
+
+public final class com/openui/compose/OpenUILibraryException : java/lang/Exception {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract class com/openui/compose/OpenUIModule {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActions ()Ljava/util/List;
+	public final fun getComponents ()Ljava/util/List;
+	public final fun getFunctions ()Ljava/util/List;
+	public final fun getTools ()Ljava/util/List;
+}
+
+public final class com/openui/compose/OpenUIQueryState {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErrors ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isLoading ()Z
+	public final fun isRetrying ()Z
+	public final fun retry ()V
+}
+
+public final class com/openui/compose/OpenUIRules {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIRules$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEmail ()Ljava/lang/Boolean;
+	public final fun getMax ()Ljava/lang/Double;
+	public final fun getMaxLength ()Ljava/lang/Double;
+	public final fun getMin ()Ljava/lang/Double;
+	public final fun getMinLength ()Ljava/lang/Double;
+	public final fun getNumeric ()Ljava/lang/Boolean;
+	public final fun getPattern ()Ljava/lang/String;
+	public final fun getRequired ()Ljava/lang/Boolean;
+	public final fun getUrl ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+}
+
+public final class com/openui/compose/OpenUIRules$Companion {
+	public final fun of (Lcom/openui/lang/OpenUIValue;)Lcom/openui/compose/OpenUIRules;
+}
+
+public final class com/openui/compose/OpenUIState : java/lang/AutoCloseable {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIState$Companion;
+	public static final field MaxSavedChars I
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public final fun getSnapshot ()Lcom/openui/compose/OpenUIStateSnapshot;
+	public final fun toJson ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIState$Companion {
+	public final fun getSaver ()Landroidx/compose/runtime/saveable/Saver;
+}
+
+public final class com/openui/compose/OpenUIStateKt {
+	public static final fun rememberOpenUIState (Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Lcom/openui/compose/OpenUIState;
+}
+
+public final class com/openui/compose/OpenUIStateSnapshot {
+	public static final field $stable I
+	public static final field Companion Lcom/openui/compose/OpenUIStateSnapshot$Companion;
+	public fun <init> (Lcom/openui/lang/OpenUIObject;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (Ljava/lang/String;)Lcom/openui/lang/OpenUIValue;
+	public final fun getKeys ()Ljava/util/List;
+	public final fun getValue ()Lcom/openui/lang/OpenUIObject;
+	public fun hashCode ()I
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIStateSnapshot$Companion {
+	public final fun fromJson (Ljava/lang/String;)Lcom/openui/compose/OpenUIStateSnapshot;
+	public final fun getEmpty ()Lcom/openui/compose/OpenUIStateSnapshot;
+}
+
+public final class com/openui/compose/OpenUITextKt {
+	public static final fun openUIDisplayText (Lcom/openui/lang/OpenUIValue;I)Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIToolDefinition {
+	public static final field $stable I
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValueName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/openui/compose/OpenUIToolNotFoundException : java/lang/Exception {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAvailable ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public abstract interface class com/openui/compose/OpenUIToolProvider {
+	public abstract fun call (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/openui/compose/OpenUITools : com/openui/compose/OpenUIToolProvider {
+	public static final field $stable I
+	public fun <init> (Ljava/util/Map;)V
+	public fun call (Ljava/lang/String;Lcom/openui/lang/OpenUIValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getNames ()Ljava/util/Set;
+}
+
+public final class com/openui/compose/OpenUIToolsBuilder {
+	public static final field $stable I
+	public final fun on (Lcom/openui/compose/OpenUIToolDefinition;Lkotlin/jvm/functions/Function2;)V
+	public final fun tool (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+}
+
+public final class com/openui/compose/OpenUIToolsKt {
+	public static final fun openUITools (Lkotlin/jvm/functions/Function1;)Lcom/openui/compose/OpenUITools;
+}
+
+public abstract interface class com/openui/compose/OpenUITrigger {
+	public fun invoke (Ljava/lang/String;Lcom/openui/compose/OpenUIActionPlan;Z)V
+	public abstract fun invoke (Ljava/lang/String;Lcom/openui/compose/OpenUIActionPlan;ZLcom/openui/lang/OpenUIValue;)V
+}
+
+public final class com/openui/compose/OpenUITrigger$DefaultImpls {
+	public static fun invoke (Lcom/openui/compose/OpenUITrigger;Ljava/lang/String;Lcom/openui/compose/OpenUIActionPlan;Z)V
+}
+
+public abstract interface class com/openui/compose/OpenUITypedComponent {
+	public abstract fun getHandleClass ()Ljava/lang/Class;
+}
+
+public final class com/openui/compose/OpenUIValueContentKt {
+	public static final fun OpenUIValueContent (Lcom/openui/lang/OpenUIValue;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalOpenUITextStyle ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class com/openui/compose/OpenUIViewKt {
+	public static final fun OpenUIView (Ljava/lang/String;ZLcom/openui/compose/OpenUILibrary;Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIState;Lcom/openui/compose/OpenUIToolProvider;Lcom/openui/compose/OpenUIActionHandlers;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public abstract interface class com/openui/compose/OpenUIViewScope {
+	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun DefaultContent (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getQuery ()Lcom/openui/compose/OpenUIQueryState;
+}
+
+public final class com/openui/compose/OpenUIViewScope$ComposeDefaultImpls {
+	public static final fun Content$default (Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIViewScope;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DefaultContent$default (Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIViewScope;Landroidx/compose/runtime/Composer;II)V
+}
+

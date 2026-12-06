@@ -1,0 +1,76 @@
+name: Kotlin
+
+# packages/kotlin-lang: build and tests (parser, runtime, processor, shared fixture; the parity tests
+# against lang-core and react-lang run in Node from this repository's built packages) and the KSP
+# incremental check, and the public API check. No device or emulator: :openui-compose is an Android library built with the runner's
+# Android SDK, and its tests run on the JVM with Robolectric (which downloads its Android runtime jar
+# from Maven Central). No secrets. The strict DevX contract suite is native-contract.yml.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/kotlin-lang/**"
+      - ".github/workflows/kotlin-lang.yml"
+  pull_request:
+    paths:
+      - "packages/kotlin-lang/**"
+      - "packages/lang-core/**"
+      - "packages/react-lang/**"
+      - "packages/react-ui/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/kotlin-lang.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: kotlin-lang-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK platform 37 and build-tools 36.0.0
+        # In the runner's preinstalled SDK ($ANDROID_HOME); compileSdk is 37, AGP 9.5.3's build tools are 36.0.0.
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: v24.22.1
+          cache: pnpm
+          cache-dependency-path: "pnpm-lock.yaml"
+      - name: Install and build the reference packages
+        run: pnpm install --frozen-lockfile --filter "@openuidev/react-lang..." --filter "@openuidev/react-ui..."
+      - name: Build and test
+        working-directory: packages/kotlin-lang
+        # The contract module (when present) compiles here; its scenarios run in native-contract.yml.
+        env:
+          OPENUI_CONTRACT_SKIP: "1"
+        run: ./gradlew build
+      - name: Public API check
+        working-directory: packages/kotlin-lang
+        # Also part of `build` (check); a separate step so an API change is named in the run. After an
+        # intended change, `./gradlew apiDump` and commit openui-lang/api and openui-compose/api.
+        run: ./gradlew apiCheck
+      - name: Publish every module, the Gradle plugin too, to a local repository
+        working-directory: packages/kotlin-lang
+        # `build` does not compile the Gradle plugin (an included build); publishing it does.
+        run: ./gradlew publishAllToLocalRepository -Popenui.localRepo="$RUNNER_TEMP/openui-repo"
+      - name: KSP incremental check
+        run: packages/kotlin-lang/openui-ksp/src/test/incremental/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-lang-test-reports
+          path: packages/kotlin-lang/*/build/reports/tests
+          if-no-files-found: ignore
