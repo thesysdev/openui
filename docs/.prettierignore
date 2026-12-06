@@ -5,6 +5,10 @@ generated/*.spec.json
 # reformatting them could change inline whitespace rendering.
 public/**/*.html
 
+# Scripts the one-shot assistants hero loads as-is: minified d3 and one-line
+# map data, neither of them source to format.
+public/one-shot-assistants/*.js
+
 # MDX where Prettier changes the rendered page or quoted output: it breaks the
 # markdown-in-JSX layout of the Gateway landing page, turns one-line
 # <figcaption>s into paragraphs, and rewrites quoted model output and code.

@@ -10,6 +10,7 @@ import {
   Code,
   CreditCard,
   DeviceMobileCamera,
+  Lightning,
   Monitor,
   PlugsConnected,
   PresentationChart,
@@ -166,6 +167,12 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
       {
         label: "Lab projects",
         children: [
+          {
+            title: "One-shot assistants",
+            description: "Assistants that respond as you type, with Intent-1",
+            ...SITE_NAV_LINKS.oneShotAssistants,
+            icon: Lightning,
+          },
           {
             title: "AppLess",
             description: "An open-source concept for an OS without any apps",

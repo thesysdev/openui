@@ -1,0 +1,45 @@
+/* The hero title's rotating word, in the title's own ink. */
+
+.word {
+  display: inline-block;
+}
+
+/* One cell for every word; its baseline is the words' own, so it sits on
+   the title's line. */
+.stack {
+  display: inline-grid;
+  justify-items: start;
+}
+
+.stack > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(0.3em);
+  transition:
+    opacity 350ms ease,
+    transform 550ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.stack > span[data-state="on"] {
+  opacity: 1;
+  transform: none;
+}
+
+.stack > span[data-state="out"] {
+  transform: translateY(-0.3em);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack > span {
+    transition: none;
+  }
+}

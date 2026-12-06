@@ -1,0 +1,178 @@
+/* Only what this page places itself: the reel's device in the hero and the
+   eyebrow's colour fade. Everything else is the shared landing page styles
+   and this folder's section components. */
+
+/* The hero stage is the Dashboards hero's (grey ground, bottom wash, one
+   device running off the bottom edge, drawn at 1584x820 and scaled). Its
+   screen holds the Yosemite stay reel instead of a dashboard. */
+
+/* The reel at its own 1280x720 size: its empty side margins run under the
+   bezel, and the composer clears the stage's bottom edge. */
+.reel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1280px;
+  height: 720px;
+  translate: -50% 0;
+  border: 0;
+  /* The embedded document follows the host theme with its own surface tokens. */
+  color-scheme: light;
+}
+
+/* Phones: the scene is cropped to the device, so the reel stays as large as
+   the width allows. */
+@media (max-width: 767px) {
+  .page .heroStage.heroStage {
+    aspect-ratio: 1220 / 780;
+  }
+
+  .page .heroScene.heroScene {
+    --k: tan(atan2(var(--illustration-width), 1220px));
+
+    transform: scale(var(--k)) translate(-182px, -40px);
+  }
+}
+
+/* "Built with" sits on the page itself, not the shared gray band: no fill,
+   and no extra top margin, so the gap above its heading is the band's own
+   padding, like every other section on the page. */
+.builtBand.builtBand {
+  margin-top: 0;
+  padding-top: 160px;
+  background: transparent;
+}
+
+@media (max-width: 1023px) {
+  .builtBand.builtBand {
+    padding-top: 112px;
+  }
+}
+
+@media (max-width: 767px) {
+  .builtBand.builtBand {
+    padding-top: 88px;
+  }
+}
+
+/* The closing band follows the Built with band straight on: that band's own
+   bottom padding (104px, less on smaller screens) is the whole gap. */
+.closing.closing {
+  padding-top: 0;
+}
+
+/* The Built with heading, centred over its pair of cards. */
+.center {
+  text-align: center;
+}
+
+/* Keeps "one-shot" from breaking at its hyphen. Plain inline text even
+   inside the closing statement, whose spans are otherwise its smaller, muted
+   second line. */
+.nowrap.nowrap {
+  display: inline;
+  max-width: none;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* "OpenUI" and "Intent-1" in the eyebrow: the cloud page's word fade (its
+   6s ease from ink to a colour and back), here to the hero reel's purple.
+   Both words share one timeline, so they turn purple together. */
+.fade {
+  animation: fadePurple 6s ease-in-out infinite;
+}
+
+@keyframes fadePurple {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #7b5bd0;
+  }
+}
+
+:global([data-theme="dark"]) .fade {
+  animation-name: fadePurpleDark;
+}
+
+@keyframes fadePurpleDark {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #a68cf0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    animation: none;
+  }
+}
+
+/* The feature stages' heads: the Dashboards page's section heading and lead
+   (dashboards/page.module.css .heading / .lead), above each stage. */
+.featureHead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.featureTitle {
+  max-width: 20ch;
+  margin: 0;
+  font-family: var(--home-font-display);
+  font-size: var(--home-title-size);
+  font-weight: var(--home-title-weight);
+  line-height: var(--home-title-leading);
+  letter-spacing: var(--home-title-tracking);
+  color: var(--openui-text-neutral-primary);
+  text-wrap: balance;
+}
+
+.featureLead {
+  max-width: 36rem;
+  margin: 0;
+  font-family: var(--home-font-text);
+  font-size: var(--home-lead-size);
+  font-weight: var(--home-lead-weight);
+  line-height: var(--home-lead-leading);
+  color: var(--openui-text-neutral-secondary);
+  text-wrap: pretty;
+}
+
+/* Each stage now reads as its own section, so they sit further apart than
+   the shared grid's 64px. */
+.featureList > * {
+  row-gap: 104px;
+}
+
+@media (max-width: 767px) {
+  .featureList > * {
+    row-gap: 72px;
+  }
+
+  .featureHead {
+    margin-bottom: 24px;
+  }
+
+  /* The hero's own bottom padding is the whole gap above the first cards. */
+  .problemBand.problemBand {
+    padding-top: 0;
+  }
+}
+
+/* Small phones: taller stages, so each scene scales up to readable type.
+   Raised above the shared grid's per-span aspect ratio. */
+@media (max-width: 500px) {
+  .featureList .featureStage.featureStage.featureStage {
+    aspect-ratio: 360 / 400;
+  }
+}
