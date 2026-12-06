@@ -1,0 +1,875 @@
+/* The surfaces stage: a scene 420px tall, scaled to the stage's height and
+   as wide as the stage. The phone stands in the middle and runs off the
+   bottom edge, below its keyboard; a blank laptop and watch sit behind it. */
+
+.stage {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+}
+
+.scene {
+  --k: tan(atan2(100cqh, 420px));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100cqw / var(--k));
+  height: 420px;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+}
+
+/* ---------- The devices behind ---------- */
+
+/* Plain white devices with blank screens: a laptop cut by the left edge, a
+   watch whose bands run off the top and bottom. Placed from the centre line,
+   so they keep their place beside the phone at any stage width. */
+.behind {
+  --dev-body: #fff;
+  --dev-glass: #f3f3f2;
+  --dev-line: rgba(27, 27, 25, 0.08);
+  --dev-shadow: rgba(27, 27, 25, 0.07);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:global([data-theme="dark"]) .behind {
+  --dev-body: #1d1d1c;
+  --dev-glass: #141413;
+  --dev-line: rgba(255, 255, 255, 0.07);
+  --dev-shadow: rgba(0, 0, 0, 0.35);
+}
+
+.glass {
+  position: relative;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--dev-glass) 70%, var(--dev-body)) 0%,
+    var(--dev-glass) 45%
+  );
+  box-shadow: inset 0 0 0 1px var(--dev-line);
+}
+
+.laptop {
+  position: absolute;
+  top: 64px;
+  left: calc(50% - 640px);
+  width: 580px;
+}
+
+/* On wide stages the laptop sits further out, so the stage's left edge cuts
+   its lid; narrow stages keep it peeking in beside the phone. */
+@container (min-aspect-ratio: 2 / 1) {
+  .laptop {
+    left: calc(50% - 720px);
+  }
+}
+
+.lid {
+  position: relative;
+  box-sizing: border-box;
+  width: 500px;
+  height: 312px;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 20px 20px 8px 8px;
+  background: var(--dev-body);
+  box-shadow:
+    inset 0 0 0 1px var(--dev-line),
+    0 24px 56px var(--dev-shadow);
+}
+
+.cam {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--dev-line);
+  transform: translateX(-50%);
+}
+
+.base {
+  position: relative;
+  height: 16px;
+  border-radius: 3px 3px 14px 14px / 3px 3px 10px 10px;
+  background: linear-gradient(
+    to bottom,
+    var(--dev-body),
+    color-mix(in srgb, var(--dev-glass) 85%, var(--dev-line))
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--dev-line),
+    0 12px 28px var(--dev-shadow);
+}
+
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 96px;
+  height: 6px;
+  border-radius: 0 0 6px 6px;
+  background: var(--dev-line);
+  transform: translateX(-50%);
+}
+
+.watch {
+  position: absolute;
+  top: 112px;
+  left: calc(50% + 196px);
+  width: 156px;
+  height: 188px;
+}
+
+.case {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+  border-radius: 46px;
+  background: var(--dev-body);
+  box-shadow:
+    inset 0 0 0 1px var(--dev-line),
+    0 20px 44px var(--dev-shadow);
+}
+
+.case .glass {
+  border-radius: 36px;
+}
+
+.band {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  height: 160px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dev-glass) 80%, var(--dev-body)),
+    var(--dev-body) 30%,
+    var(--dev-body) 70%,
+    color-mix(in srgb, var(--dev-glass) 80%, var(--dev-body))
+  );
+  box-shadow: inset 0 0 0 1px var(--dev-line);
+}
+
+/* The bands fade out away from the case, toward the top and the bottom. */
+.band[data-b="top"] {
+  bottom: calc(100% - 20px);
+  mask-image: linear-gradient(to top, #000 25%, transparent);
+}
+
+.band[data-b="bottom"] {
+  top: calc(100% - 20px);
+  mask-image: linear-gradient(to bottom, #000 25%, transparent);
+}
+
+.crown {
+  position: absolute;
+  top: 48px;
+  right: -7px;
+  width: 11px;
+  height: 30px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, var(--dev-line) 3px 4px),
+    var(--dev-body);
+  box-shadow: inset 0 0 0 1px var(--dev-line);
+}
+
+.sideBtn {
+  position: absolute;
+  top: 98px;
+  right: -4px;
+  width: 6px;
+  height: 40px;
+  border-radius: 3px;
+  background: var(--dev-body);
+  box-shadow: inset 0 0 0 1px var(--dev-line);
+}
+
+/* ---------- The low-fidelity input bar on the screens behind ---------- */
+
+/* Sized to each device's own scale: the laptop is drawn about 2.4 times
+   smaller than the phone, so its bar is small and thin; the watch is drawn
+   at the phone's scale, so its bar is about phone-sized. */
+.lofi {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: var(--dev-body);
+}
+
+/* The typed word, as a grey bar. */
+.lofi i {
+  flex: none;
+  background: color-mix(in srgb, var(--oc-ink) 12%, transparent);
+}
+
+/* The chips, in the phone's own tones, washed out. */
+.lofi i[data-c="water"] {
+  background: color-mix(in srgb, var(--c-water) 24%, var(--dev-body));
+}
+
+.lofi i[data-c="people"] {
+  background: color-mix(in srgb, var(--c-people) 22%, var(--dev-body));
+}
+
+/* The send button, the accent softened. */
+.lofi b {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--oc-accent) 70%, var(--dev-body));
+}
+
+/* A desktop chat bar, centred near the foot of the laptop screen. */
+.laptopBar {
+  bottom: 14px;
+  left: 50%;
+  gap: 3px;
+  width: 230px;
+  height: 18px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px var(--dev-line),
+    0 2px 6px var(--dev-shadow);
+  transform: translateX(-50%);
+}
+
+.laptopBar i {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.laptopBar i[data-c] {
+  height: 8px;
+  border-radius: 3px;
+}
+
+.laptopBar i[data-c="water"] {
+  width: 16px;
+}
+
+.laptopBar i[data-c="people"] {
+  width: 30px;
+}
+
+.laptopBar b {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+}
+
+/* The watch's input row: the word and both chips, along the bottom. */
+.watchBar {
+  right: 8px;
+  bottom: 10px;
+  left: 8px;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px var(--dev-line),
+    0 3px 8px var(--dev-shadow);
+}
+
+.watchBar i {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+}
+
+.watchBar i[data-c] {
+  height: 13px;
+  border-radius: 4px;
+}
+
+.watchBar i[data-c="water"] {
+  width: 26px;
+}
+
+.watchBar i[data-c="people"] {
+  width: 30px;
+}
+
+.watchBar b {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+/* The low-fidelity options above each bar, the first row picked in the
+   ride chip's colour. */
+.lofiPicker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+}
+
+.lofiHead {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--oc-ink) 12%, transparent);
+}
+
+.lofiRow {
+  display: flex;
+  align-items: center;
+}
+
+.lofiRow[data-sel] {
+  background: color-mix(in srgb, var(--c-people) 10%, var(--dev-body));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-people) 40%, transparent);
+}
+
+.lofiRow i {
+  flex: none;
+  background: color-mix(in srgb, var(--oc-ink) 12%, transparent);
+}
+
+/* The row's tile, then its label, then its price at the far end. */
+.lofiRow i:first-child {
+  background: color-mix(in srgb, var(--oc-ink) 7%, transparent);
+}
+
+.lofiRow[data-sel] i:first-child {
+  background: color-mix(in srgb, var(--c-people) 24%, var(--dev-body));
+}
+
+.lofiRow i:last-child {
+  margin-left: auto;
+}
+
+/* On the laptop: a small card just above the bar, as wide as it. */
+.laptopPicker {
+  bottom: 38px;
+  left: 50%;
+  gap: 2px;
+  width: 230px;
+  padding: 6px;
+  border-radius: 7px;
+  background: var(--dev-body);
+  box-shadow:
+    0 0 0 1px var(--dev-line),
+    0 2px 6px var(--dev-shadow);
+  transform: translateX(-50%);
+}
+
+.laptopPicker .lofiHead {
+  width: 36px;
+  height: 3px;
+  margin: 1px 2px 4px;
+}
+
+.laptopPicker .lofiRow {
+  gap: 4px;
+  height: 13px;
+  padding: 0 5px 0 2px;
+  border-radius: 4px;
+}
+
+.laptopPicker .lofiRow i {
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.laptopPicker .lofiRow i:first-child {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.laptopPicker .lofiRow i:last-child {
+  width: 12px;
+}
+
+/* On the watch: full-width cells stacked above the input row. */
+.watchPicker {
+  right: 8px;
+  bottom: 44px;
+  left: 8px;
+  gap: 4px;
+}
+
+.watchPicker .lofiHead {
+  width: 30px;
+  height: 4px;
+  margin: 0 4px 2px;
+}
+
+.watchPicker .lofiRow {
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px 0 4px;
+  border-radius: 8px;
+  background: var(--dev-body);
+}
+
+.watchPicker .lofiRow[data-sel] {
+  background: color-mix(in srgb, var(--c-people) 12%, var(--dev-body));
+}
+
+.watchPicker .lofiRow i {
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.watchPicker .lofiRow i:first-child {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+}
+
+.watchPicker .lofiRow i:last-child {
+  width: 12px;
+}
+
+/* ---------- The phone ---------- */
+
+/* A simple white rim: one flat colour from the outer edge to the screen,
+   outlined by a hairline. Near-black in dark. */
+.phone {
+  --rim: #fff;
+  --rim-line: rgba(27, 27, 25, 0.08);
+
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 300px;
+  height: 620px;
+  padding: 11px;
+  border-radius: 54px;
+  background: var(--rim);
+  box-shadow:
+    0 0 0 1px var(--rim-line),
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 28px 64px rgba(27, 27, 25, 0.18);
+  transform: translateX(-50%);
+}
+
+:global([data-theme="dark"]) .phone {
+  --rim: #0b0b0c;
+  --rim-line: rgba(255, 255, 255, 0.1);
+
+  box-shadow:
+    0 0 0 1px var(--rim-line),
+    0 2px 4px rgba(0, 0, 0, 0.4),
+    0 28px 64px rgba(0, 0, 0, 0.55);
+}
+
+/* Side buttons: action and volume on the left, side button on the right,
+   in the rim's colour. */
+.btn {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--rim);
+  box-shadow: 0 0 0 1px var(--rim-line);
+}
+
+.btn[data-b="action"] {
+  top: 112px;
+  left: -3px;
+  height: 26px;
+}
+
+.btn[data-b="up"] {
+  top: 156px;
+  left: -3px;
+  height: 46px;
+}
+
+.btn[data-b="down"] {
+  top: 212px;
+  left: -3px;
+  height: 46px;
+}
+
+.btn[data-b="side"] {
+  top: 176px;
+  right: -3px;
+  height: 74px;
+}
+
+.bezel {
+  height: 100%;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+  border-radius: 43px;
+  background: var(--oc-stage);
+  box-shadow: 0 0 0 1px rgba(27, 27, 25, 0.07);
+  color: var(--oc-ink);
+  font-family: var(--home-font-text);
+  font-size: 12.5px;
+  line-height: 16px;
+  text-align: left;
+}
+
+.status {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 2px 24px 0 34px;
+}
+
+.time {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.icons svg {
+  fill: currentColor;
+}
+
+/* ---------- Map ---------- */
+
+.map {
+  --map: #eceee8;
+  --street: #fff;
+
+  flex: none;
+  width: 100%;
+  /* Tall enough to set the picker and the bar low on the screen, with the
+     keyboard below the stage's edge. */
+  height: 150px;
+  background: var(--map);
+  /* Fades into the screen toward the bottom, under the picker. */
+  mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
+  opacity: 0.4;
+}
+
+:global([data-theme="dark"]) .map {
+  --map: #22231f;
+  --street: #34352f;
+}
+
+.park {
+  fill: color-mix(in srgb, var(--c-park) 18%, var(--map));
+}
+
+.water {
+  fill: color-mix(in srgb, var(--c-water) 20%, var(--map));
+}
+
+.streets path,
+.minor path {
+  fill: none;
+  stroke: var(--street);
+  stroke-linecap: round;
+}
+
+.streets path {
+  stroke-width: 7;
+}
+
+.minor path {
+  stroke-width: 3.5;
+}
+
+.routeCase,
+.route {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.routeCase {
+  stroke: var(--oc-stage);
+  stroke-width: 7;
+}
+
+.route {
+  stroke: var(--c-date);
+  stroke-width: 4;
+}
+
+.from {
+  fill: var(--oc-ink);
+  stroke: var(--oc-stage);
+  stroke-width: 2.5;
+}
+
+.to circle {
+  fill: var(--c-water);
+  stroke: var(--oc-stage);
+  stroke-width: 2.5;
+}
+
+.to rect {
+  fill: var(--oc-surface);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
+}
+
+.to text {
+  fill: var(--oc-ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ---------- The picker over the bar ---------- */
+
+.sheet {
+  position: relative;
+  display: grid;
+  flex: none;
+  margin: -34px 10px 0;
+  padding: 10px 10px 8px;
+  border-radius: 18px;
+  background: var(--oc-surface);
+  box-shadow:
+    0 0 0 1px var(--oc-line),
+    var(--oc-shadow);
+}
+
+.sheetStep {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 300ms ease,
+    transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sheetStep[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  padding: 0 4px 4px;
+  font-size: 11px;
+  color: var(--oc-ink-3);
+}
+
+.ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: color-mix(in srgb, var(--c-park) 85%, var(--oc-ink));
+  font-weight: 500;
+}
+
+.ok svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.8;
+}
+
+.ride {
+  transition:
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px 0 4px;
+  border-radius: 10px;
+}
+
+/* The picked ride, in the "Comfort ride" chip's colour. */
+.ride[data-sel] {
+  background: color-mix(in srgb, var(--c-people) 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c-people) 50%, transparent);
+}
+
+.rideTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--oc-fill);
+  box-shadow: inset 0 0 0 1px var(--oc-line);
+  color: var(--oc-ink-2);
+}
+
+.ride[data-sel] .rideTile {
+  background: color-mix(in srgb, var(--c-people) 14%, transparent);
+  box-shadow: none;
+  color: var(--c-people);
+}
+
+.rideTile svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rideText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 14px;
+}
+
+.rideText b {
+  font-weight: 500;
+}
+
+.rideText span {
+  font-size: 10.5px;
+  color: var(--oc-ink-3);
+}
+
+.ridePrice {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 4px;
+}
+
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.rating svg {
+  width: 10px;
+  height: 10px;
+  color: var(--c-budget);
+  fill: currentColor;
+}
+
+.trip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 4px 0;
+  padding-top: 8px;
+  box-shadow: 0 -1px 0 var(--oc-line);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--oc-ink-2);
+}
+
+.trip span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--oc-ink);
+}
+
+.trip i[data-end] {
+  background: var(--c-water);
+}
+
+.request {
+  flex: none;
+  margin: 10px 10px 0;
+  font-size: 13px;
+}
+
+/* Always two lines tall, so the bar keeps one height while the request is
+   typed and the chip lands on the second line. */
+.request > :first-child {
+  min-height: 4.2em;
+}
+
+/* ---------- Keyboard, cut off by the stage's bottom edge ---------- */
+
+.keyboard {
+  --kb: #d3d5db;
+  --key: #fcfcfe;
+
+  flex: 1;
+  margin-top: 10px;
+  padding: 0 4px;
+  background: var(--kb);
+  color: #1b1b19;
+}
+
+:global([data-theme="dark"]) .keyboard {
+  --kb: #2a2a2c;
+  --key: #6b6b6f;
+
+  color: #fff;
+}
+
+.suggest {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 38px;
+  align-items: center;
+  font-size: 14px;
+  text-align: center;
+}
+
+.suggest span + span {
+  box-shadow: -1px 0 0 color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.keys {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+
+.keys span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 38px;
+  border-radius: 5px;
+  background: var(--key);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetStep {
+    transition: none;
+  }
+}

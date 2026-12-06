@@ -168,6 +168,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
       { title: "OUI-1", ...SITE_NAV_LINKS.oui1 },
       { title: "OpenClaw OS", ...SITE_NAV_LINKS.openClawOs },
       { title: "AppLess", ...SITE_NAV_LINKS.appless },
+      { title: "One-shot assistants", ...SITE_NAV_LINKS.oneShotAssistants },
     ],
   },
   {
