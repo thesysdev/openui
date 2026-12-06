@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const apiKey = process.env.THESYS_API_KEY;
   if (!apiKey) throw new Error("Set THESYS_API_KEY in .env.local, then restart.");
 
-  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1/embed" });
+  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1" });
   const searchTool = searchStaysTool();
 
   if (!(await ownsThread(threadId, request.signal)))

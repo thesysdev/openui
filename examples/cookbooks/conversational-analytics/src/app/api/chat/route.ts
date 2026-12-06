@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const drivers = listDrivers(db);
   db.close();
 
-  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1/embed" });
+  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1" });
   const lapTimesTool = queryLapTimesTool(drivers);
 
   if (!(await ownsThread(threadId, request.signal)))

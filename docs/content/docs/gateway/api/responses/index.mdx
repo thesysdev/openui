@@ -7,7 +7,12 @@ Gateway provides OpenAI-compatible Responses API endpoints, letting you use mult
 
 The Responses API implements the same specification as the [**OpenAI Responses API**](https://platform.openai.com/docs/api-reference/responses).
 
-**Endpoint:** `POST https://api.thesys.dev/v1/embed/responses`
+**Endpoint:** `POST https://api.thesys.dev/v1/responses`
+
+<Callout type="warn" title="The /v1/embed base URL is deprecated">
+  `https://api.thesys.dev/v1/embed` is deprecated and will be phased out soon. Use
+  `https://api.thesys.dev/v1` as your base URL. See [Move from /v1/embed](/docs/gateway/migrate-to-openui-gateway#move-from-v1embed).
+</Callout>
 
 ## Configure the client
 
@@ -16,7 +21,7 @@ import OpenAI from "openai";
 
 export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 ```
 

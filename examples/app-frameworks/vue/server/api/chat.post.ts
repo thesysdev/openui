@@ -6,7 +6,7 @@ import { tools } from "~/lib/tools";
 
 const openai = createOpenAI({
   apiKey: process.env.THESYS_API_KEY ?? "",
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const specLibrary = createOpenUILibrary();

@@ -7,12 +7,12 @@ import { getStockPrice, getWeather, searchWeb } from "./tools";
 
 const MODEL = "google/gemini-3.6-flash-free";
 
-// ChatOpenAI → POST /v1/embed/chat/completions
+// ChatOpenAI → POST /v1/chat/completions
 const model = new ChatOpenAI({
   model: MODEL,
   apiKey: process.env.THESYS_API_KEY,
   streaming: true,
-  configuration: { baseURL: "https://api.thesys.dev/v1/embed" },
+  configuration: { baseURL: "https://api.thesys.dev/v1" },
 });
 
 export const graph = createDeepAgent({
