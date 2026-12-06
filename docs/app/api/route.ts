@@ -9,7 +9,6 @@ export function GET(): Response {
       name: "OpenUI API",
       openapi: `${BASE_URL}/openapi.json`,
       openapi_yaml: `${BASE_URL}/api/openapi.yaml`,
-      protected_resource_metadata: `${BASE_URL}/.well-known/oauth-protected-resource`,
       llms: `${BASE_URL}/llms.txt`,
       endpoints: [
         {

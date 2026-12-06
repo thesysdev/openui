@@ -11,12 +11,7 @@ import {
   createJsonErrorResponse,
   createMethodNotAllowedResponse,
 } from "./api-error";
-import {
-  getOpenApiSpec,
-  getProtectedResourceMetadata,
-  OAUTH_SCOPE_NAMES,
-  serializeOpenApiYaml,
-} from "./openapi-spec";
+import { getOpenApiSpec, serializeOpenApiYaml } from "./openapi-spec";
 
 describe("agent-readiness Markdown 404 helpers", () => {
   it("detects text/markdown Accept headers and respects q=0", () => {
@@ -57,16 +52,7 @@ describe("agent-readiness Markdown 404 helpers", () => {
   });
 });
 
-describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
-  it("publishes valid RFC 9728 protected-resource metadata with scopes_supported", () => {
-    const metadata = getProtectedResourceMetadata();
-    assert.match(metadata.resource, /^https:\/\//);
-    assert.deepEqual(metadata.scopes_supported, [...OAUTH_SCOPE_NAMES]);
-    assert.ok(metadata.scopes_supported.length >= 3);
-    assert.deepEqual(metadata.bearer_methods_supported, ["header"]);
-    assert.match(metadata.resource_documentation, /\/docs\/gateway\/authentication$/);
-  });
-
+describe("OpenAPI 3.1 spec", () => {
   it("publishes a valid OpenAPI 3.1.0 spec with website server, waitlist Origin header, and error schema", () => {
     const spec = getOpenApiSpec();
     assert.equal(spec.openapi, "3.1.0");
@@ -77,14 +63,11 @@ describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
     assert.ok(spec.paths["/api/waitlist"]);
     assert.ok(spec.paths["/openapi.json"]);
     assert.ok(spec.paths["/api/openapi.yaml"]);
-    assert.ok(spec.paths["/.well-known/oauth-protected-resource"]);
 
     const waitlistOrigin = spec.paths["/api/waitlist"].post.parameters.find(
       (param) => param.name === "Origin" && param.in === "header" && param.required === true,
     );
     assert.ok(waitlistOrigin);
-    assert.ok(spec.components.securitySchemes.bearerAuth);
-    assert.ok(spec.components.securitySchemes.frontendToken);
     assert.ok(spec.components.schemas.ErrorResponse);
 
     const yaml = serializeOpenApiYaml(spec);
@@ -92,6 +75,19 @@ describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
     assert.match(yaml, /^\s+"200":$/m);
     assert.match(yaml, /^\s+"405":$/m);
     assert.match(yaml, /ErrorResponse:/);
+  });
+
+  it("declares every operation public and advertises no auth the site does not have", () => {
+    const spec = getOpenApiSpec();
+    assert.equal("securitySchemes" in spec.components, false);
+
+    const operations = Object.values(spec.paths).flatMap((path) => Object.values(path));
+    assert.ok(operations.length > 0);
+    for (const operation of operations) {
+      assert.deepEqual(operation.security, []);
+    }
+
+    assert.doesNotMatch(JSON.stringify(spec), /oauth|scopes?_supported|x-scopes/i);
   });
 });
 

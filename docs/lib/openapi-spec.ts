@@ -1,40 +1,8 @@
 import { BASE_URL } from "./site-url";
 
 /**
- * Named least-privilege permission scopes shared across RFC 9728 Protected
- * Resource Metadata and the OpenAPI 3.1 specification.
- */
-export const OAUTH_SCOPES = {
-  "docs:read": "Read OpenUI documentation, Markdown sources, and full-text search results.",
-  "benchmarks:read": "Read OpenUI Generative UI benchmark datasets, CSV exports, and JSON Schema.",
-  "waitlist:write": "Submit an email address to the OpenUI Cloud waitlist.",
-  "gateway:inference":
-    "Invoke OpenUI Gateway generation endpoints (Responses and Chat Completions) using a server-side inference API key.",
-  "conversations:read":
-    "Read persisted OpenUI Gateway conversations (scoped to a single user when using a frontend token).",
-  "conversations:write": "Create, update, and manage persisted OpenUI Gateway conversations.",
-} as const;
-
-export type OAuthScope = keyof typeof OAUTH_SCOPES;
-
-export const OAUTH_SCOPE_NAMES = Object.keys(OAUTH_SCOPES) as OAuthScope[];
-
-/**
- * RFC 9728 OAuth 2.0 Protected Resource Metadata document.
- * @see https://www.rfc-editor.org/rfc/rfc9728
- */
-export function getProtectedResourceMetadata() {
-  return {
-    resource: BASE_URL,
-    resource_name: "OpenUI",
-    scopes_supported: [...OAUTH_SCOPE_NAMES],
-    bearer_methods_supported: ["header"],
-    resource_documentation: `${BASE_URL}/docs/gateway/authentication`,
-  };
-}
-
-/**
- * OpenAPI 3.1.0 specification for openui.com public endpoints and permission model.
+ * OpenAPI 3.1.0 specification for openui.com public endpoints. Every operation is public, so the
+ * spec declares no security schemes.
  */
 export function getOpenApiSpec() {
   const errorResponseRef = {
@@ -55,7 +23,7 @@ export function getOpenApiSpec() {
       version: "1.0.0",
       summary: "Public documentation, discovery, benchmark, and waitlist endpoints for openui.com.",
       description:
-        "Machine-readable HTTP API for OpenUI (openui.com), including documentation search, live repository metadata, Generative UI benchmark datasets, waitlist signup, and scoped permission metadata for OpenUI Gateway.",
+        "Machine-readable HTTP API for OpenUI (openui.com), including documentation search, live repository metadata, Generative UI benchmark datasets, and waitlist signup.",
       contact: {
         name: "OpenUI",
         url: BASE_URL,
@@ -74,7 +42,7 @@ export function getOpenApiSpec() {
     tags: [
       {
         name: "Discovery",
-        description: "Machine-readable API and permission discovery endpoints.",
+        description: "Machine-readable API discovery endpoints.",
       },
       {
         name: "Documentation",
@@ -328,53 +296,8 @@ export function getOpenApiSpec() {
           },
         },
       },
-      "/.well-known/oauth-protected-resource": {
-        get: {
-          operationId: "getOAuthProtectedResourceMetadata",
-          tags: ["Discovery"],
-          summary: "Get RFC 9728 OAuth 2.0 Protected Resource Metadata",
-          description:
-            "Declares the protected resource identifier, supported least-privilege scopes, and authentication documentation.",
-          security: [],
-          responses: {
-            "200": {
-              description: "RFC 9728 protected resource metadata document.",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/ProtectedResourceMetadata" },
-                },
-              },
-            },
-          },
-        },
-      },
     },
     components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: "http",
-          scheme: "bearer",
-          bearerFormat: "API Key",
-          description:
-            "Server-side inference API key (THESYS_API_KEY) for OpenUI Gateway (https://api.thesys.dev) generation, conversations, and frontend-token minting. See /.well-known/oauth-protected-resource for declared scopes.",
-          "x-scopes": {
-            "gateway:inference": OAUTH_SCOPES["gateway:inference"],
-            "conversations:read": OAUTH_SCOPES["conversations:read"],
-            "conversations:write": OAUTH_SCOPES["conversations:write"],
-          },
-        },
-        frontendToken: {
-          type: "apiKey",
-          in: "header",
-          name: "x-thesys-frontend-token",
-          description:
-            "Short-lived, user-scoped browser token minted via https://api.thesys.dev/v1/frontend-tokens for accessing a single user's OpenUI Gateway conversations.",
-          "x-scopes": {
-            "conversations:read": OAUTH_SCOPES["conversations:read"],
-            "conversations:write": OAUTH_SCOPES["conversations:write"],
-          },
-        },
-      },
       schemas: {
         ErrorResponse: {
           type: "object",
@@ -416,7 +339,7 @@ export function getOpenApiSpec() {
         },
         ApiIndexResponse: {
           type: "object",
-          required: ["name", "openapi", "openapi_yaml", "protected_resource_metadata", "endpoints"],
+          required: ["name", "openapi", "openapi_yaml", "endpoints"],
           properties: {
             name: { type: "string", example: "OpenUI API" },
             openapi: { type: "string", format: "uri", example: `${BASE_URL}/openapi.json` },
@@ -424,11 +347,6 @@ export function getOpenApiSpec() {
               type: "string",
               format: "uri",
               example: `${BASE_URL}/api/openapi.yaml`,
-            },
-            protected_resource_metadata: {
-              type: "string",
-              format: "uri",
-              example: `${BASE_URL}/.well-known/oauth-protected-resource`,
             },
             llms: { type: "string", format: "uri", example: `${BASE_URL}/llms.txt` },
             endpoints: {
@@ -480,28 +398,6 @@ export function getOpenApiSpec() {
           required: ["ok"],
           properties: {
             ok: { type: "boolean", const: true },
-          },
-        },
-        ProtectedResourceMetadata: {
-          type: "object",
-          required: ["resource", "scopes_supported"],
-          properties: {
-            resource: { type: "string", format: "uri", example: BASE_URL },
-            resource_name: { type: "string", example: "OpenUI" },
-            scopes_supported: {
-              type: "array",
-              items: { type: "string", enum: [...OAUTH_SCOPE_NAMES] },
-            },
-            bearer_methods_supported: {
-              type: "array",
-              items: { type: "string" },
-              example: ["header"],
-            },
-            resource_documentation: {
-              type: "string",
-              format: "uri",
-              example: `${BASE_URL}/docs/gateway/authentication`,
-            },
           },
         },
       },
