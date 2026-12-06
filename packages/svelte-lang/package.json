@@ -62,7 +62,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.50.3",
-		"zod": "^4.0.8"
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@sveltejs/package": "^2.3.0",
