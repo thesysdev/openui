@@ -1,3 +1,4 @@
+import { NgIf } from "@angular/common";
 import { Component, Input, signal, type OnDestroy, type OnInit } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,6 +8,7 @@ import {
   OpenUiRendererQueryError,
   OpenUiRendererQueryLoading,
   OpenUiRendererRetry,
+  OpenUiSlotContent,
 } from "./renderer-slots";
 import { OpenUiRendererComponent } from "./renderer.component";
 
@@ -67,11 +69,17 @@ class Counted {
 
 @Component({
   selector: "t-lazy",
-  imports: [OpenUiRendererComponent, OpenUiRendererContent, OpenUiRendererQueryError, Counted],
+  imports: [
+    OpenUiRendererComponent,
+    OpenUiRendererContent,
+    OpenUiRendererQueryError,
+    OpenUiSlotContent,
+    Counted,
+  ],
   template: `<openui-renderer [library]="library" [response]="response" [toolProvider]="tools">
     <openui-renderer-content />
     <openui-renderer-query-error
-      ><ng-template><t-counted /></ng-template
+      ><ng-template openuiSlotContent><t-counted /></ng-template
     ></openui-renderer-query-error>
   </openui-renderer>`,
 })
@@ -126,6 +134,43 @@ class Toggled {
     load: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
   };
   readonly response = signal(program(1));
+}
+
+let failLoad!: (e: unknown) => void;
+@Component({
+  selector: "t-conditional",
+  imports: [
+    NgIf,
+    OpenUiRendererComponent,
+    OpenUiRendererContent,
+    OpenUiRendererQueryError,
+    OpenUiRendererQueryLoading,
+    OpenUiRendererRetry,
+  ],
+  template: `<openui-renderer [library]="library" [response]="response" [toolProvider]="tools">
+    <openui-renderer-query-loading
+      >Loading
+      @if (detail()) {
+        <i>block</i>
+      }
+      <b *ngIf="detail()">star</b></openui-renderer-query-loading
+    >
+    <openui-renderer-content />
+    <openui-renderer-query-error
+      >Failed
+      @if (detail()) {
+        <i>block</i>
+      }
+      <b *ngIf="detail()">star</b>
+      <button openuiRendererRetry>Retry</button></openui-renderer-query-error
+    >
+  </openui-renderer>`,
+})
+class Conditional {
+  readonly library = library;
+  readonly tools = { load: () => new Promise((_, reject) => (failLoad = reject)) };
+  readonly response = program(1);
+  readonly detail = signal(false);
 }
 
 describe("Renderer slots", () => {
@@ -215,6 +260,29 @@ describe("Renderer slots", () => {
     expect(failing.nativeElement.textContent).toContain("counted");
   });
 
+  it("projects a slot's text and Retry button around an @if or *ngIf, condition false or true", async () => {
+    const fixture = TestBed.createComponent(Conditional);
+    const root: HTMLElement = fixture.nativeElement;
+    const slot = (name: string) => root.querySelector(`openui-renderer-query-${name}`)!;
+    // Whitespace-free text of the slot
+    const shown = (name: string) => slot(name).textContent!.replace(/\s+/g, "");
+    const step = async (act: () => void) => {
+      act();
+      fixture.detectChanges();
+      await settle(fixture);
+    };
+    await step(() => {});
+    expect(shown("loading")).toBe("Loading");
+    await step(() => fixture.componentInstance.detail.set(true));
+    expect(shown("loading")).toBe("Loadingblockstar");
+    await step(() => fixture.componentInstance.detail.set(false));
+    await step(() => failLoad(new Error("down")));
+    expect(shown("error")).toBe("FailedRetry");
+    expect(slot("error").querySelector("button")!.disabled).toBe(false);
+    await step(() => fixture.componentInstance.detail.set(true));
+    expect(shown("error")).toBe("FailedblockstarRetry");
+  });
+
   it("shows projected slot content again on every toggle; it is created once, hidden or not", async () => {
     const fixture = TestBed.createComponent(Toggled);
     const root: HTMLElement = fixture.nativeElement;
@@ -247,7 +315,7 @@ describe("Renderer slots", () => {
     await step(() => pending.shift()!.reject(new Error("down")));
     expect(shown()).toEqual({ loading: null, error: "error" });
     // Projected content is created by the host with the Renderer, the error slot's too before
-    // any failure, and kept while hidden (use an <ng-template> to create it only while shown)
+    // any failure, and kept while hidden (use an <ng-template openuiSlotContent> to create it only while shown)
     expect(lifecycleCounts).toEqual({
       loading: { init: 1, destroy: 0 },
       error: { init: 1, destroy: 0 },

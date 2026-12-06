@@ -44,6 +44,7 @@ export {
   OpenUiRendererQueryError,
   OpenUiRendererQueryLoading,
   OpenUiRendererRetry,
+  OpenUiSlotContent,
 } from "./lib/renderer-slots";
 export type { RendererQueryState } from "./lib/renderer-slots";
 export {

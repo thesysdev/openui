@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ContentChild,
+  Directive,
   inject,
   InjectionToken,
   Input,
@@ -136,15 +137,24 @@ export class OpenUiRendererDefaultContent {
 }
 
 /**
+ * Marks a slot's `<ng-template openuiSlotContent>`: its content is created only while the slot
+ * shows (Angular Material's `matTabContent`).
+ */
+@Directive({ selector: "ng-template[openuiSlotContent]" })
+export class OpenUiSlotContent {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}
+
+/**
  * Query loading feedback (projected content, or the loader), except while a failure shows.
- * Content inside an `<ng-template>` is created only while the slot shows.
+ * Content inside an `<ng-template openuiSlotContent>` is created only while the slot shows.
  */
 @Component({
   selector: "openui-renderer-query-loading",
   imports: [OpenUiRendererLoader, NgTemplateOutlet],
   template: `@if (renderer.query().isLoading && renderer.query().errors.length === 0) {
     @if (lazy) {
-      <ng-container [ngTemplateOutlet]="lazy" />
+      <ng-container [ngTemplateOutlet]="lazy.template" />
     } @else {
       <ng-content><openui-renderer-loader /></ng-content>
     }
@@ -153,20 +163,20 @@ export class OpenUiRendererDefaultContent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererQueryLoading {
-  @ContentChild(TemplateRef) protected lazy?: TemplateRef<unknown>;
+  @ContentChild(OpenUiSlotContent) protected lazy?: OpenUiSlotContent;
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 
 /**
- * Shows its projected content when queries fail. Content inside an `<ng-template>` is created
- * only while the slot shows.
+ * Shows its projected content when queries fail. Content inside an
+ * `<ng-template openuiSlotContent>` is created only while the slot shows.
  */
 @Component({
   selector: "openui-renderer-query-error",
   imports: [NgTemplateOutlet],
   template: `@if (renderer.query().errors.length > 0) {
     @if (lazy) {
-      <ng-container [ngTemplateOutlet]="lazy" />
+      <ng-container [ngTemplateOutlet]="lazy.template" />
     } @else {
       <ng-content />
     }
@@ -175,7 +185,7 @@ export class OpenUiRendererQueryLoading {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererQueryError {
-  @ContentChild(TemplateRef) protected lazy?: TemplateRef<unknown>;
+  @ContentChild(OpenUiSlotContent) protected lazy?: OpenUiSlotContent;
   protected readonly renderer = inject(OPENUI_RENDERER);
 }
 

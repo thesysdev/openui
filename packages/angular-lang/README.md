@@ -272,7 +272,8 @@ Without projected content the Renderer shows its default content. Project slots 
 | `injectRendererQuery()`             | `Signal<{ isLoading, errors, retry, isRetrying }>` of the nearest Renderer                            |
 
 Angular creates projected content even while its slot is hidden. Wrap a slot's content in an
-`<ng-template>` to create it only while the slot shows (as react-lang renders a slot's children).
+`<ng-template openuiSlotContent>` (import `OpenUiSlotContent`) to create it only while the slot
+shows (as react-lang renders a slot's children).
 
 **Inputs:**
 
