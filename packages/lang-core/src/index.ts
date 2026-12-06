@@ -18,7 +18,10 @@ export type {
   LibraryDefinition,
   LibraryExtension,
   LibraryJSONSchema,
+  PromptFeature,
+  PromptNote,
   PromptOptions,
+  PromptRule,
   SubComponentOf,
   ToolDescriptor,
 } from "./library";
