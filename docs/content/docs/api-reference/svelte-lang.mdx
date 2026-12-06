@@ -156,13 +156,13 @@ Call `getOpenUIContext()` in the `<script>` block of a component rendered inside
 </button>
 ```
 
-| Field                                                        | Value                                     |
-| :----------------------------------------------------------- | :---------------------------------------- |
-| `isStreaming`                                                | Whether the model is still streaming      |
-| `isQueryLoading`                                             | Whether any query is fetching             |
-| `triggerAction(userMessage, formName?, action?)`             | Runs an action (see below)                |
-| `getFieldValue(formName, name)`                              | A field's value                           |
-| `setFieldValue(formName, componentType, name, value, save?)` | Sets a field's value                      |
+| Field                                                        | Value                                |
+| :----------------------------------------------------------- | :----------------------------------- |
+| `isStreaming`                                                | Whether the model is still streaming |
+| `isQueryLoading`                                             | Whether any query is fetching        |
+| `triggerAction(userMessage, formName?, action?)`             | Runs an action (see below)           |
+| `getFieldValue(formName, name)`                              | A field's value                      |
+| `setFieldValue(formName, componentType, name, value, save?)` | Sets a field's value                 |
 
 `createStateField(name, value)` returns a field bound to a `$variable` or the enclosing form; pass getters for props, and assigning `field.value` writes it, so `bind:value` binds it.
 
