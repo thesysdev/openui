@@ -58,8 +58,8 @@
 		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {
-		"vue": "^3.5.28",
-		"zod": "^4.0.8"
+		"vue": ">=3.5.0",
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@vitejs/plugin-vue": "^6.0.11",
