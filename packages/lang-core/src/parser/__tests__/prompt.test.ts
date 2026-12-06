@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { generateSystemPrompt, type CloudPromptOptions, type LibrarySpec } from "../../index";
+import {
+  generateSystemPrompt,
+  type CloudPromptOptions,
+  type LibrarySpec,
+  type PromptRule,
+} from "../../index";
 
 const CONFIG_MARKER = "]]>openui:config\n";
 
@@ -226,7 +231,7 @@ describe("generateSystemPrompt — notes and rules that assume a feature", () =>
   });
 
   it("applies the same rule to additionalRules", () => {
-    const rule = { text: "Refresh with @Run(mutation).", requires: "toolCalls" };
+    const rule: PromptRule = { text: "Refresh with @Run(mutation).", requires: "toolCalls" };
     const off = generateSystemPrompt({ library: base, promptOptions: { additionalRules: [rule] } });
     expect(off).not.toContain("Refresh with @Run(mutation).");
     const on = generateSystemPrompt({
