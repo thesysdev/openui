@@ -1,0 +1,4 @@
+// title: A dropdown that picks a city
+// note: Pick a city; the line below reads the same $variable. Options may be strings or {value, label}.
+root = Col([Select($city, [{value: "lis", label: "Lisbon"}, {value: "por", label: "Porto"}, {value: "fao", label: "Faro"}], "City", "Choose a city"), Text($city == "" ? "No city yet." : "Flights to " + $city + " are shown below.", "sm", "muted")], 3)
+$city = ""

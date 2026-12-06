@@ -1,0 +1,2 @@
+// title: Lines of different strokes
+root = Svg([Line(10, 10, 210, 10), Line(10, 30, 210, 30, "info", 4), Line(10, 50, 210, 70, "danger", 2, 0.5)], "0 0 220 80", "Three lines")

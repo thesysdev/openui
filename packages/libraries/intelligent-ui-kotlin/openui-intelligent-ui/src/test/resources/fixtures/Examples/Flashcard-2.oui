@@ -1,0 +1,2 @@
+// title: A single card with a drawing on its back
+root = Col([Flashcard([Title("What shape has three sides?", "md")], [Svg([Polygon("60,10 110,90 10,90", "chart1")], "0 0 120 100", "A triangle", 120), Text("A triangle", "md", null, "semibold")])], 3, "start")
