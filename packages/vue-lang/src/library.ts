@@ -37,8 +37,8 @@ export type RenderNodeResult = VNode | VNode[] | string | null;
  * ...): they are tracked, so the component re-renders when the state it reads changes.
  *
  * The same shape as lang-core's `ComponentRenderProps`, declared here so `defineProps` resolves it
- * without lang-core's declarations: the Vue SFC compiler before 3.5.28 does not parse the `.d.cts`
- * a NodeNext project resolves them to, and vue-lang supports Vue from 3.5.0.
+ * without lang-core's declarations, which the Vue SFC compiler before 3.5.28 fails to resolve;
+ * vue-lang supports Vue from 3.5.0.
  */
 export type ComponentRenderProps<P = Record<string, unknown>> = RenderProps<
   P extends $ZodType ? z.infer<P> : P
