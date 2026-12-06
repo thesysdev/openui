@@ -653,6 +653,19 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     runnable: false,
     firstParty: false,
   },
+  {
+    name: "nuxt-ui-genui",
+    title: "Nuxt UI GenUI",
+    description:
+      "Generative UI for Nuxt 4 and Nuxt UI 4 that renders streamed OpenUI Lang through @openuidev/vue-lang into an allowlisted registry of Nuxt UI components such as cards, charts, tables, and forms.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/nuxt-ui-blocks/nuxt-ui-genui",
+    packageUrl: "https://www.npmjs.com/package/@nuxt-ui-genui/nuxt",
+    logo: "https://github.com/nuxt-ui-blocks.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
 ];
 
 export function getExamplesInCategory(category: ExampleCategoryId): RepoExample[] {
