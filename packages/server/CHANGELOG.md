@@ -1,5 +1,13 @@
 # @openuidev/server
 
+## 0.6.2
+
+### Patch Changes
+
+- [#1808](https://github.com/thesysdev/openui/pull/1808) [`1d0c9f5`](https://github.com/thesysdev/openui/commit/1d0c9f5625ea703e765ee4af41e7eebe65b52704) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Input errors the SDK raises itself (`invalid_input`) now carry `status: 400`, so `error.status ?? 500` answers 400 rather than 500.
+- Updated dependencies [[`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221), [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221)]:
+  - @openuidev/lang-core@1.3.0
+
 ## 0.6.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @openuidev/react-lang
 
+## 1.3.0
+
+### Patch Changes
+
+- Updated dependencies [[`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221), [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221)]:
+  - @openuidev/lang-core@1.3.0
+
 ## 1.2.1
 
 ### Patch Changes

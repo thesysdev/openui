@@ -1,5 +1,17 @@
 # @openuidev/lang-core
 
+## 1.3.0
+
+### Minor Changes
+
+- [#1800](https://github.com/thesysdev/openui/pull/1800) [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - New entry `@openuidev/lang-core/runtime`: the renderer runtime (parsing, Cloud bundles, state, queries, mutations, actions and error collection for one rendered message) that the Vue, Svelte and Angular renderers are built on, with `rendersSame`, `createFieldValidator` and `reactive`.
+
+  `createRendererRuntime({ library, initialState, toolProvider, callbacks })` returns a runtime with `render(response, isStreaming)` (memoized `{ view, tree }`), `mount`, `commit`, `unmount`, `subscribe`, `retry`, `getParseResult`, `setRenderError` and `reportOnServer`. The entry resolves through `exports` (and `typesVersions` for types); tools that ignore `exports`, such as webpack 4 or Jest before 28, cannot load it.
+
+### Patch Changes
+
+- [#1800](https://github.com/thesysdev/openui/pull/1800) [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `library.extend`'s no-content-slot error says a content slot is a union of components (or an optional or array of one) and suggests `z.union`.
+
 ## 1.2.1
 
 ### Patch Changes
