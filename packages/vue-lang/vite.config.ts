@@ -6,6 +6,8 @@ export default defineConfig({
 	// For the SFC test; the package itself has no .vue files
 	plugins: [vue()],
 	build: {
+		// Published unminified, as libraries are: readable stack traces, and app bundlers minify anyway
+		minify: false,
 		lib: {
 			entry: resolve(__dirname, "src/index.ts"),
 			formats: ["es"],
