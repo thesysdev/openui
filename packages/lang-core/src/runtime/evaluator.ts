@@ -251,11 +251,13 @@ export function evaluate(
     // ── Member access ─────────────────────────────────────────────────────
     case "Member": {
       const obj = evaluate(node.obj, context) as any;
-      if (obj == null) return null;
+      if (obj == null || isElementNode(obj)) return null;
       // Array pluck: if obj is an array, extract field from every element
       if (Array.isArray(obj)) {
         if (node.field === "length") return obj.length;
-        return obj.map((item: any) => item?.[node.field] ?? null);
+        return obj.map((item: any) =>
+          item == null || isElementNode(item) ? null : (item[node.field] ?? null),
+        );
       }
       return obj[node.field];
     }
@@ -264,7 +266,7 @@ export function evaluate(
     case "Index": {
       const obj = evaluate(node.obj, context) as any;
       const idx = evaluate(node.index, context);
-      if (obj == null || idx == null) return null;
+      if (obj == null || idx == null || isElementNode(obj)) return null;
       if (Array.isArray(obj)) {
         return obj[toNumber(idx)];
       }
@@ -488,6 +490,7 @@ function substituteRef(node: ASTNode, varName: string, value: unknown): ASTNode 
         const subObj = substituteRef(node.obj as ASTNode, varName, value);
         // If obj resolved to a literal, we can inline the member access result
         if (subObj.k === "Obj") {
+          if (isElementNodeLiteralAST(subObj)) return { k: "Null" };
           const entry = subObj.entries.find(([k]) => k === node.field);
           if (entry) return entry[1];
         }
@@ -547,6 +550,21 @@ function mapValues(
   const out: Record<string, ASTNode> = {};
   for (const key in record) out[key] = fn(record[key]!);
   return out;
+}
+
+function isElementNodeLiteralAST(node: Extract<ASTNode, { k: "Obj" }>): boolean {
+  const fields = new Map(node.entries);
+  const type = fields.get("type");
+  const typeName = fields.get("typeName");
+  const props = fields.get("props");
+  const partial = fields.get("partial");
+  return (
+    type?.k === "Str" &&
+    type.v === "element" &&
+    typeName?.k === "Str" &&
+    props?.k === "Obj" &&
+    partial?.k === "Bool"
+  );
 }
 
 /**
