@@ -1,4 +1,3 @@
-import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -6,6 +5,7 @@ import type { CliContext } from "../../lib/context";
 import { CreateError } from "../../lib/errors";
 import { SEPARATION_DELIMITER } from "./lib/delimiter";
 import { GenerateTelemetryClient } from "./lib/telemetry";
+import { runGenerateWorker } from "./lib/worker-process";
 
 export interface GenerateOptions {
   out?: string;
@@ -42,16 +42,7 @@ export async function runGenerate(
   if (options.spec) workerArgs.push("--spec");
   if (options.promptOptions) workerArgs.push("--prompt-options", options.promptOptions);
 
-  let output: string;
-  try {
-    output = execFileSync(process.execPath, workerArgs, {
-      encoding: "utf-8",
-      cwd: ctx.cwd,
-      stdio: ["inherit", "pipe", "inherit"],
-    });
-  } catch (err) {
-    throw new CreateError("generate_worker", err instanceof Error ? err.message : String(err));
-  }
+  const output = await runGenerateWorker(workerArgs, ctx.cwd);
 
   if (options.jsonSchema || options.spec) {
     if (options.out) {
