@@ -46,7 +46,7 @@
   // The key for the error of a component this element's update destroyed, whose effect cleanup
   // threw (kept until the element's inputs change), and the inputs it was reported for
   const removedOwner = {};
-  let removedError: Token | null = null;
+  let removedError: Token | null = $state.raw(null);
 
   // Svelte calls this from a task queued after the failed flush.
   function onerror(error: unknown, reset: () => void) {
@@ -80,8 +80,7 @@
 
   // The error of a destroyed component is cleared once this element's inputs change.
   $effect(() => {
-    const current = token;
-    if (removedError && removedError !== current) {
+    if (removedError && removedError !== token) {
       removedError = null;
       untrack(() => message.runtime.setRenderError(removedOwner, null));
     }
