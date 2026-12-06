@@ -180,3 +180,71 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
     );
   });
 });
+
+describe("generateSystemPrompt — notes and rules that assume a feature", () => {
+  const base: LibrarySpec = {
+    root: "Card",
+    components: {
+      Card: { signature: "Card(children: Component[])", description: "Root" },
+      TextContent: { signature: "TextContent(text: string)" },
+    },
+  };
+
+  const withNotes = (notes: unknown[]): LibrarySpec =>
+    ({
+      ...base,
+      componentGroups: [{ name: "Content", components: ["TextContent"], notes }],
+    }) as LibrarySpec;
+
+  it("keeps a plain string note regardless of flags", () => {
+    const spec = withNotes(["Always label the block."]);
+    expect(generateSystemPrompt({ library: spec })).toContain("Always label the block.");
+    expect(
+      generateSystemPrompt({ library: spec, promptOptions: { toolCalls: true, bindings: true } }),
+    ).toContain("Always label the block.");
+  });
+
+  it("drops a note whose required feature is off, and keeps it when on", () => {
+    const spec = withNotes([{ text: "Bind $days to the filter.", requires: "bindings" }]);
+    const off = generateSystemPrompt({ library: spec });
+    expect(off).not.toContain("Bind $days to the filter.");
+    const on = generateSystemPrompt({ library: spec, promptOptions: { bindings: true } });
+    expect(on).toContain("Bind $days to the filter.");
+  });
+
+  it("prints a note only when every required feature is on", () => {
+    const spec = withNotes([
+      { text: "Run the query, then bind its rows.", requires: ["toolCalls", "bindings"] },
+    ]);
+    // bindings alone: toolCalls stays off (it defaults to whether tools exist).
+    expect(
+      generateSystemPrompt({ library: spec, promptOptions: { bindings: true } }),
+    ).not.toContain("Run the query, then bind its rows.");
+    expect(
+      generateSystemPrompt({ library: spec, promptOptions: { toolCalls: true, bindings: true } }),
+    ).toContain("Run the query, then bind its rows.");
+  });
+
+  it("applies the same rule to additionalRules", () => {
+    const rule = { text: "Refresh with @Run(mutation).", requires: "toolCalls" };
+    const off = generateSystemPrompt({ library: base, promptOptions: { additionalRules: [rule] } });
+    expect(off).not.toContain("Refresh with @Run(mutation).");
+    const on = generateSystemPrompt({
+      library: base,
+      promptOptions: { toolCalls: true, additionalRules: [rule] },
+    });
+    expect(on).toContain("- Refresh with @Run(mutation).");
+  });
+
+  it("a static prompt carries no guidance for features it does not describe", () => {
+    const spec = withNotes([
+      "Always label the block.",
+      { text: "Bind $days to the filter.", requires: "bindings" },
+      { text: "Use @Count on the rows.", requires: "builtinFunctions" },
+    ]);
+    const prompt = generateSystemPrompt({ library: spec });
+    expect(prompt).toContain("Always label the block.");
+    expect(prompt).not.toContain("Bind $days to the filter.");
+    expect(prompt).not.toContain("Use @Count on the rows.");
+  });
+});

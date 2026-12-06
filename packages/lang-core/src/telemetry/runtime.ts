@@ -168,7 +168,7 @@ export function buildSystemPromptConfigProjection(spec: PromptSpec): Json {
     .map((group) => ({
       name: group.name,
       components: [...group.components].sort(),
-      notes: [...(group.notes ?? [])],
+      notes: (group.notes ?? []).map((note) => (typeof note === "string" ? note : note.text)),
     }))
     .sort((left, right) => left.name.localeCompare(right.name));
 

@@ -114,10 +114,19 @@ export const openuiComponentGroups: ComponentGroup[] = [
       '- For grid-like layouts, use Stack with direction "row" and wrap set to true.',
       '- Prefer justify "start" (or omit justify) with wrap=true for stable columns instead of uneven gutters.',
       "- Use nested Stacks when you need explicit rows/sections.",
-      '- Show/hide sections: $editId != "" ? Card([editForm]) : null',
-      '- Modal: Modal("Title", $showModal, [content]) — $showModal is boolean, X/Escape auto-closes. Put Form with its own buttons inside children.',
+      {
+        text: '- Show/hide sections: $editId != "" ? Card([editForm]) : null',
+        requires: "bindings",
+      },
+      {
+        text: '- Modal: Modal("Title", $showModal, [content]) — $showModal is boolean, X/Escape auto-closes. Put Form with its own buttons inside children.',
+        requires: "bindings",
+      },
       "- Use Tabs for alternative views (chart types, data sections) — no $variable needed",
-      "- Shared filter across Tabs: same $days binding in Query args works across all TabItems",
+      {
+        text: "- Shared filter across Tabs: same $days binding in Query args works across all TabItems",
+        requires: ["toolCalls", "bindings"],
+      },
     ],
   },
   {
@@ -138,8 +147,14 @@ export const openuiComponentGroups: ComponentGroup[] = [
     notes: [
       "- InlineHeader is a compact heading + description pair for labelling a block (lighter than CardHeader).",
       '- Use Cards to group related KPIs or sections. Stack with direction "row" for side-by-side layouts.',
-      '- Success toast: Callout("success", "Saved", "Done.", $showSuccess) — use @Set($showSuccess, true) in save action, auto-dismisses after 3s. For errors: result.status == "error" ? Callout("error", "Failed", result.error) : null',
-      '- KPI card: Card([TextContent("Label", "small"), TextContent("" + @Count(@Filter(data.rows, "field", "==", "value")), "large-heavy")])',
+      {
+        text: '- Success toast: Callout("success", "Saved", "Done.", $showSuccess) — use @Set($showSuccess, true) in save action, auto-dismisses after 3s. For errors: result.status == "error" ? Callout("error", "Failed", result.error) : null',
+        requires: "bindings",
+      },
+      {
+        text: '- KPI card: Card([TextContent("Label", "small"), TextContent("" + @Count(@Filter(data.rows, "field", "==", "value")), "large-heavy")])',
+        requires: ["toolCalls", "builtinFunctions"],
+      },
     ],
   },
   {
@@ -148,13 +163,34 @@ export const openuiComponentGroups: ComponentGroup[] = [
     notes: [
       "- EditableTable lets the user edit cells inline. Give it a unique name, columns of { type, key, header } with type one of text | number | date-single | select | url (select also needs options: [{ value, label }]).",
       "- data is an array of { id, values } rows where values are ordered positionally to match columns. Edited data is submitted when the user clicks Save Changes.",
-      '- Table is COLUMN-oriented: Table([Col("Label", dataArray), Col("Count", countArray, "number")]). Use array pluck for data: data.rows.fieldName',
-      '- Col data can be component arrays for styled cells: Col("Status", @Each(data.rows, "item", Tag(item.status, null, "sm", item.status == "open" ? "success" : "danger")))',
-      '- Row actions: Col("Actions", @Each(data.rows, "t", Button("Edit", Action([@Set($showEdit, true), @Set($editId, t.id)]))))',
-      '- Sortable: sorted = @Sort(data.rows, $sortField, "desc"). Bind $sortField to Select. Use sorted.fieldName for Col data',
-      '- Searchable: filtered = @Filter(data.rows, "title", "contains", $search). Bind $search to Input',
-      "- Chain sort + filter: filtered = @Filter(...) then sorted = @Sort(filtered, ...) — use sorted for both Table and Charts",
-      '- Empty state: @Count(data.rows) > 0 ? Table([...]) : TextContent("No data yet")',
+      {
+        text: '- Table is COLUMN-oriented: Table([Col("Label", dataArray), Col("Count", countArray, "number")]). Use array pluck for data: data.rows.fieldName',
+        requires: "toolCalls",
+      },
+      {
+        text: '- Col data can be component arrays for styled cells: Col("Status", @Each(data.rows, "item", Tag(item.status, null, "sm", item.status == "open" ? "success" : "danger")))',
+        requires: ["toolCalls", "builtinFunctions"],
+      },
+      {
+        text: '- Row actions: Col("Actions", @Each(data.rows, "t", Button("Edit", Action([@Set($showEdit, true), @Set($editId, t.id)]))))',
+        requires: ["toolCalls", "bindings", "builtinFunctions"],
+      },
+      {
+        text: '- Sortable: sorted = @Sort(data.rows, $sortField, "desc"). Bind $sortField to Select. Use sorted.fieldName for Col data',
+        requires: ["toolCalls", "bindings", "builtinFunctions"],
+      },
+      {
+        text: '- Searchable: filtered = @Filter(data.rows, "title", "contains", $search). Bind $search to Input',
+        requires: ["toolCalls", "bindings", "builtinFunctions"],
+      },
+      {
+        text: "- Chain sort + filter: filtered = @Filter(...) then sorted = @Sort(filtered, ...) — use sorted for both Table and Charts",
+        requires: "builtinFunctions",
+      },
+      {
+        text: '- Empty state: @Count(data.rows) > 0 ? Table([...]) : TextContent("No data yet")',
+        requires: ["toolCalls", "builtinFunctions"],
+      },
     ],
   },
   {
@@ -168,7 +204,10 @@ export const openuiComponentGroups: ComponentGroup[] = [
       "Series",
     ],
     notes: [
-      '- Charts accept column arrays: LineChart(labels, [Series("Name", values)]). Use array pluck: LineChart(data.rows.day, [Series("Views", data.rows.views)])',
+      {
+        text: '- Charts accept column arrays: LineChart(labels, [Series("Name", values)]). Use array pluck: LineChart(data.rows.day, [Series("Views", data.rows.views)])',
+        requires: "toolCalls",
+      },
       "- Use Cards to wrap charts with CardHeader for titled sections",
       "- Chart + Table from same source: use @Sort or @Filter result for both LineChart and Table Col data",
       '- Multiple chart views: use Tabs — Tabs([TabItem("line", "Line", [LineChart(...)]), TabItem("bar", "Bar", [BarChart(...)])])',
@@ -178,9 +217,18 @@ export const openuiComponentGroups: ComponentGroup[] = [
     name: "Charts (1D)",
     components: ["PieChart", "RadialChart", "SingleStackedBarChart", "Slice"],
     notes: [
-      "- PieChart and BarChart need NUMBERS, not objects. For list data, use @Count(@Filter(...)) to aggregate:",
-      '- PieChart from list: `PieChart(["Low", "Med", "High"], [@Count(@Filter(data.rows, "priority", "==", "low")), @Count(@Filter(data.rows, "priority", "==", "medium")), @Count(@Filter(data.rows, "priority", "==", "high"))], "donut")`',
-      '- KPI from count: `TextContent("" + @Count(@Filter(data.rows, "status", "==", "open")), "large-heavy")`',
+      {
+        text: "- PieChart and BarChart need NUMBERS, not objects. For list data, use @Count(@Filter(...)) to aggregate:",
+        requires: "builtinFunctions",
+      },
+      {
+        text: '- PieChart from list: `PieChart(["Low", "Med", "High"], [@Count(@Filter(data.rows, "priority", "==", "low")), @Count(@Filter(data.rows, "priority", "==", "medium")), @Count(@Filter(data.rows, "priority", "==", "high"))], "donut")`',
+        requires: ["toolCalls", "builtinFunctions"],
+      },
+      {
+        text: '- KPI from count: `TextContent("" + @Count(@Filter(data.rows, "status", "==", "open")), "large-heavy")`',
+        requires: ["toolCalls", "builtinFunctions"],
+      },
     ],
   },
   {
@@ -219,8 +267,14 @@ export const openuiComponentGroups: ComponentGroup[] = [
       "- rules is an optional object: {required: true, email: true, minLength: 8, maxLength: 100}",
       "- Available rules: required, email, min, max, minLength, maxLength, pattern, url, numeric",
       "- The renderer shows error messages automatically — do NOT generate error text in the UI",
-      '- Conditional fields: $country == "US" ? stateField : $country == "UK" ? postcodeField : addressField',
-      '- Edit form in Modal: Modal("Edit", $showEdit, [Form("edit", Buttons([saveBtn, cancelBtn]), [fields...])]). Save button should include @Set($showEdit, false) to close modal.',
+      {
+        text: '- Conditional fields: $country == "US" ? stateField : $country == "UK" ? postcodeField : addressField',
+        requires: "bindings",
+      },
+      {
+        text: '- Edit form in Modal: Modal("Edit", $showEdit, [Form("edit", Buttons([saveBtn, cancelBtn]), [fields...])]). Save button should include @Set($showEdit, false) to close modal.',
+        requires: "bindings",
+      },
     ],
   },
   {
@@ -228,7 +282,10 @@ export const openuiComponentGroups: ComponentGroup[] = [
     components: ["Button", "Buttons", "IconButton"],
     notes: [
       "- Icon renders a lucide icon by kebab-case name; it is also used as the icon of IconButton, IconText and OptionCard.",
-      '- Toggle in @Each: @Each(rows, "t", Button(t.status == "open" ? "Close" : "Reopen", Action([...])))',
+      {
+        text: '- Toggle in @Each: @Each(rows, "t", Button(t.status == "open" ? "Close" : "Reopen", Action([...])))',
+        requires: "builtinFunctions",
+      },
     ],
   },
   {
