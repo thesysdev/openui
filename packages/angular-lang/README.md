@@ -289,7 +289,7 @@ Angular creates projected content even while its slot is hidden. Wrap a slot's c
 
 | Output          | Payload                   | Description                                                   |
 | :-------------- | :------------------------ | :------------------------------------------------------------ |
-| `(action)`      | `ActionEvent`             | A component triggered an action (the only action channel)     |
+| `(action)`      | `LibraryActionEvent<L>`   | A component triggered an action (the only action channel)     |
 | `(stateUpdate)` | `Record<string, unknown>` | The state store changed (declared defaults do not count)      |
 | `(parseResult)` | `ParseResult \| null`     | The parse result changed                                      |
 | `(error)`       | `OpenUIError[]`           | Structured errors, `[]` when resolved (see [Errors](#errors)) |
