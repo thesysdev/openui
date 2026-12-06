@@ -467,15 +467,15 @@ function SegmentView({
   switch (block.type) {
     case "heading":
       return (
-        <h3 className={styles.heading}>
+        <p className={styles.heading}>
           <Streamed text={block.text} shown={shown[0]} caret={showCaret} mode={mode} />
-        </h3>
+        </p>
       );
     case "subheading":
       return (
-        <h4 className={styles.subheading}>
+        <p className={styles.subheading}>
           <Streamed text={block.text} shown={shown[0]} caret={showCaret} mode={mode} />
-        </h4>
+        </p>
       );
     case "paragraph":
     case "muted":
@@ -546,7 +546,7 @@ function SegmentView({
                 {block.badge.label}
               </span>
             ) : null}
-            <h4 className={styles.featureTitle}>{block.title}</h4>
+            <p className={styles.featureTitle}>{block.title}</p>
             <span className={styles.featureRating}>
               <Star aria-hidden="true" />
               <b>{block.rating}</b>
@@ -1388,7 +1388,7 @@ function PosterCard({ card }: { card: CardItem }) {
         <ArrowRight />
       </span>
       <div className={styles.posterPanel}>
-        <h4 className={styles.cardTitle}>{card.title}</h4>
+        <p className={styles.cardTitle}>{card.title}</p>
         {card.description ? (
           <p className={styles.posterDescription}>
             {card.description}
@@ -1430,7 +1430,7 @@ function Card({ card }: { card: CardItem }) {
           {card.badge.label}
         </span>
       ) : null}
-      <h4 className={styles.cardTitle}>{card.title}</h4>
+      <p className={styles.cardTitle}>{card.title}</p>
       <p className={styles.cardDescription}>{card.description}</p>
       {card.action ? (
         <div className={styles.cardFooter}>
