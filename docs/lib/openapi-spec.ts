@@ -70,10 +70,6 @@ export function getOpenApiSpec() {
         url: BASE_URL,
         description: "OpenUI documentation and public API origin",
       },
-      {
-        url: "https://api.thesys.dev",
-        description: "OpenUI Gateway API (managed inference and conversations)",
-      },
     ],
     tags: [
       {
@@ -96,7 +92,7 @@ export function getOpenApiSpec() {
           operationId: "getApiIndex",
           tags: ["Discovery"],
           summary: "List available OpenUI API endpoints and discovery links",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "API index with endpoint URLs and discovery metadata.",
@@ -117,7 +113,7 @@ export function getOpenApiSpec() {
           summary: "Search OpenUI documentation pages",
           description:
             "Performs full-text search across OpenUI documentation pages, guides, and references.",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           parameters: [
             {
               name: "query",
@@ -162,7 +158,7 @@ export function getOpenApiSpec() {
           operationId: "getGitHubStars",
           tags: ["Metadata"],
           summary: "Get the current GitHub star count for thesysdev/openui",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "Current star count and data source indicator.",
@@ -183,7 +179,20 @@ export function getOpenApiSpec() {
           summary: "Submit an email address to the OpenUI Cloud waitlist",
           description:
             "Validates same-origin request headers and email format, then forwards the address to the waitlist store.",
-          security: [{}, { oauth2: ["waitlist:write"] }],
+          security: [],
+          parameters: [
+            {
+              name: "Origin",
+              in: "header",
+              required: true,
+              description: "Allowed openui.com origin header required for same-origin protection.",
+              schema: {
+                type: "string",
+                format: "uri",
+                example: BASE_URL,
+              },
+            },
+          ],
           requestBody: {
             required: true,
             content: {
@@ -215,7 +224,7 @@ export function getOpenApiSpec() {
           operationId: "getBenchmarkDataJson",
           tags: ["Benchmarks"],
           summary: "Get the versioned Generative UI benchmark dataset (JSON)",
-          security: [{}, { oauth2: ["benchmarks:read"] }],
+          security: [],
           responses: {
             "200": {
               description:
@@ -234,7 +243,7 @@ export function getOpenApiSpec() {
           operationId: "getBenchmarkDataCsv",
           tags: ["Benchmarks"],
           summary: "Get the OpenUI model-board benchmark dataset (CSV)",
-          security: [{}, { oauth2: ["benchmarks:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "CSV table of benchmarked models and scores.",
@@ -252,7 +261,7 @@ export function getOpenApiSpec() {
           operationId: "getBenchmarkSchema",
           tags: ["Benchmarks"],
           summary: "Get the JSON Schema for /benchmarks/data.json",
-          security: [{}, { oauth2: ["benchmarks:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "JSON Schema validation contract for benchmark data.",
@@ -270,7 +279,7 @@ export function getOpenApiSpec() {
           operationId: "getLlmsIndex",
           tags: ["Documentation"],
           summary: "Get the LLM-oriented index of OpenUI documentation",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "Plain-text Markdown index of documentation and benchmark links.",
@@ -288,7 +297,7 @@ export function getOpenApiSpec() {
           operationId: "getOpenApiJson",
           tags: ["Discovery"],
           summary: "Get this OpenAPI 3.1 specification in JSON format",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "OpenAPI 3.1.0 JSON document.",
@@ -306,7 +315,7 @@ export function getOpenApiSpec() {
           operationId: "getOpenApiYaml",
           tags: ["Discovery"],
           summary: "Get this OpenAPI 3.1 specification in YAML format",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "OpenAPI 3.1.0 YAML document.",
@@ -326,7 +335,7 @@ export function getOpenApiSpec() {
           summary: "Get RFC 9728 OAuth 2.0 Protected Resource Metadata",
           description:
             "Declares the protected resource identifier, supported least-privilege scopes, and authentication documentation.",
-          security: [{}, { oauth2: ["docs:read"] }],
+          security: [],
           responses: {
             "200": {
               description: "RFC 9728 protected resource metadata document.",
@@ -342,30 +351,28 @@ export function getOpenApiSpec() {
     },
     components: {
       securitySchemes: {
-        oauth2: {
-          type: "oauth2",
-          description:
-            "Least-privilege permission scopes declared for OpenUI public APIs and OpenUI Gateway operations.",
-          flows: {
-            clientCredentials: {
-              tokenUrl: "https://api.thesys.dev/v1/frontend-tokens",
-              scopes: { ...OAUTH_SCOPES },
-            },
-          },
-        },
         bearerAuth: {
           type: "http",
           scheme: "bearer",
           bearerFormat: "API Key",
           description:
-            "Server-side inference API key (THESYS_API_KEY) for OpenUI Gateway generation, conversations, and frontend-token minting.",
+            "Server-side inference API key (THESYS_API_KEY) for OpenUI Gateway (https://api.thesys.dev) generation, conversations, and frontend-token minting. See /.well-known/oauth-protected-resource for declared scopes.",
+          "x-scopes": {
+            "gateway:inference": OAUTH_SCOPES["gateway:inference"],
+            "conversations:read": OAUTH_SCOPES["conversations:read"],
+            "conversations:write": OAUTH_SCOPES["conversations:write"],
+          },
         },
         frontendToken: {
           type: "apiKey",
           in: "header",
           name: "x-thesys-frontend-token",
           description:
-            "Short-lived, user-scoped browser token granting access to a single user's OpenUI Gateway conversations.",
+            "Short-lived, user-scoped browser token minted via https://api.thesys.dev/v1/frontend-tokens for accessing a single user's OpenUI Gateway conversations.",
+          "x-scopes": {
+            "conversations:read": OAUTH_SCOPES["conversations:read"],
+            "conversations:write": OAUTH_SCOPES["conversations:write"],
+          },
         },
       },
       schemas: {

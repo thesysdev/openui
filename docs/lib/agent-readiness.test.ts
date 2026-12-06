@@ -67,9 +67,10 @@ describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
     assert.match(metadata.resource_documentation, /\/docs\/gateway\/authentication$/);
   });
 
-  it("publishes a valid OpenAPI 3.1.0 spec with matching OAuth scopes and error schema", () => {
+  it("publishes a valid OpenAPI 3.1.0 spec with website server, waitlist Origin header, and error schema", () => {
     const spec = getOpenApiSpec();
     assert.equal(spec.openapi, "3.1.0");
+    assert.equal(spec.servers.length, 1);
     assert.ok(spec.paths["/api"]);
     assert.ok(spec.paths["/api/search"]);
     assert.ok(spec.paths["/api/github-stars"]);
@@ -78,10 +79,12 @@ describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
     assert.ok(spec.paths["/api/openapi.yaml"]);
     assert.ok(spec.paths["/.well-known/oauth-protected-resource"]);
 
-    const oauthScopes = Object.keys(
-      spec.components.securitySchemes.oauth2.flows.clientCredentials.scopes,
+    const waitlistOrigin = spec.paths["/api/waitlist"].post.parameters.find(
+      (param) => param.name === "Origin" && param.in === "header" && param.required === true,
     );
-    assert.deepEqual(oauthScopes, [...OAUTH_SCOPE_NAMES]);
+    assert.ok(waitlistOrigin);
+    assert.ok(spec.components.securitySchemes.bearerAuth);
+    assert.ok(spec.components.securitySchemes.frontendToken);
     assert.ok(spec.components.schemas.ErrorResponse);
 
     const yaml = serializeOpenApiYaml(spec);
