@@ -7,7 +7,7 @@ angular-lang runs on lang-core's renderer runtime (`@openuidev/lang-core/runtime
 **Migration from 0.4**
 
 - **Runtime moved to lang-core.** The package no longer carries its own state, actions, errors, tool provider or bundle reader; `@openuidev/lang-core ~1.3.0` provides them through `@openuidev/lang-core/runtime` (the workspace lang-core, not the published 0.4). Nothing to change in templates.
-- **zod `^4.0.8`** (0.4: `^3.25.0 || ^4.0.0`): `library.extend` with slots or overrides needs it. `rxjs` is no longer a peer dependency.
+- **`rxjs` is no longer a peer dependency.**
 - **Upgrade `@openuidev/lang-core` alongside.** If your app depends on `@openuidev/lang-core` directly, upgrade it to 1.3 with angular-lang, so the app does not end up with two copies of lang-core.
 - **`defineComponent` checks props.** A component's `props` input must accept the schema's output type (`z.infer`); the compiler names both types when it does not. Fix the component's props type (for an `action()` prop, type it `ActionPlan | ActionConfig`, both exported by angular-lang: the schema's static type is the v0.1 config, the evaluated value an `ActionPlan`). A component without a `props` input accepts any schema.
 - **`setDefaultValue` is deprecated** (kept for one minor, same arguments and rule as 0.4; a default it writes at stream end now also fires `(stateUpdate)` once, as react-lang). Use `injectSetDefaultValue(() => options)`; the runtime holds the rule (`OpenUiContextValue.applyDefault` for a one-off call). `SetDefaultValueOptions` no longer has `isStreaming` (`setDefaultValue` still accepts it).

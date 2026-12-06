@@ -14,7 +14,7 @@ Angular bindings for OpenUI Lang. Define model-renderable Angular components, ge
 npm install @openuidev/angular-lang zod
 ```
 
-**Peer dependencies:** `@angular/core`, `@angular/common`, `zod ^4.0.8`
+**Peer dependencies:** `@angular/core`, `@angular/common`, `zod ^3.25.0 || ^4.0.0`
 
 This package is a thin Angular view layer over the `@openuidev/lang-core` 1.3 runtime
 (`@openuidev/lang-core/runtime`): parsing, state, queries, mutations, actions and error
