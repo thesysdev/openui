@@ -86,8 +86,8 @@ describe("OpenAPI 3.1 spec and RFC 9728 protected-resource metadata", () => {
 
     const yaml = serializeOpenApiYaml(spec);
     assert.match(yaml, /^openapi: "3\.1\.0"/m);
-    assert.match(yaml, /scopes:/);
-    assert.match(yaml, /"docs:read":/);
+    assert.match(yaml, /^\s+"200":$/m);
+    assert.match(yaml, /^\s+"405":$/m);
     assert.match(yaml, /ErrorResponse:/);
   });
 });

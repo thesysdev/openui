@@ -503,7 +503,7 @@ export function getOpenApiSpec() {
 }
 
 function formatYamlKey(key: string): string {
-  if (/^[A-Za-z0-9_-]+$/.test(key) && !/^(true|false|null|yes|no|on|off)$/i.test(key)) {
+  if (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(key) && !/^(true|false|null|yes|no|on|off)$/i.test(key)) {
     return key;
   }
   return JSON.stringify(key);
