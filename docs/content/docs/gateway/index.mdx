@@ -32,7 +32,7 @@ full: true
 
       const gateway = new OpenAI({
         apiKey: process.env.THESYS_API_KEY,
-        baseURL: "https://api.thesys.dev/v1/embed",
+        baseURL: "https://api.thesys.dev/v1",
       });
 
       const completion = await gateway.chat.completions.create({
@@ -50,7 +50,7 @@ full: true
 
       const gateway = new OpenAI({
         apiKey: process.env.THESYS_API_KEY,
-        baseURL: "https://api.thesys.dev/v1/embed",
+        baseURL: "https://api.thesys.dev/v1",
       });
 
       const response = await gateway.responses.create({
@@ -62,6 +62,13 @@ full: true
     </Tab>
   </Tabs>
 </div>
+
+<Callout type="warn" title="The /v1/embed base URL is deprecated">
+  `https://api.thesys.dev/v1/embed` is deprecated. Use
+  `https://api.thesys.dev/v1` as your base URL. Requests and responses are unchanged, so the base URL
+  is the only thing to update. See [Migrate to OpenUI Gateway](/docs/gateway/migrate-to-openui-gateway#move-from-v1embed).
+</Callout>
+
   ## Choose an API
 
   <Cards>

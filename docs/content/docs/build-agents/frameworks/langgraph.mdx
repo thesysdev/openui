@@ -56,7 +56,7 @@ const model = new ChatOpenAI({
   model: "google/gemini-3.6-flash-free",
   apiKey: process.env.THESYS_API_KEY,
   streaming: true,
-  configuration: { baseURL: "https://api.thesys.dev/v1/embed" },
+  configuration: { baseURL: "https://api.thesys.dev/v1" },
 });
 
 export const graph = createDeepAgent({

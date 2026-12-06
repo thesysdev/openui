@@ -221,7 +221,7 @@ import { systemPrompt } from "@/lib/prompt";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 export async function POST(request: Request) {
@@ -273,7 +273,7 @@ import { systemPrompt } from "@/lib/prompt";
 
 const gateway = createOpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 export async function POST(request: Request) {

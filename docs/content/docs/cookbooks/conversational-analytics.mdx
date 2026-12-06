@@ -199,7 +199,7 @@ The [prompt](https://github.com/thesysdev/openui/blob/main/examples/cookbooks/co
 ```ts title="src/app/api/chat/route.ts"
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 const runner = gateway.chat.completions.runTools(
   {

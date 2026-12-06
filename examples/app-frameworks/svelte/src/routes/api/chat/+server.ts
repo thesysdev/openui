@@ -14,7 +14,7 @@ import {
 
 const openai = createOpenAI({
   apiKey: env.THESYS_API_KEY ?? "",
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
   // AI SDK always sends stream_options.include_usage; Cloud Completions
   // then withholds tokens until the stream ends. Drop it so deltas flush.
   fetch: (input, init) => {
