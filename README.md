@@ -21,7 +21,7 @@
 
 </div>
 
-OpenUI is a full-stack, framework-agnostic Generative UI framework built around a compact, streaming-first language. A framework-agnostic core powers first-party runtimes for React, Vue, Svelte, and Angular, and React additionally ships built-in component libraries and ready-to-use chat interfaces. OpenUI Lang uses up to 67% fewer tokens than JSON.
+OpenUI is a full-stack, framework-agnostic Generative UI framework built around a compact, streaming-first language. A framework-agnostic core powers first-party runtimes for React, Vue, Svelte, Angular, SwiftUI, and Jetpack Compose, and React additionally ships built-in component libraries and ready-to-use chat interfaces. OpenUI Lang uses up to 67% fewer tokens than JSON.
 
 <div align="center">
 
@@ -47,7 +47,7 @@ At the center of OpenUI is **OpenUI Lang**: a compact, streaming-first language 
 - **OpenUI Lang** - A compact language for structured UI generation designed for streaming output.
 - **Built-in component libraries** - Charts, forms, tables, layouts, and more, ready to use or extend.
 - **Prompt generation from your component library** - Generate model instructions directly from the components you allow.
-- **Streaming renderer** - Parse and render model output progressively in React, Vue, Svelte, or Angular as tokens arrive.
+- **Streaming renderer** - Parse and render model output progressively in React, Vue, Svelte, Angular, SwiftUI, or Jetpack Compose as tokens arrive.
 - **Chat and app surfaces** - Use the same foundation for assistants, copilots, and broader interactive product flows.
 
 ## Quick Start
@@ -123,6 +123,8 @@ npm install @openuidev/langchain @langchain/langgraph
 npm install @openuidev/vue-lang
 npm install @openuidev/svelte-lang
 npm install @openuidev/angular-lang
+
+# SwiftUI and Jetpack Compose: see https://www.openui.com/docs/platforms
 
 # A2UI protocol with OpenUI Lang component payloads
 npm install @openuidev/a2ui zod
@@ -206,16 +208,16 @@ Good places to start:
 
 ## How OpenUI compares
 
-| Feature                |             OpenUI |           json-render (Vercel) |     A2UI (Google) | CopilotKit OpenGenUI |
-| ---------------------- | -----------------: | -----------------------------: | ----------------: | -------------------: |
-| Tokens                 |                 1x |                             3x |                3x |                   4x |
-| Latency (60 tok/s)     |               4.9s |                          14.2s |             14.2s |                 ~20s |
-| Streaming              |                Yes |                            Yes |               Yes |              Partial |
-| Consistent output      |                Yes |                            Yes |               Yes |                   No |
-| Components             |   Library + custom |               Library + custom |       Custom only |                 None |
-| Multi-platform         | Web, mobile, email | Web, mobile, PDF, email, video | Web, iOS, Android |                  Web |
-| Built-in data fetching |                Yes |                             No |                No |                   No |
-| Chat UI included       |                Yes |                             No |                No |                  Yes |
+| Feature                |                   OpenUI |           json-render (Vercel) |     A2UI (Google) | CopilotKit OpenGenUI |
+| ---------------------- | -----------------------: | -----------------------------: | ----------------: | -------------------: |
+| Tokens                 |                       1x |                             3x |                3x |                   4x |
+| Latency (60 tok/s)     |                     4.9s |                          14.2s |             14.2s |                 ~20s |
+| Streaming              |                      Yes |                            Yes |               Yes |              Partial |
+| Consistent output      |                      Yes |                            Yes |               Yes |                   No |
+| Components             |         Library + custom |               Library + custom |       Custom only |                 None |
+| Multi-platform         | Web, iOS, Android, email | Web, mobile, PDF, email, video | Web, iOS, Android |                  Web |
+| Built-in data fetching |                      Yes |                             No |                No |                   No |
+| Chat UI included       |                      Yes |                             No |                No |                  Yes |
 
 For more details, refer to the official [OpenUI Lang comparison documentation](https://www.openui.com/docs/openui-lang/comparison).
 

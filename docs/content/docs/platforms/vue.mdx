@@ -1,0 +1,211 @@
+---
+title: Vue
+description: Render streamed OpenUI Lang with your own Vue 3 components.
+---
+
+`@openuidev/vue-lang` renders OpenUI Lang with your Vue 3 components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/vue-lang zod
+```
+
+## Define components
+
+Keep the prop schemas in a `.ts` file. A component types its props with `defineProps<ComponentRenderProps<typeof Schema>>()`, and `<RenderNode :value="...">` renders child elements.
+
+```ts title="schemas.ts"
+import { action, reactive } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+
+export const GreetingSchema = z.object({ name: z.string() });
+export const StackSchema = z.object({ children: z.array(z.unknown()) });
+export const ButtonSchema = z.object({ label: z.string(), action: action().optional() });
+export const TextFieldSchema = z.object({
+  name: z.string(),
+  value: reactive(z.string().optional()),
+});
+```
+
+```vue title="Greeting.vue"
+<script setup lang="ts">
+import type { ComponentRenderProps } from "@openuidev/vue-lang";
+import type { GreetingSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof GreetingSchema>>();
+</script>
+
+<template>
+  <p>Hello, {{ p.props.name }}!</p>
+</template>
+```
+
+```vue title="Stack.vue"
+<script setup lang="ts">
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { StackSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof StackSchema>>();
+</script>
+
+<template>
+  <div class="stack"><RenderNode :value="p.props.children" /></div>
+</template>
+```
+
+## Library
+
+Build the library once, at module scope, and generate the system prompt from it. `Button` and `TextField` are under [Actions](#actions) and [Forms](#forms).
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineComponent } from "@openuidev/vue-lang";
+import { z } from "zod/v4";
+import ButtonComponent from "./Button.vue";
+import GreetingComponent from "./Greeting.vue";
+import { ButtonSchema, GreetingSchema, StackSchema, TextFieldSchema } from "./schemas";
+import StackComponent from "./Stack.vue";
+import TextFieldComponent from "./TextField.vue";
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: StackSchema,
+      component: StackComponent,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: GreetingSchema,
+      component: GreetingComponent,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: TextFieldSchema,
+      component: TextFieldComponent,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: ButtonSchema,
+      component: ButtonComponent,
+    }),
+  ],
+  actions: [CopyToClipboard],
+});
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+});
+```
+
+## Render a streamed message
+
+```vue title="AssistantMessage.vue"
+<script setup lang="ts">
+import { Renderer, type LibraryActionEvent } from "@openuidev/vue-lang";
+import { library } from "./library";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+
+function handleAction(event: LibraryActionEvent<typeof library>) {
+  if (event.type === "CopyToClipboard") {
+    void navigator.clipboard.writeText(event.params.text);
+    return;
+  }
+  // Send the press as the next user turn
+  console.log(event.humanFriendlyMessage, event.formState);
+}
+</script>
+
+<template>
+  <Renderer
+    :response="response"
+    :library="library"
+    :is-streaming="isStreaming"
+    @action="handleAction"
+  />
+</template>
+```
+
+`response` is the accumulated model output: append each chunk, and set `isStreaming` to `false` when the stream ends.
+
+## Actions
+
+An `action()` prop holds the action the model wrote. `useTriggerAction()` returns a function that runs it, or sends the label as the next message when there is none.
+
+```vue title="Button.vue"
+<script setup lang="ts">
+import { useIsStreaming, useTriggerAction, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { ButtonSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof ButtonSchema>>();
+const triggerAction = useTriggerAction();
+const isStreaming = useIsStreaming();
+</script>
+
+<template>
+  <button :disabled="isStreaming" @click="triggerAction(p.props.label, undefined, p.props.action)">
+    {{ p.props.label }}
+  </button>
+</template>
+```
+
+A `@ToAssistant` press reaches `@action` with `humanFriendlyMessage` and `formState`: send them as the next user turn. A custom action from `defineAction` reaches it with its name as `type` and its arguments as `params`.
+
+## Forms
+
+Mark a prop with `reactive()` and read it with `useStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. `v-model="field.value"` binds the input.
+
+```vue title="TextField.vue"
+<script setup lang="ts">
+import { useStateField, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { TextFieldSchema } from "./schemas";
+
+const p = defineProps<ComponentRenderProps<typeof TextFieldSchema>>();
+// Getters, so the field follows props that stream in
+const field = useStateField(
+  () => p.props.name,
+  () => p.props.value,
+);
+</script>
+
+<template>
+  <input v-model="field.value" :name="field.name" />
+</template>
+```
+
+## Tools
+
+Pass `:tool-provider` to run `Query()` and `Mutation()`: a map of async functions by tool name, or an MCP client. Name the tools in the prompt with `library.prompt({ tools: ["get_status"] })`.
+
+```ts
+const toolProvider = {
+  get_status: async (args: Record<string, unknown>) =>
+    (await fetch(`/api/status/${String(args.id)}`)).json(),
+};
+```
+
+## Errors
+
+`@error` receives the message's `OpenUIError[]` when the stream ends and whenever the list changes; `[]` means resolved. Without it, errors are logged with `console.error`.
+
+## Next steps
+
+- [`@openuidev/vue-lang` API reference](/docs/api-reference/vue-lang)
+- [Vue example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/vue): a runnable Nuxt chat app

@@ -1,0 +1,210 @@
+---
+title: Angular
+description: Render streamed OpenUI Lang with your own Angular components.
+---
+
+`@openuidev/angular-lang` renders OpenUI Lang with your Angular components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/angular-lang zod
+```
+
+## Define components
+
+A component declares a `props` input with the parsed values, which may be incomplete while the model streams. `<openui-render-node [value]>` renders child elements.
+
+```ts title="components.ts"
+import { Component, input } from "@angular/core";
+import { RenderNode } from "@openuidev/angular-lang";
+
+@Component({
+  selector: "demo-stack",
+  imports: [RenderNode],
+  template: `<div class="stack"><openui-render-node [value]="props().children" /></div>`,
+})
+export class StackComponent {
+  readonly props = input.required<{ children: unknown[] }>();
+}
+
+@Component({
+  selector: "demo-greeting",
+  template: `<p>Hello, {{ props()?.name }}!</p>`,
+})
+export class GreetingComponent {
+  readonly props = input<{ name?: string }>();
+}
+```
+
+## Library
+
+Build the library once, at module scope, and generate the system prompt from it. `ButtonComponent` and `TextFieldComponent` are under [Actions](#actions) and [Forms](#forms).
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineComponent } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+import { ButtonComponent, buttonSchema } from "./button";
+import { GreetingComponent, StackComponent } from "./components";
+import { TextFieldComponent, textFieldSchema } from "./text-field";
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: z.object({ children: z.array(z.unknown()) }),
+      component: StackComponent,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: z.object({ name: z.string() }),
+      component: GreetingComponent,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: textFieldSchema,
+      component: TextFieldComponent,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: buttonSchema,
+      component: ButtonComponent,
+    }),
+  ],
+  actions: [CopyToClipboard],
+});
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+});
+```
+
+## Render a streamed message
+
+```ts title="assistant-message.ts"
+import { Component, input } from "@angular/core";
+import { Renderer, type ActionEvent } from "@openuidev/angular-lang";
+import { library } from "./library";
+
+@Component({
+  selector: "assistant-message",
+  imports: [Renderer],
+  template: `
+    <openui-renderer
+      [response]="response()"
+      [library]="library"
+      [isStreaming]="isStreaming()"
+      (action)="handleAction($event)"
+    />
+  `,
+})
+export class AssistantMessageComponent {
+  readonly response = input<string | null>(null);
+  readonly isStreaming = input(false);
+  readonly library = library;
+
+  handleAction(event: ActionEvent): void {
+    if (event.type === "CopyToClipboard") {
+      void navigator.clipboard.writeText(String(event.params["text"]));
+      return;
+    }
+    // Send the press as the next user turn
+    console.log(event.humanFriendlyMessage, event.formState);
+  }
+}
+```
+
+`response` is the accumulated model output: append each chunk, and set `isStreaming` to `false` when the stream ends.
+
+## Actions
+
+An `action()` prop holds the action the model wrote. `injectTriggerAction()` returns a function that runs it, or sends the label as the next message when there is none.
+
+```ts title="button.ts"
+import { Component, input } from "@angular/core";
+import { action, injectIsStreaming, injectTriggerAction } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+
+export const buttonSchema = z.object({ label: z.string(), action: action().optional() });
+
+@Component({
+  selector: "demo-button",
+  template: `<button [disabled]="isStreaming()" (click)="press()">{{ props().label }}</button>`,
+})
+export class ButtonComponent {
+  readonly props = input.required<z.infer<typeof buttonSchema>>();
+  protected readonly isStreaming = injectIsStreaming();
+  private readonly trigger = injectTriggerAction();
+
+  press(): void {
+    void this.trigger(this.props().label, undefined, this.props().action);
+  }
+}
+```
+
+A `@ToAssistant` press reaches `(action)` with `humanFriendlyMessage` and `formState`: send them as the next user turn. A custom action from `defineAction` reaches it with its name as `type` and its arguments as `params`.
+
+## Forms
+
+Mark a prop with `reactive()` and read it with `injectStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. Its `value` is a writable signal, so `[(ngModel)]="field.value"` binds the input. Type `props` with `z.infer`: the `reactive()` prop is a `StateField`, not a string.
+
+```ts title="text-field.ts"
+import { Component, input } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { injectStateField, reactive } from "@openuidev/angular-lang";
+import { z } from "zod/v4";
+
+export const textFieldSchema = z.object({
+  name: z.string(),
+  value: reactive(z.string().optional()),
+});
+
+@Component({
+  selector: "demo-text-field",
+  imports: [FormsModule],
+  template: `<input [(ngModel)]="field.value" />`,
+})
+export class TextFieldComponent {
+  readonly props = input.required<z.infer<typeof textFieldSchema>>();
+  protected readonly field = injectStateField(() => ({
+    name: this.props().name,
+    value: this.props().value,
+  }));
+}
+```
+
+## Tools
+
+Pass `[toolProvider]` to run `Query()` and `Mutation()`: a map of async functions by tool name, or an MCP client. Name the tools in the prompt with `library.prompt({ tools: ["get_status"] })`.
+
+```ts
+readonly toolProvider = {
+  get_status: async (args: Record<string, unknown>) =>
+    (await fetch(`/api/status/${String(args["id"])}`)).json(),
+};
+```
+
+## Errors
+
+`(error)` emits the message's `OpenUIError[]` when the stream ends and whenever the list changes; `[]` means resolved. Without a listener, errors are logged with `console.error`.
+
+## Next steps
+
+- [`@openuidev/angular-lang` API reference](/docs/api-reference/angular-lang)
+- [Angular example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/angular): a runnable Angular chat app

@@ -10,37 +10,30 @@ For a runnable chat integration with NG-ZORRO X, see the [Angular example](https
 ## Install
 
 ```bash
-npm install @openuidev/angular-lang zod rxjs
+npm install @openuidev/angular-lang zod
 ```
 
-Version `0.4.1` requires `@angular/core` and `@angular/common` `^22.1.5`, RxJS `^7.8.2`, and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas. Your Angular application supplies its normal compiler and build tooling; the renderer does not require `zone.js` or `@angular/platform-browser-dynamic`.
+Version `1.3.0` requires `@angular/core` and `@angular/common` `^22.1.5` and Zod `^4.0.8`. Use the `zod/v4` API when defining schemas. Your Angular application supplies its normal compiler and build tooling; the renderer does not require `zone.js` or `@angular/platform-browser-dynamic`.
 
-<Callout type="info">
-  This renderer is on 0.4. Keep `@openuidev/lang-core` at `^0.4` with it. The OpenUI Lang 1.0
-  features (single-step actions, custom functions, custom actions) need the [React
-  renderer](/docs/api-reference/react-lang) for now. See [What's New in
-  1.0](/docs/openui-lang/whats-new#vue-svelte-and-angular).
-</Callout>
+It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`@openuidev/react-lang`](/docs/api-reference/react-lang)'s behavior, so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
 ## Define a library
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Angular component class. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.
 
-Registered components should accept the `props`, `renderNode`, and `statementId` inputs. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
+Registered components declare a `props` input, as a signal input (`input.required<…>()` or `input<…>()`); the renderer also sets `renderNode` and `statementId` when a component declares them. Plain `@Input()` fields still work. Props may be incomplete while the model streams; use optional access and empty-array fallbacks in templates.
 
 ```ts
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { createLibrary, defineComponent } from "@openuidev/angular-lang";
 import { z } from "zod/v4";
 
 @Component({
   selector: "demo-greeting",
-  template: `<p>Hello, {{ props?.name }}!</p>`,
+  template: `<p>Hello, {{ props()?.name }}!</p>`,
 })
 export class GreetingComponent {
-  @Input() props: { name?: string } | null = null;
-  @Input() renderNode: ((value: unknown) => unknown) | null = null;
-  @Input() statementId: string | undefined;
+  readonly props = input<{ name?: string }>();
 }
 
 const Greeting = defineComponent({
@@ -55,14 +48,15 @@ export const library = createLibrary({
   root: "Greeting",
 });
 
-const systemPrompt = library.prompt({
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: ['root = Greeting("Alice")'],
 });
 const schema = library.toJSONSchema();
 ```
 
-`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`.
+`createLibrary(definition)` accepts `components` and an optional `root`, `id`, or `componentGroups`. It returns the component registry, `prompt(options?)`, and `toJSONSchema()`. Use `PromptOptions` for prompt options such as `preamble`, `additionalRules`, and `examples`. Library functions must be pure: the renderer may call them more than once per update. `defineFunction` adds a function the model calls in an expression, such as `@Percent(3, 4)`; `defineAction` adds a custom action that reaches `(action)` with its name as `type` and its arguments as `params`.
 
 The order of schema properties determines the positional argument order in OpenUI Lang. Generate the model prompt from the same definitions the renderer uses. For a Node backend, share the schema definitions and use `@openuidev/lang-core` to generate prompts without importing Angular component classes. The example demonstrates this split.
 
@@ -71,7 +65,7 @@ The order of schema properties determines the positional argument order in OpenU
 `Renderer` is an alias for `OpenUiRendererComponent`. Import it in the host component's `imports` and use the `<openui-renderer>` selector. Pass the accumulated response text as it streams.
 
 ```ts
-import { Component, Input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { Renderer, type ActionEvent } from "@openuidev/angular-lang";
 import { library } from "./library";
 
@@ -80,16 +74,16 @@ import { library } from "./library";
   imports: [Renderer],
   template: `
     <openui-renderer
-      [response]="response"
+      [response]="response()"
       [library]="library"
-      [isStreaming]="isStreaming"
+      [isStreaming]="isStreaming()"
       (action)="handleAction($event)"
     />
   `,
 })
 export class AssistantMessageComponent {
-  @Input() response: string | null = null;
-  @Input() isStreaming = false;
+  readonly response = input<string | null>(null);
+  readonly isStreaming = input(false);
   readonly library = library;
 
   handleAction(event: ActionEvent): void {
@@ -101,14 +95,14 @@ export class AssistantMessageComponent {
 
 ### Inputs
 
-| Input          | Type                                   | Purpose                                                             |
-| :------------- | :------------------------------------- | :------------------------------------------------------------------ |
-| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                    |
-| `library`      | `Library \| null`                      | Library returned by `createLibrary`; supply it to render components |
-| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`      |
-| `initialState` | `Record<string, unknown> \| undefined` | State for initial hydration                                         |
-| `toolProvider` | `OpenUiToolProvider`                   | Async function map or MCP-like client; defaults to `null`           |
-| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                |
+| Input          | Type                                   | Purpose                                                                                                                                               |
+| :------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response`     | `string \| null`                       | Accumulated OpenUI Lang text; defaults to `null`                                                                                                      |
+| `library`      | `Library \| null`                      | Required. Library returned by `createLibrary`; `null` renders nothing. A new library starts a new message: its state resets and its queries run again |
+| `isStreaming`  | `boolean`                              | Whether the model is still producing text; defaults to `false`                                                                                        |
+| `initialState` | `Record<string, unknown> \| undefined` | State to hydrate; a new object adds or overwrites state                                                                                               |
+| `toolProvider` | `ToolProviderInput`                    | Async function map or MCP-like client; defaults to `null`                                                                                             |
+| `queryLoader`  | `Type<unknown> \| null`                | Angular component displayed while a query is loading                                                                                                  |
 
 ### Outputs
 
@@ -125,32 +119,19 @@ The renderer preserves matching component instances as their props change during
 
 ## Nested components with `RenderNode`
 
-`RenderNode` is an alias for `OpenUiRenderNodeComponent`, with selector `<openui-render-node>`. It renders values, arrays, and parsed element nodes. Inputs are `value`, `library`, `context`, and optional `formName`.
-
-Use the parent renderer's context when rendering nested children:
+`RenderNode` is an alias for `OpenUiRenderNodeComponent`, with selector `<openui-render-node>`. It renders values, arrays, and parsed element nodes with the surrounding renderer's library and context. Its input is `value`, plus optional `formName`.
 
 ```ts
-import { Component, Input } from "@angular/core";
-import { RenderNode, injectOpenUiContext } from "@openuidev/angular-lang";
+import { Component, input } from "@angular/core";
+import { RenderNode } from "@openuidev/angular-lang";
 
 @Component({
   selector: "demo-container",
   imports: [RenderNode],
-  template: `
-    <section>
-      <openui-render-node
-        [value]="openUi.renderNode(props?.children)"
-        [library]="openUi.library"
-        [context]="openUi"
-      />
-    </section>
-  `,
+  template: `<section><openui-render-node [value]="props().children" /></section>`,
 })
 export class ContainerComponent {
-  @Input() props: { children?: unknown[] } | null = null;
-  @Input() renderNode: ((value: unknown) => unknown) | null = null;
-  @Input() statementId: string | undefined;
-  readonly openUi = injectOpenUiContext();
+  readonly props = input.required<{ children: unknown[] }>();
 }
 ```
 
@@ -158,20 +139,21 @@ Register the container with `defineComponent` and describe its allowed children 
 
 ## Context and signals
 
-Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`.
+Call injection helpers in a component constructor or field initializer inside the renderer subtree. They rely on `OPENUI_CONTEXT`; in development, a call outside a component rendered by `<openui-renderer>` throws an error naming the helper.
 
-| Helper                      | Returns                           |
-| :-------------------------- | :-------------------------------- |
-| `injectOpenUiContext()`     | Full `OpenUiContextValue`         |
-| `injectRenderNode()`        | `(value: unknown) => unknown`     |
-| `injectTriggerAction()`     | Runtime `triggerAction` function  |
-| `injectIsStreaming()`       | `Signal<boolean>`                 |
-| `injectIsQueryLoading()`    | `Signal<boolean>`                 |
-| `injectGetFieldValue()`     | Runtime `getFieldValue` function  |
-| `injectSetFieldValue()`     | Runtime `setFieldValue` function  |
-| `injectFormName()`          | Current form name, or `undefined` |
-| `injectStore()`             | Underlying runtime store          |
-| `injectEvaluationContext()` | Runtime evaluation context        |
+| Helper                                      | Returns                                       |
+| :------------------------------------------ | :-------------------------------------------- |
+| `injectOpenUiContext()`                     | Full `OpenUiContextValue`                     |
+| `injectRenderNode()`                        | Deprecated; returns its argument              |
+| `injectTriggerAction()`                     | Runtime `triggerAction` function              |
+| `injectIsStreaming()`                       | `Signal<boolean>`                             |
+| `injectIsQueryLoading()`                    | `Signal<boolean>`                             |
+| `injectGetFieldValue()`                     | Runtime `getFieldValue` function              |
+| `injectSetFieldValue()`                     | Runtime `setFieldValue` function              |
+| `injectFormName()`                          | `Signal<string \| undefined>`                 |
+| `injectStateField(() => ({ name, value }))` | `{ name, value: WritableSignal, isReactive }` |
+| `injectStore()`                             | Underlying runtime store                      |
+| `injectEvaluationContext()`                 | Runtime evaluation context                    |
 
 Capture the signals once, then invoke them in templates or event handlers:
 
@@ -213,9 +195,9 @@ setFieldValue(
 ): void;
 ```
 
-`setDefaultValue(options, context?)` persists a default when `existingValue` is `undefined`, `defaultValue` is defined, and `isStreaming` is false. `SetDefaultValueOptions` accepts those three values plus `name`, optional `formName`, `componentType`, and `shouldTriggerSaveCallback` (defaults to `false`).
+`injectStateField(() => ({ name, value }))` binds a `reactive()` prop: a `$variable` value reads and writes the store, anything else is a form field. Its `value` signal follows the store and the props, and setting it writes the field, so `[(ngModel)]="field.value"` or a control's `[(value)]` binds it both ways.
 
-In lifecycle hooks such as `ngOnChanges`, pass an already-injected context: `setDefaultValue(options, this.openUi)`. Lifecycle hooks are not Angular injection contexts. Pass the current streaming state explicitly when applying defaults to streamed fields.
+`injectSetDefaultValue(() => options)` persists a default once streaming finishes, unless the user has set a value. Call it in an injection context, such as a field initializer. `options` is `{ formName, componentType, name, existingValue, defaultValue }`; the effect re-runs when the signals it reads change.
 
 ## Form validation
 
@@ -234,7 +216,7 @@ The context exposes an `errors` writable signal, `getFieldError`, `validateField
 
 ## Tool providers
 
-`OpenUiToolProvider` is a map of async functions, an `McpClientLike` object, or `null`. A function-map entry receives an argument object and returns a promise. MCP-like clients expose `callTool({ name, arguments })`.
+`ToolProviderInput` is a map of async functions, an `McpClientLike` object, or `null`. A function-map entry receives an argument object and returns a promise. MCP-like clients expose `callTool({ name, arguments })`.
 
 ```ts
 toolProvider = {
@@ -261,12 +243,12 @@ const result = parser.parse('root = Greeting("Alice")');
 console.log(result.root, result.meta.errors, result.meta.unresolved);
 ```
 
-Other exports include `createStreamingParser`, `parse`, `mergeStatements`, `generatePrompt`, and `generateSystemPrompt`. In server-only code, import these directly from `@openuidev/lang-core`.
+Other exports include `createStreamingParser`, `mergeStatements`, `generatePrompt`, and `generateSystemPrompt`. In server-only code, import these directly from `@openuidev/lang-core`.
 
 Inspect `ParseResult.meta.errors` and the renderer's `(error)` output. `OpenUIError.code` distinguishes `missing-required`, `null-required`, `unknown-component`, `excess-args`, `tool-not-found`, `tool-error`, `mcp-error`, and `render-error`. Check unresolved references and the presence of a root before treating a complete model response as valid.
 
 ## Types
 
-The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<unknown>`), `ComponentRenderProps`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `OpenUiToolProvider`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, schema, and error types.
+The package exports `Library`, `LibraryDefinition`, `DefinedComponent`, `ComponentRenderer` (an Angular `Type<object>`), `ComponentRenderProps` (`ComponentRenderProps<typeof schema>` or `ComponentRenderProps<Props>`), `InjectedStateField`, `ComponentGroup`, `PromptOptions`, `RendererProps`, `OpenUiRendererProps`, `ToolProviderInput`, `OpenUiContextValue`, `SetDefaultValueOptions`, `FormValidationContextValue`, and the shared Lang Core action, parser, and error types. `ActionConfig` and `LibraryJSONSchema` are exported too.
 
 See all [integrations](/docs/integrations).

@@ -1,0 +1,296 @@
+---
+title: SwiftUI
+description: Render streamed OpenUI Lang with your own SwiftUI views on iOS and macOS.
+---
+
+The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the model streams it.
+
+<div className="not-prose mx-auto my-6 max-w-[280px] overflow-hidden rounded-xl border border-fd-border">
+  <LazyVideo
+    src="/videos/openui-swiftui-demo.mp4"
+    poster="/videos/openui-swiftui-demo-poster.png"
+    aria-label="A SwiftUI app streaming in a fitness screen with a chart from a model, then opening a workout's detail screen"
+    width={380}
+    height={772}
+    autoPlay
+    muted
+    loop
+    playsInline
+    preload="metadata"
+    className="block h-auto w-full"
+  />
+</div>
+
+## Install
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
+],
+// in your target's dependencies:
+.product(name: "OpenUI", package: "openui"),
+```
+
+In Xcode, use **File > Add Package Dependencies** with the same URL. It requires iOS 17+ or macOS 14+ and Xcode 27 (Swift 6.4). The first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**.
+
+## Define components
+
+Mark a view with `@OpenUIComponent`. Its stored properties are the props, in declaration order. The type's `///` summary is the description the model reads, so put what the model must know about a prop there.
+
+```swift title="Components.swift"
+import OpenUI
+import SwiftUI
+
+/// A flight the user can book.
+@OpenUIComponent
+struct FlightCard: View {
+    var from: String
+    var to: String
+    var price: Double?
+    var onBook: OpenUIActionPlan?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("\(from) → \(to)")
+            if let price { Text(price, format: .currency(code: "USD")) }
+            Button("Book") { onBook?() }
+        }
+    }
+}
+
+/// A screen with a title and any components.
+@OpenUIComponent
+struct Screen: View {
+    var title: String
+    var children: OpenUIChildren
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(title).font(.headline)
+            children
+        }
+    }
+}
+```
+
+The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. An optional type or an initial value makes a prop optional. `OpenUIChildren` accepts any component; `[FlightCard]` accepts only that one.
+
+## Library
+
+List your components and tools in an `OpenUILibrary`. `AppButton` is under [Actions](#actions), `SeatPicker` and `AppForm` under [Forms](#forms), and `SearchFlights` under [Tools](#tools).
+
+```swift title="AppLibrary.swift"
+import OpenUI
+
+enum AppLibrary {
+    static let library = OpenUILibrary(
+        root: Screen.self,
+        components: [Screen.self, FlightCard.self, SeatPicker.self, AppForm.self, AppButton.self],
+        tools: [SearchFlights.self]
+    )
+}
+```
+
+Export the spec from a unit test, and run it again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
+
+```swift title="SpecExportTests.swift"
+import OpenUI
+import XCTest
+@testable import App
+
+final class SpecExportTests: XCTestCase {
+    @MainActor func testExportSpec() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("openui-spec.json")
+        try OpenUI.exportSpec(AppLibrary.library, to: url)
+    }
+}
+```
+
+Replace `App` with your app's module name. At `Tests/AppTests/SpecExportTests.swift`, the test writes `Tests/openui-spec.json`.
+
+## Render a streamed message
+
+Use one `OpenUIView` per assistant message. Append each streamed chunk to `message.text`, and set `isStreaming` to `false` when the reply ends. `ChatMessage` and `send` are your app's own.
+
+```swift title="AssistantMessage.swift"
+import OpenUI
+import SwiftUI
+
+struct ChatMessage: Identifiable {
+    let id = UUID()
+    var text = ""
+    var isStreaming = true
+    var state = OpenUIState([:]) // one state per message
+}
+
+struct AssistantMessage: View {
+    @Binding var message: ChatMessage
+    var send: (String, OpenUIValue?, OpenUIState?) -> Void // a press's message, context, and form state
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
+            .openUILibrary(AppLibrary.library)
+            .openUITool(SearchFlights.self) { args in
+                try await FlightsAPI.search(from: args.from, to: args.to)
+            }
+            .onOpenUIAction { event in
+                switch event {
+                case .continueConversation(let text, let context, _):
+                    send(text, context, event.formState)
+                case .openURL(let url, _):
+                    openURL(url)
+                case .custom(let name, let params, _):
+                    print(name, params.jsonString)
+                }
+            }
+    }
+}
+```
+
+Set the library, tools, and action handler on each message, as here, or once on the container that holds the messages. `state` holds what the user changed in the message: persist `message.state.json` and restore it with `OpenUIState(json:)`.
+
+Read the frames of the [backend route](/docs/platforms#one-backend-prompt) into the message:
+
+```swift
+struct Frame: Decodable { let delta: String?; let done: Bool? }
+
+// Returns at {"done": true}. If the stream fails or ends without it, this throws and the
+// message keeps streaming: catch the error and show it.
+@MainActor
+func receive(_ request: URLRequest, into message: Binding<ChatMessage>) async throws {
+    let (bytes, _) = try await URLSession.shared.bytes(for: request)
+    for try await line in bytes.lines where line.hasPrefix("data: ") {
+        let frame = try JSONDecoder().decode(Frame.self, from: Data(line.dropFirst(6).utf8))
+        if let delta = frame.delta { message.wrappedValue.text += delta }
+        if frame.done == true {
+            message.wrappedValue.isStreaming = false
+            return
+        }
+    }
+    throw URLError(.networkConnectionLost)
+}
+```
+
+Send a press's message, context, and form state as the next user turn:
+
+```swift
+func userTurn(_ text: String, _ context: OpenUIValue?, _ formState: OpenUIState?) -> String {
+    var turn = text
+    if let context { turn += "\nContext: \(context.jsonString)" }
+    if let formState, !formState.keys.isEmpty { turn += "\nForm state: \(formState.json)" }
+    return turn
+}
+```
+
+## Actions
+
+A `@ToAssistant` press arrives as `.continueConversation` with the model's `context`, such as the flight's id, and the `formState`; send them as in `userTurn`. `@OpenUrl` and tapped links arrive as `.openURL`, and a custom action as `.custom` or in a [typed handler](/docs/api-reference/swift-lang#actions).
+
+A button runs its action with `\.openUITrigger`; without an action, the label is sent as the next message. SwiftUI already uses the name `Button`, so name the type differently and give the model the usual name with `@OpenUIName`:
+
+```swift
+/// A button. Without an action, the label is sent as the next message.
+@OpenUIName("Button")
+@OpenUIComponent
+struct AppButton: View {
+    var label: String
+    var action: OpenUIActionPlan?
+    @Environment(\.openUITrigger) private var trigger
+    @Environment(\.openUIIsStreaming) private var isStreaming
+
+    var body: some View {
+        Button(label) { trigger(label, action, validateForm: true) }
+            .disabled(isStreaming)
+    }
+}
+```
+
+## Forms
+
+A form field takes a `name`, optional `rules`, and an `@OpenUIBinding` value, and renders its control inside `OpenUIFormField`:
+
+```swift
+/// Pick a seat.
+@OpenUIComponent
+struct SeatPicker: View {
+    var name: String
+    var seats: [String]
+    var rules: OpenUIRules?
+    @OpenUIBinding var value: String?
+
+    var body: some View {
+        OpenUIFormField(name, value: $value, rules: rules) { field in
+            Picker("Seat", selection: field.$value) {
+                Text("None").tag(String?.none)
+                ForEach(seats, id: \.self) { Text($0).tag(Optional($0)) }
+            }
+            .disabled(!field.enabled)
+            if let error = field.error { Text(error).foregroundStyle(.red) }
+        }
+    }
+}
+```
+
+A form holds its fields and its submit button. Name it `Form` for the model with `@OpenUIName`:
+
+```swift
+/// A form. Put its fields and its submit Button in children.
+@OpenUIName("Form")
+@OpenUIComponent
+struct AppForm: View {
+    var name: String
+    var children: OpenUIChildren
+
+    var body: some View {
+        OpenUIForm(name) { _ in
+            VStack(alignment: .leading) { children }
+        }
+    }
+}
+```
+
+## Tools
+
+Declare tools for `Query()` and `Mutation()` as types, register them in the library, and handle them with `.openUITool`, as in [Render a streamed message](#render-a-streamed-message). The model calls this one `search_flights`.
+
+```swift
+/// Search flights between two airports.
+@OpenUITool(returns: [Flight].self)
+struct SearchFlights {
+    var from: String
+    var to: String
+}
+
+/// A flight result.
+@OpenUIModel(.inline)
+struct Flight {
+    var id: String
+    var price: Double
+}
+
+// A stand-in flights client: replace with your own client.
+enum FlightsAPI {
+    static func search(from: String, to: String) async throws -> [Flight] {
+        [Flight(id: "BA-304", price: 89)]
+    }
+}
+```
+
+## Errors
+
+Read a message's errors with `onOpenUIError` on that message. It fires when the stream ends and whenever the list changes; an empty list means the errors are resolved.
+
+```swift
+OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
+    .onOpenUIError { errors in
+        for error in errors { print(error.code.rawValue, error.message) }
+    }
+```
+
+## Next steps
+
+- [SwiftUI API reference](/docs/api-reference/swift-lang)

@@ -1,0 +1,101 @@
+---
+title: Overview
+description: Render OpenUI Lang in React, React Native, Svelte, Vue, Angular, SwiftUI, and Jetpack Compose from one backend prompt.
+---
+
+import { PlatformsFlowDiagram } from "@/components/platforms-flow-diagram";
+
+OpenUI renders the same OpenUI Lang on the web, iOS, and Android. Each renderer uses your own components. The language, the actions, and the backend stay the same.
+
+| Platform            | Package                                         | Install                                                                                                    | Version |
+| :------------------ | :---------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :------ |
+| React, React Native | `@openuidev/react-lang`                         | `npm install @openuidev/react-lang zod`                                                                    | 1.3     |
+| Svelte              | `@openuidev/svelte-lang`                        | `npm install @openuidev/svelte-lang zod`                                                                   | 1.3     |
+| Vue                 | `@openuidev/vue-lang`                           | `npm install @openuidev/vue-lang zod`                                                                      | 1.3     |
+| Angular             | `@openuidev/angular-lang`                       | `npm install @openuidev/angular-lang zod`                                                                  | 1.3     |
+| SwiftUI             | `OpenUI` (Swift package)                        | Swift Package Manager, [see SwiftUI](/docs/platforms/swiftui#install)                                      | 1.3     |
+| Jetpack Compose     | `io.github.thesysdev:openui-compose` (+ plugin) | Gradle plugin `io.github.thesysdev.openui`, [see Jetpack Compose](/docs/platforms/jetpack-compose#install) | 1.3     |
+
+Every renderer follows `@openuidev/react-lang` 1.3, so every [1.0 language feature](/docs/openui-lang/whats-new) works on every platform.
+
+## One backend prompt
+
+The system prompt is built from a library spec, not from a platform. Define the same components in React, Svelte, Vue, Angular, Swift, or Kotlin and each exports the same spec, so [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds the same prompt. One backend serves every client:
+
+<PlatformsFlowDiagram />
+
+1. Each app exports its library spec (`openui-spec.json`) at build time.
+2. The backend builds the prompt from the spec with `@openuidev/lang-core` and streams OpenUI Lang back.
+3. Each client renders the stream with its own components.
+
+```ts title="server.ts"
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+import OpenAI from "openai";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: {
+    tools: spec.tools ?? [],
+    // Written with your own components
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id)))`,
+    ],
+  },
+});
+
+const client = new OpenAI();
+
+// Streams the reply as SSE frames: data: {"delta": "..."}, then data: {"done": true}
+export async function POST(req: Request) {
+  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
+  const stream = await client.chat.completions.create({
+    model: "gpt-5",
+    stream: true,
+    messages: [{ role: "system", content: systemPrompt }, ...messages],
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
+```
+
+The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+
+## Get started
+
+<Cards>
+  <Card title="SwiftUI" href="/docs/platforms/swiftui">
+    Render OpenUI Lang with your SwiftUI views on iOS and macOS.
+  </Card>
+  <Card title="Jetpack Compose" href="/docs/platforms/jetpack-compose">
+    Render OpenUI Lang with your composables on Android.
+  </Card>
+  <Card title="React" href="/docs/platforms/react">
+    Render OpenUI Lang with React and React Native components.
+  </Card>
+  <Card title="Svelte" href="/docs/platforms/svelte">
+    Render OpenUI Lang with Svelte 5 components.
+  </Card>
+  <Card title="Vue" href="/docs/platforms/vue">
+    Render OpenUI Lang with Vue components.
+  </Card>
+  <Card title="Angular" href="/docs/platforms/angular">
+    Render OpenUI Lang with Angular components.
+  </Card>
+  <Card title="Channels" href="/docs/platforms/channels">
+    Render OpenUI Lang as Slack, Teams, Discord, Telegram, and WhatsApp messages.
+  </Card>
+</Cards>

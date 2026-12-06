@@ -1,0 +1,200 @@
+---
+title: Svelte
+description: Render streamed OpenUI Lang with your own Svelte 5 components.
+---
+
+`@openuidev/svelte-lang` renders OpenUI Lang with your Svelte 5 components as the model streams it.
+
+## Install
+
+```bash
+npm install @openuidev/svelte-lang zod
+```
+
+## Define components
+
+Each component exports its Zod schema from `<script module>` and types its props with `ComponentRenderProps<typeof schema>`. `props` holds the parsed values, which may be incomplete while the model streams. `renderNode` renders child elements.
+
+```svelte title="Greeting.svelte"
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ name: z.string() });
+</script>
+
+<script lang="ts">
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props }: ComponentRenderProps<typeof schema> = $props();
+</script>
+
+<p>Hello, {props.name}!</p>
+```
+
+```svelte title="Stack.svelte"
+<script module lang="ts">
+  import { z } from "zod/v4";
+  export const schema = z.object({ children: z.array(z.unknown()) });
+</script>
+
+<script lang="ts">
+  import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+  let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
+</script>
+
+<div class="stack">{@render renderNode(props.children)}</div>
+```
+
+## Library
+
+Build the library once, at module scope, and generate the system prompt from it. `Button` and `TextField` are under [Actions](#actions) and [Forms](#forms).
+
+```ts title="library.ts"
+import { createLibrary, defineAction, defineComponent } from "@openuidev/svelte-lang";
+import { z } from "zod/v4";
+import Button, { schema as button } from "./Button.svelte";
+import Greeting, { schema as greeting } from "./Greeting.svelte";
+import Stack, { schema as stack } from "./Stack.svelte";
+import TextField, { schema as textField } from "./TextField.svelte";
+
+const CopyToClipboard = defineAction({
+  name: "CopyToClipboard",
+  description: "Copies text to the clipboard",
+  params: z.object({ text: z.string() }),
+});
+
+export const library = createLibrary({
+  root: "Stack",
+  components: [
+    defineComponent({
+      name: "Stack",
+      description: "Vertical stack of children",
+      props: stack,
+      component: Stack,
+    }),
+    defineComponent({
+      name: "Greeting",
+      description: "Greet the user by name.",
+      props: greeting,
+      component: Greeting,
+    }),
+    defineComponent({
+      name: "TextField",
+      description: "A text input; bind value to a $variable",
+      props: textField,
+      component: TextField,
+    }),
+    defineComponent({
+      name: "Button",
+      description: "A button; action runs on press",
+      props: button,
+      component: Button,
+    }),
+  ],
+  actions: [CopyToClipboard],
+});
+
+// Send this as the system prompt from your backend
+export const systemPrompt = library.prompt({
+  preamble: "You are a helpful assistant.",
+  examples: [
+    `$query = ""
+root = Stack([Greeting("Alice"), TextField("q", $query), Button("Copy", @CopyToClipboard($query))])`,
+  ],
+});
+```
+
+## Render a streamed message
+
+```svelte title="AssistantMessage.svelte"
+<script lang="ts">
+  import { Renderer, type LibraryActionEvent } from "@openuidev/svelte-lang";
+  import { library } from "./library";
+
+  let { response, isStreaming }: { response: string | null; isStreaming: boolean } = $props();
+
+  function handleAction(event: LibraryActionEvent<typeof library>) {
+    if (event.type === "CopyToClipboard") {
+      void navigator.clipboard.writeText(event.params.text);
+      return;
+    }
+    // Send the press as the next user turn
+    console.log(event.humanFriendlyMessage, event.formState);
+  }
+</script>
+
+<Renderer {response} {library} {isStreaming} onAction={handleAction} />
+```
+
+`response` is the accumulated model output: append each chunk, and set `isStreaming` to `false` when the stream ends.
+
+## Actions
+
+An `action()` prop holds the action the model wrote. `ui.triggerAction` runs it, or sends the label as the next message when there is none. The fields of `getOpenUIContext()` are live, so read them as `ui.isStreaming` rather than destructuring them.
+
+```svelte title="Button.svelte"
+<script module lang="ts">
+  import { action } from "@openuidev/svelte-lang";
+  import { z } from "zod/v4";
+  export const schema = z.object({ label: z.string(), action: action().optional() });
+</script>
+
+<script lang="ts">
+  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+
+  let { props }: ComponentRenderProps<typeof schema> = $props();
+  const ui = getOpenUIContext();
+</script>
+
+<button
+  disabled={ui.isStreaming}
+  onclick={() => ui.triggerAction(props.label, ui.formName, props.action)}
+>
+  {props.label}
+</button>
+```
+
+A `@ToAssistant` press reaches `onAction` with `humanFriendlyMessage` and `formState`: send them as the next user turn. A custom action from `defineAction` reaches it with its name as `type` and its arguments as `params`.
+
+## Forms
+
+Mark a prop with `reactive()` and read it with `createStateField`. Bound to a `$variable` (`TextField("q", $query)`), the field reads and writes the variable; otherwise it is a form field. `bind:value={field.value}` binds the input.
+
+```svelte title="TextField.svelte"
+<script module lang="ts">
+  import { reactive } from "@openuidev/svelte-lang";
+  import { z } from "zod/v4";
+  export const schema = z.object({ name: z.string(), value: reactive(z.string().optional()) });
+</script>
+
+<script lang="ts">
+  import { createStateField, type ComponentRenderProps } from "@openuidev/svelte-lang";
+
+  let { props }: ComponentRenderProps<typeof schema> = $props();
+  // Getters, so the field follows props that stream in
+  const field = createStateField(
+    () => props.name,
+    () => props.value,
+  );
+</script>
+
+<input name={field.name} bind:value={field.value} />
+```
+
+## Tools
+
+Pass `toolProvider` to run `Query()` and `Mutation()`: a map of async functions by tool name, or an MCP client. Name the tools in the prompt with `library.prompt({ tools: ["get_status"] })`.
+
+```ts
+const toolProvider = {
+  get_status: async (args: Record<string, unknown>) =>
+    (await fetch(`/api/status/${String(args.id)}`)).json(),
+};
+```
+
+## Errors
+
+`onError` receives the message's `OpenUIError[]` when the stream ends and whenever the list changes; `[]` means resolved. Without it, errors are logged with `console.error`.
+
+## Next steps
+
+- [`@openuidev/svelte-lang` API reference](/docs/api-reference/svelte-lang)
+- [Svelte example](https://github.com/thesysdev/openui/tree/main/examples/app-frameworks/svelte): a runnable SvelteKit chat app

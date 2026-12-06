@@ -1,0 +1,199 @@
+---
+title: "OpenUI for Jetpack Compose"
+description: API reference for the Kotlin libraries that render streamed OpenUI Lang with Compose.
+---
+
+Use these libraries to define composables a model can render, export their spec for the backend prompt, and render streamed OpenUI Lang. They follow `@openuidev/react-lang` 1.3. You supply your components, chat interface, and model transport. For a walkthrough, see [Jetpack Compose](/docs/platforms/jetpack-compose).
+
+## Install
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.thesysdev.openui") version "1.3.0"
+}
+
+openui { library = "AppLibrary" }
+```
+
+The libraries and the plugin are on Maven Central, group `io.github.thesysdev`. Add `mavenCentral()` to the
+`pluginManagement` repositories in `settings.gradle.kts` so Gradle finds the plugin. See
+[Install](/docs/platforms/jetpack-compose#install) for the full steps.
+
+Without the plugin, apply KSP and add `implementation("io.github.thesysdev:openui-compose:1.3.0")`, `ksp("io.github.thesysdev:openui-ksp:1.3.0")`, and `ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:<your Kotlin version>")`. The module object is then generated only with the `openui.moduleName` KSP option.
+
+Version `1.3.0` follows the openui-lang spec 1.3. It is tested with Gradle 9.8.2 (JDK 17+), Kotlin 2.4.21 with the Compose compiler plugin 2.4.21, Android Gradle plugin 9.5.3, KSP 2.3.14, and minSdk 26, with Compose 1.12.1 (BOM 2026.09.00) at compileSdk 37 and Compose 1.13.1 (BOM 2026.12.00), which requires compileSdk 37.1.
+
+| Artifact                             | Contents                                                               |
+| :----------------------------------- | :--------------------------------------------------------------------- |
+| `io.github.thesysdev:openui-compose` | The Compose runtime: rendering, state, queries, actions, forms         |
+| `io.github.thesysdev:openui-lang`    | The parser, matching `@openuidev/lang-core` 1.3                        |
+| `io.github.thesysdev:openui-ksp`     | The KSP processor (build time only)                                    |
+| plugin `io.github.thesysdev.openui`  | Adds the runtime, KSP, and the processor; registers `openuiExportSpec` |
+
+Annotations are in `com.openui.annotations`, the runtime in `com.openui.compose`, and the value types (`OpenUIValue`, `OpenUIObject`, `OpenUIArray`, `OpenUIElement`, `OpenUIError`, `OpenUIException`) in `com.openui.lang`.
+
+## Annotations
+
+You annotate a declaration; the processor generates one value for it, which you register.
+
+| You write                                                              | Generated               | The model writes                     |
+| :--------------------------------------------------------------------- | :---------------------- | :----------------------------------- |
+| `@OpenUIComponent @Composable fun FlightCard(...)`                     | `FlightCardComponent`   | `FlightCard("LHR", ...)`             |
+| `@OpenUIModel data class Series(...)`                                  | `SeriesModel`           | `Series("a", [1])`                   |
+| `@OpenUIAction data class CopyToClipboard(val text: String)`           | `CopyToClipboardAction` | `@CopyToClipboard("x")`              |
+| `@OpenUIFunction fun formatPrice(...): String`                         | `FormatPriceFunction`   | `@FormatPrice(9.5, "EUR")`           |
+| `@OpenUITool data class GetWeather(...) : OpenUITool.Returns<Weather>` | `GetWeatherTool`        | `Query("get_weather", {...}, {...})` |
+| the Gradle module `:app`                                               | `AppOpenUI`             |                                      |
+
+Parameters are props, in order; `modifier: Modifier` is the only non-prop parameter. The KDoc summary is the description, and `@param` describes a prop. `@OpenUIName("x")` sets a name. A processor error points at the declaration with its fix.
+
+## Prop types
+
+| Kotlin                                             | The model sees                      |
+| :------------------------------------------------- | :---------------------------------- |
+| `String`, `Boolean`, `Int`, `Double`               | `string`, `boolean`, `number`       |
+| `x: T = <constant>`, `x: T?`                       | `x?: T`                             |
+| `enum class Cabin { economy, business }`           | `"economy" \| "business"`           |
+| `List<T>`, `Map<String, T>`                        | `T[]`, `Record<string, T>`          |
+| a plain `data class`                               | an inline object                    |
+| `FlightCardComponent`, `List<FlightCardComponent>` | `FlightCard`, `FlightCard[]`        |
+| `OpenUIChildren`, `OpenUIValue`                    | `any[]`, `any`                      |
+| a sealed interface                                 | a union, cases in declaration order |
+| `OpenUIActionPlan? = null`                         | `ActionExpression`                  |
+| `OpenUIBinding<Int>`                               | `$binding<number>`                  |
+| `OpenUIRules? = null`                              | a validation rules object           |
+
+Other types (`Date`, `Color`, lambdas) are build errors. Defaults must be constants; otherwise write `= null` and default in the body.
+
+## `OpenUILibrary`
+
+```kotlin
+val AppLibrary = OpenUILibrary(
+    root = ScreenComponent,
+    components = listOf(ScreenComponent, FlightCardComponent),
+    componentGroups = listOf(OpenUIGroup("Travel", listOf(FlightCardComponent), listOf("- Show flights as FlightCard."))),
+    actions = listOf(CopyToClipboardAction),
+    tools = listOf(SearchFlightsTool),
+)
+```
+
+`OpenUILibrary(AppOpenUI, root = ScreenComponent)` takes everything a module declares, in source order. List order is prompt order. A duplicate name or a group naming an unknown component throws `OpenUILibraryException`.
+
+| Member                                 | Purpose                                               |
+| :------------------------------------- | :---------------------------------------------------- |
+| `extend(...)`, `extend(FlightsOpenUI)` | Add to a library and keep its root (react-lang `add`) |
+| `specJson`                             | The spec the backend builds the prompt from           |
+| `componentNames`, `component(name)`    | Component names and props, in spec order              |
+| `./gradlew :app:openuiExportSpec`      | Writes `app/build/openui/openui-spec.json`            |
+
+## `OpenUIView`
+
+```kotlin
+@Composable
+fun OpenUIView(
+    source: String,
+    isStreaming: Boolean,
+    library: OpenUILibrary,
+    modifier: Modifier = Modifier,
+    state: OpenUIState? = null,
+    tools: OpenUIToolProvider? = null,
+    actions: OpenUIActionHandlers? = null,
+    onAction: (OpenUIActionEvent) -> Unit = {},
+    onError: (List<OpenUIError>) -> Unit = {},
+    onStateUpdate: (OpenUIStateSnapshot) -> Unit = {},
+    content: (@Composable OpenUIViewScope.() -> Unit)? = null,
+)
+```
+
+| Parameter       | Purpose                                                                                               |
+| :-------------- | :---------------------------------------------------------------------------------------------------- |
+| `source`        | Accumulated OpenUI Lang text                                                                          |
+| `isStreaming`   | Whether the model is still writing                                                                    |
+| `state`         | `rememberOpenUIState(saved)`, or an `OpenUIState(saved)` kept in a ViewModel (`close()` it when done) |
+| `tools`         | Handlers for `Query()` and `Mutation()`: `openUITools { ... }`                                        |
+| `actions`       | Typed handlers for custom actions: `openUIActions { ... }`                                            |
+| `onAction`      | Every `OpenUIActionEvent` without a typed handler                                                     |
+| `onError`       | Structured errors after the stream ends and when the list changes                                     |
+| `onStateUpdate` | Every user change of the state, to persist `state.toJson()`                                           |
+| `content`       | Renderer slots: `query`, `Content()`, `DefaultContent()`                                              |
+
+```kotlin
+OpenUIView(text, streaming, AppLibrary) {
+    Content()
+    if (query.errors.isNotEmpty()) Button(onClick = query::retry) { Text("Retry") }
+}
+```
+
+## Inside components
+
+| Composition local         | React equivalent               |
+| :------------------------ | :----------------------------- |
+| `LocalOpenUITrigger`      | `useTriggerAction()`           |
+| `LocalOpenUIIsStreaming`  | `useIsStreaming()`             |
+| `LocalOpenUIQueryLoading` | `useIsQueryLoading()`          |
+| `LocalOpenUIQuery`        | `useRendererQuery()`           |
+| `LocalOpenUIFormName`     | `useFormName()`                |
+| `LocalOpenUIStatementId`  | the statement id               |
+| `LocalOpenUITextStyle`    | text style for string children |
+
+The runtime provides these; all but `LocalOpenUITextStyle`, which a component library provides, are read-only.
+
+## Actions
+
+An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, plan, validateForm, itemContext)` works like a press on the `@openuidev/react-ui` Button.
+
+`OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIStateSnapshot?`). The renderer does not open links: `@OpenUrl` reaches `onAction`, for http and https only, and your app opens the URL.
+
+A [custom action](/docs/openui-lang/actions#custom-actions) is a data class. Register it in the library (`actions = listOf(CopyToClipboardAction)`); a typed handler receives it:
+
+```kotlin
+/** Copy text to the clipboard. */
+@OpenUIAction
+data class CopyToClipboard(val text: String)
+
+val AppActions = openUIActions {
+    on(CopyToClipboardAction) { copy -> clipboard.setText(AnnotatedString(copy.text)) }
+}
+
+OpenUIView(text, streaming, AppLibrary, actions = AppActions)
+```
+
+## Forms
+
+| Export                                             | Purpose                                                                                  |
+| :------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| `rememberOpenUIField(name, value, rules, default)` | A field's `OpenUIField<T>`: `value`, `error`, `enabled`, `focusChanged()`, `validate()`  |
+| `rememberOpenUIField(name, rules, default)`        | A field with no value prop, an `OpenUIField<OpenUIValue>`                                |
+| `OpenUIForm(name) { ... }`                         | Your own form; `submit(label, action)` validates, then runs                              |
+| `OpenUIRules`                                      | `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern` |
+
+`OpenUIBinding<T>` reads and writes `value`; `clear()` sets it to null.
+
+## Children and values
+
+| Export                                       | Purpose                                                                   |
+| :------------------------------------------- | :------------------------------------------------------------------------ |
+| `OpenUIChildren`                             | An `any[]` prop: each `OpenUIChild` has `typeName`, `value`, `Content()`  |
+| `child.component(XComponent)`                | A child as a typed handle, or null                                        |
+| `OpenUIValueContent(value)`                  | Renders an `OpenUIValue`, like react-lang `renderNode`                    |
+| `OpenUIValue.of(...)`, `OpenUIValue.from(x)` | Build values                                                              |
+| `OpenUIStateSnapshot`                        | `keys`, `snapshot[key]`, `toJson()`, `OpenUIStateSnapshot.fromJson(json)` |
+
+Previews and tests: `FlightCardComponent.preview(...)`, `OpenUIBinding.preview(3)`, `OpenUIActionPlan.preview { }`.
+
+## Tools
+
+`openUITools { on(SearchFlightsTool) { args -> ... } }` handles typed tools; handlers may suspend and run on the main thread. `tool("name") { args -> ... }` handles a tool by name. `OpenUIToolProvider { name, args -> ... }` plugs in any source, such as an MCP server, and `OpenUITools(mapOf(...))` is the function-map form. Throw `OpenUIToolNotFoundException(name, available)` for a name a provider does not handle. With `tools` passed, a name nothing handles reports `tool-not-found`; without `tools`, as in react-lang without a `toolProvider`, queries keep their defaults and nothing is reported.
+
+## Errors and limits
+
+| `OpenUIError` field                            | Meaning                                                             |
+| :--------------------------------------------- | :------------------------------------------------------------------ |
+| `code`                                         | `code.wire`: `missing-required`, `type-mismatch`, `tool-error`, ... |
+| `message`, `hint`                              | A sentence for people or a model; the fix, or null                  |
+| `source`                                       | `Parser`, `Runtime`, `Query`, `Mutation`                            |
+| `statementId`, `component`, `path`, `toolName` | Where, or null                                                      |
+| `severity`                                     | `Warning` when the rest still renders, else null                    |
+
+An API that rejects its input throws `OpenUIException`, whose `error` is an `OpenUIError`. Past 128 levels of nesting, 1 MiB of text, 10,000 rendered components, or 1,000,000 evaluation steps, the view renders what fits and reports `depth-limit` or `size-limit`.
