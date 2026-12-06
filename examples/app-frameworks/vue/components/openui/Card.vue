@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { useRenderNode } from "@openuidev/vue-lang";
+import { RenderNode, type ComponentRenderProps } from "@openuidev/vue-lang";
+import type { CardSchema } from "~/lib/schemas";
 
-const { props } = defineProps<{ props: { title?: string; children?: unknown } }>();
-const renderNode = useRenderNode();
-// Defined once: an inline `() => ...` in the template is a new component each render and remounts the children
-const Children = () => renderNode(props.children);
+const { props } = defineProps<ComponentRenderProps<typeof CardSchema>>();
 </script>
 
 <template>
@@ -15,7 +13,7 @@ const Children = () => renderNode(props.children);
       {{ props.title }}
     </h3>
     <div v-if="props.children" class="space-y-2">
-      <Children />
+      <RenderNode :value="props.children" />
     </div>
   </div>
 </template>

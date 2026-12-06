@@ -73,7 +73,8 @@ components/
     ├── Button.vue
     └── Chart.vue
 lib/
-├── define-library.ts          # Shared schemas (server cannot import .vue files)
+├── schemas.ts                 # Zod props schemas, also typing the Vue components' props
+├── define-library.ts          # Shared library (server cannot import .vue files)
 ├── library.ts                 # Vue renderers wired onto those schemas
 └── tools.ts                   # AI tool definitions (weather, stocks, math, search)
 server/
@@ -85,7 +86,7 @@ assets/
 ## Adding components
 
 1. Create a Vue component in `components/openui/`
-2. Register it in `lib/define-library.ts` and wire the Vue file in `lib/library.ts`
+2. Add its schema to `lib/schemas.ts`, register it in `lib/define-library.ts` and wire the Vue file in `lib/library.ts`
 3. Restart the dev server so the chat route picks up the new spec
 
 See the [`@openuidev/vue-lang` README](../../../packages/vue-lang/README.md) for the full API.

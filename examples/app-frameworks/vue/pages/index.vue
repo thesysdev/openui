@@ -3,7 +3,6 @@ import { computed, ref, watch, nextTick } from "vue";
 import { Chat } from "@ai-sdk/vue";
 import type { UIMessage } from "ai";
 import { BuiltinActionType, type ActionEvent } from "@openuidev/vue-lang";
-import { library } from "~/lib/library";
 import ChatHeader from "~/components/ChatHeader.vue";
 import WelcomeScreen from "~/components/WelcomeScreen.vue";
 import UserMessage from "~/components/UserMessage.vue";
@@ -92,9 +91,8 @@ const starters = [
           <AssistantMessage
             v-else-if="message.role === 'assistant'"
             :parts="[...message.parts]"
-            :library="library"
             :is-streaming="isLoading && i === messages.length - 1"
-            :on-action="handleAction"
+            @action="handleAction"
           />
         </template>
 

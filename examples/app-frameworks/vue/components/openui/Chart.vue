@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onUnmounted } from "vue";
+import type { ComponentRenderProps } from "@openuidev/vue-lang";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -17,6 +18,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
+import type { ChartSchema } from "~/lib/schemas";
 
 ChartJS.register(
   CategoryScale,
@@ -35,15 +37,7 @@ ChartJS.register(
   Filler,
 );
 
-const { props } = defineProps<{
-  props: {
-    title?: string;
-    type?: string;
-    labels?: string[];
-    values?: number[];
-    datasetLabel?: string;
-  };
-}>();
+const { props } = defineProps<ComponentRenderProps<typeof ChartSchema>>();
 
 const canvas = ref<HTMLCanvasElement>();
 let chartInstance: ChartJS | null = null;
@@ -66,9 +60,7 @@ watch(
   () => {
     if (!canvas.value) return;
 
-    const labels = props.labels ?? [];
-    const values = props.values ?? [];
-    const chartType = (props.type ?? "bar") as "bar" | "line" | "pie" | "doughnut";
+    const { labels, values, type: chartType } = props;
     const isPieType = chartType === "pie" || chartType === "doughnut";
 
     chartInstance?.destroy();
@@ -79,7 +71,7 @@ watch(
         labels,
         datasets: [
           {
-            label: props.datasetLabel ?? props.title ?? "Data",
+            label: props.datasetLabel ?? props.title,
             data: values,
             backgroundColor: isPieType ? COLORS.slice(0, labels.length) : COLORS[0],
             borderColor: isPieType ? BORDER_COLORS.slice(0, labels.length) : BORDER_COLORS[0],
