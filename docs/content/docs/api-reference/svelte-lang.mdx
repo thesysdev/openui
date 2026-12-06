@@ -131,7 +131,7 @@ A component that throws while rendering keeps its last good render and reports a
 
 Register the container with `defineComponent` and describe its allowed children using their `.ref` schemas. `renderNode` is passed as a prop rather than through context, so forward it explicitly if a child Svelte component needs to render nested nodes.
 
-A form component can call `setFormNameContext(() => props.name)` so descendants can read it as `getOpenUIContext().formName`.
+A form component can call `setFormNameContext(() => props.name)` so descendants can read it with `getFormName()`.
 
 ## Context
 
@@ -144,13 +144,14 @@ Call `getOpenUIContext()` in the `<script>` block of a component rendered inside
 </script>
 
 <script lang="ts">
-  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import { getFormName, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
 
   let { props }: ComponentRenderProps<typeof schema> = $props();
   const ui = getOpenUIContext();
+  const formName = getFormName();
 </script>
 
-<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label ?? "Submit", ui.formName)}>
+<button disabled={ui.isStreaming} onclick={() => ui.triggerAction(props.label ?? "Submit", formName)}>
   {props.label}
 </button>
 ```
@@ -159,14 +160,13 @@ Call `getOpenUIContext()` in the `<script>` block of a component rendered inside
 | :----------------------------------------------------------- | :---------------------------------------- |
 | `isStreaming`                                                | Whether the model is still streaming      |
 | `isQueryLoading`                                             | Whether any query is fetching             |
-| `formName`                                                   | The enclosing form's name, or `undefined` |
 | `triggerAction(userMessage, formName?, action?)`             | Runs an action (see below)                |
 | `getFieldValue(formName, name)`                              | A field's value                           |
 | `setFieldValue(formName, componentType, name, value, save?)` | Sets a field's value                      |
 
 `createStateField(name, value)` returns a field bound to a `$variable` or the enclosing form; pass getters for props, and assigning `field.value` writes it, so `bind:value` binds it.
 
-Naming: `get*` reads context, `set*Context` provides it, and `create*` returns a reactive object (`useSetDefaultValue` keeps its 0.4 name). The 0.4 helpers remain: `getIsStreaming()` returns a getter, `getFormName()` returns the form name when called, and `getTriggerAction()`, `getGetFieldValue()` and `getSetFieldValue()` return the functions above. `setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
+Naming: `get*` reads context, `set*Context` provides it, and `create*` returns a reactive object (`useSetDefaultValue` keeps its 0.4 name). `getFormName()` returns the enclosing form's name when called, or `undefined` outside a form. The 0.4 helpers remain: `getIsStreaming()` returns a getter, and `getTriggerAction()`, `getGetFieldValue()` and `getSetFieldValue()` return the functions above. `setOpenUIContext(value)` is exported for custom renderers; `Renderer` calls it for you.
 
 ### Actions
 

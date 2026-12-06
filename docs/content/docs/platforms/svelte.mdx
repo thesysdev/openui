@@ -138,15 +138,16 @@ An `action()` prop holds the action the model wrote. `ui.triggerAction` runs it,
 </script>
 
 <script lang="ts">
-  import { getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
+  import { getFormName, getOpenUIContext, type ComponentRenderProps } from "@openuidev/svelte-lang";
 
   let { props }: ComponentRenderProps<typeof schema> = $props();
   const ui = getOpenUIContext();
+  const formName = getFormName();
 </script>
 
 <button
   disabled={ui.isStreaming}
-  onclick={() => ui.triggerAction(props.label, ui.formName, props.action)}
+  onclick={() => ui.triggerAction(props.label, formName, props.action)}
 >
   {props.label}
 </button>
