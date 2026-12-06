@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { BevelButton } from "../components/Button/BevelButton";
-import fork from "../dashboards/DashboardForkCards.module.css";
+import { BevelButton } from "../../components/Button/BevelButton";
+import fork from "../../dashboards/DashboardForkCards.module.css";
 import styles from "./BuiltWith.module.css";
 import { IntentScreen, RenderScreen } from "./BuiltWithScreens";
 
@@ -12,7 +12,7 @@ import { IntentScreen, RenderScreen } from "./BuiltWithScreens";
    options above it, Intent-1 looks the typed phrase up. */
 
 const OPENUI_GITHUB = "https://github.com/thesysdev/openui";
-const INTENT_SITE = "https://ai-autocomplete.com";
+const INTENT_SITE = "https://magicx.ai/intent-1";
 
 const CARDS: {
   id: string;

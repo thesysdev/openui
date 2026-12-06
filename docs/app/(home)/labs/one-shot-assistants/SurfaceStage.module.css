@@ -466,6 +466,19 @@
     0 28px 64px rgba(0, 0, 0, 0.55);
 }
 
+/* On wide stages the laptop sits further out, which left a 30px gap on its
+   side of the phone against 46px on the watch's. The phone moves 16px right,
+   and the watch with it, so both gaps are 46px. */
+@container (min-aspect-ratio: 2 / 1) {
+  .phone {
+    left: calc(50% + 16px);
+  }
+
+  .watch {
+    left: calc(50% + 212px);
+  }
+}
+
 /* Side buttons: action and volume on the left, side button on the right,
    in the rim's colour. */
 .btn {

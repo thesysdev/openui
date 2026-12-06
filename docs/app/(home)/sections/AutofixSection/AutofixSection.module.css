@@ -229,13 +229,13 @@
   margin-top: 1rem;
 }
 
+/* The cloud banner's CTA takes the primary of the button styles: the same
+   four tokens BevelButton's .primary sets. */
 .cloud .cta {
-  background: #0a0a0a;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: var(--home-bevel-on-dark);
-  color: #fff;
-  --bevel-badge-bg: #fff;
-  --bevel-badge-fg: #0a0a0a;
+  --btn-fill: #0a0a0a;
+  --btn-ink: #fff;
+  --btn-edge: rgba(255, 255, 255, 0.12);
+  --btn-disc: #1e1e21;
 }
 
 .visual {
@@ -312,12 +312,10 @@
 }
 
 [data-theme="dark"] .cloud .cta {
-  background: var(--home-surface-raised);
-  border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: var(--home-bevel);
-  color: #0a0a0a;
-  --bevel-badge-bg: #0a0a0a;
-  --bevel-badge-fg: #fff;
+  --btn-fill: #fff;
+  --btn-ink: #0a0a0a;
+  --btn-edge: rgba(0, 0, 0, 0.08);
+  --btn-disc: #fff;
 }
 
 @media (max-width: 900px) {

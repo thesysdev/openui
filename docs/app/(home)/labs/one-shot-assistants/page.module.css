@@ -154,6 +154,13 @@
   row-gap: 104px;
 }
 
+/* The features sit on the page itself rather than a band of their own fill,
+   as on the OUI-1 and AppLess pages. Doubled to outrank ProductLanding's
+   band rule. */
+.featuresBand.featuresBand {
+  background: transparent;
+}
+
 @media (max-width: 767px) {
   .featureList > * {
     row-gap: 72px;

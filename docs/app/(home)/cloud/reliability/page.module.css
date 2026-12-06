@@ -342,18 +342,6 @@
 .bannerSlot.bannerSlot > section > div > div:first-child {
   padding-block: 48px;
 }
-/* "View docs" without its arrow badge, in the headers and in the banners
-   (whose button draws its badge itself): the empty badge is dropped and the
-   right padding matches the left, as on the benchmark cards' buttons. */
-.plainButton,
-.bannerSlot.bannerSlot a {
-  padding-right: 1.25rem;
-}
-.plainButton > span:last-child:empty,
-.bannerSlot.bannerSlot a > span[aria-hidden="true"] {
-  display: none;
-}
-
 /* More air before the FAQ than the bands between sections get, so the
    product story reads as finished before the questions start. */
 .faqBand.faqBand {

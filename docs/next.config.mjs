@@ -73,6 +73,12 @@ const config = {
         destination: "/demo/sales-dashboard",
         permanent: true,
       },
+      // The One-shot assistants page moved under /labs; the old URL is already indexed.
+      {
+        source: "/one-shot-assistants",
+        destination: "/labs/one-shot-assistants",
+        permanent: true,
+      },
       {
         source: "/favicon.svg",
         destination: "/shiro-logo.svg",

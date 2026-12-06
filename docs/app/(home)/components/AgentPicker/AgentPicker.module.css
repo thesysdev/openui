@@ -1,15 +1,14 @@
-/* The hero's agent CTA: one primary pill in BevelButton's language — the
-   label first, then the marks of the agents the prompt is written for.
-   Primary is theme-inverted: black on the light page, white on the dark. */
+/* The hero's agent CTA, in BevelButton's language: the label first, then the
+   marks of the agents the prompt is written for. The primary of the button
+   styles: black on the light page, white on the dark. */
 .build {
-  /* The bevel tokens live on the home page's theme, so they are undefined in
-     the site header and the pill there would come out flat and transparent.
-     Pinned locally, the same way GitHubButton does it. */
-  --home-surface-raised: #f7f7f8;
-  --home-bevel:
-    inset 0 2px 1px -0.5px rgba(255, 255, 255, 1), inset 0 -3px 6px -1px rgba(0, 0, 0, 0.1);
-  --home-bevel-on-dark:
-    inset 0 7px 12px -6px rgba(255, 255, 255, 0.16), inset 0 -5px 8px -2px rgba(0, 0, 0, 0.6);
+  /* Primary, light page. The same four tokens BevelButton uses. */
+  --btn-fill: #0a0a0a;
+  --btn-ink: #fff;
+  --btn-edge: rgba(255, 255, 255, 0.12);
+  --btn-disc: #1e1e21;
+  /* Near-black marks are knocked out to white on the dark disc. */
+  --mark-ink: brightness(0) invert(1);
 
   position: relative;
   display: inline-flex;
@@ -17,26 +16,47 @@
   gap: 0.75rem;
   flex-shrink: 0;
   height: 3rem;
-  /* The circles sit 8px off the pill's top and bottom, so the right edge
-     holds the same 8px and the facepile nests concentrically. */
-  padding: 0 calc(0.5rem - 1px) 0 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  /* The circles sit 10px off the pill's top and bottom, so the right edge
+     holds the same 10px and the facepile nests concentrically. */
+  padding: 0 calc(0.625rem - 1px) 0 1.25rem;
+  border: 1px solid var(--btn-edge);
   border-radius: 9999px;
-  background: #0a0a0a;
-  box-shadow: var(--home-bevel-on-dark);
-  color: #fff;
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-family: "Inter Display", sans-serif;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  transition: box-shadow 0.2s ease;
+  /* A long, soft ease-out, so the pill settles into its hover size rather
+     than snapping to it. */
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Primary, dark page. */
 [data-theme="dark"] .build {
-  background: var(--home-surface-raised);
-  border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: var(--home-bevel);
-  color: #0a0a0a;
+  --btn-fill: #fff;
+  --btn-ink: #0a0a0a;
+  --btn-edge: rgba(0, 0, 0, 0.08);
+  --btn-disc: #fff;
+  /* Near-black marks keep their ink on a light disc. */
+  --mark-ink: none;
+}
+
+/* Hover, as on BevelButton: the pill grows a touch; its fill stays put.
+   Pointer devices only, so a tap never leaves it grown. */
+@media (hover: hover) {
+  .build:hover,
+  .alt:hover {
+    transform: scale(1.015);
+  }
+}
+
+/* No growing for anyone who has asked for less motion. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .build:hover,
+  .alt:hover {
+    transform: none;
+  }
 }
 
 /* The black pill tooltip under the button, held back behind a short delay
@@ -136,28 +156,22 @@
   align-items: center;
 }
 
-/* A facepile: each mark in its own circle, a step above the pill, with a
-   ring in the pill's colour so the overlaps cut cleanly. */
+/* A facepile: each mark in its own disc, a solid step off the pill's fill,
+   held by a hairline. */
 .markRing {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid #0a0a0a;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--btn-edge);
   border-radius: 50%;
-  background: #2e2e33;
-  /* A hairline stroke inside the ring, so each circle keeps its own edge. */
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: var(--btn-disc);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
 }
 
 .markRing + .markRing {
-  margin-left: -8px;
-}
-
-[data-theme="dark"] .markRing {
-  border-color: var(--home-surface-raised);
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  margin-left: -7px;
 }
 
 .mark {
@@ -173,16 +187,11 @@
   height: 22px;
 }
 
-/* Cursor's and Codex's marks are drawn in near-black and would disappear on
-   the black pill, so on the light page they are knocked out to white. On the
-   dark page the pill is light and they keep their own ink. Claude's carries
-   its own colour on both. */
+/* Cursor's and Codex's marks are drawn in near-black: they keep their ink on
+   a light disc and are knocked out to white on a dark one. --mark-ink is set
+   beside the button's colours. Claude's carries its own colour on both. */
 .markInk {
-  filter: brightness(0) invert(1);
-}
-
-[data-theme="dark"] .markInk {
-  filter: none;
+  filter: var(--mark-ink);
 }
 
 .runnerWrap {
@@ -191,60 +200,57 @@
   flex-shrink: 0;
 }
 
-/* The hand-run twin of the agent button: the same pill, on the surface
-   instead of inverted, with the runner chip where the facepile sits. */
+/* The hand-run twin of the agent button: the same pill in the secondary
+   style, with the runner chip where the facepile sits. */
 .alt {
-  /* Pinned like .build's, since the tokens live on the home page theme. */
-  --home-surface-raised: #f7f7f8;
-  --home-bevel:
-    inset 0 2px 1px -0.5px rgba(255, 255, 255, 1), inset 0 -3px 6px -1px rgba(0, 0, 0, 0.1);
-  --home-bevel-on-dark:
-    inset 0 7px 12px -6px rgba(255, 255, 255, 0.16), inset 0 -5px 8px -2px rgba(0, 0, 0, 0.6);
+  /* Secondary, light page. */
+  --btn-fill: rgba(10, 10, 10, 0.02);
+  --btn-ink: #0a0a0a;
+  --btn-edge: rgba(0, 0, 0, 0.08);
+  --btn-disc: #fff;
 
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   height: 3rem;
-  padding: 0 calc(0.5rem - 1px) 0 1.25rem;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  /* The chip sits 10px off the pill's top and bottom, as the facepile does. */
+  padding: 0 calc(0.625rem - 1px) 0 1.25rem;
+  border: 1px solid var(--btn-edge);
   border-radius: 9999px;
-  background: var(--home-surface-raised, #f7f7f8);
-  box-shadow: var(--home-bevel);
-  color: #0a0a0a;
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-family: "Inter Display", sans-serif;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  transition: box-shadow 0.2s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Secondary, dark page. */
 [data-theme="dark"] .alt {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: var(--home-surface-ink, #0a0a0a);
-  box-shadow: var(--home-bevel-on-dark);
-  color: #f2f2f4;
+  --btn-fill: rgba(255, 255, 255, 0.06);
+  --btn-ink: #fff;
+  --btn-edge: rgba(255, 255, 255, 0.08);
+  --btn-disc: #1e1e21;
 }
 
-/* The runner's own chip, the same height as the logo circles. */
+/* The runner's own chip, in the same disc style and height as the logo
+   circles. */
 .runnerPill {
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
   overflow: hidden;
-  height: 32px;
+  height: 28px;
   padding: 0 0.75rem;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--btn-edge);
   border-radius: 9999px;
-  background: #fff;
+  background: var(--btn-disc);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   font-family: var(--font-geist-mono);
   font-size: 0.875rem;
   font-weight: 600;
-  color: #0a0a0a;
-}
-
-[data-theme="dark"] .runnerPill {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #1d1d1d;
-  color: #f2f2f4;
+  color: var(--btn-ink);
 }
 
 /* Announces the copy to screen readers; the chip itself is visual only. */

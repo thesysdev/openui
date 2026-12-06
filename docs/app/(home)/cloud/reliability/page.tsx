@@ -1,6 +1,6 @@
 import { production } from "@/lib/benchmark-data";
 import { createPageMetadata } from "@/lib/page-metadata";
-import { CheckCircle, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CheckCircle, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
@@ -167,11 +167,10 @@ function CloudSection({
               className={styles.agentButton}
             />
             <BevelButton
-              className={styles.plainButton}
               href={docs}
               variant="secondary"
               label="View docs"
-              badge={null}
+              badge={<ArrowRight size={16} weight="bold" />}
             />
           </>
         }

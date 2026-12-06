@@ -6,18 +6,18 @@ import styles from "./BevelButton.module.css";
  * (View benchmarks, View Documentation, Talk to our team) so the button lives
  * in one place.
  *
- * Theme-independent variants: `light` (always white) sits on white sections,
- * `dark` (always black) on the black cloud band.
- * Theme-adaptive variants: `primary` is high-contrast/inverted (black on light
- * pages, white on dark pages); `secondary` matches the surface (light bevel on
- * light pages, dark bevel on dark pages).
- * On phones it becomes a full-width pill to match the hero CTAs.
+ * Three variants, each drawn for a light or a dark page: `primary` is black
+ * and white, `secondary` a subtle fill of the page's own ink, and `tertiary`
+ * no fill at all, just the hairline and the disc, for grey bands where a
+ * fill would read as a second grey. Without a badge there is no disc, and
+ * the padding is the same on both sides. On phones it becomes a full-width
+ * pill to match the hero CTAs.
  */
 export function BevelButton({
   href,
   label,
   badge,
-  variant = "light",
+  variant = "secondary",
   external = false,
   className = "",
 }: {
@@ -25,26 +25,29 @@ export function BevelButton({
      button inside a larger link such as a whole card. */
   href?: string;
   label: string;
-  badge: ReactNode;
-  variant?: "light" | "dark" | "primary" | "secondary";
+  /* The icon in the disc at the pill's end. Leave it out for no disc. */
+  badge?: ReactNode;
+  variant?: "primary" | "secondary" | "tertiary";
   external?: boolean;
   className?: string;
 }) {
-  const variantClass = {
-    light: "",
-    dark: styles.dark,
-    primary: styles.primary,
-    secondary: styles.secondary,
-  }[variant];
-  const classes = [styles.button, variantClass, className].filter(Boolean).join(" ");
+  const variantClass = { primary: styles.primary, secondary: "", tertiary: styles.tertiary }[
+    variant
+  ];
+  const hasBadge = badge !== undefined && badge !== null && badge !== false;
+  const classes = [styles.button, variantClass, hasBadge ? "" : styles.plain, className]
+    .filter(Boolean)
+    .join(" ");
   const externalProps = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
   const content = (
     <>
       <span className={styles.label}>{label}</span>
-      <span className={styles.badge} aria-hidden="true">
-        {badge}
-      </span>
+      {hasBadge && (
+        <span className={styles.badge} aria-hidden="true">
+          {badge}
+        </span>
+      )}
     </>
   );
 
