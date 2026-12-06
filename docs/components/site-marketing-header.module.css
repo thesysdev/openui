@@ -58,6 +58,8 @@
 .mobileTrayWrap {
   position: absolute;
   top: 100%;
+  /* Subtract the actual sticky nav height, including any announcement. */
+  height: calc(100dvh - 100%);
   left: 0;
   right: 0;
   z-index: 50;
@@ -68,15 +70,7 @@
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  /* Everything below the header, so the tray is the whole screen rather than a
-     panel hanging off the top of it. dvh rather than vh: on mobile the browser's
-     own chrome moves, and vh would put the footer under it.
-
-     The offset mirrors --site-header-row-min-height in site-header.module.css.
-     It is copied rather than referenced because the tray renders outside
-     .surface and so does not inherit it; keep the two in step by hand. */
-  height: calc(100dvh - 4rem);
-  max-height: calc(100dvh - 4rem);
+  height: 100%;
   overflow-y: auto;
   border-top: 1px solid var(--openui-border-default);
   background: var(--openui-foreground);
