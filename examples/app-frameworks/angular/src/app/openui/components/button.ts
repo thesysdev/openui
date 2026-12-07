@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import {
+  ACTION_STEPS,
   defineComponent,
   injectFormName,
   injectFormValidation,
@@ -38,7 +39,20 @@ export class ButtonView {
 
   protected press(): void {
     const { label, action, variant = "primary" } = this.props();
-    if (variant === "primary" && this.validation && !this.validation.validateForm()) return;
+    // A primary button in a form validates it first when its action sends or saves the form.
+    if (this.validation && variant === "primary") {
+      const steps =
+        action && "steps" in action && Array.isArray(action.steps) ? action.steps : null;
+      const needsValidation =
+        !steps ||
+        steps.some(
+          (step) =>
+            step.type === ACTION_STEPS.ToAssistant ||
+            step.type === "custom_action" ||
+            (step.type === ACTION_STEPS.Run && step.refType === "mutation"),
+        );
+      if (needsValidation && !this.validation.validateForm()) return;
+    }
     void this.trigger(label, this.formName, action);
   }
 }
