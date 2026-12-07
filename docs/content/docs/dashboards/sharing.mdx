@@ -33,13 +33,24 @@ The API key column is for calls with your API key and no `userId`, which [act as
 
 ## Groups
 
-Pass the groups the user is in as `groupIds`, everywhere you pass `userId`: on the [frontend token](/docs/dashboards/authentication#frontend-token-route) and in the server [`context`](/docs/dashboards/authentication#the-user-id).
+Pass the groups the user is in as `groupIds` (`group_ids` in Python), everywhere you pass `userId`: on the [frontend token](/docs/dashboards/authentication#frontend-token-route) and in the server [`context`](/docs/dashboards/authentication#the-user-id).
 
-```ts
+```ts tab="Groups"
 const groupIds = session.user.teamIds; // from your own system
 
 await openui.createFrontendToken({ userId: session.user.id, groupIds });
 await dashboards.edit({ id, prompt }, { userId: session.user.id, groupIds });
+```
+
+```python tab="Groups"
+group_ids = session.team_ids  # from your own system
+
+openui.create_frontend_token(user_id=session.user_id, group_ids=group_ids)
+dashboards.edit(
+    id=dashboard_id,
+    prompt=prompt,
+    context={"user_id": session.user_id, "group_ids": group_ids},
+)
 ```
 
 Group ids are strings you choose, such as `team:sales` or an account id. A user can be in up to 10 groups, a dashboard can be shared with up to 10 groups, and the user and group ids you share with are up to 64 characters. OpenUI doesn't check that a user or group exists.
@@ -96,7 +107,7 @@ The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authenticatio
 
 ## Share from your server
 
-`openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. See [Manage dashboards from your server](/docs/dashboards/manage-from-server#share).
+`openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. In Python, pass the target as `user=` or `group=`. See [Manage dashboards from your server](/docs/dashboards/manage-from-server#share).
 
 ## Lists
 

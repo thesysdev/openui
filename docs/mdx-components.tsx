@@ -16,6 +16,7 @@ import {
 import { CodeBlockTabs } from "@/components/code-block-tabs";
 import { DocsCard } from "@/components/docs-card";
 import { FakeVisual } from "@/components/fake-visual";
+import { LanguageCodeTab, LanguageCodeTabs } from "@/components/language-code-tabs";
 import { LazyVideo } from "@/components/lazy-video";
 import { Mermaid } from "@/components/mermaid";
 import { ModelReleaseCards } from "@/components/model-release-cards";
@@ -36,6 +37,8 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...TabsComponents,
     a: MdxLink,
     CodeBlockTabs,
+    LanguageCodeTabs,
+    LanguageCodeTab,
     Card: DocsCard,
     TweetEmbed,
     FakeVisual,
