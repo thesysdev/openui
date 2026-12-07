@@ -16,6 +16,6 @@ cd android-app
 ./gradlew :app:installDebug
 
 # The tests, and the spec export the backend's prompt is built from
-./gradlew :app:testDebugUnitTest
-./gradlew :app:openuiExportSpec   # writes backend/openui-spec.json
+./gradlew :app:testDebugUnitTest   # SpecDriftTest fails if backend/openui-spec.json is out of date
+./gradlew :app:openuiExportSpec    # writes backend/openui-spec.json: rerun after changing a component or tool
 ```

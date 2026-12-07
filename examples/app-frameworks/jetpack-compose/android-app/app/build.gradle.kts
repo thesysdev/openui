@@ -28,6 +28,15 @@ openui {
     specFile = rootProject.layout.projectDirectory.file("../backend/openui-spec.json")
 }
 
+// SpecDriftTest compares a fresh export with the committed spec: rerun it when that file changes,
+// and after openuiExportSpec when both run in one build.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.layout.projectDirectory.file("../backend/openui-spec.json"))
+        .withPropertyName("committedSpec")
+        .withPathSensitivity(PathSensitivity.NONE)
+    mustRunAfter("openuiExportSpec")
+}
+
 dependencies {
     implementation("com.openui:openui-intelligent-ui:1.3.0")
 
@@ -37,6 +46,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.browser:browser:1.10.0")   // Custom Tabs for the links answers open
 
     testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     testImplementation("junit:junit:4.13.2")

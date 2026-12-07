@@ -2,7 +2,7 @@ package com.openui.example.orders
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.openui.intelligentui.IntelligentTheme
 import com.openui.intelligentui.IntelligentUITheme
@@ -29,7 +29,7 @@ class OrdersThemeTest {
                     dark = IntelligentUITheme.current.isDark,
                     background = MaterialTheme.colorScheme.background.toArgb(),
                     primary = MaterialTheme.colorScheme.primary.toArgb(),
-                    window = LocalContext.current.getColor(R.color.canvas),
+                    window = colorResource(R.color.canvas).toArgb(),
                 )
             }
         }
