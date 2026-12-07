@@ -40,6 +40,17 @@
                ReferencedContainer = "container:OrdersChat.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0A1C00000000000000000023"
+               BuildableName = "OrdersChatSpecTests.xctest"
+               BlueprintName = "OrdersChatSpecTests"
+               ReferencedContainer = "container:OrdersChat.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

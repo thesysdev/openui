@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		0A1C00000000000000000001 /* OpenUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1C00000000000000000041 /* OpenUI */; };
 		0A1C00000000000000000002 /* OpenUIIntelligentUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1C00000000000000000042 /* OpenUIIntelligentUI */; };
+		0A1C0000000000000000000D /* OpenUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1C00000000000000000043 /* OpenUI */; };
+		0A1C0000000000000000000E /* OpenUIIntelligentUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1C00000000000000000044 /* OpenUIIntelligentUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,17 +26,38 @@
 /* Begin PBXFileReference section */
 		0A1C00000000000000000004 /* OrdersChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrdersChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1C00000000000000000005 /* OrdersChatTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrdersChatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A1C0000000000000000000A /* OrdersChatSpecTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrdersChatSpecTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0A1C0000000000000000000C /* Exceptions for "OrdersChat" folder in "OrdersChatSpecTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AppLibrary.swift,
+				OrderRow.swift,
+				Orders.swift,
+			);
+			target = 0A1C00000000000000000023 /* OrdersChatSpecTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0A1C00000000000000000006 /* OrdersChat */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0A1C0000000000000000000C /* Exceptions for "OrdersChat" folder in "OrdersChatSpecTests" target */,
+			);
 			path = OrdersChat;
 			sourceTree = "<group>";
 		};
 		0A1C00000000000000000007 /* OrdersChatTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = OrdersChatTests;
+			sourceTree = "<group>";
+		};
+		0A1C0000000000000000000B /* OrdersChatSpecTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OrdersChatSpecTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -56,6 +79,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0A1C00000000000000000017 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A1C0000000000000000000D /* OpenUI in Frameworks */,
+				0A1C0000000000000000000E /* OpenUIIntelligentUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -64,6 +96,7 @@
 			children = (
 				0A1C00000000000000000006 /* OrdersChat */,
 				0A1C00000000000000000007 /* OrdersChatTests */,
+				0A1C0000000000000000000B /* OrdersChatSpecTests */,
 				0A1C00000000000000000011 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -73,6 +106,7 @@
 			children = (
 				0A1C00000000000000000004 /* OrdersChat.app */,
 				0A1C00000000000000000005 /* OrdersChatTests.xctest */,
+				0A1C0000000000000000000A /* OrdersChatSpecTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -127,6 +161,30 @@
 			productReference = 0A1C00000000000000000005 /* OrdersChatTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		0A1C00000000000000000023 /* OrdersChatSpecTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A1C00000000000000000053 /* Build configuration list for PBXNativeTarget "OrdersChatSpecTests" */;
+			buildPhases = (
+				0A1C00000000000000000016 /* Sources */,
+				0A1C00000000000000000017 /* Frameworks */,
+				0A1C00000000000000000018 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0A1C0000000000000000000B /* OrdersChatSpecTests */,
+			);
+			name = OrdersChatSpecTests;
+			packageProductDependencies = (
+				0A1C00000000000000000043 /* OpenUI */,
+				0A1C00000000000000000044 /* OpenUIIntelligentUI */,
+			);
+			productName = OrdersChatSpecTests;
+			productReference = 0A1C0000000000000000000A /* OrdersChatSpecTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -143,6 +201,9 @@
 					0A1C00000000000000000021 = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = 0A1C00000000000000000020;
+					};
+					0A1C00000000000000000023 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -165,6 +226,7 @@
 			targets = (
 				0A1C00000000000000000020 /* OrdersChat */,
 				0A1C00000000000000000021 /* OrdersChatTests */,
+				0A1C00000000000000000023 /* OrdersChatSpecTests */,
 			);
 		};
 /* End PBXProject section */
@@ -184,6 +246,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0A1C00000000000000000018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -195,6 +264,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0A1C00000000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0A1C00000000000000000016 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -359,6 +435,38 @@
 			};
 			name = Release;
 		};
+		0A1C00000000000000000066 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openui.examples.OrdersChatSpecTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		0A1C00000000000000000067 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openui.examples.OrdersChatSpecTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -376,6 +484,15 @@
 			buildConfigurations = (
 				0A1C00000000000000000064 /* Debug */,
 				0A1C00000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0A1C00000000000000000053 /* Build configuration list for PBXNativeTarget "OrdersChatSpecTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A1C00000000000000000066 /* Debug */,
+				0A1C00000000000000000067 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -409,6 +526,16 @@
 			productName = OpenUI;
 		};
 		0A1C00000000000000000042 /* OpenUIIntelligentUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0A1C00000000000000000040 /* XCRemoteSwiftPackageReference "openui" */;
+			productName = OpenUIIntelligentUI;
+		};
+		0A1C00000000000000000043 /* OpenUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0A1C00000000000000000040 /* XCRemoteSwiftPackageReference "openui" */;
+			productName = OpenUI;
+		};
+		0A1C00000000000000000044 /* OpenUIIntelligentUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0A1C00000000000000000040 /* XCRemoteSwiftPackageReference "openui" */;
 			productName = OpenUIIntelligentUI;

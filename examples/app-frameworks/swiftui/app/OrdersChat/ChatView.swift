@@ -10,8 +10,8 @@ let suggestions = [
 
 let log = Logger(subsystem: "dev.openui.examples.OrdersChat", category: "chat")
 
-/// The chat: the title, the messages, and the input. `openURL` opens a link an answer asks for;
-/// without one, SwiftUI's `openURL` opens it.
+/// The chat: the title, the messages, and the input. `openURL` opens a link an answer asks for
+/// (the app's `LinkOpener` gives it); without one, SwiftUI's `openURL` opens it.
 struct ChatView: View {
     var model: ChatModel
     var openURL: ((URL) -> Void)?
@@ -129,6 +129,8 @@ private struct AssistantMessage: View {
             } else if !message.text.isEmpty {
                 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
                     .openUILibrary(AppLibrary.library)
+                    // The model's Query("get_orders", ...) calls: answered from the app's data.
+                    .openUITool(GetOrders.self) { args in try await OrdersAPI.orders(args.status) }
                     .onOpenUIAction { event in
                         switch event {
                         case .continueConversation(let text, _, _):
