@@ -9,6 +9,7 @@ Use these libraries to define composables a model can render, export their spec 
 
 ```kotlin title="app/build.gradle.kts"
 plugins {
+    id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.openui") version "1.3.0"
 }
@@ -141,7 +142,7 @@ The runtime provides these; all but `LocalOpenUITextStyle`, which a component li
 
 ## Actions
 
-An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, plan, validateForm, itemContext)` works like a press on the `@openuidev/react-ui` Button.
+An action prop is `OpenUIActionPlan?`; call it from your control (`onBook?.invoke()`). `LocalOpenUITrigger.current(label, action, validateForm, itemContext)` works like a press on the `@openuidev/react-ui` Button.
 
 `OpenUIActionEvent` is a sealed interface: `ContinueConversation(message, context)`, `OpenUrl(url)`, and `Custom(name, params)`. Each has `type`, `params` (an `OpenUIValue`), `humanFriendlyMessage`, `formName`, and `formState` (an `OpenUIStateSnapshot?`). The renderer does not open links: `@OpenUrl` reaches `onAction`, for http and https only, and your app opens the URL.
 
@@ -161,12 +162,12 @@ OpenUIView(text, streaming, AppLibrary, actions = AppActions)
 
 ## Forms
 
-| Export                                             | Purpose                                                                                  |
-| :------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| `rememberOpenUIField(name, value, rules, default)` | A field's `OpenUIField<T>`: `value`, `error`, `enabled`, `focusChanged()`, `validate()`  |
-| `rememberOpenUIField(name, rules, default)`        | A field with no value prop, an `OpenUIField<OpenUIValue>`                                |
-| `OpenUIForm(name) { ... }`                         | Your own form; `submit(label, action)` validates, then runs                              |
-| `OpenUIRules`                                      | `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern` |
+| Export                                             | Purpose                                                                                        |
+| :------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `rememberOpenUIField(name, value, rules, default)` | A field's `OpenUIField<T>`: `value`, `error`, `enabled`, `focusChanged(focused)`, `validate()` |
+| `rememberOpenUIField(name, rules, default)`        | A field with no value prop, an `OpenUIField<OpenUIValue>`                                      |
+| `OpenUIForm(name) { ... }`                         | Your own form; `submit(label, action)` validates, then runs                                    |
+| `OpenUIRules`                                      | `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`, `maxLength`, `pattern`       |
 
 `OpenUIBinding<T>` reads and writes `value`; `clear()` sets it to null.
 

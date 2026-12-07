@@ -13,7 +13,7 @@ Use this package to define SwiftUI views a model can render, export their spec f
 .product(name: "OpenUI", package: "openui"),
 ```
 
-It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode. The package has two products:
+It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode. The SwiftUI renderer is two products (the same package also has `OpenUIIntelligentUI`, the Intelligent UI component library):
 
 | Product      | Contents                                                                               |
 | :----------- | :------------------------------------------------------------------------------------- |

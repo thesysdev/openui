@@ -107,12 +107,14 @@ Use one `OpenUIView` per assistant message. This is all OpenUI needs:
 ```swift
 OpenUIView(message.text, isStreaming: message.isStreaming)
     .openUILibrary(AppLibrary.library)
-    .onOpenUIAction { event in send(event.humanFriendlyMessage) }
+    .onOpenUIAction { event in
+        if case .continueConversation(let text, _, _) = event { send(text) }
+    }
 ```
 
 - `message.text` is the reply so far: the OpenUI Lang the model has streamed into this message. Your chat code appends each chunk to it as it arrives, and `OpenUIView` redraws the message, so the UI builds up while the model writes.
 - `isStreaming` is `true` until the reply ends; set it to `false` after the last chunk. While it is `true`, form fields are disabled and errors are held back until the reply ends.
-- `onOpenUIAction` runs when the user presses a button or submits a form in the message. Send `event.humanFriendlyMessage` as the next user turn.
+- `onOpenUIAction` runs when the user presses a button or submits a form in the message. Send a `.continueConversation` event's text as the next user turn; links (`.openURL`) and custom actions are yours to handle.
 
 `message`, its streaming, and `send` are your chat's own code. The full example below is a working version for an app that has no chat code yet.
 
@@ -155,7 +157,7 @@ struct AssistantMessage: View {
 }
 ```
 
-Set the library, tools, and action handler on each message, as here, or once on the container that holds the messages. `state` holds what the user changed in the message: persist `message.state.json` and restore it with `OpenUIState(json:)`.
+Set the library, tools, and action handler on each message, as here, or once on the container that holds the messages. `state` holds what the user changed in the message: persist `message.state.json` and restore it with `try OpenUIState(json:)`.
 
 Read the frames of the [backend route](/docs/surfaces#one-backend-prompt) into the message:
 
