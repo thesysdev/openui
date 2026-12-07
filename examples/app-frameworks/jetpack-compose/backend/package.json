@@ -1,0 +1,42 @@
+{
+  "name": "@openuidev/example-jetpack-compose-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate:apiKey": "openui generate-api-key",
+    "dev": "next dev",
+    "build": "next build",
+    "verify": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@openuidev/lang-core": "1.2.0",
+    "next": "^15.5.27",
+    "openai": "^6.22.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@openuidev/cli": "0.6.3",
+    "@types/node": "^22.15.32",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@openuidev/lang-core",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ],
+    "overrides": {
+      "postcss@<8.5.10": ">=8.5.10"
+    }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "sharp": true,
+    "unrs-resolver": true
+  }
+}

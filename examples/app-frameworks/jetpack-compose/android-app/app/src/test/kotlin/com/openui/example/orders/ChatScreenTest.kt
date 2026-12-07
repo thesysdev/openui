@@ -1,0 +1,123 @@
+package com.openui.example.orders
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import java.io.IOException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The real chat screen and ViewModel on the JVM, with a scripted backend in place of the network. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ChatScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** Replays [script] for each turn and records the history each turn sent. */
+    private class ScriptedBackend(private val script: (List<ChatTurn>) -> Flow<String>) : ChatBackend {
+        val requests = mutableListOf<List<ChatTurn>>()
+        override fun reply(history: List<ChatTurn>): Flow<String> = script(history).also { requests += history }
+    }
+
+    private fun show(backend: ChatBackend, opened: MutableList<String> = mutableListOf()) {
+        val viewModel = ChatViewModel(backend)
+        compose.setContent { MaterialTheme { ChatScreen(viewModel, onOpenUrl = { opened += it }) } }
+    }
+
+    private fun ask(question: String) {
+        compose.onNodeWithTag("input").performTextInput(question)
+        compose.onNodeWithText("Send").performClick()
+    }
+
+    @Test
+    fun aScriptedReplyDrawsItsComponents() {
+        val reply = """root = Card([Title("Your orders", "md"), Text("Three orders are on their way.", "sm"), Button("Track them")])"""
+        val backend = ScriptedBackend { flowOf(*reply.chunked(16).toTypedArray()) }
+        show(backend)
+
+        ask("Where are my orders?")
+
+        compose.onNodeWithText("Where are my orders?").assertExists()
+        compose.onNodeWithText("Your orders").assertExists()
+        compose.onNodeWithText("Three orders are on their way.").assertExists()
+        compose.onNodeWithText("Track them").assertExists()
+        assertEquals(listOf(ChatTurn("user", "Where are my orders?")), backend.requests.single())
+    }
+
+    @Test
+    fun anEmptyChatOffersTheSuggestions() {
+        val backend = ScriptedBackend { flowOf("""root = Text("Here they are.")""") }
+        show(backend)
+
+        compose.onNodeWithText(Suggestions[0]).performClick()
+
+        assertEquals(listOf(ChatTurn("user", Suggestions[0])), backend.requests.single())
+        compose.onNodeWithText(Suggestions[1]).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSpinnerShowsUntilTheFirstTextAndSendIsOffWhileTheReplyStreams() {
+        val deltas = Channel<String>(Channel.UNLIMITED)
+        show(ScriptedBackend { deltas.consumeAsFlow() })
+
+        ask("Where are my orders?")
+
+        compose.onNodeWithTag("loading").assertExists()
+        compose.onNodeWithTag("input").performTextInput("And another question")
+        compose.onNodeWithText("Send").assertIsNotEnabled()
+
+        deltas.trySend("""root = Text("On its way.")""")
+        compose.waitForIdle()
+        compose.onNodeWithTag("loading").assertDoesNotExist()
+        compose.onNodeWithText("Send").assertIsNotEnabled()
+
+        deltas.close()
+        compose.waitForIdle()
+        compose.onNodeWithText("On its way.").assertExists()
+        compose.onNodeWithText("Send").assertIsEnabled()
+    }
+
+    @Test
+    fun aRecreatedScreenKeepsTheConversationAndEachAnswersState() {
+        val reply = "root = Col([Input(\$name, \"Name\"), Text(\"Hello \" + \$name)])\n\$name = \"\""
+        val viewModel = ChatViewModel(ScriptedBackend { flowOf(reply) })
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { MaterialTheme { ChatScreen(viewModel, onOpenUrl = {}) } }
+        ask("What's your name?")
+        compose.onNode(hasSetTextAction() and !hasTestTag("input")).performTextInput("Ada")
+        compose.onNodeWithText("Hello Ada").assertExists()
+
+        restoration.emulateSavedInstanceStateRestore()   // as on rotation: the views go, the ViewModel stays
+
+        compose.onNodeWithText("What's your name?").assertExists()
+        compose.onNodeWithText("Hello Ada").assertExists()
+    }
+
+    @Test
+    fun aBackendErrorIsShownInTheChat() {
+        show(ScriptedBackend { flow { throw IOException("THESYS_API_KEY is not configured") } })
+
+        ask("Where are my orders?")
+
+        compose.onNodeWithText("Couldn't get a reply: THESYS_API_KEY is not configured").assertExists()
+        compose.onNodeWithText("Send").assertIsNotEnabled()   // the draft was sent and cleared
+        compose.onNodeWithTag("loading").assertDoesNotExist()
+    }
+}
