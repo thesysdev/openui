@@ -75,7 +75,7 @@ enum AppLibrary {
 }
 ```
 
-Keep the spec in a committed file with one unit test. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
+Keep the spec in a committed file with one unit test. Your backend builds the system prompt from it, as in [One backend prompt](/docs/surfaces#one-backend-prompt).
 
 ```swift title="OpenUISpecTests.swift"
 import OpenUI
@@ -143,7 +143,7 @@ struct AssistantMessage: View {
 
 Set the library, tools, and action handler on each message, as here, or once on the container that holds the messages. `state` holds what the user changed in the message: persist `message.state.json` and restore it with `OpenUIState(json:)`.
 
-Read the frames of the [backend route](/docs/platforms#one-backend-prompt) into the message:
+Read the frames of the [backend route](/docs/surfaces#one-backend-prompt) into the message:
 
 ```swift
 struct Frame: Decodable { let delta: String?; let done: Bool? }

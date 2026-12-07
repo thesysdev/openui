@@ -124,7 +124,7 @@ npm install @openuidev/vue-lang
 npm install @openuidev/svelte-lang
 npm install @openuidev/angular-lang
 
-# SwiftUI and Jetpack Compose: see https://www.openui.com/docs/platforms
+# SwiftUI and Jetpack Compose: see https://www.openui.com/docs/surfaces
 
 # A2UI protocol with OpenUI Lang component payloads
 npm install @openuidev/a2ui zod

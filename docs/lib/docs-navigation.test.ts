@@ -59,8 +59,8 @@ describe("global docs navigation", () => {
       },
       {
         type: "page",
-        name: "Platforms",
-        url: "/docs/platforms",
+        name: "Surfaces",
+        url: "/docs/surfaces",
         children: undefined,
       },
       {
@@ -133,13 +133,13 @@ describe("global docs navigation", () => {
       root: "reliability",
     });
     assert.deepEqual(getDefaultSidebarMode("/docs/mcp"), { kind: "global" });
-    assert.deepEqual(getDefaultSidebarMode("/docs/platforms/channels"), {
+    assert.deepEqual(getDefaultSidebarMode("/docs/surfaces/channels"), {
       kind: "nested",
-      root: "platforms",
+      root: "surfaces",
     });
-    assert.deepEqual(getDefaultSidebarMode("/docs/platforms/react"), {
+    assert.deepEqual(getDefaultSidebarMode("/docs/surfaces/react"), {
       kind: "nested",
-      root: "platforms",
+      root: "surfaces",
     });
   });
 
@@ -187,7 +187,7 @@ describe("global docs navigation", () => {
     assert.equal(getGlobalActiveItemUrl("/docs/build-agents/copilotkit"), "/docs/build-agents");
     assert.equal(getGlobalActiveItemUrl("/docs/gateway/api/responses"), "/docs/gateway");
     assert.equal(getGlobalActiveItemUrl("/docs/reliability/dashboard"), "/docs/reliability");
-    assert.equal(getGlobalActiveItemUrl("/docs/platforms/channels"), "/docs/platforms");
+    assert.equal(getGlobalActiveItemUrl("/docs/surfaces/channels"), "/docs/surfaces");
   });
 });
 

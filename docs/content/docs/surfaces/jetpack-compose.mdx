@@ -104,7 +104,7 @@ import com.openui.compose.OpenUILibrary
 val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
 ```
 
-Export the spec, and again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
+Export the spec, and again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/surfaces#one-backend-prompt).
 
 ```bash
 ./gradlew openuiExportSpec
@@ -161,7 +161,7 @@ fun userTurn(message: String, context: String?, formState: String?): String =
 
 `state` keeps what the user changed in the message: `onStateUpdate` persists `state.toJson()`, and `rememberOpenUIState(saved)` restores it. In a `LazyColumn`, key each message by its id (`items(messages, key = { it.id })`).
 
-Read the frames of the [backend route](/docs/platforms#one-backend-prompt) into the message, for example with OkHttp (`com.squareup.okhttp3:okhttp:5.3.2`):
+Read the frames of the [backend route](/docs/surfaces#one-backend-prompt) into the message, for example with OkHttp (`com.squareup.okhttp3:okhttp:5.3.2`):
 
 ```kotlin
 import java.io.IOException

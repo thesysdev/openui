@@ -6,7 +6,7 @@ export type NestedDocsRoot =
   | "openui-lang"
   | "build-agents"
   | "dashboards"
-  | "platforms"
+  | "surfaces"
   | "agent-interface"
   | "gateway"
   | "reliability";
@@ -52,11 +52,11 @@ export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
     pathPrefix: "/docs/dashboards",
     treeFolder: "dashboards",
   },
-  platforms: {
-    title: "Platforms",
-    entryUrl: "/docs/platforms",
-    pathPrefix: "/docs/platforms",
-    treeFolder: "platforms",
+  surfaces: {
+    title: "Surfaces",
+    entryUrl: "/docs/surfaces",
+    pathPrefix: "/docs/surfaces",
+    treeFolder: "surfaces",
   },
   "agent-interface": {
     title: "Agent Interface",
@@ -128,8 +128,8 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
     },
     {
       type: "page",
-      name: NESTED_DOCS_SECTIONS.platforms.title,
-      url: NESTED_DOCS_SECTIONS.platforms.entryUrl,
+      name: NESTED_DOCS_SECTIONS.surfaces.title,
+      url: NESTED_DOCS_SECTIONS.surfaces.entryUrl,
     },
     { type: "page", name: "Cookbooks", url: COOKBOOKS_ENTRY_URL },
     { type: "separator", name: "Production" },

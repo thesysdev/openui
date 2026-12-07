@@ -10,9 +10,9 @@ const clients: { title: string; library: string; icon: LucideIcon; keepCase?: bo
 const laneHeight = 185;
 const laneGap = 10;
 
-/** platforms/index: one backend prompt serves the web, iOS, and Android clients. */
-export function PlatformsFlowDiagram() {
-  const m = "platforms-flow";
+/** surfaces/index: one backend prompt serves the web, iOS, and Android clients. */
+export function SurfacesFlowDiagram() {
+  const m = "surfaces-flow";
   return (
     <DiagramFrame
       id={m}

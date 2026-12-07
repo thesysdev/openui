@@ -129,10 +129,10 @@ const config = {
         destination: "/docs/integrations",
         permanent: true,
       },
-      // Channels moved under Platforms.
+      // Channels moved under Surfaces.
       {
         source: "/docs/channels",
-        destination: "/docs/platforms/channels",
+        destination: "/docs/surfaces/channels",
         permanent: true,
       },
       {
