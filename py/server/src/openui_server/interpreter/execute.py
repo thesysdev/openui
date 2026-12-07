@@ -66,15 +66,15 @@ def check_execution(request: Any, context: Any, timeout: float | None) -> Execut
     assert_context(context)
     name = request.get("name") if isinstance(request, Mapping) else None
     if not isinstance(name, str) or not name:
-        raise ToolExecutionError("A tool name is required", "invalid_input")
+        raise ToolExecutionError("A tool name is required", "invalid_input", 400)
     args = request.get("arguments")
     if args is None:
         args = {}
     if not isinstance(args, dict):
-        raise ToolExecutionError("Tool arguments must be an object", "invalid_input")
+        raise ToolExecutionError("Tool arguments must be an object", "invalid_input", 400)
     timeout = DEFAULT_EXECUTE_TIMEOUT if timeout is None else timeout
     if not isinstance(timeout, int | float) or not 0 < timeout < float("inf"):
-        raise ToolExecutionError("timeout must be a positive finite number", "invalid_input")
+        raise ToolExecutionError("timeout must be a positive finite number", "invalid_input", 400)
     id, version = request.get("id"), request.get("version")
     return Execution(
         name=name,

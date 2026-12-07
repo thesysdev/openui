@@ -91,7 +91,7 @@ async def test_create_and_edit_return_the_response_and_a_reminder(
 @pytest.mark.parametrize(
     ("name", "args", "failure"),
     [
-        ("create_dashboard", {"title": " ", "prompt": ""}, ("title, prompt is required.", None)),
+        ("create_dashboard", {"title": " ", "prompt": ""}, ("title, prompt is required.", 400)),
         ("edit_dashboard", {"id": "art_1", "prompt": "STATUS429"}, ("No", 429)),
     ],
 )

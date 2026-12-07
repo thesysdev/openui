@@ -566,7 +566,7 @@ Every error has a `code` string, and `status` when there's an HTTP status to rep
 | `code`             | `status`      | When                                                                                     |
 | :----------------- | :------------ | :--------------------------------------------------------------------------------------- |
 | `missing_api_key`  | none          | No API key: pass `api_key` or set `THESYS_API_KEY`                                       |
-| `invalid_input`    | none or `400` | A bad argument, caught before any request                                                |
+| `invalid_input`    | `400`         | A bad argument, caught before any request                                                |
 | `invalid_library`  | none          | `define_dashboard` couldn't build a prompt from `library`                                |
 | `invalid_response` | `502`         | The Gateway's response couldn't be read                                                  |
 | the Gateway's      | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |

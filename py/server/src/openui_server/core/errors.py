@@ -14,7 +14,7 @@ class OpenUIApiError(Exception):
 
 
 def invalid_input(message: str) -> OpenUIApiError:
-    return OpenUIApiError(message, "invalid_input")
+    return OpenUIApiError(message, "invalid_input", 400)
 
 
 def invalid_response() -> OpenUIApiError:
