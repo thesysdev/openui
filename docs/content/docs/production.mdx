@@ -39,7 +39,7 @@ Integrate OpenUI Gateway with your existing backend stack, including LangGraph, 
 
     const gateway = new OpenAI({
       apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1/embed",
+      baseURL: "https://api.thesys.dev/v1",
     });
 
     const completion = await gateway.chat.completions.create({
@@ -58,7 +58,7 @@ Integrate OpenUI Gateway with your existing backend stack, including LangGraph, 
 
     const gateway = new OpenAI({
       apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1/embed",
+      baseURL: "https://api.thesys.dev/v1",
     });
 
     const response = await gateway.responses.create({

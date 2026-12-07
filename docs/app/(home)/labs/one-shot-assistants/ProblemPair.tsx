@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { Reveal } from "../cloud/Reveal";
-import pair from "../cloud/ValiditySection.module.css";
+import { Reveal } from "../../cloud/Reveal";
+import pair from "../../cloud/ValiditySection.module.css";
 import { palette } from "./Composer";
 import { OneLineDemo } from "./OneLineDemo";
 import styles from "./ProblemPair.module.css";

@@ -37,7 +37,7 @@ function cloudModel(model: string) {
     apiKey: requiredEnv("THESYS_API_KEY"),
     streaming: true,
     useResponsesApi: false,
-    configuration: { baseURL: "https://api.thesys.dev/v1/embed" },
+    configuration: { baseURL: "https://api.thesys.dev/v1" },
   });
 }
 

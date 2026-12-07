@@ -7,7 +7,12 @@ Gateway provides OpenAI compatible Chat Completions API endpoints, letting you u
 
 The Chat Completions API implements the same specification as the [**OpenAI Chat Completions API**](https://platform.openai.com/docs/api-reference/chat).
 
-**Endpoint:** `POST https://api.thesys.dev/v1/embed/chat/completions`
+**Endpoint:** `POST https://api.thesys.dev/v1/chat/completions`
+
+<Callout type="warn" title="The /v1/embed base URL is deprecated">
+  `https://api.thesys.dev/v1/embed` is deprecated. Use `https://api.thesys.dev/v1` as your base URL.
+  See [Move from /v1/embed](/docs/gateway/migrate-to-openui-gateway#move-from-v1embed).
+</Callout>
 
 ## Configure the client
 
@@ -16,7 +21,7 @@ import OpenAI from "openai";
 
 export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 ```
 

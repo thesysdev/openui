@@ -10,7 +10,7 @@ import { RequestError, streamCompletion, validateMessages } from "./transport.mj
 export function createHandler({
   apiKey,
   model = "google/gemini-3.6-flash-free",
-  baseUrl = "https://api.thesys.dev/v1/embed",
+  baseUrl = "https://api.thesys.dev/v1",
   fetchImpl = fetch,
   frontendPort = 4200,
 } = {}) {

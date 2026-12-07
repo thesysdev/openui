@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const documents = listDocuments(db);
   db.close();
 
-  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1/embed" });
+  const gateway = new OpenAI({ apiKey, baseURL: "https://api.thesys.dev/v1" });
   const searchTool = searchDocumentsTool(documents);
 
   if (!(await ownsThread(threadId, request.signal)))
