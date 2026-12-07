@@ -46,24 +46,24 @@ app/
 │   │   ├── library.ts         # The Renderer's library: definitions + Vue views
 │   │   └── *.vue              # One view per component
 │   └── ui/                    # shadcn-vue components
-└── lib/                       # Action handling, the SSE reader (stream.ts), markdown
+└── lib/                       # Action handling, the stream reader (stream.ts), markdown
 server/
 ├── api/chat.post.ts           # OpenUI Cloud Completions proxy + app tools
-└── lib/                       # env, cloud prompt, app tools and the tool loop
+└── lib/                       # env, cloud prompt and app tools
 ```
 
 `definitions.ts` imports no `.vue` files, because the server builds the prompt from it.
 
 ## Backend
 
-`server/api/chat.post.ts` works like the React examples (`examples/design-systems/shadcn`):
+`server/api/chat.post.ts` works like the cookbook examples (`examples/cookbooks/booking-assistant`):
 
 1. It calls OpenUI Cloud's Chat Completions API (`https://api.thesys.dev/v1/embed`) through the `openai` SDK with `THESYS_API_KEY` and the model `google/gemini-3.6-flash-free` (`server/lib/env.ts`).
 2. The system prompt is Cloud's managed prompt block: `generateSystemPrompt({ cloud: true, library, promptOptions })` in `server/lib/cloud-prompt.ts`.
-3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `server/lib/app-tools.ts`) run on the server in `runChatToolLoop` (`server/lib/tool-loop.ts`) until the model answers.
-4. Only the answer text streams back, as Chat Completions SSE: `data: <chunk>` frames, then `data: [DONE]`. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
+3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `server/lib/app-tools.ts`) run through the `openai` SDK's `client.chat.completions.runTools()`, which runs the tools the model calls and repeats until it answers, as the cookbook examples do.
+4. The route returns the runner's stream (`runner.toReadableStream()`): every completion's chunks, one JSON object per line. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
 
-The page keeps the chat with TanStack AI (`useChat` from `@tanstack/ai-vue`: messages, send, stop, loading, error and retry). Its `fetcher` (`app/lib/stream.ts`) posts the thread as `{ messages: [{ role, content }] }` and turns each SSE chunk's text into a TanStack text event.
+The page keeps the chat with TanStack AI (`useChat` from `@tanstack/ai-vue`: messages, send, stop, loading, error and retry). Its `fetcher` (`app/lib/stream.ts`) posts the thread as `{ messages: [{ role, content }] }` and turns the chunks' text into TanStack text events.
 
 ## Adding a component
 
