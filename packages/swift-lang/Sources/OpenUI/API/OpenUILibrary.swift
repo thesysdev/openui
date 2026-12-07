@@ -207,3 +207,39 @@ extension OpenUIPropType {
 public func exportSpec(_ library: OpenUILibrary, to url: URL) throws {
     try Data((library.specJSON + "\n").utf8).write(to: url, options: .atomic)
 }
+
+/// Keeps a committed spec file in step with `library`, like a snapshot test. Call it from a unit
+/// test: `try OpenUI.checkSpec(AppLibrary.library)`.
+///
+/// - The file is `openui-spec.json` next to the calling test file, or `url`.
+/// - No file yet: writes it. The same spec: passes.
+/// - A different spec: throws ``OpenUISpecChanged``, so a component changed without its spec
+///   fails the test (and CI). Run the test with `OPENUI_UPDATE_SPEC=1` to write the new spec
+///   (`TEST_RUNNER_OPENUI_UPDATE_SPEC=1` with `xcodebuild test`), then commit it.
+public func checkSpec(_ library: OpenUILibrary, at url: URL? = nil, filePath: String = #filePath) throws {
+    let url = url ?? URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        .appendingPathComponent("openui-spec.json")
+    let update = ProcessInfo.processInfo.environment["OPENUI_UPDATE_SPEC"].map { !["", "0", "false"].contains($0) } ?? false
+    try checkSpec(library.specJSON + "\n", at: url, update: update)
+}
+
+func checkSpec(_ spec: String, at url: URL, update: Bool) throws {
+    guard !update, let committed = try? String(contentsOf: url, encoding: .utf8) else {
+        return try Data(spec.utf8).write(to: url, options: .atomic)
+    }
+    if committed != spec { throw OpenUISpecChanged(path: url.path) }
+}
+
+/// ``checkSpec(_:at:filePath:)`` found a committed spec that differs from the library's.
+public struct OpenUISpecChanged: Error, CustomStringConvertible, LocalizedError {
+    /// The spec file.
+    public let path: String
+
+    public var description: String {
+        "The OpenUI library changed: \(path) no longer matches it. Run the test again with "
+            + "OPENUI_UPDATE_SPEC=1 (TEST_RUNNER_OPENUI_UPDATE_SPEC=1 with xcodebuild test) to update the "
+            + "file, then commit it so the backend's prompt matches the app."
+    }
+
+    public var errorDescription: String? { description }
+}
