@@ -18,7 +18,13 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.json",
             "allowedCommonJsDependencies": ["ci-info", "@vercel/oidc", "partial-json"],
-            "styles": ["src/styles.css"]
+            "styles": ["src/styles.css"],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ]
           },
           "configurations": {
             "production": {

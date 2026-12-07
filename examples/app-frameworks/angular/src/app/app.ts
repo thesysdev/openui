@@ -53,7 +53,9 @@ const STARTERS = [
   host: { class: "flex h-dvh flex-col" },
   template: `
     <header class="flex items-center gap-2 border-b px-4 py-2">
-      <h1 class="flex-1 font-semibold">OpenUI + Angular</h1>
+      <h1 class="flex flex-1 items-center gap-2 font-semibold">
+        <img src="favicon.svg" alt="" class="h-5" />OpenUI + Angular
+      </h1>
       <button hlmBtn variant="ghost" size="icon" aria-label="New chat" (click)="chat.clear()">
         <ng-icon name="lucideSquarePen" />
       </button>
