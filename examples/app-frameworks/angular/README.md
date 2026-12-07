@@ -13,14 +13,7 @@ A chat app where the model answers with live Angular components (cards, stats, t
 
 Requires Node.js 22.22.3+, 24.15.0+ or 26, and pnpm 10.
 
-Until `@openuidev/angular-lang` 1.3.0 is published on npm, this example links the package in this repo. Build it once from the repo root:
-
-```bash
-pnpm install --frozen-lockfile --filter @openuidev/angular-lang...
-pnpm --filter @openuidev/angular-lang... run build
-```
-
-Then, from this directory:
+From this example directory:
 
 ```bash
 pnpm install --ignore-workspace

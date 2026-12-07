@@ -12,10 +12,6 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@angular/core": ["./node_modules/@angular/core"],
-      "@angular/common": ["./node_modules/@angular/common"],
-      "zod": ["./node_modules/zod"],
-      "zod/*": ["./node_modules/zod/*"],
       "@spartan-ng/helm/button": ["./libs/ui/button/src/index.ts"],
       "@spartan-ng/helm/utils": ["./libs/ui/utils/src/index.ts"],
       "@spartan-ng/helm/card": ["./libs/ui/card/src/index.ts"],
