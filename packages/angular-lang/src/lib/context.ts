@@ -271,9 +271,18 @@ export function injectSetFieldValue(): OpenUiContextValue["setFieldValue"] {
   return injectRendererContext("injectSetFieldValue").setFieldValue;
 }
 
+/**
+ * The binding store. Its reads follow the store (signals), so a template or `computed` that
+ * calls `get` or `getSnapshot` updates when the store changes, whatever its change detection.
+ */
 export function injectStore(): Store {
   assertInjectionContext(injectStore);
-  return injectRendererContext("injectStore").store;
+  const { store, storeSnapshot } = injectRendererContext("injectStore");
+  return {
+    ...store,
+    get: (name) => (storeSnapshot(), store.get(name)),
+    getSnapshot: () => (storeSnapshot(), store.getSnapshot()),
+  };
 }
 
 export function injectEvaluationContext(): EvaluationContext {

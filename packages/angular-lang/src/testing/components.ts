@@ -33,6 +33,7 @@ import {
   injectIsStreaming,
   injectSetDefaultValue,
   injectStateField,
+  injectStore,
   injectTriggerAction,
 } from "../lib/context";
 import { injectOpenUiForm, provideOpenUiForm } from "../lib/form";
@@ -376,6 +377,22 @@ const Probe = defineComponent({
   props: z.object({ name: z.string(), fallback: z.string().optional() }),
   component: ProbeComponent,
 });
+@Component({
+  selector: "t-store-text",
+  template: `<i>{{ store.get(props.name) }}</i>`,
+  // Eager, as `ng update` marks existing components: reads the store in its template (0.4)
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+class StoreTextComponent {
+  @Input() props!: { name: string };
+  protected readonly store = injectStore();
+}
+const StoreText = defineComponent({
+  name: "StoreText",
+  description: "shows a store value",
+  props: z.object({ name: z.string() }),
+  component: StoreTextComponent,
+});
 const Stack = defineComponent({
   name: "Stack",
   description: "stack",
@@ -386,7 +403,7 @@ const Stack = defineComponent({
 export const library = createLibrary({
   components: [
     ...[Stack, Text, Input_, BoundInput, Button, Form],
-    ...[MaybeThrow, ThrowOnChanges, Lifecycle, BrokenTeardown, Probe],
+    ...[MaybeThrow, ThrowOnChanges, Lifecycle, BrokenTeardown, Probe, StoreText],
   ],
   root: "Stack",
   functions: [

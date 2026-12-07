@@ -12,7 +12,7 @@ describe("typing in a long reply", () => {
 
   // Every store write changes the context revision. A RenderNode that reads it on each write
   // renders its elements again, so typing slows down as the reply grows: only a RenderNode with
-  // a failed element to retry (or an element Angular always checks) may read it.
+  // a failed element to retry may read it.
   it("does not render every element again on a keystroke", async () => {
     const m = await mount(program);
     expect(m.fixture.nativeElement.querySelectorAll("p")).toHaveLength(ROWS);
@@ -28,5 +28,12 @@ describe("typing in a long reply", () => {
     expect(refresh.mock.calls.length + render.mock.calls.length).toBeLessThan(ROWS / 10);
     refresh.mockRestore();
     render.mockRestore();
+  });
+
+  it("still updates an eager element reading the store in its template, in an unchanged list", async () => {
+    const m = await mount(`$q = ""
+root = Stack([Input("q", null, $q), Stack([StoreText("$q")])])`);
+    await m.type("q", "Ann");
+    expect(m.fixture.nativeElement.querySelector("i").textContent).toBe("Ann");
   });
 });
