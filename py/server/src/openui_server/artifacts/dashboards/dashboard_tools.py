@@ -151,8 +151,9 @@ class DashboardTool:
 
 @dataclass(frozen=True, kw_only=True)
 class DashboardStreamTool:
-    """A create or edit tool from `tools(context, stream=True)`: `execute(input)` yields each
-    message as it comes. The last carries the reminder and is for the model."""
+    """A tool from `tools(context, stream=True)`: `execute(input)` yields each message as it comes,
+    and get yields its one result. The last is for the model: for create and edit, it carries the
+    reminder."""
 
     name: str
     description: str
@@ -197,8 +198,11 @@ def _run_tool(
 def _stream_tool(
     dashboard: Dashboard, name: str, input: Mapping[str, Any], context: ExecutionContext
 ) -> Iterator[str]:
-    """Streams a create or edit as `context`'s user: each message as it comes, the last with the
-    reminder."""
+    """Streams one tool as `context`'s user: create and edit yield each message as it comes, the
+    last with the reminder; get yields its one result."""
+    if name == GET:
+        yield _run_tool(dashboard, name, input, context)
+        return
     _check_input(name, input)
     if name == CREATE:
         messages = dashboard.create(
@@ -238,6 +242,9 @@ async def _run_tool_async(
 async def _stream_tool_async(
     dashboard: AsyncDashboard, name: str, input: Mapping[str, Any], context: ExecutionContext
 ) -> AsyncIterator[str]:
+    if name == GET:
+        yield await _run_tool_async(dashboard, name, input, context)
+        return
     _check_input(name, input)
     if name == CREATE:
         messages = await dashboard.create(
@@ -285,7 +292,7 @@ def dashboard_tools(
         return DashboardStreamTool(**_spec(name, described), execute=execute)
 
     if stream:
-        return {CREATE: streamed(CREATE), EDIT: streamed(EDIT), GET: tool(GET)}
+        return {CREATE: streamed(CREATE), EDIT: streamed(EDIT), GET: streamed(GET)}
     return {CREATE: tool(CREATE), EDIT: tool(EDIT), GET: tool(GET)}
 
 
@@ -310,5 +317,5 @@ def async_dashboard_tools(
         return AsyncDashboardStreamTool(**_spec(name, described), execute=execute)
 
     if stream:
-        return {CREATE: streamed(CREATE), EDIT: streamed(EDIT), GET: tool(GET)}
+        return {CREATE: streamed(CREATE), EDIT: streamed(EDIT), GET: streamed(GET)}
     return {CREATE: tool(CREATE), EDIT: tool(EDIT), GET: tool(GET)}

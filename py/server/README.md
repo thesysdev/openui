@@ -59,7 +59,7 @@ reply = await dashboards.create(title="Q3 sales", prompt="Sales by region for Q3
 result = await dashboards.interpreter.execute(await request.json(), context)
 ```
 
-Agents get the dashboard tools ready-made: `await dashboards.tools(context)` returns `create_dashboard`, `edit_dashboard` and `get_dashboard` (name, description, JSON Schema, `execute`). With `stream=True`, create and edit yield each message as it comes, so the renderer shows the build at once.
+Agents get the dashboard tools ready-made: `await dashboards.tools(context)` returns `create_dashboard`, `edit_dashboard` and `get_dashboard` (name, description, JSON Schema, `execute`). With `stream=True`, create and edit yield each message as it comes, so the renderer shows the build at once, and get yields its one result.
 
 ## Autofix
 

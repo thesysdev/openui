@@ -287,16 +287,16 @@ class Dashboard:
     @overload
     def tools(
         self, context: ExecutionContext, *, stream: Literal[True]
-    ) -> dict[str, DashboardTool | DashboardStreamTool]: ...
+    ) -> dict[str, DashboardStreamTool]: ...
     def tools(self, context: ExecutionContext, *, stream: bool = False) -> dict[str, Any]:
         """`create_dashboard`, `edit_dashboard` and `get_dashboard` for agent frameworks, as
         `context`'s user. We own the names, descriptions and schemas: the descriptions carry the
         rules (no numbers in prompts, edit over create, a one-sentence reply). Each tool has
         `name`, `description`, `input_schema` (JSON Schema) and `execute(input)`.
 
-        With `stream=True`, create and edit yield each message as `create(stream=True)` does: the
-        first once the dashboard has an id, the last, with the reply reminder, once it's saved or
-        failed."""
+        With `stream=True`, every `execute` yields: create and edit each message as
+        `create(stream=True)` does (the first once the dashboard has an id, the last, with the reply
+        reminder, once it's saved or failed), and get its one result."""
         return dashboard_tools(self, tool_definitions(self._tools), context, stream)
 
     def _build(self, context: ExecutionContext, prompt: str, **call: str) -> Build:
@@ -407,7 +407,7 @@ class AsyncDashboard:
     @overload
     async def tools(
         self, context: ExecutionContext, *, stream: Literal[True]
-    ) -> dict[str, AsyncDashboardTool | AsyncDashboardStreamTool]: ...
+    ) -> dict[str, AsyncDashboardStreamTool]: ...
     async def tools(self, context: ExecutionContext, *, stream: bool = False) -> dict[str, Any]:
         """`Dashboard.tools`, with `async` `execute`s: a coroutine, or an async iterator with
         `stream=True`."""

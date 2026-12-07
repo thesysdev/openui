@@ -310,7 +310,7 @@ class Dashboard:  # AsyncDashboard: the same methods, awaited
              stream: bool = False) -> str  # Iterator[str] with stream=True
     def get(self, *, id: str, context: ExecutionContext) -> Artifact
     def tools(self, context: ExecutionContext, *, stream: bool = False
-              ) -> dict[str, DashboardTool]  # create and edit are DashboardStreamTool with stream=True
+              ) -> dict[str, DashboardTool]  # DashboardStreamTool with stream=True
     interpreter: Interpreter  # interpreter.execute(request, context, *, timeout=None)
 
 ExecutionContext = Mapping[str, Any]  # {"user_id": str, "group_ids": list[str], ...your fields}
@@ -327,7 +327,7 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
 - `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
-- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, create and edit yield each message as `create` with `stream=True` does, for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message, which carries the reminder. A failure raises OpenUI Cloud's `OpenUIApiError` as is.
+- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, every `execute` yields: create and edit each message as `create` with `stream=True` does, and get its one result, so all three tools share a type. Use it for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message: for create and edit, the one with the reminder. A failure raises OpenUI Cloud's `OpenUIApiError` as is.
 - **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeout` covers the whole run, in seconds: default 60. The sync client checks it between tool calls, since a running sync tool can't be stopped. Failures raise `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
 
 For LangChain, wrap each tool, since LangChain passes keyword arguments:

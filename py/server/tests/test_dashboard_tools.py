@@ -125,7 +125,8 @@ async def test_streamed_tools_show_the_build_at_once_and_remind_the_model_last(
     assert messages[:2] == ["Building art_1", "Halfway"]
     assert messages[2].startswith("Saved art_1\n\nReply to the user in ONE short sentence")
     assert len(messages) == 3
-    read = await settle(tools["get_dashboard"].execute({"id": "art_1"}))
+    # Get yields its one result, so all three tools share a type.
+    [read] = await drain(tools["get_dashboard"].execute({"id": "art_1"}))
     assert read.startswith('{"name":"Sales"')
 
     with pytest.raises(OpenUIApiError, match="prompt is required"):
