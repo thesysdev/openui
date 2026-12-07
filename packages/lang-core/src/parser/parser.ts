@@ -772,6 +772,18 @@ function inlineDataRefs(node: unknown, defs: DataDefs, inlining?: Set<string>): 
   return changed ? copy : node;
 }
 
+/** The `$ref` names a slot allows, read before inlining: `{anyOf: [{$ref: "#/$defs/OpenUrl"}]}` -> ["OpenUrl"]. */
+function refNamesOf(schema: unknown): string[] | undefined {
+  if (!schema || typeof schema !== "object") return undefined;
+  const s = schema as Record<string, unknown>;
+  const members = (s["anyOf"] ?? s["oneOf"] ?? [s]) as unknown[];
+  const names = members.map((m) => {
+    const ref = (m as Record<string, unknown> | null)?.["$ref"];
+    return typeof ref === "string" ? ref.split("/").pop() : undefined;
+  });
+  return names.every((n): n is string => n !== undefined) ? names : undefined;
+}
+
 function compileParams(def: JSONSchemaDef, defs: DataDefs): ParamDef[] {
   const properties = def.properties ?? {};
   const required = def.required ?? [];
@@ -782,6 +794,7 @@ function compileParams(def: JSONSchemaDef, defs: DataDefs): ParamDef[] {
       required: required.includes(key),
       defaultValue: getSchemaDefaultValue(schema),
       schema,
+      refNames: refNamesOf(properties[key]),
     };
   });
 }

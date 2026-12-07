@@ -48,6 +48,8 @@ export interface ParamDef {
   defaultValue?: unknown;
   /** The raw JSON Schema fragment for this param. */
   schema?: unknown;
+  /** The `$ref` names of a union slot before inlining, e.g. ["OpenUrl"] for `z.union([steps.OpenUrl.ref])`. */
+  refNames?: string[];
 }
 
 /** `@Percent(part, total)` -> params [{name: "part"}, {name: "total"}], kept as AST */
@@ -117,6 +119,7 @@ export type ValidationErrorCode =
   | "excess-args"
   | "type-mismatch"
   | "unknown-function"
+  | "step-not-allowed"
   | "query-cycle"
   | "no-root";
 
