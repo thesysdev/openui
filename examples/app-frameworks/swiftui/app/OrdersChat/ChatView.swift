@@ -131,8 +131,16 @@ private struct AssistantMessage: View {
                     .openUILibrary(AppLibrary.library)
                     .onOpenUIAction { event in
                         switch event {
-                        case .continueConversation(let text, _, _):
-                            send(text, nil)
+                        case .continueConversation(let text, let context, let actionContext):
+                            var turn = text
+                            if let context {
+                                turn += "\nContext: \(context.jsonString)"
+                            }
+                            if let formState = actionContext.formState, !formState.keys.isEmpty {
+                                turn += "\nForm state: \(formState.json)"
+                            }
+                            let label = event.humanFriendlyMessage
+                            send(turn, label.isEmpty ? text : label)
                         // The renderer opens no link itself: the app does.
                         case .openURL(let url, _):
                             openURL(url)

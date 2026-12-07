@@ -76,5 +76,61 @@ nonisolated final class ChatViewTests: XCTestCase {
         XCTAssertFalse(chat.shows(identifier: "loading"))
         XCTAssertEqual(chat.button("Send")?.isEnabled, false) // the draft was sent and cleared
     }
+
+    private static func returnForm(reason: String = "") -> String {
+        #"""
+        root = Card([Title("Request a return", "md"), returnForm])
+        returnForm = Form([Input($orderId, "Order ID", "text", null, {required: true}), Select($reason, ["Damaged", "Wrong item", "No longer needed"], "Reason", "Choose a reason", {required: true}), Button("Submit return", @ToAssistant("Request a return"))])
+        $orderId = ""
+        $reason = "\#(reason)"
+        """#
+    }
+
+    @MainActor func testAnEmptyReturnFormShowsRequiredErrorsAndSendsNothing() {
+        let backend = ScriptedBackend(pieces: [Self.returnForm()])
+        let chat = show(backend)
+
+        chat.ask("I want to return something")
+        chat.settle { chat.button("Submit return")?.isEnabled == true && !chat.model.isBusy }
+        chat.press("Submit return")
+
+        let error = "This field is required"
+        chat.settle { chat.texts.filter { $0 == error }.count == 2 }
+        XCTAssertEqual(chat.texts.filter { $0 == error }.count, 2, "\(chat.texts)")
+        XCTAssertEqual(backend.requests, [[ChatTurn(role: "user", content: "I want to return something")]])
+    }
+
+    @MainActor func testAFilledReturnFormSendsItsValuesAndShowsTheShortLabel() throws {
+        // The Select options live in a separate popover window from the hosted chat.
+        let form = Self.returnForm(reason: "Damaged")
+        let backend = ScriptedBackend { history in
+            AsyncThrowingStream { continuation in
+                continuation.yield(history.count == 1 ? form : #"root = Text("Return requested.")"#)
+                continuation.finish()
+            }
+        }
+        let chat = show(backend)
+
+        chat.ask("I want to return something")
+        chat.settle { chat.button("Submit return")?.isEnabled == true && !chat.model.isBusy }
+        let label = "Request a return"
+        let titleCount = chat.texts.filter { $0 == label }.count
+        chat.type("ORD-123", fieldLabel: "Order ID")
+        chat.press("Submit return")
+
+        chat.settle { chat.texts.contains("Return requested.") }
+        XCTAssertEqual(backend.requests.count, 2)
+        let turn = try XCTUnwrap(backend.requests.last?.last)
+        XCTAssertEqual(turn.role, "user")
+        let lines = turn.content.components(separatedBy: "\nForm state: ")
+        XCTAssertEqual(lines.first, label)
+        XCTAssertEqual(lines.count, 2)
+        let json = try XCTUnwrap(lines.dropFirst().first)
+        let values = try JSONDecoder().decode([String: String].self, from: Data(json.utf8))
+        XCTAssertEqual(values["$orderId"], "ORD-123")
+        XCTAssertEqual(values["$reason"], "Damaged")
+        XCTAssertEqual(chat.texts.filter { $0 == label }.count, titleCount + 1, "\(chat.texts)")
+        XCTAssertFalse(chat.texts.contains { $0.contains("Form state:") }, "\(chat.texts)")
+    }
 }
 #endif
