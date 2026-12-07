@@ -1,15 +1,18 @@
 package com.openui.example.orders
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import java.io.IOException
 import kotlinx.coroutines.channels.Channel
@@ -119,5 +122,51 @@ class ChatScreenTest {
         compose.onNodeWithText("Couldn't get a reply: THESYS_API_KEY is not configured").assertExists()
         compose.onNodeWithText("Send").assertIsNotEnabled()   // the draft was sent and cleared
         compose.onNodeWithTag("loading").assertDoesNotExist()
+    }
+
+    @Test
+    fun aReplyThatQueriesOrdersDrawsOneOrderRowPerOrderFromTheRealHandler() {
+        show(ScriptedBackend { flowOf(*OrdersReply.chunked(24).toTypedArray()) })
+
+        ask("Show my recent orders")
+
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("OrderRow").fetchSemanticsNodes().size == OrdersApi.all.size }
+        for (order in OrdersApi.all) {
+            compose.onNodeWithText(order.item).assertExists()
+            compose.onNodeWithText(order.id).assertExists()
+        }
+    }
+
+    @Test
+    fun aStatusFilterDrawsOnlyThoseOrders() {
+        show(ScriptedBackend { flowOf(OrdersReply.replace("{}", "{status: \"shipped\"}")) })
+
+        ask("Which orders have shipped?")
+
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("OrderRow").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithTag("OrderRow").assertCountEquals(2)
+        compose.onNodeWithText("Trail running shoes").assertExists()
+        compose.onNodeWithText("Espresso grinder").assertExists()
+        compose.onNodeWithText("Desk lamp").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingAnOrderRowHandsItsTrackingUrlToTheLinkHandler() {
+        val opened = mutableListOf<String>()
+        show(ScriptedBackend { flowOf(OrdersReply) }, opened)
+        ask("Show my recent orders")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("OrderRow").fetchSemanticsNodes().size == OrdersApi.all.size }
+
+        compose.onNodeWithText("Espresso grinder").performScrollTo().performClick()
+
+        compose.waitForIdle()
+        assertEquals(listOf("https://www.example.com/track/ORD-1042"), opened)
+    }
+
+    private companion object {
+        /** A reply as the backend's prompt example writes it: the rows come from the get_orders query. */
+        const val OrdersReply = """root = Card([Title("Your orders", "md"), rows])
+orders = Query("get_orders", {}, [])
+rows = Col(@Each(orders, "o", OrderRow(o.item, o.id, o.status, o.total, @OpenUrl(o.trackingUrl))))"""
     }
 }

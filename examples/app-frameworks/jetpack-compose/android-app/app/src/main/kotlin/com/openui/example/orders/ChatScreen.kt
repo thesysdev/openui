@@ -131,6 +131,7 @@ private fun AssistantMessage(
                 library = AppLibrary,
                 modifier = Modifier.fillMaxWidth(),
                 state = state,
+                tools = AppTools,   // answers the model's Query("get_orders", ...)
                 onAction = { event ->
                     when (event) {
                         // A press is the next user turn; the bubble shows its message.
