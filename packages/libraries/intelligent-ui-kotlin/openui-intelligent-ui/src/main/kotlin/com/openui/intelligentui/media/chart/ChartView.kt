@@ -51,6 +51,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -197,7 +202,7 @@ internal fun ChartView(model: ChartData, modifier: Modifier = Modifier) {
                                 layout.labels?.let { drawYLabels(geometry, it, layout.top * this.density) }
                             }
                             // Categories that do not fit side by side scroll under the y axis, as upstream.
-                            Box(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll, enabled = layout.scrolls)) {
+                            Box(Modifier.weight(1f).fillMaxHeight().scrollEdgeFade(scroll, layout.scrolls).horizontalScroll(scroll, enabled = layout.scrolls)) {
                                 Canvas(
                                     Modifier.width((layout.contentWidth + layout.right).dp).fillMaxHeight()
                                         .semantics { contentDescription = summary }.then(hover),
@@ -616,3 +621,30 @@ private fun DrawScope.drawPolar(geometry: PolarGeometry, palette: List<Color>, t
 
 /** A set of series names as a list, which every platform's saved state can hold. */
 private val HiddenSeriesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
+
+/**
+ * A plot that scrolls fades out over [SCROLL_FADE] at each edge that has more behind it, so a line
+ * that runs off the edge reads as going on, not as cut. The fade grows with the first pixels scrolled.
+ */
+private fun Modifier.scrollEdgeFade(scroll: ScrollState, enabled: Boolean): Modifier =
+    if (!enabled) this else this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val fade = SCROLL_FADE.toPx().coerceAtMost(size.width / 2)
+            if (fade <= 0f) return@drawWithContent
+            val start = scroll.value.toFloat().coerceAtMost(fade) / fade
+            val end = (scroll.maxValue - scroll.value).toFloat().coerceIn(0f, fade) / fade
+            fun edge(from: Float, to: Float, strength: Float) {
+                if (strength <= 0f) return
+                val left = minOf(from, to)
+                drawRect(
+                    Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 1f - strength), Color.Black), startX = from, endX = to),
+                    topLeft = Offset(left, 0f), size = Size(fade, size.height), blendMode = BlendMode.DstIn,
+                )
+            }
+            edge(0f, fade, start)
+            edge(size.width, size.width - fade, end)
+        }
+
+private val SCROLL_FADE = 24.dp
