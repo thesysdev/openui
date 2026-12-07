@@ -3,7 +3,7 @@ title: Jetpack Compose
 description: Render streamed OpenUI Lang with your own composables on Android.
 ---
 
-The `io.github.thesysdev:openui-compose` library renders OpenUI Lang with your composables as the model streams it.
+The `com.openui:openui-compose` library renders OpenUI Lang with your composables as the model streams it.
 
 <div className="not-prose mx-auto my-6 max-w-[280px] overflow-hidden rounded-xl border border-fd-border">
   <LazyVideo
@@ -47,7 +47,7 @@ Apply the plugin in your app module, after the Android and Compose compiler plug
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.github.thesysdev.openui") version "1.3.0"
+    id("com.openui") version "1.3.0"
 }
 
 openui { library = "AppLibrary" } // the library openuiExportSpec writes
