@@ -1,4 +1,5 @@
 import OpenUI
+import OpenUIIntelligentUI
 import os
 import SwiftUI
 
@@ -22,17 +23,28 @@ struct ChatView: View {
     }
 
     @Environment(\.openURL) private var systemOpenURL
+    @Environment(\.intelligentTheme) private var theme
+    @Environment(\.appearanceMode) private var appearanceMode
     @State private var draft = ""
 
     var body: some View {
         NavigationStack {
             messageList
+                .background(theme.canvas.color.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) { composer }
                 .navigationTitle("Orders")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
+                .toolbar {
+                    if let appearanceMode {
+                        ToolbarItem(placement: .primaryAction) { AppearanceSwitch(mode: appearanceMode) }
+                    }
+                }
         }
+        .foregroundStyle(theme.ink.color)
+        // Intelligent UI's ink, not the system accent, tints the toolbar and the controls.
+        .tint(theme.ink.color)
     }
 
     private var messageList: some View {
@@ -43,7 +55,7 @@ struct ChatView: View {
                     if model.messages.isEmpty {
                         ForEach(suggestions, id: \.self) { suggestion in
                             Button(suggestion) { model.send(suggestion) }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(SuggestionButtonStyle())
                         }
                     }
                     // Keyed by id, so each message keeps its own view and state.
@@ -70,16 +82,16 @@ struct ChatView: View {
 
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask about your orders", text: $draft, axis: .vertical)
-                .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit(send)
+            ComposerField(text: $draft, onSubmit: send)
             Button("Send", action: send)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SendButtonStyle())
                 .disabled(!canSend)
         }
         .padding(12)
-        .background(.bar)
+        .background(theme.canvas.color.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            Rectangle().fill(theme.border.color).frame(height: 1)
+        }
     }
 
     /// Send is off while a reply streams, so a second turn can't start by accident.
@@ -100,16 +112,90 @@ struct ChatView: View {
     private static let bottom = "bottom"
 }
 
+/// The chat's input in Intelligent UI's field look (react-components' large Input), drawn from the
+/// library's public tokens: a faint ink fill and border, a darker border and a soft ring on focus.
+/// There is no system focus ring and no solid outline.
+private struct ComposerField: View {
+    @Binding var text: String
+    var onSubmit: () -> Void
+    @Environment(\.intelligentTheme) private var theme
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: theme.radiusMd, style: .circular)
+        let ink = theme.ink.color
+        TextField(
+            "Ask about your orders", text: $text,
+            prompt: Text("Ask about your orders").foregroundStyle(ink.opacity(0.6)),
+            axis: .vertical
+        )
+        .textFieldStyle(.plain)
+        .lineLimit(1...4)
+        .font(.system(size: 16))
+        .foregroundStyle(ink)
+        .tint(ink)
+        .focused($focused)
+        .focusEffectDisabled()
+        .onSubmit(onSubmit)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .background(ink.opacity(0.02), in: shape)
+        .overlay { shape.strokeBorder(ink.opacity(focused ? 0.30 : 0.12), lineWidth: 1).allowsHitTesting(false) }
+        .background {
+            if focused { shape.inset(by: -1.25).stroke(ink.opacity(0.06), lineWidth: 2.5).allowsHitTesting(false) }
+        }
+        .contentShape(shape)
+    }
+}
+
+/// Send: an ink capsule with on-ink text, faded while it is off.
+private struct SendButtonStyle: ButtonStyle {
+    @Environment(\.intelligentTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .medium))
+            .foregroundStyle(theme.onInk.color)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 40)
+            .background(configuration.isPressed ? theme.inkHover.color : theme.ink.color, in: .capsule)
+            .opacity(isEnabled ? 1 : 0.35)
+            .contentShape(.capsule)
+    }
+}
+
+/// A suggestion: ink text in Intelligent UI's bordered, rounded box.
+private struct SuggestionButtonStyle: ButtonStyle {
+    @Environment(\.intelligentTheme) private var theme
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme.radiusMd, style: .circular)
+        configuration.label
+            .font(.system(size: 15))
+            .foregroundStyle(theme.ink.color)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(configuration.isPressed ? theme.pressed.color : theme.surface.color, in: shape)
+            .overlay { shape.strokeBorder(theme.border.color, lineWidth: 1) }
+            .contentShape(shape)
+    }
+}
+
 private struct UserBubble: View {
     var text: String
+    @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
         HStack {
             Spacer(minLength: 48)
             Text(text)
+                .foregroundStyle(theme.ink.color)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Color.accentColor.opacity(0.15), in: .rect(cornerRadius: 16))
+                .background(theme.surfaceStrong.color, in: .rect(cornerRadius: theme.radiusLg))
         }
     }
 }
@@ -119,6 +205,7 @@ private struct AssistantMessage: View {
     @Binding var message: ChatMessage
     var send: (_ text: String, _ label: String?) -> Void
     var openURL: (URL) -> Void
+    @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
         // Each OpenUIView sits in a stack: a bare one as a list row never returns on iOS.
@@ -158,7 +245,7 @@ private struct AssistantMessage: View {
             }
             if let reason = message.error {
                 Text("Couldn't get a reply: \(reason)")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(theme.danger.color)
                     .accessibilityIdentifier("reply-error")
             }
         }
