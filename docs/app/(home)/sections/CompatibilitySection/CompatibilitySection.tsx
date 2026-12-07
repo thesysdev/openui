@@ -215,7 +215,7 @@ export const STACK_ROWS: StackRow[] = [
   {
     label: "Clients",
     title: "Your framework",
-    description: "Works in the web framework you build with today.",
+    description: "Works in the web or native framework you build with today.",
     items: [
       {
         name: "React",
@@ -249,6 +249,20 @@ export const STACK_ROWS: StackRow[] = [
         name: "Angular",
         iconKind: "image",
         slug: "angular",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "SwiftUI",
+        iconKind: "image",
+        slug: "swift",
+        iconColor: "ffffff",
+        badgeClassName: stackChipStyles.badgeBlack,
+      },
+      {
+        name: "Jetpack Compose",
+        iconKind: "image",
+        slug: "jetpackcompose",
         iconColor: "ffffff",
         badgeClassName: stackChipStyles.badgeBlack,
       },

@@ -123,8 +123,60 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
       "@openuidev/channels compiles OpenUI Lang into native chat-platform messages such as Slack Block Kit cards, with buttons that update the card in place and charts rendered as images.",
     category: "app-frameworks",
     sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/channels",
-    guideUrl: "/docs/channels",
+    guideUrl: "/docs/surfaces/channels",
     logo: "https://github.com/slackapi.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "swiftui",
+    title: "SwiftUI",
+    description:
+      "The OpenUI Swift package renders streamed OpenUI Lang with your own SwiftUI views on iOS and macOS, from the same backend prompt as the web.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/swift-lang",
+    guideUrl: "/docs/surfaces/swiftui",
+    logo: "https://cdn.simpleicons.org/swift",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "jetpack-compose",
+    title: "Jetpack Compose",
+    description:
+      "The OpenUI Kotlin library renders streamed OpenUI Lang with your own composables on Android, from the same backend prompt as the web.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang",
+    guideUrl: "/docs/surfaces/jetpack-compose",
+    logo: "https://cdn.simpleicons.org/jetpackcompose",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "intelligent-ui-swift",
+    title: "Intelligent UI for SwiftUI",
+    description:
+      "The Intelligent UI component library drawn natively with SwiftUI: layout, text, inputs, charts, media, and drawing components and its functions, with the same props and prompt as the web library.",
+    category: "design-systems",
+    sourceUrl:
+      "https://github.com/thesysdev/openui/tree/main/packages/libraries/intelligent-ui-swift",
+    logo: "https://cdn.simpleicons.org/swift",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "intelligent-ui-kotlin",
+    title: "Intelligent UI for Jetpack Compose",
+    description:
+      "The Intelligent UI component library drawn natively with Jetpack Compose and Material 3: layout, text, inputs, charts, media, and drawing components and its functions, with the same props and prompt as the web library.",
+    category: "design-systems",
+    sourceUrl:
+      "https://github.com/thesysdev/openui/tree/main/packages/libraries/intelligent-ui-kotlin",
+    logo: "https://cdn.simpleicons.org/jetpackcompose",
     logoIsDark: false,
     runnable: false,
     firstParty: true,
@@ -184,7 +236,7 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
   },
   {
     name: "openui-swiftui",
-    title: "SwiftUI",
+    title: "SwiftUI (community)",
     description:
       "A native SwiftUI renderer for iOS and macOS with the parser, streaming parser, evaluator, reactive state, and prompt generator ported from lang-core.",
     category: "app-frameworks",

@@ -129,6 +129,12 @@ const config = {
         destination: "/docs/integrations",
         permanent: true,
       },
+      // Channels moved under Surfaces.
+      {
+        source: "/docs/channels",
+        destination: "/docs/surfaces/channels",
+        permanent: true,
+      },
       {
         source: "/docs/gateway/api/autofix",
         destination: "/docs/autofix",

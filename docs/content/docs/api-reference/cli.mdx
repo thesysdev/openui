@@ -290,6 +290,8 @@ openui generate [entry] [options]
 
 Without `--export`, the CLI uses an export named `library`, then the `default` export, then any export that is a library. Without `--prompt-options`, it uses an export named `promptOptions`, then `options`, then any export whose name ends with `PromptOptions`.
 
+The CLI loads the entry in Node, so it cannot load a library that imports `.vue` or `.svelte` components or reads `import.meta.env`. For those, write the spec from your app with `library.toSpec()`.
+
 **Examples**
 
 ```bash tab="pnpm" tab-group="pkg"

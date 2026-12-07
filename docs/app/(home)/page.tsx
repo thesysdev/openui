@@ -69,7 +69,7 @@ const structuredData = {
       alternateName: "OpenUI by Thesys",
       url: BASE_URL,
       description:
-        "Full-stack, framework-agnostic Generative UI built on OpenUI Lang, a streaming-first language with first-party runtimes for React, Vue, Svelte, and Angular.",
+        "Full-stack, framework-agnostic Generative UI built on OpenUI Lang, a streaming-first language with first-party renderers for React, Vue, Svelte, Angular, SwiftUI (iOS), and Jetpack Compose (Android).",
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Cross-platform",
       license: "https://opensource.org/licenses/MIT",

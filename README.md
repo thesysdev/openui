@@ -21,7 +21,7 @@
 
 </div>
 
-OpenUI is a full-stack, framework-agnostic Generative UI framework built around a compact, streaming-first language. A framework-agnostic core powers first-party runtimes for React, Vue, Svelte, and Angular, and React additionally ships built-in component libraries and ready-to-use chat interfaces. OpenUI Lang uses up to 67% fewer tokens than JSON.
+OpenUI is a full-stack, framework-agnostic Generative UI framework built around a compact, streaming-first language. A framework-agnostic core powers first-party runtimes for React, Vue, Svelte, Angular, SwiftUI, and Jetpack Compose, and `@openuidev/channels` renders the same output as native, interactive messages in Slack, Microsoft Teams, Discord, Telegram, and WhatsApp. React additionally ships built-in component libraries and ready-to-use chat interfaces. OpenUI Lang uses up to 67% fewer tokens than JSON.
 
 <div align="center">
 
@@ -47,8 +47,9 @@ At the center of OpenUI is **OpenUI Lang**: a compact, streaming-first language 
 - **OpenUI Lang** - A compact language for structured UI generation designed for streaming output.
 - **Built-in component libraries** - Charts, forms, tables, layouts, and more, ready to use or extend.
 - **Prompt generation from your component library** - Generate model instructions directly from the components you allow.
-- **Streaming renderer** - Parse and render model output progressively in React, Vue, Svelte, or Angular as tokens arrive.
+- **Streaming renderer** - Parse and render model output progressively in React, Vue, Svelte, Angular, SwiftUI, or Jetpack Compose as tokens arrive.
 - **Chat and app surfaces** - Use the same foundation for assistants, copilots, and broader interactive product flows.
+- **Chat platform messages** - Answer in Slack, Microsoft Teams, Discord, Telegram, and WhatsApp with native, interactive cards instead of markdown.
 
 ## Quick Start
 
@@ -88,24 +89,27 @@ Try it yourself in the [Playground](https://www.openui.com/playground): generate
 
 ## Packages
 
-| Package                                                                                                    | Best for                                         | Description                                                                                                  |
-| :--------------------------------------------------------------------------------------------------------- | :----------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| [`@openuidev/lang-core`](./packages/lang-core)                                                             | Framework-agnostic parsing and prompt generation | Core parser, prompt-generation, runtime-evaluation, and type layer with no React, Angular, Vue, or Svelte dependency  |
-| [`@openuidev/langchain`](./packages/langchain)                                                             | LangChain and LangGraph agents                   | Agent transformer and server helpers that stream OpenUI through AG-UI                                        |
-| [`@openuidev/react-lang`](./packages/react-lang)                                                           | React rendering runtimes                         | Define component libraries, generate prompts, and render streamed OpenUI Lang in React                       |
-| [`@openuidev/react-headless`](./packages/react-headless)                                                   | Bring-your-own React chat UI                     | Headless chat state, streaming adapters, and message format converters                                       |
-| [`@openuidev/react-ui`](./packages/react-ui)                                                               | Fastest path to a full React chat experience     | Prebuilt chat layouts, standalone UI primitives, and two built-in component libraries                        |
-| [`@openuidev/react-email`](./packages/react-email)                                                         | Email generation and HTML export                 | React Email component definitions plus prompt options for model-generated emails                             |
-| [`@openuidev/assistant-ui`](./packages/assistant-ui)                                                       | assistant-ui apps                                | Tool UI renderers and instruction wiring for streaming OpenUI Lang inside assistant-ui                       |
-| [`@openuidev/vue-lang`](./packages/vue-lang)                                                               | Vue integrations                                 | Vue 3 bindings for defining model-renderable components and rendering streamed OpenUI Lang                   |
-| [`@openuidev/svelte-lang`](./packages/svelte-lang)                                                         | Svelte integrations                              | Svelte 5 bindings for defining model-renderable components and rendering streamed OpenUI Lang                |
-| [`@openuidev/angular-lang`](./packages/angular-lang)                                                       | Angular integrations                             | Angular bindings for defining component libraries and rendering streamed OpenUI Lang                         |
-| [`@openuidev/browser-bundle`](./packages/browser-bundle)                                                   | CDN, iframe, and no-build embeds                 | Prebuilt browser bundle that ships the renderer, UI library, React, and styles as script + stylesheet assets |
-| [`@openuidev/a2ui`](./packages/a2ui)                                                                       | A2UI with OpenUI Lang component payloads         | Framework-agnostic A2UI v1.0 protocol client with an optional React renderer                                 |
-| [`@openuidev/server`](./packages/server)                                                                   | Server side utilities                            | Server utilities for OpenUI and OpenUI Gateway                                                               |
-| [`@openuidev/observability-cloud`](./packages/observability-cloud)                                         | Hosted observability in the Thesys console       | Cloud sink that batches OpenUI events and ships them to OpenUI Gateway                                       |
-| [`@openuidev/cli`](./packages/openui-cli)                                                                  | Project scaffolding and prompt generation        | CLI for creating new apps and generating system prompts or JSON schema from a library definition             |
-| [`@openuidev/openclaw-os-plugin`](https://github.com/thesysdev/openclaw-os/tree/main/packages/claw-plugin) | OpenClaw workspaces                              | OpenClaw OS plugin for serving OpenUI-powered OpenClaw workspaces                                            |
+| Package                                                                                                    | Best for                                         | Description                                                                                                          |
+| :--------------------------------------------------------------------------------------------------------- | :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| [`@openuidev/lang-core`](./packages/lang-core)                                                             | Framework-agnostic parsing and prompt generation | Core parser, prompt-generation, runtime-evaluation, and type layer with no React, Angular, Vue, or Svelte dependency |
+| [`@openuidev/langchain`](./packages/langchain)                                                             | LangChain and LangGraph agents                   | Agent transformer and server helpers that stream OpenUI through AG-UI                                                |
+| [`@openuidev/react-lang`](./packages/react-lang)                                                           | React rendering runtimes                         | Define component libraries, generate prompts, and render streamed OpenUI Lang in React                               |
+| [`@openuidev/react-headless`](./packages/react-headless)                                                   | Bring-your-own React chat UI                     | Headless chat state, streaming adapters, and message format converters                                               |
+| [`@openuidev/react-ui`](./packages/react-ui)                                                               | Fastest path to a full React chat experience     | Prebuilt chat layouts, standalone UI primitives, and two built-in component libraries                                |
+| [`@openuidev/react-email`](./packages/react-email)                                                         | Email generation and HTML export                 | React Email component definitions plus prompt options for model-generated emails                                     |
+| [`@openuidev/assistant-ui`](./packages/assistant-ui)                                                       | assistant-ui apps                                | Tool UI renderers and instruction wiring for streaming OpenUI Lang inside assistant-ui                               |
+| [`@openuidev/vue-lang`](./packages/vue-lang)                                                               | Vue integrations                                 | Vue 3 bindings for defining model-renderable components and rendering streamed OpenUI Lang                           |
+| [`@openuidev/svelte-lang`](./packages/svelte-lang)                                                         | Svelte integrations                              | Svelte 5 bindings for defining model-renderable components and rendering streamed OpenUI Lang                        |
+| [`@openuidev/angular-lang`](./packages/angular-lang)                                                       | Angular integrations                             | Angular bindings for defining component libraries and rendering streamed OpenUI Lang                                 |
+| [`OpenUI` (Swift package)](./packages/swift-lang)                                                          | SwiftUI apps on iOS and macOS                    | SwiftUI renderer: define components with macros, render streamed OpenUI Lang, export the library spec                |
+| [`com.openui:openui-compose`](./packages/kotlin-lang)                                                      | Jetpack Compose apps on Android                  | Compose renderer with a KSP processor and the `com.openui` Gradle plugin                                             |
+| [`@openuidev/channels`](./packages/channels)                                                               | Slack, Teams, Discord, Telegram, WhatsApp bots   | Compiles OpenUI Lang to native, interactive chat messages that update in place when users click                      |
+| [`@openuidev/browser-bundle`](./packages/browser-bundle)                                                   | CDN, iframe, and no-build embeds                 | Prebuilt browser bundle that ships the renderer, UI library, React, and styles as script + stylesheet assets         |
+| [`@openuidev/a2ui`](./packages/a2ui)                                                                       | A2UI with OpenUI Lang component payloads         | Framework-agnostic A2UI v1.0 protocol client with an optional React renderer                                         |
+| [`@openuidev/server`](./packages/server)                                                                   | Server side utilities                            | Server utilities for OpenUI and OpenUI Gateway                                                                       |
+| [`@openuidev/observability-cloud`](./packages/observability-cloud)                                         | Hosted observability in the Thesys console       | Cloud sink that batches OpenUI events and ships them to OpenUI Gateway                                               |
+| [`@openuidev/cli`](./packages/openui-cli)                                                                  | Project scaffolding and prompt generation        | CLI for creating new apps and generating system prompts or JSON schema from a library definition                     |
+| [`@openuidev/openclaw-os-plugin`](https://github.com/thesysdev/openclaw-os/tree/main/packages/claw-plugin) | OpenClaw workspaces                              | OpenClaw OS plugin for serving OpenUI-powered OpenClaw workspaces                                                    |
 
 Common starting points:
 
@@ -124,9 +128,26 @@ npm install @openuidev/vue-lang
 npm install @openuidev/svelte-lang
 npm install @openuidev/angular-lang
 
+# Slack, Microsoft Teams, Discord, Telegram, or WhatsApp bots
+npm install @openuidev/channels
+
 # A2UI protocol with OpenUI Lang component payloads
 npm install @openuidev/a2ui zod
 ```
+
+SwiftUI and Jetpack Compose install with Swift Package Manager and Gradle ([setup](https://www.openui.com/docs/surfaces)):
+
+```swift
+// Package.swift: add the "OpenUI" product to your target
+.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
+```
+
+```kotlin
+// app/build.gradle.kts
+plugins { id("com.openui") version "1.3.0" }
+```
+
+Chat platform bots use `@openuidev/channels`, which compiles the model's output to Slack Block Kit, Teams Adaptive Cards, Discord Components V2, Telegram rich messages, and WhatsApp interactive messages ([guide](https://www.openui.com/docs/surfaces/channels)).
 
 ## Why OpenUI Lang
 
@@ -173,6 +194,10 @@ openui/
 │   ├── vue-lang/         # Vue runtime bindings for OpenUI Lang
 │   ├── svelte-lang/      # Svelte runtime bindings for OpenUI Lang
 │   ├── angular-lang/     # Angular runtime bindings for OpenUI Lang
+│   ├── swift-lang/       # SwiftUI renderer (Swift package OpenUI)
+│   ├── kotlin-lang/      # Jetpack Compose renderer, KSP processor, Gradle plugin
+│   ├── channels/         # Slack, Teams, Discord, Telegram, and WhatsApp messages
+│   ├── libraries/        # Component libraries: Intelligent UI (web, SwiftUI, Compose), dashboards
 │   ├── browser-bundle/   # Script-tag bundle for CDN / iframe / no-build embeds
 │   ├── a2ui/             # A2UI protocol with OpenUI Lang component payloads
 │   ├── server/           # Server utilities for OpenUI & OpenUI Gateway
@@ -206,16 +231,16 @@ Good places to start:
 
 ## How OpenUI compares
 
-| Feature                |             OpenUI |           json-render (Vercel) |     A2UI (Google) | CopilotKit OpenGenUI |
-| ---------------------- | -----------------: | -----------------------------: | ----------------: | -------------------: |
-| Tokens                 |                 1x |                             3x |                3x |                   4x |
-| Latency (60 tok/s)     |               4.9s |                          14.2s |             14.2s |                 ~20s |
-| Streaming              |                Yes |                            Yes |               Yes |              Partial |
-| Consistent output      |                Yes |                            Yes |               Yes |                   No |
-| Components             |   Library + custom |               Library + custom |       Custom only |                 None |
-| Multi-platform         | Web, mobile, email | Web, mobile, PDF, email, video | Web, iOS, Android |                  Web |
-| Built-in data fetching |                Yes |                             No |                No |                   No |
-| Chat UI included       |                Yes |                             No |                No |                  Yes |
+| Feature                |                              OpenUI |           json-render (Vercel) |     A2UI (Google) | CopilotKit OpenGenUI |
+| ---------------------- | ----------------------------------: | -----------------------------: | ----------------: | -------------------: |
+| Tokens                 |                                  1x |                             3x |                3x |                   4x |
+| Latency (60 tok/s)     |                                4.9s |                          14.2s |             14.2s |                 ~20s |
+| Streaming              |                                 Yes |                            Yes |               Yes |              Partial |
+| Consistent output      |                                 Yes |                            Yes |               Yes |                   No |
+| Components             |                    Library + custom |               Library + custom |       Custom only |                 None |
+| Multi-platform         | Web, iOS, Android, chat apps, email | Web, mobile, PDF, email, video | Web, iOS, Android |                  Web |
+| Built-in data fetching |                                 Yes |                             No |                No |                   No |
+| Chat UI included       |                                 Yes |                             No |                No |                  Yes |
 
 For more details, refer to the official [OpenUI Lang comparison documentation](https://www.openui.com/docs/openui-lang/comparison).
 
