@@ -156,6 +156,32 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: true,
   },
   {
+    name: "intelligent-ui-swift",
+    title: "Intelligent UI for SwiftUI",
+    description:
+      "The Intelligent UI component library drawn natively with SwiftUI: layout, text, inputs, charts, media, and drawing components and its functions, with the same props and prompt as the web library.",
+    category: "design-systems",
+    sourceUrl:
+      "https://github.com/thesysdev/openui/tree/main/packages/libraries/intelligent-ui-swift",
+    logo: "https://cdn.simpleicons.org/swift",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
+    name: "intelligent-ui-kotlin",
+    title: "Intelligent UI for Jetpack Compose",
+    description:
+      "The Intelligent UI component library drawn natively with Jetpack Compose and Material 3: layout, text, inputs, charts, media, and drawing components and its functions, with the same props and prompt as the web library.",
+    category: "design-systems",
+    sourceUrl:
+      "https://github.com/thesysdev/openui/tree/main/packages/libraries/intelligent-ui-kotlin",
+    logo: "https://cdn.simpleicons.org/jetpackcompose",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
     name: "telegram-mini-app",
     title: "Telegram Mini App",
     description:
