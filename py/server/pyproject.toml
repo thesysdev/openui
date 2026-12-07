@@ -1,6 +1,6 @@
 [project]
 name = "openui-server"
-version = "0.6.0"
+version = "0.7.0"
 description = "Server utilities for OpenUI Cloud: artifacts, conversations, frontend tokens, live dashboards and Autofix"
 readme = "README.md"
 license = "MIT"
