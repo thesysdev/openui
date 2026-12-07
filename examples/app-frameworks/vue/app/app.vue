@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUp, CircleAlert, Square, SquarePen } from "@lucide/vue";
+import { ArrowUp, Square, SquarePen } from "@lucide/vue";
 import { parseMessage, Renderer, type ActionEvent, type OpenUIError } from "@openuidev/vue-lang";
 import { useChat } from "@tanstack/ai-vue";
 import { ref } from "vue";
@@ -118,7 +118,6 @@ function onError(errors: OpenUIError[]) {
                   </MessageContent>
                 </Message>
                 <Alert v-if="error && !isLoading" variant="destructive">
-                  <CircleAlert />
                   <AlertTitle>Something went wrong</AlertTitle>
                   <AlertDescription>
                     <p>{{ error.message }}</p>
