@@ -133,8 +133,16 @@ private fun AssistantMessage(
                 state = state,
                 onAction = { event ->
                     when (event) {
-                        // A press is the next user turn; the bubble shows its message.
-                        is OpenUIActionEvent.ContinueConversation -> onSend(event.message, event.message)
+                        is OpenUIActionEvent.ContinueConversation -> {
+                            val turn = buildString {
+                                append(event.message)
+                                event.context?.let { append("\nContext: ${it.toJson()}") }
+                                event.formState?.takeIf { it.keys.isNotEmpty() }?.let {
+                                    append("\nForm state: ${it.toJson()}")
+                                }
+                            }
+                            onSend(turn, event.humanFriendlyMessage.ifBlank { event.message })
+                        }
                         // The renderer opens no link itself: the app does.
                         is OpenUIActionEvent.OpenUrl -> onOpenUrl(event.url)
                         is OpenUIActionEvent.Custom -> Log.i(TAG, "custom action ${event.name} ${event.params.toJson()}")
