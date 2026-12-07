@@ -1,6 +1,8 @@
 .nuxt/
 .output/
+.data/
 node_modules/
-
-# generated OpenUI prompt and schema
-/generated/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
