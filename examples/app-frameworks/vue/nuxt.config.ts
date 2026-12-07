@@ -12,7 +12,6 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
   components: false,
-  alias: { zod: local("zod") },
   app: {
     head: {
       title: "OpenUI + Vue",
@@ -26,7 +25,7 @@ export default defineNuxtConfig({
   },
   vite: {
     plugins: [tailwindcss()],
-    resolve: { dedupe: ["vue", "zod"] },
+    resolve: { alias: { zod: local("zod") }, dedupe: ["vue", "zod"] },
     optimizeDeps: { include: ["@openuidev/vue-lang"] },
   },
 });

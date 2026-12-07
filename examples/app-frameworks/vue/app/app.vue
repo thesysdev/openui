@@ -64,7 +64,9 @@ function onError(errors: OpenUIError[]) {
 <template>
   <div class="flex h-dvh flex-col">
     <header class="flex h-14 shrink-0 items-center justify-between border-b px-4">
-      <h1 class="font-semibold">OpenUI + Vue</h1>
+      <h1 class="flex items-center gap-2 font-semibold">
+        <img src="/favicon.svg" alt="" class="h-5" />OpenUI + Vue
+      </h1>
       <Button variant="ghost" size="icon" aria-label="New chat" title="New chat" @click="clear">
         <SquarePen />
       </Button>
