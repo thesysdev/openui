@@ -1,5 +1,4 @@
-import type { FunctionToolExecutor } from "./tool-loop";
-import type { ChatCompletionTool } from "openai/resources/chat/completions";
+import type { RunnableToolFunctionWithParse } from "openai/lib/RunnableFunction";
 
 function getWeather({ location }: { location: string }): Promise<string> {
   return new Promise((resolve) => {
@@ -91,54 +90,60 @@ function searchWeb({ query }: { query: string }): Promise<string> {
   });
 }
 
-function parseArgs<T>(argsJson: string): T {
-  return JSON.parse(argsJson || "{}") as T;
+type JsonSchema = RunnableToolFunctionWithParse<object>["function"]["parameters"];
+
+/** A tool runTools can call. An error is returned as the tool's result: runTools ends the run when a tool throws. */
+function tool<Args extends object>(
+  name: string,
+  description: string,
+  parameters: JsonSchema,
+  run: (args: Args) => Promise<string>,
+): RunnableToolFunctionWithParse<Args> {
+  return {
+    type: "function",
+    function: {
+      name,
+      description,
+      parameters,
+      parse: (json) => JSON.parse(json || "{}") as Args,
+      function: (args) =>
+        run(args).catch((err: unknown) => JSON.stringify({ error: err instanceof Error ? err.message : String(err) })),
+    },
+  };
 }
 
-export const appToolDeclarations: ChatCompletionTool[] = [
-  {
-    type: "function",
-    function: {
-      name: "get_weather",
-      description: "Get current weather for a location.",
-      parameters: {
-        type: "object",
-        properties: { location: { type: "string", description: "City name" } },
-        required: ["location"],
-        additionalProperties: false,
-      },
+export const appTools = [
+  tool(
+    "get_weather",
+    "Get current weather for a location.",
+    {
+      type: "object",
+      properties: { location: { type: "string", description: "City name" } },
+      required: ["location"],
+      additionalProperties: false,
     },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_stock_price",
-      description: "Get stock price for a ticker symbol.",
-      parameters: {
-        type: "object",
-        properties: { symbol: { type: "string", description: "Ticker symbol, e.g. AAPL" } },
-        required: ["symbol"],
-        additionalProperties: false,
-      },
+    getWeather,
+  ),
+  tool(
+    "get_stock_price",
+    "Get stock price for a ticker symbol.",
+    {
+      type: "object",
+      properties: { symbol: { type: "string", description: "Ticker symbol, e.g. AAPL" } },
+      required: ["symbol"],
+      additionalProperties: false,
     },
-  },
-  {
-    type: "function",
-    function: {
-      name: "search_web",
-      description: "Search the web for information.",
-      parameters: {
-        type: "object",
-        properties: { query: { type: "string", description: "Search query" } },
-        required: ["query"],
-        additionalProperties: false,
-      },
+    getStockPrice,
+  ),
+  tool(
+    "search_web",
+    "Search the web for information.",
+    {
+      type: "object",
+      properties: { query: { type: "string", description: "Search query" } },
+      required: ["query"],
+      additionalProperties: false,
     },
-  },
+    searchWeb,
+  ),
 ];
-
-export const appToolExecutors: Record<string, FunctionToolExecutor> = {
-  get_weather: (argsJson) => getWeather(parseArgs(argsJson)),
-  get_stock_price: (argsJson) => getStockPrice(parseArgs(argsJson)),
-  search_web: (argsJson) => searchWeb(parseArgs(argsJson)),
-};
