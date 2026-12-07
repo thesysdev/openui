@@ -1,3 +1,9 @@
+export { generateSystemPrompt } from "@openuidev/lang-core";
+export type {
+  CloudPromptOptions,
+  SystemPromptOptions,
+  SystemPromptSpec,
+} from "@openuidev/lang-core";
 export type {
   Dashboard,
   DashboardOptions,
