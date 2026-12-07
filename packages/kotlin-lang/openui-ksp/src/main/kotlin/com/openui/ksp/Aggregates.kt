@@ -24,7 +24,7 @@ internal fun OpenUIProcessor.jvmReference(l: KSPropertyDeclaration): String? {
     }
 }
 
-/** Writes `META-INF/openui/exported-library.txt` ([ref], `<class>.<property>`), which the io.github.thesysdev.openui plugin reads. */
+/** Writes `META-INF/openui/exported-library.txt` ([ref], `<class>.<property>`), which the com.openui plugin reads. */
 internal fun OpenUIProcessor.writeExported(ref: String, dependencies: Dependencies) {
     exported = ref
     gen.createNewFile(dependencies, "META-INF.openui", "exported-library", "txt")

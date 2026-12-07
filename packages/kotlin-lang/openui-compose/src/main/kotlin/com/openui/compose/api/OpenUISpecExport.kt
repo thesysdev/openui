@@ -4,7 +4,7 @@ import com.openui.lang.OpenUIInternalApi
 import java.io.File
 
 /**
- * Build-time tool behind the Gradle task `openuiExportSpec` (the io.github.thesysdev.openui plugin): writes
+ * Build-time tool behind the Gradle task `openuiExportSpec` (the com.openui plugin): writes
  * a library's LibrarySpec JSON ([OpenUILibrary.specJson]) to a file, for the backend that builds the
  * system prompt from it (lang-core `generateSystemPrompt`, or the openui CLI).
  *

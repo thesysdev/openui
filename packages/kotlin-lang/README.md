@@ -1,7 +1,7 @@
 # OpenUI for Jetpack Compose
 
 [![Kotlin CI](https://github.com/thesysdev/openui/actions/workflows/kotlin-lang.yml/badge.svg)](https://github.com/thesysdev/openui/actions/workflows/kotlin-lang.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.thesysdev/openui-compose)](https://central.sonatype.com/artifact/io.github.thesysdev/openui-compose)
+[![Maven Central](https://img.shields.io/maven-central/v/com.openui/openui-compose)](https://central.sonatype.com/artifact/com.openui/openui-compose)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
 Render OpenUI Lang, the compact UI language an LLM streams, as native Compose UI built from your own
@@ -14,10 +14,10 @@ The libraries and the Gradle plugin are on Maven Central:
 
 | Coordinate | What |
 | --- | --- |
-| `io.github.thesysdev:openui-compose` | the Compose runtime (an Android library) |
-| `io.github.thesysdev:openui-ksp` | the KSP processor that turns annotated composables into components (build time only) |
-| `io.github.thesysdev:openui-lang` | the parser, which `openui-compose` brings in (Kotlin standard library only) |
-| plugin `io.github.thesysdev.openui` | adds the two above and KSP, and registers `openuiExportSpec` |
+| `com.openui:openui-compose` | the Compose runtime (an Android library) |
+| `com.openui:openui-ksp` | the KSP processor that turns annotated composables into components (build time only) |
+| `com.openui:openui-lang` | the parser, which `openui-compose` brings in (Kotlin standard library only) |
+| plugin `com.openui` | adds the two above and KSP, and registers `openuiExportSpec` |
 
 With the plugin, in an Android app or library module:
 
@@ -26,7 +26,7 @@ With the plugin, in an Android app or library module:
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.github.thesysdev.openui") version "1.3.0"
+    id("com.openui") version "1.3.0"
 }
 openui { library = "AppLibrary" }   // the library openuiExportSpec writes
 ```
@@ -41,8 +41,8 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.14"
 }
 dependencies {
-    implementation("io.github.thesysdev:openui-compose:1.3.0")
-    ksp("io.github.thesysdev:openui-ksp:1.3.0")
+    implementation("com.openui:openui-compose:1.3.0")
+    ksp("com.openui:openui-ksp:1.3.0")
     ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")   // your Kotlin version
 }
 ```

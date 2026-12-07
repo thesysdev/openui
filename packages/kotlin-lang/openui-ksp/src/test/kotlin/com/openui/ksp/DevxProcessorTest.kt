@@ -643,7 +643,7 @@ class DevxProcessorTest {
         assertTrue(("public object AppOpenUI : com.openui.compose.OpenUIModule(\n    components = listOf(\n        m.SeriesModel,\n        m.TabItemModel,\n" +
             "        m.TextContentComponent,\n        m.LineChartComponent,\n        m.TabsComponent,\n        m.CardComponent,\n    ),\n") in module, module)
         assertTrue("    actions = listOf(\n        m.CopyAction,\n    )," in module, module)
-        // Without the option (no io.github.thesysdev.openui plugin) there is none.
+        // Without the option (no com.openui plugin) there is none.
         assertTrue(process(kinds).generated.keys.none { it.endsWith("OpenUI.kt") })
     }
 
