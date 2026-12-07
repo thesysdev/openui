@@ -12,6 +12,7 @@ import {
   onUnmounted,
   onUpdated,
   ref,
+  shallowRef,
   toRaw,
   watch,
   type Component,
@@ -143,6 +144,12 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
     // A remount recovered: its error is reported once and cleared at the next change, as
     // react-lang's unowned error is dropped by its next report.
     let recovered = false;
+    // Something to do on the next change of streaming or of the store or query results (a failed
+    // element to retry, an error to clear): only then are they watched. Watching them in every
+    // element would do work per element on every store write (isStreaming is computed from the
+    // render, which follows the epoch), so typing would slow down as the reply grows.
+    const pending = shallowRef(false);
+    const updatePending = () => (pending.value = !!failed || recovered || removedReported);
     const childKey = ref(0);
     const renders = ref(0);
 
@@ -170,6 +177,7 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
         }
         passed.removed = undefined;
         removedReported = true;
+        updatePending();
         setRenderError(removedBoundary, { component, error });
         return false;
       }
@@ -191,6 +199,7 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
         renders.value++;
       }
       failed = shown;
+      updatePending();
       setRenderError(boundary, { component: shown.typeName, error });
       return false;
     });
@@ -203,12 +212,14 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
         attempt = null;
         failed = null;
         recovered = true;
+        updatePending();
         return;
       }
       attempt = null;
       if (!failed) {
         good = shown;
         recovered = false;
+        updatePending();
         setRenderError(boundary, null);
       }
     };
@@ -222,10 +233,12 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
     const clearRecovered = () => {
       if (removedReported) {
         removedReported = false;
+        updatePending();
         setRenderError(removedBoundary, null);
       }
       if (!recovered) return;
       recovered = false;
+      updatePending();
       setRenderError(boundary, null);
     };
 
@@ -235,6 +248,7 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
       if (failed === good) childKey.value++;
       failed = null;
       attempt = "retry";
+      updatePending();
       renders.value++;
     };
     watch(
@@ -244,10 +258,15 @@ export const ElementRenderer: OptionsComponent<typeof elementProps> = defineComp
         else clearRecovered();
       },
     );
-    watch([ctx.isStreaming, ctx.epoch], () => {
-      if (failed) retry();
-      else clearRecovered();
-    });
+    watch(
+      () => pending.value && `${ctx.isStreaming.value} ${ctx.epoch.value}`,
+      (now, before) => {
+        // Only pending changed: nothing to follow yet
+        if (now === false || before === false) return;
+        if (failed) retry();
+        else clearRecovered();
+      },
+    );
 
     const onVnodeBeforeUpdate = () => (childUpdating = true);
     const onVnodeUpdated = () => (childUpdating = false);
