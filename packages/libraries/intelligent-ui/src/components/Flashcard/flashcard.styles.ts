@@ -89,4 +89,19 @@ export const flashcardStyles = {
     color: ${tokens.faint};
     font-size: 11px;
   `,
+  front: css`
+    .flipped & {
+      display: none;
+    }
+  `,
+  back: css`
+    --_openui-intelligent-flashcard-face-background: ${tokens.surface};
+    --_openui-intelligent-flashcard-word-size: 16px;
+    --_openui-intelligent-flashcard-word-weight: 560;
+    --_openui-intelligent-flashcard-word-spacing: 0;
+    transform: rotateY(180deg);
+    :not(.flipped) & {
+      display: none;
+    }
+  `,
 };
