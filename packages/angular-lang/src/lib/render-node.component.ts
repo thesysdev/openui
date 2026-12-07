@@ -160,6 +160,8 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   private readonly injectedContext = inject(OPENUI_CONTEXT, { optional: true });
   private readonly contextInput = signal<OpenUiContextValue | null>(null);
   private readonly formNameInput = signal<string | undefined>(undefined);
+  /** An entry is failing: only then do context changes render entries again (a retry). */
+  private readonly followsRevision = signal(false);
   private formNameBound = false;
   private entries: Entry[] = [];
   /**
@@ -170,9 +172,12 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
   private renderedLibrary: Library | null | undefined;
 
   constructor() {
-    // React re-renders every element on a context change; here every entry not yet rendered
-    // with this revision is checked again inside its boundary, and failed ones retry.
+    // A failing entry retries when the context changes. Healthy entries follow the store through
+    // their inputs and signals, so the revision is read only while an entry is failing: reading
+    // it in every RenderNode would do work per element on every store write, and typing would
+    // slow down as the reply grows.
     effect(() => {
+      if (!this.followsRevision()) return;
       const ctx = this.contextInput() ?? this.injectedContext;
       const revision = ctx?.revision();
       if (ctx) untracked(() => this.refresh(ctx, revision));
@@ -238,6 +243,7 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
       }
       if (this.place(entry, placed)) placed++;
     }
+    this.updateFollowsRevision();
   }
 
   ngOnDestroy(): void {
@@ -256,13 +262,20 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** The context changed: render every entry not yet rendered with `revision` again. */
+  /** The context changed: retry every failing entry not yet rendered with `revision`. */
   private refresh(ctx: OpenUiContextValue, revision: unknown): void {
     for (const entry of this.entries) {
-      if (entry.kind === "text" || entry.revision === revision) continue;
+      if (entry.kind === "text" || !entry.failing || entry.revision === revision) continue;
       entry.revision = revision;
       this.render(entry, ctx);
     }
+    this.updateFollowsRevision();
+  }
+
+  private updateFollowsRevision(): void {
+    this.followsRevision.set(
+      this.entries.some((entry) => entry.kind === "element" && !!entry.failing),
+    );
   }
 
   /**

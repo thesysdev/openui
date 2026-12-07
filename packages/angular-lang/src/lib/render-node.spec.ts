@@ -114,18 +114,13 @@ describe("OpenUiRenderNodeComponent", () => {
     h.fixture.componentInstance.context.set(first.value);
     await h.settle();
     expect(h.text()).toBe("xa");
-    outside.text = "b";
-    first.bump();
-    await h.settle();
-    expect(h.text()).toBe("xb");
 
+    // Another context renders new instances, which read the value afresh
+    outside.text = "b";
     const second = context();
     h.fixture.componentInstance.context.set(second.value);
     await h.settle();
-    outside.text = "c";
-    second.bump();
-    await h.settle();
-    expect(h.text()).toBe("xc");
+    expect(h.text()).toBe("xb");
   });
 
   it("checks an element once when its value and the revision change together", async () => {
