@@ -126,7 +126,7 @@ OpenUIView(
 ```
 
 - `message.text` is the reply so far: the OpenUI Lang the model has streamed into this message. Your chat code appends each chunk to it as it arrives, and `OpenUIView` recomposes, so the UI builds up while the model writes.
-- `isStreaming` is `true` until the reply ends; set it to `false` after the last chunk. While it is `true`, buttons and form controls are disabled and errors from the unfinished text are held back.
+- `isStreaming` is `true` until the reply ends; set it to `false` after the last chunk. While it is `true`, form fields are disabled and errors are held back until the reply ends.
 - `onAction` runs when the user presses a button or submits a form in the message. Send `event.message` as the next user turn.
 
 `message`, its streaming, and `chat` are your app's own code. The full example below is a working version for an app that has no chat code yet.
