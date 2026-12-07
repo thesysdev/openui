@@ -137,13 +137,30 @@ final class HostedChat {
         settle(seconds: 0.1)
     }
 
-    /// Types `text` into the chat's input, as from the keyboard.
-    func type(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
-        guard let field = Self.find(NSTextField.self, in: window.contentView) else {
+    /// Types `text` into the chat's input or a field with the given accessibility label.
+    func type(_ text: String, fieldLabel: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        if let fieldLabel {
+            guard let field = elements().first(where: {
+                $0.role == .textField && $0.node.accessibilityLabel?() == fieldLabel
+            }), let frame = field.node.accessibilityFrame?() else {
+                return XCTFail("no text field labeled \"\(fieldLabel)\"", file: file, line: line)
+            }
+            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                  timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                  clickCount: 1, pressure: 1) {
+                    window.sendEvent(event)
+                }
+            }
+            settle(seconds: 0.1)
+        } else if let field = Self.find(NSTextField.self, in: window.contentView) {
+            window.makeFirstResponder(field)
+        } else {
             return XCTFail("no text field on screen", file: file, line: line)
         }
-        window.makeFirstResponder(field)
-        guard let editor = field.currentEditor() as? NSTextView else {
+        guard let editor = window.firstResponder as? NSTextView else {
             return XCTFail("the text field takes no input", file: file, line: line)
         }
         editor.insertText(text, replacementRange: editor.selectedRange())

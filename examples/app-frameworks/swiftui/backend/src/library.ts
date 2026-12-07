@@ -25,6 +25,14 @@ orders = Query("get_orders", {}, [])
 rows = Col(@Each(orders, "o", OrderRow(o.item, o.id, o.status, o.total, @OpenUrl(o.trackingUrl))), 1)
 chart = Chart("bar", orders, "item", ["total"])`;
 
+// The return form: its submit sends the form's state back as the next user turn.
+const returnFormExample = `Example 5: The user wants to return something:
+
+root = Card([Title("Request a return", "md"), returnForm])
+returnForm = Form([Input($orderId, "Order ID", "text", null, {required: true}), Select($reason, ["Damaged", "Wrong item", "No longer needed"], "Reason", "Choose a reason", {required: true}), Button("Submit return", @ToAssistant("Request a return"))])
+$orderId = ""
+$reason = ""`;
+
 export function systemPrompt(): string {
   const today = new Date().toISOString().slice(0, 10);
   return generateSystemPrompt({
@@ -32,12 +40,13 @@ export function systemPrompt(): string {
     promptOptions: {
       tools: spec.tools ?? [],
       examples: intelligentUI.examples,
-      toolExamples: [ordersExample],
+      toolExamples: [ordersExample, returnFormExample],
       additionalRules: [
         ...intelligentUI.additionalRules,
         `Today is ${today}.`,
         "Show orders with the get_orders tool; never make up orders.",
         "Show each order as an OrderRow that opens its tracking page with @OpenUrl(o.trackingUrl).",
+        "When the user wants to return an item, show the return form: ask only for the order ID and the reason.",
       ],
     },
   });
