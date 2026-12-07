@@ -18,10 +18,8 @@ export const POST: RequestHandler = async ({ request }) => {
     );
   }
 
-  const client = new OpenAI({
-    baseURL: "https://api.thesys.dev/v1/embed",
-    apiKey: requiredEnv("THESYS_API_KEY"),
-  });
+  // Stop the model when the browser stops reading (the Stop button cancels the body).
+  const abort = new AbortController();
 
   // Resolves on the first chunk, or with the error if the run fails before any output,
   // so a rejected key or rate limit returns as an HTTP error the chat can show.
@@ -36,6 +34,10 @@ export const POST: RequestHandler = async ({ request }) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
       };
       try {
+        const client = new OpenAI({
+          baseURL: "https://api.thesys.dev/v1/embed",
+          apiKey: requiredEnv("THESYS_API_KEY"),
+        });
         await runChatToolLoop({
           client,
           model: DEFAULT_MODEL,
@@ -43,7 +45,7 @@ export const POST: RequestHandler = async ({ request }) => {
           tools: appToolDeclarations,
           executors: appToolExecutors,
           enqueue,
-          signal: request.signal,
+          signal: abort.signal,
         });
       } catch (err) {
         settle(err);
@@ -54,6 +56,7 @@ export const POST: RequestHandler = async ({ request }) => {
         controller.close();
       }
     },
+    cancel: () => abort.abort(),
   });
 
   const error = await started;

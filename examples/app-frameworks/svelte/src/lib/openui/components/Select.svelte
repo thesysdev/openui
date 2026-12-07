@@ -58,7 +58,7 @@
       {#if field.value}{field.value}{:else}<span class="text-muted-foreground">{props.placeholder ?? "Select..."}</span>{/if}
     </Select.Trigger>
     <Select.Content>
-      {#each props.options ?? [] as option (option)}
+      {#each props.options ?? [] as option, i (i)}
         <Select.Item value={option} label={option} />
       {/each}
     </Select.Content>
