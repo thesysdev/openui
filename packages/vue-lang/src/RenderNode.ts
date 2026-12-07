@@ -305,13 +305,20 @@ export function renderDeep(value: unknown): RenderNodeResult {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) {
-    return value.map((v, i) => h(Fragment, { key: i }, [renderDeep(v)]));
+    // An element keyed by its index directly; anything else (text, a nested array) in a keyed
+    // Fragment. A Fragment per element would add two empty text nodes for each one.
+    return value.map((v, i) =>
+      isElement(v)
+        ? h(ElementRenderer, { node: toRaw(v) as ElementNode, key: i })
+        : h(Fragment, { key: i }, [renderDeep(v)]),
+    );
   }
-  if (typeof value === "object" && isElementNode(toRaw(value))) {
-    return h(ElementRenderer, { node: toRaw(value) as ElementNode });
-  }
+  if (isElement(value)) return h(ElementRenderer, { node: toRaw(value) as ElementNode });
   return null;
 }
+
+const isElement = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && isElementNode(toRaw(value));
 
 /**
  * Renders a parsed value (an element, an array, a string) where it sits in a template, as

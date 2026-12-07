@@ -45,3 +45,10 @@ it("passes the evaluated props object itself, not a proxy", () => {
   // A static element is not copied by evaluation, so it is the parsed props object
   expect(seen[0]).toBe(root!.props.children[0]!.props);
 });
+
+it("renders a list's elements without anchor nodes around each one", () => {
+  const { wrapper } = render('root = Stack([Text("a"), Text("b"), Text("c")])');
+  const stack = wrapper.find(".stack").element;
+  // A Fragment per element added two empty text nodes for each
+  expect(stack.childNodes.length).toBeLessThanOrEqual(5);
+});
