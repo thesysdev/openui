@@ -2,16 +2,6 @@
 
 A full-stack example that renders OpenUI Lang with native Compose UI on Android, using [OpenUI for Jetpack Compose](../../../packages/kotlin-lang) (`com.openui:openui-compose`), the [Intelligent UI library for Compose](../../../packages/libraries/intelligent-ui-kotlin) (`com.openui:openui-intelligent-ui`) and a Next.js API backend. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in a Chrome Custom Tab.
 
-<video src="../../../docs/public/videos/jetpack-compose-example-demo.mp4"
-    noControls
-    playsInline
-    muted
-    preload="metadata"
-    className="h-[600px] rounded-lg m-auto"
-    autoPlay
-    loop
-/>
-
 ## Architecture
 
 ```
@@ -47,10 +37,11 @@ jetpack-compose/
             │   ├── OrderRow.kt       # The app's component
             │   ├── Orders.kt         # The get_orders tool and its mock data
             │   ├── ChatScreen.kt     # Chat UI, OpenUIView, actions
+            │   ├── Composer.kt       # The input, in Intelligent UI's field look
             │   ├── ChatViewModel.kt  # The conversation and each answer's state
             │   ├── ChatBackend.kt    # The backend URL and the SSE client
-            │   ├── OrdersTheme.kt    # One palette for Material 3 and Intelligent UI
-            │   └── MainActivity.kt   # Opens links in a Custom Tab
+            │   ├── OrdersTheme.kt    # One palette for Material 3 and Intelligent UI; the light/dark switch
+            │   └── MainActivity.kt   # Light or dark mode; opens links in a Custom Tab
             ├── main/res/xml/network_security_config.xml
             └── test/kotlin/com/openui/example/orders/
                 ├── ChatScreenTest.kt # The chat screen with a scripted backend (Robolectric)
@@ -135,7 +126,7 @@ These are the Android Gradle plugin, Kotlin and KSP versions kotlin-lang is buil
 
 **The tool.** `Orders.kt` declares `get_orders` with `@OpenUITool` (an optional `status` filter) and answers it in `AppTools` with five mock orders, the SwiftUI example's, after a short delay. A real app calls its own API there.
 
-**The chat.** `ChatScreen.kt` is a Material 3 `Scaffold`: a top bar, the messages, two suggestion chips on an empty chat, and an input whose Send button is off while a reply streams. Each assistant message is one `OpenUIView` with `library = AppLibrary` and `tools = AppTools`, and keeps its own renderer state in `ChatViewModel`, so a filled-in form survives rotation. `onAction` handles what the user does:
+**The chat.** `ChatScreen.kt` is a Material 3 `Scaffold`: a top bar, the messages, two suggestion chips on an empty chat, and an input whose Send button is off while a reply streams. The input (`Composer.kt`) is a `BasicTextField` drawn in Intelligent UI's field look from its public theme: a faint fill and border, and on focus a slightly darker border with a soft ring rather than a solid outline. Each assistant message is one `OpenUIView` with `library = AppLibrary` and `tools = AppTools`, and keeps its own renderer state in `ChatViewModel`, so a filled-in form survives rotation. `onAction` handles what the user does:
 
 - `ContinueConversation` (a `@ToAssistant` press or a submitted form) sends the message as the next user turn, with the action's context and the form state appended. The bubble shows the short label.
 - `OpenUrl` (`@OpenUrl`) opens the link in a Chrome Custom Tab (`MainActivity.kt`); Back returns to the chat.
@@ -143,7 +134,7 @@ These are the Android Gradle plugin, Kotlin and KSP versions kotlin-lang is buil
 
 A backend or network failure is shown in the chat; renderer errors are logged.
 
-**The theme.** `OrdersTheme.kt` builds Material 3's colour scheme from Intelligent UI's own colours (`IntelligentTheme.of(darkTheme)`), so the app and the answers share one palette. Both follow the system's light or dark setting; dynamic (wallpaper) colour is off.
+**The theme.** `OrdersTheme.kt` builds Material 3's colour scheme from Intelligent UI's own colours (`IntelligentTheme.of(darkTheme)`), so the app and the answers share one palette. Both start in the system's light or dark setting; the sun/moon button in the top bar switches between them (Intelligent UI's own `sun` and `moon` icons), and the status and navigation bar icons follow. Dynamic (wallpaper) colour is off.
 
 ### The spec (`backend/openui-spec.json`)
 
