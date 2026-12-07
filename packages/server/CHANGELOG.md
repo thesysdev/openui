@@ -1,5 +1,17 @@
 # @openuidev/server
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1858](https://github.com/thesysdev/openui/pull/1858) [`4b7f6e0`](https://github.com/thesysdev/openui/commit/4b7f6e0941cbe7223a9b5c14320c4b6dad704694) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Re-export `generateSystemPrompt` (and its `SystemPromptSpec`, `SystemPromptOptions`, `CloudPromptOptions` types) from `@openuidev/lang-core`, so servers can build the system prompt without installing lang-core themselves.
+
+### Patch Changes
+
+- [#1808](https://github.com/thesysdev/openui/pull/1808) [`1d0c9f5`](https://github.com/thesysdev/openui/commit/1d0c9f5625ea703e765ee4af41e7eebe65b52704) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Input errors the SDK raises itself (`invalid_input`) now carry `status: 400`, so `error.status ?? 500` answers 400 rather than 500.
+- Updated dependencies [[`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221), [`41b0cbf`](https://github.com/thesysdev/openui/commit/41b0cbf6e1f97e733041c43f3720cd1c5692e559), [`fd88769`](https://github.com/thesysdev/openui/commit/fd88769bc0af634e3c845918dd3c49187104d10a), [`026b3d6`](https://github.com/thesysdev/openui/commit/026b3d6e57e47c9cdc6fcfc1905210c863f10296), [`4cabaf6`](https://github.com/thesysdev/openui/commit/4cabaf6e3c8e572fb977062191d663e7b760e5fa), [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221)]:
+  - @openuidev/lang-core@1.3.0
+
 ## 0.6.1
 
 ### Patch Changes
