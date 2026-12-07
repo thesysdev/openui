@@ -14,9 +14,9 @@ same library exists for SwiftUI (`packages/libraries/intelligent-ui-swift`).
 ## Install
 
 Not published to a remote repository yet. It is an Android library (minSdk 26), packaged as the
-runtime packages its own artifacts: the same coordinates (group `io.github.thesysdev`, the runtime's
+runtime packages its own artifacts: the same coordinates (group `com.openui`, the runtime's
 version), the same POM, sources and javadoc jars. Until it is published, include it as a build and
-depend on it next to the `io.github.thesysdev.openui` Gradle plugin, which adds the runtime and its
+depend on it next to the `com.openui` Gradle plugin, which adds the runtime and its
 processor.
 
 ```kotlin
@@ -27,10 +27,10 @@ includeBuild("../openui/packages/libraries/intelligent-ui-kotlin")   // the path
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.github.thesysdev.openui") version "1.3.0"
+    id("com.openui") version "1.3.0"
 }
 dependencies {
-    implementation("io.github.thesysdev:openui-intelligent-ui:1.3.0")
+    implementation("com.openui:openui-intelligent-ui:1.3.0")
 }
 ```
 

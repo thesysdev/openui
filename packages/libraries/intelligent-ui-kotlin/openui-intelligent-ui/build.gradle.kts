@@ -1,13 +1,13 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Intelligent UI (:openui-intelligent-ui): upstream's Intelligent UI library as Compose views, written
-// with the typed API of io.github.thesysdev:openui-compose. An Android library, as the runtime is. It
+// with the typed API of com.openui:openui-compose. An Android library, as the runtime is. It
 // depends on the runtime and on Compose foundation only (the runtime's own Compose version): no
 // Material, no web view. Its tests run on the JVM with Robolectric (RenderScene), with no device.
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.github.thesysdev.openui")
+    id("com.openui")
 }
 
 android {
@@ -41,7 +41,7 @@ openui {
 }
 
 dependencies {
-    api("io.github.thesysdev:openui-compose:${project.version}")
+    api("com.openui:openui-compose:${project.version}")
     testImplementation(kotlin("test-junit"))   // JUnit 4, which Robolectric runs
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
