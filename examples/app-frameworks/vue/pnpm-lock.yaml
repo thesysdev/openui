@@ -15,11 +15,11 @@ importers:
         specifier: ^3.0.0
         version: 3.0.272(vue@3.5.42(typescript@5.9.3))(zod@4.5.4)
       '@openuidev/lang-core':
-        specifier: 0.4.1
-        version: 0.4.1(zod@4.5.4)
+        specifier: 1.3.0
+        version: 1.3.0(zod@4.5.4)
       '@openuidev/vue-lang':
-        specifier: 0.4.2
-        version: 0.4.2(vue@3.5.42(typescript@5.9.3))(zod@4.5.4)
+        specifier: 1.3.0
+        version: 1.3.0(vue@3.5.42(typescript@5.9.3))(zod@4.5.4)
       ai:
         specifier: ^6.0.116
         version: 6.0.272(zod@4.5.4)
@@ -841,8 +841,8 @@ packages:
     resolution: {integrity: sha512-phJnnngGr+xdipkT5DzM9TBMB+xzxRCquwCg/m2uQqkFcMU7BcvkB5njVYR9i/vhuzDAdil3v+rPc8nGFQbzkw==}
     hasBin: true
 
-  '@openuidev/lang-core@0.4.1':
-    resolution: {integrity: sha512-t9XSiORKTgyn6pWv8qqBkgD45PBhORdGWpQAHo3APvj9SYy7YprKURQgmXNu3z6E/Ds8tsLAI+AZjX3errH+jQ==}
+  '@openuidev/lang-core@1.3.0':
+    resolution: {integrity: sha512-vaCeGPUb5++Vqc4LBf0HlACLH/i5xGwKDFyFr8soFG8Pje45H0NzFQKFfzHHlTFmAL91phOS7Jm/AITvWLUa7Q==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -850,8 +850,8 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@openuidev/vue-lang@0.4.2':
-    resolution: {integrity: sha512-jkBA09Y//tktcIW3I32ovtMqL/pp2pX5lgZhaOzmHAEi9t7jMSLkcZayUvE7S6pqyAIKYuRJ30Hb35d3MYMLOQ==}
+  '@openuidev/vue-lang@1.3.0':
+    resolution: {integrity: sha512-Doy2ZqLIGJJuJtlJiIpLFvet93Jzi0do8OV5EN5EvcHfz3ZxB8lZ6OrICHYRmRygrRfh/HobzLuSxj/3pRot0Q==}
     peerDependencies:
       vue: '>=3.5.0'
       zod: ^3.25.0 || ^4.0.0
@@ -1918,10 +1918,6 @@ packages:
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
     engines: {node: '>=18'}
-
-  ci-info@4.4.0:
-    resolution: {integrity: sha512-77PSwercCZU2Fc4sX94eF8k8Pxte6JAwL4/ICZLFjJLqegs7kCuAsqqj/70NQF6TvDpgFjkubQB2FW2ZZddvQg==}
-    engines: {node: '>=8'}
 
   citty@0.1.6:
     resolution: {integrity: sha512-tskPPKEs8D2KPafUypv2gxwJP8h/OaJmC82QQGGDQcHvXX43xF2VDACcJVmZ0EuSxkpO9Kc4MlrA3q0+FG58AQ==}
@@ -4916,14 +4912,13 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/lang-core@0.4.1(zod@4.5.4)':
+  '@openuidev/lang-core@1.3.0(zod@4.5.4)':
     dependencies:
-      ci-info: 4.4.0
       zod: 4.5.4
 
-  '@openuidev/vue-lang@0.4.2(vue@3.5.42(typescript@5.9.3))(zod@4.5.4)':
+  '@openuidev/vue-lang@1.3.0(vue@3.5.42(typescript@5.9.3))(zod@4.5.4)':
     dependencies:
-      '@openuidev/lang-core': 0.4.1(zod@4.5.4)
+      '@openuidev/lang-core': 1.3.0(zod@4.5.4)
       vue: 3.5.42(typescript@5.9.3)
       zod: 4.5.4
     transitivePeerDependencies:
@@ -5743,8 +5738,6 @@ snapshots:
       readdirp: 5.1.1
 
   chownr@3.0.0: {}
-
-  ci-info@4.4.0: {}
 
   citty@0.1.6:
     dependencies:

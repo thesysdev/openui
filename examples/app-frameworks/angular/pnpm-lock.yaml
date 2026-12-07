@@ -27,11 +27,11 @@ importers:
         specifier: 22.1.0
         version: 22.1.0(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@angular/platform-browser@22.1.7(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@openuidev/angular-lang':
-        specifier: 0.4.2
-        version: 0.4.2(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(rxjs@7.8.2)(zod@4.4.3)
+        specifier: 1.3.0
+        version: 1.3.0(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)
       '@openuidev/lang-core':
-        specifier: 0.4.1
-        version: 0.4.1(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)
+        specifier: 1.3.0
+        version: 1.3.0(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)
       ng-zorro-antd:
         specifier: 22.1.0
         version: 22.1.0(55f71db72f2c245fdc5c23adfdc83cd5)
@@ -1027,21 +1027,20 @@ packages:
       '@emnapi/core': ^1.7.1 || ^2.0.0-alpha.4
       '@emnapi/runtime': ^1.7.1 || ^2.0.0-alpha.4
 
-  '@openuidev/angular-lang@0.4.2':
-    resolution: {integrity: sha512-DTEraLa6hP4YUcZgHKFNyije+C9OOwTRYyA2hp8K/jxHllzLXtrOEjsc7s3Vgn7yDEubzRA7zneODGgpmlY7yg==}
+  '@openuidev/angular-lang@1.3.0':
+    resolution: {integrity: sha512-U+V747cRdUm9R3DlZzoSSUtFSQUng0J27xCf5CotQi61amK6fMLAoj82QI4+XR/c1IIofFLYaVMpenUd+KZhsg==}
     engines: {node: ^22.22.3 || ^24.15.0 || ^26.0.0}
     peerDependencies:
       '@angular/common': ^22.1.5
       '@angular/core': ^22.1.5
-      rxjs: ^7.8.2
       zod: ^3.25.0 || ^4.0.0
 
   '@openuidev/cli@0.6.3':
     resolution: {integrity: sha512-phJnnngGr+xdipkT5DzM9TBMB+xzxRCquwCg/m2uQqkFcMU7BcvkB5njVYR9i/vhuzDAdil3v+rPc8nGFQbzkw==}
     hasBin: true
 
-  '@openuidev/lang-core@0.4.1':
-    resolution: {integrity: sha512-t9XSiORKTgyn6pWv8qqBkgD45PBhORdGWpQAHo3APvj9SYy7YprKURQgmXNu3z6E/Ds8tsLAI+AZjX3errH+jQ==}
+  '@openuidev/lang-core@1.3.0':
+    resolution: {integrity: sha512-vaCeGPUb5++Vqc4LBf0HlACLH/i5xGwKDFyFr8soFG8Pje45H0NzFQKFfzHHlTFmAL91phOS7Jm/AITvWLUa7Q==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -1576,10 +1575,6 @@ packages:
   chokidar@5.0.0:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
     engines: {node: '>= 20.19.0'}
-
-  ci-info@4.4.0:
-    resolution: {integrity: sha512-77PSwercCZU2Fc4sX94eF8k8Pxte6JAwL4/ICZLFjJLqegs7kCuAsqqj/70NQF6TvDpgFjkubQB2FW2ZZddvQg==}
-    engines: {node: '>=8'}
 
   cli-cursor@5.0.0:
     resolution: {integrity: sha512-aCj4O5wKyszjMmDT4tZj93kxyydN/K5zPWSCe6/0AV/AA1pqe5ZBIw0a2ZfPQV7lL5/yb5HsUreJ6UFAF1tEQw==}
@@ -3326,12 +3321,11 @@ snapshots:
       '@tybys/wasm-util': 0.10.4
     optional: true
 
-  '@openuidev/angular-lang@0.4.2(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(rxjs@7.8.2)(zod@4.4.3)':
+  '@openuidev/angular-lang@1.3.0(@angular/common@22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)':
     dependencies:
       '@angular/common': 22.1.7(@angular/core@22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.1.7(@angular/compiler@22.1.7)(rxjs@7.8.2)
-      '@openuidev/lang-core': 0.4.1(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)
-      rxjs: 7.8.2
+      '@openuidev/lang-core': 1.3.0(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)
       tslib: 2.8.1
       zod: 4.4.3
     transitivePeerDependencies:
@@ -3354,9 +3348,8 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/lang-core@0.4.1(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)':
+  '@openuidev/lang-core@1.3.0(@modelcontextprotocol/sdk@1.30.0(zod@4.4.3))(zod@4.4.3)':
     dependencies:
-      ci-info: 4.4.0
       zod: 4.4.3
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.30.0(zod@4.4.3)
@@ -3711,8 +3704,6 @@ snapshots:
   chokidar@5.0.0:
     dependencies:
       readdirp: 5.1.1
-
-  ci-info@4.4.0: {}
 
   cli-cursor@5.0.0:
     dependencies:
