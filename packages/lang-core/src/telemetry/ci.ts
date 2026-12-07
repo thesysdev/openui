@@ -1,14 +1,7 @@
-/**
- * CI detection, ported from ci-info v4.4.0 (https://github.com/watson/ci-info).
- * Only `id` and `isCI` are kept; PR detection and vendor names are dropped.
- *
- * MIT License, Copyright (c) 2016 Thomas Watson Steen
- */
+// Ported from ci-info v4.4.0 (MIT, Copyright (c) 2016 Thomas Watson Steen).
 
 type Env = Record<string, string | undefined>;
 
-// A single variable that must be set, all key/value pairs that must match,
-// any one of several variables, or a variable that must contain a substring.
 type EnvCheck =
   string | { any: string[] } | { env: string; includes: string } | Record<string, string>;
 
@@ -68,7 +61,6 @@ const VENDORS: ReadonlyArray<readonly [id: string, check: EnvCheck | EnvCheck[]]
   ["XCODE_SERVER", "XCS"],
 ];
 
-// Generic variables that mark a CI run even when the vendor is unknown.
 const GENERIC_CI_VARS = [
   "BUILD_ID",
   "BUILD_NUMBER",
@@ -93,10 +85,8 @@ function checkEnv(env: Env, check: EnvCheck): boolean {
 }
 
 export function detectCI(env: Env): { id: string | null; isCI: boolean } {
-  // CI=false turns off all detection.
   if (env["CI"] === "false") return { id: null, isCI: false };
 
-  // Like ci-info, the last matching vendor wins.
   let id: string | null = null;
   for (const [vendorId, check] of VENDORS) {
     const checks = Array.isArray(check) ? check : [check];
