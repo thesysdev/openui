@@ -1,5 +1,25 @@
 # @openuidev/lang-core
 
+## 1.3.0
+
+### Minor Changes
+
+- [#1800](https://github.com/thesysdev/openui/pull/1800) [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - New entry `@openuidev/lang-core/runtime`: the renderer runtime (parsing, Cloud bundles, state, queries, mutations, actions and error collection for one rendered message) that the Vue, Svelte and Angular renderers are built on, with `rendersSame`, `createFieldValidator` and `reactive`.
+
+  `createRendererRuntime({ library, initialState, toolProvider, callbacks })` returns a runtime with `render(response, isStreaming)` (memoized `{ view, tree }`), `mount`, `commit`, `unmount`, `subscribe`, `retry`, `getParseResult`, `setRenderError` and `reportOnServer`. The entry resolves through `exports` (and `typesVersions` for types); tools that ignore `exports`, such as webpack 4 or Jest before 28, cannot load it.
+
+### Patch Changes
+
+- [#1800](https://github.com/thesysdev/openui/pull/1800) [`560f24d`](https://github.com/thesysdev/openui/commit/560f24ddd3161884d2c65f0011e9f852b6a20221) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `library.extend`'s no-content-slot error says a content slot is a union of components (or an optional or array of one) and suggests `z.union`.
+
+- [#1841](https://github.com/thesysdev/openui/pull/1841) [`41b0cbf`](https://github.com/thesysdev/openui/commit/41b0cbf6e1f97e733041c43f3720cd1c5692e559) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `library.extend` with slots or overrides works on every zod in the peer range (`^3.25.0 || ^4.0.0`); it called `z.util.mergeDefs`, which zod only has from 4.0.8.
+
+- [#1846](https://github.com/thesysdev/openui/pull/1846) [`fd88769`](https://github.com/thesysdev/openui/commit/fd88769bc0af634e3c845918dd3c49187104d10a) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Renderer runtime: passing a new `initialState` to a mounted renderer no longer fires `onStateUpdate`. It used to fire once with a mixed snapshot: the new form values next to the old `$` bindings.
+
+- [#1856](https://github.com/thesysdev/openui/pull/1856) [`026b3d6`](https://github.com/thesysdev/openui/commit/026b3d6e57e47c9cdc6fcfc1905210c863f10296) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Drop the `ci-info` dependency; CI detection for telemetry is now built in.
+
+- [#1806](https://github.com/thesysdev/openui/pull/1806) [`4cabaf6`](https://github.com/thesysdev/openui/commit/4cabaf6e3c8e572fb977062191d663e7b760e5fa) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - A `$defs` entry in `LibrarySpec` / `LibraryJSONSchema` may use any JSON Schema keyword (`oneOf`, `enum`, `allOf`, `id`), so a generated `spec.json` with such a named type imports as `LibrarySpec` without a cast.
+
 ## 1.2.1
 
 ### Patch Changes
