@@ -80,12 +80,12 @@ val AppLibrary = OpenUILibrary(
 
 `OpenUILibrary(AppOpenUI, root = ScreenComponent)` takes everything a module declares, in source order. List order is prompt order. A duplicate name or a group naming an unknown component throws `OpenUILibraryException`.
 
-| Member                                 | Purpose                                               |
-| :------------------------------------- | :---------------------------------------------------- |
-| `extend(...)`, `extend(FlightsOpenUI)` | Add to a library and keep its root (react-lang `add`) |
-| `specJson`                             | The spec the backend builds the prompt from           |
-| `componentNames`, `component(name)`    | Component names and props, in spec order              |
-| `./gradlew :app:openuiExportSpec`      | Writes `app/build/openui/openui-spec.json`            |
+| Member                                 | Purpose                                                                                |
+| :------------------------------------- | :------------------------------------------------------------------------------------- |
+| `extend(...)`, `extend(FlightsOpenUI)` | Add to a library and keep its root (react-lang `add`)                                  |
+| `specJson`                             | The spec the backend builds the prompt from                                            |
+| `componentNames`, `component(name)`    | Component names and props, in spec order                                               |
+| `./gradlew openuiExportSpec`           | Writes the spec to `openui { specFile }` (default `app/build/openui/openui-spec.json`) |
 
 ## `OpenUIView`
 

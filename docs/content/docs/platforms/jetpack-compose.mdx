@@ -50,7 +50,10 @@ plugins {
     id("com.openui") version "1.3.0"
 }
 
-openui { library = "AppLibrary" } // the library openuiExportSpec writes
+openui {
+    library = "AppLibrary" // the library openuiExportSpec writes
+    specFile = rootProject.file("backend/openui-spec.json") // where it writes the spec
+}
 ```
 
 The plugin adds the runtime, KSP, and the OpenUI processor ([tested versions](/docs/api-reference/kotlin-lang#install)).
@@ -120,10 +123,10 @@ val AppLibrary = OpenUILibrary(AppOpenUI, root = ScreenComponent)
 Export the spec, and again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
 
 ```bash
-./gradlew :app:openuiExportSpec -Popenui.specFile=backend/openui-spec.json
+./gradlew openuiExportSpec
 ```
 
-The path is relative to the root project.
+It writes the file `specFile` names (without it, `app/build/openui/openui-spec.json`).
 
 ## Render a streamed message
 

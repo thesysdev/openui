@@ -91,24 +91,30 @@ enum AppLibrary {
 }
 ```
 
-Export the spec from a unit test, and run it again after you change a component. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
+Keep the spec in a committed file with one unit test. Your backend builds the system prompt from it, as in [One backend prompt](/docs/platforms#one-backend-prompt).
 
-```swift title="SpecExportTests.swift"
+```swift title="OpenUISpecTests.swift"
 import OpenUI
 import XCTest
 @testable import App
 
-final class SpecExportTests: XCTestCase {
-    @MainActor func testExportSpec() throws {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("openui-spec.json")
-        try OpenUI.exportSpec(AppLibrary.library, to: url)
+final class OpenUISpecTests: XCTestCase {
+    @MainActor func testSpec() throws {
+        try OpenUI.checkSpec(AppLibrary.library) // openui-spec.json next to this file
     }
 }
 ```
 
-Replace `App` with your app's module name. At `Tests/AppTests/SpecExportTests.swift`, the test writes `Tests/openui-spec.json`.
+Replace `App` with your app's module name. The first run writes `openui-spec.json`. After that, the test fails when a component changed and the file did not, so CI catches a stale spec. To write the new spec, run the test with `OPENUI_UPDATE_SPEC=1` and commit the file:
+
+```bash
+# An app project: xcodebuild passes only TEST_RUNNER_ variables to the simulator
+TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -scheme App \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:AppTests/OpenUISpecTests
+
+# A Swift package
+OPENUI_UPDATE_SPEC=1 swift test --filter OpenUISpecTests
+```
 
 ## Render a streamed message
 
