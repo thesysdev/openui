@@ -1,10 +1,4 @@
-import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
-
-// Until @openuidev/vue-lang 1.3.0 is on npm, the example links the workspace packages: bundle them
-// and point them at this app's own vue and zod, so the browser never loads two copies.
-const openuiDeps = ["@openuidev/lang-core", "@openuidev/vue-lang"];
-const local = (pkg: string) => fileURLToPath(new URL(`./node_modules/${pkg}`, import.meta.url));
 
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
@@ -20,12 +14,7 @@ export default defineNuxtConfig({
       link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     },
   },
-  nitro: {
-    externals: { inline: openuiDeps },
-  },
   vite: {
     plugins: [tailwindcss()],
-    resolve: { alias: { zod: local("zod") }, dedupe: ["vue", "zod"] },
-    optimizeDeps: { include: ["@openuidev/vue-lang"] },
   },
 });

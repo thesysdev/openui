@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.87.0",
-    "@openuidev/vue-lang": "link:../../../packages/vue-lang",
+    "@openuidev/vue-lang": "^1.3.0",
     "@tanstack/ai": "^1.11.0",
     "@tanstack/ai-vue": "^1.3.0",
     "@vueuse/core": "^15.1.0",

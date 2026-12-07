@@ -12,14 +12,7 @@ Built with [Nuxt 4](https://nuxt.com), [shadcn-vue](https://www.shadcn-vue.com) 
 
 ## Run
 
-Until `@openuidev/vue-lang` 1.3.0 is on npm, this example links the workspace packages, so build them first. From the repository root:
-
-```bash
-pnpm install --frozen-lockfile --filter @openuidev/vue-lang...
-pnpm --filter @openuidev/vue-lang... run build
-```
-
-Then from this folder (Node.js 22.22+ or 24.15+):
+From this example directory (Node.js 22.22+ or 24.15+):
 
 ```bash
 pnpm install --ignore-workspace
