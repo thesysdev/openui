@@ -223,7 +223,7 @@ def get_sales(args, context):
 
 dashboards = openui.define_dashboard(
     library=json.load(open("openui.spec.json")),
-    model="anthropic/claude-sonnet-5.5",
+    model="google/gemini-4-neon-free",
     tools={
         "get_sales": DataTool(
             description="Sales totals by region",
