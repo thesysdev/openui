@@ -1,71 +1,53 @@
-import { env } from "$env/dynamic/private";
-import { library, promptOptions } from "$lib/library";
-import { tools } from "$lib/tools";
-import { createOpenAI } from "@ai-sdk/openai";
-import { generateSystemPrompt } from "@openuidev/lang-core";
-import {
-  convertToModelMessages,
-  createUIMessageStreamResponse,
-  isStepCount,
-  smoothStream,
-  streamText,
-  toUIMessageStream,
-} from "ai";
+import { appTools } from "$lib/server/app-tools";
+import { cloudInstructions } from "$lib/server/cloud-prompt";
+import { DEFAULT_MODEL, requiredEnv } from "$lib/server/env";
+import OpenAI from "openai";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { RequestHandler } from "./$types";
 
-const openai = createOpenAI({
-  apiKey: env.THESYS_API_KEY ?? "",
-  baseURL: "https://api.thesys.dev/v1",
-  // AI SDK always sends stream_options.include_usage; Cloud Completions
-  // then withholds tokens until the stream ends. Drop it so deltas flush.
-  fetch: (input, init) => {
-    if (typeof init?.body === "string") {
-      try {
-        const body = JSON.parse(init.body) as { stream_options?: unknown };
-        if (body.stream_options) {
-          delete body.stream_options;
-          init = { ...init, body: JSON.stringify(body) };
-        }
-      } catch {
-        /* leave the body unchanged */
-      }
-    }
-    return globalThis.fetch(input, init);
-  },
-});
+export const POST: RequestHandler = async ({ request }) => {
+  const { messages } = (await request.json()) as {
+    messages?: ChatCompletionMessageParam[];
+  };
 
-const systemPrompt = generateSystemPrompt({
-  cloud: true,
-  library: library.toSpec(),
-  promptOptions: {
-    examples: promptOptions.examples,
-    preamble: promptOptions.preamble,
-    additionalRules: promptOptions.additionalRules,
-  },
-});
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return Response.json(
+      { error: { message: "messages must be a non-empty ChatCompletionMessageParam[]" } },
+      { status: 400 },
+    );
+  }
 
-export async function POST({ request }: { request: Request }) {
-  const { messages } = await request.json();
+  try {
+    const client = new OpenAI({
+      baseURL: "https://api.thesys.dev/v1/embed",
+      apiKey: requiredEnv("THESYS_API_KEY"),
+    });
 
-  const result = streamText({
-    model: openai.chat("google/gemini-3.6-flash-free"),
-    instructions: systemPrompt,
-    messages: await convertToModelMessages(messages),
-    tools,
-    stopWhen: isStepCount(5),
-    experimental_transform: smoothStream({ chunking: "line" }),
-  });
+    // runTools requests a completion, runs the tools the model calls, sends their results back,
+    // and repeats until the model answers.
+    const runner = client.chat.completions.runTools(
+      {
+        model: DEFAULT_MODEL,
+        messages: [{ role: "system", content: cloudInstructions() }, ...messages],
+        tools: appTools,
+        stream: true,
+      },
+      { maxChatCompletions: 5 },
+    );
 
-  const uiStream = toUIMessageStream({
-    stream: result.stream,
-    // Pass the real error (for example a rejected key) to the client instead of the SDK's generic text.
-    onError: (error) => (error instanceof Error ? error.message : String(error)),
-  });
+    // Wait for the first chunk, so a rejected key or rate limit returns as an HTTP error the chat
+    // can show instead of failing mid-stream.
+    await Promise.race([runner.emitted("chunk"), runner.done()]);
 
-  return createUIMessageStreamResponse({
-    stream: uiStream,
-    headers: {
-      "Cache-Control": "no-cache, no-transform",
-      "X-Accel-Buffering": "no",
-    },
-  });
-}
+    // Every completion's chunks, one JSON object per line. The Stop button cancels this stream,
+    // which aborts the run.
+    return new Response(runner.toReadableStream(), {
+      headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache, no-transform" },
+    });
+  } catch (error) {
+    return Response.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status: (error as { status?: number }).status ?? 500 },
+    );
+  }
+};
