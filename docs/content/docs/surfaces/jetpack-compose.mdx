@@ -114,7 +114,24 @@ It writes the file `specFile` names (without it, `app/build/openui/openui-spec.j
 
 ## Render a streamed message
 
-Use one `OpenUIView` per assistant message. Append each streamed chunk to `message.text`, and set `isStreaming` to `false` when the reply ends. `ChatMessage` and `Chat` are your app's own.
+Use one `OpenUIView` per assistant message. This is all OpenUI needs:
+
+```kotlin
+OpenUIView(
+    source = message.text,
+    isStreaming = message.isStreaming,
+    library = AppLibrary,
+    onAction = { event -> if (event is OpenUIActionEvent.ContinueConversation) chat.send(event.message) },
+)
+```
+
+- `message.text` is the reply so far: the OpenUI Lang the model has streamed into this message. Your chat code appends each chunk to it as it arrives, and `OpenUIView` recomposes, so the UI builds up while the model writes.
+- `isStreaming` is `true` until the reply ends; set it to `false` after the last chunk. While it is `true`, buttons and form controls are disabled and errors from the unfinished text are held back.
+- `onAction` runs when the user presses a button or submits a form in the message. Send `event.message` as the next user turn.
+
+`message`, its streaming, and `chat` are your app's own code. The full example below is a working version for an app that has no chat code yet.
+
+### Full example
 
 ```kotlin title="AssistantMessage.kt"
 package com.example.app
