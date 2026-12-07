@@ -20,7 +20,7 @@ from .conversations.types import (
     ConversationItemStatus,
     LangGraphHistoryMessage,
 )
-from .core.cloud_config import PromptOptions
+from .core.cloud_config import PromptOptions, generate_system_prompt
 from .core.errors import OpenUIApiError
 from .core.resource import Page
 from .frontend_token import FrontendToken
@@ -65,4 +65,5 @@ __all__ = [
     "PromptOptions",
     "ShareAccess",
     "ToolExecutionError",
+    "generate_system_prompt",
 ]

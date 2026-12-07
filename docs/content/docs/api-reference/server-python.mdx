@@ -348,6 +348,49 @@ agent_tools = [
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
+## System prompt
+
+### `generate_system_prompt(*, cloud, library=None, prompt_options=None, instructions=None)`
+
+Builds the system message that turns on OpenUI generation in the Gateway: OpenUI Cloud's config block for your library, then `instructions` after it.
+
+```python title="app/main.py"
+import json
+import os
+
+from openai import OpenAI
+from openui_server import generate_system_prompt
+
+gateway = OpenAI(api_key=os.environ["THESYS_API_KEY"], base_url="https://api.thesys.dev/v1")
+
+with open("openui.spec.json") as spec:
+    system_prompt = generate_system_prompt(cloud=True, library=json.load(spec))
+
+completion = gateway.chat.completions.create(
+    model="openai/gpt-5.5",
+    messages=[
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": "Compare quarterly revenue by region."},
+    ],
+    stream=True,
+)
+```
+
+```python
+generate_system_prompt(
+    *,
+    cloud: Literal[True],
+    library: Mapping[str, Any] | None = None,     # the spec from `openui generate --spec`
+    prompt_options: PromptOptions | None = None,  # examples, preamble, additional_rules
+    instructions: str | None = None,              # prose after the config block
+) -> str
+```
+
+- It returns the same text as `generateSystemPrompt({ cloud: true, ... })` in `@openuidev/server`.
+- Without `library`, the Gateway uses its built-in chat library. `prompt_options` needs a library.
+- Only the Gateway's prompt: `cloud=False` raises `ValueError`. For a prompt you send to your own model, run `openui generate`, which writes it next to the spec.
+- Raises `ValueError` for an invalid library, with every issue, or for `prompt_options` without a library.
+
 ## SDK integrations
 
 The client has a namespace for each SDK it works with. Each takes and returns that SDK's own types.
@@ -588,11 +631,12 @@ def error_response(error: Exception) -> JSONResponse:
 
 ## Exports
 
-| Export                                                 | Description                         |
-| :----------------------------------------------------- | :---------------------------------- |
-| `OpenUIClient`, `AsyncOpenUIClient`                    | The clients                         |
-| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard` |
-| `OpenUIApiError`, `ToolExecutionError`, `AutofixError` | The [error classes](#errors)        |
+| Export                                                 | Description                                   |
+| :----------------------------------------------------- | :-------------------------------------------- |
+| `OpenUIClient`, `AsyncOpenUIClient`                    | The clients                                   |
+| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard`           |
+| `generate_system_prompt`                               | The Gateway's [system prompt](#system-prompt) |
+| `OpenUIApiError`, `ToolExecutionError`, `AutofixError` | The [error classes](#errors)                  |
 
 Types:
 

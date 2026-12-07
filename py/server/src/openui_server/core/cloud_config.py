@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import (
     TYPE_CHECKING,
     Any,
+    Literal,
     TypedDict,
 )
 
@@ -27,6 +28,10 @@ class PromptOptions(TypedDict, total=False):
 
 
 CONFIG_MARKER = "]]>openui:config\n"
+
+# Wire pin for OpenUI Cloud's built-in chat library, used when you pass no library. Cloud rejects a
+# non-numeric or too-old version.
+CLOUD_CHAT_LIBRARY_VERSION = "0.1.0"
 
 
 _REF = re.compile(r"^#/\$defs/(.+)$")
@@ -149,3 +154,34 @@ def cloud_config(
 
 def config_block(config: Mapping[str, Any]) -> str:
     return CONFIG_MARKER + json_text(config)
+
+
+def generate_system_prompt(
+    *,
+    cloud: Literal[True],
+    library: Mapping[str, Any] | None = None,
+    prompt_options: PromptOptions | None = None,
+    instructions: str | None = None,
+) -> str:
+    """The system prompt for OpenUI Cloud: its config block for your library spec, or for Cloud's
+    built-in chat library without one, then `instructions` after it. Raises ValueError for an
+    invalid library, or `prompt_options` without a library.
+
+    Only Cloud's prompt: for a prompt you send to your own model, run `openui generate`, which
+    writes it next to the library spec."""
+    if cloud is not True:
+        raise ValueError(
+            "openui-server builds only OpenUI Cloud's prompt: pass cloud=True. For your own model,"
+            " run `openui generate`, which writes the prompt next to the library spec."
+        )
+    if library is not None:
+        config = cloud_config(library, prompt_options)
+    elif _cloud_prompt_options(prompt_options):
+        raise ValueError(
+            "[generateSystemPrompt] prompt_options requires a library: the built-in library"
+            " ignores it."
+        )
+    else:
+        config = {"libraryVersion": CLOUD_CHAT_LIBRARY_VERSION}
+    block = config_block(config)
+    return f"{block}\n{instructions}" if instructions else block

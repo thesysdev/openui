@@ -1,6 +1,6 @@
 # openui-server
 
-Server utilities for [OpenUI Cloud](https://openui.com), in Python: frontend tokens, your users' conversations and saved artifacts, live dashboards built from your own data tools, and Autofix for model output in OpenUI Lang. It's the Python twin of [`@openuidev/server`](https://www.npmjs.com/package/@openuidev/server) and is released with it, at the same version.
+Server utilities for [OpenUI Cloud](https://openui.com), in Python: frontend tokens, your users' conversations and saved artifacts, live dashboards built from your own data tools, Autofix for model output in OpenUI Lang, and the Gateway's system prompt. It's the Python twin of [`@openuidev/server`](https://www.npmjs.com/package/@openuidev/server) and is released with it, at the same version.
 
 ```bash
 pip install openui-server
