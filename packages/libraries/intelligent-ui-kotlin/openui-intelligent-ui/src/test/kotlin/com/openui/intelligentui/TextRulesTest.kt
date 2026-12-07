@@ -72,6 +72,16 @@ class TextRulesTest {
         assertEquals(ListLayout.WideTimeline, wide.layout)
         assertTrue(wide.line && wide.rows.all { it.timeDot })
         assertEquals(ListLayout.Wide, ListPlan.of(listOf("Noon"), null, false).layout)
+        // An emoji is one character whatever its length: the 24dp lane, not the wide one; with a time, wide.
+        assertEquals(ListLayout.Lane, ListPlan.of(listOf("\uD83C\uDF2B\uFE0F", "\uD83D\uDD52"), null, false).layout)
+        assertEquals(ListLayout.Lane, ListPlan.of(listOf("\uD83D\uDD52"), null, false).layout)
+        assertEquals(ListLayout.Lane, ListPlan.of(listOf("\u26A0\uFE0F"), OIUListMarker.none, false).layout)
+        assertEquals(ListLayout.Wide, ListPlan.of(listOf("\uD83C\uDF2B\uFE0F", "9:30"), null, false).layout)
+        assertEquals(ListLayout.Wide, ListPlan.of(listOf("\uD83C\uDF2B\uFE0F\uD83C\uDF2B\uFE0F"), null, false).layout)
+        // A narrow window: the wide lane is 64 with a gap of 20 (upstream's max-width: 640px).
+        val compact = ListPlan.of(listOf("Noon"), null, false, compact = true)
+        assertEquals(64f to 20f, compact.lane.value to compact.gap.value)
+        assertEquals(76f to 16f, ListPlan.of(listOf("Noon"), null, false).let { it.lane.value to it.gap.value })
         // No line on a timeline without markers.
         assertFalse(ListPlan.of(listOf(null), OIUListMarker.none, true).line)
         // An unmarked row next to a wide one: its marker cell is gone, the body takes the lane.

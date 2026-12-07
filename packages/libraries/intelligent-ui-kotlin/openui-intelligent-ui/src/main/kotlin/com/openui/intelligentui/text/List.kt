@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.openui.annotations.OpenUIComponent
 import com.openui.annotations.OpenUIName
 import com.openui.lang.OpenUIElement
+import java.text.BreakIterator
 
 /** List's markers. */
 public enum class OIUListMarker { bullet, number, none }
@@ -78,7 +80,9 @@ public fun OIUList(items: List<OIUListEntry>, modifier: Modifier = Modifier, mar
     // Read here, not inside remember: an item whose marker changed is still an equal item, so the
     // markers themselves key the plan.
     val markers = items.map { (it as? OIUListEntry.Item)?.v?.marker }
-    val plan = remember(markers, marker, timeline) { ListPlan.of(markers, marker, timeline == true) }
+    // Upstream's `@media (max-width: 640px)`: the window's width stands in for the viewport.
+    val compact = LocalWindowInfo.current.containerDpSize.width <= 640.dp
+    val plan = remember(markers, marker, timeline, compact) { ListPlan.of(markers, marker, timeline == true, compact) }
     val base = inheritedTextStyle
     val emDp = with(LocalDensity.current) { base.em.toDp() }
     val inheritedRich = LocalOIURichListTitle.current
@@ -203,21 +207,23 @@ internal data class ListPlan(
     val wide: Boolean,
     val layout: ListLayout,
     val rows: List<ListRow>,
+    /** A narrow window (640dp or less): the wide lane is narrower. */
+    val compact: Boolean = false,
 ) {
     /** The marker lane's width. */
     val lane: Dp get() = when (layout) {
         ListLayout.Stack -> 0.dp
         ListLayout.Dots -> 14.dp
         ListLayout.Lane -> 24.dp
-        ListLayout.Wide, ListLayout.WideTimeline -> 76.dp
+        ListLayout.Wide, ListLayout.WideTimeline -> if (compact) 64.dp else 76.dp
     }
 
     /** The gap between the lane and the body. */
     val gap: Dp get() = when (layout) {
         ListLayout.Stack, ListLayout.Lane -> 12.dp
         ListLayout.Dots -> 8.dp
-        ListLayout.Wide -> 16.dp
-        ListLayout.WideTimeline -> 24.dp
+        ListLayout.Wide -> if (compact) 20.dp else 16.dp
+        ListLayout.WideTimeline -> if (compact) 20.dp else 24.dp
     }
 
     /** Whether the timeline line joins the markers. */
@@ -227,16 +233,26 @@ internal data class ListPlan(
         /** `^[0-9A-Za-z]{1,2}$`: a step chip's marker. */
         fun isStep(marker: String?): Boolean = marker != null && marker.length in 1..2 && marker.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
 
+        /** One visible character that is not a letter or digit: an emoji, however many code units it takes. */
+        fun isSymbol(marker: String?): Boolean {
+            if (marker.isNullOrEmpty() || marker.any(Char::isLetterOrDigit)) return false
+            val characters = BreakIterator.getCharacterInstance().apply { setText(marker) }
+            return characters.next() == marker.length
+        }
+
         /** The plan for items with these [markers] (null for a plain string item or no marker). */
-        fun of(markers: List<String?>, marker: OIUListMarker?, timeline: Boolean): ListPlan {
+        fun of(markers: List<String?>, marker: OIUListMarker?, timeline: Boolean, compact: Boolean = false): ListPlan {
             val kind = marker ?: OIUListMarker.bullet
-            // JavaScript's length counts UTF-16 units, as String.length does.
-            val wide = markers.any { it != null && it.length > 2 }
+            // Upstream counts UTF-16 units (JavaScript's length), so an emoji with a variation selector
+            // takes the wide lane meant for a time. Here an emoji is one character: it takes the 24dp lane,
+            // which leaves the words room on a phone.
+            val wide = markers.any { it != null && it.length > 2 && !isSymbol(it) }
             val customs = markers.map { it?.takeIf(String::isNotEmpty) }
             val chips = customs.any(::isStep)
+            val symbols = customs.any(::isSymbol)
             val layout = when {
                 wide -> if (timeline) ListLayout.WideTimeline else ListLayout.Wide
-                chips -> ListLayout.Lane
+                chips || symbols -> ListLayout.Lane
                 kind == OIUListMarker.none -> ListLayout.Stack
                 kind == OIUListMarker.bullet && !timeline -> ListLayout.Dots
                 else -> ListLayout.Lane
@@ -250,14 +266,14 @@ internal data class ListPlan(
                     timeDot = custom != null && !step && timeline && wide,
                 )
             }
-            return ListPlan(kind, timeline, wide, layout, rows)
+            return ListPlan(kind, timeline, wide, layout, rows, compact)
         }
     }
 }
 
 /** The vertical line from below this row's marker to the next row (`top: 1.7em; bottom: 0.15em`). */
 private fun DrawScope.drawTimelineLine(plan: ListPlan, em: Dp, colors: IntelligentColors) {
-    val x = if (plan.wide) (plan.lane + 7.dp).toPx() else 11.5.dp.toPx()
+    val x = if (plan.wide) (plan.lane + if (plan.compact) 9.dp else 7.dp).toPx() else 11.5.dp.toPx()
     val top = (em * 1.7f).toPx()
     val bottom = size.height - (em * 0.15f).toPx()
     if (bottom <= top) return
@@ -267,7 +283,7 @@ private fun DrawScope.drawTimelineLine(plan: ListPlan, em: Dp, colors: Intellige
 /** The ring just past a time on a wide timeline (`left: lane + 4px; top: 0.55em`). */
 private fun DrawScope.drawTimeDot(plan: ListPlan, em: Dp, colors: IntelligentColors) {
     val d = 9.dp.toPx()
-    val left = mirror((plan.lane + 4.dp).toPx(), d)
+    val left = mirror((plan.lane + if (plan.compact) 6.dp else 4.dp).toPx(), d)
     val center = Offset(left + d / 2, (em * 0.55f).toPx() + d / 2)
     drawCircle(colors.canvas, d / 2, center)
     drawCircle(colors.ink, d / 2 - 1.dp.toPx(), center, style = Stroke(2.dp.toPx()))
