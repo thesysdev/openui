@@ -15,10 +15,6 @@ on:
   pull_request:
     paths:
       - "packages/kotlin-lang/**"
-      - "packages/lang-core/**"
-      - "packages/react-lang/**"
-      - "packages/react-ui/**"
-      - "pnpm-lock.yaml"
       - ".github/workflows/kotlin-lang.yml"
   workflow_dispatch:
 
