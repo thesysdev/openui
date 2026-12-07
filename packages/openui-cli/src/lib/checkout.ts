@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { copyIntoDir } from "./copy-into-dir";
 import { isTruthyEnv } from "./env";
 import { CreateError } from "./errors";
 import { gitMissingMessage } from "./git-preflight";
@@ -228,8 +229,6 @@ export async function checkoutSource(
 }
 
 function copyDir(from: string, to: string) {
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(to), { recursive: true });
   const gitDir = path.join(from, ".git");
-  fs.cpSync(from, to, { recursive: true, filter: (src) => src !== gitDir });
+  copyIntoDir(from, to, (src) => src !== gitDir);
 }
