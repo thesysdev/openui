@@ -1,79 +1,92 @@
-# OpenUI Svelte Chat
+# OpenUI + Svelte
 
-A chat application built with [SvelteKit](https://svelte.dev/docs/kit), [Vercel AI SDK](https://ai-sdk.dev), and [`@openuidev/svelte-lang`](../../../packages/svelte-lang/) — demonstrating how to render structured LLM output as live Svelte components.
+A chat app where the model answers with live Svelte components (cards, stats, tables, charts, forms) that render while the response streams in. Built with SvelteKit, [shadcn-svelte](https://shadcn-svelte.com) and [`@openuidev/svelte-lang`](../../../packages/svelte-lang/README.md).
 
-## How it works
+## Prerequisites
 
-1. **User sends a message** via the chat input
-2. **Server streams a response** using the Vercel AI SDK with OpenAI, guided by a system prompt written in openui-lang syntax
-3. **`@openuidev/svelte-lang` Renderer** parses the streaming openui-lang text and renders it as Svelte components in real time
-4. **Tool calls** (weather, stocks, math, web search) are displayed inline with status indicators
+- Node.js 20+
+- pnpm 10
+- An OpenUI Cloud API key ([console.thesys.dev/keys](https://console.thesys.dev/keys))
 
-## Setup
+## Run
 
-### Prerequisites
+Until `@openuidev/svelte-lang` 1.3.0 is published on npm, this example links the packages in this repo. Build them once from the repo root:
 
-- Node.js 18+
-- pnpm, npm, or Bun
-- An OpenUI Cloud API key (https://console.thesys.dev/keys)
+```bash
+pnpm install --frozen-lockfile --filter @openuidev/svelte-lang...
+pnpm --filter @openuidev/svelte-lang... run build
+```
 
-### Install dependencies
-
-From this example directory:
+Then, from this example directory:
 
 ```bash
 pnpm install --ignore-workspace
-```
-
-### Configure environment
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and add your OpenUI Cloud API key:
-
-```
-THESYS_API_KEY=sk-th-...
-```
-
-### Run
-
-```bash
+cp .env.example .env   # then add your key
 pnpm dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open [http://localhost:5173](http://localhost:5173). The dev server uses `PORT` when it is set.
+
+## Environment
+
+| Variable         | Description                                                                                      |
+| :--------------- | :----------------------------------------------------------------------------------------------- |
+| `THESYS_API_KEY` | OpenUI Cloud key ([console.thesys.dev/keys](https://console.thesys.dev/keys), or `pnpm generate:apiKey`). |
 
 ## Project structure
 
 ```
 src/
 ├── routes/
-│   ├── +page.svelte           # Chat UI with AI SDK Chat class + OpenUI Renderer
-│   ├── +layout.svelte         # Root layout (imports Tailwind)
-│   ├── +layout.ts             # Disables SSR (client-side rendering)
-│   └── api/chat/+server.ts    # AI SDK streaming endpoint
-├── lib/
-│   ├── library.ts             # OpenUI component definitions (Stack, Card, TextContent, Button)
-│   ├── tools.ts               # AI tool definitions (weather, stocks, math, search)
-│   └── components/            # Svelte component renderers
-│       ├── Stack.svelte
-│       ├── Card.svelte
-│       ├── TextContent.svelte
-│       └── Button.svelte
+│   ├── +page.svelte             # The chat page, built from shadcn-svelte's chat components
+│   └── api/chat/+server.ts      # OpenUI Cloud Completions proxy + app tools
+└── lib/
+    ├── server/                  # env, cloud prompt, app tools and the tool loop
+    ├── chat/                    # The action handler and the SSE reader
+    ├── openui/
+    │   ├── library.ts           # The component library and prompt options
+    │   └── components/          # One .svelte file per component; each exports its own schema
+    └── components/ui/           # shadcn-svelte components (message-scroller, message, bubble, input-group, ...)
 ```
 
-## Adding components
+## Backend
 
-1. Create a Svelte component in `src/lib/components/`
-2. Define it with `defineComponent()` in `src/lib/library.ts`
-3. Export it from `src/lib/library.ts`; the API builds the system prompt from the library at runtime
+`src/routes/api/chat/+server.ts` works like the React examples (`examples/design-systems/shadcn`):
+
+1. It calls OpenUI Cloud's Chat Completions API (`https://api.thesys.dev/v1/embed`) through the `openai` SDK with `THESYS_API_KEY` and the model `google/gemini-3.6-flash-free` (`src/lib/server/env.ts`).
+2. The system prompt is Cloud's managed prompt block: `generateSystemPrompt({ cloud: true, library, promptOptions })` in `src/lib/server/cloud-prompt.ts`.
+3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `src/lib/server/app-tools.ts`) run on the server in `runChatToolLoop` (`src/lib/server/tool-loop.ts`) until the model answers.
+4. Only the answer text streams back, as Chat Completions SSE: `data: <chunk>` frames, then `data: [DONE]`. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
+
+The page keeps the chat with TanStack AI (`createChat` from `@tanstack/ai-svelte`: messages, send, stop, loading, error and retry). Its `fetcher` (`src/lib/chat/stream.ts`) posts the thread as `{ messages: [{ role, content }] }` and turns each SSE chunk's text into a TanStack text event.
+
+## Add a component
+
+1. Create `src/lib/openui/components/YourComponent.svelte`. Export its props schema from `<script module>`; the key order is the argument order in OpenUI Lang:
+
+   ```svelte
+   <script module lang="ts">
+     import { z } from "zod/v4";
+     export const schema = z.object({ title: z.string(), children: z.array(z.unknown()) });
+   </script>
+
+   <script lang="ts">
+     import type { ComponentRenderProps } from "@openuidev/svelte-lang";
+     let { props, renderNode }: ComponentRenderProps<typeof schema> = $props();
+   </script>
+
+   <section><h3>{props.title}</h3>{@render renderNode(props.children)}</section>
+   ```
+
+   Read the streaming state and fire actions through `const ui = getOpenUIContext()` (`ui.isStreaming`, `ui.triggerAction`), and the enclosing form's name with `getFormName()`. A field keeps its value with `createStateField(() => props.name)` and binds it with `bind:value={field.value}`.
+2. Register it in `src/lib/openui/library.ts`: `import YourComponent, { schema as YourComponentSchema } from "./components/YourComponent.svelte"` and `defineComponent({ name, props: YourComponentSchema, description, component: YourComponent })`. Add its schema to the children of the containers that may hold it (Stack, Card, Row).
+
+The server builds the system prompt from the library, so the model sees the new component on the next request. To build on a library instead of editing it, use `library.extend({ components: { add: [MyComponent] } })`.
 
 See the [`@openuidev/svelte-lang` README](../../../packages/svelte-lang/README.md) for the full API.
 
 ## Verify
 
 ```bash
-pnpm verify
+pnpm verify   # typecheck, lint and build
 ```
