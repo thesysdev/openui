@@ -24,6 +24,8 @@ export const RELIABILITY_SETUP_PROMPT = `${INSTALL_SKILL} Then set up OpenUI rel
    reliability prompt's shape and, like it, for an existing OpenUI app.
    Observability runs on OpenUI Gateway for now, so there is one setup, and
    the agent plans the Gateway integration and confirms it with the user
-   before changing anything. When ingestion plus the UI SDK ships, this
+   before changing anything. Gateway leaves Observability off until it is
+   turned on in the Console, which only the user can do, so the agent
+   reminds them before checking for sessions. When ingestion plus the UI SDK ships, this
    becomes a pick between the two, as reliability's is. */
-export const OBSERVABILITY_SETUP_PROMPT = `${INSTALL_SKILL} Then set up OpenUI Observability for me by integrating OpenUI Gateway. Plan the integration and confirm it with me before making any changes. Then use the skill to move my app onto Gateway and check that my sessions show up in the console.`;
+export const OBSERVABILITY_SETUP_PROMPT = `${INSTALL_SKILL} Then set up OpenUI Observability for me by integrating OpenUI Gateway. Plan the integration and confirm it with me before making any changes. Then use the skill to move my app onto Gateway. Observability is off until it is turned on in the OpenUI Console, so remind me to turn it on there, then check that my sessions show up in the console.`;
