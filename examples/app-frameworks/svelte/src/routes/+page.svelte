@@ -105,16 +105,17 @@
                   <MessageScroller.Item messageId="thinking">
                     <Message.Root>
                       <Message.Content>
-                        <div class="text-muted-foreground flex items-center gap-2"><Spinner /> Thinking</div>
+                        <div class="text-muted-foreground flex items-center gap-2"><Spinner /> Thinking...</div>
                       </Message.Content>
                     </Message.Root>
                   </MessageScroller.Item>
                 {/if}
                 {#if chat.error && !chat.isLoading}
                   <Alert.Root variant="destructive">
-                    <Alert.Description class="flex items-center justify-between gap-3">
-                      {chat.error.message}
-                      <Button variant="outline" size="sm" onclick={chat.reload}>Retry</Button>
+                    <Alert.Title>Something went wrong</Alert.Title>
+                    <Alert.Description>
+                      <p>{chat.error.message}</p>
+                      <Button variant="outline" size="sm" class="mt-2" onclick={chat.reload}>Retry</Button>
                     </Alert.Description>
                   </Alert.Root>
                 {/if}
