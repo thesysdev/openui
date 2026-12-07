@@ -10,14 +10,7 @@ A chat app where the model answers with live Svelte components (cards, stats, ta
 
 ## Run
 
-Until `@openuidev/svelte-lang` 1.3.0 is published on npm, this example links the packages in this repo. Build them once from the repo root:
-
-```bash
-pnpm install --frozen-lockfile --filter @openuidev/svelte-lang...
-pnpm --filter @openuidev/svelte-lang... run build
-```
-
-Then, from this example directory:
+From this example directory:
 
 ```bash
 pnpm install --ignore-workspace
