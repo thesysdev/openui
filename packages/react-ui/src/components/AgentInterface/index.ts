@@ -14,5 +14,11 @@ export type { SidebarItemProps } from "./SidebarItem";
 export { ThemeModeToggle } from "./ThemeModeToggle";
 export type { ThemeModeToggleProps } from "./ThemeModeToggle";
 export type { ThreadHeaderProps } from "./ThreadHeader";
+export type {
+  GetThreadMenuActions,
+  ThreadListProps,
+  ThreadMenuAction,
+  ThreadMenuContext,
+} from "./ThreadList";
 export { WelcomeGlow } from "./WelcomeGlow";
 export type { WorkspaceProps } from "./Workspace";

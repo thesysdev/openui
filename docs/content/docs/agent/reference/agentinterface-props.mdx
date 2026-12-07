@@ -26,6 +26,7 @@ The only required prop is `llm`. Everything else is optional and falls back to a
 | `labels`               | `AgentInterfaceLabels`                        | No       | built-in labels                |
 | `starters`             | `ConversationStarterProps[]`                  | No       | none                           |
 | `starterVariant`       | `"short" \| "long" \| "card"`                 | No       | none                           |
+| `getThreadMenuActions` | `GetThreadMenuActions`                        | No       | none                           |
 | `path`                 | `string`                                      | No       | none (uncontrolled)            |
 | `defaultPath`          | `string`                                      | No       | thread view (`undefined`)      |
 | `onNavigate`           | `(next: string \| undefined) => void`         | No       | none (uncontrolled)            |
@@ -150,6 +151,31 @@ Set `disableThemeProvider` to `true` when `AgentInterface` is mounted inside an 
 | `labels`    | `AgentInterfaceLabels` | No       | built-in labels | Text for the artifact browser and workspace: `{ defaultCategory?, workspaceToggle?, tabs? }`. |
 
 These feed the default `SidebarHeader` and `MobileHeader`. To go further, replace those slots. See [Sidebar](/docs/agent/customize/sidebar).
+
+## Thread menu actions
+
+Use `getThreadMenuActions` to add context-aware links or callbacks to each thread's overflow menu. The callback receives `{ id, title, isSelected, isRunning }`, where `isRunning` is true only for the selected thread while its response is streaming.
+
+```tsx
+<AgentInterface
+  llm={llm}
+  getThreadMenuActions={({ id, isRunning }) =>
+    isRunning
+      ? []
+      : [
+          {
+            id: "inspect-session",
+            label: "Inspect session",
+            href: `/sessions/${encodeURIComponent(id)}`,
+            target: "_blank",
+            rel: "noopener noreferrer",
+          },
+        ]
+  }
+/>
+```
+
+Each action must have a stable `id` and `label`, plus either `href` for a real anchor or `onSelect` for an in-app callback. An optional `icon` renders before the label.
 
 ## Starters
 

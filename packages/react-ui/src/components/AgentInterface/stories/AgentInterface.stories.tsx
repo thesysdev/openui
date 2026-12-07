@@ -2,6 +2,7 @@ import type { Message } from "@openuidev/react-headless";
 import {
   ArrowLeft,
   BookOpen,
+  ExternalLink,
   FileText,
   HelpCircle,
   MessageSquare,
@@ -164,6 +165,31 @@ export const Default = {
       llm={defaultLLM}
       logoUrl={logoUrl}
       agentName="OpenUI"
+    />
+  ),
+};
+
+/** Extra per-thread menu actions (link or callback) rendered above Rename and Delete. */
+export const ThreadMenuActions = {
+  render: () => (
+    <AgentInterface
+      storage={populatedStorage}
+      llm={defaultLLM}
+      logoUrl={logoUrl}
+      agentName="OpenUI"
+      getThreadMenuActions={({ id }) => [
+        {
+          id: "inspect-session",
+          label: "Inspect session",
+          icon: <ExternalLink size={14} />,
+          href: `#/sessions/${encodeURIComponent(id)}`,
+        },
+        {
+          id: "copy-id",
+          label: "Copy thread ID",
+          onSelect: () => void navigator.clipboard?.writeText(id),
+        },
+      ]}
     />
   ),
 };
