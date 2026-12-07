@@ -16,68 +16,31 @@
   outline-offset: -3px;
 }
 
-.leftPrizes,
-.rightPrizes {
+.leftFire,
+.rightFire {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   align-self: stretch;
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.6vw, 26px);
   overflow: hidden;
   isolation: isolate;
 }
 
-.rightPrizes {
-  flex-direction: row-reverse;
-}
-
-:is(.leftPrizes, .rightPrizes) img:first-child {
-  margin-inline: min(15%, 78px) 0;
-}
-
-.rightPrizes img:first-child {
-  margin-inline: 0 min(15%, 78px);
-}
-
 /* The loop tiles at its natural aspect ratio. Each side ends at the center content. */
-:is(.leftPrizes, .rightPrizes)::before,
-:is(.leftPrizes, .rightPrizes)::after {
+:is(.leftFire, .rightFire)::before {
   content: "";
   position: absolute;
   inset: auto 0 0;
   z-index: -1;
-  height: 51px;
+  height: 39px;
   background: url("./fire.webp") left top / auto 8000% repeat-x;
   mask-image: linear-gradient(to right, black max(50%, 100% - 76px), transparent 99%);
   pointer-events: none;
 }
 
-:is(.leftPrizes, .rightPrizes)::after {
-  z-index: 1;
-  height: 38px;
-  bottom: -19px;
-  background-position-x: -3px;
-  filter: brightness(1.24) hue-rotate(12deg);
-}
-
-.rightPrizes::before,
-.rightPrizes::after {
+.rightFire::before {
   scale: -1 1;
-}
-
-:is(.leftPrizes, .rightPrizes) img {
-  filter: drop-shadow(1px 2px 1px rgb(66 14 0 / 50%));
-  flex: none;
-  height: 43px;
-  width: auto;
-  rotate: -7deg;
-}
-
-:is(.leftPrizes, .rightPrizes) img + img {
-  height: 38px;
-  rotate: 6deg;
+  background-position-x: -89px;
 }
 
 .shiro {
@@ -121,20 +84,10 @@
   margin-left: 5px;
 }
 
-@media (max-width: 760px) {
-  :is(.leftPrizes, .rightPrizes) img + img {
-    display: none;
-  }
-}
-
 @media (max-width: 540px) {
   .shiro {
     width: 39px;
     margin: 0 4px -3px 2px;
-  }
-
-  :is(.leftPrizes, .rightPrizes) img {
-    height: 36px;
   }
 
   .title {
@@ -162,20 +115,12 @@
     font-size: 18px;
   }
 
-  :is(.leftPrizes, .rightPrizes) img {
-    height: 30px;
-  }
-
   .cta svg {
     display: none;
   }
 }
 
 @media (max-width: 340px) {
-  :is(.leftPrizes, .rightPrizes) img {
-    height: 26px;
-  }
-
   .cta {
     padding-inline: 6px;
     margin-left: 6px;
@@ -183,22 +128,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.leftPrizes, .rightPrizes)::before,
-  :is(.leftPrizes, .rightPrizes)::after {
+  :is(.leftFire, .rightFire)::before {
     animation: burn 4s steps(80, jump-none) infinite;
   }
 
-  :is(.leftPrizes, .rightPrizes)::after {
-    animation-duration: 3.6s;
-    animation-delay: -1.6s;
-  }
-
-  .rightPrizes::before {
+  .rightFire::before {
+    animation-duration: 4.65s;
     animation-delay: -1.2s;
-  }
-
-  .rightPrizes::after {
-    animation-delay: -0.4s;
   }
 }
 
