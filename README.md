@@ -126,12 +126,20 @@ npm install @openuidev/vue-lang
 npm install @openuidev/svelte-lang
 npm install @openuidev/angular-lang
 
-# SwiftUI (Swift Package Manager): .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"), product "OpenUI"
-# Jetpack Compose (Gradle): plugins { id("com.openui") version "1.3.0" }
-# Setup for both: https://www.openui.com/docs/surfaces
-
 # A2UI protocol with OpenUI Lang component payloads
 npm install @openuidev/a2ui zod
+```
+
+SwiftUI and Jetpack Compose install with Swift Package Manager and Gradle ([setup](https://www.openui.com/docs/surfaces)):
+
+```swift
+// Package.swift: add the "OpenUI" product to your target
+.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
+```
+
+```kotlin
+// app/build.gradle.kts
+plugins { id("com.openui") version "1.3.0" }
 ```
 
 ## Why OpenUI Lang
