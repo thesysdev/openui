@@ -1,0 +1,2 @@
+// title: A zigzag
+root = Svg([Polyline("10,70 50,10 90,70 130,10 170,70 210,10", "none", "chart2", 3)], "0 0 220 80", "A zigzag line")

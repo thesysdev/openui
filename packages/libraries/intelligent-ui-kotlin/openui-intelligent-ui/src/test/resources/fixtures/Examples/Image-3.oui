@@ -1,0 +1,3 @@
+// title: A missing picture and a slow one
+// note: The first address is a 404, so it shows the empty photo state; the second takes two seconds to arrive.
+root = Row([Box([Image("http://gallery.invalid/missing.png", "A picture that isn't there")], null, 0, 0, null, null, false, 220), Box([Image("http://gallery.invalid/slow.png", "A picture that takes two seconds")], null, 0, 0, null, null, false, 220)], 3, "start")
