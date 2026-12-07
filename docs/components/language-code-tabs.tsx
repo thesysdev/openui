@@ -33,6 +33,7 @@ export function LanguageCodeTab({ children }: PaneProps) {
 
 // The language is one choice for the whole site, so every block on every page follows it.
 const STORAGE_KEY = "openui-docs-language";
+const DEFAULT_LANGUAGE = "TypeScript";
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -64,7 +65,9 @@ export function LanguageCodeTabs({ groupId, children }: { groupId?: string; chil
     () => localStorage.getItem(STORAGE_KEY),
     () => null,
   );
-  const language = stored && languages.includes(stored) ? stored : languages[0];
+  // TypeScript until the reader picks another language, whichever language's fence comes first.
+  const fallback = languages.includes(DEFAULT_LANGUAGE) ? DEFAULT_LANGUAGE : languages[0];
+  const language = stored && languages.includes(stored) ? stored : fallback;
   const shown = panes.filter((pane) => pane.props.language === language);
   const tabs = [...new Set(shown.map((pane) => pane.props.value))];
   const [selected, setSelected] = useState(tabs[0]);
