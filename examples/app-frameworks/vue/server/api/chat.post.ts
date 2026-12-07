@@ -15,11 +15,6 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  const client = new OpenAI({
-    baseURL: "https://api.thesys.dev/v1/embed",
-    apiKey: requiredEnv("THESYS_API_KEY"),
-  });
-
   // Stop the model when the browser stops reading (the Stop button).
   const abort = new AbortController();
   event.node.res.on("close", () => abort.abort());
@@ -37,6 +32,10 @@ export default defineEventHandler(async (event) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
       };
       try {
+        const client = new OpenAI({
+          baseURL: "https://api.thesys.dev/v1/embed",
+          apiKey: requiredEnv("THESYS_API_KEY"),
+        });
         await runChatToolLoop({
           client,
           model: DEFAULT_MODEL,

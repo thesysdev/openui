@@ -29,9 +29,17 @@ function buildConfig(): ChartConfiguration {
   const colors = [1, 2, 3, 4, 5].map((i) => cssColor(`var(--chart-${i})`));
   const muted = cssColor("var(--muted-foreground)");
   const grid = cssColor("var(--border)");
-  const datasets = (p.props.series ?? []).map((s, i) => {
+  // A pie shows the first series, one slice per label.
+  const series = type === "pie" ? (p.props.series ?? []).slice(0, 1) : (p.props.series ?? []);
+  const datasets = series.map((s, i) => {
     const color = colors[i % colors.length];
-    if (type === "pie") return { label: s.name, data: s.values, backgroundColor: colors };
+    if (type === "pie") {
+      return {
+        label: s.name,
+        data: s.values,
+        backgroundColor: labels.map((_, j) => colors[j % colors.length]),
+      };
+    }
     return {
       label: s.name,
       data: s.values,
