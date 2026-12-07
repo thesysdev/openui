@@ -41,7 +41,7 @@ Open [http://localhost:4200](http://localhost:4200). `pnpm dev` runs the API on 
 ```
 server/
 ├── index.mjs             # POST /api/chat (OpenUI Cloud Completions proxy + app tools); `pnpm start` also serves dist
-└── *.ts                  # env, cloud prompt, app tools and the tool loop
+└── *.ts                  # env, cloud prompt and app tools
 src/styles.css            # Tailwind + spartan/ui theme (follows the system light/dark setting)
 src/app/
 ├── app.ts                # The chat page from spartan/ui message, message-scroller, bubble and marker
@@ -55,14 +55,14 @@ libs/ui/                  # spartan/ui helm components (@spartan-ng/helm/*), cha
 
 ## Backend
 
-`server/index.mjs` works like the React examples (`examples/design-systems/shadcn`):
+`server/index.mjs` works like the cookbook examples (`examples/cookbooks/booking-assistant`):
 
 1. It calls OpenUI Cloud's Chat Completions API (`https://api.thesys.dev/v1/embed`) through the `openai` SDK with `THESYS_API_KEY` and the model `google/gemini-3.6-flash-free` (`server/env.ts`).
 2. The system prompt is Cloud's managed prompt block: `generateSystemPrompt({ cloud: true, library, promptOptions })` in `server/cloud-prompt.ts`.
-3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `server/app-tools.ts`) run on the server in `runChatToolLoop` (`server/tool-loop.ts`) until the model answers.
-4. Only the answer text streams back, as Chat Completions SSE: `data: <chunk>` frames, then `data: [DONE]`. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
+3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `server/app-tools.ts`) run through the `openai` SDK's `client.chat.completions.runTools()`, which runs the tools the model calls and repeats until it answers, as the cookbook examples do.
+4. The route returns the runner's stream (`runner.toReadableStream()`): every completion's chunks, one JSON object per line. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
 
-The page keeps the chat with TanStack AI (`injectChat` from `@tanstack/ai-angular`: messages, send, stop, loading, error and retry). Its `fetcher` (`src/app/shell/stream.ts`) posts the thread as `{ messages: [{ role, content }] }` and turns each SSE chunk's text into a TanStack text event.
+The page keeps the chat with TanStack AI (`injectChat` from `@tanstack/ai-angular`: messages, send, stop, loading, error and retry). Its `fetcher` (`src/app/shell/stream.ts`) posts the thread as `{ messages: [{ role, content }] }` and turns the chunks' text into TanStack text events.
 
 ## Add a component
 

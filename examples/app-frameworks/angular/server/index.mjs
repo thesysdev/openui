@@ -6,10 +6,9 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import OpenAI from "openai";
-import { appToolDeclarations, appToolExecutors } from "./app-tools.ts";
+import { appTools } from "./app-tools.ts";
 import { cloudInstructions } from "./cloud-prompt.ts";
 import { DEFAULT_MODEL, requiredEnv } from "./env.ts";
-import { runChatToolLoop } from "./tool-loop.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -29,61 +28,44 @@ async function handleChat(req, res) {
     });
   }
 
-  const client = new OpenAI({
-    baseURL: "https://api.thesys.dev/v1/embed",
-    apiKey: requiredEnv("THESYS_API_KEY"),
-  });
-
   // Stop the model when the browser stops reading (the Stop button).
   const abort = new AbortController();
   res.on("close", () => abort.abort());
 
-  // Resolves on the first chunk, or with the error if the run fails before any output,
-  // so a rejected key or rate limit returns as an HTTP error the chat can show.
-  let settle;
-  const started = new Promise((resolve) => (settle = resolve));
+  let runner;
+  try {
+    const client = new OpenAI({
+      baseURL: "https://api.thesys.dev/v1/embed",
+      apiKey: requiredEnv("THESYS_API_KEY"),
+    });
 
-  const encoder = new TextEncoder();
-  const body = new ReadableStream({
-    async start(controller) {
-      const enqueue = (chunk) => {
-        settle();
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-      };
-      try {
-        await runChatToolLoop({
-          client,
-          model: DEFAULT_MODEL,
-          messages: [{ role: "system", content: cloudInstructions() }, ...messages],
-          tools: appToolDeclarations,
-          executors: appToolExecutors,
-          enqueue,
-          signal: abort.signal,
-        });
-      } catch (err) {
-        settle(err);
-        enqueue({ error: err instanceof Error ? err.message : String(err) });
-      } finally {
-        settle();
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-      }
-    },
-  });
+    // runTools requests a completion, runs the tools the model calls, sends their results back,
+    // and repeats until the model answers.
+    runner = client.chat.completions.runTools(
+      {
+        model: DEFAULT_MODEL,
+        messages: [{ role: "system", content: cloudInstructions() }, ...messages],
+        tools: appTools,
+        stream: true,
+      },
+      { signal: abort.signal, maxChatCompletions: 5 },
+    );
 
-  const error = await started;
-  if (error) {
+    // Wait for the first chunk, so a rejected key or rate limit returns as an HTTP error the chat
+    // can show instead of failing mid-stream.
+    await Promise.race([runner.emitted("chunk"), runner.done()]);
+  } catch (error) {
     return sendJson(res, error.status ?? 500, {
       error: error instanceof Error ? error.message : String(error),
     });
   }
 
+  // Every completion's chunks, one JSON object per line.
   res.writeHead(200, {
-    "Content-Type": "text/event-stream",
+    "Content-Type": "application/x-ndjson",
     "Cache-Control": "no-cache, no-transform",
-    Connection: "keep-alive",
   });
-  for await (const chunk of body) res.write(chunk);
+  for await (const chunk of runner.toReadableStream()) res.write(chunk);
   res.end();
 }
 
