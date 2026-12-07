@@ -1,4 +1,5 @@
 import { createPageMetadata } from "@/lib/page-metadata";
+import { OBSERVABILITY_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { ArrowUpRight } from "lucide-react";
 import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../../components/Button/BevelButton";
@@ -17,7 +18,6 @@ import { FaqSection } from "./FaqSection";
 import page from "./metadata";
 import { ObservabilityConsole } from "./ObservabilityConsole";
 import own from "./page.module.css";
-import { OBSERVABILITY_SETUP_PROMPT } from "./setup-prompt";
 import {
   AnnotateView,
   AnnotationsView,

@@ -1,5 +1,6 @@
 import { production } from "@/lib/benchmark-data";
 import { createPageMetadata } from "@/lib/page-metadata";
+import { RELIABILITY_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { ArrowUpRight } from "lucide-react";
 import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../../components/Button/BevelButton";
@@ -20,7 +21,6 @@ import { MonitorEvents } from "../MonitorEvents";
 import { ValiditySection } from "../ValiditySection";
 import page from "./metadata";
 import styles from "./page.module.css";
-import { RELIABILITY_SETUP_PROMPT } from "./setup-prompt";
 
 export const metadata = createPageMetadata(page);
 

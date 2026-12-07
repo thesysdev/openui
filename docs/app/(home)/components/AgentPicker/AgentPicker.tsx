@@ -6,15 +6,7 @@ import { Check, CheckCheck, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./AgentPicker.module.css";
 
-/* What the button puts on the clipboard. A prompt to paste into an agent, not
-   a shell command: it is copied verbatim, with nothing appended. */
-export const AGENT_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me what I want to build and whether to start a new app or integrate OpenUI into my existing one, then use the skill to complete it.`;
-
-/* The Gateway page's prompt: the same skill, pointed at Gateway. */
-export const GATEWAY_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app on OpenUI Gateway or move my existing app onto it, then use the skill to complete it.`;
-
-/* The Dashboards page's prompt: the same skill, pointed at live dashboards. */
-export const DASHBOARDS_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app with live dashboards (scaffold it with \`npx @openuidev/cli@latest create --example assistant-ui-dashboards\`) or add them to my existing one, then follow the skill's dashboards guide to complete it.`;
+/* The prompts the button copies live in @/lib/setup-prompts. */
 
 // The coding agents the prompt is written for; their marks ride along after
 // the label. `wideMark` is for marks drawn small in their own box, which need
