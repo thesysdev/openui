@@ -35,11 +35,18 @@ const tools = {
     <openui-renderer-query-loading><em>loading</em></openui-renderer-query-loading>
     <openui-renderer-content />
     <openui-renderer-query-error
-      >Failed <button openuiRendererRetry>Retry</button></openui-renderer-query-error
+      >Failed
+      <button openuiRendererRetry (click)="onRetryClick($event)">
+        Retry
+      </button></openui-renderer-query-error
     >
   </openui-renderer>`,
 })
 class Composed {
+  skipRetry = false;
+  onRetryClick(event: Event) {
+    if (this.skipRetry) event.preventDefault();
+  }
   readonly library = library;
   readonly tools = tools;
   readonly response =
@@ -194,6 +201,18 @@ describe("Renderer slots", () => {
     expect(content.hidden).toBe(false);
     expect(fixture.nativeElement.textContent).toContain("rows 1");
     expect(fixture.nativeElement.querySelector("button")).toBeNull();
+  });
+
+  it("does not retry when the button's click handler calls preventDefault()", async () => {
+    fail = true;
+    calls = 0;
+    const fixture = TestBed.createComponent(Composed);
+    fixture.componentInstance.skipRetry = true;
+    fixture.detectChanges();
+    await settle(fixture);
+    fixture.nativeElement.querySelector("button").click();
+    await settle(fixture);
+    expect(calls).toBe(1);
   });
 
   it("hides the content while hideContent is set, keeping it mounted", async () => {

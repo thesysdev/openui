@@ -196,11 +196,17 @@ export class OpenUiRendererQueryError {
   host: {
     type: "button",
     "[disabled]": "disabled || query().isLoading || query().errors.length === 0",
-    "(click)": "$event.defaultPrevented || query().retry()",
+    "(click)": "onClick($event)",
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpenUiRendererRetry {
   @Input({ transform: booleanAttribute }) disabled = false;
   protected readonly query = injectRendererQuery();
+
+  // The host listener runs before the button's own (click) handler, so check defaultPrevented
+  // once the click has reached every handler (react-lang runs the app's onClick first).
+  protected onClick(event: Event): void {
+    queueMicrotask(() => event.defaultPrevented || this.query().retry());
+  }
 }
