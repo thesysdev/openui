@@ -5,7 +5,7 @@ import { HlmInput } from "@spartan-ng/helm/input";
 import { HlmLabel } from "@spartan-ng/helm/label";
 import type { z } from "zod/v4";
 import { injectFieldValidation } from "./field";
-import { inputSchema, inputSpec } from "./input.schema";
+import { definitions, type InputSchema } from "../definitions";
 
 @Component({
   selector: "openui-input",
@@ -33,7 +33,7 @@ import { inputSchema, inputSpec } from "./input.schema";
   `,
 })
 export class InputView {
-  readonly props = input.required<z.infer<typeof inputSchema>>();
+  readonly props = input.required<z.infer<typeof InputSchema>>();
   protected readonly field = injectStateField(() => ({
     name: this.props().name,
     value: this.props().value,
@@ -42,4 +42,4 @@ export class InputView {
   protected readonly check = injectFieldValidation(this.props, this.field.value);
 }
 
-export const Input = defineComponent({ ...inputSpec, component: InputView });
+export const Input = defineComponent({ ...definitions.Input, component: InputView });

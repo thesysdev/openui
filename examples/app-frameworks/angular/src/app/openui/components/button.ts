@@ -8,7 +8,7 @@ import {
 } from "@openuidev/angular-lang";
 import { HlmButton } from "@spartan-ng/helm/button";
 import type { z } from "zod/v4";
-import { buttonSchema, buttonSpec } from "./button.schema";
+import { definitions, type ButtonSchema } from "../definitions";
 
 const variants = { primary: "default", secondary: "secondary", outline: "outline" } as const;
 
@@ -29,7 +29,7 @@ const variants = { primary: "default", secondary: "secondary", outline: "outline
   `,
 })
 export class ButtonView {
-  readonly props = input.required<z.infer<typeof buttonSchema>>();
+  readonly props = input.required<z.infer<typeof ButtonSchema>>();
   protected readonly variants = variants;
   protected readonly isStreaming = injectIsStreaming();
   private readonly trigger = injectTriggerAction();
@@ -43,4 +43,4 @@ export class ButtonView {
   }
 }
 
-export const Button = defineComponent({ ...buttonSpec, component: ButtonView });
+export const Button = defineComponent({ ...definitions.Button, component: ButtonView });

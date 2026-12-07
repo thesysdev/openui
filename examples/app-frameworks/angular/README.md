@@ -47,10 +47,9 @@ src/app/
 ├── app.ts                # The chat page from spartan/ui message, message-scroller, bubble and marker
 ├── shell/                # Composer, the action handler and the TanStack AI fetcher
 └── openui/
-    ├── components/       # One <name>.schema.ts (zod props) + <name>.ts (Angular view) per component
-    ├── component-specs.ts# Every spec in prompt order (read by the server)
+    ├── definitions.ts    # Each component's props schema, name and description; prompt options
     ├── library.ts        # createLibrary with the 13 components
-    └── prompt-options.ts # Preamble, rules and examples of the system prompt
+    └── components/       # One Angular view per component
 libs/ui/                  # spartan/ui helm components (@spartan-ng/helm/*), chat ones included
 ```
 
@@ -67,11 +66,11 @@ The page keeps the chat with TanStack AI (`injectChat` from `@tanstack/ai-angula
 
 ## Add a component
 
-1. Add `src/app/openui/components/my-thing.schema.ts` with its zod schema and spec: `export const myThingSpec = { name, description, props: myThingSchema }`. The key order is the argument order in OpenUI Lang. Add the spec to `component-specs.ts` and the schema to the children of the containers that may hold it.
-2. Add the view in `my-thing.ts` with `readonly props = input.required<z.infer<typeof myThingSchema>>()` and export `defineComponent({ ...myThingSpec, component: MyThingView })`. Render children with `<openui-render-node [value]="props().children" />`.
+1. Add its props schema and a `definitions` entry (name, description, schema) in `definitions.ts`. Positional arguments follow the schema's key order. Add the schema to a parent's children union (e.g. `StackSchema`).
+2. Add the view in `components/my-thing.ts` with `readonly props = input.required<z.infer<typeof MyThingSchema>>()` and export `defineComponent({ ...definitions.MyThing, component: MyThingView })`. Render children with `<openui-render-node [value]="props().children" />`.
 3. Add it to `createLibrary` in `library.ts`. The model sees it on the next request.
 
-Schemas live in their own files because the server is plain Node: it imports them to build the system prompt but cannot load Angular components.
+`definitions.ts` imports no Angular components, because the plain Node server builds the prompt from it.
 
 More spartan/ui components: `npx ng g @spartan-ng/cli:ui <name>` (after `pnpm add -D @spartan-ng/cli`) copies them into `libs/ui` and adds the import path to `tsconfig.json`.
 

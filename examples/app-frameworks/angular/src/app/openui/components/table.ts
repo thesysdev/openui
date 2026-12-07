@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { defineComponent } from "@openuidev/angular-lang";
 import { HlmTableImports } from "@spartan-ng/helm/table";
 import type { z } from "zod/v4";
-import { tableSchema, tableSpec } from "./table.schema";
+import { definitions, type TableSchema } from "../definitions";
 
 @Component({
   selector: "openui-table",
@@ -39,7 +39,7 @@ import { tableSchema, tableSpec } from "./table.schema";
   `,
 })
 export class TableView {
-  readonly props = input.required<z.infer<typeof tableSchema>>();
+  readonly props = input.required<z.infer<typeof TableSchema>>();
 }
 
-export const Table = defineComponent({ ...tableSpec, component: TableView });
+export const Table = defineComponent({ ...definitions.Table, component: TableView });

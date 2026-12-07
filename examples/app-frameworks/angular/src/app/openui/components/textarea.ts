@@ -5,7 +5,7 @@ import { HlmLabel } from "@spartan-ng/helm/label";
 import { HlmTextarea } from "@spartan-ng/helm/textarea";
 import type { z } from "zod/v4";
 import { injectFieldValidation } from "./field";
-import { textareaSchema, textareaSpec } from "./textarea.schema";
+import { definitions, type TextareaSchema } from "../definitions";
 
 @Component({
   selector: "openui-textarea",
@@ -32,7 +32,7 @@ import { textareaSchema, textareaSpec } from "./textarea.schema";
   `,
 })
 export class TextareaView {
-  readonly props = input.required<z.infer<typeof textareaSchema>>();
+  readonly props = input.required<z.infer<typeof TextareaSchema>>();
   protected readonly field = injectStateField(() => ({
     name: this.props().name,
     value: this.props().value,
@@ -41,4 +41,4 @@ export class TextareaView {
   protected readonly check = injectFieldValidation(this.props, this.field.value);
 }
 
-export const Textarea = defineComponent({ ...textareaSpec, component: TextareaView });
+export const Textarea = defineComponent({ ...definitions.Textarea, component: TextareaView });

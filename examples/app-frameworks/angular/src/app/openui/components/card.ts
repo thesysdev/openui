@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { RenderNode, defineComponent } from "@openuidev/angular-lang";
 import { HlmCardImports } from "@spartan-ng/helm/card";
 import type { z } from "zod/v4";
-import { cardSchema, cardSpec } from "./card.schema";
+import { definitions, type CardSchema } from "../definitions";
 
 @Component({
   selector: "openui-card",
@@ -23,7 +23,7 @@ import { cardSchema, cardSpec } from "./card.schema";
   `,
 })
 export class CardView {
-  readonly props = input.required<z.infer<typeof cardSchema>>();
+  readonly props = input.required<z.infer<typeof CardSchema>>();
 }
 
-export const Card = defineComponent({ ...cardSpec, component: CardView });
+export const Card = defineComponent({ ...definitions.Card, component: CardView });

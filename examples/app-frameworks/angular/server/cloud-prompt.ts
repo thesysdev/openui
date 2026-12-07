@@ -1,15 +1,14 @@
 import { createLibrary, defineComponent, generateSystemPrompt } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
-import { componentSpecs } from "../src/app/openui/component-specs.ts";
-import { promptOptions } from "../src/app/openui/prompt-options.ts";
+import { definitions, promptOptions } from "../src/app/openui/definitions.ts";
 
 // Plain Node cannot load Angular components (nor can `openui generate`): the prompt only needs
-// the component specs.
+// names, props and descriptions.
 const library = createLibrary({
   root: "Stack",
-  components: componentSpecs.map(
-    (spec: { name: string; description: string; props: z.ZodObject }) =>
-      defineComponent({ ...spec, component: class {} }),
+  components: Object.values(definitions).map(
+    (definition: { name: string; description: string; props: z.ZodObject }) =>
+      defineComponent({ ...definition, component: class {} }),
   ),
 });
 

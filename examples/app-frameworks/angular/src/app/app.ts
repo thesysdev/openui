@@ -5,7 +5,6 @@ import { type ActionEvent, parseMessage, Renderer } from "@openuidev/angular-lan
 import { HlmAlertImports } from "@spartan-ng/helm/alert";
 import { HlmBubbleImports } from "@spartan-ng/helm/bubble";
 import { HlmButton } from "@spartan-ng/helm/button";
-import { HlmMarkerImports } from "@spartan-ng/helm/marker";
 import { HlmMessageImports } from "@spartan-ng/helm/message";
 import { HlmMessageScrollerImports } from "@spartan-ng/helm/message-scroller";
 import { HlmSpinner } from "@spartan-ng/helm/spinner";
@@ -41,7 +40,6 @@ const STARTERS = [
     HlmAlertImports,
     HlmBubbleImports,
     HlmButton,
-    HlmMarkerImports,
     HlmMessageImports,
     HlmMessageScrollerImports,
     HlmSpinner,
@@ -61,89 +59,91 @@ const STARTERS = [
       </button>
     </header>
 
-    <div hlmMessageScrollerProvider autoScroll>
-      <div hlmMessageScroller class="flex-1">
-        <div hlmMessageScrollerViewport>
-          <main hlmMessageScrollerContent class="mx-auto w-full max-w-3xl p-4">
-            @for (message of chat.messages(); track message.id; let last = $last) {
-              @let text = textOf(message);
-              @if (message.role === "user") {
-                <!-- An action turn also carries a ]]>openui:context part with the form state: show only the message -->
-                <div hlmMessageScrollerItem [messageId]="message.id" scrollAnchor>
-                  <div hlmMessage align="end">
-                    <div hlmMessageContent>
-                      <div hlmBubble align="end" class="self-end">
-                        <div
-                          hlmBubbleContent
-                          class="whitespace-pre-wrap"
-                          [textContent]="parseMessage(text).content"
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              } @else if (text.trim()) {
-                <!-- A reply that failed or was stopped before its first chunk stays empty: skip it -->
-                <div hlmMessageScrollerItem [messageId]="message.id" hlmMessage>
-                  <div hlmMessageContent>
-                    <openui-renderer
-                      [response]="text"
-                      [library]="library"
-                      [isStreaming]="last && chat.isLoading()"
-                      (action)="onAction($event)"
-                    />
-                  </div>
-                </div>
-              }
-            }
-            @if (chat.isLoading() && chat.messages().at(-1)?.role === "user") {
-              <div hlmMarker role="status">
-                <span hlmMarkerIcon><hlm-spinner /></span>
-                <span hlmMarkerContent class="shimmer">Thinking</span>
-              </div>
-            }
-            @if (chat.error() && !chat.isLoading()) {
-              <div hlmAlert variant="destructive">
-                <p hlmAlertTitle>Something went wrong</p>
-                <p hlmAlertDescription>{{ chat.error()?.message }}</p>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  size="sm"
-                  class="mt-2 w-fit"
-                  (click)="chat.reload()"
-                >
-                  Retry
-                </button>
-              </div>
-            }
-          </main>
-        </div>
-        <button hlmMessageScrollerButton></button>
-      </div>
-    </div>
-
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4">
+    <div class="flex min-h-0 flex-1 flex-col" [class.justify-center]="!chat.messages().length">
       @if (!chat.messages().length) {
-        <div class="flex flex-wrap gap-2">
+        <!-- Welcome: conversation starters above the composer -->
+        <main class="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 px-4">
           @for (starter of starters; track starter.displayText) {
-            <button
-              hlmBtn
-              variant="outline"
-              size="sm"
-              class="rounded-full"
-              (click)="chat.sendMessage(starter.prompt)"
-            >
+            <button hlmBtn variant="outline" size="sm" (click)="chat.sendMessage(starter.prompt)">
               {{ starter.displayText }}
             </button>
           }
+        </main>
+      } @else {
+        <div hlmMessageScrollerProvider autoScroll class="min-h-0 flex-1">
+          <div hlmMessageScroller class="flex-1">
+            <div hlmMessageScrollerViewport>
+              <main hlmMessageScrollerContent class="mx-auto w-full max-w-3xl p-4">
+                @for (message of chat.messages(); track message.id; let last = $last) {
+                  @let text = textOf(message);
+                  @if (message.role === "user") {
+                    <!-- An action turn also carries a ]]>openui:context part with the form state: show only the message -->
+                    <div hlmMessageScrollerItem [messageId]="message.id" scrollAnchor>
+                      <div hlmMessage align="end">
+                        <div hlmMessageContent>
+                          <div hlmBubble align="end" class="self-end">
+                            <div
+                              hlmBubbleContent
+                              class="whitespace-pre-wrap"
+                              [textContent]="parseMessage(text).content"
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  } @else if (text.trim()) {
+                    <!-- A reply that failed or was stopped before its first chunk stays empty: skip it -->
+                    <div hlmMessageScrollerItem [messageId]="message.id" hlmMessage>
+                      <div hlmMessageContent>
+                        <openui-renderer
+                          [response]="text"
+                          [library]="library"
+                          [isStreaming]="last && chat.isLoading()"
+                          (action)="onAction($event)"
+                        />
+                      </div>
+                    </div>
+                  }
+                }
+                @if (chat.isLoading() && chat.messages().at(-1)?.role === "user") {
+                  <div hlmMessage>
+                    <div
+                      hlmMessageContent
+                      class="text-muted-foreground flex-row items-center gap-2"
+                    >
+                      <hlm-spinner /> Thinking...
+                    </div>
+                  </div>
+                }
+                @if (chat.error() && !chat.isLoading()) {
+                  <div hlmAlert variant="destructive">
+                    <p hlmAlertTitle>Something went wrong</p>
+                    <p hlmAlertDescription>{{ chat.error()?.message }}</p>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      class="mt-2 w-fit"
+                      (click)="chat.reload()"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                }
+              </main>
+            </div>
+            <button hlmMessageScrollerButton></button>
+          </div>
         </div>
       }
-      <app-composer
-        [busy]="chat.isLoading()"
-        (send)="chat.sendMessage($event)"
-        (stop)="chat.stop()"
-      />
+
+      <div class="mx-auto w-full max-w-3xl p-4">
+        <app-composer
+          [busy]="chat.isLoading()"
+          (send)="chat.sendMessage($event)"
+          (stop)="chat.stop()"
+        />
+      </div>
     </div>
   `,
 })

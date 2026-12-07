@@ -5,7 +5,7 @@ import { HlmLabel } from "@spartan-ng/helm/label";
 import { HlmSelectImports } from "@spartan-ng/helm/select";
 import type { z } from "zod/v4";
 import { injectFieldValidation } from "./field";
-import { selectSchema, selectSpec } from "./select.schema";
+import { definitions, type SelectSchema } from "../definitions";
 
 @Component({
   selector: "openui-select",
@@ -39,7 +39,7 @@ import { selectSchema, selectSpec } from "./select.schema";
   `,
 })
 export class SelectView {
-  readonly props = input.required<z.infer<typeof selectSchema>>();
+  readonly props = input.required<z.infer<typeof SelectSchema>>();
   protected readonly field = injectStateField(() => ({
     name: this.props().name,
     value: this.props().value,
@@ -48,4 +48,4 @@ export class SelectView {
   protected readonly check = injectFieldValidation(this.props, this.field.value);
 }
 
-export const Select = defineComponent({ ...selectSpec, component: SelectView });
+export const Select = defineComponent({ ...definitions.Select, component: SelectView });

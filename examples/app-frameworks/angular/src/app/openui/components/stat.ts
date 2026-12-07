@@ -4,7 +4,7 @@ import { lucideMinus, lucideTrendingDown, lucideTrendingUp } from "@ng-icons/luc
 import { defineComponent } from "@openuidev/angular-lang";
 import { HlmCardImports } from "@spartan-ng/helm/card";
 import type { z } from "zod/v4";
-import { statSchema, statSpec } from "./stat.schema";
+import { definitions, type StatSchema } from "../definitions";
 
 const trends = {
   up: { icon: "lucideTrendingUp", color: "text-green-600 dark:text-green-400" },
@@ -33,10 +33,10 @@ const trends = {
   `,
 })
 export class StatView {
-  readonly props = input.required<z.infer<typeof statSchema>>();
+  readonly props = input.required<z.infer<typeof StatSchema>>();
   protected trend() {
     return trends[this.props().trend ?? "neutral"] ?? trends.neutral;
   }
 }
 
-export const Stat = defineComponent({ ...statSpec, component: StatView });
+export const Stat = defineComponent({ ...definitions.Stat, component: StatView });

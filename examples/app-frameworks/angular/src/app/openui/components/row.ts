@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { RenderNode, defineComponent } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
-import { rowSchema, rowSpec } from "./row.schema";
+import { definitions, type RowSchema } from "../definitions";
 
 // Component hosts are display: contents, so the children's own elements are the flex items.
 @Component({
@@ -15,7 +15,7 @@ import { rowSchema, rowSpec } from "./row.schema";
   `,
 })
 export class RowView {
-  readonly props = input.required<z.infer<typeof rowSchema>>();
+  readonly props = input.required<z.infer<typeof RowSchema>>();
 }
 
-export const Row = defineComponent({ ...rowSpec, component: RowView });
+export const Row = defineComponent({ ...definitions.Row, component: RowView });

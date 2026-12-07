@@ -28,8 +28,7 @@
       "@spartan-ng/helm/spinner": ["./libs/ui/spinner/src/index.ts"],
       "@spartan-ng/helm/message": ["./libs/ui/message/src/index.ts"],
       "@spartan-ng/helm/message-scroller": ["./libs/ui/message-scroller/src/index.ts"],
-      "@spartan-ng/helm/bubble": ["./libs/ui/bubble/src/index.ts"],
-      "@spartan-ng/helm/marker": ["./libs/ui/marker/src/index.ts"]
+      "@spartan-ng/helm/bubble": ["./libs/ui/bubble/src/index.ts"]
     },
     "strict": true,
     "outDir": "./out-tsc/app",

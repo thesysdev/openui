@@ -11,7 +11,7 @@ import {
 import { defineComponent } from "@openuidev/angular-lang";
 import { Chart as ChartJS, registerables } from "chart.js";
 import type { z } from "zod/v4";
-import { chartSchema, chartSpec } from "./chart.schema";
+import { definitions, type ChartSchema } from "../definitions";
 
 ChartJS.register(...registerables);
 
@@ -37,7 +37,7 @@ function cssColor(name: string, alpha = 1): string {
   `,
 })
 export class ChartView {
-  readonly props = input.required<z.infer<typeof chartSchema>>();
+  readonly props = input.required<z.infer<typeof ChartSchema>>();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private chart?: ChartJS;
 
@@ -78,4 +78,4 @@ export class ChartView {
   }
 }
 
-export const Chart = defineComponent({ ...chartSpec, component: ChartView });
+export const Chart = defineComponent({ ...definitions.Chart, component: ChartView });

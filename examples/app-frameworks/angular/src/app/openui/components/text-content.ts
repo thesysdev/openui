@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from "@angular/co
 import { defineComponent } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
 import { markdown } from "../markdown";
-import { textContentSchema, textContentSpec } from "./text-content.schema";
+import { definitions, type TextContentSchema } from "../definitions";
 
 @Component({
   selector: "openui-text-content",
@@ -10,8 +10,11 @@ import { textContentSchema, textContentSpec } from "./text-content.schema";
   template: `<div class="prose-chat" [innerHTML]="html()"></div>`,
 })
 export class TextContentView {
-  readonly props = input.required<z.infer<typeof textContentSchema>>();
+  readonly props = input.required<z.infer<typeof TextContentSchema>>();
   protected readonly html = computed(() => markdown(this.props().text ?? ""));
 }
 
-export const TextContent = defineComponent({ ...textContentSpec, component: TextContentView });
+export const TextContent = defineComponent({
+  ...definitions.TextContent,
+  component: TextContentView,
+});

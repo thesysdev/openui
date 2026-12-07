@@ -10,7 +10,7 @@ import { defineComponent } from "@openuidev/angular-lang";
 import { HlmAlertImports } from "@spartan-ng/helm/alert";
 import type { z } from "zod/v4";
 import { markdown } from "../markdown";
-import { calloutSchema, calloutSpec } from "./callout.schema";
+import { definitions, type CalloutSchema } from "../definitions";
 
 const icons = {
   info: "lucideInfo",
@@ -41,9 +41,9 @@ const icons = {
   `,
 })
 export class CalloutView {
-  readonly props = input.required<z.infer<typeof calloutSchema>>();
+  readonly props = input.required<z.infer<typeof CalloutSchema>>();
   protected readonly icons = icons;
   protected readonly description = computed(() => markdown(this.props().description ?? "", true));
 }
 
-export const Callout = defineComponent({ ...calloutSpec, component: CalloutView });
+export const Callout = defineComponent({ ...definitions.Callout, component: CalloutView });

@@ -6,7 +6,7 @@ import {
   provideOpenUiForm,
 } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
-import { formSchema, formSpec } from "./form.schema";
+import { definitions, type FormSchema } from "../definitions";
 
 // The form name keys the fields' values, sent with a button's action as formState.
 @Component({
@@ -24,7 +24,7 @@ import { formSchema, formSpec } from "./form.schema";
   `,
 })
 export class FormView {
-  readonly props = input.required<z.infer<typeof formSchema>>();
+  readonly props = input.required<z.infer<typeof FormSchema>>();
   private readonly form = injectOpenUiForm();
 
   constructor() {
@@ -32,4 +32,4 @@ export class FormView {
   }
 }
 
-export const Form = defineComponent({ ...formSpec, component: FormView });
+export const Form = defineComponent({ ...definitions.Form, component: FormView });

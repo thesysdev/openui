@@ -5,13 +5,13 @@ import {
   parseStructuredRules,
 } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
-import type { rulesSchema } from "./rules";
+import type { InputSchema } from "../definitions";
 
 let nextId = 0;
 
 /** Registers a field's rules with its Form once streaming ends, and exposes its error. */
 export function injectFieldValidation(
-  props: () => { name: string; rules?: z.infer<typeof rulesSchema> },
+  props: () => { name: string; rules?: z.infer<typeof InputSchema>["rules"] },
   value: Signal<unknown>,
 ) {
   const validation = injectFormValidation();

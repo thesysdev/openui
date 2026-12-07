@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { RenderNode, defineComponent } from "@openuidev/angular-lang";
 import type { z } from "zod/v4";
-import { stackSchema, stackSpec } from "./stack.schema";
+import { definitions, type StackSchema } from "../definitions";
 
 const gaps = { sm: "gap-3", md: "gap-4", lg: "gap-6" };
 
@@ -16,8 +16,8 @@ const gaps = { sm: "gap-3", md: "gap-4", lg: "gap-6" };
   `,
 })
 export class StackView {
-  readonly props = input.required<z.infer<typeof stackSchema>>();
+  readonly props = input.required<z.infer<typeof StackSchema>>();
   protected readonly gaps = gaps;
 }
 
-export const Stack = defineComponent({ ...stackSpec, component: StackView });
+export const Stack = defineComponent({ ...definitions.Stack, component: StackView });
