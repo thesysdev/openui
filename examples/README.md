@@ -39,14 +39,15 @@ through `openui create --example <name>`.
 
 ### App frameworks
 
-| Example                                       | Demonstrates                                                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------- |
-| [Angular](./app-frameworks/angular)           | An NG-ZORRO X chat interface with the Angular OpenUI renderer                   |
-| [FastAPI](./app-frameworks/fastapi)           | A Python FastAPI streaming backend with a React OpenUI client                   |
-| [Lynx](./app-frameworks/lynx)                 | A ReactLynx chat app rendering streamed OpenUI Lang natively                    |
-| [React Native](./app-frameworks/react-native) | An Expo client rendering native OpenUI components from a Next.js backend stream |
-| [Svelte](./app-frameworks/svelte)             | OpenUI Lang parsing and rendering in SvelteKit                                  |
-| [Vue](./app-frameworks/vue)                   | OpenUI Lang parsing and rendering in Nuxt and Vue                               |
+| Example                                             | Demonstrates                                                                       |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Angular](./app-frameworks/angular)                 | An NG-ZORRO X chat interface with the Angular OpenUI renderer                      |
+| [FastAPI](./app-frameworks/fastapi)                 | A Python FastAPI streaming backend with a React OpenUI client                      |
+| [Jetpack Compose](./app-frameworks/jetpack-compose) | An Android chat app rendering streamed OpenUI Lang with Intelligent UI for Compose |
+| [Lynx](./app-frameworks/lynx)                       | A ReactLynx chat app rendering streamed OpenUI Lang natively                       |
+| [React Native](./app-frameworks/react-native)       | An Expo client rendering native OpenUI components from a Next.js backend stream    |
+| [Svelte](./app-frameworks/svelte)                   | OpenUI Lang parsing and rendering in SvelteKit                                     |
+| [Vue](./app-frameworks/vue)                         | OpenUI Lang parsing and rendering in Nuxt and Vue                                  |
 
 ### Cookbooks
 

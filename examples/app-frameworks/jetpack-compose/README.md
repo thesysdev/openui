@@ -1,21 +1,198 @@
 # OpenUI Jetpack Compose Example
 
-Work in progress. An Android "Orders" chat app that draws the model's streamed OpenUI Lang with the
-[Intelligent UI library for Compose](../../../packages/libraries/intelligent-ui-kotlin), on
-[OpenUI for Jetpack Compose](../../../packages/kotlin-lang), with a small Next.js backend.
+A full-stack example that renders OpenUI Lang with native Compose UI on Android, using [OpenUI for Jetpack Compose](../../../packages/kotlin-lang) (`com.openui:openui-compose`), the [Intelligent UI library for Compose](../../../packages/libraries/intelligent-ui-kotlin) (`com.openui:openui-intelligent-ui`) and a Next.js API backend. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in a Chrome Custom Tab.
+
+<video src="../../../docs/public/videos/jetpack-compose-example-demo.mp4"
+    noControls
+    playsInline
+    muted
+    preload="metadata"
+    className="h-[600px] rounded-lg m-auto"
+    autoPlay
+    loop
+/>
+
+## Architecture
+
+```
+┌─────────────────────────────────┐        ┌──────────────────────────────┐
+│ Compose app (android-app/)      │  HTTP  │   Next.js backend (API)      │
+│                                 │ ──────►│                              │
+│  • Material 3 chat UI           │        │  • /api/chat  (POST)         │
+│  • OpenUIView draws the streamed│◄────── │  • Prompt from the app's     │
+│    OpenUI Lang (Intelligent UI) │  SSE   │    openui-spec.json          │
+│  • get_orders tool, Custom Tabs │        │  • Streams via OpenUI Cloud  │
+└─────────────────────────────────┘        └──────────────────────────────┘
+```
+
+## Project Structure
+
+```
+jetpack-compose/
+├── backend/                          # Next.js API server
+│   ├── openui-spec.json              # The app's library, exported by ./gradlew :app:openuiExportSpec
+│   ├── src/
+│   │   ├── library.ts                # Builds the system prompt from openui-spec.json
+│   │   ├── intelligent-ui-prompt.ts  # Intelligent UI's own prompt rules and examples
+│   │   └── app/api/chat/route.ts     # Streaming chat endpoint (SSE)
+│   └── env.example
+└── android-app/                      # Gradle project (minSdk 26, compileSdk 37)
+    ├── settings.gradle.kts
+    ├── build.gradle.kts              # Plugin versions: AGP, Compose compiler, KSP, com.openui
+    └── app/
+        ├── build.gradle.kts          # Dependencies and the openui { } block
+        └── src/
+            ├── main/kotlin/com/openui/example/orders/
+            │   ├── AppLibrary.kt     # Intelligent UI extended with the app's own library
+            │   ├── OrderRow.kt       # The app's component
+            │   ├── Orders.kt         # The get_orders tool and its mock data
+            │   ├── ChatScreen.kt     # Chat UI, OpenUIView, actions
+            │   ├── ChatViewModel.kt  # The conversation and each answer's state
+            │   ├── ChatBackend.kt    # The backend URL and the SSE client
+            │   ├── OrdersTheme.kt    # One palette for Material 3 and Intelligent UI
+            │   └── MainActivity.kt   # Opens links in a Custom Tab
+            ├── main/res/xml/network_security_config.xml
+            └── test/kotlin/com/openui/example/orders/
+                ├── ChatScreenTest.kt # The chat screen with a scripted backend (Robolectric)
+                └── SpecDriftTest.kt  # Fails when backend/openui-spec.json is out of date
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Android Studio, or the command line with JDK 21 and the Android SDK (platform 37), with an emulator on API 26 or later
+- Node.js 24 and pnpm 10
+- An OpenUI Cloud API key (https://console.thesys.dev/keys)
+
+### 1. Start the backend
 
 ```bash
-# The backend (http://localhost:3000/api/chat)
 cd backend
 pnpm install --ignore-workspace
 cp env.example .env.local   # then set THESYS_API_KEY=sk-th-...
 pnpm dev
+```
 
-# The app, on an emulator (it reaches the backend at http://10.0.2.2:3000)
+The API is available at `http://localhost:3000/api/chat`. `package.json` pins pnpm 10 with `packageManager`, so a newer pnpm runs pnpm 10.23.0 for this folder.
+
+### 2. Run the app
+
+Open `android-app/` in Android Studio, pick an emulator, and run the `app` configuration. Or, with an emulator running:
+
+```bash
 cd android-app
-./gradlew :app:installDebug
+./gradlew :app:installDebug   # needs ANDROID_HOME, or sdk.dir in android-app/local.properties
+```
 
-# The tests, and the spec export the backend's prompt is built from
-./gradlew :app:testDebugUnitTest   # SpecDriftTest fails if backend/openui-spec.json is out of date
-./gradlew :app:openuiExportSpec    # writes backend/openui-spec.json: rerun after changing a component or tool
+then open **Orders** on the emulator.
+
+The app reaches the backend at `BACKEND_URL` in `ChatBackend.kt`, `http://10.0.2.2:3000/api/chat`. `10.0.2.2` is your computer as the Android emulator sees it, and `res/xml/network_security_config.xml` allows plain HTTP to that address only. On a device, set `BACKEND_URL` to your computer's LAN address (`http://192.168.x.x:3000/api/chat`) and add that address to `network_security_config.xml`, or serve the backend over HTTPS.
+
+## What's in This Example
+
+### The app (`android-app/`)
+
+The app depends on the published artifacts from Maven Central, so its Gradle setup can be copied into your own app as is:
+
+```kotlin
+// build.gradle.kts (the project's)
+plugins {
+    id("com.android.application") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    id("com.google.devtools.ksp") version "2.3.14" apply false
+    id("com.openui") version "1.3.0" apply false   // adds openui-compose, openui-ksp and openuiExportSpec
+}
+
+// app/build.gradle.kts
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.openui")
+}
+openui {
+    library = "AppLibrary"
+    specFile = rootProject.layout.projectDirectory.file("../backend/openui-spec.json")
+}
+dependencies {
+    implementation("com.openui:openui-intelligent-ui:1.3.0")
+}
+```
+
+These are the Android Gradle plugin, Kotlin and KSP versions kotlin-lang is built and tested with. Build once before you open the Kotlin files: openui-ksp generates `AppOpenUI` and `GetOrdersTool`, and Android Studio shows them in red until then.
+
+**The library.** `AppLibrary.kt` is Intelligent UI as published, extended with the app's own: `OpenUILibrary.IntelligentUI.extend(AppOpenUI)`. Intelligent UI brings the root, the layout, text, chart and form components and its functions; `AppOpenUI` is generated by openui-ksp from the app's `@OpenUIComponent` and `@OpenUITool` declarations. The spec export loads this file on the JVM, so it keeps Android classes out of its top-level declarations.
+
+**`OrderRow`** (`OrderRow.kt`) is the one component the app adds: a Material 3 `ListItem` with the item, the order ID, the total, and the status as an `AssistChip`. Tapping it runs its `action`, such as `@OpenUrl(o.trackingUrl)`. Its KDoc summary and `@param` lines are what the model reads:
+
+| Prop      | Type                | Description                         |
+| --------- | ------------------- | ----------------------------------- |
+| `item`    | `String`            | What was ordered                    |
+| `orderId` | `String`            | The order ID                        |
+| `status`  | `OrderStatus`       | `pending`, `shipped` or `delivered` |
+| `total`   | `Double`            | The total in USD                    |
+| `action`  | `OpenUIActionPlan?` | What a tap does                     |
+
+**The tool.** `Orders.kt` declares `get_orders` with `@OpenUITool` (an optional `status` filter) and answers it in `AppTools` with five mock orders, the SwiftUI example's, after a short delay. A real app calls its own API there.
+
+**The chat.** `ChatScreen.kt` is a Material 3 `Scaffold`: a top bar, the messages, two suggestion chips on an empty chat, and an input whose Send button is off while a reply streams. Each assistant message is one `OpenUIView` with `library = AppLibrary` and `tools = AppTools`, and keeps its own renderer state in `ChatViewModel`, so a filled-in form survives rotation. `onAction` handles what the user does:
+
+- `ContinueConversation` (a `@ToAssistant` press or a submitted form) sends the message as the next user turn, with the action's context and the form state appended. The bubble shows the short label.
+- `OpenUrl` (`@OpenUrl`) opens the link in a Chrome Custom Tab (`MainActivity.kt`); Back returns to the chat.
+- `Custom` actions are logged.
+
+A backend or network failure is shown in the chat; renderer errors are logged.
+
+**The theme.** `OrdersTheme.kt` builds Material 3's colour scheme from Intelligent UI's own colours (`IntelligentTheme.of(darkTheme)`), so the app and the answers share one palette. Both follow the system's light or dark setting; dynamic (wallpaper) colour is off.
+
+### The spec (`backend/openui-spec.json`)
+
+The backend never sees Kotlin code: it builds the prompt from the library's spec, which the `com.openui` plugin's `openuiExportSpec` task writes. Run it after you change a component or tool, and commit the result:
+
+```bash
+cd android-app
+./gradlew :app:openuiExportSpec
+```
+
+`SpecDriftTest` exports the spec to a temporary file and fails if it differs from `backend/openui-spec.json`, so `./gradlew :app:check` (and `:app:testDebugUnitTest`) fails on a stale spec.
+
+### The backend (`backend/`)
+
+`src/library.ts` builds the system prompt from the spec with `generateSystemPrompt` from `@openuidev/lang-core`. It passes the spec's tools; React Intelligent UI's own prompt examples and rules (`src/intelligent-ui-prompt.ts`); two `toolExamples` written with this app's components, an orders card with one `OrderRow` per order and a chart, and the return form; and `additionalRules` with today's date and rules to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+
+`src/app/api/chat/route.ts` sends the prompt and the conversation to OpenUI Cloud through the OpenAI SDK (`https://api.thesys.dev/v1/embed`) and streams the reply as SSE frames, `data: {"delta": "..."}`, then `data: {"done": true}`, or `data: {"error": "..."}`. To use another OpenAI-compatible endpoint, set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env.local` (see `env.example`).
+
+### Using kotlin-lang from source
+
+To build against the Kotlin packages in this repository instead of Maven Central (to try an unreleased change), include their builds in `android-app/settings.gradle.kts`:
+
+```kotlin
+pluginManagement {
+    includeBuild("../../../../packages/kotlin-lang/openui-gradle-plugin")   // the com.openui plugin
+    repositories {
+        google()
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+// ... dependencyResolutionManagement, rootProject.name and include(":app") as before
+
+includeBuild("../../../../packages/kotlin-lang")                       // openui-lang, openui-compose, openui-ksp
+includeBuild("../../../../packages/libraries/intelligent-ui-kotlin")   // openui-intelligent-ui
+```
+
+Gradle then builds the plugin from source and substitutes the projects for `com.openui:openui-compose`, `com.openui:openui-ksp` and `com.openui:openui-intelligent-ui`; the `version "1.3.0"` lines can stay. The included builds need the Android SDK too (`ANDROID_HOME`, or `sdk.dir` in their own `local.properties`). Alternatively, `./gradlew publishToMavenLocal` in `packages/kotlin-lang` and then in `packages/libraries/intelligent-ui-kotlin`, and add `mavenLocal()` to both repository lists.
+
+## Learn More
+
+- [OpenUI Lang overview](https://www.openui.com/docs/openui-lang/overview)
+- [OpenUI for Jetpack Compose](../../../packages/kotlin-lang) and its [docs](https://www.openui.com/docs/surfaces/jetpack-compose)
+- [Intelligent UI for Jetpack Compose](../../../packages/libraries/intelligent-ui-kotlin)
+- [System prompts](https://www.openui.com/docs/openui-lang/system-prompts)
+
+## Verify
+
+```bash
+(cd backend && pnpm verify)
+(cd android-app && ./gradlew :app:check :app:assembleDebug)
 ```

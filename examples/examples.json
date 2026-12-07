@@ -75,6 +75,15 @@
       }
     },
     {
+      "title": "Jetpack Compose",
+      "description": "An Android chat app rendering streamed OpenUI Lang natively with Intelligent UI for Jetpack Compose.",
+      "path": "app-frameworks/jetpack-compose",
+      "env": {
+        "file": "backend/.env.local",
+        "key": "THESYS_API_KEY"
+      }
+    },
+    {
       "title": "React Native",
       "description": "An Expo client rendering native OpenUI components from a Next.js backend stream.",
       "path": "app-frameworks/react-native",
