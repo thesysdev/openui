@@ -1,12 +1,14 @@
 package com.openui.example.orders
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +111,54 @@ class ChatScreenTest {
 
         compose.onNodeWithText("What's your name?").assertExists()
         compose.onNodeWithText("Hello Ada").assertExists()
+    }
+
+    private fun showReturnForm(): ScriptedBackend {
+        val reply = """
+            root = Card([Title("Return an item", "md"), returnForm])
+            returnForm = Form([Input(${'$'}orderId, "Order ID", "text", null, {required: true}), Select(${'$'}reason, ["Damaged", "Wrong item", "No longer needed"], "Reason", "Choose a reason", {required: true}), Button("Submit return", @ToAssistant("Request a return", {source: "return"}))])
+            ${'$'}orderId = ""
+            ${'$'}reason = ""
+        """.trimIndent()
+        val backend = ScriptedBackend { history ->
+            flowOf(if (history.size == 1) reply else """root = Text("Return received.")""")
+        }
+        show(backend)
+        ask("I want to return something")
+        return backend
+    }
+
+    @Test
+    fun anEmptyReturnFormDoesNotSendAnotherTurn() {
+        val backend = showReturnForm()
+
+        compose.onNodeWithText("Submit return").performClick()
+
+        compose.onAllNodesWithText("This field is required").assertCountEquals(2)
+        compose.onNodeWithText("Request a return").assertDoesNotExist()
+        assertEquals(1, backend.requests.size)
+    }
+
+    @Test
+    fun aFilledReturnFormSendsItsValuesAndShowsTheShortLabel() {
+        val backend = showReturnForm()
+        compose.onNode(hasSetTextAction() and !hasTestTag("input")).performTextInput("ORD-123")
+        compose.onNodeWithText("Choose a reason").performClick()
+        compose.onNodeWithText("Damaged").performClick()
+
+        compose.onNodeWithText("Submit return").performClick()
+
+        compose.onNodeWithText("Return received.").assertExists()
+        compose.onNodeWithText("Request a return").assertExists()
+        assertEquals(2, backend.requests.size)
+        val turn = backend.requests.last().last()
+        assertEquals("user", turn.role)
+        val lines = turn.content.lines()
+        assertEquals("Request a return", lines[0])
+        assertEquals("Context: {\"source\":\"return\"}", lines[1])
+        assertTrue(lines[2].startsWith("Form state: "))
+        assertTrue(lines[2].contains("ORD-123"))
+        assertTrue(lines[2].contains("Damaged"))
     }
 
     @Test
