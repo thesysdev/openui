@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Intelligent UI's canvas (IntelligentTheme.Light.colors.canvas), so the window shows the
+         app's own background before Compose draws its first frame. -->
+    <color name="canvas">#FFFDFDFD</color>
+
+    <style name="Theme.Orders" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+    </style>
+</resources>

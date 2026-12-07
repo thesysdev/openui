@@ -8,7 +8,7 @@
         android:label="Orders"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.Orders">
         <activity
             android:name=".MainActivity"
             android:exported="true"
