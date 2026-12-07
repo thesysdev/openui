@@ -6,7 +6,7 @@ struct OrdersChatApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ChatView(model: model)
+            LinkOpener { open in ChatView(model: model, openURL: open) }
         }
         #if os(macOS)
         .defaultSize(width: 520, height: 760)

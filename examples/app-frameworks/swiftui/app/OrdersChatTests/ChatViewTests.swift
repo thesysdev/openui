@@ -76,5 +76,51 @@ nonisolated final class ChatViewTests: XCTestCase {
         XCTAssertFalse(chat.shows(identifier: "loading"))
         XCTAssertEqual(chat.button("Send")?.isEnabled, false) // the draft was sent and cleared
     }
+
+    /// A reply as the backend's prompt example writes it: the rows come from the get_orders query.
+    private static let ordersReply = """
+        root = Card([Title("Your orders", "md"), rows])
+        orders = Query("get_orders", {}, [])
+        rows = Col(@Each(orders, "o", OrderRow(o.item, o.id, o.status, o.total, @OpenUrl(o.trackingUrl))))
+        """
+
+    @MainActor func testAReplyThatQueriesOrdersDrawsOneOrderRowPerOrderFromTheRealHandler() {
+        let chat = show(ScriptedBackend(pieces: Self.ordersReply.chunked(24)))
+
+        chat.ask("Show my recent orders")
+
+        chat.settle(until: { chat.orderRows.count == OrdersAPI.all.count }, timeout: 10)
+        let rows = chat.orderRows
+        XCTAssertEqual(rows.count, OrdersAPI.all.count, "\(chat.texts)")
+        for order in OrdersAPI.all {
+            XCTAssertTrue(rows.contains { $0.contains(order.item) && $0.contains(order.id) },
+                          "no row for \(order.id) in \(rows)")
+        }
+    }
+
+    @MainActor func testAStatusFilterDrawsOnlyThoseOrders() {
+        let chat = show(ScriptedBackend(pieces: [Self.ordersReply.replacingOccurrences(of: "{}", with: #"{status: "shipped"}"#)]))
+
+        chat.ask("Which orders have shipped?")
+
+        chat.settle(until: { !chat.orderRows.isEmpty }, timeout: 10)
+        chat.settle(seconds: 0.3)
+        let rows = chat.orderRows
+        XCTAssertEqual(rows.count, 2, "\(rows)")
+        XCTAssertTrue(rows.contains { $0.contains("Trail running shoes") }, "\(rows)")
+        XCTAssertTrue(rows.contains { $0.contains("Espresso grinder") }, "\(rows)")
+        XCTAssertFalse(rows.contains { $0.contains("Desk lamp") }, "\(rows)")
+    }
+
+    @MainActor func testTappingAnOrderRowHandsItsTrackingURLToTheLinkOpener() {
+        let chat = show(ScriptedBackend(pieces: [Self.ordersReply]))
+        chat.ask("Show my recent orders")
+        chat.settle(until: { chat.orderRows.count == OrdersAPI.all.count }, timeout: 10)
+
+        chat.pressOrderRow("Espresso grinder")
+
+        chat.settle { !chat.openedURLs.isEmpty }
+        XCTAssertEqual(chat.openedURLs, [URL(string: "https://www.example.com/track/ORD-1042")!])
+    }
 }
 #endif

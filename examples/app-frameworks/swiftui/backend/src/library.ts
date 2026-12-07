@@ -1,10 +1,11 @@
 /**
  * Builds the system prompt from the SwiftUI app's component library.
  *
- * openui-spec.json is the app library's spec, exported from the app (`OpenUI.exportSpec`, the
- * library's `specJSON`) and committed: it lists the app's components (Intelligent UI's). lang-core
- * turns it into the same prompt React would build for the same library. The rules and examples are
- * Intelligent UI's own.
+ * openui-spec.json is the app library's spec, written by the app's spec test (`OpenUI.checkSpec`,
+ * in OrdersChatSpecTests) and committed: it lists the app's components (Intelligent UI's and
+ * OrderRow) and its get_orders tool. lang-core turns it into the same prompt React would build for
+ * the same library. The rules and examples are Intelligent UI's own, plus the app's, written with
+ * this app's components.
  */
 import type { LibrarySpec, ToolSpec } from "@openuidev/lang-core";
 import { generateSystemPrompt } from "@openuidev/lang-core";
@@ -16,6 +17,14 @@ import * as intelligentUI from "./intelligent-ui-prompt";
 type Spec = LibrarySpec & { tools?: ToolSpec[] };
 const spec: Spec = JSON.parse(readFileSync(join(process.cwd(), "openui-spec.json"), "utf8"));
 
+// The orders card: the rows and the chart read the get_orders query directly.
+const ordersExample = `Example 4: The user's orders from the get_orders tool, one OrderRow each, and a chart of their totals:
+
+root = Card([Title("Your orders", "md"), rows, chart])
+orders = Query("get_orders", {}, [])
+rows = Col(@Each(orders, "o", OrderRow(o.item, o.id, o.status, o.total, @OpenUrl(o.trackingUrl))), 1)
+chart = Chart("bar", orders, "item", ["total"])`;
+
 export function systemPrompt(): string {
   const today = new Date().toISOString().slice(0, 10);
   return generateSystemPrompt({
@@ -23,7 +32,13 @@ export function systemPrompt(): string {
     promptOptions: {
       tools: spec.tools ?? [],
       examples: intelligentUI.examples,
-      additionalRules: [...intelligentUI.additionalRules, `Today is ${today}.`],
+      toolExamples: [ordersExample],
+      additionalRules: [
+        ...intelligentUI.additionalRules,
+        `Today is ${today}.`,
+        "Show orders with the get_orders tool; never make up orders.",
+        "Show each order as an OrderRow that opens its tracking page with @OpenUrl(o.trackingUrl).",
+      ],
     },
   });
 }
