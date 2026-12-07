@@ -37,7 +37,8 @@ const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
 const systemPrompt = generateSystemPrompt({
   library: spec,
   promptOptions: {
-    tools: spec.tools ?? [],
+    // Swift and Kotlin specs list their tools; a web library.toSpec() has none, so name them here
+    tools: spec.tools ?? ["search_flights"],
     // Written with your own components
     toolExamples: [
       `root = Screen("Flights LHR → CDG", [list])

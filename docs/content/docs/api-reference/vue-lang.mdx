@@ -63,7 +63,8 @@ export const library = createLibrary({
   root: "Greeting",
 });
 
-// Send this as the system prompt from your backend
+// Send this as the system prompt from your backend. A backend that cannot load .vue files
+// builds it from library.toSpec() instead.
 export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: ['root = Greeting("Alice")'],
@@ -183,7 +184,7 @@ export const library = createLibrary({
 
 The model can now write `root = Card("Hi", [Greeting("Alice")])`.
 
-A form component can call `provideFormName(toRef(() => props.name))` so descendants can read it with `useFormName()`.
+A form component can call `provideFormName(toRef(() => p.props.name))` so descendants can read it with `useFormName()`.
 
 ## Context composables
 
@@ -247,7 +248,7 @@ setFieldValue(
 
 Text inputs should pass `false` for `shouldTriggerSaveCallback` on change and `true` on blur. Discrete inputs such as selects and radio groups should pass `true`.
 
-`useSetDefaultValue({ formName?, componentType?, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`. Pass getters for props (`name: () => props.name`) so values that stream in later are used.
+`useSetDefaultValue({ formName?, componentType?, name, defaultValue, shouldTriggerSaveCallback? })` persists `defaultValue` once streaming finishes, but only when the field has no value yet. `shouldTriggerSaveCallback` defaults to `false`. Pass getters for props (`name: () => p.props.name`) so values that stream in later are used.
 
 ## Form validation
 

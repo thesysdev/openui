@@ -85,7 +85,8 @@ export const library = createLibrary({
   actions: [CopyToClipboard],
 });
 
-// Send this as the system prompt from your backend
+// Send this as the system prompt from your backend. A backend that cannot load Angular components
+// builds it from library.toSpec() instead.
 export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: [

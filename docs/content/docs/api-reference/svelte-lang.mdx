@@ -180,7 +180,7 @@ triggerAction(
 
 Calling `triggerAction("Explain the chart")` emits a `BuiltinActionType.ContinueConversation` action. Pass an action plan, or `{ type, params }`, as `action` to emit a different type, such as `BuiltinActionType.OpenUrl`. Handle `onAction` in the host to send a new model turn or open the URL. The renderer does not call an LLM itself.
 
-`ActionEvent` includes `type`, `params`, `humanFriendlyMessage`, and optional `formState` and `formName`. When `formName` names a form that has values, `formState` contains only that form. Otherwise it contains all form state, or is `undefined` when no field has a value yet.
+`ActionEvent` includes `type`, `params`, `humanFriendlyMessage`, and optional `formState` and `formName`. When `formName` names a form that has values, `formState` contains only that form. Otherwise it contains all form state (`{}` when no field has a value yet).
 
 ### Field state and defaults
 

@@ -11,6 +11,8 @@ For a runnable chat integration with NG-ZORRO X, see the [Angular example](https
 
 ```bash
 npm install @openuidev/angular-lang zod
+# and, for prompt generation in a Node server:
+npm install @openuidev/lang-core
 ```
 
 Version `1.3.0` requires `@angular/core` and `@angular/common` `^22.1.5` and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas. Your Angular application supplies its normal compiler and build tooling; the renderer does not require `zone.js` or `@angular/platform-browser-dynamic`.
@@ -48,7 +50,8 @@ export const library = createLibrary({
   root: "Greeting",
 });
 
-// Send this as the system prompt from your backend
+// Send this as the system prompt from your backend. A backend that cannot load Angular components
+// builds it from library.toSpec() instead.
 export const systemPrompt = library.prompt({
   preamble: "You are a helpful assistant.",
   examples: ['root = Greeting("Alice")'],
