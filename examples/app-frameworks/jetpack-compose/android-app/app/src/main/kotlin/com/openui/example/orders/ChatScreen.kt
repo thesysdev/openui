@@ -22,15 +22,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +71,22 @@ fun ChatScreen(viewModel: ChatViewModel, onOpenUrl: (String) -> Unit, modifier: 
             list.scrollToItem(messages.lastIndex, Int.MAX_VALUE)
             withFrameNanos {}
             list.scrollToItem(messages.lastIndex, Int.MAX_VALUE)
+        }
+        // An answer also grows with no new text, when a query's results arrive. When the list was at
+        // the bottom before the last item grew, keep it there; a list the user scrolled up stays put.
+        val lastIndex by rememberUpdatedState(messages.lastIndex)
+        LaunchedEffect(list) {
+            var atBottom = true
+            var lastSize: Pair<Int, Int>? = null
+            snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index to it.size } to list.canScrollForward }
+                .collect { (size, below) ->
+                    if (size != lastSize) {
+                        lastSize = size
+                        if (atBottom && below && lastIndex >= 0) list.scrollToItem(lastIndex, Int.MAX_VALUE)
+                    } else {
+                        atBottom = !below
+                    }
+                }
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
