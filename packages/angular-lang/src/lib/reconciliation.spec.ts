@@ -1,9 +1,10 @@
-import { ApplicationRef, Component, Input, OnDestroy } from "@angular/core";
+import { ApplicationRef, Component, Input, OnDestroy, ViewContainerRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ElementNode } from "@openuidev/lang-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod/v4";
-import { injectFormName, injectOpenUiContext } from "./context";
+import { elementNode } from "../testing/components";
+import { injectOpenUiContext } from "./context";
 import { createLibrary, defineComponent } from "./library";
 import { OpenUiRenderNodeComponent } from "./render-node.component";
 import { OpenUiRendererComponent } from "./renderer.component";
@@ -12,8 +13,7 @@ import { OpenUiRendererComponent } from "./renderer.component";
   selector: "identity-input",
   standalone: true,
   template: `<input [value]="props?.value ?? ''" (input)="onInput($event)" />
-    <span class="edits">{{ edits }}</span
-    ><span class="form">{{ formName }}</span>`,
+    <span class="edits">{{ edits }}</span>`,
 })
 class IdentityInput implements OnDestroy {
   static destroyed = 0;
@@ -21,7 +21,6 @@ class IdentityInput implements OnDestroy {
   @Input() renderNode: ((value: unknown) => unknown) | null = null;
   @Input() statementId: string | undefined = undefined;
   readonly context = injectOpenUiContext();
-  readonly formName = injectFormName();
   edits = 0;
 
   onInput(event: Event): void {
@@ -69,16 +68,25 @@ const StackDefinition = defineComponent({
   props: z.object({ children: z.array(InputDefinition.ref) }),
   component: IdentityStack,
 });
-const library = createLibrary({ components: [InputDefinition, StackDefinition] });
+const OtherInputDefinition = defineComponent({
+  name: "OtherInput",
+  description: "Another component rendered by the same class",
+  props: z.object({ value: z.string() }),
+  component: IdentityInput,
+});
+const library = createLibrary({
+  components: [InputDefinition, OtherInputDefinition, StackDefinition],
+});
 
 function node(statementId: string | undefined, value: string, typeName = "Input"): ElementNode {
-  return { type: "element", typeName, statementId, partial: false, props: { value } };
+  return elementNode(typeName, { value }, statementId);
 }
 
 function directRenderer(value: unknown) {
   const owner = TestBed.createComponent(OpenUiRendererComponent);
+  owner.componentRef.setInput("library", library);
+  owner.detectChanges();
   const context = owner.componentInstance.context;
-  context.library = library;
   const fixture = TestBed.createComponent(OpenUiRenderNodeComponent);
   fixture.componentRef.setInput("library", library);
   fixture.componentRef.setInput("context", context);
@@ -125,6 +133,25 @@ describe("Angular node reconciliation", () => {
     expect(IdentityInput.destroyed).toBe(0);
   });
 
+  it("a new library renders new instances, as react-lang's remount does", async () => {
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", library);
+    fixture.componentRef.setInput("response", 'root = Input("a")');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    fixture.componentRef.setInput(
+      "library",
+      createLibrary({ components: [InputDefinition, OtherInputDefinition, StackDefinition] }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(IdentityInput.destroyed).toBe(1);
+    const next = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    expect(next).not.toBe(input);
+    expect(next.value).toBe("a");
+  });
+
   it("updates streamed props without replacing the component", async () => {
     const fixture = TestBed.createComponent(OpenUiRendererComponent);
     fixture.componentRef.setInput("library", library);
@@ -143,14 +170,15 @@ describe("Angular node reconciliation", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("reuses statement identities through insertion/reordering and destroys removed views", () => {
+  it("keys elements by statement id like 0.4, so a moved statement keeps its instance", () => {
     const { fixture } = directRenderer([node("a", "a"), node("b", "b")]);
-    const [a, b] = Array.from(fixture.nativeElement.querySelectorAll("input"));
+    const [first, second] = Array.from(fixture.nativeElement.querySelectorAll("input"));
     fixture.componentRef.setInput("value", [node("b", "B"), node("c", "c"), node("a", "A")]);
     fixture.detectChanges();
     const inputs = fixture.nativeElement.querySelectorAll("input");
-    expect(inputs[0]).toBe(b);
-    expect(inputs[2]).toBe(a);
+    expect(inputs[0]).toBe(second);
+    expect(inputs[2]).toBe(first);
+    expect(inputs[0].value).toBe("B");
     expect(inputs[2].value).toBe("A");
     expect(IdentityInput.destroyed).toBe(0);
     fixture.componentRef.setInput("value", [node("b", "B")]);
@@ -159,6 +187,29 @@ describe("Angular node reconciliation", () => {
     fixture.destroy();
     expect(IdentityInput.destroyed).toBe(3);
     expect(TestBed.inject(ApplicationRef).viewCount).toBe(0);
+  });
+
+  it("keeps a typed input when a statement streams in above it", async () => {
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", library);
+    fixture.componentRef.setInput("isStreaming", true);
+    fixture.componentRef.setInput("response", 'root = Stack([field])\nfield = Input("x")');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    input.value = "typed";
+    fixture.componentRef.setInput(
+      "response",
+      'root = Stack([note, field])\nnote = Input("n")\nfield = Input("x")',
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const inputs = fixture.nativeElement.querySelectorAll("input");
+    expect(inputs).toHaveLength(2);
+    expect(inputs[1]).toBe(input);
+    expect(input.value).toBe("typed");
+    expect(inputs[0].value).toBe("n");
+    expect(IdentityInput.destroyed).toBe(0);
   });
 
   it("keeps duplicate references distinct and updates text/null/array values", () => {
@@ -178,20 +229,21 @@ describe("Angular node reconciliation", () => {
     expect(fixture.nativeElement.textContent).toContain("false");
     fixture.componentRef.setInput("value", null);
     fixture.detectChanges();
-    expect(fixture.nativeElement.childNodes.length).toBe(0);
+    // Only the container's anchor comments stay (ViewContainerRef design)
+    const rendered = [...fixture.nativeElement.childNodes].filter(
+      (n: Node) => n.nodeType !== Node.COMMENT_NODE,
+    );
+    expect(rendered.length).toBe(0);
     expect(IdentityInput.destroyed).toBe(2);
   });
 
-  it("recreates components when their injected context, form, or definition changes", () => {
+  it("recreates components when their injected context or definition changes", () => {
     const { fixture, context } = directRenderer(node("a", "a"));
     const original = fixture.nativeElement.querySelector("input");
-    fixture.componentRef.setInput("formName", "profile");
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector("input")).not.toBe(original);
-    expect(fixture.nativeElement.querySelector(".form").textContent).toBe("profile");
     fixture.componentRef.setInput("context", { ...context });
     fixture.detectChanges();
-    expect(IdentityInput.destroyed).toBe(2);
+    expect(fixture.nativeElement.querySelector("input")).not.toBe(original);
+    expect(IdentityInput.destroyed).toBe(1);
     fixture.componentRef.setInput("value", {
       ...node("a", ""),
       typeName: "Stack",
@@ -199,6 +251,55 @@ describe("Angular node reconciliation", () => {
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector("input")).toBeNull();
-    expect(IdentityInput.destroyed).toBe(3);
+    expect(IdentityInput.destroyed).toBe(2);
+  });
+
+  it("replaces the instance when a component of another type with the same class takes its key", () => {
+    const { fixture } = directRenderer([node("a", "x")]);
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    input.value = "typed";
+    input.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector(".edits").textContent).toBe("1");
+    fixture.componentRef.setInput("value", [node("a", "x", "OtherInput")]);
+    fixture.detectChanges();
+    expect(IdentityInput.destroyed).toBe(1);
+    expect(fixture.nativeElement.querySelector(".edits").textContent).toBe("0");
+  });
+
+  it("places a long list in linear time", () => {
+    // Prepending one item to n items: count the work instead of timing it. Every view lookup
+    // (viewOf) and every container scan (indexOf) is counted; placement that rescans the earlier
+    // entries for each item, as in 0.4, makes the lookups grow with n squared.
+    const work = (n: number) => {
+      const items = Array.from({ length: n }, (_, i) => node(`s${i}`, String(i)));
+      const { fixture } = directRenderer(items);
+      const component = fixture.componentInstance as unknown as {
+        slot: ViewContainerRef;
+        viewOf: (entry: unknown) => unknown;
+      };
+      const counts = { lookups: 0, scans: 0, moves: 0 };
+      const viewOf = component.viewOf.bind(component);
+      component.viewOf = (entry) => (counts.lookups++, viewOf(entry));
+      const slot = component.slot;
+      const indexOf = slot.indexOf.bind(slot);
+      const move = slot.move.bind(slot);
+      slot.indexOf = (view) => (counts.scans++, indexOf(view));
+      slot.move = (view, index) => (counts.moves++, move(view, index));
+      fixture.componentRef.setInput("value", [node("new", "new"), ...items]);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll("input")).toHaveLength(n + 1);
+      expect(fixture.nativeElement.querySelector("input").value).toBe("new");
+      return counts;
+    };
+    const small = work(100);
+    const large = work(1000);
+    // Kept views stay where they are; the new view is created in place
+    expect(small.moves).toBe(0);
+    expect(large.moves).toBe(0);
+    // Container scans do not depend on the list length
+    expect(large.scans).toBe(small.scans);
+    // Lookups grow with the list, not with its square (10x the items: at most about 10x the work)
+    expect(large.lookups).toBeLessThanOrEqual(10 * small.lookups + 10);
   });
 });
