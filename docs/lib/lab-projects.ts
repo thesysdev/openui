@@ -485,6 +485,24 @@ export const labProjects: ProjectItem[] = [
       },
     ],
   },
+  {
+    name: "OpenUI Live Replies",
+    description:
+      "A bb plugin that lets agents answer in OpenUI Lang, drawn inline in the chat reply, with buttons and forms that send the user's answer back into the thread.",
+    type: "Plugin",
+    status: "Community",
+    accent: "green",
+    icon: PlugZap,
+    screenshot: "/community-projects/openui-live-replies.jpg",
+    links: [
+      { label: "GitHub", href: "https://github.com/ahsan7162/bb-plugin-openui", external: true },
+      {
+        label: "Website",
+        href: "https://muhammad-ahsan-dev.vercel.app/products/openui-live-replies",
+        external: true,
+      },
+    ],
+  },
 ];
 
 /** The project's own site, as opposed to its repo, docs page, or an article about it. */
