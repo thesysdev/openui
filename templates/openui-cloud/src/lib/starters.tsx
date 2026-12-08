@@ -4,18 +4,18 @@ export const OPENUI_LOGO = "/openui-logo.svg";
 // No icon: starters show the default lightbulb.
 export const STARTERS = [
   {
-    displayText: "Compare breakfast nutrition",
+    displayText: "Learn guitar chords",
     prompt:
-      "Use a Table to compare the nutrition of common breakfast foods: oatmeal, eggs, Greek yogurt, avocado toast, and a banana.",
+      "Teach four beginner guitar chords one at a time. Include tips on finger placement and a short practice routine.",
   },
   {
-    displayText: "See how compound interest grows",
+    displayText: "Follow coffee from farm to cup",
     prompt:
-      "Use an interactive Chart to explain compound interest with $10,000 invested at 7% for 30 years.",
+      "Show the journey of coffee from farm to cup as a step-by-step flow. Include where it's grown, processed, roasted, and brewed.",
   },
   {
-    displayText: "Help me pick a car",
+    displayText: "Break down a $5,000 budget",
     prompt:
-      "Help me pick the right type of car for my lifestyle. Start with a Form to ask me a few questions.",
+      "Break down a typical monthly budget of $5,000 across rent, food, transport, savings, and fun. Show how the split compares to the 50/30/20 rule.",
   },
 ];

@@ -34,7 +34,7 @@ by adding system prompts or tools. A LangGraph scaffold puts the implementation 
 `src/lib/library.ts` re-exports `library` and `promptOptions` from
 `@openuidev/intelligent-ui-library` (pinned to `0.0.2`). Answers start with `Col` and
 use components such as `Title`, `Text`, `Table`, `Chart` and `Form`. The starters
-exercise tables, interactive charts and forms with this component set.
+show a step-by-step lesson, a process flow and a budget breakdown with a chart.
 
 `pnpm generate` runs `openui generate src/lib/library.ts --spec --out src/generated/spec.json`.
 It runs automatically before `pnpm dev`. After changing the library or prompt options,
@@ -98,7 +98,7 @@ Use the model switcher in the chat header to choose a model for new messages. Th
 hardcoded model list in `src/lib/models.tsx`, a curated subset of the
 [OpenUI Gateway models page](https://www.openui.com/cloud/gateway/models), and sends the selected
 `provider/model` id to `/api/chat`, which validates it against the same list. The list starts with
-the free Gemini models (marked with a `Free` badge), followed by OpenAI, Anthropic, and Google
+the free Gemini models (marked with a `Free` badge; Gemini 4 Hydrogen is the default), followed by OpenAI, Anthropic, and Google
 models. Edit the list to add or remove models.
 
 The built-in model ids are available on [models.dev's OpenRouter provider
