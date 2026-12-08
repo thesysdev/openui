@@ -72,6 +72,18 @@ LangGraph is the default backend. LangGraph and Vercel AI SDK use OpenUI Cloud
 Chat Completions and execute application tools inside the framework. These
 starters do not attach Responses-only provider tools.
 
+## Tools
+
+Every backend ships three tools:
+
+- `get_weather`: current weather from Open-Meteo, the example to copy for your own tools.
+- `search_web` and `search_images`: web and image search through the
+  [OpenUI Gateway Search API](https://www.openui.com/docs/gateway/api/web-search), using
+  `THESYS_API_KEY`. Searches use credits, also with BYOK.
+
+`src/lib/tools/` holds each tool's code; the LangGraph agent, the Vercel AI SDK route and the
+Eve `agent/tools/` folder wrap the same functions.
+
 ## Conversation storage
 
 The browser creates and reads conversations through `useOpenuiCloudStorage()`

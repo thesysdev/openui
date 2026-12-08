@@ -9,6 +9,12 @@ import { requiredEnv } from "./lib/env";
 import { DEFAULT_MODEL } from "./lib/models";
 import { openui } from "./lib/openui";
 import { executeGetWeather, getWeatherTool } from "./lib/tools/get-weather";
+import {
+  executeSearchImages,
+  executeSearchWeb,
+  searchImagesTool,
+  searchWebTool,
+} from "./lib/tools/search";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
 const { promptOptions, ...library } = librarySpec;
@@ -23,6 +29,22 @@ const getWeather = tool(
       location: z.string().trim().min(1).describe("City or place name, e.g. Berlin."),
     }),
   },
+);
+
+const searchQuery = z.object({
+  query: z.string().trim().min(1).describe("What to search for."),
+});
+
+const searchWeb = tool(
+  async ({ query }, config) =>
+    executeSearchWeb(JSON.stringify({ query }), { signal: config.signal }),
+  { name: searchWebTool.name, description: searchWebTool.description, schema: searchQuery },
+);
+
+const searchImages = tool(
+  async ({ query }, config) =>
+    executeSearchImages(JSON.stringify({ query }), { signal: config.signal }),
+  { name: searchImagesTool.name, description: searchImagesTool.description, schema: searchQuery },
 );
 
 const CloudAgentState = new StateSchema({
@@ -67,7 +89,7 @@ const persistTurn = createMiddleware({
 /** LangGraph owns the tool loop; OpenUI Cloud provides Chat Completions. */
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
-  tools: [getWeather],
+  tools: [getWeather, searchWeb, searchImages],
   systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],
