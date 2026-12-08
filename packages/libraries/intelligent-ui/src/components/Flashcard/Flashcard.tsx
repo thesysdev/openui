@@ -25,7 +25,7 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
   return (
     <button
       type="button"
-      className={clsx(flashcardStyles.root, names.root, flipped && "flipped")}
+      className={clsx(flashcardStyles.root, names.root)}
       aria-pressed={flipped}
       onClick={() => setFlipped(!flipped)}
     >
@@ -34,8 +34,8 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
           className={clsx(
             flashcardStyles.face,
             names.face,
+            flashcardStyles.front,
             names.side.front,
-            flashcardStyles.flippedFront,
           )}
           aria-hidden={flipped}
         >
@@ -43,13 +43,7 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
           <span className={clsx(flashcardStyles.hint, names.hint)}>{hint || "Tap to flip"}</span>
         </span>
         <span
-          className={clsx(
-            flashcardStyles.face,
-            names.face,
-            flashcardStyles.back,
-            names.side.back,
-            flashcardStyles.flippedBack,
-          )}
+          className={clsx(flashcardStyles.face, names.face, flashcardStyles.back, names.side.back)}
           aria-hidden={!flipped}
         >
           {face(back)}
