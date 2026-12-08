@@ -10,6 +10,8 @@ import { type RetryAttemptInfo, withRetry } from "./retry";
 
 const GIT_TIMEOUT_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
+const TRANSIENT_GIT_ERROR =
+  /could not resolve (?:host|proxy)|failed to connect|connection (?:reset|refused|timed out|closed)|operation timed out|network is unreachable|remote end hung up unexpectedly|early EOF|the requested URL returned error: (?:408|429|5\d\d)\b/i;
 
 const SOURCE_OWNER = "thesysdev";
 const SOURCE_REPO = "openui";
@@ -78,12 +80,15 @@ function runGit(
   args: string[],
   options: { cwd?: string; timeoutMs?: number } = {},
 ): Promise<string> {
+  const command = args[0];
+  const mayAccessNetwork = command === "fetch" || command === "checkout";
   return new Promise((resolve, reject) => {
     const child = spawn("git", args, {
       cwd: options.cwd,
       env: {
         ...process.env,
         GIT_TERMINAL_PROMPT: "0",
+        LC_ALL: "C",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -94,9 +99,9 @@ function runGit(
       reject(
         new CreateError(
           "source_checkout",
-          `git ${args[0]} timed out.`,
-          "network",
-          "CHECKOUT_FAILED",
+          `git ${command} timed out.`,
+          mayAccessNetwork ? "network" : "process",
+          mayAccessNetwork ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
         ),
       );
     }, options.timeoutMs ?? GIT_TIMEOUT_MS);
@@ -121,13 +126,14 @@ function runGit(
         resolve(stdout.trim());
         return;
       }
-      const detail = stderr.trim().split("\n").at(-1) ?? `exit ${code}`;
+      const detail = stderr.trim().split("\n").at(-1) || `exit ${code}`;
+      const networkFailure = mayAccessNetwork && TRANSIENT_GIT_ERROR.test(stderr);
       reject(
         new CreateError(
           "source_checkout",
-          `git ${args[0]} failed: ${detail}. Check your network connection and try again.`,
-          "network",
-          "CHECKOUT_FAILED",
+          `git ${command} failed: ${detail}${networkFailure ? ". Check your network connection and try again." : ""}`,
+          networkFailure ? "network" : "process",
+          networkFailure ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
         ),
       );
     });
@@ -154,11 +160,14 @@ export async function fetchSourceFile(
         signal: controller.signal,
       });
       if (!response.ok) {
+        const { status } = response;
+        const retryable = status === 408 || status === 429 || status >= 500;
         throw new CreateError(
           "source_checkout",
-          `Failed to fetch ${normalizedPath} (${response.status}).`,
-          response.status === 404 ? "filesystem" : "network",
-          response.status === 404 ? "SOURCE_MISSING" : "CHECKOUT_FAILED",
+          `Failed to fetch ${normalizedPath} (${status}).`,
+          status === 404 ? "filesystem" : retryable ? "network" : "process",
+          status === 404 ? "SOURCE_MISSING" : "CHECKOUT_FAILED",
+          { http_status: status },
         );
       }
       return { content: await response.text() };
