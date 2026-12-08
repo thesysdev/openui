@@ -38,6 +38,40 @@ function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
+/** A default a mounted field shows, registered through `registerFieldDefault`. */
+interface FieldDefault {
+  formName: string | undefined;
+  name: string;
+  getValue: () => unknown;
+}
+
+function asFields(v: unknown): Record<string, unknown> | undefined {
+  return v && typeof v === "object" && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * Returns the store snapshot with the registered defaults added for fields that have no stored
+ * value: a form's fields under the form's name, others at the top level. It is a copy when any
+ * default is added; the store is never changed.
+ */
+function withFieldDefaults(
+  snapshot: Record<string, unknown>,
+  defaults: Set<FieldDefault>,
+): Record<string, unknown> {
+  for (const { formName, name, getValue } of defaults) {
+    const fields = formName ? (asFields(snapshot[formName]) ?? {}) : snapshot;
+    if (unwrapFieldValue(fields[name]) != null) continue;
+    const value = getValue();
+    if (value == null) continue;
+    // The shape setFieldValue writes
+    const next = { ...fields, [name]: { value, componentType: undefined } };
+    snapshot = formName ? { ...snapshot, [formName]: next } : next;
+  }
+  return snapshot;
+}
+
 export interface UseOpenUIStateOptions {
   /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
@@ -303,16 +337,35 @@ export function useOpenUIState(
     [store],
   );
 
+  // ─── Field defaults ───
+  // A field registers the default it shows while it is mounted. The default is added to the
+  // payload of an action, never written to the store: a field that is no longer shown (e.g. the
+  // other branch of a `$x ? a : b`) must not keep submitting it.
+  const fieldDefaultsRef = useRef(new Set<FieldDefault>());
+  const registerFieldDefault = useCallback(
+    (formName: string | undefined, name: string, getValue: () => unknown) => {
+      // Each registration removes only its own entry, so a field swapped for another with the
+      // same name cannot remove the new field's default.
+      const entry: FieldDefault = { formName, name, getValue };
+      fieldDefaultsRef.current.add(entry);
+      return () => {
+        fieldDefaultsRef.current.delete(entry);
+      };
+    },
+    [],
+  );
+
   // ─── Materialize form payload ───
   const getFormPayload = useCallback(
     (formName?: string): Record<string, unknown> | undefined => {
+      const snapshot = withFieldDefaults(store.getSnapshot(), fieldDefaultsRef.current);
       if (formName) {
-        const raw = store.get(formName);
+        const raw = snapshot[formName];
         if (raw && typeof raw === "object" && !Array.isArray(raw)) {
           return { [formName]: raw };
         }
       }
-      return store.getSnapshot();
+      return snapshot;
     },
     [store],
   );
@@ -484,6 +537,7 @@ export function useOpenUIState(
       isStreaming: blocked,
       getFieldValue,
       setFieldValue,
+      registerFieldDefault,
       store,
       evaluationContext,
       reportError,
@@ -499,6 +553,7 @@ export function useOpenUIState(
       triggerAction,
       getFieldValue,
       setFieldValue,
+      registerFieldDefault,
       store,
       evaluationContext,
       reportError,

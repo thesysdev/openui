@@ -11,6 +11,7 @@ import {
 import React from "react";
 import { CheckBoxGroup as OpenUICheckBoxGroup } from "../../components/CheckBoxGroup";
 import { CheckBoxItem as OpenUICheckBoxItem } from "../../components/CheckBoxItem";
+import { checkedItemsDefault } from "../formDefaultValueUtils";
 import { CheckBoxItemSchema, createCheckBoxGroupSchema } from "./schema";
 
 export { CheckBoxItemSchema } from "./schema";
@@ -37,7 +38,8 @@ export const CheckBoxGroup = defineComponent({
     const isStreaming = useIsStreaming();
     const formValidation = useFormValidation();
 
-    const field = useStateField(props.name, props.value);
+    const defaultValue = React.useMemo(() => checkedItemsDefault(props.items ?? []), [props.items]);
+    const field = useStateField(props.name, props.value, defaultValue);
     const rules = React.useMemo(() => parseStructuredRules(props.rules), [props.rules]);
     const hasRules = rules.length > 0;
     const items = (props.items ?? []) as Array<SubComponentOf<CheckBoxItemProps>>;

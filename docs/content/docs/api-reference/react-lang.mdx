@@ -497,9 +497,14 @@ A component written inside a statement resolves to its component id, such as `le
 
 ```ts
 // Reactive state binding — preferred for form inputs and $variable-bound components
+// defaultValue: what the field shows until it is set. It is the returned value until then, and
+// the form state an action sends includes it while the field is mounted. It is not written to
+// the store. It is ignored when value is given: a literal value or a bound $variable takes
+// its place.
 function useStateField(
   name: string,
   value?: unknown,
+  defaultValue?: unknown,
 ): {
   value: unknown;
   setValue: (value: unknown) => void;
