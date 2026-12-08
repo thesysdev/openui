@@ -48,9 +48,9 @@ export async function runGenerateApiKey(
     env_key: envKey,
   });
 
-  // The sign-in happens in a browser and needs a person at the terminal;
-  // without one this would wait on a callback that never arrives.
-  if (!ctx.detectedInteractive) {
+  // The sign-in happens in a browser and needs a person to finish it. A coding agent has no TTY but
+  // runs beside the developer, whose browser opens; with neither, the callback would never arrive.
+  if (!ctx.detectedInteractive && !ctx.activeAgent) {
     const { dlxCmd } = resolveInstallPackageManager();
     const fileArg = file === DEFAULT_ENV_FILE ? "" : ` --file ${file}`;
     throw new CloudAuthError(
