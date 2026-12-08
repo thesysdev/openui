@@ -31,7 +31,7 @@
     "@openuidev/react-ui": "0.20.3",
     "deepagents": "^1.10.5",
     "langchain": "^1.5.1",
-    "next": "16.3.8",
+    "next": "16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "zod": "^4.0.0",
@@ -44,7 +44,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.4.6",
     "npm-run-all2": "^9.0.2",
     "typescript": "^5"
   },
