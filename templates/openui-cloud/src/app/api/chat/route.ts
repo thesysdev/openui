@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "messages must end with a user message" }, { status: 400 });
   }
 
-  const model = await resolveRequestedModel(requestedModel);
+  const model = resolveRequestedModel(requestedModel);
   if (!model) {
     return Response.json({ error: "model is not available in this agent" }, { status: 400 });
   }

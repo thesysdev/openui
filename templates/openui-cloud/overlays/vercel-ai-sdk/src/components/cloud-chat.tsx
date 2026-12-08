@@ -2,6 +2,7 @@
 
 import { OpenUIWordmark } from "@/components/openui-wordmark";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
+import { MODEL_OPTIONS } from "@/lib/models";
 import { OPENUI_LOGO, STARTERS } from "@/lib/starters";
 import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
 import {
@@ -13,14 +14,13 @@ import {
   vercelAIAdapter,
   vercelAIMessageFormat,
   WelcomeMascot,
-  type ModelOption,
 } from "@openuidev/react-ui";
 
-export default function CloudChat({ models }: { models: ModelOption[] }) {
+export default function CloudChat() {
   // Follows the system theme until the footer toggle is first used, then
   // remembers the choice.
   const { setPreference, mode } = useThemeModePreference();
-  const [selectedModel, setSelectedModel] = usePersistedModel(models);
+  const [selectedModel, setSelectedModel] = usePersistedModel();
   // The route returns the AI SDK's native UIMessage stream, so the browser
   // decodes it with the SDK's own adapter and message format.
   const llm = fetchLLM({
@@ -53,13 +53,21 @@ export default function CloudChat({ models }: { models: ModelOption[] }) {
         <AgentInterface.MobileHeader
           agentName=""
           logo={
-            <ModelSwitcher models={models} value={selectedModel} onValueChange={setSelectedModel} />
+            <ModelSwitcher
+              models={MODEL_OPTIONS}
+              value={selectedModel}
+              onValueChange={setSelectedModel}
+            />
           }
         />
         <AgentInterface.ThreadHeader
           showChatTitle={false}
           start={
-            <ModelSwitcher models={models} value={selectedModel} onValueChange={setSelectedModel} />
+            <ModelSwitcher
+              models={MODEL_OPTIONS}
+              value={selectedModel}
+              onValueChange={setSelectedModel}
+            />
           }
         />
         <AgentInterface.Welcome
