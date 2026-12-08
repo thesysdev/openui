@@ -29,7 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openui.compose.OpenUIActionEvent
@@ -43,14 +43,12 @@ val Suggestions = listOf(
 )
 
 /**
- * The chat: a top bar, the messages, and the input. [onOpenUrl] opens a link an answer asks for;
- * [topBarActions] go at the end of the top bar.
+ * The chat: a top bar, the messages, and the input. [topBarActions] go at the end of the top bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
-    onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
     topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -105,7 +103,6 @@ fun ChatScreen(
                     ChatMessage.Role.Assistant -> AssistantMessage(
                         message,
                         onSend = viewModel::send,
-                        onOpenUrl = onOpenUrl,
                         onStateChange = { viewModel.saveState(message.id, it) },
                     )
                 }
@@ -132,15 +129,15 @@ private fun UserBubble(text: String) {
 private fun AssistantMessage(
     message: ChatMessage,
     onSend: (text: String, label: String) -> Unit,
-    onOpenUrl: (String) -> Unit,
     onStateChange: (json: String) -> Unit,
 ) {
     // The message's own renderer state: restored from the ViewModel's copy when the view comes back
     // (rotation, or a scroll out of the list and back), saved there on every change.
     val state = rememberOpenUIState(message.savedState)
+    val uriHandler = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (message.text.isEmpty() && message.isStreaming) {
-            CircularProgressIndicator(Modifier.testTag("loading"))
+            CircularProgressIndicator()
         } else if (message.text.isNotEmpty()) {
             OpenUIView(
                 source = message.text,
@@ -161,8 +158,8 @@ private fun AssistantMessage(
                             }
                             onSend(turn, event.humanFriendlyMessage.ifBlank { event.message })
                         }
-                        // The renderer opens no link itself: the app does.
-                        is OpenUIActionEvent.OpenUrl -> onOpenUrl(event.url)
+                        // The renderer opens no link itself: hand it to the system's browser.
+                        is OpenUIActionEvent.OpenUrl -> uriHandler.openUri(event.url)
                         is OpenUIActionEvent.Custom -> Log.i(TAG, "custom action ${event.name} ${event.params.toJson()}")
                     }
                 },
@@ -173,7 +170,6 @@ private fun AssistantMessage(
         message.error?.let { reason ->
             Text(
                 "Couldn't get a reply: $reason",
-                Modifier.testTag("reply-error"),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )

@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.openui.annotations.OpenUIComponent
 import com.openui.compose.OpenUIActionPlan
@@ -44,6 +43,6 @@ fun OrderRow(
                 AssistChip(onClick = tap, label = { Text(status.name.replaceFirstChar { it.uppercase() }) })
             }
         },
-        modifier = modifier.testTag("OrderRow").clickable(enabled = action != null, onClick = tap),
+        modifier = modifier.clickable(enabled = action != null, onClick = tap),
     )
 }

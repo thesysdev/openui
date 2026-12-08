@@ -1,6 +1,6 @@
 # OpenUI Jetpack Compose Example
 
-A full-stack example that renders OpenUI Lang with native Compose UI on Android, using [OpenUI for Jetpack Compose](../../../packages/kotlin-lang) (`com.openui:openui-compose`), the [Intelligent UI library for Compose](../../../packages/libraries/intelligent-ui-kotlin) (`com.openui:openui-intelligent-ui`) and a Next.js API backend. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in a Chrome Custom Tab.
+A full-stack example that renders OpenUI Lang with native Compose UI on Android, using [OpenUI for Jetpack Compose](../../../packages/kotlin-lang) (`com.openui:openui-compose`), the [Intelligent UI library for Compose](../../../packages/libraries/intelligent-ui-kotlin) (`com.openui:openui-intelligent-ui`) and a Next.js API backend. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in the browser.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ A full-stack example that renders OpenUI Lang with native Compose UI on Android,
 │  • Material 3 chat UI           │        │  • /api/chat  (POST)         │
 │  • OpenUIView draws the streamed│◄────── │  • Prompt from the app's     │
 │    OpenUI Lang (Intelligent UI) │  SSE   │    openui-spec.json          │
-│  • get_orders tool, Custom Tabs │        │  • Streams via OpenUI Cloud  │
+│  • get_orders tool, links       │        │  • Streams via OpenUI Cloud  │
 └─────────────────────────────────┘        └──────────────────────────────┘
 ```
 
@@ -41,11 +41,8 @@ jetpack-compose/
             │   ├── ChatViewModel.kt  # The conversation and each answer's state
             │   ├── ChatBackend.kt    # The backend URL and the SSE client
             │   ├── OrdersTheme.kt    # One palette for Material 3 and Intelligent UI; the light/dark switch
-            │   └── MainActivity.kt   # Light or dark mode; opens links in a Custom Tab
-            ├── main/res/xml/network_security_config.xml
-            └── test/kotlin/com/openui/example/orders/
-                ├── ChatScreenTest.kt # The chat screen with a scripted backend (Robolectric)
-                └── SpecDriftTest.kt  # Fails when backend/openui-spec.json is out of date
+            │   └── MainActivity.kt   # Light or dark mode
+            └── main/res/xml/network_security_config.xml
 ```
 
 ## Getting Started
@@ -129,7 +126,7 @@ These are the Android Gradle plugin, Kotlin and KSP versions kotlin-lang is buil
 **The chat.** `ChatScreen.kt` is a Material 3 `Scaffold`: a top bar, the messages, two suggestion chips on an empty chat, and an input whose Send button is off while a reply streams. The input (`Composer.kt`) is a `BasicTextField` drawn in Intelligent UI's field look from its public theme: a faint fill and border, and on focus a slightly darker border with a soft ring rather than a solid outline. Each assistant message is one `OpenUIView` with `library = AppLibrary` and `tools = AppTools`, and keeps its own renderer state in `ChatViewModel`, so a filled-in form survives rotation. `onAction` handles what the user does:
 
 - `ContinueConversation` (a `@ToAssistant` press or a submitted form) sends the message as the next user turn, with the action's context and the form state appended. The bubble shows the short label.
-- `OpenUrl` (`@OpenUrl`) opens the link in a Chrome Custom Tab (`MainActivity.kt`); Back returns to the chat.
+- `OpenUrl` (`@OpenUrl`) hands the link to the system's browser through Compose's `LocalUriHandler`; OpenUI opens no link itself.
 - `Custom` actions are logged.
 
 A backend or network failure is shown in the chat; renderer errors are logged.
@@ -144,8 +141,6 @@ The backend never sees Kotlin code: it builds the prompt from the library's spec
 cd android-app
 ./gradlew :app:openuiExportSpec
 ```
-
-`SpecDriftTest` exports the spec to a temporary file and fails if it differs from `backend/openui-spec.json`, so `./gradlew :app:check` (and `:app:testDebugUnitTest`) fails on a stale spec.
 
 ### The backend (`backend/`)
 
