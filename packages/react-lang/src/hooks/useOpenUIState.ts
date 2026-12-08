@@ -304,15 +304,15 @@ export function useOpenUIState(
   );
 
   // ─── Materialize form payload ───
+  // A form whose fields are all bound to `$variables` has no entry: its values are in the
+  // variables, so it sends those and never another form's fields.
   const getFormPayload = useCallback(
     (formName?: string): Record<string, unknown> | undefined => {
-      if (formName) {
-        const raw = store.get(formName);
-        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-          return { [formName]: raw };
-        }
-      }
-      return store.getSnapshot();
+      const snapshot = store.getSnapshot();
+      if (!formName) return snapshot;
+      const raw = snapshot[formName];
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) return { [formName]: raw };
+      return Object.fromEntries(Object.entries(snapshot).filter(([key]) => key.startsWith("$")));
     },
     [store],
   );
