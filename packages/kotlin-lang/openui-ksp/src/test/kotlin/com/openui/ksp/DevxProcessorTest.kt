@@ -249,6 +249,11 @@ class DevxProcessorTest {
         assertTrue(missing.errors.isEmpty() && missing.warnings.any { "openui { library = \"Nope\" }" in it }, missing.warnings.toString())
         val wrong = process(devx, mapOf("openui.library" to "AppLibrary"))
         assertTrue(wrong.errors.any { "not a `val` of type OpenUILibrary" in it.second }, wrong.errors.toString())
+        // A same-named declaration of another type (a library's prompt options) is skipped.
+        val shared = src + "\nval com.openui.compose.OpenUIPromptOptions.Companion.AppLibrary: com.openui.compose.OpenUIPromptOptions get() = com.openui.compose.OpenUIPromptOptions()\n"
+        val both = process(shared, mapOf("openui.library" to "AppLibrary"))
+        assertEquals(emptyList(), both.errors)
+        assertEquals("d.InputKt.AppLibrary\n", both.generated["exported-library.txt"])
     }
 
     @Test

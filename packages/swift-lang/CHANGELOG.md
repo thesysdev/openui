@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `OpenUIPromptOptions`: rules, examples and flags for the backend's prompt (react-lang
+  `PromptOptions`, less `tools`). `OpenUI.checkSpec` and `OpenUI.exportSpec` take them as
+  `promptOptions:` and write them into the spec file as `openui generate --spec` does, so the
+  backend reads `const { promptOptions, ...library } = spec`.
+
 ## 1.3.0 (2026-12-07)
 
 First release: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.3.
