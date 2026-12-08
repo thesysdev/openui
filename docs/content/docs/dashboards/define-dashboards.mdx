@@ -3,9 +3,9 @@ title: Define dashboards
 description: Choose the component library, the model, and the data tools that every dashboard is built from.
 ---
 
-`openui.defineDashboard()` sets up how every dashboard in the app is built: the components it's made of, the model that builds it, and the data tools it can call. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
+`openui.defineDashboard()` (`openui.define_dashboard()` in Python) sets up how every dashboard in the app is built: the components it's made of, the model that builds it, and the data tools it can call. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
 
-```ts title="lib/openui.ts"
+```ts tab="lib/openui.ts"
 import { promptOptions } from "@openuidev/dashboard-library";
 import { OpenUIClient } from "@openuidev/server";
 import spec from "../generated/spec.json";
@@ -25,6 +25,28 @@ export const dashboards = openui.defineDashboard({
 });
 ```
 
+```python tab="app/openui.py"
+import json
+
+from openui_server import OpenUIClient
+
+from app.data import data_tools
+
+openui = OpenUIClient()
+
+with open("generated/spec.json") as spec:
+    library = json.load(spec)
+
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    tools=data_tools,
+    prompt_options={
+        "preamble": "You build dashboards about the store's orders, customers, and refunds.",
+    },
+)
+```
+
 Define it once and import `dashboards` wherever the app creates, edits, or loads dashboards.
 
 | Option          | Description                                                                                                                                    |
@@ -36,6 +58,8 @@ Define it once and import `dashboards` wherever the app creates, edits, or loads
 | `promptOptions` | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
 
 `tools`, `mcp`, or both are required.
+
+In Python the options are keyword arguments: `library`, `model`, `tools`, and `prompt_options`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
 
 ## Component library
 
@@ -86,6 +110,8 @@ Passing the JSON spec keeps the React components out of the server. `library.toS
 - `additionalRules`: extra rules for the model. The library exports its own as `promptOptions.additionalRules`.
 
 Describe the domain in the `preamble`, and keep the library's examples and rules unless the dashboards need a different style.
+
+In Python, `prompt_options` is a dict with `preamble`, `examples`, and `additional_rules`. The library's own examples and rules are a JavaScript export, so a Python server passes its own or none.
 
 ## Bring your own library
 

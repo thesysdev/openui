@@ -5,7 +5,7 @@ description: Change a saved dashboard in place with dashboards.edit.
 
 `dashboards.edit()` changes a saved dashboard from a prompt that describes the change. It patches only the parts the prompt describes, and the rest of the dashboard stays as it is.
 
-```ts
+```ts tab="Server"
 import { dashboards } from "@/lib/openui";
 
 const response = await dashboards.edit(
@@ -18,12 +18,22 @@ const response = await dashboards.edit(
 );
 ```
 
+```python tab="Server"
+from app.openui import dashboards
+
+response = dashboards.edit(
+    id=dashboard_id,
+    prompt="Add a pie chart of revenue by payment method next to the line chart.",
+    context={"user_id": session.user_id},
+)
+```
+
 | Parameter | Description                                |
 | --------- | ------------------------------------------ |
 | `id`      | The dashboard's id.                        |
 | `prompt`  | The change to make, and any data it needs. |
 
-Only the dashboard's owner, and users it's [shared with](/docs/dashboards/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups.
+Only the dashboard's owner, and users it's [shared with](/docs/dashboards/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
 
 `edit` resolves with a response, like [`create`](/docs/dashboards/generate#the-response). Return it as the tool result, or pass it to the renderer.
 
