@@ -123,5 +123,25 @@ final class ExamplesTests: XCTestCase {
         XCTAssertEqual(all.count, 50)
         XCTAssertEqual(Set(all).subtracting(named).sorted(), [])
     }
+
+    /// The prompt's example programs (after their `Example n: ...:` line) parse with no diagnostic
+    /// and draw with no error, and no rule or example names a component this library leaves out.
+    func testThePromptExamplesWorkWithThisLibrary() throws {
+        let options = IntelligentUI.promptOptions
+        XCTAssertEqual(options.examples.count, 3)
+        XCTAssertEqual(options.bindings, true)
+        let parser = try OpenUILang.Library(json: LangText(IntelligentUI.library.specJSON))
+        for example in options.examples {
+            let program = try XCTUnwrap(example.components(separatedBy: ":\n\n").dropFirst().first, example)
+            let result = parser.parse(LangText(program))
+            XCTAssertEqual(result.meta.errors.map(\.description), [], example)
+            XCTAssertEqual(result.meta.unresolved, [], example)
+            XCTAssertNotNil(result.root, example)
+            XCTAssertEqual(Drawn(program, height: 1600).session.errors.map(\.description), [], example)
+        }
+        for text in options.additionalRules + options.examples {
+            XCTAssertFalse(text.contains("HtmlView") || text.contains("YouTube"), text)
+        }
+    }
 }
 #endif

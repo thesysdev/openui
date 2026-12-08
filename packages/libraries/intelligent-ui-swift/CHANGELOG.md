@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `IntelligentUI.promptOptions`: the TypeScript library's rules and examples, less the clause that
+  names HtmlView. Export them with the spec:
+  `OpenUI.checkSpec(library, promptOptions: IntelligentUI.promptOptions)`.
+
 ## 1.3.0 (2026-12-07)
 
 First release: the Intelligent UI component library for SwiftUI, on the OpenUI runtime

@@ -38,12 +38,14 @@ import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import OpenAI from "openai";
 
-const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+// The library, and the prompt options the app wrote next to it (rules, examples)
+const { promptOptions, ...library } = JSON.parse(readFileSync("openui-spec.json", "utf8"));
 const systemPrompt = generateSystemPrompt({
-  library: spec,
+  library,
   promptOptions: {
+    ...promptOptions,
     // Swift and Kotlin specs list their tools; a web library.toSpec() has none, so name them here
-    tools: spec.tools ?? ["search_flights"],
+    tools: library.tools ?? ["search_flights"],
     // Written with your own components
     toolExamples: [
       `root = Screen("Flights LHR → CDG", [list])

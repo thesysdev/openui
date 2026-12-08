@@ -87,6 +87,7 @@ val AppLibrary = OpenUILibrary(
 | `specJson`                             | The spec the backend builds the prompt from                                            |
 | `componentNames`, `component(name)`    | Component names and props, in spec order                                               |
 | `./gradlew openuiExportSpec`           | Writes the spec to `openui { specFile }` (default `app/build/openui/openui-spec.json`) |
+| `openui { promptOptions = "..." }`     | Adds the `OpenUIPromptOptions` declared next to the library to the spec file           |
 
 ## `OpenUIView`
 

@@ -89,6 +89,8 @@ final class OpenUISpecTests: XCTestCase {
 }
 ```
 
+To send the model your own rules and examples, pass them too: `try OpenUI.checkSpec(AppLibrary.library, promptOptions: OpenUIPromptOptions(additionalRules: [...], examples: [...]))`. On Intelligent UI, start from `IntelligentUI.promptOptions`.
+
 Replace `App` with your app's module name. The first run writes `openui-spec.json`. After that, the test fails when a component changed and the file did not, so CI catches a stale spec. To write the new spec, run the test with `OPENUI_UPDATE_SPEC=1` and commit the file:
 
 ```bash

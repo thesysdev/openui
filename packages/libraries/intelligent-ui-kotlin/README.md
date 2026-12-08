@@ -120,9 +120,10 @@ with `rememberOpenUIState(saved)` and `onStateUpdate`, as the runtime's README s
 
 ## Export the spec for your backend
 
-The library exports its spec and nothing else, as any OpenUI for Kotlin library does: no prompt and
-no prompt options. The backend builds the prompt from the spec with lang-core's
-`generateSystemPrompt` (see the runtime's README, "Export the spec + backend").
+The library exports its spec, and `OpenUIPromptOptions.IntelligentUI` holds its prompt options (the
+TypeScript library's rules and examples, less the clause that names HtmlView). The backend builds the
+prompt from both with lang-core's `generateSystemPrompt` (see the runtime's README, "Export the spec +
+backend").
 
 ```sh
 ./gradlew :openui-intelligent-ui:openuiExportSpec     # writes openui-intelligent-ui/build/openui/openui-spec.json
@@ -131,11 +132,17 @@ no prompt options. The backend builds the prompt from the spec with lang-core's
 `-Popenui.specFile=...` sets the path. The Android module has the same task and writes the same
 file. In code the same JSON is `OpenUILibrary.IntelligentUI.specJson`. An app that extends the
 library exports its own: `val AppLibrary = OpenUILibrary.IntelligentUI.extend(...)` with
-`openui { library = "AppLibrary" }`, then `./gradlew :app:openuiExportSpec`.
+`openui { library = "AppLibrary" }`, then `./gradlew :app:openuiExportSpec`. To export the prompt options
+with it, declare them next to `AppLibrary` and name them in the same block:
 
-Use this spec, not upstream's JS package, which offers YouTube and HtmlView. For prompt options,
-take upstream's `promptOptions` on the backend, less the clause naming HtmlView (see
-`fixtures/reference.mjs`).
+```kotlin
+val AppPromptOptions = OpenUIPromptOptions.IntelligentUI.copy(
+    additionalRules = OpenUIPromptOptions.IntelligentUI.additionalRules + "Never make up orders.",
+)
+// build.gradle.kts: openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }
+```
+
+Use this spec, not upstream's JS package, which offers YouTube and HtmlView.
 
 ## Components
 

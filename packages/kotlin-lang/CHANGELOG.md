@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `OpenUIPromptOptions`: rules, examples and flags for the backend's prompt (react-lang
+  `PromptOptions`, less `tools`). `openui { promptOptions = "AppPromptOptions" }` names the ones
+  declared next to the library, and `openuiExportSpec` writes them into the spec file as
+  `openui generate --spec` does.
+- `openui { library = ... }` skips a same-named declaration of another type (a library's prompt
+  options) instead of failing the build.
+
 ## 1.3.0 (2026-12-07)
 
 First release of OpenUI for Kotlin and Jetpack Compose.

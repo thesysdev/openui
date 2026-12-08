@@ -68,6 +68,11 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
     @org.gradle.api.tasks.Optional
     public abstract org.gradle.api.provider.Property<Boolean> getFailWithoutLibrary();
 
+    /** {@code openui { promptOptions = ... }}: the prompt options next to the library, written into the spec. */
+    @org.gradle.api.tasks.Input
+    @org.gradle.api.tasks.Optional
+    public abstract org.gradle.api.provider.Property<String> getPromptOptions();
+
     @TaskAction
     public void export() throws Exception {
         File marker = getKspResources().file("META-INF/openui/exported-library.txt").get().getAsFile();
@@ -84,7 +89,7 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
             for (RegularFile f : getClassJars().get()) spec.classpath(f.getAsFile());
             for (Directory d : getClassDirs().get()) spec.classpath(d.getAsFile());
             spec.getMainClass().set("com.openui.compose.OpenUISpecExport");
-            spec.args(List.of(reference, out));
+            spec.args(getPromptOptions().isPresent() ? List.of(reference, out, getPromptOptions().get()) : List.of(reference, out));
         });
     }
 }
