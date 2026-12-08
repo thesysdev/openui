@@ -56,20 +56,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
     badge: "Free",
     logo: logo.google,
   },
-  {
-    id: "google/gemini-3.1-pro-free",
-    name: "Gemini 3.1 Pro",
-    group: "Included",
-    badge: "Free",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-3.1-flash-lite-free",
-    name: "Gemini 3.1 Flash Lite",
-    group: "Included",
-    badge: "Free",
-    logo: logo.google,
-  },
 
   { id: "openai/gpt-6.2-astra", name: "GPT-6.2 Astra", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", group: "OpenAI", logo: logo.openai },
