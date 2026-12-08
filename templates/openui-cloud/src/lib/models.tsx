@@ -82,16 +82,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
   { id: "openai/gpt-5.6-luna", name: "GPT-5.6 Luna", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-5.6-terra", name: "GPT-5.6 Terra", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-5.6-sol", name: "GPT-5.6 Sol", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.5", name: "GPT-5.5", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.4-nano", name: "GPT-5.4 Nano", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.4-mini", name: "GPT-5.4 Mini", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.4", name: "GPT-5.4", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.2", name: "GPT-5.2", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.1", name: "GPT-5.1", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5", name: "GPT-5", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5-mini", name: "GPT-5 Mini", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5-nano", name: "GPT-5 Nano", group: "OpenAI", logo: logo.openai },
-  { id: "openai/o3", name: "o3", group: "OpenAI", logo: logo.openai },
 
   {
     id: "anthropic/claude-haiku-5.5",
@@ -135,33 +125,11 @@ export const MODEL_OPTIONS: ModelOption[] = [
     group: "Anthropic",
     logo: logo.anthropic,
   },
-  {
-    id: "anthropic/claude-sonnet-4.6",
-    name: "Claude Sonnet 4.6",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-opus-4.6",
-    name: "Claude Opus 4.6",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
 
   { id: "google/gemini-4-neon", name: "Gemini 4 Neon", group: "Google", logo: logo.google },
   { id: "google/gemini-4-hydrogen", name: "Gemini 4 Hydrogen", group: "Google", logo: logo.google },
   { id: "google/gemini-4-carbon", name: "Gemini 4 Carbon", group: "Google", logo: logo.google },
   { id: "google/gemini-4-argon", name: "Gemini 4 Argon", group: "Google", logo: logo.google },
-  { id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", group: "Google", logo: logo.google },
-  { id: "google/gemini-3.7-flash", name: "Gemini 3.7 Flash", group: "Google", logo: logo.google },
-  { id: "google/gemini-3.6-flash", name: "Gemini 3.6 Flash", group: "Google", logo: logo.google },
-  {
-    id: "google/gemini-3.5-flash-lite",
-    name: "Gemini 3.5 Flash Lite",
-    group: "Google",
-    logo: logo.google,
-  },
-  { id: "google/gemini-3.5-flash", name: "Gemini 3.5 Flash", group: "Google", logo: logo.google },
 ];
 
 const MODEL_IDS = new Set(MODEL_OPTIONS.map((model) => model.id));
