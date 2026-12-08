@@ -32,7 +32,7 @@ async function handleChat(req, res) {
   const abort = new AbortController();
   res.on("close", () => abort.abort());
 
-  let runner;
+  let runner, stream;
   try {
     const client = new OpenAI({
       baseURL: "https://api.thesys.dev/v1/embed",
@@ -53,6 +53,8 @@ async function handleChat(req, res) {
 
     // Wait for the first chunk, so a rejected key or rate limit returns as an HTTP error the chat
     // can show instead of failing mid-stream.
+    // The stream gets only the chunks emitted after it is made, so make it before waiting.
+    stream = runner.toReadableStream();
     await Promise.race([runner.emitted("chunk"), runner.done()]);
   } catch (error) {
     return sendJson(res, error.status ?? 500, {
@@ -65,7 +67,7 @@ async function handleChat(req, res) {
     "Content-Type": "application/x-ndjson",
     "Cache-Control": "no-cache, no-transform",
   });
-  for await (const chunk of runner.toReadableStream()) res.write(chunk);
+  for await (const chunk of stream) res.write(chunk);
   res.end();
 }
 
