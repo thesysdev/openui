@@ -3,6 +3,8 @@ import { tokens } from "../../shared/tokens";
 
 const FACE_BORDER = "--_openui-intelligent-flashcard-face-border";
 const FLIP = "--_openui-intelligent-flashcard-flip";
+const FRONT_VISIBILITY = "--_openui-intelligent-flashcard-front-visibility";
+const BACK_VISIBILITY = "--_openui-intelligent-flashcard-back-visibility";
 
 export const names = {
   root: "openui-intelligent-flashcard",
@@ -14,7 +16,6 @@ export const names = {
   },
   word: "openui-intelligent-flashcard-word",
   hint: "openui-intelligent-flashcard-hint",
-  flipped: "flipped",
 } as const;
 
 export const flashcardStyles = {
@@ -36,6 +37,8 @@ export const flashcardStyles = {
     }
     &[aria-pressed="true"] {
       ${FLIP}: rotateY(180deg);
+      ${FRONT_VISIBILITY}: hidden;
+      ${BACK_VISIBILITY}: visible;
     }
     &:focus-visible {
       outline: 2px solid ${tokens.focus};
@@ -70,6 +73,16 @@ export const flashcardStyles = {
     background: var(--_openui-intelligent-flashcard-face-background, ${tokens.canvas});
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
+    /* The faces swap when the turn is edge-on, about 0.09s in. */
+    transition: visibility 0s linear 0.09s;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  `,
+  // Firefox only hides a turned-away face that has its own transform.
+  front: css`
+    transform: rotateY(0deg);
+    visibility: var(${FRONT_VISIBILITY}, visible);
   `,
   back: css`
     --_openui-intelligent-flashcard-face-background: ${tokens.surface};
@@ -77,6 +90,7 @@ export const flashcardStyles = {
     --_openui-intelligent-flashcard-word-weight: 560;
     --_openui-intelligent-flashcard-word-spacing: 0;
     transform: rotateY(180deg);
+    visibility: var(${BACK_VISIBILITY}, hidden);
   `,
   word: css`
     font-size: var(--_openui-intelligent-flashcard-word-size, 21px);
@@ -89,18 +103,5 @@ export const flashcardStyles = {
     bottom: 10px;
     color: ${tokens.faint};
     font-size: 11px;
-  `,
-  // Explicitly hide the face that's rotated away.
-  // This fixes the "mirrored text" bug where backface-visibility
-  // doesn't work reliably with grid + 3D transforms in some browsers.
-  flippedFront: css`
-    .${names.flipped} & {
-      display: none;
-    }
-  `,
-  flippedBack: css`
-    :not(.${names.flipped}) & {
-      display: none;
-    }
   `,
 };
