@@ -348,35 +348,35 @@ agent_tools = [
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
-## Tools
+## Search
 
-### `openui.tools`
+### `openui.search`
 
-Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK. On `AsyncOpenUIClient`, await `web_search` and `image_search`.
+Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK. On `AsyncOpenUIClient`, await `web` and `images`.
 
 ```python
-results = openui.tools.web_search(query="OpenUI generative UI", num_results=5)["results"]
-images = openui.tools.image_search(query="espresso cup")["results"]
+results = openui.search.web(query="OpenUI generative UI", num_results=5)["results"]
+images = openui.search.images(query="espresso cup")["results"]
 
-# Every Gateway tool for your agent: web_search and image_search
-tools = openui.tools.all()
+# web_search and image_search, for your agent
+tools = openui.search.tools()
 ```
 
 ```python
-class Tools:  # AsyncTools: the same methods, awaited
-    def web_search(self, *, query: str, num_results: int | None = None,
+class Search:  # AsyncSearch: the same methods, awaited
+    def web(self, *, query: str, num_results: int | None = None,
             include_domains: Sequence[str] | None = None, user_location: str | None = None
             ) -> SearchResponse[WebSearchResult]
-    def image_search(self, *, query: str, num_results: int | None = None
+    def images(self, *, query: str, num_results: int | None = None
                ) -> SearchResponse[ImageSearchResult]
-    def all(self, *, num_results: int | None = None) -> dict[str, GatewayTool]
+    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]
 
 class SearchResponse(TypedDict):  # query: str, results: list[...]
 class WebSearchResult(TypedDict):  # title, url; optional text, published_date, author, image, favicon
 class ImageSearchResult(TypedDict):  # title, image_url, page_url, source; optional width, height, thumbnail_url, mime_type
 
 @dataclass(frozen=True)
-class GatewayTool:  # AsyncGatewayTool: execute is async
+class SearchTool:  # AsyncSearchTool: execute is async
     name: str
     description: str
     input_schema: dict[str, Any]  # JSON Schema: query, a required string
@@ -384,7 +384,7 @@ class GatewayTool:  # AsyncGatewayTool: execute is async
 ```
 
 - `num_results` is 1 to 10, default 5. `include_domains` keeps results to those sites, and `user_location` is a two-letter country code that favours local results.
-- **`all`** returns every Gateway tool, today `web_search` and `image_search`.
+- **`tools`** returns `web_search` and `image_search` for your agent.
 
 ## System prompt
 
@@ -682,6 +682,6 @@ Types:
 - **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.
 - **Artifacts:** `Artifact`, `ArtifactKind`, `ArtifactShare`, `ShareAccess`.
 - **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`, `DashboardStreamTool`, `AsyncDashboardStreamTool`.
-- **Tools:** `Tools`, `AsyncTools`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `GatewayTool`, `AsyncGatewayTool`.
+- **Search:** `Search`, `AsyncSearch`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `AsyncSearchTool`.
 - **SDK integrations:** `LangGraphHistoryMessage`.
 - **Autofix:** `ChatAutofix`, `AsyncChatAutofix`, `Autofix`, `AsyncAutofix`, `AutofixStream`, `AsyncAutofixStream`, `AutofixResult`, `AutofixDiagnostic`.

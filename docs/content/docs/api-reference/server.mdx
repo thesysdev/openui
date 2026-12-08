@@ -366,23 +366,23 @@ interface ExecutionContext {
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
-## Tools
+## Search
 
-### `openui.tools`
+### `openui.search`
 
 Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK.
 
 ```ts
-const { results } = await openui.tools.webSearch({ query: "OpenUI generative UI", numResults: 5 });
-const { results: images } = await openui.tools.imageSearch({ query: "espresso cup" });
+const { results } = await openui.search.web({ query: "OpenUI generative UI", numResults: 5 });
+const { results: images } = await openui.search.images({ query: "espresso cup" });
 
-// Every Gateway tool for your agent: web_search and image_search
-const tools = openui.tools.all();
+// web_search and image_search, for your agent
+const tools = openui.search.tools();
 ```
 
 ```ts
-interface Tools {
-  webSearch(
+interface Search {
+  web(
     params: {
       query: string;
       numResults?: number;
@@ -391,14 +391,14 @@ interface Tools {
     },
     options?: { signal?: AbortSignal },
   ): Promise<{ query: string; results: WebSearchResult[] }>;
-  imageSearch(
+  images(
     params: { query: string; numResults?: number },
     options?: { signal?: AbortSignal },
   ): Promise<{ query: string; results: ImageSearchResult[] }>;
   tools(options?: {
     numResults?: number;
     signal?: AbortSignal;
-  }): Record<"web_search" | "image_search", GatewayTool>;
+  }): Record<"web_search" | "image_search", SearchTool>;
 }
 
 interface WebSearchResult {
@@ -424,7 +424,7 @@ interface ImageSearchResult {
 ```
 
 - `numResults` is 1 to 10, default 5. `includeDomains` keeps results to those sites, and `userLocation` is a two-letter country code that favours local results.
-- **`all`** returns every Gateway tool, today `web_search` and `image_search`.
+- **`tools`** returns `web_search` and `image_search` for your agent.
 
 ## SDK integrations
 
@@ -712,6 +712,6 @@ Types:
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
 - **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardToolsOptions`, `DashboardStreamTool`, `DashboardStreamTools`.
-- **Tools:** `Tools`, `WebSearchParams`, `ImageSearchParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `GatewayTool`, `GatewayTools`, `GatewayToolsOptions`.
+- **Search:** `Search`, `WebSearchParams`, `ImageSearchParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `SearchTools`, `SearchToolsOptions`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

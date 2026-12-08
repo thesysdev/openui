@@ -47,8 +47,8 @@ export interface SearchResponse<Result> {
   results: Result[];
 }
 
-/** A Gateway tool for agent frameworks; also an AI SDK tool as is. */
-export interface GatewayTool {
+/** A search tool for agent frameworks; also an AI SDK tool as is. */
+export interface SearchTool {
   name: string;
   description: string;
   inputSchema: ToolSchema;
@@ -57,27 +57,24 @@ export interface GatewayTool {
 }
 
 /** A type, not an interface, so it fits `Record<string, Tool>` parameters such as the AI SDK's `tools`. */
-export type GatewayTools = Record<"web_search" | "image_search", GatewayTool>;
+export type SearchTools = Record<"web_search" | "image_search", SearchTool>;
 
-export interface GatewayToolsOptions {
+export interface SearchToolsOptions {
   /** Results per search, 1 to 10. Default: 5. */
   numResults?: number;
   /** Cancels the tools' calls, as well as the framework's own signal. */
   signal?: AbortSignal;
 }
 
-/** The Gateway's tools: call one directly, or give your agent `all()`. Each search uses credits, also with BYOK. */
-export interface Tools {
-  webSearch(
-    params: WebSearchParams,
-    options?: RequestOptions,
-  ): Promise<SearchResponse<WebSearchResult>>;
-  imageSearch(
+/** Web and image search through the Gateway. Each search uses credits, also with BYOK. */
+export interface Search {
+  web(params: WebSearchParams, options?: RequestOptions): Promise<SearchResponse<WebSearchResult>>;
+  images(
     params: ImageSearchParams,
     options?: RequestOptions,
   ): Promise<SearchResponse<ImageSearchResult>>;
-  /** Every Gateway tool, for your agent: `web_search` and `image_search`. Upgrades may add more. */
-  all(options?: GatewayToolsOptions): GatewayTools;
+  /** `web_search` and `image_search`, for your agent. */
+  tools(options?: SearchToolsOptions): SearchTools;
 }
 
 /** The text the model reads, per page. */
@@ -130,7 +127,7 @@ function checkQuery(query: unknown) {
   if (typeof query !== "string" || !query.trim()) invalidInput("query is required");
 }
 
-export function createTools(api: CloudApi): Tools {
+export function createSearch(api: CloudApi): Search {
   async function run<Result>(
     kind: "web" | "images",
     body: Record<string, unknown>,
@@ -146,8 +143,8 @@ export function createTools(api: CloudApi): Tools {
     };
   }
 
-  const tools: Tools = {
-    webSearch: ({ query, numResults, includeDomains, userLocation }, options) =>
+  const search: Search = {
+    web: ({ query, numResults, includeDomains, userLocation }, options) =>
       run(
         "web",
         {
@@ -159,13 +156,13 @@ export function createTools(api: CloudApi): Tools {
         toWebResult,
         options?.signal,
       ),
-    imageSearch: ({ query, numResults }, options) =>
+    images: ({ query, numResults }, options) =>
       run("images", { query, num_results: numResults }, toImageResult, options?.signal),
-    all: (options = {}) => {
+    tools: (options = {}) => {
       const tool = (
-        name: keyof GatewayTools,
+        name: keyof SearchTools,
         find: (query: string, signal?: AbortSignal) => Promise<unknown[]>,
-      ): GatewayTool => ({
+      ): SearchTool => ({
         name,
         description: DESCRIPTIONS[name],
         inputSchema: dualSchema(QUERY),
@@ -179,17 +176,17 @@ export function createTools(api: CloudApi): Tools {
       const numResults = options.numResults;
       return {
         web_search: tool("web_search", async (query, signal) =>
-          (await tools.webSearch({ query, numResults }, { signal })).results.map(
+          (await search.web({ query, numResults }, { signal })).results.map(
             ({ title, url, text }) => ({ title, url, text: text?.slice(0, TEXT_LIMIT) }),
           ),
         ),
         image_search: tool("image_search", async (query, signal) =>
-          (await tools.imageSearch({ query, numResults }, { signal })).results.map(
+          (await search.images({ query, numResults }, { signal })).results.map(
             ({ title, imageUrl, pageUrl }) => ({ title, imageUrl, pageUrl }),
           ),
         ),
       };
     },
   };
-  return tools;
+  return search;
 }

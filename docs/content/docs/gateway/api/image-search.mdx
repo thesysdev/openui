@@ -92,7 +92,7 @@ export const searchImagesTool = {
 } as const;
 ```
 
-On a Node or Python server, the server SDK ([TypeScript](/docs/api-reference/server#tools), [Python](/docs/api-reference/server-python#tools)) has this tool ready: `openui.tools.all()` returns `web_search` and `image_search`, with descriptions and a schema, for the AI SDK, LangChain or your own loop.
+On a Node or Python server, the server SDK ([TypeScript](/docs/api-reference/server#search), [Python](/docs/api-reference/server-python#search)) has this tool ready: `openui.search.tools()` returns `web_search` and `image_search`, with descriptions and a schema, for the AI SDK, LangChain or your own loop.
 
 The Responses API can also run image search inside the Gateway, with no function tool. See [Hosted Tools](/docs/gateway/api/responses/hosted-tools).
 

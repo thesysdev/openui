@@ -61,14 +61,14 @@ result = await dashboards.interpreter.execute(await request.json(), context)
 
 Agents get the dashboard tools ready-made: `await dashboards.tools(context)` returns `create_dashboard`, `edit_dashboard` and `get_dashboard` (name, description, JSON Schema, `execute`). With `stream=True`, create and edit yield each message as it comes, so the renderer shows the build at once, and get yields its one result.
 
-## Gateway tools
+## Search
 
 ```python
-results = openui.tools.web_search(query="OpenUI generative UI")["results"]
-images = openui.tools.image_search(query="espresso cup")["results"]
+results = openui.search.web(query="OpenUI generative UI")["results"]
+images = openui.search.images(query="espresso cup")["results"]
 ```
 
-`openui.tools.all()` returns `web_search` and `image_search` for your agent (name, description, JSON Schema, `execute`). Each search uses credits, also with BYOK.
+`openui.search.tools()` returns `web_search` and `image_search` for your agent (name, description, JSON Schema, `execute`). Each search uses credits, also with BYOK.
 
 ## Autofix
 

@@ -1,4 +1,4 @@
-"""The Gateway's tools (`tools/index.ts`): web and image search. Each search uses credits, also
+"""Web and image search through the Gateway (`search/index.ts`). Each search uses credits, also
 with BYOK."""
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ class SearchResponse(TypedDict, Generic[R]):
 
 
 @dataclass(frozen=True, kw_only=True)
-class GatewayTool:
-    """A Gateway tool for agent frameworks. `execute(input)` returns the results as JSON, for the
+class SearchTool:
+    """A search tool for agent frameworks. `execute(input)` returns the results as JSON, for the
     model. A failed call raises OpenUI Cloud's error as is."""
 
     name: str
@@ -56,8 +56,8 @@ class GatewayTool:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AsyncGatewayTool:
-    """`GatewayTool`, for `AsyncOpenUIClient`: `execute` is a coroutine."""
+class AsyncSearchTool:
+    """`SearchTool`, for `AsyncOpenUIClient`: `execute` is a coroutine."""
 
     name: str
     description: str
@@ -164,14 +164,14 @@ def _images_text(response: SearchResponse[ImageSearchResult]) -> str:
     )
 
 
-class Tools:
-    """The Gateway's tools (`openui.tools`): call one directly, or give your agent `all()`. Each
-    search uses credits, also with BYOK."""
+class Search:
+    """Web and image search through the Gateway (`openui.search`). Each search uses credits,
+    also with BYOK."""
 
     def __init__(self, http: SyncHttp) -> None:
         self._http = http
 
-    def web_search(
+    def web(
         self,
         *,
         query: str,
@@ -183,41 +183,40 @@ class Tools:
         `user_location`: a two-letter country code, to favour local results."""
         return self._http.call(_web_call(query, num_results, include_domains, user_location))
 
-    def image_search(
+    def images(
         self, *, query: str, num_results: int | None = None
     ) -> SearchResponse[ImageSearchResult]:
         return self._http.call(_images_call(query, num_results))
 
-    def all(self, *, num_results: int | None = None) -> dict[str, GatewayTool]:
-        """Every Gateway tool, for your agent: `web_search` and `image_search`. Upgrades may add
-        more."""
+    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]:
+        """`web_search` and `image_search`, for your agent."""
         return {
-            "web_search": GatewayTool(
+            "web_search": SearchTool(
                 name="web_search",
                 description=DESCRIPTIONS["web_search"],
                 input_schema=INPUT_SCHEMA,
                 execute=lambda input: _web_text(
-                    self.web_search(query=_tool_query(input), num_results=num_results)
+                    self.web(query=_tool_query(input), num_results=num_results)
                 ),
             ),
-            "image_search": GatewayTool(
+            "image_search": SearchTool(
                 name="image_search",
                 description=DESCRIPTIONS["image_search"],
                 input_schema=INPUT_SCHEMA,
                 execute=lambda input: _images_text(
-                    self.image_search(query=_tool_query(input), num_results=num_results)
+                    self.images(query=_tool_query(input), num_results=num_results)
                 ),
             ),
         }
 
 
-class AsyncTools:
-    """`Tools`, for `AsyncOpenUIClient`."""
+class AsyncSearch:
+    """`Search`, for `AsyncOpenUIClient`."""
 
     def __init__(self, http: AsyncHttp) -> None:
         self._http = http
 
-    async def web_search(
+    async def web(
         self,
         *,
         query: str,
@@ -227,30 +226,28 @@ class AsyncTools:
     ) -> SearchResponse[WebSearchResult]:
         return await self._http.call(_web_call(query, num_results, include_domains, user_location))
 
-    async def image_search(
+    async def images(
         self, *, query: str, num_results: int | None = None
     ) -> SearchResponse[ImageSearchResult]:
         return await self._http.call(_images_call(query, num_results))
 
-    def all(self, *, num_results: int | None = None) -> dict[str, AsyncGatewayTool]:
+    def tools(self, *, num_results: int | None = None) -> dict[str, AsyncSearchTool]:
         async def run_web(input: Mapping[str, Any]) -> str:
-            return _web_text(
-                await self.web_search(query=_tool_query(input), num_results=num_results)
-            )
+            return _web_text(await self.web(query=_tool_query(input), num_results=num_results))
 
         async def run_images(input: Mapping[str, Any]) -> str:
             return _images_text(
-                await self.image_search(query=_tool_query(input), num_results=num_results)
+                await self.images(query=_tool_query(input), num_results=num_results)
             )
 
         return {
-            "web_search": AsyncGatewayTool(
+            "web_search": AsyncSearchTool(
                 name="web_search",
                 description=DESCRIPTIONS["web_search"],
                 input_schema=INPUT_SCHEMA,
                 execute=run_web,
             ),
-            "image_search": AsyncGatewayTool(
+            "image_search": AsyncSearchTool(
                 name="image_search",
                 description=DESCRIPTIONS["image_search"],
                 input_schema=INPUT_SCHEMA,

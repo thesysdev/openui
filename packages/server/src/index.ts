@@ -58,14 +58,14 @@ export { ToolExecutionError } from "./interpreter/types";
 export type { DataTool, ExecutionContext, InterpreterRequest } from "./interpreter/types";
 export type { ChatAutofix } from "./openai/autofix";
 export type {
-  GatewayTool,
-  GatewayTools,
-  GatewayToolsOptions,
   ImageSearchParams,
   ImageSearchResult,
+  Search,
   SearchResponse,
-  Tools,
+  SearchTool,
+  SearchTools,
+  SearchToolsOptions,
   WebSearchParams,
   WebSearchResult,
-} from "./tools";
+} from "./search";
 export type { AIAutofix } from "./vercel/autofix";
