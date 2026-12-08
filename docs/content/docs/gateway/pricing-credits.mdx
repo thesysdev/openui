@@ -44,15 +44,17 @@ An [Autofix API](/docs/autofix) call that runs a fix costs a flat $0.02, deducte
 
 ### Web Search API
 
-A [Web Search API](/docs/gateway/api/web-search) call costs Exa's price without markup, currently $0.007, deducted from your Gateway Credits. It does not use a plan API call. A failed call is free.
+Every organization gets 200 free web searches each calendar month (UTC), on every plan. After that, a [Web Search API](/docs/gateway/api/web-search) call costs Exa's price without markup, currently $0.007, deducted from your Gateway Credits. It does not use a plan API call. A failed call is free.
 
 ### Image Search API
 
-An [Image Search API](/docs/gateway/api/image-search) call costs a flat $0.005, deducted from your Gateway Credits. It does not use a plan API call. A failed call is free.
+Every organization gets 200 free image searches each calendar month (UTC), on every plan. After that, an [Image Search API](/docs/gateway/api/image-search) call costs a flat $0.005, deducted from your Gateway Credits. It does not use a plan API call. A failed call is free.
 
 ### Hosted Tools
 
-Web search and image search in [Hosted Tools](/docs/gateway/api/responses/hosted-tools) cost the same per search. A model can run several searches in one response, and each search is charged.
+Web search and image search in [Hosted Tools](/docs/gateway/api/responses/hosted-tools) use the same free monthly searches, and cost the same per search after them. A model can run several searches in one response, and each search counts.
+
+The [Limits](https://console.thesys.dev/limits) page shows how many free searches are left this month.
 
 ### Finding model pricing
 
@@ -69,7 +71,7 @@ Gateway supports [Bring Your Own Key](/docs/gateway/byok) on every plan. When a 
 
 Your Gateway plan's API call limits and additional-call rates still apply. Requests to providers without a configured key use managed inference.
 
-A provider key pays for model inference only. Autofix, web search, and image search are always deducted from your Gateway Credits.
+A provider key pays for model inference only. Autofix, and web and image searches past the free monthly searches, are always deducted from your Gateway Credits.
 
 ## Manage your plan in the Console
 
