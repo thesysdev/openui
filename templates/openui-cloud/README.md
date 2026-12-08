@@ -10,6 +10,15 @@ The CLI writes `.env` for you. If you cloned the generated project elsewhere,
 run `pnpm generate:apiKey` to mint `THESYS_API_KEY`, then add `DEMO_USER_ID`
 and `APP_ID`. All backends use `THESYS_API_KEY`; no `OPENAI_API_KEY` is needed.
 
+**Why a Thesys key?** It connects the app to [OpenUI Gateway](https://www.openui.com/docs/gateway),
+which serves the models and stores chat history. Signing up is free and the default model is free.
+Gateway also fixes broken OpenUI Lang while it streams, gives you hundreds of models through one
+API with no markup on provider prices, and falls back to another provider if one fails.
+
+**Already pay OpenAI, Anthropic or Google?** Add that provider key on the
+[BYOK page](https://console.thesys.dev/byok) and model usage is billed to your own account. The app
+keeps using `THESYS_API_KEY`; no code changes. Web and image search still use Thesys credits.
+
 ## Getting Started
 
 Install dependencies, then run the development server:
