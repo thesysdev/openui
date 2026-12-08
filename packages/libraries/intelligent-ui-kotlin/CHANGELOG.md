@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2026-12-09)
 
 - `OpenUIPromptOptions.IntelligentUI`: the TypeScript library's rules and examples, less the clause
   that names HtmlView. Declare a copy next to your library and name it in

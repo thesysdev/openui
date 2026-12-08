@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2026-12-09)
 
 - `OpenUIPromptOptions`: rules, examples and flags for the backend's prompt (react-lang
   `PromptOptions`, less `tools`). `OpenUI.checkSpec` and `OpenUI.exportSpec` take them as
