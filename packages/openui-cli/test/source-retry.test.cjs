@@ -1,8 +1,10 @@
 const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
+const childProcess = require("node:child_process");
+const { spawnSync } = childProcess;
+const { EventEmitter } = require("node:events");
 const { test } = require("node:test");
 
-const { fetchSourceFile } = require("../dist/lib/checkout.js");
+const { checkoutSource, fetchSourceFile } = require("../dist/lib/checkout.js");
 
 test("backoff keeps a CLI subprocess alive until its next attempt", () => {
   const child = spawnSync(
@@ -57,6 +59,51 @@ test("a local Git init error is not retried or reported as a network failure", (
   assert.match(child.stderr, /process GIT_COMMAND_FAILED git init failed:/);
   assert.doesNotMatch(child.stderr, /retrying|check your network/i);
 });
+
+for (const [diagnostic, retryable] of [
+  ["gnutls_handshake() failed: The TLS connection was non-properly terminated.", true],
+  ["The requested URL returned error: 429", true],
+  ["The requested URL returned error: 403", false],
+  ["Authentication failed for the remote", false],
+]) {
+  test(`Git fetch retry policy: ${diagnostic}`, async (t) => {
+    let fetchCalls = 0;
+    t.mock.method(childProcess, "spawn", (_command, args) => {
+      const child = new EventEmitter();
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      queueMicrotask(() => {
+        if (args[0] === "fetch") {
+          const error = ++fetchCalls === 1 ? diagnostic : "Repository not found";
+          child.stderr.emit("data", Buffer.from(`fatal: ${error}\n`));
+          child.emit("close", 128);
+        } else {
+          child.emit("close", 0);
+        }
+      });
+      return child;
+    });
+
+    const retries = [];
+    await assert.rejects(
+      checkoutSource("", {
+        repo: { owner: "example", name: "repo" },
+        onRetry: ({ error }) => retries.push(error),
+      }),
+      (error) => {
+        assert.equal(error.errorCode, "GIT_COMMAND_FAILED");
+        assert.doesNotMatch(error.message, /check your network/i);
+        return true;
+      },
+    );
+    assert.equal(fetchCalls, retryable ? 2 : 1);
+    assert.equal(retries.length, retryable ? 1 : 0);
+    if (retryable) {
+      assert.equal(retries[0].errorCode, "CHECKOUT_FAILED");
+      assert.match(retries[0].message, /check your network/i);
+    }
+  });
+}
 
 for (const status of [403, 404, 408, 429, 503]) {
   test(`raw HTTP ${status} has the expected retry policy`, async (t) => {

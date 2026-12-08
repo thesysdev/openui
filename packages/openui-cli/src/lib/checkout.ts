@@ -10,8 +10,8 @@ import { type RetryAttemptInfo, withRetry } from "./retry";
 
 const GIT_TIMEOUT_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
-const TRANSIENT_GIT_ERROR =
-  /could not resolve (?:host|proxy)|failed to connect|connection (?:reset|refused|timed out|closed)|operation timed out|network is unreachable|remote end hung up unexpectedly|early EOF|the requested URL returned error: (?:408|429|5\d\d)\b/i;
+const PERMANENT_GIT_ERROR =
+  /repository not found|couldn't find remote ref|authentication failed|terminal prompts disabled|bad config line|bad config variable/i;
 
 const SOURCE_OWNER = "thesysdev";
 const SOURCE_REPO = "openui";
@@ -76,6 +76,18 @@ function posixRepoPath(repoPath: string): string {
   return repoPath.replace(/\\/g, "/").replace(/^\/+/, "");
 }
 
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+function isPermanentGitError(stderr: string): boolean {
+  const status = /returned error:\s*(4\d\d)\b/i.exec(stderr)?.[1];
+  return (
+    PERMANENT_GIT_ERROR.test(stderr) ||
+    (status !== undefined && !isRetryableHttpStatus(Number(status)))
+  );
+}
+
 function runGit(
   args: string[],
   options: { cwd?: string; timeoutMs?: number } = {},
@@ -127,7 +139,7 @@ function runGit(
         return;
       }
       const detail = stderr.trim().split("\n").at(-1) || `exit ${code}`;
-      const networkFailure = mayAccessNetwork && TRANSIENT_GIT_ERROR.test(stderr);
+      const networkFailure = mayAccessNetwork && !isPermanentGitError(stderr);
       reject(
         new CreateError(
           "source_checkout",
@@ -161,7 +173,7 @@ export async function fetchSourceFile(
       });
       if (!response.ok) {
         const { status } = response;
-        const retryable = status === 408 || status === 429 || status >= 500;
+        const retryable = isRetryableHttpStatus(status);
         throw new CreateError(
           "source_checkout",
           `Failed to fetch ${normalizedPath} (${status}).`,
