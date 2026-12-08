@@ -24,7 +24,7 @@ flowchart LR
 
 ## Use the server package
 
-Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions or `openui.ai.createAutofix` for the Vercel AI SDK. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
+Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions or `openui.ai.createAutofix` for the Vercel AI SDK. In Python, [`openui-server`](/docs/api-reference/server-python#autofix) has `openui.chat.create_autofix` for Chat Completions. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
 
 ```ts title="lib/autofix.ts" tab="OpenAI" tab-group="autofix-sdk"
 import { OpenUIClient } from "@openuidev/server";
@@ -105,7 +105,63 @@ if (result.status === "fix_failed") {
 }
 ```
 
-OpenAI: return SSE for the frontend `openAIAdapter()`.
+```python title="app/autofix.py" tab="OpenAI" tab-group="autofix-sdk"
+import json
+
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()
+
+with open("openui.spec.json") as spec:
+    autofix = openui.chat.create_autofix(library=json.load(spec))
+```
+
+```python title="app/autofix.py" tab="Non-streaming" tab-group="autofix-sdk"
+import json
+
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()
+
+with open("openui.spec.json") as spec:
+    autofix = openui.chat.create_autofix(library=json.load(spec))
+```
+
+```python title="app/main.py" tab="OpenAI" tab-group="autofix-sdk"
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from openai import OpenAI
+from pydantic import BaseModel
+
+from app.autofix import autofix
+
+app = FastAPI()
+model = OpenAI()
+
+
+class ChatRequest(BaseModel):
+    messages: list[dict]
+
+
+@app.post("/api/chat")
+def chat(body: ChatRequest):
+    source = model.chat.completions.create(model="gpt-5.5", messages=body.messages, stream=True)
+    fixed = autofix.stream(stream=source, messages=body.messages)
+    return StreamingResponse(fixed.sse(), media_type="text/event-stream")
+```
+
+```python title="app/server.py" tab="Non-streaming" tab-group="autofix-sdk"
+from app.autofix import autofix
+
+result = autofix.fix(generation=generation, messages=messages)
+
+if result.status == "fix_failed":
+    log.warning(result.unfixed_errors)
+else:
+    ...  # Render or persist result.content.
+```
+
+OpenAI: return SSE for the frontend `openAIAdapter()`. In Python, `sse()` gives it.
 
 Vercel: pass `toUIMessageStream({ stream: result.stream })`. `toResponse()` is the UI message SSE protocol used by `useChat`.
 
@@ -122,6 +178,8 @@ Use either `chunks` or `toResponse()` once. `result` settles after that consumer
 | `result`       | Settled Autofix result. Persist `content` when present, not joined text. |
 
 `result` is `null` when Autofix did not run. A failed repair throws with `code: "fix_failed"`. Use `fix()` on the same helper when you already have completed text.
+
+In Python, `sse()` takes the place of `toResponse()`, and `result` is `None` when Autofix did not run. Python has no OpenUI Lang parser, so every UI generation goes to the API: a valid one comes back `already_valid` and is not charged.
 
 ## Call the API directly
 

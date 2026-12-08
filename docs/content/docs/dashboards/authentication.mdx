@@ -25,12 +25,20 @@ Install the server package:
 npm install @openuidev/server
 ```
 
+For Python servers, install [`openui-server`](/docs/api-reference/server-python) with `pip install openui-server`.
+
 Create one `OpenUIClient` for your server. It reads `THESYS_API_KEY` from the environment:
 
-```ts title="lib/openui.ts"
+```ts tab="lib/openui.ts"
 import { OpenUIClient } from "@openuidev/server";
 
 export const openui = new OpenUIClient();
+```
+
+```python tab="app/openui.py"
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()
 ```
 
 | Option    | Description                                                                                                                                               |
@@ -39,11 +47,13 @@ export const openui = new OpenUIClient();
 | `baseUrl` | The API origin, without `/v1`. Default: `https://api.thesys.dev`.                                                                                         |
 | `appId`   | Separates apps that share one API key. Users' tokens and dashboards belong to the given app. Without it, users only reach dashboards made without an app. |
 
+In Python they're `api_key`, `base_url` and `app_id`.
+
 ## The user id
 
 Every server call takes a `context` with the signed-in user's id. Take it from your session, never from the request body:
 
-```ts
+```ts tab="Context"
 const context = { userId: session.user.id };
 
 await dashboards.create({ title, prompt }, context);
@@ -51,12 +61,24 @@ await dashboards.edit({ id, prompt }, context);
 await dashboards.interpreter.execute(request, context);
 ```
 
+```python tab="Context"
+context = {"user_id": session.user_id}
+
+dashboards.create(title=title, prompt=prompt, context=context)
+dashboards.edit(id=dashboard_id, prompt=prompt, context=context)
+dashboards.interpreter.execute(request, context)
+```
+
 `create` makes the dashboard belong to `context.userId`. `edit` and `interpreter.execute` run for its owner and anyone it's [shared with](/docs/dashboards/sharing). `edit` is only available to users who have edit access.
 
-To share dashboards with groups, add the groups the user is in, from your own system, as `groupIds`. Up to 10, each up to 64 characters:
+To share dashboards with groups, add the groups the user is in, from your own system, as `groupIds` (`group_ids` in Python). Up to 10, each up to 64 characters:
 
-```ts
+```ts tab="Context"
 const context = { userId: session.user.id, groupIds: session.user.teamIds };
+```
+
+```python tab="Context"
+context = {"user_id": session.user_id, "group_ids": session.team_ids}
 ```
 
 `context` can carry more than the user id. Your data tools receive the whole object, which is useful for scoping data to what the user may see. See [Connect data](/docs/dashboards/connect-data#use-the-context).
@@ -67,7 +89,7 @@ To list, read, change, or share a user's saved dashboards from your server, pass
 
 Add a route that returns a frontend token for the signed-in user:
 
-```ts title="app/api/frontend-token/route.ts"
+```ts tab="app/api/frontend-token/route.ts"
 import { OpenUIApiError } from "@openuidev/server";
 import { openui } from "@/lib/openui";
 import { getSession } from "@/lib/auth"; // your session lookup
@@ -89,11 +111,33 @@ export async function POST(request: Request) {
 }
 ```
 
-`createFrontendToken` returns `{ token, expires_at }`. Return it unchanged: the browser reads that shape.
+```python tab="app/main.py"
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+from openui_server import OpenUIApiError
+
+from app.auth import Session, get_session  # your session lookup, 401 when signed out
+from app.openui import openui
+
+app = FastAPI()
+
+
+@app.post("/api/frontend-token")
+def frontend_token(session: Session = Depends(get_session)):
+    try:
+        token = openui.create_frontend_token(user_id=session.user_id)
+    except OpenUIApiError as error:
+        return JSONResponse(
+            {"error": "Could not create a frontend token."}, status_code=error.status or 500
+        )
+    return JSONResponse(token, headers={"Cache-Control": "private, no-store"})
+```
+
+`createFrontendToken` (`create_frontend_token` in Python) returns `{ token, expires_at }`. Return it unchanged: the browser reads that shape.
 
 Use the same user id here as in the server calls. A token reads its user's dashboards and those shared with them, and no others.
 
-If you share with groups, pass the same `groupIds` as in the server calls: `{ userId: session.user.id, groupIds: session.user.teamIds }`. The token keeps them until it expires, after 15 minutes, so a user you remove from a group keeps that group's dashboards until their next token.
+If you share with groups, pass the same `groupIds` as in the server calls: `{ userId: session.user.id, groupIds: session.user.teamIds }`, or `group_ids=session.team_ids` in Python. The token keeps them until it expires, after 15 minutes, so a user you remove from a group keeps that group's dashboards until their next token.
 
 ## Connect the browser
 

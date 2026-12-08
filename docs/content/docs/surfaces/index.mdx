@@ -1,0 +1,107 @@
+---
+title: Overview
+description: Render OpenUI Lang in React, React Native, Svelte, Vue, Angular, SwiftUI, and Jetpack Compose from one backend prompt, and as native messages in Slack, Teams, Discord, Telegram, and WhatsApp.
+---
+
+import { SurfacesFlowDiagram } from "@/components/surfaces-flow-diagram";
+
+OpenUI renders the same OpenUI Lang on the web, iOS, and Android. Each renderer uses your own components. The language, the actions, and the backend stay the same.
+
+[Channels](/docs/surfaces/channels) take OpenUI Lang into chat platforms: `@openuidev/channels` compiles it to native, interactive messages in Slack, Microsoft Teams, Discord, Telegram, and WhatsApp.
+
+| Platform                                  | Package                                | Install                                                                                   | Version |
+| :---------------------------------------- | :------------------------------------- | :---------------------------------------------------------------------------------------- | :------ |
+| React, React Native                       | `@openuidev/react-lang`                | `npm install @openuidev/react-lang zod`                                                   | 1.3     |
+| Svelte                                    | `@openuidev/svelte-lang`               | `npm install @openuidev/svelte-lang zod`                                                  | 1.3     |
+| Vue                                       | `@openuidev/vue-lang`                  | `npm install @openuidev/vue-lang zod`                                                     | 1.3     |
+| Angular                                   | `@openuidev/angular-lang`              | `npm install @openuidev/angular-lang zod`                                                 | 1.3     |
+| SwiftUI                                   | `OpenUI` (Swift package)               | Swift Package Manager, [see SwiftUI](/docs/surfaces/swiftui#install)                      | 1.3     |
+| Jetpack Compose                           | `com.openui:openui-compose` (+ plugin) | Gradle plugin `com.openui`, [see Jetpack Compose](/docs/surfaces/jetpack-compose#install) | 1.3     |
+| Slack, Teams, Discord, Telegram, WhatsApp | `@openuidev/channels`                  | `npm install @openuidev/channels zod`                                                     | 0.3     |
+
+Every web and native renderer follows `@openuidev/react-lang` 1.3, so every [1.0 language feature](/docs/openui-lang/whats-new) works on every web and native platform.
+
+Channels work differently: each chat platform has its own component library, built into the package, and the package builds that platform's system prompt for you. Clicks update the message in place without calling the model.
+
+## One backend prompt
+
+The system prompt is built from a library spec, not from a platform. Define the same components in React, Svelte, Vue, Angular, Swift, or Kotlin and each exports the same spec, so [`generateSystemPrompt`](/docs/openui-lang/system-prompts) builds the same prompt. One backend serves every client:
+
+<SurfacesFlowDiagram />
+
+1. Each app exports its library spec (`openui-spec.json`) at build time.
+2. The backend builds the prompt from the spec with `@openuidev/lang-core` and streams OpenUI Lang back.
+3. Each client renders the stream with its own components.
+
+```ts title="server.ts"
+import { readFileSync } from "node:fs";
+import { generateSystemPrompt } from "@openuidev/lang-core";
+import OpenAI from "openai";
+
+const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({
+  library: spec,
+  promptOptions: {
+    // Swift and Kotlin specs list their tools; a web library.toSpec() has none, so name them here
+    tools: spec.tools ?? ["search_flights"],
+    // Written with your own components
+    toolExamples: [
+      `root = Screen("Flights LHR → CDG", [list])
+flights = Query("search_flights", {from: "LHR", to: "CDG"}, [])
+list = @Each(flights, "f", FlightCard("LHR", "CDG", f.price, @ToAssistant("Book flight " + f.id)))`,
+    ],
+  },
+});
+
+const client = new OpenAI();
+
+// Streams the reply as SSE frames: data: {"delta": "..."}, then data: {"done": true}
+export async function POST(req: Request) {
+  const { messages } = await req.json(); // earlier assistant turns as their OpenUI Lang
+  const stream = await client.chat.completions.create({
+    model: "gpt-5",
+    stream: true,
+    messages: [{ role: "system", content: systemPrompt }, ...messages],
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+}
+```
+
+The reply is OpenUI Lang, without prose or code fences. See [System Prompts](/docs/openui-lang/system-prompts).
+
+## Get started
+
+<Cards>
+  <Card title="SwiftUI" href="/docs/surfaces/swiftui">
+    Render OpenUI Lang with your SwiftUI views on iOS and macOS.
+  </Card>
+  <Card title="Jetpack Compose" href="/docs/surfaces/jetpack-compose">
+    Render OpenUI Lang with your composables on Android.
+  </Card>
+  <Card title="React" href="/docs/surfaces/react">
+    Render OpenUI Lang with React and React Native components.
+  </Card>
+  <Card title="Svelte" href="/docs/surfaces/svelte">
+    Render OpenUI Lang with Svelte 5 components.
+  </Card>
+  <Card title="Vue" href="/docs/surfaces/vue">
+    Render OpenUI Lang with Vue components.
+  </Card>
+  <Card title="Angular" href="/docs/surfaces/angular">
+    Render OpenUI Lang with Angular components.
+  </Card>
+  <Card title="Channels" href="/docs/surfaces/channels">
+    Render OpenUI Lang as Slack, Teams, Discord, Telegram, and WhatsApp messages.
+  </Card>
+</Cards>

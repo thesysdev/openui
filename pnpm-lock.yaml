@@ -710,6 +710,8 @@ importers:
         specifier: 'catalog:'
         version: 22.20.1
 
+  packages/py-server: {}
+
   packages/react-components:
     dependencies:
       '@floating-ui/react-dom':

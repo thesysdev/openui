@@ -5,7 +5,7 @@ description: Create a dashboard from a title and a prompt with dashboards.create
 
 `dashboards.create()` starts building a dashboard from a title and a prompt. It returns as soon as the dashboard has an id, and generation continues in the background. The renderer streams the dashboard while it's built.
 
-```ts
+```ts tab="Server"
 import { dashboards } from "@/lib/openui";
 
 const response = await dashboards.create(
@@ -20,12 +20,25 @@ const response = await dashboards.create(
 );
 ```
 
+```python tab="Server"
+from app.openui import dashboards
+
+response = dashboards.create(
+    title="Orders, last 30 days",
+    prompt=(
+        "Daily orders and revenue for the last 30 days as a line chart, a KPI row with total revenue, "
+        "order count, and refund rate, and a table of the 10 largest orders. Add a status filter."
+    ),
+    context={"user_id": session.user_id},
+)
+```
+
 | Parameter | Description                                                                          |
 | --------- | ------------------------------------------------------------------------------------ |
 | `title`   | A short title, shown in the renderer and the dashboard list.                         |
 | `prompt`  | What to build: the sections, metrics, charts, and tables, and which data each shows. |
 
-The second argument is the [context](/docs/dashboards/authentication#the-user-id). The dashboard belongs to `context.userId`, who can [share it](/docs/dashboards/sharing) later. The third is optional and takes a `signal` that cancels the call while it waits.
+The second argument is the [context](/docs/dashboards/authentication#the-user-id). The dashboard belongs to `context.userId`, who can [share it](/docs/dashboards/sharing) later. The third is optional and takes a `signal` that cancels the call while it waits. In Python, pass the context as the `context` keyword argument, with `user_id`. There's no `signal`.
 
 ## The response
 

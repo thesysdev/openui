@@ -1,137 +1,105 @@
-import { createParser } from "@openuidev/lang-core";
-import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+// POST /api/chat streams the answer; with --static it also serves the production build.
+// Plain Node needs Angular's JIT compiler before @openuidev/angular-lang loads.
+import "@angular/compiler";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { library } from "./library.mjs";
-import { RequestError, streamCompletion, validateMessages } from "./transport.mjs";
+import { extname, join, resolve } from "node:path";
+import OpenAI from "openai";
+import { appTools } from "./app-tools.ts";
+import { cloudInstructions } from "./cloud-prompt.ts";
+import { DEFAULT_MODEL, requiredEnv } from "./env.ts";
 
-export function createHandler({
-  apiKey,
-  model = "google/gemini-3.6-flash-free",
-  baseUrl = "https://api.thesys.dev/v1",
-  fetchImpl = fetch,
-  frontendPort = 4200,
-} = {}) {
-  const prompt = readFileSync(new URL("../generated/system-prompt.txt", import.meta.url), "utf8");
-  const origins = new Set([`http://127.0.0.1:${frontendPort}`, `http://localhost:${frontendPort}`]);
-  return async function handler(req, res) {
-    const json = (status, body) => {
-      res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify(body));
-    };
-    if (req.headers.origin && !origins.has(req.headers.origin))
-      return json(403, {
-        error: "This example only accepts requests from its local chat interface.",
-      });
-    if (req.method === "GET" && req.url === "/api/health")
-      return json(200, {
-        configured: Boolean(apiKey),
-        model,
-        runtime: "Angular 22",
-        provider: "OpenUI Cloud",
-      });
-    if (req.method !== "POST" || req.url !== "/api/chat") return json(404, { error: "Not found" });
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(new Error("Response timed out. Please retry.")),
-      120000,
-    );
-    res.on("close", () => {
-      if (!res.writableEnded) controller.abort();
+if (existsSync(".env")) process.loadEnvFile(".env");
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+async function handleChat(req, res) {
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  const { messages } = JSON.parse(raw);
+
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return sendJson(res, 400, {
+      error: { message: "messages must be a non-empty ChatCompletionMessageParam[]" },
     });
-    const emit = (event) => {
-      if (!res.destroyed) res.write(JSON.stringify(event) + "\n");
-    };
-    try {
-      if (!req.headers["content-type"]?.startsWith("application/json"))
-        throw new RequestError("Expected a JSON request.", 415);
-      const chunks = [];
-      let byteLength = 0;
-      for await (const chunk of req) {
-        byteLength += chunk.length;
-        if (byteLength > 256000)
-          throw new RequestError("Conversation is too large. Start a new chat.", 413);
-        chunks.push(chunk);
-      }
-      let body;
-      try {
-        body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      } catch {
-        throw new RequestError("Invalid JSON request.");
-      }
-      const history = validateMessages(body);
-      if (!apiKey)
-        throw new RequestError(
-          "Configure THESYS_API_KEY in the server's local environment file, then restart the example.",
-          503,
-        );
-      res.writeHead(200, {
-        "Content-Type": "application/x-ndjson",
-        "Cache-Control": "no-cache, no-transform",
-        "X-Accel-Buffering": "no",
-      });
-      res.flushHeaders();
-      const messages = [{ role: "system", content: prompt }, ...history];
-      const requestId = randomUUID().slice(0, 8);
-      // Log counts only; never conversation content, credentials, or headers.
-      console.info(`[chat ${requestId}] started; model=${model}; messages=${history.length}`);
-      // Cloud owns generation and correction. Keep a final local schema check
-      // so an incompatible response is reported instead of marked complete.
-      const content = await streamCompletion({
-        apiKey,
-        model,
-        baseUrl,
-        fetchImpl,
-        messages,
-        signal: controller.signal,
-        onDelta: (text) => emit({ type: "delta", text }),
-      });
-      const parsed = createParser(library.toJSONSchema(), "Response").parse(content);
-      if (!parsed.root || parsed.meta.errors.length || parsed.meta.unresolved.length)
-        throw new Error(
-          "OpenUI Cloud returned an interface that does not match this library. Please retry or simplify the request.",
-        );
-      console.info(`[chat ${requestId}] completed; parser errors=0`);
-      emit({ type: "done" });
-      res.end();
-    } catch (error) {
-      if (res.destroyed) return;
-      const message = controller.signal.aborted
-        ? "The response was interrupted or timed out. You can retry."
-        : error instanceof RequestError
-          ? error.message
-          : error instanceof Error && !/fetch failed|JSON|Unexpected/.test(error.message)
-            ? error.message
-            : "Could not complete the model request. Check the connection and try again.";
-      if (res.headersSent) {
-        emit({ type: "error", message });
-        res.end();
-      } else json(error instanceof RequestError ? error.status : 500, { error: message });
-    } finally {
-      clearTimeout(timeout);
-    }
-  };
+  }
+
+  // Stop the model when the browser stops reading (the Stop button).
+  const abort = new AbortController();
+  res.on("close", () => abort.abort());
+
+  let runner, stream;
+  try {
+    const client = new OpenAI({
+      baseURL: "https://api.thesys.dev/v1/embed",
+      apiKey: requiredEnv("THESYS_API_KEY"),
+    });
+
+    // runTools requests a completion, runs the tools the model calls, sends their results back,
+    // and repeats until the model answers.
+    runner = client.chat.completions.runTools(
+      {
+        model: DEFAULT_MODEL,
+        messages: [{ role: "system", content: cloudInstructions() }, ...messages],
+        tools: appTools,
+        stream: true,
+      },
+      { signal: abort.signal, maxChatCompletions: 5 },
+    );
+
+    // Wait for the first chunk, so a rejected key or rate limit returns as an HTTP error the chat
+    // can show instead of failing mid-stream.
+    // The stream gets only the chunks emitted after it is made, so make it before waiting.
+    stream = runner.toReadableStream();
+    await Promise.race([runner.emitted("chunk"), runner.done()]);
+  } catch (error) {
+    return sendJson(res, error.status ?? 500, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  // Every completion's chunks, one JSON object per line.
+  res.writeHead(200, {
+    "Content-Type": "application/x-ndjson",
+    "Cache-Control": "no-cache, no-transform",
+  });
+  for await (const chunk of stream) res.write(chunk);
+  res.end();
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // Only the backend reads credentials. The local file may point at an
-  // authorized existing environment file without duplicating its secret.
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const envFile = process.env["OPENUI_ENV_FILE"];
-  if (envFile && existsSync(envFile)) process.loadEnvFile(envFile);
-  const server = createServer(
-    createHandler({
-      apiKey: process.env["THESYS_API_KEY"],
-      frontendPort: Number(process.env["PORT"] || 4200),
-      model: process.env["OPENUI_MODEL"] || undefined,
-    }),
-  );
-  const port = Number(process.env["API_PORT"] || 4300);
-  server.listen(port, "127.0.0.1", () =>
-    console.log(
-      `Chat API: http://127.0.0.1:${port} (${process.env["THESYS_API_KEY"] ? "Cloud key configured" : "Cloud key missing"})`,
-    ),
-  );
+const dist = resolve("dist/openui-angular/browser");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+
+async function handleStatic(req, res) {
+  const path = new URL(req.url, "http://localhost").pathname;
+  let file = join(dist, path);
+  if (!file.startsWith(dist) || !existsSync(file) || !extname(file))
+    file = join(dist, "index.html");
+  res.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" });
+  res.end(await readFile(file));
 }
+
+const serveStatic = process.argv.includes("--static");
+const port = Number(serveStatic ? process.env.PORT || 4200 : process.env.API_PORT || 4300);
+
+createServer((req, res) => {
+  const handle =
+    req.method === "POST" && req.url === "/api/chat"
+      ? handleChat
+      : serveStatic
+        ? handleStatic
+        : null;
+  if (!handle) {
+    res.writeHead(404);
+    return res.end();
+  }
+  handle(req, res).catch((error) => {
+    console.error(error);
+    if (res.headersSent) return res.end();
+    sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+  });
+}).listen(port, "127.0.0.1", () => console.log(`Listening on http://127.0.0.1:${port}`));
