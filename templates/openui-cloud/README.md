@@ -77,7 +77,7 @@ starters do not attach Responses-only provider tools.
 Every backend ships three tools:
 
 - `get_weather`: current weather from Open-Meteo, the example to copy for your own tools.
-- `search_web` and `search_images`: web and image search through the
+- `web_search` and `image_search`: web and image search through the
   [OpenUI Gateway Search API](https://www.openui.com/docs/gateway/api/web-search), using
   `THESYS_API_KEY`. Searches use credits, also with BYOK.
 

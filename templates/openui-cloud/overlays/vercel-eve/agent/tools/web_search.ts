@@ -1,6 +1,14 @@
-// Eve treats openai.responses as OpenAI and injects the hosted web_search
-// provider tool. This overlay does not attach Cloud search; disable Eve's
-// copy so it does not try to run `ws_*` calls locally.
-import { disableTool } from "eve/tools";
+// Eve's runtime module-map loads this file as native ESM, so relative
+// imports need an explicit .ts extension.
+import { defineTool } from "eve/tools";
+import { z } from "zod";
+import { executeWebSearch, webSearchTool } from "../../src/lib/tools/search.ts";
 
-export default disableTool();
+export default defineTool({
+  description: webSearchTool.description,
+  inputSchema: z.object({
+    query: z.string().trim().min(1).describe("What to search for."),
+  }),
+  outputSchema: z.string(),
+  execute: ({ query }) => executeWebSearch(JSON.stringify({ query })),
+});

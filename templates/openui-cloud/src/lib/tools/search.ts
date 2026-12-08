@@ -7,15 +7,15 @@
 const SEARCH_URL = "https://api.thesys.dev/v1/search";
 
 /** Shared tool metadata used by the framework adapters. */
-export const searchWebTool = {
-  name: "search_web",
+export const webSearchTool = {
+  name: "web_search",
   description:
     "Search the web for current or factual information: news, prices, docs, people, places. " +
     "Cite the URLs of the results you use.",
 };
 
-export const searchImagesTool = {
-  name: "search_images",
+export const imageSearchTool = {
+  name: "image_search",
   description:
     "Search for images of a subject. Use when a photo would help the answer, and show the " +
     "returned image_url with a link to its page_url.",
@@ -66,14 +66,14 @@ async function run(
   }
 }
 
-export const executeSearchWeb = (argsJson: string, ctx: Ctx = {}) =>
+export const executeWebSearch = (argsJson: string, ctx: Ctx = {}) =>
   run("web", argsJson, ctx, ({ title, url, text }) => ({
     title,
     url,
     text: typeof text === "string" ? text.slice(0, 1500) : undefined,
   }));
 
-export const executeSearchImages = (argsJson: string, ctx: Ctx = {}) =>
+export const executeImageSearch = (argsJson: string, ctx: Ctx = {}) =>
   run("images", argsJson, ctx, ({ title, image_url, thumbnail_url, page_url }) => ({
     title,
     image_url: image_url ?? thumbnail_url,

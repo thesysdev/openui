@@ -2,13 +2,13 @@
 // imports need an explicit .ts extension.
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { executeSearchImages, searchImagesTool } from "../../src/lib/tools/search.ts";
+import { executeImageSearch, imageSearchTool } from "../../src/lib/tools/search.ts";
 
 export default defineTool({
-  description: searchImagesTool.description,
+  description: imageSearchTool.description,
   inputSchema: z.object({
     query: z.string().trim().min(1).describe("What to search for."),
   }),
   outputSchema: z.string(),
-  execute: ({ query }) => executeSearchImages(JSON.stringify({ query })),
+  execute: ({ query }) => executeImageSearch(JSON.stringify({ query })),
 });

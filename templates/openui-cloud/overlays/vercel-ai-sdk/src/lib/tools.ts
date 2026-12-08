@@ -1,9 +1,9 @@
 import { executeGetWeather, getWeatherTool } from "@/lib/tools/get-weather";
 import {
-  executeSearchImages,
-  executeSearchWeb,
-  searchImagesTool,
-  searchWebTool,
+  executeImageSearch,
+  executeWebSearch,
+  imageSearchTool,
+  webSearchTool,
 } from "@/lib/tools/search";
 import { tool } from "ai";
 import { z } from "zod";
@@ -23,17 +23,17 @@ export const appTools = {
         signal: abortSignal,
       }),
   }),
-  search_web: tool({
-    description: searchWebTool.description,
+  web_search: tool({
+    description: webSearchTool.description,
     inputSchema: searchQuery,
     execute: ({ query }, { abortSignal }) =>
-      executeSearchWeb(JSON.stringify({ query }), { signal: abortSignal }),
+      executeWebSearch(JSON.stringify({ query }), { signal: abortSignal }),
   }),
-  search_images: tool({
-    description: searchImagesTool.description,
+  image_search: tool({
+    description: imageSearchTool.description,
     inputSchema: searchQuery,
     execute: ({ query }, { abortSignal }) =>
-      executeSearchImages(JSON.stringify({ query }), { signal: abortSignal }),
+      executeImageSearch(JSON.stringify({ query }), { signal: abortSignal }),
   }),
 } as const;
 
