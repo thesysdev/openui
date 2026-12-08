@@ -26,6 +26,8 @@ export const radioGroupStyles = {
     margin: 0;
     padding: 0;
     border: 0;
+    /* A long unbroken word or URL wraps inside its option instead of spilling past it. */
+    overflow-wrap: anywhere;
 
     & .openui-radio-group {
       gap: 2px;
@@ -94,6 +96,15 @@ export const radioGroupStyles = {
       background-color: ${tokens.pressed};
       box-shadow: inset 0 0 0 1px ${tokens.ink};
     }
+    /* react-components sets break-word on the card text and lets it grow to its widest line. */
+    & .openui-option-cards-text {
+      flex: 1 1 0%;
+      min-width: 0;
+    }
+    & .openui-option-cards-title,
+    & .openui-option-cards-subtitle {
+      overflow-wrap: anywhere;
+    }
     & .openui-option-cards-title {
       color: ${tokens.ink};
       font-size: 15px;
@@ -122,6 +133,7 @@ export const radioGroupStyles = {
     display: flex;
     align-items: center;
     min-height: 42px;
+    max-width: 100%;
     padding: 9px 16px;
     border: 1px solid ${tokens.border};
     border-radius: 999px;

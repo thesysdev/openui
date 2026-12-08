@@ -2,19 +2,48 @@
 import type { CSSProperties } from "react";
 import { isColorToken } from "./props";
 
+// Solid ink backgrounds are dark in light mode and light in dark mode. ThemeProvider sets
+// color-scheme, so light-dark() picks the readable text for the mode the answer renders in.
+// The background is restated from the theme's text color: the kit's ink variables, which the
+// token reads, are switched on this element for the text inside.
+const INK_TOKENS: Record<string, number> = { ink: 100, muted: 60, faint: 60 };
+const ON_INK = { ink: "light-dark(#ffffff, #0d0d0d)", onInk: "light-dark(#0d0d0d, #ffffff)" };
+const THEME_INK = "var(--openui-text-neutral-primary, oklch(0.097 0 0))";
+// Chart tokens are fixed colors; text is picked against their defaults.
+const CHART_TOKENS: Record<string, string> = {
+  chart1: "#0285ff",
+  chart2: "#00a67d",
+  chart3: "#8b5cf6",
+  chart4: "#f4a340",
+  chart5: "#e46d91",
+  chart6: "#4b9ca6",
+};
+
+/** A named CSS color ("rebeccapurple") as hex, read through a canvas. Undefined on the server. */
+function namedToHex(name: string): string | undefined {
+  if (!/^[a-z]+$/i.test(name) || typeof document === "undefined") return undefined;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle = "#010203";
+  ctx.fillStyle = name;
+  const out = ctx.fillStyle;
+  // Translucent colors ("transparent") come back as rgba(): they show the page, so leave them.
+  return typeof out === "string" && out.startsWith("#") && out !== "#010203" ? out : undefined;
+}
+
 /**
- * Text color for a model-chosen CSS color background (hex or rgb). Raw colors
+ * Text color for a model-chosen CSS color background (hex, rgb or a named color). Raw colors
  * do not follow the theme, so text on them is set dark or light to stay legible.
  */
-function contrastOn(background: unknown): string | undefined {
-  if (typeof background !== "string" || isColorToken(background)) return undefined;
+function contrastOn(background: string): string | undefined {
   let rgb: number[] | null = null;
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(background.trim());
+  const value = CHART_TOKENS[background] ?? namedToHex(background.trim()) ?? background.trim();
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value);
   if (hex) {
     const h = hex[1].length === 3 ? hex[1].replace(/./g, "$&$&") : hex[1];
     rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   } else {
-    const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(background.trim());
+    const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(value);
     if (m) rgb = [m[1], m[2], m[3]].map(Number);
   }
   if (!rgb) return undefined;
@@ -38,18 +67,34 @@ export const checkIcon = (mode: "light" | "dark") => tick(mode === "dark" ? "%23
  * theme's color and vanish: dark on dark in dark mode.
  */
 export function onColor(background: unknown): CSSProperties {
+  if (typeof background !== "string") return {};
+  if (background in INK_TOKENS)
+    return {
+      ...inkVars(ON_INK.ink, ON_INK.onInk, false),
+      background: `color-mix(in srgb, ${THEME_INK} ${INK_TOKENS[background]}%, transparent)`,
+    };
+  if (isColorToken(background) && !(background in CHART_TOKENS)) return {};
   const ink = contrastOn(background);
   if (!ink) return {};
   const darkInk = ink !== "#ffffff";
+  return {
+    ...inkVars(ink, darkInk ? "#ffffff" : "#0d0d0d"),
+    "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
+  } as CSSProperties;
+}
+
+/** Text variables for content on a background. `base` also switches react-components' own. */
+function inkVars(ink: string, onInk: string, base = true): CSSProperties {
   return {
     color: ink,
     "--openui-intelligent-ink": ink,
     "--openui-intelligent-muted": `color-mix(in srgb, ${ink} 72%, transparent)`,
     "--openui-intelligent-faint": `color-mix(in srgb, ${ink} 55%, transparent)`,
     // react-components' parts inside (a field, a chart) read these, so they switch too.
-    "--openui-text-neutral-primary": ink,
-    "--openui-text-neutral-secondary": `color-mix(in srgb, ${ink} 72%, transparent)`,
-    "--openui-intelligent-on-ink": darkInk ? "#ffffff" : "#0d0d0d",
-    "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
+    ...(base && {
+      "--openui-text-neutral-primary": ink,
+      "--openui-text-neutral-secondary": `color-mix(in srgb, ${ink} 72%, transparent)`,
+    }),
+    "--openui-intelligent-on-ink": onInk,
   } as CSSProperties;
 }

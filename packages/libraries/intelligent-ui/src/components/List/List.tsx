@@ -85,7 +85,8 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
       {items.map((item, i) => {
         if (item == null) return null;
         const custom = customMarker(item);
-        const step = isStep(custom);
+        // In a list with long markers ("D1–2"), a short one ("D5") is a label like the rest, not a chip.
+        const step = isStep(custom) && !wide;
         const rich =
           isListItem(item) && (item.props.description != null || item.props.children !== undefined);
         return (
