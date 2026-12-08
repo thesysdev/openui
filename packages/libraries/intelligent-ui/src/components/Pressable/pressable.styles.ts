@@ -44,6 +44,11 @@ export const pressableStyles = {
       ${WASH}: 0.06;
       box-shadow: inset 0 0 0 1px color-mix(in srgb, ${tokens.ink} 20%, transparent);
     }
+    /* A selectable tile keeps room for the check badge, selected or not, so its text never runs
+       under it and selecting does not shift it. */
+    &[aria-pressed]:not(:has(> ${ROW})) {
+      padding-inline-end: max(var(--_openui-intelligent-pressable-padding, 0px), 32px) !important;
+    }
     &[aria-pressed="true"]::before {
       content: var(${CHECK}, "");
       position: absolute;

@@ -127,12 +127,12 @@ export const Chart = defineComponent({
       isAnimationActive: false,
     } as const;
 
-    // Lines and areas fit every point into the width. The default scroll mode hides most of a long
+    // Every chart fits its points into the width. into the width. The default scroll mode hides most of a long
     // series behind a sideways scroll with no cue.
     if (props.type === "line") return <LineChart {...common} condensed />;
     // AreaChart stacks unless told not to; like a bar chart, this one stacks only when asked.
     if (props.type === "area")
       return <AreaChart {...common} condensed stacked={props.stacked === true} />;
-    return <BarChart {...common} variant={props.stacked ? "stacked" : "grouped"} />;
+    return <BarChart {...common} condensed variant={props.stacked ? "stacked" : "grouped"} />;
   },
 });

@@ -59,6 +59,7 @@ export function Pressable({
       className={clsx(pressableStyles.root, names.root)}
       style={{
         padding: space(padding),
+        ["--_openui-intelligent-pressable-padding" as string]: space(padding),
         background: bg(background),
         // The page's tick; onColor sets the coloured tile's own, which wins.
         ["--_openui-intelligent-pressable-check-default" as string]: checkIcon(mode),

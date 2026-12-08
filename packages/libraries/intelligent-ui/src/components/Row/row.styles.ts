@@ -4,6 +4,8 @@ import { tokens } from "../../shared/tokens";
 const PHOTO = ".openui-intelligent-photo";
 const BADGE = ".openui-intelligent-badge";
 const CARD = ".openui-intelligent-card";
+const COL = ".openui-intelligent-col";
+const SPACER = ".openui-intelligent-spacer";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 
 export const names = { root: "openui-intelligent-row" } as const;
@@ -35,6 +37,10 @@ export const rowStyles = {
     }
     & > ${CARD} {
       flex: 1 1 7rem;
+    }
+    /* A column pushed to the far side drops below when it no longer fits beside the rest. */
+    &:has(> ${SPACER}):has(> ${COL}) {
+      flex-wrap: wrap;
     }
     &:has(> ${PHOTO}) {
       align-items: flex-start !important;
