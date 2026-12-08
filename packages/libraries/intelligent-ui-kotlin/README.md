@@ -27,10 +27,10 @@ includeBuild("../openui/packages/libraries/intelligent-ui-kotlin")   // the path
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("com.openui") version "1.3.1"
 }
 dependencies {
-    implementation("com.openui:openui-intelligent-ui:1.3.0")
+    implementation("com.openui:openui-intelligent-ui:1.3.1")
 }
 ```
 

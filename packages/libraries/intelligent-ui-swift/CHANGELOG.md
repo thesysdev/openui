@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2026-12-09)
 
 - `IntelligentUI.promptOptions`: the TypeScript library's rules and examples, less the clause that
   names HtmlView. Export them with the spec:

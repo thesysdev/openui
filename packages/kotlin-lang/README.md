@@ -26,7 +26,7 @@ With the plugin, in an Android app or library module:
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("com.openui") version "1.3.1"
 }
 openui { library = "AppLibrary" }   // the library openuiExportSpec writes
 ```
@@ -41,8 +41,8 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.14"
 }
 dependencies {
-    implementation("com.openui:openui-compose:1.3.0")
-    ksp("com.openui:openui-ksp:1.3.0")
+    implementation("com.openui:openui-compose:1.3.1")
+    ksp("com.openui:openui-ksp:1.3.1")
     ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")   // your Kotlin version
 }
 ```

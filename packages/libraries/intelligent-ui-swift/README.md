@@ -17,7 +17,7 @@ iOS 17 and macOS 14 or later.
 From this repository's root package, add the `OpenUIIntelligentUI` product:
 
 ```swift
-.package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
+.package(url: "https://github.com/thesysdev/openui", from: "1.3.1"),
 // in the target:
 .product(name: "OpenUIIntelligentUI", package: "openui"),
 ```
