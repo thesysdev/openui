@@ -73,15 +73,11 @@ export const MODEL_OPTIONS: ModelOption[] = [
 
   { id: "openai/gpt-6.2-astra", name: "GPT-6.2 Astra", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.6-cyber", name: "GPT-5.6 Cyber", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6.1-terra", name: "GPT-6.1 Terra", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6.1-sol", name: "GPT-6.1 Sol", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6-luna", name: "GPT-6 Luna", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6-sol", name: "GPT-6 Sol", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6-astra", name: "GPT-6 Astra", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.6-luna", name: "GPT-5.6 Luna", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.6-terra", name: "GPT-5.6 Terra", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-5.6-sol", name: "GPT-5.6 Sol", group: "OpenAI", logo: logo.openai },
 
   {
     id: "anthropic/claude-haiku-5.5",
