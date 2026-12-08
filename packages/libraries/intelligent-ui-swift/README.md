@@ -45,18 +45,22 @@ the scroll view; outside one it draws every row.
 ## Build the prompt on your backend
 
 The runtime writes no prompt. The backend builds it from the exported spec with lang-core's
-`generateSystemPrompt`, as for any OpenUI library. Export the spec with
-`IntelligentUI.library.specJSON` (or `OpenUI.exportSpec(IntelligentUI.library, to:)`):
+`generateSystemPrompt`, as for any OpenUI library. `IntelligentUI.promptOptions` are the library's
+rules and examples (the TypeScript library's, less the clause that names HtmlView): export them with
+the spec, adding your own to a copy.
+
+```swift
+try OpenUI.checkSpec(IntelligentUI.library, promptOptions: IntelligentUI.promptOptions)
+```
 
 ```js
 import { generateSystemPrompt } from "@openuidev/lang-core";
-const prompt = generateSystemPrompt({ library: spec });           // your own model
-const cloud = generateSystemPrompt({ library: spec, cloud: true }); // OpenUI Cloud
+const { promptOptions, ...library } = spec;
+const prompt = generateSystemPrompt({ library, promptOptions });              // your own model
+const cloud = generateSystemPrompt({ library, promptOptions, cloud: true });  // OpenUI Cloud
 ```
 
-Use this library's spec, not the TypeScript package's, which offers YouTube and HtmlView. This
-library holds no prompt options: take the TypeScript library's `promptOptions` and drop the clause
-that names HtmlView.
+Use this library's spec, not the TypeScript package's, which offers YouTube and HtmlView.
 
 ## Function environment
 

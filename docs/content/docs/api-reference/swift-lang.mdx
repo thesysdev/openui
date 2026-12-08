@@ -79,14 +79,15 @@ let library = OpenUILibrary(
 
 List order is prompt order. Register every component and named model the prompt may use. An invalid definition stops the app with `preconditionFailure("OpenUILibrary: <reason>")`; `try OpenUILibrary.validated(...)` throws `OpenUILibraryError` instead.
 
-| Member                                                        | Purpose                                                                                            |
-| :------------------------------------------------------------ | :------------------------------------------------------------------------------------------------- |
-| `extend(components:componentGroups:functions:actions:tools:)` | Add to a library and keep its root (react-lang `add`)                                              |
-| `validatedExtend(...)`                                        | `extend` that throws                                                                               |
-| `specJSON`                                                    | The spec the backend builds the prompt from                                                        |
-| `componentNames`, `component(named:)`                         | Component names and props, in spec order                                                           |
-| `OpenUI.checkSpec(_:at:)`                                     | In a unit test: write the spec file, or fail when it is stale (`OPENUI_UPDATE_SPEC=1` rewrites it) |
-| `OpenUI.exportSpec(_:to:)`                                    | Write `specJSON` to a file                                                                         |
+| Member                                                        | Purpose                                                                                               |
+| :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------- |
+| `extend(components:componentGroups:functions:actions:tools:)` | Add to a library and keep its root (react-lang `add`)                                                 |
+| `validatedExtend(...)`                                        | `extend` that throws                                                                                  |
+| `specJSON`                                                    | The spec the backend builds the prompt from                                                           |
+| `componentNames`, `component(named:)`                         | Component names and props, in spec order                                                              |
+| `OpenUI.checkSpec(_:promptOptions:at:)`                       | In a unit test: write the spec file, or fail when it is stale (`OPENUI_UPDATE_SPEC=1` rewrites it)    |
+| `OpenUI.exportSpec(_:promptOptions:to:)`                      | Write `specJSON` to a file                                                                            |
+| `OpenUIPromptOptions`                                         | Rules, examples and flags the spec file carries for the backend's prompt (react-lang `PromptOptions`) |
 
 ## `OpenUIView`
 
