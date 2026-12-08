@@ -51,7 +51,6 @@ struct OrderRow: View {
         }
         .buttonStyle(RowStyle(theme: theme))
         .disabled(action == nil || isStreaming)
-        .accessibilityIdentifier("OrderRow")
     }
 }
 

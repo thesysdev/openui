@@ -1,6 +1,6 @@
 # OpenUI SwiftUI Example
 
-A full-stack example that renders OpenUI Lang with native SwiftUI on iPhone and Mac, using [OpenUI for SwiftUI](../../../packages/swift-lang) (`OpenUI`), the [Intelligent UI library for SwiftUI](../../../packages/libraries/intelligent-ui-swift) (`OpenUIIntelligentUI`) and a Next.js API backend. It is one multiplatform app target, not two apps: the same code runs as an iPhone app in the iOS Simulator and as a native Mac app. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`, added with `IntelligentUI.library.extend`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in a Safari sheet on iPhone and in the default browser on the Mac.
+A full-stack example that renders OpenUI Lang with native SwiftUI on iPhone and Mac, using [OpenUI for SwiftUI](../../../packages/swift-lang) (`OpenUI`), the [Intelligent UI library for SwiftUI](../../../packages/libraries/intelligent-ui-swift) (`OpenUIIntelligentUI`) and a Next.js API backend. It is one multiplatform app target, not two apps: the same code runs as an iPhone app in the iOS Simulator and as a native Mac app. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`, added with `IntelligentUI.library.extend`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in Safari on iPhone and in the default browser on the Mac, through SwiftUI's `openURL`.
 
 ## Architecture
 
@@ -37,15 +37,9 @@ swiftui/
     │   ├── ChatModel.swift           # The conversation and each answer's state
     │   ├── ChatBackend.swift         # The backend URL and the SSE client
     │   ├── Appearance.swift          # The light/dark switch, applied at the window's root
-    │   ├── LinkOpener.swift          # Safari sheet on iPhone, default browser on the Mac
     │   └── OrdersChatApp.swift       # The app and its window
-    ├── OrdersChatTests/              # The chat view in a Mac window with a scripted backend
-    │   ├── ChatViewTests.swift
-    │   ├── AppearanceTests.swift
-    │   ├── OrderRows.swift
-    │   └── Harness.swift
     └── OrdersChatSpecTests/
-        └── SpecDriftTests.swift      # Fails when backend/openui-spec.json is out of date
+        └── SpecDriftTests.swift      # Writes backend/openui-spec.json; fails when it is out of date
 ```
 
 ## Getting Started
@@ -115,7 +109,7 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0
 .product(name: "OpenUIIntelligentUI", package: "openui"),
 ```
 
-The package needs Xcode 27 (Swift 6.4): `@OpenUIComponent` puts a body macro on your view's `var body`, which Swift accepts from 6.4. The macros are a compiler plugin; nothing of it ships in the app. The only differences between iPhone and Mac are `#if os(...)` blocks: how a link opens, the inline title on iPhone, and the Mac window's default size.
+The package needs Xcode 27 (Swift 6.4): `@OpenUIComponent` puts a body macro on your view's `var body`, which Swift accepts from 6.4. The macros are a compiler plugin; nothing of it ships in the app. The only differences between iPhone and Mac are `#if os(...)` blocks: the inline title on iPhone and the Mac window's default size.
 
 **The library.** `AppLibrary.swift` is Intelligent UI as published, extended with the app's own component and tool:
 
@@ -140,10 +134,10 @@ Intelligent UI brings the root, the layout, text, chart and form components and 
 
 **The tool.** `Orders.swift` declares `get_orders` with `@OpenUITool` (an optional `status` filter), returning `@OpenUIModel(.inline)` orders. `ChatView.swift` answers it with `.openUITool(GetOrders.self) { args in try await OrdersAPI.orders(args.status) }`: five mock orders, the Jetpack Compose example's, after a short delay. A real app calls its own API there.
 
-**The chat.** `ChatView.swift` is a `NavigationStack` with the title, a toolbar, the messages in a `ScrollView` and `LazyVStack` that follows the reply as it grows, two suggestion buttons on an empty chat, and an input whose Send button is off while a reply streams. The input is a vertical `TextField` with the plain style, drawn in Intelligent UI's field look from its public theme: a faint ink fill and border, and on focus a slightly darker border with a soft ring rather than a solid outline. `ChatModel` is an `@Observable` that keeps the conversation in memory, one turn at a time; each assistant message is one `OpenUIView` with the app's library and keeps its own `OpenUIState`, and a spinner shows until its first text. The network is behind one protocol, `ChatBackend` (the history in, a stream of text out), so tests and your own backend can replace `SSEChatBackend`. `onOpenUIAction` handles what the user does:
+**The chat.** `ChatView.swift` is a `NavigationStack` with the title, a toolbar, the messages in a `ScrollView` and `LazyVStack` that follows the reply as it grows, two suggestion buttons on an empty chat, and an input whose Send button is off while a reply streams. The input is a vertical `TextField` with the plain style, drawn in Intelligent UI's field look from its public theme: a faint ink fill and border, and on focus a slightly darker border with a soft ring rather than a solid outline. `ChatModel` is an `@Observable` that keeps the conversation in memory, one turn at a time; each assistant message is one `OpenUIView` with the app's library and keeps its own `OpenUIState`, and a spinner shows until its first text. The network is behind one protocol, `ChatBackend` (the history in, a stream of text out), so your own backend can replace `SSEChatBackend`. `onOpenUIAction` handles what the user does:
 
 - `continueConversation` (a `@ToAssistant` press or a submitted form) sends the message as the next user turn, with `Context:` and `Form state:` lines appended. The bubble shows the action's short label (`humanFriendlyMessage`).
-- `openURL` (`@OpenUrl`) goes to the app's link opener (`LinkOpener.swift`): an in-app Safari sheet (`SFSafariViewController`) on iPhone, from which **Done** returns to the chat, and the default browser on the Mac.
+- `openURL` (`@OpenUrl`) goes to SwiftUI's `openURL` (`@Environment(\.openURL)`), which hands the link to the system: links open in Safari on iPhone and the default browser on the Mac. OpenUI opens no link itself.
 - `custom` actions are logged.
 
 A backend or network failure is shown in the chat; renderer errors are logged.
@@ -152,7 +146,7 @@ A backend or network failure is shown in the chat; renderer errors are logged.
 
 ### The spec (`backend/openui-spec.json`)
 
-The backend never sees Swift code: it builds the prompt from the library's spec. `OrdersChatSpecTests` calls `OpenUI.checkSpec(AppLibrary.library, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. After you change a component or tool, write it again and commit the result:
+The backend never sees Swift code: it builds the prompt from the library's spec, and Swift has no export command, so the `OrdersChatSpecTests` test target is how the file is written and refreshed. It calls `OpenUI.checkSpec(AppLibrary.library, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. After you change a component or tool, write it again and commit the result:
 
 ```bash
 cd app
@@ -161,10 +155,6 @@ TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -project OrdersChat.xcodeproj -
 ```
 
 (`xcodebuild` passes `TEST_RUNNER_`-prefixed variables to the test as `OPENUI_UPDATE_SPEC`.) `OrdersChatSpecTests` is a plain macOS test bundle with no host app: a test hosted in the sandboxed app could not write the repository's file, and the app's own sandbox stays as it is. It compiles the library's three files from `OrdersChat/` and links the two products itself.
-
-### The tests (`app/OrdersChatTests/`)
-
-`OrdersChatTests` hosts the real `ChatView` in a Mac window with a scripted `ChatBackend` and a recording link opener, and checks what a user sees and what leaves the view: a scripted reply's components, the spinner, Send while streaming, a backend error, the suggestions, one `OrderRow` per order from the real tool handler and a status filter, a tapped row's URL, the return form empty and filled, and the light/dark switch. It makes no network or model calls.
 
 ### The backend (`backend/`)
 
@@ -201,8 +191,11 @@ Xcode then builds `packages/swift-lang` and `packages/libraries/intelligent-ui-s
 
 ```bash
 (cd backend && pnpm verify)
-(cd app && xcodebuild test -project OrdersChat.xcodeproj -scheme OrdersChat \
-  -destination 'platform=macOS' -skipMacroValidation)
 (cd app && xcodebuild build -project OrdersChat.xcodeproj -scheme OrdersChat \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -skipMacroValidation)
+(cd app && xcodebuild build -project OrdersChat.xcodeproj -scheme OrdersChat \
+  -destination 'platform=macOS' -skipMacroValidation)
+# The spec test: passes while backend/openui-spec.json matches the library
+(cd app && xcodebuild test -project OrdersChat.xcodeproj -scheme OrdersChat \
+  -destination 'platform=macOS' -skipMacroValidation -only-testing:OrdersChatSpecTests)
 ```

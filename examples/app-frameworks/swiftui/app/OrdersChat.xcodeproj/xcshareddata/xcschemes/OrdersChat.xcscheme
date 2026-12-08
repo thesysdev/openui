@@ -34,17 +34,6 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0A1C00000000000000000021"
-               BuildableName = "OrdersChatTests.xctest"
-               BlueprintName = "OrdersChatTests"
-               ReferencedContainer = "container:OrdersChat.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "0A1C00000000000000000023"
                BuildableName = "OrdersChatSpecTests.xctest"
                BlueprintName = "OrdersChatSpecTests"

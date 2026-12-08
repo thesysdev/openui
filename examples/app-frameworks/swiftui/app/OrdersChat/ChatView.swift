@@ -11,18 +11,9 @@ let suggestions = [
 
 let log = Logger(subsystem: "dev.openui.examples.OrdersChat", category: "chat")
 
-/// The chat: the title, the messages, and the input. `openURL` opens a link an answer asks for
-/// (the app's `LinkOpener` gives it); without one, SwiftUI's `openURL` opens it.
+/// The chat: the title, the messages, and the input.
 struct ChatView: View {
     var model: ChatModel
-    var openURL: ((URL) -> Void)?
-
-    init(model: ChatModel, openURL: ((URL) -> Void)? = nil) {
-        self.model = model
-        self.openURL = openURL
-    }
-
-    @Environment(\.openURL) private var systemOpenURL
     @Environment(\.intelligentTheme) private var theme
     @Environment(\.appearanceMode) private var appearanceMode
     @State private var draft = ""
@@ -64,7 +55,7 @@ struct ChatView: View {
                         case .user:
                             UserBubble(text: message.label ?? message.text)
                         case .assistant:
-                            AssistantMessage(message: $message, send: { model.send($0, label: $1) }, openURL: open)
+                            AssistantMessage(message: $message, send: { model.send($0, label: $1) })
                         }
                     }
                     Color.clear.frame(height: 1).id(Self.bottom)
@@ -103,10 +94,6 @@ struct ChatView: View {
         guard canSend else { return }
         model.send(draft)
         draft = ""
-    }
-
-    private func open(_ url: URL) {
-        if let openURL { openURL(url) } else { systemOpenURL(url) }
     }
 
     private static let bottom = "bottom"
@@ -204,7 +191,7 @@ private struct UserBubble: View {
 private struct AssistantMessage: View {
     @Binding var message: ChatMessage
     var send: (_ text: String, _ label: String?) -> Void
-    var openURL: (URL) -> Void
+    @Environment(\.openURL) private var openURL
     @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
@@ -212,7 +199,6 @@ private struct AssistantMessage: View {
         VStack(alignment: .leading, spacing: 8) {
             if message.text.isEmpty && message.isStreaming {
                 ProgressView()
-                    .accessibilityIdentifier("loading")
             } else if !message.text.isEmpty {
                 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
                     .openUILibrary(AppLibrary.library)
@@ -230,7 +216,8 @@ private struct AssistantMessage: View {
                             }
                             let label = event.humanFriendlyMessage
                             send(turn, label.isEmpty ? text : label)
-                        // The renderer opens no link itself: the app does.
+                        // OpenUI opens no link itself: SwiftUI's openURL hands it to the system
+                        // (Safari on iPhone, the default browser on the Mac).
                         case .openURL(let url, _):
                             openURL(url)
                         case .custom(let name, let params, _):
@@ -246,7 +233,6 @@ private struct AssistantMessage: View {
             if let reason = message.error {
                 Text("Couldn't get a reply: \(reason)")
                     .foregroundStyle(theme.danger.color)
-                    .accessibilityIdentifier("reply-error")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

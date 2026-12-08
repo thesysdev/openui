@@ -8,20 +8,13 @@ struct ChatWindow: View {
     var model: ChatModel
     /// The reader's pick: nil until they press the switch, and while nil the window follows the system.
     @Binding var picked: IntelligentUIMode?
-    var openURL: ((URL) -> Void)?
-
-    init(model: ChatModel, picked: Binding<IntelligentUIMode?>, openURL: ((URL) -> Void)? = nil) {
-        self.model = model
-        _picked = picked
-        self.openURL = openURL
-    }
 
     /// The system's setting: read here, outside the modes applied below, so it is never the
     /// forced one.
     @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
-        ChatView(model: model, openURL: openURL)
+        ChatView(model: model)
             .environment(\.appearanceMode, Binding(
                 get: { picked ?? (systemScheme == .dark ? .dark : .light) },
                 set: { picked = $0 }
