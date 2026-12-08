@@ -57,4 +57,15 @@ export type { McpConfig, McpToolClient } from "./interpreter/mcp";
 export { ToolExecutionError } from "./interpreter/types";
 export type { DataTool, ExecutionContext, InterpreterRequest } from "./interpreter/types";
 export type { ChatAutofix } from "./openai/autofix";
+export type {
+  ImageSearchResult,
+  Search,
+  SearchImagesParams,
+  SearchResponse,
+  SearchTool,
+  SearchTools,
+  SearchToolsOptions,
+  SearchWebParams,
+  WebSearchResult,
+} from "./search";
 export type { AIAutofix } from "./vercel/autofix";

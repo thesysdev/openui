@@ -348,6 +348,44 @@ agent_tools = [
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
+## Search
+
+### `openui.search`
+
+Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK. On `AsyncOpenUIClient`, await `web` and `images`.
+
+```python
+results = openui.search.web(query="OpenUI generative UI", num_results=5)["results"]
+images = openui.search.images(query="espresso cup")["results"]
+
+# search_web and search_images, for your agent
+tools = openui.search.tools()
+```
+
+```python
+class Search:  # AsyncSearch: the same methods, awaited
+    def web(self, *, query: str, num_results: int | None = None,
+            include_domains: Sequence[str] | None = None, user_location: str | None = None
+            ) -> SearchResponse[WebSearchResult]
+    def images(self, *, query: str, num_results: int | None = None
+               ) -> SearchResponse[ImageSearchResult]
+    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]
+
+class SearchResponse(TypedDict):  # query: str, results: list[...]
+class WebSearchResult(TypedDict):  # title, url; optional text, published_date, author, image, favicon
+class ImageSearchResult(TypedDict):  # title, image_url, page_url, source; optional width, height, thumbnail_url, mime_type
+
+@dataclass(frozen=True)
+class SearchTool:  # AsyncSearchTool: execute is async
+    name: str
+    description: str
+    input_schema: dict[str, Any]  # JSON Schema: query, a required string
+    execute: Callable[[Mapping[str, Any]], str]
+```
+
+- `num_results` is 1 to 10, default 5. `include_domains` keeps results to those sites, and `user_location` is a two-letter country code that favours local results.
+- **`tools`** returns `search_web` and `search_images`, shaped like the [dashboard tools](#dashboard-methods). `execute` returns the results as JSON for the model: `title`, `url` and the first 1,500 characters of `text` for the web, and `title`, `image_url` and `page_url` for images. Wrap them for LangChain as the dashboard tools are. A failure raises `OpenUIApiError`.
+
 ## System prompt
 
 ### `generate_system_prompt(*, cloud, library=None, prompt_options=None, instructions=None)`
@@ -644,5 +682,6 @@ Types:
 - **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.
 - **Artifacts:** `Artifact`, `ArtifactKind`, `ArtifactShare`, `ShareAccess`.
 - **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`, `DashboardStreamTool`, `AsyncDashboardStreamTool`.
+- **Search:** `Search`, `AsyncSearch`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `AsyncSearchTool`.
 - **SDK integrations:** `LangGraphHistoryMessage`.
 - **Autofix:** `ChatAutofix`, `AsyncChatAutofix`, `Autofix`, `AsyncAutofix`, `AutofixStream`, `AsyncAutofixStream`, `AutofixResult`, `AutofixDiagnostic`.

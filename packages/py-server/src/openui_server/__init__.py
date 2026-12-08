@@ -27,6 +27,15 @@ from .frontend_token import FrontendToken
 from .interpreter.mcp import McpClient, McpConfig
 from .interpreter.types import DataTool, ExecutionContext, InterpreterRequest, ToolExecutionError
 from .openai.autofix import AsyncChatAutofix, ChatAutofix
+from .search import (
+    AsyncSearch,
+    AsyncSearchTool,
+    ImageSearchResult,
+    Search,
+    SearchResponse,
+    SearchTool,
+    WebSearchResult,
+)
 
 __all__ = [
     "Artifact",
@@ -39,6 +48,8 @@ __all__ = [
     "AsyncDashboardStreamTool",
     "AsyncDashboardTool",
     "AsyncOpenUIClient",
+    "AsyncSearch",
+    "AsyncSearchTool",
     "Autofix",
     "AutofixDiagnostic",
     "AutofixError",
@@ -55,6 +66,7 @@ __all__ = [
     "DataTool",
     "ExecutionContext",
     "FrontendToken",
+    "ImageSearchResult",
     "InterpreterRequest",
     "LangGraphHistoryMessage",
     "McpClient",
@@ -63,7 +75,11 @@ __all__ = [
     "OpenUIClient",
     "Page",
     "PromptOptions",
+    "Search",
+    "SearchResponse",
+    "SearchTool",
     "ShareAccess",
     "ToolExecutionError",
+    "WebSearchResult",
     "generate_system_prompt",
 ]

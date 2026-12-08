@@ -30,6 +30,7 @@ from .interpreter.types import DataTool
 from .langgraph.messages import LangGraphMessage, langgraph_adapter
 from .openai.autofix import AsyncChatAutofix, ChatAutofix, async_chat_autofix, chat_autofix
 from .openai.messages import chat_completions_adapter
+from .search import AsyncSearch, Search
 
 
 def _cloud(api_key: str | None, base_url: str | None, app_id: str | None) -> Cloud:
@@ -105,6 +106,9 @@ class OpenUIClient:
     chat: Chat
     """Chat Completions: `chat.conversations` takes and returns its messages, and
     `chat.create_autofix(library=...)` checks and repairs model output in OpenUI Lang."""
+    search: Search
+    """Web and image search through the Gateway, plus `tools()` for your agent. Searches use
+    credits."""
     langgraph: LangGraph[MessageConversations[LangGraphMessage, LangGraphHistoryMessage]]
     """`langgraph.conversations`: `conversations`, in LangGraph's messages. `items.create`
     takes LangChain messages, or the plain ones `items.list` returns, and both return plain
@@ -124,6 +128,7 @@ class OpenUIClient:
         self.conversations = Conversations(self._http)
         self.chat = Chat(with_adapter(self.conversations, chat_completions_adapter), self._http)
         self.langgraph = LangGraph(with_adapter(self.conversations, langgraph_adapter))
+        self.search = Search(self._http)
 
     def create_frontend_token(
         self, *, user_id: str, group_ids: Sequence[str] | None = None
@@ -181,6 +186,7 @@ class AsyncOpenUIClient:
     artifacts: AsyncArtifacts
     conversations: AsyncConversations
     chat: AsyncChat
+    search: AsyncSearch
     langgraph: LangGraph[AsyncMessageConversations[LangGraphMessage, LangGraphHistoryMessage]]
 
     def __init__(
@@ -198,6 +204,7 @@ class AsyncOpenUIClient:
         chat = with_adapter(self.conversations, chat_completions_adapter)
         self.chat = AsyncChat(chat, self._http)
         self.langgraph = LangGraph(with_adapter(self.conversations, langgraph_adapter))
+        self.search = AsyncSearch(self._http)
 
     async def create_frontend_token(
         self, *, user_id: str, group_ids: Sequence[str] | None = None
