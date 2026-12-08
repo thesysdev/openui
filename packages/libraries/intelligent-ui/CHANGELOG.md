@@ -1,5 +1,11 @@
 # @openuidev/intelligent-ui-library
 
+## 0.0.5
+
+### Patch Changes
+
+- [#1875](https://github.com/thesysdev/openui/pull/1875) [`e8b9eea`](https://github.com/thesysdev/openui/commit/e8b9eeaf283f9ab764ab6236543fd0c805e7893c) Thanks [@i-subham23](https://github.com/i-subham23)! - Flashcard: only the face turned toward the viewer shows. The front no longer shows mirrored behind the back in Firefox, the hint no longer stays mirrored in Safari, and the card stays visible through the whole flip.
+
 ## 0.0.4
 
 ### Patch Changes

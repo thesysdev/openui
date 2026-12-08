@@ -1,5 +1,11 @@
 # @openuidev/cli
 
+## 0.6.4
+
+### Patch Changes
+
+- [#1868](https://github.com/thesysdev/openui/pull/1868) [`41b22dd`](https://github.com/thesysdev/openui/commit/41b22dd83c86d4745ef11a7e20262d50be08acba) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Keep `openui create` running while it waits to retry. Report local Git failures without a network warning, skip retries for permanent HTTP errors, and identify failures writing the project's environment file after sign-in.
+
 ## 0.6.3
 
 ### Patch Changes
