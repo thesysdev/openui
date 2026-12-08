@@ -35,7 +35,7 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
             flashcardStyles.face,
             names.face,
             names.side.front,
-            flashcardStyles.flippedFront
+            flashcardStyles.flippedFront,
           )}
           aria-hidden={flipped}
         >
@@ -48,7 +48,7 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
             names.face,
             flashcardStyles.back,
             names.side.back,
-            flashcardStyles.flippedBack
+            flashcardStyles.flippedBack,
           )}
           aria-hidden={!flipped}
         >
