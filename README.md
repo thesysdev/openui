@@ -107,6 +107,7 @@ Try it yourself in the [Playground](https://www.openui.com/playground): generate
 | [`@openuidev/browser-bundle`](./packages/browser-bundle)                                                   | CDN, iframe, and no-build embeds                 | Prebuilt browser bundle that ships the renderer, UI library, React, and styles as script + stylesheet assets         |
 | [`@openuidev/a2ui`](./packages/a2ui)                                                                       | A2UI with OpenUI Lang component payloads         | Framework-agnostic A2UI v1.0 protocol client with an optional React renderer                                         |
 | [`@openuidev/server`](./packages/server)                                                                   | Server side utilities                            | Server utilities for OpenUI and OpenUI Gateway                                                                       |
+| [`openui-server` (Python)](./packages/py-server)                                                           | Python servers                                   | The `@openuidev/server` utilities for Python, on PyPI and released at the same version                               |
 | [`@openuidev/observability-cloud`](./packages/observability-cloud)                                         | Hosted observability in the Thesys console       | Cloud sink that batches OpenUI events and ships them to OpenUI Gateway                                               |
 | [`@openuidev/cli`](./packages/openui-cli)                                                                  | Project scaffolding and prompt generation        | CLI for creating new apps and generating system prompts or JSON schema from a library definition                     |
 | [`@openuidev/openclaw-os-plugin`](https://github.com/thesysdev/openclaw-os/tree/main/packages/claw-plugin) | OpenClaw workspaces                              | OpenClaw OS plugin for serving OpenUI-powered OpenClaw workspaces                                                    |
@@ -145,6 +146,12 @@ SwiftUI and Jetpack Compose install with Swift Package Manager and Gradle ([setu
 ```kotlin
 // app/build.gradle.kts
 plugins { id("com.openui") version "1.3.0" }
+```
+
+Python servers use [`openui-server`](./packages/py-server) from PyPI, the Python version of `@openuidev/server`:
+
+```bash
+pip install openui-server
 ```
 
 Chat platform bots use `@openuidev/channels`, which compiles the model's output to Slack Block Kit, Teams Adaptive Cards, Discord Components V2, Telegram rich messages, and WhatsApp interactive messages ([guide](https://www.openui.com/docs/surfaces/channels)).
@@ -201,6 +208,7 @@ openui/
 │   ├── browser-bundle/   # Script-tag bundle for CDN / iframe / no-build embeds
 │   ├── a2ui/             # A2UI protocol with OpenUI Lang component payloads
 │   ├── server/           # Server utilities for OpenUI & OpenUI Gateway
+│   ├── py-server/        # Python version of server/ (openui-server on PyPI)
 │   ├── observability/    # Framework-free observability event bus
 │   ├── observability-cloud/ # Cloud sink shipping OpenUI events to Thesys
 │   ├── devtools/         # Dev-only OpenUI Inspect widget
