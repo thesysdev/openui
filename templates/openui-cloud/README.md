@@ -95,7 +95,7 @@ or resumable runs.
 ## Switching Models
 
 Use the model switcher in the chat header to choose a model for new messages. The starter keeps a
-hardcoded model list in `src/lib/models.tsx`, matching the
+hardcoded model list in `src/lib/models.tsx`, a curated subset of the
 [OpenUI Gateway models page](https://www.openui.com/cloud/gateway/models), and sends the selected
 `provider/model` id to `/api/chat`, which validates it against the same list. The list starts with
 the free Gemini models (marked with a `Free` badge), followed by OpenAI, Anthropic, and Google

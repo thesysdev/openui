@@ -18,8 +18,8 @@ const logo = {
   },
 };
 
-// The app's model menu, matching https://www.openui.com/cloud/gateway/models (without Claude Mythos
-// and Fable). `group` drives the dropdown sections, in this order.
+// The app's model menu, a curated subset of https://www.openui.com/cloud/gateway/models.
+// `group` drives the dropdown sections, in this order.
 export const MODEL_OPTIONS: ModelOption[] = [
   {
     id: "google/gemini-4-neon-free",
@@ -92,35 +92,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
   { id: "openai/gpt-5-mini", name: "GPT-5 Mini", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-5-nano", name: "GPT-5 Nano", group: "OpenAI", logo: logo.openai },
   { id: "openai/o3", name: "o3", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-4.1", name: "GPT-4.1", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-4.1-mini", name: "GPT-4.1 Mini", group: "OpenAI", logo: logo.openai },
-  { id: "openai/gpt-4.1-nano", name: "GPT-4.1 Nano", group: "OpenAI", logo: logo.openai },
-  {
-    id: "openai/gpt-4o-2024-11-20",
-    name: "GPT-4o (2024-11-20)",
-    group: "OpenAI",
-    logo: logo.openai,
-  },
-  {
-    id: "openai/gpt-4o-2024-08-06",
-    name: "GPT-4o (2024-08-06)",
-    group: "OpenAI",
-    logo: logo.openai,
-  },
-  { id: "openai/gpt-4o-mini", name: "GPT-4o-mini", group: "OpenAI", logo: logo.openai },
-  {
-    id: "openai/gpt-4o-mini-2024-07-18",
-    name: "GPT-4o-mini (2024-07-18)",
-    group: "OpenAI",
-    logo: logo.openai,
-  },
-  { id: "openai/gpt-4o", name: "GPT-4o", group: "OpenAI", logo: logo.openai },
-  {
-    id: "openai/gpt-4o-2024-05-13",
-    name: "GPT-4o (2024-05-13)",
-    group: "OpenAI",
-    logo: logo.openai,
-  },
 
   {
     id: "anthropic/claude-haiku-5.5",
@@ -176,30 +147,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
     group: "Anthropic",
     logo: logo.anthropic,
   },
-  {
-    id: "anthropic/claude-opus-4.5",
-    name: "Claude Opus 4.5",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-haiku-4.5",
-    name: "Claude Haiku 4.5",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-sonnet-4.5",
-    name: "Claude Sonnet 4.5",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-opus-4.1",
-    name: "Claude Opus 4.1",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
 
   { id: "google/gemini-4-neon", name: "Gemini 4 Neon", group: "Google", logo: logo.google },
   { id: "google/gemini-4-hydrogen", name: "Gemini 4 Hydrogen", group: "Google", logo: logo.google },
@@ -215,48 +162,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
     logo: logo.google,
   },
   { id: "google/gemini-3.5-flash", name: "Gemini 3.5 Flash", group: "Google", logo: logo.google },
-  {
-    id: "google/gemini-3.1-flash-lite",
-    name: "Gemini 3.1 Flash Lite",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-3.1-flash-lite-preview",
-    name: "Gemini 3.1 Flash Lite Preview",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-3.1-pro-preview-customtools",
-    name: "Gemini 3.1 Pro Preview Custom Tools",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-3.1-pro-preview",
-    name: "Gemini 3.1 Pro Preview",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-3-flash-preview",
-    name: "Gemini 3 Flash Preview",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-2.5-flash-lite",
-    name: "Gemini 2.5 Flash Lite",
-    group: "Google",
-    logo: logo.google,
-  },
-  {
-    id: "google/gemini-2.5-pro-preview",
-    name: "Gemini 2.5 Pro Preview 06-05",
-    group: "Google",
-    logo: logo.google,
-  },
 ];
 
 const MODEL_IDS = new Set(MODEL_OPTIONS.map((model) => model.id));
