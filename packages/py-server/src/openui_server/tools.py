@@ -1,4 +1,4 @@
-"""Web and image search through the Gateway (`search/index.ts`). Each search uses credits, also
+"""The Gateway's tools (`tools/index.ts`): web and image search. Each search uses credits, also
 with BYOK."""
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ class SearchResponse(TypedDict, Generic[R]):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SearchTool:
-    """A search tool for agent frameworks. `execute(input)` returns the results as JSON, for the
+class GatewayTool:
+    """A Gateway tool for agent frameworks. `execute(input)` returns the results as JSON, for the
     model. A failed call raises OpenUI Cloud's error as is."""
 
     name: str
@@ -56,8 +56,8 @@ class SearchTool:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AsyncSearchTool:
-    """`SearchTool`, for `AsyncOpenUIClient`: `execute` is a coroutine."""
+class AsyncGatewayTool:
+    """`GatewayTool`, for `AsyncOpenUIClient`: `execute` is a coroutine."""
 
     name: str
     description: str
@@ -69,9 +69,9 @@ TEXT_LIMIT = 1500
 """The text the model reads, per page."""
 
 DESCRIPTIONS = {
-    "search_web": "Search the web for current or factual information: news, prices, docs, "
+    "web_search": "Search the web for current or factual information: news, prices, docs, "
     "people, places. Cite the URLs of the results you use.",
-    "search_images": "Search for images of a subject. Use when a photo would help the answer, "
+    "image_search": "Search for images of a subject. Use when a photo would help the answer, "
     "and show the returned image_url with a link to its page_url.",
 }
 
@@ -164,14 +164,14 @@ def _images_text(response: SearchResponse[ImageSearchResult]) -> str:
     )
 
 
-class Search:
-    """Web and image search through the Gateway (`openui.search`). Each search uses credits,
-    also with BYOK."""
+class Tools:
+    """The Gateway's tools (`openui.tools`): call one directly, or give your agent `all()`. Each
+    search uses credits, also with BYOK."""
 
     def __init__(self, http: SyncHttp) -> None:
         self._http = http
 
-    def web(
+    def web_search(
         self,
         *,
         query: str,
@@ -183,40 +183,41 @@ class Search:
         `user_location`: a two-letter country code, to favour local results."""
         return self._http.call(_web_call(query, num_results, include_domains, user_location))
 
-    def images(
+    def image_search(
         self, *, query: str, num_results: int | None = None
     ) -> SearchResponse[ImageSearchResult]:
         return self._http.call(_images_call(query, num_results))
 
-    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]:
-        """`search_web` and `search_images`, for your agent."""
+    def all(self, *, num_results: int | None = None) -> dict[str, GatewayTool]:
+        """Every Gateway tool, for your agent: `web_search` and `image_search`. Upgrades may add
+        more."""
         return {
-            "search_web": SearchTool(
-                name="search_web",
-                description=DESCRIPTIONS["search_web"],
+            "web_search": GatewayTool(
+                name="web_search",
+                description=DESCRIPTIONS["web_search"],
                 input_schema=INPUT_SCHEMA,
                 execute=lambda input: _web_text(
-                    self.web(query=_tool_query(input), num_results=num_results)
+                    self.web_search(query=_tool_query(input), num_results=num_results)
                 ),
             ),
-            "search_images": SearchTool(
-                name="search_images",
-                description=DESCRIPTIONS["search_images"],
+            "image_search": GatewayTool(
+                name="image_search",
+                description=DESCRIPTIONS["image_search"],
                 input_schema=INPUT_SCHEMA,
                 execute=lambda input: _images_text(
-                    self.images(query=_tool_query(input), num_results=num_results)
+                    self.image_search(query=_tool_query(input), num_results=num_results)
                 ),
             ),
         }
 
 
-class AsyncSearch:
-    """`Search`, for `AsyncOpenUIClient`."""
+class AsyncTools:
+    """`Tools`, for `AsyncOpenUIClient`."""
 
     def __init__(self, http: AsyncHttp) -> None:
         self._http = http
 
-    async def web(
+    async def web_search(
         self,
         *,
         query: str,
@@ -226,31 +227,33 @@ class AsyncSearch:
     ) -> SearchResponse[WebSearchResult]:
         return await self._http.call(_web_call(query, num_results, include_domains, user_location))
 
-    async def images(
+    async def image_search(
         self, *, query: str, num_results: int | None = None
     ) -> SearchResponse[ImageSearchResult]:
         return await self._http.call(_images_call(query, num_results))
 
-    def tools(self, *, num_results: int | None = None) -> dict[str, AsyncSearchTool]:
-        async def web(input: Mapping[str, Any]) -> str:
-            return _web_text(await self.web(query=_tool_query(input), num_results=num_results))
+    def all(self, *, num_results: int | None = None) -> dict[str, AsyncGatewayTool]:
+        async def run_web(input: Mapping[str, Any]) -> str:
+            return _web_text(
+                await self.web_search(query=_tool_query(input), num_results=num_results)
+            )
 
-        async def images(input: Mapping[str, Any]) -> str:
+        async def run_images(input: Mapping[str, Any]) -> str:
             return _images_text(
-                await self.images(query=_tool_query(input), num_results=num_results)
+                await self.image_search(query=_tool_query(input), num_results=num_results)
             )
 
         return {
-            "search_web": AsyncSearchTool(
-                name="search_web",
-                description=DESCRIPTIONS["search_web"],
+            "web_search": AsyncGatewayTool(
+                name="web_search",
+                description=DESCRIPTIONS["web_search"],
                 input_schema=INPUT_SCHEMA,
-                execute=web,
+                execute=run_web,
             ),
-            "search_images": AsyncSearchTool(
-                name="search_images",
-                description=DESCRIPTIONS["search_images"],
+            "image_search": AsyncGatewayTool(
+                name="image_search",
+                description=DESCRIPTIONS["image_search"],
                 input_schema=INPUT_SCHEMA,
-                execute=images,
+                execute=run_images,
             ),
         }

@@ -186,14 +186,14 @@ that expect `execute` to return the result.
 
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.
 
-## Web and image search
+## Gateway tools
 
 ```ts
-const { results } = await openui.search.web({ query: "OpenUI generative UI" });
-const { results: images } = await openui.search.images({ query: "espresso cup" });
+const { results } = await openui.tools.webSearch({ query: "OpenUI generative UI" });
+const { results: images } = await openui.tools.imageSearch({ query: "espresso cup" });
 
-// search_web and search_images: pass to the AI SDK's `tools` as is
-const tools = openui.search.tools();
+// web_search and image_search: pass to the AI SDK's `tools` as is
+const tools = openui.tools.all();
 ```
 
 Each search uses credits, also with BYOK.

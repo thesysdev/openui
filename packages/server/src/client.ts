@@ -20,7 +20,7 @@ import type { ExecutionContext } from "./interpreter/types";
 import { langGraphAdapter } from "./langgraph/messages";
 import { chatAutofix, type ChatAutofix } from "./openai/autofix";
 import { chatCompletionsAdapter } from "./openai/messages";
-import { createSearch, type Search } from "./search";
+import { createTools, type Tools } from "./tools";
 import { aiAutofix, type AIAutofix } from "./vercel/autofix";
 
 /** One client for OpenUI Cloud on your server. Reads `THESYS_API_KEY` unless you pass `apiKey`. */
@@ -30,8 +30,8 @@ export class OpenUIClient {
   /** Your saved artifacts. Without `userId`, calls cover your whole org; with it, that user. */
   readonly artifacts: Artifacts;
 
-  /** Web and image search through the Gateway, plus `tools()` for your agent. Searches use credits. */
-  readonly search: Search;
+  /** The Gateway's tools, such as `webSearch`; `all()` gives them to your agent. Searches use credits. */
+  readonly tools: Tools;
 
   /** Your users' conversations. Without `userId`, calls cover your org; with it, that user. */
   readonly conversations: Conversations;
@@ -58,7 +58,7 @@ export class OpenUIClient {
     this.api = createCloudApi(options);
     this.artifacts = createArtifacts(this.api);
     this.conversations = createConversations(this.api);
-    this.search = createSearch(this.api);
+    this.tools = createTools(this.api);
     this.chat = {
       conversations: withAdapter(this.conversations, chatCompletionsAdapter),
       createAutofix: (params) => chatAutofix(this.api, params),

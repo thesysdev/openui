@@ -3,4 +3,4 @@
 "openui-server": minor
 ---
 
-Add `openui.search`: web and image search through the Gateway, plus `search.tools()` (`search_web`, `search_images`) for your agent.
+Add `openui.tools`: the Gateway's web and image search (`webSearch`, `imageSearch`), plus `tools.all()` (`web_search`, `image_search`) for your agent.

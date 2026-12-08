@@ -366,23 +366,23 @@ interface ExecutionContext {
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
-## Search
+## Tools
 
-### `openui.search`
+### `openui.tools`
 
 Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK.
 
 ```ts
-const { results } = await openui.search.web({ query: "OpenUI generative UI", numResults: 5 });
-const { results: images } = await openui.search.images({ query: "espresso cup" });
+const { results } = await openui.tools.webSearch({ query: "OpenUI generative UI", numResults: 5 });
+const { results: images } = await openui.tools.imageSearch({ query: "espresso cup" });
 
-// search_web and search_images, for your agent
-const tools = openui.search.tools();
+// Every Gateway tool for your agent: web_search and image_search
+const tools = openui.tools.all();
 ```
 
 ```ts
-interface Search {
-  web(
+interface Tools {
+  webSearch(
     params: {
       query: string;
       numResults?: number;
@@ -391,14 +391,14 @@ interface Search {
     },
     options?: { signal?: AbortSignal },
   ): Promise<{ query: string; results: WebSearchResult[] }>;
-  images(
+  imageSearch(
     params: { query: string; numResults?: number },
     options?: { signal?: AbortSignal },
   ): Promise<{ query: string; results: ImageSearchResult[] }>;
   tools(options?: {
     numResults?: number;
     signal?: AbortSignal;
-  }): Record<"search_web" | "search_images", SearchTool>;
+  }): Record<"web_search" | "image_search", GatewayTool>;
 }
 
 interface WebSearchResult {
@@ -424,7 +424,7 @@ interface ImageSearchResult {
 ```
 
 - `numResults` is 1 to 10, default 5. `includeDomains` keeps results to those sites, and `userLocation` is a two-letter country code that favours local results.
-- **`tools`** returns `search_web` and `search_images`, shaped like the [dashboard tools](#dashboard-methods): `{ name, description, inputSchema, execute }`. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. `execute` returns the results as JSON for the model: `title`, `url` and the first 1,500 characters of `text` for the web, and `title`, `imageUrl` and `pageUrl` for images. A failure throws `OpenUIApiError`.
+- **`all`** returns every Gateway tool, today `web_search` and `image_search`. A new SDK version may add more, so pick the ones you want if you need a fixed set. Each is shaped like the [dashboard tools](#dashboard-methods): `{ name, description, inputSchema, execute }`. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. `execute` returns the results as JSON for the model: `title`, `url` and the first 1,500 characters of `text` for the web, and `title`, `imageUrl` and `pageUrl` for images. A failure throws `OpenUIApiError`.
 
 ## SDK integrations
 
@@ -712,6 +712,6 @@ Types:
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
 - **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardToolsOptions`, `DashboardStreamTool`, `DashboardStreamTools`.
-- **Search:** `Search`, `SearchWebParams`, `SearchImagesParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `SearchTools`, `SearchToolsOptions`.
+- **Tools:** `Tools`, `WebSearchParams`, `ImageSearchParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `GatewayTool`, `GatewayTools`, `GatewayToolsOptions`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

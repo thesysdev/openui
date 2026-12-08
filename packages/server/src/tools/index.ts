@@ -4,14 +4,14 @@ import type { CloudApi } from "../core/http";
 import type { RequestOptions } from "../core/resource";
 import { callSignal, dualSchema, missing, stringProperty, type ToolSchema } from "../core/tools";
 
-export interface SearchImagesParams {
+export interface ImageSearchParams {
   /** What to search for, up to 2,048 characters. */
   query: string;
   /** 1 to 10. Default: 5. */
   numResults?: number;
 }
 
-export interface SearchWebParams extends SearchImagesParams {
+export interface WebSearchParams extends ImageSearchParams {
   /** Only results from these domains, such as `["openui.com"]`. */
   includeDomains?: string[];
   /** A two-letter country code, such as `"US"`, to favour local results. */
@@ -47,8 +47,8 @@ export interface SearchResponse<Result> {
   results: Result[];
 }
 
-/** A search tool for agent frameworks; also an AI SDK tool as is. */
-export interface SearchTool {
+/** A Gateway tool for agent frameworks; also an AI SDK tool as is. */
+export interface GatewayTool {
   name: string;
   description: string;
   inputSchema: ToolSchema;
@@ -57,33 +57,36 @@ export interface SearchTool {
 }
 
 /** A type, not an interface, so it fits `Record<string, Tool>` parameters such as the AI SDK's `tools`. */
-export type SearchTools = Record<"search_web" | "search_images", SearchTool>;
+export type GatewayTools = Record<"web_search" | "image_search", GatewayTool>;
 
-export interface SearchToolsOptions {
+export interface GatewayToolsOptions {
   /** Results per search, 1 to 10. Default: 5. */
   numResults?: number;
   /** Cancels the tools' calls, as well as the framework's own signal. */
   signal?: AbortSignal;
 }
 
-/** Web and image search through the Gateway. Each search uses credits, also with BYOK. */
-export interface Search {
-  web(params: SearchWebParams, options?: RequestOptions): Promise<SearchResponse<WebSearchResult>>;
-  images(
-    params: SearchImagesParams,
+/** The Gateway's tools: call one directly, or give your agent `all()`. Each search uses credits, also with BYOK. */
+export interface Tools {
+  webSearch(
+    params: WebSearchParams,
+    options?: RequestOptions,
+  ): Promise<SearchResponse<WebSearchResult>>;
+  imageSearch(
+    params: ImageSearchParams,
     options?: RequestOptions,
   ): Promise<SearchResponse<ImageSearchResult>>;
-  /** `search_web` and `search_images`, for your agent. */
-  tools(options?: SearchToolsOptions): SearchTools;
+  /** Every Gateway tool, for your agent: `web_search` and `image_search`. Upgrades may add more. */
+  all(options?: GatewayToolsOptions): GatewayTools;
 }
 
 /** The text the model reads, per page. */
 const TEXT_LIMIT = 1500;
 
 const DESCRIPTIONS = {
-  search_web:
+  web_search:
     "Search the web for current or factual information: news, prices, docs, people, places. Cite the URLs of the results you use.",
-  search_images:
+  image_search:
     "Search for images of a subject. Use when a photo would help the answer, and show the returned imageUrl with a link to its pageUrl.",
 } as const;
 
@@ -127,7 +130,7 @@ function checkQuery(query: unknown) {
   if (typeof query !== "string" || !query.trim()) invalidInput("query is required");
 }
 
-export function createSearch(api: CloudApi): Search {
+export function createTools(api: CloudApi): Tools {
   async function run<Result>(
     kind: "web" | "images",
     body: Record<string, unknown>,
@@ -143,8 +146,8 @@ export function createSearch(api: CloudApi): Search {
     };
   }
 
-  const search: Search = {
-    web: ({ query, numResults, includeDomains, userLocation }, options) =>
+  const tools: Tools = {
+    webSearch: ({ query, numResults, includeDomains, userLocation }, options) =>
       run(
         "web",
         {
@@ -156,13 +159,13 @@ export function createSearch(api: CloudApi): Search {
         toWebResult,
         options?.signal,
       ),
-    images: ({ query, numResults }, options) =>
+    imageSearch: ({ query, numResults }, options) =>
       run("images", { query, num_results: numResults }, toImageResult, options?.signal),
-    tools: (options = {}) => {
+    all: (options = {}) => {
       const tool = (
-        name: keyof SearchTools,
+        name: keyof GatewayTools,
         find: (query: string, signal?: AbortSignal) => Promise<unknown[]>,
-      ): SearchTool => ({
+      ): GatewayTool => ({
         name,
         description: DESCRIPTIONS[name],
         inputSchema: dualSchema(QUERY),
@@ -175,18 +178,18 @@ export function createSearch(api: CloudApi): Search {
       });
       const numResults = options.numResults;
       return {
-        search_web: tool("search_web", async (query, signal) =>
-          (await search.web({ query, numResults }, { signal })).results.map(
+        web_search: tool("web_search", async (query, signal) =>
+          (await tools.webSearch({ query, numResults }, { signal })).results.map(
             ({ title, url, text }) => ({ title, url, text: text?.slice(0, TEXT_LIMIT) }),
           ),
         ),
-        search_images: tool("search_images", async (query, signal) =>
-          (await search.images({ query, numResults }, { signal })).results.map(
+        image_search: tool("image_search", async (query, signal) =>
+          (await tools.imageSearch({ query, numResults }, { signal })).results.map(
             ({ title, imageUrl, pageUrl }) => ({ title, imageUrl, pageUrl }),
           ),
         ),
       };
     },
   };
-  return search;
+  return tools;
 }
