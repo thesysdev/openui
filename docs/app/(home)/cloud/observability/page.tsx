@@ -1,28 +1,47 @@
-/* ssr entry: this page is a server component. */
 import { createPageMetadata } from "@/lib/page-metadata";
-import { Gift } from "@phosphor-icons/react/dist/ssr";
-import Image from "next/image";
+import { OBSERVABILITY_SETUP_PROMPT } from "@/lib/setup-prompts";
+import { ArrowUpRight } from "lucide-react";
+import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
+import { BevelButton } from "../../components/Button/BevelButton";
 import { ExternalTextLink } from "../../components/ExternalTextLink/ExternalTextLink";
-import { FadedDither } from "../../components/FadedDither/FadedDither";
-import styles from "../../page.module.css";
+import landing from "../../components/ProductLanding.module.css";
+import { ShufflingWord } from "../../components/ShufflingWord/ShufflingWord";
+import homeStyles from "../../page.module.css";
 import type { GridFeature } from "../../sections/FeatureGridSection/FeatureGridSection";
 import { Footer } from "../../sections/Footer/Footer";
 import { HeroSection } from "../../sections/HeroSection/HeroSection";
+import { CloudProductSection } from "../CloudProductSection";
 import { EnterpriseSection } from "../EnterpriseSection";
-import { CloudCtaSection } from "./CloudCtaSection";
-import { EarlyAccessForm } from "./EarlyAccessForm";
+import gatewayStyles from "../gateway/page.module.css";
+import styles from "../reliability/page.module.css";
 import { FaqSection } from "./FaqSection";
-import { FeaturesSection } from "./FeaturesSection";
-import { IntegrateSection } from "./IntegrateSection";
 import page from "./metadata";
-import cloudStyles from "./page.module.css";
-import { WhySection } from "./WhySection";
+import { ObservabilityConsole } from "./ObservabilityConsole";
+import own from "./page.module.css";
+import {
+  AnnotateView,
+  AnnotationsView,
+  SessionDetailsView,
+  SessionsView,
+  TraceView,
+} from "./views";
 
-/* Three rows, not seven. An earlier version walked through capture modes, the
-   beforeSend hook and sampling one at a time, which is a docs page wearing a
-   marketing page's clothes. What a reader needs here is that it is secure,
-   compliant, and that they decide what is sent; the API that makes the third
-   one true belongs in the SDK reference. */
+export const metadata = createPageMetadata(page);
+
+const DEMO = "https://zcal.co/t/thesys/demo";
+
+/* What the hero's last word cycles through: what the page is for, from the
+   user's side. */
+const OBSESSIONS = [{ label: "satisfaction" }, { label: "delight" }, { label: "experience" }];
+
+/* The page's four sections, in order, under the headline, in one plain
+   sentence. */
+const HERO_LINE =
+  "Observe sessions, annotate collaboratively, investigate traces, and fix with your agent.";
+
+/* What a reader needs before sending user data: that it is secure,
+   compliant, and theirs to control. The API behind the third belongs in
+   the SDK reference. */
 const TRUST_ITEMS: GridFeature[] = [
   {
     icon: "key",
@@ -47,136 +66,202 @@ const TRUST_ITEMS: GridFeature[] = [
   },
 ];
 
-export const metadata = createPageMetadata(page);
+/* Set up with an agent, or talk to us: the hero's pair, again at the end. */
+function Actions({ className = "" }: { className?: string }) {
+  return (
+    <div className={`${gatewayStyles.ctaGroup} ${className}`}>
+      <AgentPicker
+        command={OBSERVABILITY_SETUP_PROMPT}
+        runner={false}
+        className={styles.agentButton}
+      />
+      <BevelButton
+        href={DEMO}
+        external
+        variant="secondary"
+        label="Book a demo"
+        badge={<ArrowUpRight size={16} strokeWidth={2.25} />}
+      />
+    </div>
+  );
+}
 
-/* A structural copy of the OpenUI Cloud page with its copy and artwork removed.
-   Every section component beside this file is a local copy too, so editing one
-   here cannot affect /cloud.
-
-   Fill it in a section at a time: each section's copy lives in its own file, and
-   the order below is the page order. Sections you decide against can be deleted
-   from this list and their file removed.
-
-   LogoStrip is dropped for now; add it back beside the hero if this page wants
-   one. */
+/* The reliability page's structure for the other Cloud product: the hero
+   and its console, then a section for each thing it does (sessions,
+   annotations, traces, fixing with an agent), then trust, the FAQ and the
+   close. */
 export default function ObservabilityPage() {
   return (
-    <div className={styles.page}>
-      <div className={`${styles.heroShell} ${cloudStyles.sectionRhythm}`}>
+    <div className={`${homeStyles.page} ${landing.pageFocus} ${styles.page} ${own.page}`}>
+      <div className={homeStyles.heroShell}>
+        {/* The reliability hero's lockup: the question to an OpenUI user in
+            grey, the answer in black with its last word cycling, then a
+            sentence on what it does, then the CTAs. */}
         <HeroSection
           align="left"
           desktopFromTablet
+          compact
           title={
-            <span className={cloudStyles.titleBlock}>
-              {/* The same lockup Cloud uses, with the product name in the tag. */}
-              <span className={cloudStyles.eyebrow}>
-                OpenUI <span className={cloudStyles.cloudTag}>Observability</span>
+            <>
+              <span className={`${gatewayStyles.eyebrow} ${styles.heroEyebrow}`}>
+                OpenUI <span className={gatewayStyles.cloudTag}>Observability</span>
               </span>
-              {/* The break is real markup but only takes effect on the desktop
-                  lockup; the mobile one shares this node and wraps on its own. */}
-              <span className={cloudStyles.title}>
-                User analytics <br className={cloudStyles.titleBreak} />
-                for AI agents
-              </span>
-            </span>
-          }
-          subtitle={
-            <span className={cloudStyles.subtitle}>
-              See what users saw and did, where your agent fell short, and what to build next.
-              <span className={cloudStyles.subtitleTerms}>
-                <span className={cloudStyles.subtitleTermsInner}>
-                  <Gift aria-hidden="true" size={20} weight="bold" />
-                  Free during early access
+              <span className={styles.heroAsk}>Shipped with OpenUI?</span>
+              <span className={styles.heroAnswer}>
+                Now obsess over user{" "}
+                <span className={styles.heroShuffle}>
+                  <ShufflingWord items={OBSESSIONS} />
                 </span>
               </span>
-            </span>
+            </>
           }
-          smallSubtitle
-          tightDesktopSpacing={false}
-          splitLockup
-          flushInnerInlinePadding
-          commandSlot={<EarlyAccessForm />}
+          subtitle={null}
+          proofSlot={<p className={styles.heroLine}>{HERO_LINE}</p>}
+          commandSlot={<Actions />}
           showPlaygroundButton={false}
           showGitHubBanner={false}
           showTagline={false}
-          desktopPreviewSlot={
-            /* Shader behind, artwork on top, the same stage the feature shots
-               use. band="light" because the hero sits straight on the page. */
-            <div className={cloudStyles.heroStage}>
-              <FadedDither band="light" className={cloudStyles.heroShader} />
-              <Image
-                className={`${cloudStyles.heroImage} ${cloudStyles.heroImageLight}`}
-                src="/openui-observability/hero-light.webp"
-                alt="OpenUI Observability insights preview"
-                width={1280}
-                height={600}
-                unoptimized
-                priority
-              />
-              <Image
-                className={`${cloudStyles.heroImage} ${cloudStyles.heroImageDark}`}
-                src="/openui-observability/hero-dark.webp"
-                alt="OpenUI Observability dashboard"
-                aria-hidden="true"
-                width={1280}
-                height={600}
-                unoptimized
-                priority
-              />
-            </div>
-          }
-          mobilePreviewSlot={
-            /* No stage on a phone: no shader, no fill, no rounded corners. The
-               art just dissolves into the page at its lower edge. */
+          desktopPreviewSlot={<ObservabilityConsole />}
+          mobilePreviewSlot={<ObservabilityConsole />}
+        />
+      </div>
+
+      <main>
+        <CloudProductSection
+          id="observability-sessions-title"
+          product="Sessions"
+          title={
             <>
-              <Image
-                className={`${cloudStyles.heroImage} ${cloudStyles.heroImageMobile} ${cloudStyles.heroImageLight}`}
-                src="/openui-observability/hero-mobile-light.webp"
-                alt="OpenUI Observability insights preview"
-                width={924}
-                height={1040}
-                unoptimized
-                priority
-              />
-              <Image
-                className={`${cloudStyles.heroImage} ${cloudStyles.heroImageMobile} ${cloudStyles.heroImageDark}`}
-                src="/openui-observability/hero-mobile-dark.webp"
-                alt="OpenUI Observability dashboard"
-                aria-hidden="true"
-                width={924}
-                height={1040}
-                unoptimized
-                priority
-              />
+              See how your users <span className={styles.debugPulse}>interact</span> with your
+              agent.
             </>
           }
+          prompt={OBSERVABILITY_SETUP_PROMPT}
+          primary={{
+            title: (
+              <>
+                Sessions{" "}
+                <span className={styles.titleMuted}>for every conversation in production</span>
+              </>
+            ),
+            points: [
+              { label: "Drop-in SDK, one init call", icon: "install" },
+              "All your sessions in one place",
+              "Sort and filter to the interesting ones",
+            ],
+            art: <SessionsView />,
+          }}
+          secondary={{
+            title: (
+              <>
+                Session details{" "}
+                <span className={styles.titleMuted}>for everything behind a conversation</span>
+              </>
+            ),
+            points: ["Get a quick overview of any session", "Understand cost and latency"],
+            art: <SessionDetailsView />,
+            fade: true,
+          }}
         />
 
-        {/* Problem, then the features that answer it, then the data question the
-            features raise, and only then what it costs to adopt. */}
-        <WhySection />
-        <FeaturesSection />
+        <CloudProductSection
+          id="observability-annotations-title"
+          product="Annotations"
+          title={
+            <>
+              Add <span className={styles.fixPulse}>feedback</span> in context, on any session.
+            </>
+          }
+          prompt={OBSERVABILITY_SETUP_PROMPT}
+          primary={{
+            title: (
+              <>
+                Annotations <span className={styles.titleMuted}>for feedback in context</span>
+              </>
+            ),
+            points: ["Annotate right on the response", "All feedback organized by session"],
+            art: <AnnotateView />,
+          }}
+          secondary={{
+            title: (
+              <>
+                Share insights{" "}
+                <span className={styles.titleMuted}>and improve your agent collaboratively</span>
+              </>
+            ),
+            points: ["@mention any team member", "Jump straight to the annotated context"],
+            art: <AnnotationsView />,
+          }}
+        />
 
-        {/* Directly under Insights: the feature flow ends on what the product
-            learns from a session, which is the point a reader starts wondering
-            where that data goes. */}
+        <CloudProductSection
+          id="observability-traces-title"
+          product="Traces"
+          title={
+            <>
+              Deep dive with <span className={own.tracePulse}>traces</span>.
+            </>
+          }
+          prompt={OBSERVABILITY_SETUP_PROMPT}
+          primary={{
+            title: (
+              <>
+                Traces{" "}
+                <span className={styles.titleMuted}>
+                  for investigating the steps in the background
+                </span>
+              </>
+            ),
+            points: [
+              "Track latency per step",
+              "Count tokens in and out",
+              "Inspect every tool call",
+            ],
+            art: <TraceView />,
+          }}
+        />
+
+        {/* The close of the loop: the notes the team left, handed to a
+            coding agent from the Annotations page, the popover open on the
+            prompt it copies. */}
+        <CloudProductSection
+          id="observability-fix-title"
+          product="Fixes"
+          title={
+            <>
+              Turn findings into <span className={own.agentPulse}>fixes</span>.
+            </>
+          }
+          prompt={OBSERVABILITY_SETUP_PROMPT}
+          primary={{
+            title: (
+              <>
+                Fix issues <span className={styles.titleMuted}>with your agent</span>
+              </>
+            ),
+            points: ["Works with any agent", "Suggestions equipped with complete context"],
+            art: <AnnotationsView fix="open" />,
+          }}
+        />
+
         <EnterpriseSection
           titleId="observability-trust"
           title="Secure, compliant, and under your control"
-          className={cloudStyles.trustSection}
+          className={own.trustSection}
           features={TRUST_ITEMS}
         />
 
-        <IntegrateSection />
-
-        {/* Straight after the trust block rather than below the FAQ: the ask
-            lands while the reader is still on the reasons to say yes. */}
-        <CloudCtaSection />
-
-        <div className={cloudStyles.faqBand}>
+        <div className={`${landing.productFaqBand} ${styles.faqBand}`}>
           <FaqSection />
         </div>
-      </div>
+
+        <div className={`${landing.statementBand} ${landing.closingBand}`}>
+          <h2 className={`${landing.statement} ${landing.statementLarge}`}>
+            See what your users see.
+          </h2>
+          <Actions className={landing.statementActions} />
+        </div>
+      </main>
       <Footer />
     </div>
   );

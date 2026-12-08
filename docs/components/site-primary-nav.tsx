@@ -45,9 +45,9 @@ type NavDropdownChild = {
   href: string;
   description?: string;
   newTab?: boolean;
-  /* Preview art shown above the label in the desktop mega-menu, exported at 2x
-     from the menu design's own frames. Decorative — the adjacent title already
-     names the destination. */
+  /* Preview art shown above the label in the desktop mega-menu: a 3:2 SVG
+     drawing, one per theme. Decorative — the adjacent title already names the
+     destination. */
   preview?: { light: string; dark: string };
   /* Leading glyph for a "list" row, in its own square tile. Literal about
      the destination: a bug for Debug, a chart for Benchmarks. Unused by
@@ -78,6 +78,12 @@ type NavGroup = {
 
 type NavDropdown = {
   title: string;
+  /* The product lockup's chip after the title, as on a leaf: "OpenUI
+     [Cloud]" opens Cloud's products. */
+  tag?: string;
+  /* The routes that light the trigger up, where they aren't just its
+     children's: Cloud covers every /cloud page. */
+  match?: string;
   /* Card width for this menu, where the default track is wider than its cards
      need. Everything else about the card is shared, so the art keeps the same
      shape and only the scale changes. Defaults to CARD_TRACK. */
@@ -92,6 +98,12 @@ type NavDropdown = {
 } & ({ children: NavDropdownChild[]; groups?: never } | { groups: NavGroup[]; children?: never });
 
 export type NavItem = NavLeaf | NavDropdown;
+
+/* A menu's name, for keys and labels: its title and tag together, since
+   "OpenUI" alone names two things in the nav. */
+export function menuName(item: NavDropdown): string {
+  return item.tag ? `${item.title} ${item.tag}` : item.title;
+}
 
 /* Both shapes flattened, for the callers that only care about the destinations:
    the panel's width maths, the active-route test, and the mobile tray. */
@@ -122,7 +134,32 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
   /* The two OpenUIs, side by side: the open source project (the home page)
      and Cloud, the hosted products. */
   { title: "OpenUI", ...SITE_NAV_LINKS.openui, tag: "OSS", exact: true },
-  { title: "OpenUI", ...SITE_NAV_LINKS.cloud, tag: "Cloud", match: "/cloud" },
+  {
+    title: "OpenUI",
+    tag: "Cloud",
+    match: "/cloud",
+    /* The two hosted products, as cards: a simple drawing of each one's
+       idea (Reliability's errors turning into fixes, red to green;
+       Observability's replayed session, a cursor and the trail it left
+       across a low-fi card), then its name and a line. */
+    children: [
+      {
+        title: "Reliability",
+        description: "Monitor, autofix, and debug the UI your agent generates.",
+        ...SITE_NAV_LINKS.cloud,
+        preview: { light: "/nav/reliability-light.svg", dark: "/nav/reliability-dark.svg" },
+      },
+      {
+        title: "Observability",
+        description: "See every session, annotate answers, and trace model calls.",
+        ...SITE_NAV_LINKS.observability,
+        preview: {
+          light: "/nav/observability-light.svg",
+          dark: "/nav/observability-dark.svg",
+        },
+      },
+    ],
+  },
   { title: "Demos", ...SITE_NAV_LINKS.demos },
   { title: "Documentation", ...SITE_NAV_LINKS.documentation, end: true },
   { title: "Dashboards", ...SITE_NAV_LINKS.dashboards },
@@ -297,8 +334,8 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
             src={child.preview.light}
             alt={`${child.title} preview`}
             aria-hidden="true"
-            width={852}
-            height={480}
+            width={576}
+            height={384}
             loading="lazy"
             draggable={false}
             className={`${styles.dropdownPreviewImage} ${styles.dropdownPreviewLight}`}
@@ -307,8 +344,8 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
             src={child.preview.dark}
             alt={`${child.title} preview`}
             aria-hidden="true"
-            width={852}
-            height={480}
+            width={576}
+            height={384}
             loading="lazy"
             draggable={false}
             className={`${styles.dropdownPreviewImage} ${styles.dropdownPreviewDark}`}
@@ -472,7 +509,7 @@ export function SitePrimaryNav() {
     const content = contentRefs.current[active];
     const trigger = triggerRefs.current[active];
     const nav = navRef.current;
-    const item = DROPDOWNS.find((entry) => entry.title === active);
+    const item = DROPDOWNS.find((entry) => menuName(entry) === active);
     if (!content || !trigger || !nav || !item) return;
 
     const place = () => {
@@ -648,17 +685,20 @@ export function SitePrimaryNav() {
           /* The home page is one of Product's cards, so a startsWith test on "/"
              would light Product up on every route. An exact match for it, prefix
              for the rest. */
-          const isActive = dropdownChildren(item).some((child) =>
-            child.href === "/" ? pathname === "/" : pathname.startsWith(child.href),
-          );
-          const isOpen = active === item.title;
+          const isActive = item.match
+            ? pathname.startsWith(item.match)
+            : dropdownChildren(item).some((child) =>
+                child.href === "/" ? pathname === "/" : pathname.startsWith(child.href),
+              );
+          const name = menuName(item);
+          const isOpen = active === name;
 
           return (
             <div
               className={styles.dropdown}
-              key={item.title}
+              key={name}
               onPointerEnter={() => {
-                setActive(item.title);
+                setActive(name);
                 cancelBannerClear();
                 setHovered(null);
               }}
@@ -671,12 +711,13 @@ export function SitePrimaryNav() {
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 ref={(node) => {
-                  triggerRefs.current[item.title] = node;
+                  triggerRefs.current[name] = node;
                 }}
-                onFocus={() => setActive(item.title)}
-                onClick={() => setActive(isOpen ? null : item.title)}
+                onFocus={() => setActive(name)}
+                onClick={() => setActive(isOpen ? null : name)}
               >
                 {item.title}
+                {item.tag && <span className={styles.tag}>{item.tag}</span>}
               </button>
             </div>
           );
@@ -707,16 +748,16 @@ export function SitePrimaryNav() {
         {DROPDOWNS.map((item) => (
           <div
             className={styles.viewportContent}
-            key={item.title}
-            data-active={active === item.title ? "true" : "false"}
+            key={menuName(item)}
+            data-active={active === menuName(item) ? "true" : "false"}
             // Inactive menus stay mounted for measurement but must not be
             // reachable by pointer, screen reader, or tab order.
-            inert={active !== item.title}
+            inert={active !== menuName(item)}
             ref={(node) => {
-              contentRefs.current[item.title] = node;
+              contentRefs.current[menuName(item)] = node;
             }}
             role="menu"
-            aria-label={item.title}
+            aria-label={menuName(item)}
           >
             <div className={styles.columns}>
               {dropdownColumns(item).map((column) => (

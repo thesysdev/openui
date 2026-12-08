@@ -1,6 +1,7 @@
 import { createPageMetadata } from "@/lib/page-metadata";
+import { GATEWAY_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { ArrowUpRight } from "lucide-react";
-import { AgentPicker, GATEWAY_SETUP_PROMPT } from "../../components/AgentPicker/AgentPicker";
+import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../../components/Button/BevelButton";
 import { FadedDither } from "../../components/FadedDither/FadedDither";
 import styles from "../../page.module.css";

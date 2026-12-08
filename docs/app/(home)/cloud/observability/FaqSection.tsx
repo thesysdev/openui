@@ -8,40 +8,32 @@ const FAQS: MarketingFaq[] = [
   {
     question: "How is OpenUI Observability different from tracing tools?",
     answer: [
-      "Tracing tools show how your agent ran. OpenUI Observability shows what users experienced, including generated UI, interactions, errors, corrections, and fallbacks.",
+      "Tracing tools show how your agent ran. OpenUI Observability starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
       "They work together. Export flagged responses as eval cases to tools such as Braintrust or LangSmith.",
     ],
   },
   {
-    question: "What does the SDK capture?",
+    question: "Can my team comment on sessions?",
     answer: [
-      "The SDK captures events from OpenUI when rendering settles, including timestamps, update counts, error counts, and error details such as code, source, and component.",
-      "Full capture includes the generated response and is enabled by default. Minimal capture excludes response content and error messages.",
+      "Yes. Add an annotation to any response in a session and @mention a teammate. Every annotation is listed on the Annotations page, with a link back to its session.",
     ],
   },
   {
-    question: "Can I control what data is sent?",
+    question: "What does OpenUI Observability capture?",
     answer: [
-      "Yes. Choose minimal capture to send metadata without generated responses. Use the beforeSend hook to edit or drop events before they’re sent to OpenUI Observability.",
-    ],
-  },
-  {
-    question: "Is the frontend API key safe to expose?",
-    answer: [
-      "Yes. Frontend API keys are publishable and designed for use in browser code, like an analytics key.",
+      "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
+      "Once Observability is on, Gateway captures every request. To leave one out, send a header with it that turns Observability off for that request. Finer controls over what is captured are coming with ingestion and the UI SDK.",
     ],
   },
   {
     question: "What does OpenUI Observability cost?",
-    answer: [
-      "OpenUI Observability is free during early access. Pricing will be published before paid access begins.",
-    ],
+    answer: ["The first 10,000 events are free. After that, it’s $10 per 100,000 events."],
   },
   {
     question: "Do I need OpenUI Gateway?",
     answer: [
-      "No. OpenUI Observability and OpenUI Gateway work independently.",
-      "We recommend using both. Gateway makes generated UI more reliable. Observability shows what users experienced and whether it worked.",
+      "Yes, for now. OpenUI Observability works through Gateway: route your app’s inference through Gateway, then turn Observability on in the OpenUI Console. It is off until you do.",
+      "A way to use Observability without Gateway, through ingestion and the UI SDK, is coming soon.",
     ],
   },
 ];
