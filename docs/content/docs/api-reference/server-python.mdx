@@ -384,7 +384,7 @@ class GatewayTool:  # AsyncGatewayTool: execute is async
 ```
 
 - `num_results` is 1 to 10, default 5. `include_domains` keeps results to those sites, and `user_location` is a two-letter country code that favours local results.
-- **`all`** returns every Gateway tool, today `web_search` and `image_search`. A new SDK version may add more, so pick the ones you want if you need a fixed set. Each is shaped like the [dashboard tools](#dashboard-methods). `execute` returns the results as JSON for the model: `title`, `url` and the first 1,500 characters of `text` for the web, and `title`, `image_url` and `page_url` for images. Wrap them for LangChain as the dashboard tools are. A failure raises `OpenUIApiError`.
+- **`all`** returns every Gateway tool, today `web_search` and `image_search`.
 
 ## System prompt
 

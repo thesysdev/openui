@@ -424,7 +424,7 @@ interface ImageSearchResult {
 ```
 
 - `numResults` is 1 to 10, default 5. `includeDomains` keeps results to those sites, and `userLocation` is a two-letter country code that favours local results.
-- **`all`** returns every Gateway tool, today `web_search` and `image_search`. A new SDK version may add more, so pick the ones you want if you need a fixed set. Each is shaped like the [dashboard tools](#dashboard-methods): `{ name, description, inputSchema, execute }`. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. `execute` returns the results as JSON for the model: `title`, `url` and the first 1,500 characters of `text` for the web, and `title`, `imageUrl` and `pageUrl` for images. A failure throws `OpenUIApiError`.
+- **`all`** returns every Gateway tool, today `web_search` and `image_search`.
 
 ## SDK integrations
 
