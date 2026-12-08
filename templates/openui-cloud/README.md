@@ -95,9 +95,11 @@ or resumable runs.
 ## Switching Models
 
 Use the model switcher in the chat header to choose a model for new messages. The starter keeps a
-small curated model list in `src/lib/models.tsx` and sends the selected `provider/model` id to
-`/api/chat`, which validates it against the same list. The built-in list includes Gemini, GPT,
-Claude Sonnet, and Claude Opus options; free Gemini variants are marked with a `Free` badge.
+hardcoded model list in `src/lib/models.tsx`, a curated subset of the
+[OpenUI Gateway models page](https://www.openui.com/cloud/gateway/models), and sends the selected
+`provider/model` id to `/api/chat`, which validates it against the same list. The list starts with
+the free Gemini models (marked with a `Free` badge), followed by OpenAI, Anthropic, and Google
+models. Edit the list to add or remove models.
 
 The built-in model ids are available on [models.dev's OpenRouter provider
 list](https://models.dev/providers/openrouter/).
