@@ -49,13 +49,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
     badge: "Free",
     logo: logo.google,
   },
-  {
-    id: "google/gemini-3.5-flash-free",
-    name: "Gemini 3.5 Flash",
-    group: "Included",
-    badge: "Free",
-    logo: logo.google,
-  },
 
   { id: "openai/gpt-6.2-astra", name: "GPT-6.2 Astra", group: "OpenAI", logo: logo.openai },
   { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", group: "OpenAI", logo: logo.openai },
@@ -92,18 +85,6 @@ export const MODEL_OPTIONS: ModelOption[] = [
   {
     id: "anthropic/claude-sonnet-5",
     name: "Claude Sonnet 5",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-opus-4.8",
-    name: "Claude Opus 4.8",
-    group: "Anthropic",
-    logo: logo.anthropic,
-  },
-  {
-    id: "anthropic/claude-opus-4.7",
-    name: "Claude Opus 4.7",
     group: "Anthropic",
     logo: logo.anthropic,
   },
