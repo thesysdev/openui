@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
   }
 
-  const model = resolveRequestedModel(requestedModel);
+  const model = await resolveRequestedModel(requestedModel);
   if (!model) {
     return badRequest("model is not available in this agent");
   }
