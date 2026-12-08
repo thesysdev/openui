@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import type { z } from "zod/v4";
 import type { $ZodObject } from "zod/v4/core";
 import type { BindSource } from "./provenance";
-import { libraryKey, publishLibrary } from "./publishLibrary";
+import { publishReactLibrary } from "./publishLibrary";
 
 // Re-export framework-agnostic types unchanged
 export type {
@@ -73,21 +73,8 @@ export function createLibrary<A extends AnyAction = never>(
   return published(coreCreateLibrary<ComponentRenderer<any>, A>(input));
 }
 
-let extendCount = 0;
-
 // Dev-only devtools registration. Each derived library gets its own key so it
 // does not replace its base or a sibling.
-function published<A extends AnyAction>(
-  library: Required<Library<A>>,
-  key = libraryKey(library),
-): Required<Library<A>> {
-  if (process.env["NODE_ENV"] !== "production") {
-    publishLibrary(library, key);
-  }
-  const extend = library.extend;
-  return Object.assign(library, {
-    extend: ((ext) => published(extend(ext), `${key}:extend-${++extendCount}`)) as Required<
-      Library<A>
-    >["extend"],
-  });
+function published<A extends AnyAction>(library: Required<Library<A>>): Required<Library<A>> {
+  return process.env["NODE_ENV"] !== "production" ? publishReactLibrary(library) : library;
 }

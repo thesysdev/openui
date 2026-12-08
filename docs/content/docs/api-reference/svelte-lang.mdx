@@ -31,6 +31,8 @@ Version `0.4.1` requires Svelte `>=5.0.0` and Zod `^3.25.0 || ^4.0.0`. Use the `
   support them.
 </Callout>
 
+In development, `@openuidev/svelte-lang` opens the [OpenUI Developer Tools](/docs/openui-lang/developer-tools) Inspect drawer on its own: stream events, errors, and registered libraries show up with no setup.
+
 ## Define a library
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Svelte component. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.

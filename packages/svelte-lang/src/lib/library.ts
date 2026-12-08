@@ -8,6 +8,7 @@ import {
   type ComponentRenderProps as CoreRenderProps,
   type DefinedAction,
 } from "@openuidev/lang-core";
+import { publishedLibrary } from "@openuidev/lang-core/runtime";
 import type { Component, Snippet } from "svelte";
 import type { z } from "zod/v4";
 import type { $ZodObject, $ZodType } from "zod/v4/core";
@@ -102,5 +103,19 @@ export function defineComponent<T extends $ZodObject>(config: {
 export function createLibrary<A extends AnyAction = never>(
   input: LibraryDefinition<A>,
 ): Required<Library<A>> {
-  return coreCreateLibrary<ComponentRenderer<any>, A>(input);
+  const library = coreCreateLibrary<ComponentRenderer<any>, A>(input);
+  // Development only: devtools lists the library (and every library derived with extend()).
+  return isDevelopment() ? publishedLibrary(library) : library;
+}
+
+declare const process: { env: { NODE_ENV?: string } };
+
+// The app's bundler replaces process.env.NODE_ENV in this package's code. Nothing replaced it:
+// treated as production.
+function isDevelopment(): boolean {
+  try {
+    return process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
 }

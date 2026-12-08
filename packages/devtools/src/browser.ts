@@ -20,8 +20,9 @@ export interface MountOptions {
   ReactDOM: typeof import("react-dom");
   ReactDOMClient: typeof import("react-dom/client");
   /** Closed over the host's module graph — the browser build never imports
-   *  "@openuidev/react-lang" itself. Required so Debug can parse/render. */
-  loadReactLang: () => Promise<unknown>;
+   *  "@openuidev/react-lang" itself. Without it (Vue, Svelte, Angular hosts)
+   *  Debug is hidden: it renders through react-lang's Renderer. */
+  loadReactLang?: () => Promise<unknown>;
   /** Widget props from `<OpenUIDevtools />` (theme, position, …). */
   props?: OpenUIDevtoolsWidgetProps;
   /** Explicit bus, mainly for tests. Defaults to the Symbol.for singleton
@@ -43,7 +44,8 @@ export function mountOpenUIDevtools(opts: MountOptions): () => void {
   slot.react = opts.React;
   slot.reactDOM = opts.ReactDOM;
   slot.bus = bus as import("@openuidev/observability").Observability;
-  slot.loadReactLang = opts.loadReactLang;
+  slot.loadReactLang = opts.loadReactLang ?? (() => Promise.resolve(null));
+  const props = { ...opts.props, __debug: opts.loadReactLang !== undefined };
 
   let cancelled = false;
   let unmount = () => {
@@ -59,7 +61,7 @@ export function mountOpenUIDevtools(opts: MountOptions): () => void {
       host.setAttribute("data-openui-devtools-root", "");
       document.body.appendChild(host);
       const root = opts.ReactDOMClient.createRoot(host);
-      root.render(opts.React.createElement(OpenUIDevtoolsWidget, opts.props ?? {}));
+      root.render(opts.React.createElement(OpenUIDevtoolsWidget, props));
       unmount = () => {
         root.unmount();
         host.remove();

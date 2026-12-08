@@ -9,7 +9,7 @@ See the [`@openuidev/devtools` API reference](/docs/api-reference/devtools) for 
 
 ## Installation
 
-Apps created with `@openuidev/cli` already mount the widget. If you use `@openuidev/react-lang`, it also auto-mounts in development — look for the OpenUI Logo in the bottom-right corner.
+Apps created with `@openuidev/cli` already mount the widget. If you use `@openuidev/react-lang`, `@openuidev/vue-lang` or `@openuidev/svelte-lang`, it also auto-mounts in development — look for the OpenUI Logo in the bottom-right corner. Vue and Svelte apps get Inspect; Debug needs `@openuidev/react-lang`.
 
 To add it to an existing app, install the package as a dev dependency:
 
@@ -29,7 +29,7 @@ yarn add -D @openuidev/devtools
 npm install -D @openuidev/devtools
 ```
 
-Then mount it once, anywhere in the tree. A manual instance replaces the auto-mounted one, so you can set the corner, theme, or other props:
+In a React app, mount it once, anywhere in the tree. A manual instance replaces the auto-mounted one, so you can set the corner, theme, or other props:
 
 ```tsx
 import { OpenUIDevtools } from "@openuidev/devtools";
@@ -56,7 +56,7 @@ The header settings control auto-open on error, an errors-only filter, and light
 
 ## Debug
 
-Use Debug when you already have a response and want to see how _this app_ parses, validates, and renders it.
+Use Debug when you already have a response and want to see how _this app_ parses, validates, and renders it. Debug renders with React, so it is available in apps that use `@openuidev/react-lang`.
 
 Expand a settled stream in Inspect and click **Debug**. The editor loads that response. Render uses the `createLibrary()` instance that produced the stream, including your components and CSS. `Query()` and `Mutation()` run against mocked tools so you can iterate without hitting a backend.
 

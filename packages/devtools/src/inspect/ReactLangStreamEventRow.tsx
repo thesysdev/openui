@@ -21,10 +21,13 @@ export interface ReactLangStreamDetail {
   __libraryId?: string;
 }
 
+/** react-lang's kind, then the one lang-core publishes for every other framework. */
+const STREAM_EVENT_KINDS: readonly unknown[] = ["react-lang:stream", "openui:stream"];
+
 export function getReactLangStreamDetail(event: ObservabilityEvent): ReactLangStreamDetail | null {
   const detail = asRecord(event.detail);
   if (
-    detail["kind"] !== "react-lang:stream" ||
+    !STREAM_EVENT_KINDS.includes(detail["kind"]) ||
     (detail["phase"] !== "streaming" &&
       detail["phase"] !== "settled" &&
       detail["phase"] !== "unmounted")

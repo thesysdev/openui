@@ -68,6 +68,7 @@ export function OpenUIDevtoolsWidget({
   autoOpenOnError = false,
   theme: themeProp,
   __autoMounted = false,
+  __debug = true,
 }: OpenUIDevtoolsWidgetProps) {
   const isEnabled =
     enabled ?? (typeof process === "undefined" || process.env["NODE_ENV"] !== "production");
@@ -246,7 +247,7 @@ export function OpenUIDevtoolsWidget({
                       event={event}
                       stream={stream}
                       canOpenInDebug={debug.canOpen}
-                      onOpenInDebug={debug.openWith}
+                      onOpenInDebug={__debug ? debug.openWith : undefined}
                     />
                   );
                 }
