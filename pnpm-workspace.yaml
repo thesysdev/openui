@@ -2,8 +2,6 @@ packages:
   - "packages/*"
   - "packages/libraries/*"
   - "docs/"
-  # Python SDKs: a private package.json so changesets versions them
-  - "py/*"
   - "!templates/**"
 
 # Centralized dependency versions shared across packages.

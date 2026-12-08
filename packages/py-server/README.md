@@ -78,16 +78,3 @@ The JavaScript package parses each generation locally and sends only broken ones
 ## Docs
 
 The full reference is at [openui.com/docs/api-reference/server-python](https://openui.com/docs/api-reference/server-python).
-
-## Versions
-
-`openui-server` and `@openuidev/server` always have the same version, so `openui-server==0.6.0` has the features of `@openuidev/server@0.6.0`. A change to one goes in the other in the same release. To release a Python change, add a changeset for `openui-server` (`pnpm changeset` from the repo root). The two are a changesets fixed group, so it bumps both. `package.json` here is how changesets sees this package; it isn't published to npm.
-
-## Develop
-
-The tests run against a fake OpenUI Cloud. `tests/fixtures/ts_parity.json` holds the TypeScript SDK's output for the adapters, config block, dashboard tools and Autofix, so a change that drifts from `@openuidev/server` fails here.
-
-```bash
-uv sync
-uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
-```

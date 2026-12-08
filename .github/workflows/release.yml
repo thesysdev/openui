@@ -73,7 +73,7 @@ jobs:
         # publishing; each package must have this workflow registered as a
         # trusted publisher on npmjs.com.
 
-      # changesets versions openui-server through py/server/package.json (private, so
+      # changesets versions openui-server through packages/py-server/package.json (private, so
       # `changeset publish` skips it), in a fixed group with @openuidev/server. Publish that
       # version to PyPI if it isn't there yet, so a failed upload is retried on the next push
       # to main. PyPI needs this workflow registered as a trusted publisher for openui-server.
@@ -83,7 +83,7 @@ jobs:
 
       - name: Publish openui-server to PyPI
         if: steps.changesets.outputs.hasChangesets == 'false'
-        working-directory: py/server
+        working-directory: packages/py-server
         run: |
           node ../../scripts/sync-python-version.mjs --check
           version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)

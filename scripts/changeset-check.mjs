@@ -13,9 +13,10 @@
 //   3. Peer-floor rule: a breaking bump targets a package that others declare
 //      as an internal peerDependency, and those dependents' package.json files
 //      are untouched in this PR — their bounded peer windows may need moving.
-//   4. Python parity: a Python SDK in py/ has a private package.json that
-//      changesets versions in a fixed group with its npm twin, so a change to
-//      one side's source should usually come with the same change on the other.
+//   4. Python parity: a Python SDK (a package with a pyproject.toml) has a
+//      private package.json that changesets versions in a fixed group with its
+//      npm twin, so a change to one side's source should usually come with the
+//      same change on the other.
 //
 // This intentionally approximates `changeset version` (fixed groups, cascades
 // through workspace:-protocol runtime dependencies). If config options beyond
@@ -52,23 +53,10 @@ const main = () => {
     }
     packages.set(manifest.name, {
       dir,
+      python: existsSync(`packages/${dir}/pyproject.toml`),
       version: manifest.version,
       dependencies: manifest.dependencies ?? {},
       peerDependencies: manifest.peerDependencies ?? {},
-    });
-  }
-  // Python SDKs: changesets versions each py/* through a private package.json. Their
-  // `dir` is the whole path; npm packages' is the name under packages/.
-  for (const dir of existsSync("py") ? readdirSync("py") : []) {
-    const path = `py/${dir}/package.json`;
-    if (!existsSync(path)) continue;
-    const manifest = JSON.parse(readFileSync(path, "utf8"));
-    packages.set(manifest.name, {
-      dir: `py/${dir}`,
-      python: true,
-      version: manifest.version,
-      dependencies: {},
-      peerDependencies: {},
     });
   }
   const packageByDir = new Map([...packages].map(([name, p]) => [p.dir, name]));
@@ -153,11 +141,7 @@ const main = () => {
   const touchedNames = [
     ...new Set(
       changedFiles
-        .map(
-          (f) =>
-            packageByDir.get(f.match(/^packages\/([^/]+)\//)?.[1]) ??
-            packageByDir.get(f.match(/^(py\/[^/]+)\//)?.[1]),
-        )
+        .map((f) => packageByDir.get(f.match(/^packages\/([^/]+)\//)?.[1]))
         .filter(Boolean),
     ),
   ];
@@ -207,7 +191,7 @@ const main = () => {
     const twin = pkg.python && groupOf(name).find((member) => member !== name);
     if (!twin) continue;
     const npmSrc = `packages/${packages.get(twin)?.dir}/src/`;
-    const pySrc = `${pkg.dir}/src/`;
+    const pySrc = `packages/${pkg.dir}/src/`;
     const npmChanged = changedFiles.some((f) => f.startsWith(npmSrc) && !/\.test\.ts$/.test(f));
     const pyChanged = changedFiles.some((f) => f.startsWith(pySrc));
     if (npmChanged === pyChanged) continue;

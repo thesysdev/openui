@@ -1,15 +1,18 @@
-// Each Python SDK in py/ has a private package.json so changesets versions it (py/server is in a
-// fixed group with @openuidev/server). changesets can't edit TOML, so after `changeset version`
-// this copies that version into the package's pyproject.toml and uv.lock.
+// Each Python SDK (a package with a pyproject.toml) has a private package.json so changesets
+// versions it (packages/py-server is in a fixed group with @openuidev/server). changesets can't
+// edit TOML, so after `changeset version` this copies that version into the package's
+// pyproject.toml and uv.lock.
 //
 // Usage: node scripts/sync-python-version.mjs [--check]
 //   --check  changes nothing; exits 1 when pyproject.toml or uv.lock differs from package.json.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url);
-const PYTHON = readdirSync(new URL("py", root))
-  .map((dir) => `py/${dir}`)
-  .filter((dir) => existsSync(new URL(`${dir}/package.json`, root)));
+const PYTHON = readdirSync(new URL("packages", root))
+  .map((dir) => `packages/${dir}`)
+  .filter((dir) =>
+    ["pyproject.toml", "package.json"].every((file) => existsSync(new URL(`${dir}/${file}`, root))),
+  );
 
 // npm prereleases as PEP 440: 1.2.0-beta.1 → 1.2.0b1.
 function pep440(version) {

@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "py/**"
+      - "packages/py-server/**"
       - "scripts/sync-python-version.mjs"
       - ".github/workflows/build-py.yml"
   pull_request:
     branches: [main]
     paths:
-      - "py/**"
+      - "packages/py-server/**"
       - "scripts/sync-python-version.mjs"
       - ".github/workflows/build-py.yml"
 
@@ -26,7 +26,7 @@ jobs:
         python: ["3.11", "3.14"]
     defaults:
       run:
-        working-directory: py/server
+        working-directory: packages/py-server
     steps:
       - uses: actions/checkout@v4
 
