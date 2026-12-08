@@ -39,7 +39,7 @@ export async function searchImages(query: string) {
 
 ## Read the result
 
-`results` holds the matches, and can hold fewer than `num_results`. `usage.search_units` reports the searches charged, and is always 1.
+`results` holds the matches, and can hold fewer than `num_results`. `usage.search_units` reports the searches the call used, and is always 1.
 
 | Field           | Type    | Always present | Content                                  |
 | --------------- | ------- | -------------- | ---------------------------------------- |
@@ -100,7 +100,9 @@ The query you send is passed to Google, the search provider. The query and the r
 
 ## Pricing
 
-Each successful call is charged a flat price from your credits, and does not use a plan API call. A call that finds no results is still charged. A failed call is free. See [Pricing](/docs/gateway/pricing-credits) for the current rate.
+Every organization gets 200 free image searches each calendar month (UTC), on every plan. Searches by the `image_search` [hosted tool](/docs/gateway/api/responses/hosted-tools) use the same 200. The [Limits](https://console.thesys.dev/limits) page shows how many are left.
+
+After the free searches, each successful call is charged a flat price from your credits. A call never uses a plan API call. A call that finds no results still counts. A failed call is free. See [Pricing](/docs/gateway/pricing-credits) for the current rate.
 
 ## Errors
 
