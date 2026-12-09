@@ -151,6 +151,89 @@ async def test_tool_rounds_run_tools_and_saved_scripts(
     ]
 
 
+def rows_with_gaps(kind: str) -> DataTool:
+    # pandas' to_dict("records") gives NaN for a missing value.
+    rows = [{"region": "EMEA", "revenue": float("nan")}, {"growth": [float("inf"), -float("inf")]}]
+
+    async def get_rows_async(args: dict[str, Any], context: Any) -> Any:
+        return rows
+
+    execute = get_rows_async if kind == "async" else lambda args, context: rows
+    return DataTool(description="Revenue", parameters={"type": "object"}, execute=execute)
+
+
+# JSON.stringify writes NaN and Infinity as null, so the TypeScript server sends these rows so.
+ROWS_AS_TYPESCRIPT_SENDS_THEM = '[{"region":"EMEA","revenue":null},{"growth":[null,null]}]'
+
+
+async def test_tool_results_send_nan_and_infinity_as_null(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    cloud.on("POST", ROUTE, tool_calls(("t1", "get_rows", "{}")), started())
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "get_rows", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"get_rows": rows_with_gaps(kind)})
+
+    await settle(board.create(title="Revenue", prompt="Revenue", context={"user_id": "u1"}))
+    round_two = [s for s in cloud.sent if s.path == ROUTE][1].body
+    assert round_two["messages"][0]["content"] == ROWS_AS_TYPESCRIPT_SENDS_THEM
+
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    assert [s for s in cloud.sent if s.path == EXECUTE][1].body["tool_results"] == [
+        {"type": "function_call_output", "call_id": "k1", "output": ROWS_AS_TYPESCRIPT_SENDS_THEM}
+    ]
+
+
+async def test_a_circular_tool_result_still_fails_its_call(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    circular: dict[str, Any] = {"revenue": float("nan")}
+    circular["self"] = circular
+
+    async def get_rows_async(args: dict[str, Any], context: Any) -> Any:
+        return circular
+
+    execute = get_rows_async if kind == "async" else lambda args, context: circular
+    tool = DataTool(description="Revenue", parameters={"type": "object"}, execute=execute)
+    cloud.on("POST", ROUTE, tool_calls(("t1", "get_rows", "{}")), started())
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "get_rows", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"get_rows": tool})
+
+    await settle(board.create(title="Revenue", prompt="Revenue", context={"user_id": "u1"}))
+    round_two = [s for s in cloud.sent if s.path == ROUTE][1].body
+    assert round_two["messages"][0]["content"] == (
+        '{"error":{"code":"tool_exec_error","message":"Circular reference detected"}}'
+    )
+
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    assert [s for s in cloud.sent if s.path == EXECUTE][1].body["tool_results"] == [
+        {
+            "call_id": "k1",
+            "error": {
+                "code": "bad_tool_result",
+                "message": "Tool result must be JSON serializable",
+            },
+        }
+    ]
+
+
 async def test_instructions_follow_the_config_block_on_create_and_edit(
     cloud: FakeCloud, kind: str, library: dict[str, Any]
 ) -> None:

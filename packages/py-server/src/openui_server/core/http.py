@@ -4,6 +4,7 @@ network call is shared, so the sync and async clients send the same requests."""
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -245,5 +246,26 @@ class AsyncHttp:
 
 
 def json_text(value: Any) -> str:
-    """JSON as JavaScript's JSON.stringify writes it."""
+    """JSON as JavaScript's JSON.stringify writes it, with NaN and Infinity as null."""
+    try:
+        return _dumps(value)
+    except ValueError:
+        # Most often pandas' NaN for a missing value.
+        return _dumps(_finite(value))
+
+
+def _dumps(value: Any) -> str:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def _finite(value: Any, containing: frozenset[int] = frozenset()) -> Any:
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if not isinstance(value, dict | list | tuple):
+        return value
+    if id(value) in containing:
+        raise ValueError("Circular reference detected")
+    containing = containing | {id(value)}
+    if isinstance(value, dict):
+        return {key: _finite(item, containing) for key, item in value.items()}
+    return [_finite(item, containing) for item in value]
