@@ -9,7 +9,11 @@ import com.openui.compose.OpenUIPromptOptions
 /** An example: its `Example n: ...:` line, a blank line, then the program's lines. */
 private fun program(title: String, vararg lines: String): String = title + "\n\n" + lines.joinToString("\n")
 
-private val promptOptions: OpenUIPromptOptions by lazy {
+/**
+ * The prompt options for this library. Declare a copy with your own rules next to your library and
+ * name it in `openui { promptOptions = ... }` to export it with the spec.
+ */
+public val IntelligentUIPromptOptions: OpenUIPromptOptions by lazy {
     OpenUIPromptOptions(
         additionalRules = listOf(
             "Compose the answer like a page, not a form letter: a Title, a short Text, then a mix of blocks that show the content. Row, Grid and Carousel to set things side by side; Badge rows for quick facts; Card only to group a block; Popover for an aside.",
@@ -76,15 +80,3 @@ private val promptOptions: OpenUIPromptOptions by lazy {
     )
 }
 
-/**
- * The prompt options for this library. Name them, or a copy with your own rules and examples,
- * next to your library: `openui { promptOptions = "AppPromptOptions" }` writes them into the spec,
- * and the backend passes them to lang-core's `generateSystemPrompt`.
- *
- * ```kotlin
- * val AppPromptOptions = OpenUIPromptOptions.IntelligentUI.copy(
- *     additionalRules = OpenUIPromptOptions.IntelligentUI.additionalRules + "Never make up orders.",
- * )
- * ```
- */
-public val OpenUIPromptOptions.Companion.IntelligentUI: OpenUIPromptOptions get() = promptOptions

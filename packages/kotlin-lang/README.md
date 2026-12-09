@@ -440,7 +440,7 @@ On the backend, build the system prompt with lang-core:
 
 ```ts
 const { promptOptions, ...library } = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({ library, promptOptions: { ...promptOptions, tools: library.tools ?? [] } });
+const systemPrompt = generateSystemPrompt({ library, promptOptions });
 ```
 
 `promptOptions.tools` replaces the spec's `tools`: add server tools as `[...(library.tools ?? []), ...serverTools]`.

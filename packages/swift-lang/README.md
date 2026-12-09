@@ -482,10 +482,7 @@ import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
 const { promptOptions, ...library } = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({
-  library,
-  promptOptions: { ...promptOptions, tools: library.tools ?? [] },
-});
+const systemPrompt = generateSystemPrompt({ library, promptOptions });
 ```
 
 - `library.tools` lists the library's `@OpenUITool`s as lang-core `ToolSpec`s
