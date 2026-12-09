@@ -3,6 +3,10 @@ import { cardSizedType } from "../../shared/flow.styles";
 import { tokens } from "../../shared/tokens";
 
 const TITLES = [".openui-intelligent-title--size-sm", ".openui-intelligent-title--size-md"];
+const CTA = [
+  ".openui-intelligent-button:last-child",
+  ".openui-intelligent-row:last-child:has(> .openui-intelligent-button)",
+];
 const SUBTITLES = [".openui-intelligent-caption", ".openui-intelligent-text"];
 const OPENERS = TITLES.flatMap((title) => [
   `& > ${title}:first-child`,
@@ -56,6 +60,13 @@ export const cardStyles = {
       line-height: 18px;
     }
     ${cardSizedType("&&&")}
+    /* A closing button (or row of buttons) sits at the bottom, so cards side by side line them up. */
+    ${CTA.map((cta) => `&&& > ${cta}`).join(", ")} {
+      margin-top: auto;
+    }
+    ${CTA.map((cta) => `&&& > :has(+ ${cta})`).join(", ")} {
+      margin-bottom: ${tokens.spaceGroup};
+    }
   `,
   variant: {
     outline: css`
