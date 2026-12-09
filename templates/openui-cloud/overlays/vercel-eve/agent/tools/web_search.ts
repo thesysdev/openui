@@ -1,15 +1,6 @@
-import { OpenUIClient } from "@openuidev/server";
-import { defineTool } from "eve/tools";
-import { z } from "zod";
+// Eve treats openai.responses as OpenAI and injects the hosted web_search
+// provider tool. This overlay does not attach Cloud search; disable Eve's
+// copy so it does not try to run `ws_*` calls locally.
+import { disableTool } from "eve/tools";
 
-// Gateway web search from @openuidev/server. Searches use credits, also with BYOK.
-const { web_search } = new OpenUIClient().search.tools();
-
-export default defineTool({
-  description: web_search.description,
-  inputSchema: z.object({
-    query: z.string().trim().min(1).describe("What to search for."),
-  }),
-  outputSchema: z.string(),
-  execute: ({ query }) => web_search.execute({ query }),
-});
+export default disableTool();
