@@ -64,6 +64,7 @@ export async function POST(req: Request) {
     messages: modelMessages,
     tools: appTools,
     stopWhen: stepCountIs(5),
+    reasoning: "low",
     abortSignal: req.signal,
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
