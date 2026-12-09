@@ -405,3 +405,103 @@ async def test_get_reads_as_the_user(cloud: FakeCloud, kind: str, library: dict[
     board = dashboards(cloud, kind, library)
     await settle(board.get(id="art_1", context={"user_id": "u1", "group_ids": ["g1"]}))
     assert cloud.last.query == {"user_id": ["u1"], "group_ids": ["g1"], "app_id": ["app1"]}
+
+
+async def test_non_finite_floats_in_tool_results_serialize_as_null(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    rows = [
+        {"region": "EMEA", "revenue": 1200.5},
+        {"region": "APAC", "revenue": float("nan")},
+        {"region": "AMER", "bounds": (float("-inf"), float("inf"))},
+    ]
+
+    async def get_revenue_async(args: dict[str, Any], context: Any) -> list[dict[str, Any]]:
+        return rows
+
+    tool = DataTool(
+        description="Revenue by region",
+        parameters={"type": "object"},
+        execute=get_revenue_async if kind == "async" else lambda args, context: rows,
+    )
+    cloud.on("POST", ROUTE, tool_calls(("t1", "get_revenue", "{}")), started())
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "get_revenue", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"get_revenue": tool})
+    expected = (
+        '[{"region":"EMEA","revenue":1200.5},'
+        '{"region":"APAC","revenue":null},'
+        '{"region":"AMER","bounds":[null,null]}]'
+    )
+
+    await settle(
+        board.create(title="Revenue", prompt="Revenue by region", context={"user_id": "u1"})
+    )
+    build_round = [s for s in cloud.sent if s.path == ROUTE][1].body
+    assert build_round["messages"] == [{"role": "tool", "tool_call_id": "t1", "content": expected}]
+
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    script_round = [s for s in cloud.sent if s.path == EXECUTE][1].body
+    assert script_round["tool_results"] == [
+        {"type": "function_call_output", "call_id": "k1", "output": expected}
+    ]
+
+
+async def test_circular_tool_result_fails_as_bad_tool_result(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    def make_cycle() -> dict[str, Any]:
+        node: dict[str, Any] = {}
+        node["self"] = node
+        return node
+
+    async def cyclic_async(args: dict[str, Any], context: Any) -> dict[str, Any]:
+        return make_cycle()
+
+    tool = DataTool(
+        description="Cyclic",
+        parameters={"type": "object"},
+        execute=cyclic_async if kind == "async" else lambda args, context: make_cycle(),
+    )
+    cloud.on("POST", ROUTE, tool_calls(("t1", "cyclic", "{}")), started())
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "cyclic", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"cyclic": tool})
+
+    await settle(board.create(title="Cyclic", prompt="Cyclic", context={"user_id": "u1"}))
+    build_round = [s for s in cloud.sent if s.path == ROUTE][1].body
+    assert build_round["messages"] == [
+        {
+            "role": "tool",
+            "tool_call_id": "t1",
+            "content": '{"error":{"code":"tool_exec_error","message":"Circular reference detected"}}',
+        }
+    ]
+
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    script_round = [s for s in cloud.sent if s.path == EXECUTE][1].body
+    assert script_round["tool_results"] == [
+        {
+            "call_id": "k1",
+            "error": {
+                "code": "bad_tool_result",
+                "message": "Tool result must be JSON serializable",
+            },
+        }
+    ]

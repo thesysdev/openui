@@ -4,6 +4,7 @@ network call is shared, so the sync and async clients send the same requests."""
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -244,6 +245,38 @@ class AsyncHttp:
             await self._client.aclose()
 
 
+def _finite_floats(value: Any, seen: set[int]) -> Any:
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        key = id(value)
+        if key in seen:
+            raise ValueError("Circular reference detected")
+        seen.add(key)
+        try:
+            return {k: _finite_floats(v, seen) for k, v in value.items()}
+        finally:
+            seen.discard(key)
+    if isinstance(value, list | tuple):
+        key = id(value)
+        if key in seen:
+            raise ValueError("Circular reference detected")
+        seen.add(key)
+        try:
+            return [_finite_floats(item, seen) for item in value]
+        finally:
+            seen.discard(key)
+    return value
+
+
 def json_text(value: Any) -> str:
     """JSON as JavaScript's JSON.stringify writes it."""
-    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    try:
+        return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    except ValueError:
+        return json.dumps(
+            _finite_floats(value, set()),
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )

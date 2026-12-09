@@ -79,3 +79,21 @@ async def test_frontend_token_needs_a_user(cloud: FakeCloud, kind: str, user_id:
         await settle(cloud.client(kind).create_frontend_token(user_id=user_id))
     assert error.value.code == "invalid_input"
     assert cloud.sent == []
+
+
+def test_json_text_writes_non_finite_floats_as_null() -> None:
+    from openui_server.core.http import json_text
+
+    shared = [float("nan"), 1.5]
+    assert json_text([shared, shared]) == "[[null,1.5],[null,1.5]]"
+    assert json_text({"a": float("inf"), "b": float("-inf"), "c": (float("nan"), 0.0)}) == (
+        '{"a":null,"b":null,"c":[null,0.0]}'
+    )
+
+    cyclic_list: list[object] = []
+    cyclic_list.append(cyclic_list)
+    with pytest.raises(ValueError, match="Circular reference"):
+        json_text(cyclic_list)
+
+    with pytest.raises(TypeError):
+        json_text({"bad": object()})
