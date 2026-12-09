@@ -1,9 +1,9 @@
 <div align="center">
 
-<a href="https://www.burnthechat.com" target="_blank" rel="noopener noreferrer">
+<a href="https://www.burnthechat.com/?utm_source=github&utm_medium=readme&utm_campaign=burn_the_chat" target="_blank" rel="noopener noreferrer">
   <img
-    src="./assets/burn-the-chat-banner.png"
-    alt="Burn The Chat, the OpenUI Buildathon. Up to $30K in prizes, Dec 9-20, online."
+    src="./assets/burn-the-chat-strip.png"
+    alt="Burn The Chat. Join the OpenUI Buildathon."
     width="100%"
   >
 </a>
