@@ -25,7 +25,6 @@ const getWeather = tool(
   },
 );
 
-// web_search and image_search through the Gateway. Searches use credits, also with BYOK.
 const searchTools = Object.values(openui.search.tools()).map((t) =>
   tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
 );
@@ -41,7 +40,6 @@ function cloudModel(model: string) {
     model,
     apiKey: requiredEnv("THESYS_API_KEY"),
     streaming: true,
-    // Sent as is: `reasoning` is dropped for model ids LangChain doesn't know as reasoning models.
     modelKwargs: { reasoning_effort: "low" },
     useResponsesApi: false,
     configuration: { baseURL: "https://api.thesys.dev/v1" },

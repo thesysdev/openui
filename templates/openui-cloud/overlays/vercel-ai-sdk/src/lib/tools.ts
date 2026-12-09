@@ -14,7 +14,6 @@ export const appTools = {
         signal: abortSignal,
       }),
   }),
-  // web_search and image_search through the Gateway. Searches use credits, also with BYOK.
   ...openui.search.tools(),
 } as const;
 
