@@ -12,7 +12,9 @@ import httpx
 
 from openui_server import AsyncOpenUIClient, OpenUIClient
 
-GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "ts_parity.json").read_text())
+GOLDEN = json.loads(
+    (Path(__file__).parent / "fixtures" / "ts_parity.json").read_text(encoding="utf-8")
+)
 """Outputs of the TypeScript @openuidev/server on the same inputs."""
 
 
