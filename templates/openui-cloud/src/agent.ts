@@ -37,6 +37,8 @@ function cloudModel(model: string) {
     model,
     apiKey: requiredEnv("THESYS_API_KEY"),
     streaming: true,
+    // Sent as is: `reasoning` is dropped for model ids LangChain doesn't know as reasoning models.
+    modelKwargs: { reasoning_effort: "low" },
     useResponsesApi: false,
     configuration: { baseURL: "https://api.thesys.dev/v1" },
   });

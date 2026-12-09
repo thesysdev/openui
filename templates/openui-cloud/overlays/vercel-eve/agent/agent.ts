@@ -14,6 +14,7 @@ const model = openai.chat(resolveOpenuiModel("google/gemini-3.6-flash-free"));
 
 export default defineAgent({
   model,
+  reasoning: "low",
   // Thesys embed model ids are not in the Vercel AI Gateway catalog; without
   // this override Eve can't size compaction and agent compile fails (no /eve routes).
   modelContextWindowTokens: 1_048_576,
