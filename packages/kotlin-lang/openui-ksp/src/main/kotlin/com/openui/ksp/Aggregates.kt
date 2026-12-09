@@ -35,9 +35,6 @@ internal fun OpenUIProcessor.writeExported(ref: String, dependencies: Dependenci
 internal fun OpenUIProcessor.libraryFromOption(resolver: Resolver) {
     val name = libraryOption?.takeIf { it.isNotEmpty() } ?: return
     if (exported != null) return
-    // Another declaration may share the name (`OpenUIPromptOptions.IntelligentUI` next to
-    // `OpenUILibrary.IntelligentUI`): it is skipped, and reported only when no library has the name.
-    var other: KSPropertyDeclaration? = null
     for (file in resolver.getNewFiles()) {
         val candidates = file.declarations.flatMap { d ->
             when {
@@ -57,11 +54,8 @@ internal fun OpenUIProcessor.libraryFromOption(resolver: Resolver) {
                     jvmReference(p)?.let { writeExported(it, Dependencies(false, *listOfNotNull(p.containingFile).toTypedArray())) }
                     return
                 }
-                else -> other = other ?: p
+                else -> { log.error("OpenUI: `openui { library = \"$name\" }` names `${p.simpleName.asString()}`, which is not a `val` of type OpenUILibrary.", p); return }
             }
         }
-    }
-    if (pendingLibrary == null) other?.let {
-        log.error("OpenUI: `openui { library = \"$name\" }` names `${it.simpleName.asString()}`, which is not a `val` of type OpenUILibrary.", it)
     }
 }

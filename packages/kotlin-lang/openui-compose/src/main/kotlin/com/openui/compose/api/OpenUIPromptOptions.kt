@@ -13,9 +13,7 @@ import com.openui.lang.OpenUIValue
  * module names them (`openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }`):
  *
  * ```kotlin
- * val AppPromptOptions = OpenUIPromptOptions.IntelligentUI.copy(
- *     additionalRules = OpenUIPromptOptions.IntelligentUI.additionalRules + "Never make up orders.",
- * )
+ * val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf("Never make up orders."))
  * ```
  *
  * The backend reads `const { promptOptions, ...library } = spec` and passes both to lang-core's
@@ -60,8 +58,6 @@ public data class OpenUIPromptOptions(
         return OpenUIObject(fields)
     }
 
-    /** For a library's own options: `OpenUIPromptOptions.IntelligentUI`. */
-    public companion object
 }
 
 /** The spec file's text: the library's spec, then [promptOptions] when given, and a newline. */
