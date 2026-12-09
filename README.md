@@ -1,5 +1,13 @@
 <div align="center">
 
+<a href="https://www.burnthechat.com" target="_blank" rel="noopener noreferrer">
+  <img
+    src="./assets/burn-the-chat-banner.png"
+    alt="Burn The Chat, the OpenUI Buildathon. Up to $30K in prizes, Dec 9-20, online."
+    width="100%"
+  >
+</a>
+
 <a href="https://www.openui.com" target="_blank" rel="noopener noreferrer">
   <img 
     src="./assets/banner.png" 
