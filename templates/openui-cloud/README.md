@@ -33,8 +33,7 @@ by adding system prompts or tools. A LangGraph scaffold puts the implementation 
 
 `src/lib/library.ts` re-exports `library` and `promptOptions` from
 `@openuidev/intelligent-ui-library` (pinned to `0.0.2`). Answers start with `Col` and
-use components such as `Title`, `Text`, `Table`, `Chart` and `Form`. The starters
-show a step-by-step lesson, a process flow and a budget breakdown with a chart.
+use components such as `Title`, `Text`, `Table`, `Chart` and `Form`.
 
 `pnpm generate` runs `openui generate src/lib/library.ts --spec --out src/generated/spec.json`.
 It runs automatically before `pnpm dev`. After changing the library or prompt options,
