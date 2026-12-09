@@ -120,7 +120,7 @@ with `rememberOpenUIState(saved)` and `onStateUpdate`, as the runtime's README s
 
 ## Export the spec for your backend
 
-The library exports its spec, and `OpenUIPromptOptions.IntelligentUI` holds its prompt options (the
+The library exports its spec, and `IntelligentUIPromptOptions` holds its prompt options (the
 TypeScript library's rules and examples, less the clause that names HtmlView). The backend builds the
 prompt from both with lang-core's `generateSystemPrompt` (see the runtime's README, "Export the spec +
 backend").
@@ -136,8 +136,8 @@ library exports its own: `val AppLibrary = OpenUILibrary.IntelligentUI.extend(..
 with it, declare them next to `AppLibrary` and name them in the same block:
 
 ```kotlin
-val AppPromptOptions = OpenUIPromptOptions.IntelligentUI.copy(
-    additionalRules = OpenUIPromptOptions.IntelligentUI.additionalRules + "Never make up orders.",
+val AppPromptOptions = IntelligentUIPromptOptions.copy(
+    additionalRules = IntelligentUIPromptOptions.additionalRules + "Never make up orders.",
 )
 // build.gradle.kts: openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }
 ```

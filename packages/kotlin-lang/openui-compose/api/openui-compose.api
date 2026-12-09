@@ -297,7 +297,6 @@ public abstract class com/openui/compose/OpenUIModule {
 
 public final class com/openui/compose/OpenUIPromptOptions {
 	public static final field $stable I
-	public static final field Companion Lcom/openui/compose/OpenUIPromptOptions$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -324,9 +323,6 @@ public final class com/openui/compose/OpenUIPromptOptions {
 	public final fun getToolExamples ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/openui/compose/OpenUIPromptOptions$Companion {
 }
 
 public final class com/openui/compose/OpenUIQueryState {

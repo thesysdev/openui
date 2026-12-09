@@ -1,6 +1,5 @@
 package com.openui.intelligentui
 
-import com.openui.compose.OpenUIPromptOptions
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
@@ -14,7 +13,7 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class PromptOptionsTest {
-    private val options = OpenUIPromptOptions.IntelligentUI
+    private val options = IntelligentUIPromptOptions
 
     @Test
     fun theExamplesDrawWithNoError() {

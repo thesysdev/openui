@@ -1944,7 +1944,7 @@ public final class com/openui/intelligentui/PressableKt {
 }
 
 public final class com/openui/intelligentui/PromptOptionsKt {
-	public static final fun getIntelligentUI (Lcom/openui/compose/OpenUIPromptOptions$Companion;)Lcom/openui/compose/OpenUIPromptOptions;
+	public static final fun getIntelligentUIPromptOptions ()Lcom/openui/compose/OpenUIPromptOptions;
 }
 
 public final class com/openui/intelligentui/QuoteKt {
