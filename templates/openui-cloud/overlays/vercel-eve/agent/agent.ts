@@ -10,9 +10,7 @@ const openai = createOpenAI({
   baseURL: "https://api.thesys.dev/v1",
 });
 
-const model = openai.chat(
-  resolveOpenuiModel("google/gemini-3.6-flash-free"),
-);
+const model = openai.chat(resolveOpenuiModel("google/gemini-3.6-flash-free"));
 
 export default defineAgent({
   model,
