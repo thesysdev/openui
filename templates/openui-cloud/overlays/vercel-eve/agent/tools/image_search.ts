@@ -1,14 +1,15 @@
-// Eve's runtime module-map loads this file as native ESM, so relative
-// imports need an explicit .ts extension.
+import { OpenUIClient } from "@openuidev/server";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { executeImageSearch, imageSearchTool } from "../../src/lib/tools/search.ts";
+
+// Gateway image search from @openuidev/server. Searches use credits, also with BYOK.
+const { image_search } = new OpenUIClient().search.tools();
 
 export default defineTool({
-  description: imageSearchTool.description,
+  description: image_search.description,
   inputSchema: z.object({
     query: z.string().trim().min(1).describe("What to search for."),
   }),
   outputSchema: z.string(),
-  execute: ({ query }) => executeImageSearch(JSON.stringify({ query })),
+  execute: ({ query }) => image_search.execute({ query }),
 });

@@ -1,16 +1,7 @@
+import { openui } from "@/lib/openui";
 import { executeGetWeather, getWeatherTool } from "@/lib/tools/get-weather";
-import {
-  executeImageSearch,
-  executeWebSearch,
-  imageSearchTool,
-  webSearchTool,
-} from "@/lib/tools/search";
 import { tool } from "ai";
 import { z } from "zod";
-
-const searchQuery = z.object({
-  query: z.string().trim().min(1).describe("What to search for."),
-});
 
 export const appTools = {
   get_weather: tool({
@@ -23,18 +14,8 @@ export const appTools = {
         signal: abortSignal,
       }),
   }),
-  web_search: tool({
-    description: webSearchTool.description,
-    inputSchema: searchQuery,
-    execute: ({ query }, { abortSignal }) =>
-      executeWebSearch(JSON.stringify({ query }), { signal: abortSignal }),
-  }),
-  image_search: tool({
-    description: imageSearchTool.description,
-    inputSchema: searchQuery,
-    execute: ({ query }, { abortSignal }) =>
-      executeImageSearch(JSON.stringify({ query }), { signal: abortSignal }),
-  }),
+  // web_search and image_search through the Gateway. Searches use credits, also with BYOK.
+  ...openui.search.tools(),
 } as const;
 
 export const appToolNames = new Set(Object.keys(appTools));

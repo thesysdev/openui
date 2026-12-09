@@ -78,11 +78,11 @@ Every backend ships three tools:
 
 - `get_weather`: current weather from Open-Meteo, the example to copy for your own tools.
 - `web_search` and `image_search`: web and image search through the
-  [OpenUI Gateway Search API](https://www.openui.com/docs/gateway/api/web-search), using
-  `THESYS_API_KEY`. Searches use credits, also with BYOK.
+  [OpenUI Gateway Search API](https://www.openui.com/docs/gateway/api/web-search), from
+  `openui.search.tools()` in `@openuidev/server`. Searches use credits, also with BYOK.
 
-`src/lib/tools/` holds each tool's code; the LangGraph agent, the Vercel AI SDK route and the
-Eve `agent/tools/` folder wrap the same functions.
+`src/lib/tools/` holds `get_weather`'s code; the LangGraph agent, the Vercel AI SDK route and the
+Eve `agent/tools/` folder wrap it and the search tools.
 
 ## Conversation storage
 

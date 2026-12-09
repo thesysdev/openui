@@ -9,12 +9,6 @@ import { requiredEnv } from "./lib/env";
 import { DEFAULT_MODEL } from "./lib/models";
 import { openui } from "./lib/openui";
 import { executeGetWeather, getWeatherTool } from "./lib/tools/get-weather";
-import {
-  executeImageSearch,
-  executeWebSearch,
-  imageSearchTool,
-  webSearchTool,
-} from "./lib/tools/search";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
 const { promptOptions, ...library } = librarySpec;
@@ -31,20 +25,9 @@ const getWeather = tool(
   },
 );
 
-const searchQuery = z.object({
-  query: z.string().trim().min(1).describe("What to search for."),
-});
-
-const webSearch = tool(
-  async ({ query }, config) =>
-    executeWebSearch(JSON.stringify({ query }), { signal: config.signal }),
-  { name: webSearchTool.name, description: webSearchTool.description, schema: searchQuery },
-);
-
-const imageSearch = tool(
-  async ({ query }, config) =>
-    executeImageSearch(JSON.stringify({ query }), { signal: config.signal }),
-  { name: imageSearchTool.name, description: imageSearchTool.description, schema: searchQuery },
+// web_search and image_search through the Gateway. Searches use credits, also with BYOK.
+const searchTools = Object.values(openui.search.tools()).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
 );
 
 const CloudAgentState = new StateSchema({
@@ -89,7 +72,7 @@ const persistTurn = createMiddleware({
 /** LangGraph owns the tool loop; OpenUI Cloud provides Chat Completions. */
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
-  tools: [getWeather, webSearch, imageSearch],
+  tools: [getWeather, ...searchTools],
   systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],

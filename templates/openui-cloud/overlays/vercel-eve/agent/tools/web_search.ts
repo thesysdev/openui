@@ -1,14 +1,15 @@
-// Eve's runtime module-map loads this file as native ESM, so relative
-// imports need an explicit .ts extension.
+import { OpenUIClient } from "@openuidev/server";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { executeWebSearch, webSearchTool } from "../../src/lib/tools/search.ts";
+
+// Gateway web search from @openuidev/server. Searches use credits, also with BYOK.
+const { web_search } = new OpenUIClient().search.tools();
 
 export default defineTool({
-  description: webSearchTool.description,
+  description: web_search.description,
   inputSchema: z.object({
     query: z.string().trim().min(1).describe("What to search for."),
   }),
   outputSchema: z.string(),
-  execute: ({ query }) => executeWebSearch(JSON.stringify({ query })),
+  execute: ({ query }) => web_search.execute({ query }),
 });
