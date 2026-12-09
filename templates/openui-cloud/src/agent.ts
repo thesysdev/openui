@@ -1,13 +1,17 @@
 import { tool } from "@langchain/core/tools";
 import { StateSchema } from "@langchain/langgraph";
 import { ChatOpenAI } from "@langchain/openai";
+import { generateSystemPrompt } from "@openuidev/lang-core";
 import { createAgent, createMiddleware } from "langchain";
 import { z } from "zod";
+import librarySpec from "./generated/spec.json";
 import { requiredEnv } from "./lib/env";
 import { DEFAULT_MODEL } from "./lib/models";
 import { openui } from "./lib/openui";
-import { systemPrompt } from "./lib/system-prompt";
 import { executeGetWeather, getWeatherTool } from "./lib/tools/get-weather";
+
+// The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
+const { promptOptions, ...library } = librarySpec;
 
 const getWeather = tool(
   async ({ location }, config) =>
@@ -70,7 +74,7 @@ const persistTurn = createMiddleware({
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
   tools: [getWeather, ...searchTools],
-  systemPrompt,
+  systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],
 });
