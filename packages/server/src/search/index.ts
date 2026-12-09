@@ -77,9 +77,6 @@ export interface Search {
   tools(options?: SearchToolsOptions): SearchTools;
 }
 
-/** The text the model reads, per page. */
-const TEXT_LIMIT = 1500;
-
 const DESCRIPTIONS = {
   web_search:
     "Search the web for current or factual information: news, prices, docs, people, places. Cite the URLs of the results you use.",
@@ -177,7 +174,7 @@ export function createSearch(api: CloudApi): Search {
       return {
         web_search: tool("web_search", async (query, signal) =>
           (await search.web({ query, numResults }, { signal })).results.map(
-            ({ title, url, text }) => ({ title, url, text: text?.slice(0, TEXT_LIMIT) }),
+            ({ title, url, text }) => ({ title, url, text }),
           ),
         ),
         image_search: tool("image_search", async (query, signal) =>

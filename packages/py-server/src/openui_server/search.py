@@ -65,9 +65,6 @@ class AsyncSearchTool:
     execute: Callable[[Mapping[str, Any]], Awaitable[str]]
 
 
-TEXT_LIMIT = 1500
-"""The text the model reads, per page."""
-
 DESCRIPTIONS = {
     "web_search": "Search the web for current or factual information: news, prices, docs, "
     "people, places. Cite the URLs of the results you use.",
@@ -149,7 +146,7 @@ def _tool_query(input: Mapping[str, Any]) -> str:
 def _web_text(response: SearchResponse[WebSearchResult]) -> str:
     return json_text(
         [
-            {"title": r["title"], "url": r["url"], "text": r.get("text", "")[:TEXT_LIMIT]}
+            {"title": r["title"], "url": r["url"], "text": r.get("text", "")}
             for r in response["results"]
         ]
     )
