@@ -69,10 +69,49 @@ struct LIACT: View {
     }
 }
 
+/// One link item, as an inline object carrying any child.
+@OpenUIModel(.inline)
+struct LIACLinkItem {
+    var label: String
+    var target: OpenUIEntry
+}
+
+/// One media item, as an inline object carrying any child.
+@OpenUIModel(.inline)
+struct LIACMediaItem {
+    var caption: String
+    var media: OpenUIEntry
+}
+
+/// A tab item: a link or a media item (a union of inline objects).
+@OpenUIModel
+enum LIACPanelItem {
+    case link(LIACLinkItem)
+    case media(LIACMediaItem)
+}
+
+/// Tabs over union items.
+@OpenUIName("UnionTabs")
+@OpenUIComponent
+struct LIACUnionTabs: View {
+    var tabs: [LIACPanelItem]
+    var body: some View {
+        let _ = LIAC.lines.append("UnionTabs \(tabs.count)")
+        VStack { ForEach(tabs.indices, id: \.self) { entry(tabs[$0]) } }
+    }
+
+    func entry(_ item: LIACPanelItem) -> OpenUIEntry {
+        switch item {
+        case .link(let link): return link.target
+        case .media(let media): return media.media
+        }
+    }
+}
+
 @MainActor
 final class ListItemAnyFieldTests: XCTestCase {
     static let library = OpenUILibrary(root: Screen.self,
-                                       components: [Screen.self, LIACTabs.self, LIACTab.self, LIACValueTabs.self, LIACT.self])
+                                       components: [Screen.self, LIACTabs.self, LIACTab.self, LIACValueTabs.self, LIACUnionTabs.self, LIACT.self])
 
     override func setUp() { MainActor.assumeIsolated { LIAC.lines = [] } }
 
@@ -131,6 +170,22 @@ final class ListItemAnyFieldTests: XCTestCase {
             """, until: { LIAC.lines.contains("Tab A") && LIAC.lines.contains("T solo") })
         XCTAssertTrue(LIAC.lines.contains("Tab A"), "\(LIAC.lines)")
         XCTAssertTrue(LIAC.lines.contains("T solo"), "the object's child draws: \(LIAC.lines)")
+        _ = w
+    }
+
+    /// An `any` field in a union of inline objects: the item decodes as the case whose required
+    /// fields it holds, and that case's component draws (not the first object case's fields).
+    func testAComponentInAnAnyFieldOfAUnionItemDraws() throws {
+        let w = render("""
+            root = Screen([tabs])
+            tabs = UnionTabs([{label: "A", target: t1}, {caption: "B", media: t2}])
+            t1 = T("first")
+            t2 = T("second")
+            """, until: { LIAC.lines.contains("UnionTabs 2") && LIAC.lines.contains("T first") && LIAC.lines.contains("T second") })
+        XCTAssertTrue(LIAC.lines.contains("UnionTabs 2"), "\(LIAC.lines)")
+        XCTAssertTrue(LIAC.lines.contains("T first") && LIAC.lines.contains("T second"), "both union items' children draw: \(LIAC.lines)")
+        let text = try renderedText(w)
+        XCTAssertTrue(text.contains("first") && text.contains("second"), "\(text)")
         _ = w
     }
 }

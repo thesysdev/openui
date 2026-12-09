@@ -233,7 +233,11 @@ final class NodeTree {
         }
     }
 
-    /// Whether a value can be of `type`, by kind alone (a union's first fitting case).
+    /// Whether a value can be of `type`, by kind (a union's first fitting case, as a union decodes
+    /// it). An object fits only when every required field is there and fits: two object cases of a
+    /// union (`{label, target}` and `{caption, media}`) are told apart by which fields the value
+    /// holds, and a case whose required field is absent decodes to nothing. The check follows the
+    /// declared fields only, never array items, so a shared value cannot multiply it.
     private static func fits(_ value: OpenUIValue, _ type: OpenUIPropType) -> Bool {
         switch type.unnamed {
         case .any:
@@ -250,7 +254,14 @@ final class NodeTree {
             if case .element = value.kind { return true }
         case .array:
             if case .array = value.kind { return true }
-        case .object, .record:
+        case .object(let fields):
+            guard case .object = value.kind else { return false }
+            return fields.allSatisfy { field in
+                guard field.isRequired else { return true }
+                guard let fieldValue = value[key: field.name], !fieldValue.isAbsent, !fieldValue.isNull else { return false }
+                return fits(fieldValue, field.type)
+            }
+        case .record:
             if case .object = value.kind { return true }
         case .action:
             if case .action = value.kind { return true }
