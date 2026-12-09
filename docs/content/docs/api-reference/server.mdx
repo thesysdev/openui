@@ -366,6 +366,66 @@ interface ExecutionContext {
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
+## Search
+
+### `openui.search`
+
+Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK.
+
+```ts
+const { results } = await openui.search.web({ query: "OpenUI generative UI", numResults: 5 });
+const { results: images } = await openui.search.images({ query: "espresso cup" });
+
+// web_search and image_search, for your agent
+const tools = openui.search.tools();
+```
+
+```ts
+interface Search {
+  web(
+    params: {
+      query: string;
+      numResults?: number;
+      includeDomains?: string[];
+      userLocation?: string;
+    },
+    options?: { signal?: AbortSignal },
+  ): Promise<{ query: string; results: WebSearchResult[] }>;
+  images(
+    params: { query: string; numResults?: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<{ query: string; results: ImageSearchResult[] }>;
+  tools(options?: {
+    numResults?: number;
+    signal?: AbortSignal;
+  }): Record<"web_search" | "image_search", SearchTool>;
+}
+
+interface WebSearchResult {
+  title: string;
+  url: string;
+  text?: string;
+  publishedDate?: string;
+  author?: string;
+  image?: string;
+  favicon?: string;
+}
+
+interface ImageSearchResult {
+  title: string;
+  imageUrl: string;
+  pageUrl: string;
+  source: string;
+  width?: number;
+  height?: number;
+  thumbnailUrl?: string;
+  mimeType?: string;
+}
+```
+
+- `numResults` is 1 to 10, default 5. `includeDomains` keeps results to those sites, and `userLocation` is a two-letter country code that favours local results.
+- **`tools`** returns `web_search` and `image_search` for your agent.
+
 ## SDK integrations
 
 The client has a namespace for each SDK it works with. Each takes and returns that SDK's own types.
@@ -652,5 +712,6 @@ Types:
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
 - **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardToolsOptions`, `DashboardStreamTool`, `DashboardStreamTools`.
+- **Search:** `Search`, `WebSearchParams`, `ImageSearchParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `SearchTools`, `SearchToolsOptions`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

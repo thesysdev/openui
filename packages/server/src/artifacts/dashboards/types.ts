@@ -1,4 +1,5 @@
 import type { RequestOptions } from "../../core/resource";
+import type { ToolSchema } from "../../core/tools";
 import type { ExecutionContext, Interpreter, InterpreterOptions } from "../../interpreter/types";
 import type { ArtifactLibrary, ArtifactPromptOptions, CloudArtifact } from "../types";
 
@@ -38,33 +39,8 @@ export interface GetDashboardParams {
   id: string;
 }
 
-/** JSON Schema that is also a Standard Schema (`~standard` is non-enumerable), so SDKs taking either accept it. */
-export type DashboardToolSchema = {
-  type: "object";
-  properties: Record<string, { type: "string"; description: string }>;
-  required: string[];
-  additionalProperties: false;
-  readonly "~standard": {
-    readonly version: 1;
-    readonly vendor: string;
-    readonly validate: (value: unknown) =>
-      | { readonly value: Record<string, unknown>; readonly issues?: undefined }
-      | {
-          readonly issues: ReadonlyArray<{
-            readonly message: string;
-            readonly path?: ReadonlyArray<PropertyKey>;
-          }>;
-        };
-    readonly types?: {
-      readonly input: Record<string, unknown>;
-      readonly output: Record<string, unknown>;
-    };
-    readonly jsonSchema: {
-      readonly input: (options: { readonly target: string }) => Record<string, unknown>;
-      readonly output: (options: { readonly target: string }) => Record<string, unknown>;
-    };
-  };
-};
+/** JSON Schema that is also a Standard Schema, so SDKs taking either accept it. */
+export type DashboardToolSchema = ToolSchema;
 
 /** A dashboard tool for agent frameworks; also an AI SDK tool as is. */
 export interface DashboardTool {

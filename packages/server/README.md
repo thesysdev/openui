@@ -185,3 +185,15 @@ and returns the last. Use it with frameworks that support tool streaming; leave 
 that expect `execute` to return the result.
 
 Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.
+
+## Web and image search
+
+```ts
+const { results } = await openui.search.web({ query: "OpenUI generative UI" });
+const { results: images } = await openui.search.images({ query: "espresso cup" });
+
+// web_search and image_search: pass to the AI SDK's `tools` as is
+const tools = openui.search.tools();
+```
+
+Each search uses credits, also with BYOK.

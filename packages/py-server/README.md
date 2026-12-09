@@ -1,6 +1,6 @@
 # openui-server
 
-Server utilities for [OpenUI Cloud](https://openui.com), in Python: frontend tokens, your users' conversations and saved artifacts, live dashboards built from your own data tools, Autofix for model output in OpenUI Lang, and the Gateway's system prompt. It's the Python twin of [`@openuidev/server`](https://www.npmjs.com/package/@openuidev/server) and is released with it, at the same version.
+Server utilities for [OpenUI Cloud](https://openui.com), in Python: frontend tokens, your users' conversations and saved artifacts, live dashboards built from your own data tools, web and image search, Autofix for model output in OpenUI Lang, and the Gateway's system prompt. It's the Python twin of [`@openuidev/server`](https://www.npmjs.com/package/@openuidev/server) and is released with it, at the same version.
 
 ```bash
 pip install openui-server
@@ -60,6 +60,15 @@ result = await dashboards.interpreter.execute(await request.json(), context)
 ```
 
 Agents get the dashboard tools ready-made: `await dashboards.tools(context)` returns `create_dashboard`, `edit_dashboard` and `get_dashboard` (name, description, JSON Schema, `execute`). With `stream=True`, create and edit yield each message as it comes, so the renderer shows the build at once, and get yields its one result.
+
+## Search
+
+```python
+results = openui.search.web(query="OpenUI generative UI")["results"]
+images = openui.search.images(query="espresso cup")["results"]
+```
+
+`openui.search.tools()` returns `web_search` and `image_search` for your agent (name, description, JSON Schema, `execute`). Each search uses credits, also with BYOK.
 
 ## Autofix
 

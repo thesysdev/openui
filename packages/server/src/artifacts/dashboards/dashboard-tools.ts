@@ -1,4 +1,11 @@
 import { OpenUIApiError } from "../../core/errors";
+import {
+  callSignal,
+  dualSchema,
+  missing,
+  stringProperty,
+  type StringProperty,
+} from "../../core/tools";
 import type { ExecutionContext, ToolDefinition } from "../../interpreter/types";
 import type {
   CreateDashboardParams,
@@ -6,7 +13,6 @@ import type {
   DashboardStreamTool,
   DashboardStreamTools,
   DashboardTool,
-  DashboardToolSchema,
   DashboardTools,
   DashboardToolsOptions,
   EditDashboardParams,
@@ -43,33 +49,26 @@ function dataLine({ name, description = "" }: ToolDefinition): string {
   return `- ${name}: ${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "")}…`;
 }
 
-const string = (description: string) => ({ type: "string" as const, description });
-
-const ID = string(
+const ID = stringProperty(
   "The dashboard's id (art_…), from the create_dashboard, edit_dashboard or get_dashboard result for it.",
 );
 
 /** Each tool's input: every property a required string. */
 const INPUTS = {
   [TOOL_NAMES.create]: {
-    title: string('A short title the user will recognise, such as "Orders, last 30 days".'),
-    prompt: string(
+    title: stringProperty('A short title the user will recognise, such as "Orders, last 30 days".'),
+    prompt: stringProperty(
       "The complete brief. The builder sees only this, not the chat: the question the dashboard answers, its sections, metrics, charts, tables and filters, the time range, and which data each part uses. Include every name, id and preference from the conversation. Ask only for what the user wants; don't add sections they didn't ask for. If the request is vague, pick a sensible set and say so. No numbers.",
     ),
   },
   [TOOL_NAMES.edit]: {
     id: ID,
-    prompt: string(
+    prompt: stringProperty(
       "The change, written to stand alone since the builder sees only this, not the chat: what to add, remove or change, and which data it uses. No numbers.",
     ),
   },
   [TOOL_NAMES.get]: { id: ID },
-} satisfies Record<ToolName, Record<string, { type: "string"; description: string }>>;
-
-/** The required keys `input` lacks. */
-function missing(input: Record<string, unknown>, keys: string[]): string[] {
-  return keys.filter((key) => typeof input[key] !== "string" || !(input[key] as string).trim());
-}
+} satisfies Record<ToolName, Record<string, StringProperty>>;
 
 /** Each tool's description, with the data dashboards can show. */
 function descriptions(data: ToolDefinition[]): Record<ToolName, string> {
@@ -83,42 +82,6 @@ function descriptions(data: ToolDefinition[]): Record<ToolName, string> {
     [TOOL_NAMES.get]:
       "Read a dashboard the user can open: its name, its layout as an OpenUI program (sections, charts, tables, and the data each uses) and whether the user can edit it. It has no numbers; the dashboard loads them when it opens. Use it to answer questions about a dashboard, or before changing one from an earlier conversation. Answer from it in plain words; don't paste the program. If `isEditable` is false, the user can only view it, so don't call edit_dashboard: offer to create a new dashboard instead.",
   };
-}
-
-/** Every property is a required string. */
-function jsonSchema(properties: Record<string, { type: "string"; description: string }>) {
-  return {
-    type: "object" as const,
-    properties,
-    required: Object.keys(properties),
-    additionalProperties: false as const,
-  };
-}
-
-/** The JSON Schema plus a hidden `~standard`: Standard Schema SDKs find it, `JSON.stringify` skips it. */
-function dualSchema(
-  properties: Record<string, { type: "string"; description: string }>,
-): DashboardToolSchema {
-  const schema = jsonSchema(properties);
-  Object.defineProperty(schema, "~standard", {
-    enumerable: false,
-    value: {
-      version: 1,
-      vendor: "openui",
-      validate(value: unknown) {
-        const input = (value ?? {}) as Record<string, unknown>;
-        const keys = missing(input, schema.required);
-        return keys.length
-          ? { issues: keys.map((key) => ({ message: `${key} is required.`, path: [key] })) }
-          : { value: input };
-      },
-      jsonSchema: {
-        input: () => jsonSchema(properties),
-        output: () => jsonSchema(properties),
-      },
-    },
-  });
-  return schema as DashboardToolSchema;
 }
 
 /** Throws for required keys `input` lacks, before any request. */
@@ -187,25 +150,6 @@ async function* streamTool<Context extends ExecutionContext>(
   return final;
 }
 
-/** The framework's abort signal, whatever it calls it. */
-function signalOf(callContext: unknown): AbortSignal | undefined {
-  if (typeof callContext !== "object" || callContext === null) return undefined;
-  const { abortSignal, signal } = callContext as { abortSignal?: unknown; signal?: unknown };
-  const found = abortSignal ?? signal;
-  return found instanceof AbortSignal ? found : undefined;
-}
-
-/** Aborts when either signal does. */
-function either(a?: AbortSignal, b?: AbortSignal): AbortSignal | undefined {
-  if (!a || !b) return a ?? b;
-  const controller = new AbortController();
-  for (const signal of [a, b]) {
-    if (signal.aborted) controller.abort(signal.reason);
-    else signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
-  }
-  return controller.signal;
-}
-
 /** The tools for agent frameworks. */
 export async function dashboardTools<Context extends ExecutionContext>(
   dashboard: Pick<Dashboard<Context>, "create" | "edit" | "get">,
@@ -219,7 +163,7 @@ export async function dashboardTools<Context extends ExecutionContext>(
     description: described[name],
     inputSchema: dualSchema(INPUTS[name]),
   });
-  const signal = (callContext: unknown) => either(options.signal, signalOf(callContext));
+  const signal = (callContext: unknown) => callSignal(options.signal, callContext);
   const tool = (name: ToolName): DashboardTool => ({
     ...spec(name),
     execute: (args, callContext) => runTool(dashboard, name, args, context, signal(callContext)),
