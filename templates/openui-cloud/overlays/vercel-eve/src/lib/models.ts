@@ -1,4 +1,4 @@
-export const DEFAULT_MODEL = "google/gemini-3.6-flash-free";
+export const DEFAULT_MODEL = "google/gemini-4-hydrogen-free";
 
 /** Model ids the Cloud Eve agent accepts via `OPENUI_MODEL`. */
 export const MODEL_IDS = [
@@ -11,12 +11,11 @@ export const MODEL_IDS = [
   "openai/gpt-5.2",
   "openai/gpt-5.1",
   "openai/gpt-5",
-  "google/gemini-3.6-flash",
   "google/gemini-3.5-flash",
   "google/gemini-3.1-pro-preview",
   "google/gemini-3.1-pro-free",
   "google/gemini-3.1-flash-lite-free",
-  "google/gemini-3.6-flash-free",
+  "google/gemini-4-hydrogen-free",
   "google/gemini-3.5-flash-free",
 ] as const;
 

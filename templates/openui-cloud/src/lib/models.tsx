@@ -1,6 +1,6 @@
 import type { ModelOption } from "@openuidev/react-ui";
 
-export const DEFAULT_MODEL = "google/gemini-3.6-flash-free";
+export const DEFAULT_MODEL = "google/gemini-4-hydrogen-free";
 
 // Per-model { light, dark } logo pairs — the switcher swaps them by theme.
 const logo = {
@@ -21,13 +21,6 @@ const logo = {
 // The app's model menu, a curated subset of https://www.openui.com/cloud/gateway/models.
 // `group` drives the dropdown sections, in this order.
 export const MODEL_OPTIONS: ModelOption[] = [
-  {
-    id: "google/gemini-3.6-flash-free",
-    name: "Gemini 3.6 Flash",
-    group: "Included",
-    badge: "Free",
-    logo: logo.google,
-  },
   {
     id: "google/gemini-4-hydrogen-free",
     name: "Gemini 4 Hydrogen",
