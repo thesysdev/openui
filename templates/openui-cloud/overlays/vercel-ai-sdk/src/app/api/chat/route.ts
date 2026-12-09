@@ -1,6 +1,4 @@
-import librarySpec from "@/generated/spec.json";
 import { createOpenAI } from "@ai-sdk/openai";
-import { generateSystemPrompt } from "@openuidev/lang-core";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -14,10 +12,8 @@ import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { ownsThread } from "@/lib/openui";
+import { systemPrompt } from "@/lib/system-prompt";
 import { appTools } from "@/lib/tools";
-
-// The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
-const { promptOptions, ...library } = librarySpec;
 
 export const runtime = "nodejs";
 
@@ -60,11 +56,10 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: openai.chat(model),
-    system: generateSystemPrompt({ cloud: true, library, promptOptions }),
+    system: systemPrompt,
     messages: modelMessages,
     tools: appTools,
     stopWhen: stepCountIs(5),
-    reasoning: "minimal",
     abortSignal: req.signal,
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
