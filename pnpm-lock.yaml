@@ -90,6 +90,7 @@ overrides:
   uuid@<11.1.1: ^11.1.1
 
 importers:
+
   .:
     devDependencies:
       '@arethetypeswrong/cli':
@@ -1323,6 +1324,7 @@ importers:
         version: 2.2.12(typescript@5.9.3)
 
 packages:
+
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
@@ -12354,6 +12356,7 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
   '@adobe/css-tools@4.5.0': {}
 
   '@ag-ui/core@0.0.53':

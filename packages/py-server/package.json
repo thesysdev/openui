@@ -1,6 +1,6 @@
 {
   "name": "openui-server",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "openui-server on PyPI. This file lets changesets version it, in a fixed group with @openuidev/server; scripts/sync-python-version.mjs copies the version into pyproject.toml."
 }
