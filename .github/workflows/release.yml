@@ -75,10 +75,7 @@ jobs:
         # publishing; each package must have this workflow registered as a
         # trusted publisher on npmjs.com.
 
-  # Python packages (packages/* with a pyproject.toml) are versioned by changesets through a
-  # private package.json, so `changeset publish` skips them. Once the publish path has run,
-  # upload any version PyPI doesn't have yet; a failed upload is retried on the next push to main.
-  # PyPI needs this workflow registered as a trusted publisher for each package.
+  # `changeset publish` skips the private Python packages, so upload any version PyPI lacks.
   pypi:
     needs: release
     if: needs.release.outputs.hasChangesets == 'false'
