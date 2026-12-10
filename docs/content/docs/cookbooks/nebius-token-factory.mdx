@@ -1,7 +1,7 @@
 ---
 title: Nebius Token Factory
 seoTitle: "Stream OpenUI apps with Nebius Token Factory"
-description: Run OpenUI Lang on open-weight models through Nebius Token Factory using the self-hosted OpenUI starter.
+description: Stream interactive tables, charts, and forms in OpenUI using Nebius Token Factory.
 ---
 
 OpenUI Lang works with any OpenAI-compatible Chat Completions API. [Nebius Token Factory](https://tokenfactory.nebius.com/) hosts open-weight models behind an OpenAI-compatible endpoint, offering pay-per-token serverless endpoints as well as dedicated endpoints when you need reserved throughput or a fixed deployment region.
@@ -10,7 +10,7 @@ OpenUI Lang works with any OpenAI-compatible Chat Completions API. [Nebius Token
 
 1. Sign in or create an account at [tokenfactory.nebius.com](https://tokenfactory.nebius.com/).
 2. Open [API keys](https://tokenfactory.nebius.com/project/api-keys), click **Create API key**, give it a name, and click **Create**.
-3. Copy the key right away — it is shown only once. Keep the key on your server in `.env.local` and never expose it in browser code.
+3. Copy the key right away. It is shown only once. Keep the key on your server in `.env.local` and never expose it in browser code.
 
 ## Run the OpenUI starter
 
@@ -30,7 +30,7 @@ OPENAI_BASE_URL=https://api.tokenfactory.nebius.com/v1
 OPENAI_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 ```
 
-No code changes are required — the starter reads `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `OPENAI_MODEL` directly and calls Chat Completions. To use a different model or a dedicated endpoint, copy its full model ID from the [Nebius Token Factory model catalog](https://tokenfactory.nebius.com/models) and update `OPENAI_MODEL`.
+No code changes are required. The starter reads `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `OPENAI_MODEL` directly and calls Chat Completions. To use a different model or a dedicated endpoint, copy its full model ID from the [Nebius Token Factory model catalog](https://tokenfactory.nebius.com/models) and update `OPENAI_MODEL`.
 
 Start the development server:
 
