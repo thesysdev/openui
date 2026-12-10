@@ -12,8 +12,9 @@ from ...core.act_as import acting_user
 from ...core.cloud_config import PromptOptions
 from ...core.errors import OpenUIApiError, invalid_input, invalid_response
 from ...core.http import AsyncHttp, JsonObject, SyncHttp, json_text
+from ...core.resource import require_text
 from ...interpreter.execute import AsyncInterpreter, Interpreter, tool_definitions
-from ...interpreter.types import DataTool, ExecutionContext, ToolExecutionError, assert_context
+from ...interpreter.types import DataTool, ExecutionContext, ToolExecutionError, assert_user
 from .. import ArtifactCalls
 from ..types import Artifact
 from .config import artifact_config
@@ -73,6 +74,17 @@ def check_options(
     return Options(model, reasoning_effort, max_tool_rounds, config, app_id)
 
 
+def _check_build(
+    context: ExecutionContext, prompt: str, *, title: str | None = None, id: str | None = None
+) -> None:
+    """A build's arguments: the user (the dashboard is theirs, in the client's app if it has
+    one), a prompt, and a title for a new dashboard."""
+    assert_user(context)
+    require_text(prompt, "prompt")
+    if id is None:
+        require_text(title, "title")
+
+
 def _not_started() -> OpenUIApiError:
     return OpenUIApiError(
         "OpenUI Cloud didn't start a background artifact", "invalid_response", 502
@@ -101,9 +113,6 @@ class Build:
         title: str | None = None,
         id: str | None = None,
     ) -> None:
-        # The dashboard belongs to the user the context names, in the client's app if it has
-        # one, as a frontend token minted for them would say.
-        assert_context(context)
         self.context = context
         self._options = options
         # An edit can come from a share to one of the user's groups; a new dashboard is the
@@ -265,7 +274,7 @@ class Dashboard:
         """Reads a dashboard the user can open: their own, or one shared with them. Give the
         model its `name` and `content`, or the renderer its `id`. Always as the user, never the
         org: the model picks the id."""
-        assert_context(context)
+        assert_user(context)
         calls = ArtifactCalls(self._options.app_id)
         return self._http.call(calls.get(id, context["user_id"], context.get("group_ids")))
 
@@ -289,6 +298,7 @@ class Dashboard:
         return dashboard_tools(self, tool_definitions(self._tools), context, stream)
 
     def _build(self, context: ExecutionContext, prompt: str, **call: str) -> Build:
+        _check_build(context, prompt, **call)
         return Build(self._options, context, prompt, tool_definitions(self._tools), **call)
 
     def _run_round(self, build: Build) -> list[JsonObject]:
@@ -378,7 +388,7 @@ class AsyncDashboard:
         return self._streamed(build) if stream else await self._wait(build)
 
     async def get(self, *, id: str, context: ExecutionContext) -> Artifact:
-        assert_context(context)
+        assert_user(context)
         calls = ArtifactCalls(self._options.app_id)
         return await self._http.call(calls.get(id, context["user_id"], context.get("group_ids")))
 
@@ -403,7 +413,8 @@ class AsyncDashboard:
         return async_dashboard_tools(self, definitions, context, stream)
 
     async def _build(self, context: ExecutionContext, prompt: str, **call: str) -> Build:
-        assert_context(context)
+        # Before the tools load: they may connect to MCP servers.
+        _check_build(context, prompt, **call)
         definitions = tool_definitions(await self._tools())
         return Build(self._options, context, prompt, definitions, **call)
 

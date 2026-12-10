@@ -351,7 +351,7 @@ async def test_a_last_round_with_no_message_fails(
 
 async def test_a_build_needs_a_user(cloud: FakeCloud, kind: str, library: dict[str, Any]) -> None:
     board = dashboards(cloud, kind, library)
-    with pytest.raises(ToolExecutionError) as error:
+    with pytest.raises(OpenUIApiError) as error:
         await settle(board.create(title="Q3", prompt="Sales", context={"group_ids": []}))
     assert error.value.code == "invalid_input"
 
