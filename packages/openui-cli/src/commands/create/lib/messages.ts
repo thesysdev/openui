@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { THESYS_KEYS_URL, WHY_API_KEY } from "../../../lib/auth/mint";
+import { API_KEY_NOTE, THESYS_KEYS_URL } from "../../../lib/auth/mint";
 import { DEFAULT_ENV_FILE } from "../../../lib/env";
 
 /** `cd` into the project, or nothing when it was created in the current folder. */
@@ -20,7 +20,7 @@ export function missingCloudKeyNote(
     ...cdStep(projectDir),
     `> ${dlxCmd} @openuidev/cli@latest generate-api-key${fileArg}`,
     `(or create one at ${THESYS_KEYS_URL} and set THESYS_API_KEY yourself)`,
-    WHY_API_KEY,
+    API_KEY_NOTE,
   ].join("\n");
 }
 
@@ -64,7 +64,7 @@ export function getStartedMessage(o: {
   const nextStep = !o.apiKeyAvailable
     ? [
         "Next, add your OpenUI API key. This signs you in and writes THESYS_API_KEY to .env:",
-        WHY_API_KEY,
+        API_KEY_NOTE,
         "",
         ...cdStep(o.dir),
         ...(o.dependencyInstalled ? [] : [`> ${o.installCmd}`]),

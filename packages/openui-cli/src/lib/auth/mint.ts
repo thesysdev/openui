@@ -10,8 +10,8 @@ const THESYS_CLIENT_ID = "create-c1-app"; // public PKCE client (no secret)
 export const THESYS_KEYS_URL = "https://console.thesys.dev/keys";
 export const THESYS_BYOK_URL = "https://console.thesys.dev/byok";
 
-/** Why the app needs a key, shown wherever the CLI asks for one. */
-export const WHY_API_KEY =
+/** Shown wherever the CLI asks for a key. */
+export const API_KEY_NOTE =
   "The key connects your app to OpenUI Gateway: free models to start, hundreds more through one API, and UI errors fixed while streaming.\n" +
   `Already pay OpenAI, Anthropic or Google? Add that key at ${THESYS_BYOK_URL} (BYOK).`;
 
@@ -183,7 +183,7 @@ async function pressAnyKeyOrEsc(): Promise<boolean> {
     return [
       message,
       [
-        theme.style.help(WHY_API_KEY),
+        theme.style.help(API_KEY_NOTE),
         theme.style.help(`Press ${theme.style.key("Esc")} to skip and add a key later`),
       ].join("\n"),
     ];
