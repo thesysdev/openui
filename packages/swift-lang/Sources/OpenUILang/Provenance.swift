@@ -32,9 +32,11 @@
 //  9. `url` rules approximate WHATWG `new URL` with Foundation `URL`.
 // 10. Messages that are ours: `@Name: no implementation registered` (a library function the host did
 //     not register is a runtime error at call time), the `depth-limit` messages, `unknown-action-step`.
-// 11. Data plans (`{steps: [...]}` built by the program) become typed `ActionPlan`s: known steps are
-//     typed, others `ActionStep.unknown`; forged `custom_action` data steps are dropped (lang-core
-//     ownSteps). Program-built `{__reactive: "assign", ...}` data is a binding, as in lang-core.
+// 11. Data plans (`{steps: [...]}` built by the program, `steps` their only field) become typed
+//     `ActionPlan`s: known steps are typed, others `ActionStep.unknown`; forged `custom_action` data
+//     steps are dropped (lang-core ownSteps). An object with a `steps` list and other fields stays data
+//     (lang-core keeps it whole, less forged steps). Program-built `{__reactive: "assign", ...}` data is
+//     a binding, as in lang-core.
 // 12. Renderer API additions: `OpenUIError.Code.sizeLimit`, `PropValue.isAbsent`/`toJSString()`, public
 //     host-data initializers, `QueryNode.cacheKey` (lang-core buildCacheKey), public `nestingLimit`.
 // 13. Object keys are Swift `String`s: two keys that differ only in unpaired surrogates (`"\uD800"`

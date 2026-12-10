@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 (unreleased)
+
+- `OpenUILang`: an object with a `steps` list and other fields (`{id, label, steps: [...]}`)
+  stays data and keeps its fields, as in lang-core; only a plan's own shape, `{steps: [...]}`,
+  is an action. An inline model with a `steps` list decoded to nil before.
+
 ## 1.3.0 (2026-12-07)
 
 First release: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.3.

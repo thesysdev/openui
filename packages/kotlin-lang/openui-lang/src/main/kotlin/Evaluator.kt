@@ -728,12 +728,16 @@ internal object EvaluatorCalls {
  * values follow lang-core's shape rules; host values are inert data.
  */
 internal object Plans {
-    /** A program object whose own `steps` is an array: lang-core treats it as a plan. */
+    /**
+     * A program object whose only field is an array `steps`: a plan's own shape. An object with a
+     * `steps` list and other fields stays data and keeps them (lang-core `{ ...plan, steps }`), so a
+     * data model with a `steps` list still decodes, as in swift-lang.
+     */
     fun isProgramPlan(v: Lowered): Boolean = when (v) {
-        is LObj -> { val i = v.indexOf("steps"); i >= 0 && JsCoercion.isArray(v.values[i]) }
+        is LObj -> { val i = v.indexOf("steps"); i >= 0 && v.keys.size == 1 && JsCoercion.isArray(v.values[i]) }
         is Lowered.Value -> when (val p = v.pv) {
             is OpenUIActionPlanValue -> true
-            is OpenUIObject -> !p.isHost && p["steps"].let { it != null && JsCoercion.isArray(it) }
+            is OpenUIObject -> !p.isHost && p.size == 1 && p["steps"].let { it != null && JsCoercion.isArray(it) }
             is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIArray, is OpenUIElement, is ReactiveAssign -> false
         }
         is Lowered.Expr, is LArr, is LElement -> false
