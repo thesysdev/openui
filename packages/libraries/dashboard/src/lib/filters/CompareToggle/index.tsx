@@ -2,6 +2,7 @@
 import { defineComponent, useIsStreaming, type ComponentRenderProps } from "@openuidev/react-lang";
 import { CompareToggle, type CompareToggleProps } from "../../../components/filters/CompareToggle";
 import { options } from "../../../components/filters/options";
+import { useComparable } from "../../../shared/compare";
 import type { Covered, SchemaCoverage } from "../../schemaCoverage";
 import { useFilterField } from "../useFilterField";
 import { compareTogglePropsSchema, type CompareToggleSchemaProps } from "./schema";
@@ -15,6 +16,9 @@ export const CompareToggleComponent = defineComponent({
 function CompareToggleView({ props }: ComponentRenderProps<CompareToggleSchemaProps>) {
   const streaming = useIsStreaming();
   const field = useFilterField(props.value, "compare", props.label, props.options);
+  const comparable = useComparable();
+  // A toggle with no previous values anywhere to switch on would change nothing.
+  if (!comparable && !streaming) return null;
   return (
     <CompareToggle
       {...props}

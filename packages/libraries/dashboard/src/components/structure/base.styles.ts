@@ -66,8 +66,8 @@ export const baseRules = [
     .openui-dashboard-cell > .openui-dashboard-card {
       min-height: clamp(280px, 75cqw, var(--openui-dashboard-row-h, 400px));
     }
-    /* Cards whose content sizes itself (Table, KeyValues, Donut) fit it here too. */
-    .openui-dashboard-row[data-fit] > .openui-dashboard-cell > .openui-dashboard-card {
+    /* Stacked cards no longer line up, so one whose content sizes itself (Table, KeyValues, Donut) fits it. */
+    .openui-dashboard-cell[data-fit] > .openui-dashboard-card {
       min-height: auto;
     }
   }
