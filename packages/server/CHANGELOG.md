@@ -1,5 +1,17 @@
 # @openuidev/server
 
+## 0.9.0
+
+### Minor Changes
+
+- [#1794](https://github.com/thesysdev/openui/pull/1794) [`d89a765`](https://github.com/thesysdev/openui/commit/d89a765653f372a0ec1e673681d43a44ee238f61) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboards: a plain `create` or `edit` (and the dashboard tools without `stream`) now waits until the dashboard is saved or failed, and returns the message saying which, instead of returning once generation starts. A failed build is no longer missed. A plain `create` refused once it has started (no credits, or an unknown model) now returns "Couldn't create the dashboard: …" instead of throwing. The call often takes a minute or more, so give the route that makes it a long enough timeout. The tools' reply reminder now asks the model to name the dashboard only if it was built, so a failed build isn't reported as ready.
+
+### Patch Changes
+
+- [#1915](https://github.com/thesysdev/openui/pull/1915) [`cb7413a`](https://github.com/thesysdev/openui/commit/cb7413a67678fe60e15bc679c38d7d163f701c7b) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboard calls (`create`, `edit`, `get` and their tools) now throw `OpenUIApiError` with `invalid_input` for a missing user id or bad group ids, like their other bad arguments. `interpreter.execute` still throws `ToolExecutionError`.
+
+  `create` and `edit` now refuse an empty or blank `title` (create) or `prompt` with `invalid_input`, instead of building a dashboard with a blank or missing title.
+
 ## 0.8.0
 
 ### Minor Changes
