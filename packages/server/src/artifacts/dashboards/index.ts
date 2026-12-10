@@ -3,14 +3,10 @@ import { actAsFields } from "../../core/act-as";
 import { invalidInput, OpenUIApiError } from "../../core/errors";
 import { isRecord } from "../../core/guards";
 import type { CloudApi } from "../../core/http";
-import { requireId, type RequestOptions } from "../../core/resource";
+import { requireId, requireText, type RequestOptions } from "../../core/resource";
 import { createInterpreter, dataToolLoader, toToolDefinitions } from "../../interpreter/execute";
 import { mcpServers } from "../../interpreter/mcp";
-import {
-  assertUserIdRequired,
-  ToolExecutionError,
-  type ExecutionContext,
-} from "../../interpreter/types";
+import { assertUser, ToolExecutionError, type ExecutionContext } from "../../interpreter/types";
 import { artifactConfig } from "./config";
 import { dashboardTools } from "./dashboard-tools";
 import { runToolRound, type ModelToolCall, type ToolMessage } from "./tool-round";
@@ -89,7 +85,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     call: { title?: string; id?: string },
   ): Promise<ChatMessage[]> {
     // The dashboard belongs to `context.userId`, in the client's app if it has one.
-    assertUserIdRequired(context);
+    assertUser(context);
     // The model may call these tools and openui_create_script, whose scripts runToolRound runs.
     const definitions = await toolDefinitions();
     return [
@@ -259,22 +255,22 @@ export function defineDashboard<Context extends ExecutionContext>(
   const core: Pick<Dashboard<Context>, "create" | "edit" | "get"> = {
     create(params, context, options = {}) {
       return run(options, context, () => ({
-        prompt: params.prompt,
-        call: { title: params.title },
+        prompt: requireText(params.prompt, "prompt"),
+        call: { title: requireText(params.title, "title") },
       })) as never;
     },
 
     // OpenUI Cloud edits the version it stores.
     edit(params, context, options = {}) {
       return run(options, context, () => ({
-        prompt: params.prompt,
+        prompt: requireText(params.prompt, "prompt"),
         call: { id: requireId(params.id, "id") },
       })) as never;
     },
 
     // Always as the user, never the org: the model picks the id.
     async get({ id }, context, { signal } = {}) {
-      assertUserIdRequired(context);
+      assertUser(context);
       const { userId, groupIds } = context;
       return artifacts.get(id, { userId, groupIds, signal });
     },

@@ -36,6 +36,13 @@ class Page(Generic[T]):
     """Pass as `after` for the next page."""
 
 
+def require_text(value: object, name: str) -> str:
+    """`value` as text: a string that isn't blank, else an `invalid_input` error naming it."""
+    if not isinstance(value, str) or not value.strip():
+        raise invalid_input(f"{name} is required")
+    return value
+
+
 def id_path(collection: str, id: object, suffix: str = "") -> str:
     """`/v1/<collection>/<id><suffix>`, after checking the id."""
     if not isinstance(id, str) or not id:

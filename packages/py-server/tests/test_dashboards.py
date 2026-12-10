@@ -329,7 +329,7 @@ async def test_streamed_build_yields_messages_and_gathers_tool_calls(
 
 async def test_a_build_needs_a_user(cloud: FakeCloud, kind: str, library: dict[str, Any]) -> None:
     board = dashboards(cloud, kind, library)
-    with pytest.raises(ToolExecutionError) as error:
+    with pytest.raises(OpenUIApiError) as error:
         await settle(board.create(title="Q3", prompt="Sales", context={"group_ids": []}))
     assert error.value.code == "invalid_input"
 
