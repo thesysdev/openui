@@ -1,0 +1,74 @@
+name: Publish Python packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish (folder under packages/)"
+        required: true
+        type: choice
+        options:
+          - py-server
+      index:
+        description: "Where to publish"
+        required: true
+        type: choice
+        default: pypi
+        options:
+          - pypi
+          - testpypi
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # Real PyPI releases only go out from main; TestPyPI can take any branch.
+    if: github.repository == 'thesysdev/openui' && (inputs.index == 'testpypi' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # PyPI trusted publishing
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # changesets sets the version in package.json; pyproject.toml must match before we ship it.
+      - name: Version matches package.json
+        run: node ../../scripts/sync-python-version.mjs --check
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Checks
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+          uv run mypy
+          uv run pytest
+
+      # A version can only be uploaded once, so stop quietly if this one is already there.
+      - name: Check the index
+        id: index
+        env:
+          INDEX_URL: ${{ inputs.index == 'pypi' && 'https://pypi.org' || 'https://test.pypi.org' }}
+        run: |
+          read -r name version < <(uv run --no-sync python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print(p['name'], p['version'])")
+          if curl -sfo /dev/null "$INDEX_URL/pypi/$name/$version/json"; then
+            echo "::notice::$name $version is already on $INDEX_URL, skipping."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.index.outputs.published != 'true'
+        run: uv build
+
+      - name: Publish
+        if: steps.index.outputs.published != 'true'
+        run: uv publish --trusted-publishing always ${{ inputs.index == 'testpypi' && '--publish-url https://test.pypi.org/legacy/' || '' }}
