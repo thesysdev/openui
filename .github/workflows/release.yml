@@ -15,7 +15,7 @@ jobs:
     if: github.repository == 'thesysdev/openui'
     runs-on: ubuntu-latest
     outputs:
-      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+      has-changesets: ${{ steps.changesets.outputs.has-changesets }}
     steps:
       # Branch pushes, the Version Packages PR, tags, and GitHub Releases are
       # made with a GitHub App token instead of GITHUB_TOKEN: GITHUB_TOKEN is
@@ -78,7 +78,7 @@ jobs:
   # `changeset publish` skips the private Python packages, so upload any version PyPI lacks.
   pypi:
     needs: release
-    if: needs.release.outputs.hasChangesets == 'false'
+    if: needs.release.outputs.has-changesets == 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
