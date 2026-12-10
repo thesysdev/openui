@@ -224,10 +224,17 @@ describe("defineDashboard create", () => {
     expect(bodies).toHaveLength(1);
   });
 
-  it("fails on any other reply, and when the stream ends before the build does", async () => {
+  it("fails on any other reply, an empty one, and when the stream ends before the build does", async () => {
     const failure = { code: "invalid_response", status: 502 };
     const text = [chunk({ role: "assistant", content: "hi" }), chunk({}, "length")];
     await expect(create(setup([text], { sales }).dashboard)).rejects.toMatchObject(failure);
+    // A last round with no message, plain or streamed.
+    const empty = () => setup([[chunk({}, "stop")]], { sales }).dashboard;
+    await expect(create(empty())).rejects.toMatchObject(failure);
+    const drain = async () => {
+      for await (const _ of empty().create({ title: "T", prompt: "P" }, context, { stream: true }));
+    };
+    await expect(drain()).rejects.toMatchObject(failure);
     const cut = [chunk({ role: "assistant", content: "Started ref" })];
     await expect(create(setup([cut], { sales }).dashboard)).rejects.toMatchObject(failure);
     expect(sales.execute).not.toHaveBeenCalled();

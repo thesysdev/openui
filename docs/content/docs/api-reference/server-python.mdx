@@ -323,7 +323,7 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
     execute: Callable[[Mapping[str, Any]], str]  # DashboardStreamTool: returns Iterator[str]
 ```
 
-- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds. Once generation starts, they return the tool response: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. Later failures show in the renderer. With `stream=True`, they yield a message once the dashboard has an id, and a last one once it's saved or failed: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
+- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they return a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. With `stream=True`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
 - `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.

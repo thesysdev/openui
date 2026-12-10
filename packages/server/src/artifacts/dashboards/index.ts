@@ -1,6 +1,6 @@
 import { createArtifacts } from "..";
 import { actAsFields } from "../../core/act-as";
-import { invalidInput, OpenUIApiError } from "../../core/errors";
+import { invalidInput, invalidResponse, OpenUIApiError } from "../../core/errors";
 import { isRecord } from "../../core/guards";
 import type { CloudApi } from "../../core/http";
 import { requireId, type RequestOptions } from "../../core/resource";
@@ -139,13 +139,17 @@ export function defineDashboard<Context extends ExecutionContext>(
     let { artifactId, version } = ids;
     const calls: Array<{ id: string; function: { name: string; arguments: string } }> = [];
     let finish: unknown;
+    let said = false;
     for await (const chunk of api.stream(DASHBOARD_ROUTE, body, signal)) {
       if (typeof chunk["artifact_id"] === "string") artifactId = chunk["artifact_id"];
       if (typeof chunk["artifact_version"] === "string") version = chunk["artifact_version"];
       const choice: unknown = Array.isArray(chunk["choices"]) ? chunk["choices"][0] : undefined;
       if (!isRecord(choice)) continue;
       const delta = isRecord(choice["delta"]) ? choice["delta"] : {};
-      if (typeof delta["content"] === "string" && delta["content"]) yield delta["content"];
+      if (typeof delta["content"] === "string" && delta["content"]) {
+        said = true;
+        yield delta["content"];
+      }
       if (Array.isArray(delta["tool_calls"])) {
         for (const part of delta["tool_calls"]) {
           const index = Number(part.index ?? calls.length);
@@ -157,7 +161,11 @@ export function defineDashboard<Context extends ExecutionContext>(
       }
       if (choice["finish_reason"]) finish = choice["finish_reason"];
     }
-    if (finish === "stop") return { done: true };
+    // The last round always says how the build ended; without that message there's nothing to return.
+    if (finish === "stop") {
+      if (!said) throw invalidResponse();
+      return { done: true };
+    }
     if (finish === undefined) {
       throw new OpenUIApiError(
         "OpenUI Cloud's stream ended before the build did",

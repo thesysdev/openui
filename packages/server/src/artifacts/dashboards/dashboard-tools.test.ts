@@ -16,7 +16,7 @@ const context: Context = { userId: "user_1" };
 
 const CLOUD_REPLY = "Sales is building.\n]]>openui:content?artifact_id=art_1&type=dashboard";
 const STARTED = "Started Sales.\n]]>openui:content?artifact_id=art_1&type=dashboard";
-const REMINDER = /^Reply to the user in ONE short sentence/;
+const REMINDER = /^If the dashboard was built, reply to the user in ONE short sentence/;
 const DASHBOARD = { name: "Sales", content: 'root = Stack([], "column")', isEditable: true };
 
 const sales: DataTool<Context> = {

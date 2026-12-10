@@ -34,9 +34,9 @@ type BuildName = typeof TOOL_NAMES.create | typeof TOOL_NAMES.edit;
 /** Models follow a reminder in the result more reliably than one in the description. */
 const RESULT_REMINDER: Record<BuildName, string> = {
   [TOOL_NAMES.create]:
-    "Reply to the user in ONE short sentence: name the dashboard and offer one change. Don't list its sections, charts or numbers; they're on screen.",
+    "If the dashboard was built, reply to the user in ONE short sentence: name the dashboard and offer one change. Don't list its sections, charts or numbers; they're on screen.",
   [TOOL_NAMES.edit]:
-    "Reply to the user in ONE short sentence saying what changed. Don't list the rest of the dashboard.",
+    "If the change was made, reply to the user in ONE short sentence saying what changed. Don't list the rest of the dashboard.",
 };
 
 /** A data tool's first sentence, for "Dashboards can show". */
