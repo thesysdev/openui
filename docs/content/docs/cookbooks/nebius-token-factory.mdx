@@ -1,13 +1,15 @@
 ---
 title: Nebius Token Factory
 seoTitle: "Stream OpenUI apps with Nebius Token Factory"
-description: Build an OpenUI chat app on Nebius Token Factory that renders live tables, charts, and forms.
+description: Build an OpenUI chat app on Nebius Token Factory that replies with live tables, charts, and forms.
 ---
 
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { ArrowUpRight, Github } from "lucide-react";
 
-[Nebius Token Factory](https://tokenfactory.nebius.com/) serves open-weight models behind an OpenAI-compatible Chat Completions API. You can run on pay-per-token serverless endpoints, or spin up a dedicated endpoint when you need reserved throughput or a fixed region. OpenUI's self-hosted starter connects to it through environment variables, with no code changes.
+[Nebius Token Factory](https://tokenfactory.nebius.com/) hosts open-weight models behind an OpenAI-compatible Chat Completions API. You can start on pay-per-token serverless endpoints, or move to a dedicated endpoint when you need reserved throughput or a fixed deployment region.
+
+OpenUI's self-hosted starter already speaks that API. You only need to set three environment variables to run it on Nebius, with no changes to the application code.
 
 <div className="not-prose my-6">
   <a
@@ -27,7 +29,7 @@ import { ArrowUpRight, Github } from "lucide-react";
 
 ## What you'll build
 
-The self-hosted starter is a Next.js chat app built with [Agent Interface](/docs/agent/getting-started/introduction) and `@openuidev/intelligent-ui-library`. Point it at Nebius Token Factory (`deepseek-ai/DeepSeek-V4.1-Flash-1017`) and it calls a live weather tool and renders interactive tables, charts, checklists, and forms as the model replies.
+The self-hosted starter is a Next.js chat app built on [Agent Interface](/docs/agent/getting-started/introduction) and OpenUI's default component library. Connected to DeepSeek V4.1 Flash on Nebius Token Factory, the assistant answers questions with live tool results and interactive UI instead of plain text: weather cards, checklists, KPI summaries, charts, and tables.
 
 <img
   src="/images/cookbooks/nebius-token-factory-weather.png"
@@ -43,15 +45,17 @@ The self-hosted starter is a Next.js chat app built with [Agent Interface](/docs
 
 ## Run the example
 
+You need Node.js 20 or newer and npm.
+
 ### 1. Create a Nebius Token Factory API key
 
 1. Sign in or create an account at [tokenfactory.nebius.com](https://tokenfactory.nebius.com/).
 2. Open [API keys](https://tokenfactory.nebius.com/project/api-keys), click **Create API key**, give it a name, and click **Create**.
-3. Copy the key right away. Nebius shows it only once. Keep it in `.env.local` on the server and never ship it to the browser.
+3. Copy the key right away. Nebius shows it only once. Keep it in `.env.local` on the server so it never reaches the browser.
 
 ### 2. Clone and install
 
-Requires Node.js 20 or newer:
+Clone the OpenUI repository and install the self-hosted template:
 
 ```bash
 git clone https://github.com/thesysdev/openui.git
@@ -61,7 +65,7 @@ npm ci
 
 ### 3. Configure `.env.local`
 
-Add your key, the Token Factory endpoint, and the model ID:
+Create `.env.local` in `templates/openui-self-hosted` with your Nebius API key, the Token Factory base URL, and the model ID:
 
 ```bash title=".env.local"
 OPENAI_API_KEY=<your-nebius-token-factory-key>
@@ -71,18 +75,22 @@ OPENAI_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 
 ### 4. Start and test
 
+Start the development server:
+
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000` and try:
+Open `http://localhost:3000` and try two prompts:
 
-- **"What's the weather in Berlin?"** calls `get_weather` and shows live conditions with a checklist.
-- **"Compare Q1 to Q4 revenue for Acme Corp with a chart and breakdown table."** renders KPI cards, a tabbed chart, and a breakdown table.
+1. **“What's the weather in Berlin?”** The model calls the built-in `get_weather` tool and replies with live conditions and an interactive checklist.
+2. **“Compare Q1 to Q4 revenue for Acme Corp with a chart and breakdown table.”** The model streams KPI cards, a tabbed chart, and a breakdown table.
 
 ## How it's wired
 
-`src/agent.ts` points `ChatOpenAI` at `OPENAI_BASE_URL` with `useResponsesApi: false` so requests use Chat Completions. It also passes the generated component spec straight to `generateSystemPrompt`:
+Two small files connect Nebius Token Factory to the browser.
+
+In `src/agent.ts`, `ChatOpenAI` reads `OPENAI_BASE_URL` and `OPENAI_MODEL` from your environment and sets `useResponsesApi: false` so requests go through Chat Completions. The agent passes the generated component spec directly to `generateSystemPrompt`, which tells the model which components it can output:
 
 ```ts title="src/agent.ts"
 const model = new ChatOpenAI({
@@ -101,10 +109,10 @@ export const graph = createAgent({
 });
 ```
 
-`src/app/api/chat/route.ts` forwards the graph's SSE stream to `AgentInterface` in `src/app/page.tsx`, which renders each component as it arrives.
+When a user sends a message, `src/app/api/chat/route.ts` runs the agent and streams its server-sent events back to `AgentInterface` in `src/app/page.tsx`. Each component appears in the chat as its data arrives.
 
 ## Next steps
 
-- **Try another model or a dedicated endpoint:** Copy any model or endpoint ID from the [Nebius Token Factory model catalog](https://tokenfactory.nebius.com/models) into `OPENAI_MODEL`.
-- **Add your own tools:** Replace `get_weather` in `src/agent.ts` with calls to your own API, database, or MCP server.
-- **Change the component set:** Edit `src/lib/library.ts` and run `npm run generate` to update `src/generated/spec.json`.
+- **Try another model or a dedicated endpoint:** Copy any model or dedicated endpoint ID from the [Nebius Token Factory model catalog](https://tokenfactory.nebius.com/models) and set it as `OPENAI_MODEL`.
+- **Add your own tools:** Replace `get_weather` in `src/agent.ts` with tools backed by your own API, database, or MCP server.
+- **Customize the component library:** Edit `src/lib/library.ts`, then run `npm run generate` so `src/generated/spec.json` reflects your changes.
