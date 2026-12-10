@@ -17,8 +17,9 @@ function CompareToggleView({ props }: ComponentRenderProps<CompareToggleSchemaPr
   const streaming = useIsStreaming();
   const field = useFilterField(props.value, "compare", props.label, props.options);
   const comparable = useComparable();
-  // A toggle with no previous values anywhere to switch on would change nothing.
-  if (!comparable && !streaming) return null;
+  // A one-choice toggle with no previous values anywhere would change nothing. A dropdown's
+  // previous data is keyed by its choice, so it has none while off and must stay.
+  if (!comparable && !props.options?.length && !streaming) return null;
   return (
     <CompareToggle
       {...props}

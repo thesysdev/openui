@@ -4,6 +4,7 @@ import {
   DateRangeFilter,
   type DateRangeFilterProps,
 } from "../../../components/filters/DateRangeFilter";
+import { isoDay, readRange } from "../../../components/filters/dateRange";
 import { options } from "../../../components/filters/options";
 import type { Covered, SchemaCoverage } from "../../schemaCoverage";
 import { useFilterField } from "../useFilterField";
@@ -18,13 +19,16 @@ export const DateRangeFilterComponent = defineComponent({
 function DateRangeFilterView({ props }: ComponentRenderProps<DateRangeFilterSchemaProps>) {
   const streaming = useIsStreaming();
   const field = useFilterField(props.value, "dateRange", props.label, props.options);
+  // An option @DateRange can't read would label dates the queries never got.
+  const today = isoDay(new Date());
+  const readable = options(props.options).filter((option) => readRange(option.value, today));
   return (
     <DateRangeFilter
       {...props}
       value={field.value}
       onChange={field.setValue}
       streaming={streaming}
-      options={options(props.options)}
+      options={readable}
     />
   );
 }
