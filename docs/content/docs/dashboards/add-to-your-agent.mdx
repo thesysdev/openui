@@ -22,7 +22,7 @@ export const createDashboardTool: OpenAI.ChatCompletionTool = {
   function: {
     name: "create_dashboard",
     description:
-      "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns as soon as the dashboard has an id.",
+      "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
     parameters: {
       type: "object",
       properties: {
@@ -48,7 +48,7 @@ export function dashboardTools(context: { userId: string }) {
   return {
     create_dashboard: tool({
       description:
-        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns as soon as the dashboard has an id.",
+        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
       inputSchema: z.object({
         title: z.string().min(1).describe('A short title, such as "Orders, last 30 days".'),
         prompt: z
@@ -77,7 +77,7 @@ create_dashboard_tool: ChatCompletionToolParam = {
         "name": "create_dashboard",
         "description": (
             "Create a live dashboard. It loads its data every time it opens, so describe which data "
-            "to show and how, without numbers. Returns as soon as the dashboard has an id."
+            "to show and how, without numbers. Returns once the dashboard is built."
         ),
         "parameters": {
             "type": "object",
@@ -110,7 +110,7 @@ export const editDashboardTool: OpenAI.ChatCompletionTool = {
   function: {
     name: "edit_dashboard",
     description:
-      "Change a dashboard in place, such as adding a chart or a section. Returns as soon as the change has started.",
+      "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
     parameters: {
       type: "object",
       properties: {
@@ -129,7 +129,7 @@ export function dashboardTools(context: { userId: string }) {
     create_dashboard: tool({/* … */}),
     edit_dashboard: tool({
       description:
-        "Change a dashboard in place, such as adding a chart or a section. Returns as soon as the change has started.",
+        "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
       inputSchema: z.object({
         id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
         prompt: z.string().min(1).describe("The change to make."),
@@ -149,7 +149,7 @@ edit_dashboard_tool: ChatCompletionToolParam = {
         "name": "edit_dashboard",
         "description": (
             "Change a dashboard in place, such as adding a chart or a section. "
-            "Returns as soon as the change has started."
+            "Returns once the change is made."
         ),
         "parameters": {
             "type": "object",
@@ -296,6 +296,9 @@ const gateway = new OpenAI({
   baseURL: "https://api.thesys.dev/v1",
 });
 
+// A dashboard build often takes a minute or more.
+export const maxDuration = 300;
+
 export async function POST(request: Request) {
   const session = await getSession(request);
   if (!session) return new Response("Unauthorized", { status: 401 });
@@ -345,6 +348,8 @@ const gateway = createOpenAI({
   baseURL: "https://api.thesys.dev/v1",
 });
 
+export const maxDuration = 300;
+
 export async function POST(request: Request) {
   const session = await getSession(request);
   if (!session) return new Response("Unauthorized", { status: 401 });
@@ -386,6 +391,7 @@ class ChatRequest(BaseModel):
     messages: list[dict]
 
 
+# A dashboard build often takes a minute or more: allow that in any timeout in front of this route.
 @app.post("/api/chat")
 def chat(body: ChatRequest, session: Session = Depends(get_session)):
     context = {"user_id": session.user_id}
@@ -412,7 +418,7 @@ def chat(body: ChatRequest, session: Session = Depends(get_session)):
     return {"messages": history[1:]}
 ```
 
-The tools return as soon as the dashboard has an id, so the model replies right away while the dashboard is generated in the browser.
+The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. In Python, the client waits up to 10 minutes; if you pass your own `http_client`, give it a timeout of a few minutes too, since httpx's default is 5 seconds. A failed build returns a message that says why, for the model to pass on.
 
 ## Instruct the agent
 
@@ -428,8 +434,8 @@ Dashboards load their own data from these tools every time they open:
 - When the user asks for a dashboard, call create_dashboard with a short title and a prompt describing the sections, metrics, charts, tables, and filters, and which data each shows. Don't put numbers in the prompt.
 - To change a dashboard, call edit_dashboard with the id from the tool result that created it. "It" means the latest dashboard. Create a new one only when asked.
 - To see what a dashboard shows, call get_dashboard with its id.
-- The user watches the dashboard being built. Don't repeat the tool result.
-- After a tool call, reply in one or two sentences: what the dashboard shows and one change they could ask for.
+- When a dashboard is built, the user sees it in the chat. Don't repeat the tool result.
+- After a tool call, if the dashboard was built or changed, reply in one or two sentences: what it shows and one change they could ask for. If the tool result says it couldn't, tell the user it failed and why, in one sentence.
 - You can't see the data, so don't state numbers.`;
 ```
 
@@ -443,8 +449,8 @@ Dashboards load their own data from these tools every time they open:
 - When the user asks for a dashboard, call create_dashboard with a short title and a prompt describing the sections, metrics, charts, tables, and filters, and which data each shows. Don't put numbers in the prompt.
 - To change a dashboard, call edit_dashboard with the id from the tool result that created it. "It" means the latest dashboard. Create a new one only when asked.
 - To see what a dashboard shows, call get_dashboard with its id.
-- The user watches the dashboard being built. Don't repeat the tool result.
-- After a tool call, reply in one or two sentences: what the dashboard shows and one change they could ask for.
+- When a dashboard is built, the user sees it in the chat. Don't repeat the tool result.
+- After a tool call, if the dashboard was built or changed, reply in one or two sentences: what it shows and one change they could ask for. If the tool result says it couldn't, tell the user it failed and why, in one sentence.
 - You can't see the data, so don't state numbers."""
 ```
 
@@ -520,8 +526,8 @@ export function Message({ message }: { message: UIMessage }) {
           />
         );
       }
-      if (part.state === "output-error") return <p key={index}>Couldn't start the dashboard.</p>;
-      return <p key={index}>Starting the dashboard…</p>;
+      if (part.state === "output-error") return <p key={index}>Couldn't build the dashboard.</p>;
+      return <p key={index}>Building the dashboard…</p>;
     }
 
     return null;

@@ -315,7 +315,8 @@
    ],
    "reasoning_effort": "low",
    "user_id": "u1",
-   "app_id": "app1"
+   "app_id": "app1",
+   "stream": true
   }
  },
  "dashboard_tools": {
@@ -327,7 +328,7 @@
   "tools": {
    "create_dashboard": {
     "name": "create_dashboard",
-    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The user watches it build, so then reply in ONE short sentence that names the dashboard and offers one change, such as \"Your sales by region dashboard is on its way. Want a filter by quarter too?\" Don't list its sections, charts or numbers, and don't repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
+    "description": "Create a new live dashboard for the user. Use it only when the user asks for a new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its data live every time it opens, so describe what to show and never include numbers or any data. The prompt is the dashboard model's whole brief, so it has to stand on its own. Returns once the dashboard is built; the user sees it, so then reply in ONE short sentence that names the dashboard and offers one change, such as \"Your sales by region dashboard is ready. Want a filter by quarter too?\" Don't list its sections, charts or numbers, and don't repeat the result.\n\nDashboards can show this data, and nothing else:\n- get_sales: Sales by region\n- list_customers: Customers with their plan, region, owner, signup date, last activity, lifetime value, open tickets, renewal date, account health score and notes from the…\n- nodesc: ",
     "inputSchema": {
      "type": "object",
      "properties": {
@@ -349,7 +350,7 @@
    },
    "edit_dashboard": {
     "name": "edit_dashboard",
-    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change starts; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
+    "description": "Change an existing dashboard in place: add, remove or rework sections, charts, tables or filters. 'It' or 'this' means the dashboard you created or changed last; use its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make one change per call. Each edit should be one change, described against what's there. Returns once the change is made; the user sees the dashboard update, so then reply in ONE short sentence saying what changed.",
     "inputSchema": {
      "type": "object",
      "properties": {
