@@ -113,6 +113,6 @@ Second, the chat route (`src/app/api/chat/route.ts`) runs the agent on each user
 
 ## Next steps
 
-- **Try another model or a dedicated endpoint:** Copy any model or dedicated endpoint ID from the [Nebius Token Factory model catalog](https://tokenfactory.nebius.com/models) and set it as `OPENAI_MODEL`.
+- **Try another model or a dedicated endpoint:** For serverless inference, set `OPENAI_MODEL` to the ID of a [model](https://tokenfactory.nebius.com/models) that supports streaming Chat Completions and tool calling. For a [dedicated endpoint](https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/deploy-api#send-inference-requests), set `OPENAI_MODEL` to its routing key and `OPENAI_BASE_URL` to its regional inference base URL, including `/v1`.
 - **Add your own tools:** Replace `get_weather` in `src/agent.ts` with tools backed by your own API, database, or MCP server.
 - **Customize the component library:** Edit `src/lib/library.ts`, then run `npm run generate` so `src/generated/spec.json` reflects your changes.
