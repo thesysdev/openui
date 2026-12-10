@@ -391,6 +391,7 @@ class ChatRequest(BaseModel):
     messages: list[dict]
 
 
+# A dashboard build often takes a minute or more: allow that in any timeout in front of this route.
 @app.post("/api/chat")
 def chat(body: ChatRequest, session: Session = Depends(get_session)):
     context = {"user_id": session.user_id}
@@ -417,7 +418,7 @@ def chat(body: ChatRequest, session: Session = Depends(get_session)):
     return {"messages": history[1:]}
 ```
 
-The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. A failed build returns a message that says why, for the model to pass on.
+The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. In Python, the client waits up to 10 minutes; if you pass your own `http_client`, give it a timeout of a few minutes too, since httpx's default is 5 seconds. A failed build returns a message that says why, for the model to pass on.
 
 ## Instruct the agent
 

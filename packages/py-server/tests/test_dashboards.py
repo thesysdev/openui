@@ -188,7 +188,7 @@ def test_json_text_writes_non_finite_floats_as_null(value: Any, expected: str) -
 async def test_tool_round_writes_non_finite_floats_as_null(
     cloud: FakeCloud, kind: str, library: dict[str, Any]
 ) -> None:
-    cloud.on("POST", ROUTE, tool_calls(("t1", "get_revenue", "{}")), started())
+    cloud.on("POST", ROUTE, tool_calls(("t1", "get_revenue", "{}")), ended())
     board = dashboards(cloud, kind, library, tools={"get_revenue": revenue_tool(REVENUE_ROWS)})
     await settle(
         board.create(title="Revenue", prompt="Revenue by region", context={"user_id": "u1"})
