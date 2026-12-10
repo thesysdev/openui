@@ -1,4 +1,4 @@
-export const RANGE = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
+const RANGE = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
 
 /* Days are local "YYYY-MM-DD" strings: they sort and compare as text. */
 export const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -13,6 +13,15 @@ export const shiftDay = (day: string, days: number) => {
   date.setDate(date.getDate() + days);
   return isoDay(date);
 };
+/** The same day of the month, that many months away: a shorter month gives its last day. */
+export const shiftMonths = (day: string, months: number) => {
+  const date = parseDay(day);
+  const first = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return isoDay(new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), length)));
+};
+/** Whether a "YYYY-MM-DD" string names a day on the calendar: "2026-02-30" doesn't. */
+export const isDay = (day: string) => isoDay(parseDay(day)) === day;
 export const dayLabel = (day: string, withYear: boolean) =>
   parseDay(day).toLocaleDateString("en-US", {
     month: "short",
@@ -22,7 +31,7 @@ export const dayLabel = (day: string, withYear: boolean) =>
 
 export function formatRange(value: string): string | null {
   const match = RANGE.exec(value);
-  if (!match) return null;
+  if (!match || !isDay(match[1]!) || !isDay(match[2]!)) return null;
   const sameYear = match[1]!.slice(0, 4) === match[2]!.slice(0, 4);
   return `${dayLabel(match[1]!, !sameYear)} – ${dayLabel(match[2]!, true)}`;
 }
@@ -35,9 +44,7 @@ export function presetRange(value: string, today: string): [string, string] | nu
     if (span[2] === "d" || span[2] === "w") {
       return [shiftDay(today, 1 - count * (span[2] === "w" ? 7 : 1)), today];
     }
-    const start = parseDay(today);
-    start.setMonth(start.getMonth() - count * (span[2] === "y" ? 12 : 1));
-    return [shiftDay(isoDay(start), 1), today];
+    return [shiftDay(shiftMonths(today, -count * (span[2] === "y" ? 12 : 1)), 1), today];
   }
   const quarter = pad2(Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1);
   const yesterday = shiftDay(today, -1);
@@ -56,6 +63,9 @@ export function presetRange(value: string, today: string): [string, string] | nu
 export function readRange(value: string, today: string): [string, string] | null {
   const text = value.trim().toLowerCase();
   const custom = RANGE.exec(text);
-  if (custom) return [custom[1]!, custom[2]!].sort() as [string, string];
+  if (custom) {
+    const days = [custom[1]!, custom[2]!].sort() as [string, string];
+    return days.every(isDay) ? days : null;
+  }
   return presetRange(text, today);
 }
