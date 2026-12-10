@@ -363,6 +363,12 @@ export const baseRules = [
     clip: rect(0 0 0 0);
     white-space: nowrap;
     border: 0;
+    /* Nothing inside can widen a scrolling ancestor, in any engine. */
+    contain: strict;
+  }
+  /* A chart's data table wraps, so it stays narrower than the chart beside it. */
+  .openui-dashboard-sr-only table {
+    white-space: normal;
   }
 `,
 ] as const;

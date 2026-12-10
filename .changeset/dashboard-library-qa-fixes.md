@@ -11,3 +11,11 @@ Fixes from dashboard QA:
 - A CompareToggle hides when nothing on the dashboard has previous values to compare.
 - On phones, a card whose content sizes itself (Table, KeyValues, Donut) no longer keeps the row's height.
 - Prompt notes on change in points for rates, "All" options, multi-select values and filter options from failed tools.
+- Compact KPI labels wrap to two lines instead of cutting off.
+- Y axes measure their ticks, stack totals and reference values, so long numbers aren't cut on the left.
+- Bars leave room for value labels on negative bars, so they don't cover the category names.
+- A reference-line chip that would sit on top of bars is left out; the legend still lists the line.
+- Screen-reader tables can't widen a phone dashboard.
+- Donut treats a percent format as shares only when the parts add up to 100; other values print as numbers.
+- On narrow cards a Dumbbell puts each name above its track, so the track keeps its width.
+- Filter dropdowns open above the trigger when there's no room below, and scroll inside the space they get.

@@ -15,7 +15,7 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { CHIP_ROOM, PLOT_FLOOR } from "../../../shared/chartHelpers";
+import { CHIP_ROOM, PLOT_FLOOR, yAxisWidth } from "../../../shared/chartHelpers";
 import { MUTED_COLOR, seriesColor } from "../../../shared/colors";
 import { formatValue, type ValueFormat } from "../../../shared/format";
 import { placeLabels } from "../../../shared/labels";
@@ -330,7 +330,14 @@ export function Scatter(props: ScatterProps) {
               name={props.yLabel}
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={yAxisWidth(
+                [],
+                [],
+                props.yFormat,
+                points
+                  .map((point) => point.y as number)
+                  .concat(references.filter((r) => r.axis !== "x").map((r) => r.value)),
+              )}
               tick={{ fill: "var(--openui-dashboard-ink-muted)", fontSize: 12 }}
               tickFormatter={(value: number) => formatValue(value, props.yFormat, { axis: true })}
             />
