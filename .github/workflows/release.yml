@@ -93,12 +93,11 @@ jobs:
 
       - name: Publish to PyPI
         run: |
-          for pyproject in packages/*/pyproject.toml; do
-            dir=$(dirname "$pyproject")
-            read -r name version < <(uv run --no-project python -c "import tomllib, sys; p = tomllib.load(open(sys.argv[1], 'rb'))['project']; print(p['name'], p['version'])" "$pyproject")
+          for dir in $(dirname packages/*/pyproject.toml); do
+            read -r name version < <(uv version --directory "$dir")
             if curl -sfo /dev/null "https://pypi.org/pypi/$name/$version/json"; then
               echo "$name $version is already on PyPI"
-              continue
+            else
+              (cd "$dir" && uv build && uv publish --trusted-publishing always)
             fi
-            (cd "$dir" && uv build && uv publish --trusted-publishing always)
           done
