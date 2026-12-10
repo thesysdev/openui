@@ -88,9 +88,9 @@ Open `http://localhost:3000` and try two prompts:
 
 ## How it's wired
 
-Two small files connect Nebius Token Factory to the browser.
+The starter connects Nebius Token Factory to the browser in two steps.
 
-In `src/agent.ts`, `ChatOpenAI` reads `OPENAI_BASE_URL` and `OPENAI_MODEL` from your environment and sets `useResponsesApi: false` so requests go through Chat Completions. The agent passes the generated component spec directly to `generateSystemPrompt`, which tells the model which components it can output:
+First, the agent configures the model client from your environment variables and turns off the Responses API so every request uses Chat Completions. It then builds a system prompt from your component library so the model knows which components it can return:
 
 ```ts title="src/agent.ts"
 const model = new ChatOpenAI({
@@ -109,7 +109,7 @@ export const graph = createAgent({
 });
 ```
 
-When a user sends a message, `src/app/api/chat/route.ts` runs the agent and streams its server-sent events back to `AgentInterface` in `src/app/page.tsx`. Each component appears in the chat as its data arrives.
+Second, the chat route (`src/app/api/chat/route.ts`) runs the agent on each user message and streams the response back to Agent Interface on the page. Each table, chart, or card renders as its data arrives.
 
 ## Next steps
 
