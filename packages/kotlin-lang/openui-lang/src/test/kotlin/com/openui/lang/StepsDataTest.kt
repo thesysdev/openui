@@ -33,4 +33,12 @@ class StepsDataTest {
     fun anObjectWithOnlyStepsIsAPlan() {
         assertEquals(true, items("""[{steps: [{type: "open_url", url: "https://example.com"}]}]""").single().startsWith("plan "))
     }
+
+    @Test
+    fun forgedCustomStepsLeaveADataObject() {
+        assertEquals(
+            listOf("""{"id":"a","steps":[{"type":"open_url","url":"u"}]}"""),
+            items("""[{id: "a", steps: [{type: "custom_action", name: "x"}, {type: "open_url", url: "u"}]}]"""),
+        )
+    }
 }

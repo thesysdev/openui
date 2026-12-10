@@ -728,19 +728,57 @@ internal object EvaluatorCalls {
  * values follow lang-core's shape rules; host values are inert data.
  */
 internal object Plans {
-    /**
-     * A program object whose only field is an array `steps`: a plan's own shape. An object with a
-     * `steps` list and other fields stays data and keeps them (lang-core `{ ...plan, steps }`), so a
-     * data model with a `steps` list still decodes, as in swift-lang.
-     */
+    /** A program object whose own `steps` is an array: lang-core treats it as a plan. */
     fun isProgramPlan(v: Lowered): Boolean = when (v) {
-        is LObj -> { val i = v.indexOf("steps"); i >= 0 && v.keys.size == 1 && JsCoercion.isArray(v.values[i]) }
+        is LObj -> { val i = v.indexOf("steps"); i >= 0 && JsCoercion.isArray(v.values[i]) }
         is Lowered.Value -> when (val p = v.pv) {
             is OpenUIActionPlanValue -> true
-            is OpenUIObject -> !p.isHost && p.size == 1 && p["steps"].let { it != null && JsCoercion.isArray(it) }
+            is OpenUIObject -> !p.isHost && p["steps"].let { it != null && JsCoercion.isArray(it) }
             is OpenUIValue.Null, is OpenUIValue.Bool, is OpenUIValue.Num, is OpenUIValue.Str, is OpenUIArray, is OpenUIElement, is ReactiveAssign -> false
         }
         is Lowered.Expr, is LArr, is LElement -> false
+    }
+
+    /** A program object whose only field is `steps`: the shape converted to a typed plan. */
+    private fun isOwnPlan(v: Lowered): Boolean = when (v) {
+        is LObj -> v.keys.size == 1
+        is Lowered.Value -> (v.pv as? OpenUIObject)?.let { !it.isHost && it.size == 1 } == true
+        is Lowered.Expr, is LArr, is LElement -> false
+    }
+
+    /** A program object (not host data). */
+    private fun isProgramObject(v: Lowered): Boolean = when (v) {
+        is LObj -> true
+        is Lowered.Value -> (v.pv as? OpenUIObject)?.isHost == false
+        is Lowered.Expr, is LArr, is LElement -> false
+    }
+
+    /** A custom step read from program data: no real call made it (`ownSteps` drops it). */
+    private fun isForgedCustomStep(v: Lowered): Boolean =
+        isProgramObject(v) && str(OwnProperties.get(v, "type")) == "custom_action"
+
+    /**
+     * lang-core ownSteps: a plan read from data becomes a typed plan only in a plan's own shape, an
+     * object whose only field is `steps`. An object with other fields stays data and keeps them
+     * (lang-core `{ ...plan, steps }`), less forged custom steps, so a data model with a `steps` list
+     * still decodes, as in swift-lang.
+     */
+    fun ownSteps(v: Lowered, depth: Int): Lowered {
+        if (v.pv is OpenUIActionPlanValue || !isProgramPlan(v)) return v
+        if (isOwnPlan(v)) return toPlan(v, depth).lw()
+        val steps = OwnProperties.get(v, "steps")!!
+        val n = JsCoercion.arrayLength(steps)
+        var forged = false
+        val kept = ArrayList<Lowered>(n)
+        for (i in 0 until n) {
+            val item = JsCoercion.arrayItem(steps, i)
+            if (isForgedCustomStep(item)) forged = true else kept.add(item)
+        }
+        if (!forged) return v
+        val keys = OwnProperties.keys(v)
+        val b = LoweredObjectBuilder(keys.size)
+        for (k in keys) b.set(k, if (k == "steps") Values.array(kept) else OwnProperties.get(v, k)!!)
+        return b.build()
     }
 
     /** A plan-shaped program value as a typed plan; custom steps read from data are dropped (ownSteps). */
