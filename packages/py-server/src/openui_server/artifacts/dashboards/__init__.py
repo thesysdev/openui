@@ -10,7 +10,7 @@ from typing import Any, Literal, overload
 
 from ...core.act_as import acting_user
 from ...core.cloud_config import PromptOptions
-from ...core.errors import OpenUIApiError, invalid_input
+from ...core.errors import OpenUIApiError, invalid_input, invalid_response
 from ...core.http import AsyncHttp, JsonObject, SyncHttp, json_text
 from ...interpreter.execute import AsyncInterpreter, Interpreter, tool_definitions
 from ...interpreter.types import DataTool, ExecutionContext, ToolExecutionError, assert_context
@@ -86,9 +86,10 @@ def _first_choice(event: JsonObject) -> JsonObject | None:
 
 
 class Build:
-    """One dashboard build, round by round. Each round sends `request()`; the reply either says
-    the dashboard started, or holds tool calls whose results go back with `answer()`. OpenUI
-    Cloud keeps the build's turns, so each later round sends only the new results."""
+    """One dashboard build, round by round. Each round sends `request()` and streams the reply
+    through `feed()`; then `end_stream()` says the build is done, or leaves tool calls whose
+    results go back with `answer()`. OpenUI Cloud keeps the build's turns, so each later round
+    sends only the new results."""
 
     def __init__(
         self,
@@ -129,6 +130,7 @@ class Build:
         self.calls: list[JsonObject] = []
         self._streamed: dict[int, JsonObject] = {}
         self._finish: Any = None
+        self._said = False
 
     def request(self) -> JsonObject:
         body: JsonObject = {"model": self._options.model, "messages": self._messages}
@@ -144,28 +146,8 @@ class Build:
             body["app_id"] = self._options.app_id
         return body
 
-    def read(self, reply: JsonObject) -> str | None:
-        """The tool response once the dashboard started; else None, with `calls` to run."""
-        choice = _first_choice(reply)
-        message = choice.get("message") if choice else None
-        if (
-            choice
-            and choice.get("finish_reason") == "stop"
-            and isinstance(message, dict)
-            and isinstance(message.get("content"), str)
-            and message["content"]
-        ):
-            return str(message["content"])
-        calls = message.get("tool_calls") if isinstance(message, dict) else None
-        artifact_id, version = reply.get("artifact_id"), reply.get("artifact_version")
-        if not isinstance(calls, list) or not calls or not isinstance(artifact_id, str):
-            raise _not_started()
-        self.calls, self.artifact_id = calls, artifact_id
-        self.version = version if isinstance(version, str) else None
-        return None
-
     def start_stream(self) -> None:
-        self._streamed, self._finish = {}, None
+        self._streamed, self._finish, self._said = {}, None, False
 
     def feed(self, chunk: JsonObject) -> str | None:
         """One streamed event: the text to yield, if it has any."""
@@ -190,11 +172,18 @@ class Build:
         if choice.get("finish_reason"):
             self._finish = choice["finish_reason"]
         content = delta.get("content")
-        return content if isinstance(content, str) and content else None
+        if not isinstance(content, str) or not content:
+            return None
+        self._said = True
+        return content
 
     def end_stream(self) -> bool:
         """True once the build is done; False with `calls` to run."""
         if self._finish == "stop":
+            # The last round always says how the build ended; without that, there's nothing to
+            # return.
+            if not self._said:
+                raise invalid_response()
             return True
         if self._finish is None:
             raise OpenUIApiError(
@@ -214,14 +203,14 @@ class Build:
 
 
 class Dashboard:
-    """Creates, edits and reads live dashboards. `create` and `edit` first run the model's tool
-    rounds against your tools (typically 20-45 s), then return, once the dashboard starts
-    generating, the tool response: return it from your tool as is, and pass it to the renderer.
-    A plain call doesn't report a failure after that point.
+    """Creates, edits and reads live dashboards. `create` and `edit` run the model's tool rounds
+    against your tools (typically 20-45 s) and the generation, then return once the dashboard is
+    saved or failed, with a message saying which: return it from your tool as is, and pass it to
+    the renderer.
 
-    With `stream=True` they yield two messages instead: one as soon as the dashboard has an id
-    (render it from then on), and the last once it's saved or failed, saying which. Each carries
-    the dashboard's reference; return the last one to your model."""
+    With `stream=True` they also yield a message as soon as the dashboard has an id, so the
+    renderer shows the build. Each carries the dashboard's reference; return the last one to your
+    model."""
 
     def __init__(self, http: SyncHttp, options: Options, tools: Mapping[str, DataTool]) -> None:
         self._http, self._options, self._tools = http, options, tools
@@ -247,7 +236,7 @@ class Dashboard:
         """Builds a dashboard for `context["user_id"]`. Until they share it, only they can read,
         edit and run it. `prompt` is all the model sees, so include any data it needs."""
         build = self._build(context, prompt, title=title)
-        return self._streamed(build) if stream else self._start(build)
+        return self._streamed(build) if stream else self._wait(build)
 
     @overload
     def edit(
@@ -270,7 +259,7 @@ class Dashboard:
         if not isinstance(id, str) or not id:
             raise invalid_input("id is required")
         build = self._build(context, prompt, id=id)
-        return self._streamed(build) if stream else self._start(build)
+        return self._streamed(build) if stream else self._wait(build)
 
     def get(self, *, id: str, context: ExecutionContext) -> Artifact:
         """Reads a dashboard the user can open: their own, or one shared with them. Give the
@@ -315,13 +304,12 @@ class Dashboard:
             messages.append(tool_message(call["id"], content))
         return messages
 
-    def _start(self, build: Build) -> str:
-        while True:
-            # Not streamed: OpenUI Cloud replies at once and keeps generating.
-            content = build.read(self._http.send("POST", DASHBOARD_ROUTE, body=build.request()))
-            if content is not None:
-                return content
-            build.answer(self._run_round(build))
+    def _wait(self, build: Build) -> str:
+        """Runs the build to its end: the last message says whether it was saved or failed."""
+        last = ""
+        for message in self._streamed(build):
+            last = message
+        return last
 
     def _streamed(self, build: Build) -> Iterator[str]:
         while True:
@@ -366,7 +354,7 @@ class AsyncDashboard:
         self, *, title: str, prompt: str, context: ExecutionContext, stream: bool = False
     ) -> str | AsyncIterator[str]:
         build = await self._build(context, prompt, title=title)
-        return self._streamed(build) if stream else await self._start(build)
+        return self._streamed(build) if stream else await self._wait(build)
 
     @overload
     async def edit(
@@ -387,7 +375,7 @@ class AsyncDashboard:
         if not isinstance(id, str) or not id:
             raise invalid_input("id is required")
         build = await self._build(context, prompt, id=id)
-        return self._streamed(build) if stream else await self._start(build)
+        return self._streamed(build) if stream else await self._wait(build)
 
     async def get(self, *, id: str, context: ExecutionContext) -> Artifact:
         assert_context(context)
@@ -432,13 +420,11 @@ class AsyncDashboard:
 
         return list(await asyncio.gather(*(run(call) for call in build.calls)))
 
-    async def _start(self, build: Build) -> str:
-        while True:
-            reply = await self._http.send("POST", DASHBOARD_ROUTE, body=build.request())
-            content = build.read(reply)
-            if content is not None:
-                return content
-            build.answer(await self._run_round(build))
+    async def _wait(self, build: Build) -> str:
+        last = ""
+        async for message in self._streamed(build):
+            last = message
+        return last
 
     async def _streamed(self, build: Build) -> AsyncIterator[str]:
         while True:
