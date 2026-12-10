@@ -11,6 +11,7 @@ import pytest
 from support import GOLDEN, FakeCloud, drain, settle, sse
 
 from openui_server import DataTool, OpenUIApiError, ToolExecutionError
+from openui_server.core.http import json_text
 
 ROUTE = "/v1/dashboard/chat/completions"
 EXECUTE = "/v1/app/execute"
@@ -64,6 +65,26 @@ def dashboards(cloud: FakeCloud, kind: str, library: dict[str, Any], **options: 
     openui = cloud.client(kind, app_id="app1")
     options.setdefault("tools", {"get_sales": sales_tool(kind)})
     return openui.define_dashboard(library=library, model="anthropic/claude-sonnet-4.6", **options)
+
+
+REVENUE_ROWS: list[dict[str, Any]] = [
+    {"region": "EMEA", "revenue": 1200.5},
+    {"region": "APAC", "revenue": float("nan")},
+    {"region": "LATAM", "revenue": float("inf")},
+    {"region": "NA", "revenue": float("-inf")},
+]
+REVENUE_TEXT = (
+    '[{"region":"EMEA","revenue":1200.5},{"region":"APAC","revenue":null},'
+    '{"region":"LATAM","revenue":null},{"region":"NA","revenue":null}]'
+)
+
+
+def revenue_tool(result: Any) -> DataTool:
+    return DataTool(
+        description="Revenue by region",
+        parameters={"type": "object"},
+        execute=lambda args, context: result,
+    )
 
 
 async def test_first_request_matches_typescript(
@@ -148,6 +169,85 @@ async def test_tool_rounds_run_tools_and_saved_scripts(
     assert script[1].body["state"] == "s1"
     assert script[1].body["tool_results"] == [
         {"type": "function_call_output", "call_id": "k1", "output": '{"rows":{"r":1},"user":"u1"}'}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (float("nan"), "null"),
+        (float("inf"), "null"),
+        (float("-inf"), "null"),
+        ([float("nan"), float("inf")], "[null,null]"),
+        ({"revenue": float("-inf")}, '{"revenue":null}'),
+        ((float("nan"), 1), "[null,1]"),
+        ("Infinity", '"Infinity"'),
+        ([1200.5, None], "[1200.5,null]"),
+    ],
+)
+def test_json_text_writes_non_finite_floats_as_null(value: Any, expected: str) -> None:
+    assert json_text(value) == expected
+
+
+async def test_tool_round_writes_non_finite_floats_as_null(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    cloud.on("POST", ROUTE, tool_calls(("t1", "get_revenue", "{}")), started())
+    board = dashboards(cloud, kind, library, tools={"get_revenue": revenue_tool(REVENUE_ROWS)})
+    await settle(
+        board.create(title="Revenue", prompt="Revenue by region", context={"user_id": "u1"})
+    )
+    round_two = [s for s in cloud.sent if s.path == ROUTE][1].body
+    assert [m["content"] for m in round_two["messages"]] == [REVENUE_TEXT]
+
+
+async def test_script_run_writes_non_finite_floats_as_null(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "get_revenue", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"get_revenue": revenue_tool(REVENUE_ROWS)})
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    sent = [s for s in cloud.sent if s.path == EXECUTE]
+    assert sent[1].body["tool_results"] == [
+        {"type": "function_call_output", "call_id": "k1", "output": REVENUE_TEXT}
+    ]
+
+
+async def test_script_run_still_rejects_a_circular_result(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    circular: list[Any] = []
+    circular.append(circular)
+    cloud.on(
+        "POST",
+        EXECUTE,
+        {
+            "status": "tool_calls",
+            "state": "s1",
+            "calls": [{"call_id": "k1", "name": "get_revenue", "arguments": "{}"}],
+        },
+        {"status": "done", "result": None},
+    )
+    board = dashboards(cloud, kind, library, tools={"get_revenue": revenue_tool(circular)})
+    await settle(board.interpreter.execute({"name": "q1", "id": "art_1"}, {"user_id": "u1"}))
+    sent = [s for s in cloud.sent if s.path == EXECUTE]
+    assert sent[1].body["tool_results"] == [
+        {
+            "call_id": "k1",
+            "error": {
+                "code": "bad_tool_result",
+                "message": "Tool result must be JSON serializable",
+            },
+        }
     ]
 
 
