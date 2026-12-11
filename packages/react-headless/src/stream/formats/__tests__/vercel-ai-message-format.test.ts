@@ -11,6 +11,50 @@ describe("vercelAIMessageFormat", () => {
       ).toEqual([{ id: "user-1", role: "user", parts: [{ type: "text", text: "Hello" }] }]);
     });
 
+    it("converts AG-UI image parts (data and url source) to UIMessage file parts", () => {
+      const messages: Message[] = [
+        {
+          id: "user-img",
+          role: "user",
+          content: [
+            { type: "text", text: "Analyse these two" },
+            {
+              type: "image",
+              source: { type: "data", value: "iVBORw0KGgo=", mimeType: "image/png" },
+            },
+            {
+              type: "image",
+              source: {
+                type: "url",
+                value: "https://example.com/photo.jpg",
+                mimeType: "image/jpeg",
+              },
+            },
+          ],
+        },
+      ];
+
+      expect(vercelAIMessageFormat.toApi(messages)).toEqual([
+        {
+          id: "user-img",
+          role: "user",
+          parts: [
+            { type: "text", text: "Analyse these two" },
+            {
+              type: "file",
+              mediaType: "image/png",
+              url: "data:image/png;base64,iVBORw0KGgo=",
+            },
+            {
+              type: "file",
+              mediaType: "image/jpeg",
+              url: "https://example.com/photo.jpg",
+            },
+          ],
+        },
+      ]);
+    });
+
     it("converts AG-UI multimodal content to UIMessage file parts", () => {
       const messages: Message[] = [
         {
