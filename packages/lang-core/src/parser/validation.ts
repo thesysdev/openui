@@ -1,4 +1,4 @@
-import { isASTNode } from "./ast";
+import { isASTNode, type ASTNode } from "./ast";
 import {
   isElementNode,
   type ElementNode,
@@ -136,7 +136,15 @@ export type ValidationIssue =
   | { code: "null-required"; signature?: string }
   | { code: "unknown-component"; available?: string[] }
   | { code: "inline-reserved" }
-  | { code: "excess-args"; declared: number; got: number }
+  | {
+      code: "excess-args";
+      declared: number;
+      got: number;
+      /** The dropped args, in source order — already materialized, so hosts can read their values. */
+      dropped?: ASTNode[];
+      /** "warning" when every dropped arg was null: nothing was lost, the program still renders. */
+      severity?: "warning";
+    }
   | { code: "unknown-function" }
   | { code: "query-cycle"; cycle: string[] }
   | { code: "no-root"; reason: "missing" | "not-component" | "fallback" };
@@ -153,8 +161,13 @@ function validationMessage(component: string, path: string, issue: ValidationIss
       return `Unknown component "${component}" — not found in catalog or builtins${issue.available?.length ? `. Available components: ${issue.available.join(", ")}` : ""}`;
     case "inline-reserved":
       return `${component}() must be declared as a top-level statement, not used inline as a value`;
-    case "excess-args":
-      return `${component} takes ${issue.declared} arg(s), got ${issue.got} (${issue.got - issue.declared} excess dropped)`;
+    case "excess-args": {
+      const excess = issue.got - issue.declared;
+      const detail = issue.dropped?.length
+        ? `: ${issue.dropped.map(describeDroppedArg).join(", ")}`
+        : "";
+      return `${component} takes ${issue.declared} arg(s), got ${issue.got} (${excess} excess dropped${detail})`;
+    }
     case "unknown-function":
       return `Unknown function "@${component}": not a built-in or action step. The call evaluates to null`;
     case "query-cycle":
@@ -170,6 +183,57 @@ function validationMessage(component: string, path: string, issue: ValidationIss
   }
 }
 
+/**
+ * Short rendering of a dropped arg for the message — what the model wrote
+ * that the component never saw. `null` reads as `null`, a string as `"text"`,
+ * a component call as `Name(...)`.
+ */
+function describeDroppedArg(node: ASTNode): string {
+  switch (node.k) {
+    case "Str":
+    case "Num":
+    case "Bool":
+      return JSON.stringify(node.v);
+    case "Null":
+      return "null";
+    case "Arr":
+      return `[${node.els.map(describeDroppedArg).join(", ")}]`;
+    case "Obj":
+      return `{${node.entries.map(([k, v]) => `${k}: ${describeDroppedArg(v)}`).join(", ")}}`;
+    case "Comp":
+      return `${node.name}(...)`;
+    case "Ref":
+    case "Ph":
+    case "StateRef":
+    case "RuntimeRef":
+      return node.n;
+    case "BinOp":
+      return `${describeDroppedArg(node.left)} ${node.op} ${describeDroppedArg(node.right)}`;
+    case "UnaryOp":
+      return `${node.op}${describeDroppedArg(node.operand)}`;
+    case "Ternary":
+      return "a conditional";
+    case "Member":
+      return `${describeDroppedArg(node.obj)}.${node.field}`;
+    case "Index":
+      return `${describeDroppedArg(node.obj)}[...]`;
+    case "Assign":
+      return node.target;
+  }
+}
+
+/**
+ * Severity an issue carries: "warning" when the program still renders.
+ * The `no-root` fallback renders another statement, and excess args that are
+ * all null lose nothing — every other issue means the program does not show
+ * what the model wrote.
+ */
+function issueSeverity(issue: ValidationIssue): "warning" | undefined {
+  if (issue.code === "no-root") return issue.reason === "fallback" ? "warning" : undefined;
+  if (issue.code === "excess-args") return issue.severity;
+  return undefined;
+}
+
 /** Append a validation error, deriving its message from the structured issue. */
 export function pushValidationIssue(
   ctx: MaterializeCtx,
@@ -177,14 +241,15 @@ export function pushValidationIssue(
   path: string,
   issue: ValidationIssue,
 ): void {
+  const severity = issueSeverity(issue);
   ctx.errors.push({
     code: issue.code,
     component,
     path,
     message: validationMessage(component, path, issue),
     statementId: ctx.currentStatementId,
-    ...(issue.code === "no-root" &&
-      issue.reason === "fallback" && { severity: "warning" as const }),
+    ...(severity && { severity }),
+    ...(issue.code === "excess-args" && issue.dropped && { dropped: issue.dropped }),
   });
 }
 
