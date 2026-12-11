@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Intelligent UI's dark canvas (IntelligentTheme.Dark.colors.canvas). -->
+    <color name="canvas">#FF171717</color>
+
+    <style name="Theme.Orders" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+    </style>
+</resources>
