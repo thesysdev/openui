@@ -14,7 +14,8 @@ export const SelectFilterComponent = defineComponent({
 });
 function SelectFilterView({ props }: ComponentRenderProps<SelectFilterSchemaProps>) {
   const streaming = useIsStreaming();
-  const field = useFilterField(props.value, "select", props.label, props.options);
+  const list = options(props.options);
+  const field = useFilterField(props.value, "select", props.label, list);
   return (
     <SelectFilter
       {...props}
@@ -22,7 +23,7 @@ function SelectFilterView({ props }: ComponentRenderProps<SelectFilterSchemaProp
       value={field.value}
       onChange={field.setValue}
       streaming={streaming}
-      options={options(props.options)}
+      options={list}
     />
   );
 }
