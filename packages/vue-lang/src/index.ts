@@ -1,3 +1,5 @@
+import "./devtoolsBootstrap.js";
+
 // ─── Component definition ───
 
 export { action, defineAction, defineFunction, steps, tagSchemaId } from "@openuidev/lang-core";

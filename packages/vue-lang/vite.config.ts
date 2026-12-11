@@ -15,7 +15,7 @@ export default defineConfig({
 		},
 		rollupOptions: {
 			// Every lang-core entry stays external: one copy of lang-core per app (brands, registry).
-			external: [/^vue$/, /^zod(\/.*)?$/, /^@openuidev\/lang-core(\/.*)?$/],
+			external: [/^vue$/, /^zod(\/.*)?$/, /^@openuidev\/(lang-core|devtools)(\/.*)?$/],
 		},
 	},
 	test: {

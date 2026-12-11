@@ -64,10 +64,13 @@ interface ErrorReporter {
    */
   setRenderError(owner: object, failure: RenderFailure | null, isStreaming: boolean): boolean;
   clearRenderErrors(): void;
+  /** The list last delivered (`[]` while streaming). */
+  current(): OpenUIError[];
 }
 
 export function createErrorReporter(): ErrorReporter {
   let lastErrorKey = "";
+  let lastErrors: OpenUIError[] = [];
   // One render error per element boundary, listed after the runtime errors.
   const renderErrors = new Map<object, OpenUIError>();
   // Boundaries that failed while streaming and have not rendered since.
@@ -85,6 +88,7 @@ export function createErrorReporter(): ErrorReporter {
         // while the next response is being generated.
         if (lastErrorKey !== "") {
           lastErrorKey = "";
+          lastErrors = [];
           onError?.([]);
         }
         return;
@@ -128,6 +132,7 @@ export function createErrorReporter(): ErrorReporter {
       if (errorKey === lastErrorKey) return;
 
       lastErrorKey = errorKey;
+      lastErrors = errors;
       if (onError) {
         onError(errors);
       } else if (errors.length > 0) {
@@ -152,6 +157,8 @@ export function createErrorReporter(): ErrorReporter {
       renderErrors.set(owner, error);
       return true;
     },
+
+    current: () => lastErrors,
 
     clearRenderErrors() {
       renderErrors.clear();

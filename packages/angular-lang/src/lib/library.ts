@@ -9,8 +9,13 @@ import {
   type LibraryExtension as CoreLibraryExtension,
   type DefinedAction,
 } from "@openuidev/lang-core";
+import { publishedLibrary } from "@openuidev/lang-core/runtime";
 import type { z } from "zod/v4";
 import type { $ZodObject, $ZodType } from "zod/v4/core";
+import { autoMountDevtools } from "./devtools";
+
+/** Angular's dev-mode flag; false in production builds. */
+declare const ngDevMode: unknown;
 
 export type {
   ComponentGroup,
@@ -98,5 +103,11 @@ export function defineComponent<
 export function createLibrary<A extends AnyAction = never>(
   input: LibraryDefinition<A>,
 ): Required<Library<A>> {
-  return coreCreateLibrary<ComponentRenderer, A>(input);
+  const library = coreCreateLibrary<ComponentRenderer, A>(input);
+  // Dev mode only: Angular's production builds set ngDevMode to false and drop this branch.
+  if (typeof ngDevMode === "undefined" || ngDevMode) {
+    autoMountDevtools();
+    return publishedLibrary(library);
+  }
+  return library;
 }
