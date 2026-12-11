@@ -324,6 +324,14 @@ export function ArtifactRendererRoot({
   interpreterRef.current = interpreter;
   const requestRef = useRef<{ id: typeof id; version?: string }>({ id });
   requestRef.current = { id, version: stream.version };
+  // Another artifact: its data starts clean, as with a new `key`. Reset while rendering, so
+  // the new artifact's first calls count from zero.
+  const [dataFor, setDataFor] = useState(id);
+  if (dataFor !== id) {
+    setDataFor(id);
+    setInFlight(0);
+    setToolErrors({});
+  }
 
   // A call refused because the artifact moved on: the store says whether to run
   // the queries again (once per refused version) or show the error.
@@ -353,14 +361,14 @@ export function ArtifactRendererRoot({
       getRequest: () => requestRef.current,
       onStart: () => setInFlight((count) => count + 1),
       onSettle: (toolName, message, detail) => {
+        // A call for the artifact this renderer showed before: it was counted and cleared then.
+        if (detail.id !== requestRef.current.id) return;
         setInFlight((count) => Math.max(0, count - 1));
         const report = reportVersionMismatchRef.current;
-        if (detail?.code !== "ARTIFACT_VERSION_MISMATCH" || !detail.version || !report) {
+        if (detail.code !== "ARTIFACT_VERSION_MISMATCH" || !detail.version || !report) {
           setToolError(toolName, message);
           return;
         }
-        // A call for the artifact this renderer showed before.
-        if (detail.id !== requestRef.current.id) return;
         const refused = { id: detail.id, version: detail.version };
         void report(refused.version).then((answer) => {
           if (refused.id !== requestRef.current.id) return;
