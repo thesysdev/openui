@@ -10,8 +10,10 @@ import com.openui.compose.OpenUIPromptOptions
 private fun program(title: String, vararg lines: String): String = title + "\n\n" + lines.joinToString("\n")
 
 /**
- * The prompt options for this library. Declare a copy with your own rules next to your library and
- * name it in `openui { promptOptions = ... }` to export it with the spec.
+ * The prompt options for this library. Name them in full to export them with the spec,
+ * `openui { promptOptions = "com.openui.intelligentui.IntelligentUIPromptOptions" }`, or add your own
+ * rules in a `val` of your module and name that:
+ * `val AppPromptOptions = IntelligentUIPromptOptions.with { additionalRules += "Never make up orders." }`.
  */
 public val IntelligentUIPromptOptions: OpenUIPromptOptions by lazy {
     OpenUIPromptOptions(

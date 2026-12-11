@@ -27,7 +27,8 @@ import org.gradle.process.ExecOperations;
  * Writes the LibrarySpec JSON of the module's exported library ({@code openui { library = "AppLibrary" }}): runs
  * {@code com.openui.compose.OpenUISpecExport} on the JVM with the module's classes (building a library
  * never touches Android or Compose UI). The processor records the library in
- * {@code META-INF/openui/exported-library.txt} under the KSP resources folder.
+ * {@code META-INF/openui/exported-library.txt} under the KSP resources folder, and the prompt options
+ * ({@code openui { promptOptions = "AppPromptOptions" }}), when named, in {@code exported-prompt-options.txt}.
  *
  * <p>Cacheable: the spec is a pure function of the classpath, the KSP resources and the inputs below.
  */
@@ -68,11 +69,6 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
     @org.gradle.api.tasks.Optional
     public abstract org.gradle.api.provider.Property<Boolean> getFailWithoutLibrary();
 
-    /** {@code openui { promptOptions = ... }}: the prompt options next to the library, written into the spec. */
-    @org.gradle.api.tasks.Input
-    @org.gradle.api.tasks.Optional
-    public abstract org.gradle.api.provider.Property<String> getPromptOptions();
-
     @TaskAction
     public void export() throws Exception {
         File marker = getKspResources().file("META-INF/openui/exported-library.txt").get().getAsFile();
@@ -84,12 +80,15 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
             throw new GradleException("openuiExportSpec" + getVariantName().map(v -> " (variant " + v + ")").getOrElse("") + ": no exported library. Name it in build.gradle.kts: `openui { library = \"AppLibrary\" }` for `val AppLibrary = OpenUILibrary(root = ..., components = listOf(...))`.");
         String reference = Files.readString(marker.toPath(), StandardCharsets.UTF_8).trim();
         String out = getSpecFile().get().getAsFile().getAbsolutePath();
+        // The prompt options the processor found (it fails the build for a name it cannot find).
+        File options = getKspResources().file("META-INF/openui/exported-prompt-options.txt").get().getAsFile();
+        String promptOptions = options.isFile() ? Files.readString(options.toPath(), StandardCharsets.UTF_8).trim() : null;
         getExec().javaexec(spec -> {
             spec.classpath(getClasspath());
             for (RegularFile f : getClassJars().get()) spec.classpath(f.getAsFile());
             for (Directory d : getClassDirs().get()) spec.classpath(d.getAsFile());
             spec.getMainClass().set("com.openui.compose.OpenUISpecExport");
-            spec.args(getPromptOptions().isPresent() ? List.of(reference, out, getPromptOptions().get()) : List.of(reference, out));
+            spec.args(promptOptions != null ? List.of(reference, out, promptOptions) : List.of(reference, out));
         });
     }
 }

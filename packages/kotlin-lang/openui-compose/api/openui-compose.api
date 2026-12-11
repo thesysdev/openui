@@ -300,17 +300,6 @@ public final class com/openui/compose/OpenUIPromptOptions {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Ljava/util/List;
-	public final fun component5 ()Ljava/lang/Boolean;
-	public final fun component6 ()Ljava/lang/Boolean;
-	public final fun component7 ()Ljava/lang/Boolean;
-	public final fun component8 ()Ljava/lang/Boolean;
-	public final fun component9 ()Ljava/lang/Boolean;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lcom/openui/compose/OpenUIPromptOptions;
-	public static synthetic fun copy$default (Lcom/openui/compose/OpenUIPromptOptions;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/openui/compose/OpenUIPromptOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdditionalRules ()Ljava/util/List;
 	public final fun getBindings ()Ljava/lang/Boolean;
@@ -323,6 +312,26 @@ public final class com/openui/compose/OpenUIPromptOptions {
 	public final fun getToolExamples ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun with (Lkotlin/jvm/functions/Function1;)Lcom/openui/compose/OpenUIPromptOptions;
+}
+
+public final class com/openui/compose/OpenUIPromptOptions$Builder {
+	public static final field $stable I
+	public final fun getAdditionalRules ()Ljava/util/List;
+	public final fun getBindings ()Ljava/lang/Boolean;
+	public final fun getBuiltinFunctions ()Ljava/lang/Boolean;
+	public final fun getEditMode ()Ljava/lang/Boolean;
+	public final fun getExamples ()Ljava/util/List;
+	public final fun getInlineMode ()Ljava/lang/Boolean;
+	public final fun getPreamble ()Ljava/lang/String;
+	public final fun getToolCalls ()Ljava/lang/Boolean;
+	public final fun getToolExamples ()Ljava/util/List;
+	public final fun setBindings (Ljava/lang/Boolean;)V
+	public final fun setBuiltinFunctions (Ljava/lang/Boolean;)V
+	public final fun setEditMode (Ljava/lang/Boolean;)V
+	public final fun setInlineMode (Ljava/lang/Boolean;)V
+	public final fun setPreamble (Ljava/lang/String;)V
+	public final fun setToolCalls (Ljava/lang/Boolean;)V
 }
 
 public final class com/openui/compose/OpenUIQueryState {

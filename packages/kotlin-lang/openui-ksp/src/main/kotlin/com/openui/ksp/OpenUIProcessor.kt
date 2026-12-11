@@ -24,7 +24,7 @@ import java.io.File
 public class OpenUIProcessorProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor = OpenUIProcessor(
         environment.codeGenerator, environment.logger, environment.options["openui.library"], environment.options["openui.moduleName"],
-        environment.options["openui.compilation"],
+        environment.options["openui.compilation"], environment.options["openui.promptOptions"],
     )
 }
 
@@ -84,6 +84,12 @@ public class OpenUIProcessor(
      * source folders: a compilation's files may sit in several (`src/main`, `src/debug`, `src/paid`).
      */
     internal val compilationOption: String? = null,
+    /**
+     * KSP option `openui.promptOptions` (Gradle `openui { promptOptions = "AppPromptOptions" }`): the
+     * `OpenUIPromptOptions` `openuiExportSpec` writes into the spec. A simple name is a `val` of this
+     * module (top-level in any file, or in a top-level object); a qualified one may be a dependency's.
+     */
+    internal val promptOptionsOption: String? = null,
 ) : SymbolProcessor {
     internal val sources = HashMap<String, String>()
 
@@ -111,6 +117,7 @@ public class OpenUIProcessor(
 
     override fun finish() {
         writeModule()
+        finishPromptOptions()
         val lib = libraryOption?.takeIf { it.isNotEmpty() }
         if (lib != null && exported == null) {
             val pending = pendingLibrary
@@ -129,6 +136,12 @@ public class OpenUIProcessor(
     internal var exported: String? = null
     internal var pendingLibrary: String? = null
 
+    /** The JVM reference of the exported prompt options once written, of ones whose type resolves only after their round, and whether the name was looked up. */
+    internal var exportedPromptOptions: String? = null
+    internal var pendingPromptOptions: String? = null
+    internal var promptOptionsDeclared: Boolean = false
+    internal var promptOptionsLookedUp: Boolean = false
+
     // ---------------------------------------------------------------------------------------------
     // Rounds.
 
@@ -136,6 +149,7 @@ public class OpenUIProcessor(
         round = resolver
         val deferred = ArrayList<KSAnnotated>()
         libraryFromOption(resolver)
+        promptOptionsFromOption(resolver)
         val typed = resolver.getSymbolsWithAnnotation(COMPONENT).toList()
         val actionClasses = resolver.getSymbolsWithAnnotation(ACTION).toList()
         val functionDecls = resolver.getSymbolsWithAnnotation(FUNCTION).toList()

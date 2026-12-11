@@ -428,12 +428,17 @@ The export loads the library on the JVM: keep top-level declarations in its file
 `NoClassDefFoundError: android/...`.
 
 The file is lang-core's LibrarySpec plus `tools`; the app never sends it. To give the model your own rules and
-examples, declare `OpenUIPromptOptions` next to the library (the same file or object) and name it:
-`openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }`. The file then holds them as
-`promptOptions`, as `openui generate --spec` writes them for a web library.
+examples, declare `OpenUIPromptOptions` as a `val` (top-level in any file of the module, or in a top-level
+object) and name it: `openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }`. The file then
+holds them as `promptOptions`, as `openui generate --spec` writes them for a web library. A dependency's
+options are named in full (`promptOptions = "com.openui.intelligentui.IntelligentUIPromptOptions"`). A name
+the build cannot find, or that is not an `OpenUIPromptOptions`, fails the build with the fix.
 
 ```kotlin
 val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf("Show orders with the get_orders tool; never make up orders."))
+
+// Or start from a component library's and add to them:
+val AppPromptOptions = IntelligentUIPromptOptions.with { additionalRules += "Never make up orders." }
 ```
 
 On the backend, build the system prompt with lang-core:
