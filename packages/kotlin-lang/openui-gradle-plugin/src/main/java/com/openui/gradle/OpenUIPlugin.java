@@ -21,7 +21,8 @@ import org.gradle.api.provider.Provider;
  *   {@code openui { moduleName = "Flights" }} for {@code FlightsOpenUI}; a test compilation's is
  *   {@code AppTestOpenUI}), telling each KSP task which compilation it runs for;</li>
  *   <li>registers {@code openuiExportSpec}, which writes the spec of the module's
- *   library ({@code openui { library = "AppLibrary" }}) from the variant {@code openui { variant = "..." }},
+ *   library ({@code openui { library = "AppLibrary" }}), with its prompt options when named
+ *   ({@code promptOptions = "AppPromptOptions"}), from the variant {@code openui { variant = "..." }},
  *   default the first debug variant.</li>
  * </ul>
  * The runtime is an Android library, so the module must be an Android app or library module, and it must
@@ -60,6 +61,8 @@ public class OpenUIPlugin implements Plugin<Project> {
             KspExtension ksp = project.getExtensions().getByType(KspExtension.class);
             // `openui { library = "AppLibrary" }`: the library the processor records for openuiExportSpec.
             ksp.arg("openui.library", ext.getLibrary().orElse(""));
+            // `openui { promptOptions = "AppPromptOptions" }`: the prompt options the processor records for openuiExportSpec.
+            ksp.arg("openui.promptOptions", ext.getPromptOptions().orElse(""));
             // The module object `<moduleName>OpenUI`: from the Gradle path unless set.
             ksp.arg("openui.moduleName", ext.getModuleName().orElse(project.provider(() -> moduleName(project))));
             // Each KSP task runs for one compilation: main ones (every variant and flavor, KMP common)

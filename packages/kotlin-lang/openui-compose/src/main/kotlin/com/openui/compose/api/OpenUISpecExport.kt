@@ -13,9 +13,11 @@ import java.io.File
  * (`com.example.Libraries.App`), a function without arguments of either, or an extension property
  * on [OpenUILibrary.Companion] (`com.example.components.StandardLibraryKt.Standard`) giving an
  * [OpenUILibrary]. The OpenUI Gradle plugin passes the module's exported library (`openui { library = "AppLibrary" }`).
- * The optional third argument names [OpenUIPromptOptions] declared next to the library, a top-level
- * `val` in the same file or a `val` of the same object (`openui { promptOptions = "AppPromptOptions" }`):
- * the file is then `{...spec, promptOptions}`, as `openui generate --spec` writes it. Not used at runtime.
+ * The optional third argument is an [OpenUIPromptOptions] the same way, `<class>.<property>` (a top-level
+ * `val` of any file of the module or of a dependency, or a `val` of an `object`): openui-ksp finds the
+ * one `openui { promptOptions = "AppPromptOptions" }` names and records its reference, which the Gradle
+ * plugin passes here. The file is then `{...spec, promptOptions}`, as `openui generate --spec` writes it.
+ * Not used at runtime.
  */
 @OpenUIInternalApi
 public object OpenUISpecExport {
@@ -27,11 +29,10 @@ public object OpenUISpecExport {
         val loaded = load(args[0])
         val library = loaded as? OpenUILibrary
             ?: throw IllegalArgumentException("openuiExportSpec: ${args[0]} is not an OpenUILibrary (${loaded?.javaClass?.name})")
-        val promptOptions = args.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { name ->
-            val reference = args[0].substringBeforeLast('.') + "." + name
-            load(reference, "the prompt options `$name` must be next to the library (the same file or object)")
-                as? OpenUIPromptOptions
-                ?: throw IllegalArgumentException("openuiExportSpec: $reference is not an OpenUIPromptOptions")
+        val promptOptions = args.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { reference ->
+            val value = load(reference)
+            value as? OpenUIPromptOptions
+                ?: throw IllegalArgumentException("openuiExportSpec: $reference is not an OpenUIPromptOptions (${value?.javaClass?.name})")
         }
         val out = File(args[1])
         out.absoluteFile.parentFile?.mkdirs()
@@ -39,7 +40,7 @@ public object OpenUISpecExport {
         println("openuiExportSpec: ${library.componentNames.size} components" + (if (promptOptions != null) " and prompt options" else "") + " -> ${out.path}")
     }
 
-    private fun load(reference: String, hint: String? = null): Any? {
+    private fun load(reference: String): Any? {
         val dot = reference.lastIndexOf('.')
         require(dot > 0) { "openuiExportSpec: \"$reference\" is not <class>.<property>" }
         val className = reference.substring(0, dot)
@@ -55,7 +56,7 @@ public object OpenUISpecExport {
         // A companion extension (`OpenUILibrary.Standard`) takes the companion as its one argument.
         val method = named.firstOrNull { it.parameterCount == 0 }
             ?: named.firstOrNull { it.parameterCount == 1 && it.parameterTypes[0] == OpenUILibrary.Companion::class.java }
-            ?: throw IllegalArgumentException("openuiExportSpec: $className has no property $property" + (hint?.let { ": $it" } ?: ""))
+            ?: throw IllegalArgumentException("openuiExportSpec: $className has no property $property")
         val receiver = if (java.lang.reflect.Modifier.isStatic(method.modifiers)) null else instance
         return if (method.parameterCount == 1) method.invoke(receiver, OpenUILibrary.Companion) else method.invoke(receiver)
     }

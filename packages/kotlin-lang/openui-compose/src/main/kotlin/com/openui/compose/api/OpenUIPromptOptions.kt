@@ -16,29 +16,100 @@ import com.openui.lang.OpenUIValue
  * val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf("Never make up orders."))
  * ```
  *
+ * [with] starts from other options, such as a component library's:
+ *
+ * ```kotlin
+ * val AppPromptOptions = IntelligentUIPromptOptions.with { additionalRules += "Never make up orders." }
+ * ```
+ *
  * The backend reads `const { promptOptions, ...library } = spec` and passes both to lang-core's
  * `generateSystemPrompt`.
+ *
+ * Not a data class, so that a field added later (as react-lang's `PromptOptions` grows) does not
+ * break code compiled against this version: there is no `copy` or `componentN` whose signature would
+ * change. Change options with [with] instead.
  */
-public data class OpenUIPromptOptions(
+public class OpenUIPromptOptions(
     /** Replaces the prompt's opening line. */
-    val preamble: String? = null,
+    public val preamble: String? = null,
     /** Rules appended to the prompt's own. */
-    val additionalRules: List<String> = emptyList(),
+    public val additionalRules: List<String> = emptyList(),
     /** Example programs. */
-    val examples: List<String> = emptyList(),
+    public val examples: List<String> = emptyList(),
     /** Example programs that call tools (`Query`, `Mutation`). */
-    val toolExamples: List<String> = emptyList(),
+    public val toolExamples: List<String> = emptyList(),
     /** Teach `$variables`, `@Set` and `@Reset` (lang-core's default: on when tool calls are). */
-    val bindings: Boolean? = null,
+    public val bindings: Boolean? = null,
     /** Teach `Query()`, `Mutation()` and `@Run` (lang-core's default: on when the spec has tools). */
-    val toolCalls: Boolean? = null,
+    public val toolCalls: Boolean? = null,
     /** List the built-in functions (lang-core's default: on with bindings or tool calls). */
-    val builtinFunctions: Boolean? = null,
+    public val builtinFunctions: Boolean? = null,
     /** Teach answers that edit the previous program. */
-    val editMode: Boolean? = null,
+    public val editMode: Boolean? = null,
     /** Teach answers that mix text and code fences. */
-    val inlineMode: Boolean? = null,
+    public val inlineMode: Boolean? = null,
 ) {
+    /**
+     * These options with [change] applied:
+     * `IntelligentUIPromptOptions.with { additionalRules += "Never make up orders."; editMode = true }`.
+     */
+    public fun with(change: Builder.() -> Unit): OpenUIPromptOptions = Builder(this).apply(change).build()
+
+    /** The options [with] changes, starting from the ones it is called on. */
+    public class Builder internal constructor(from: OpenUIPromptOptions) {
+        /** Replaces the prompt's opening line. */
+        public var preamble: String? = from.preamble
+        /** Rules appended to the prompt's own. */
+        public val additionalRules: MutableList<String> = from.additionalRules.toMutableList()
+        /** Example programs. */
+        public val examples: MutableList<String> = from.examples.toMutableList()
+        /** Example programs that call tools (`Query`, `Mutation`). */
+        public val toolExamples: MutableList<String> = from.toolExamples.toMutableList()
+        /** Teach `$variables`, `@Set` and `@Reset` (null: lang-core's default). */
+        public var bindings: Boolean? = from.bindings
+        /** Teach `Query()`, `Mutation()` and `@Run` (null: lang-core's default). */
+        public var toolCalls: Boolean? = from.toolCalls
+        /** List the built-in functions (null: lang-core's default). */
+        public var builtinFunctions: Boolean? = from.builtinFunctions
+        /** Teach answers that edit the previous program. */
+        public var editMode: Boolean? = from.editMode
+        /** Teach answers that mix text and code fences. */
+        public var inlineMode: Boolean? = from.inlineMode
+
+        internal fun build(): OpenUIPromptOptions = OpenUIPromptOptions(
+            preamble = preamble,
+            additionalRules = additionalRules.toList(),
+            examples = examples.toList(),
+            toolExamples = toolExamples.toList(),
+            bindings = bindings,
+            toolCalls = toolCalls,
+            builtinFunctions = builtinFunctions,
+            editMode = editMode,
+            inlineMode = inlineMode,
+        )
+    }
+
+    /** The fields in one list, for [equals], [hashCode] and [toString]. */
+    private fun fields(): List<Pair<String, Any?>> = listOf(
+        "preamble" to preamble,
+        "additionalRules" to additionalRules,
+        "examples" to examples,
+        "toolExamples" to toolExamples,
+        "bindings" to bindings,
+        "toolCalls" to toolCalls,
+        "builtinFunctions" to builtinFunctions,
+        "editMode" to editMode,
+        "inlineMode" to inlineMode,
+    )
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is OpenUIPromptOptions && fields() == other.fields())
+
+    override fun hashCode(): Int = fields().hashCode()
+
+    override fun toString(): String =
+        fields().joinToString(", ", "OpenUIPromptOptions(", ")") { (name, value) -> "$name=$value" }
+
     /** The JSON object the spec file holds under `promptOptions`, in lang-core's field order, without the options left unset. */
     internal fun toValue(): OpenUIObject {
         val fields = mutableListOf<Pair<String, OpenUIValue>>()
