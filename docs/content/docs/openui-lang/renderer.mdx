@@ -139,7 +139,7 @@ If no `onError` callback is provided, errors are logged to `console.error` inste
 
 Use these inside components defined with `defineComponent(...)`. See [Reactive State](/docs/openui-lang/reactive-state) for how `$variables` work in the language.
 
-- `useStateField(name, value?)` - reactive `$variable` binding (preferred for inputs)
+- `useStateField(name, value?, defaultValue?)` - reactive `$variable` binding (preferred for inputs). Pass the default the input shows as `defaultValue`: the form state an action sends includes it until the user changes the input
 - `useIsStreaming()`
 - `useIsQueryLoading()`
 - `useTriggerAction()`

@@ -21,10 +21,12 @@ export const Slider = defineComponent({
     const isStreaming = useIsStreaming();
     const formValidation = useFormValidation();
 
-    const field = useStateField(props.name, props.value);
+    // An empty default is no default: the slider shows its minimum and nothing is sent
+    const defaultValue = props.defaultValue?.length ? props.defaultValue : undefined;
+    const field = useStateField(props.name, props.value, defaultValue);
     const rules = React.useMemo(() => parseStructuredRules(props.rules), [props.rules]);
     const hasRules = rules.length > 0;
-    const value = field.value ?? props.defaultValue;
+    const value = field.value ?? defaultValue;
 
     React.useEffect(() => {
       if (!isStreaming && hasRules && formValidation) {
