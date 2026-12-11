@@ -233,8 +233,9 @@ export class OpenUiRenderNodeComponent implements OnChanges, OnDestroy {
       } else {
         const element = reuse;
         next.push(element);
-        if (!rendersSame(element.node, item)) {
-          // A new element at a kept position: skipped when it renders the same (React.memo)
+        if (element.failing || !rendersSame(element.node, item)) {
+          // A new element at a kept position: skipped when it renders the same (React.memo),
+          // unless it is failing: a new response is a chance to retry it
           element.node = item;
           element.revision = revision;
           this.render(element, ctx!, placed);
