@@ -5,8 +5,9 @@ import { createLibrary, defineAction, defineComponent, defineFunction } from "..
 import { action } from "../builtins";
 import { mergeStatements } from "../merge";
 import { createParser, parse } from "../parser";
-import { jsonToOpenUI } from "../serialize";
-import type { ElementNode, ParamMap } from "../types";
+import { jsonToOpenUI, serializeASTNode } from "../serialize";
+import type { ASTNode } from "../ast";
+import type { CallDef, ElementNode, ParamMap } from "../types";
 
 // ── Fake library for tests ──────────────────────────────────────────────────
 
@@ -264,6 +265,44 @@ describe("jsonToOpenUI", () => {
       };
       const result = jsonToOpenUI(node, library);
       expect(result).toContain('{name: "col1", key: "id"}');
+    });
+
+    it("quotes plain-object keys that are not identifiers", () => {
+      const node: ElementNode = {
+        type: "element",
+        typeName: "Table",
+        props: {
+          columns: [{ "first-name": "Ada", "": "empty", "a b": 1 }],
+          rows: [],
+        },
+        partial: false,
+      };
+      const serialized = jsonToOpenUI(node, library);
+      expect(serialized).toContain('{"first-name": "Ada", "": "empty", "a b": 1}');
+
+      const reparsed = parse(serialized, schema);
+      expect(reparsed.meta.errors).toHaveLength(0);
+      const columns = reparsed.root?.props.columns as Record<string, unknown>[];
+      expect(columns[0]["first-name"]).toBe("Ada");
+      expect(columns[0][""]).toBe("empty");
+      expect(columns[0]["a b"]).toBe(1);
+    });
+
+    it("quotes AST object keys that are not plain identifiers", () => {
+      const ast: ASTNode = {
+        k: "Obj",
+        entries: [
+          ["$name", { k: "Str", v: "x" }],
+          ["true", { k: "Str", v: "y" }],
+          ["null", { k: "Str", v: "z" }],
+          ["1e3", { k: "Str", v: "w" }],
+          ["valid_key", { k: "Str", v: "ok" }],
+        ],
+      };
+      const calls = new Map<string, CallDef>();
+      expect(serializeASTNode(ast, calls)).toBe(
+        '{"$name": "x", "true": "y", "null": "z", "1e3": "w", valid_key: "ok"}',
+      );
     });
   });
 
