@@ -39,12 +39,27 @@ export function actionRef(name: string, data: z.$ZodType): ActionRef {
   return data as unknown as ActionRef;
 }
 
+// .describe() and .meta() return a clone whose tags live on its parent. Follow `_zod.parent`,
+// as zod's JSON Schema does, so the clone keeps the original's prompt name.
+function resolveName<T>(schema: unknown, tags: WeakMap<object, T>): T | undefined {
+  let current = schema;
+  const seen = new Set<object>();
+  while (typeof current === "object" && current !== null) {
+    if (seen.has(current)) return undefined;
+    seen.add(current);
+    const name = tags.get(current);
+    if (name !== undefined) return name;
+    current = (current as { _zod?: { parent?: unknown } })._zod?.parent;
+  }
+  return undefined;
+}
+
 // A cloned schema keeps its prompt name: Card's clone still prints as Card, an action ref as @Name.
 // It does not keep a tagSchemaId $defs name: the clone is a different type, so its JSON is inlined.
 export function copySchemaTags(from: object, to: object): void {
-  const id = promptNames.get(from);
+  const id = resolveName(from, promptNames);
   if (id) promptNames.set(to, id);
-  const action = actionRefTags.get(from);
+  const action = resolveName(from, actionRefTags);
   if (action) actionRefTags.set(to, action);
 }
 
@@ -118,10 +133,7 @@ function getSchemaId(schema: unknown, reg?: SchemaRegistry): string | undefined 
     // not registered — fall through
   }
   // Fallback: WeakMap tags from defineComponent / tagSchemaId
-  if (typeof schema === "object" && schema !== null) {
-    return promptNames.get(schema);
-  }
-  return undefined;
+  return resolveName(schema, promptNames);
 }
 
 export function getUnionOptions(schema: unknown): unknown[] | undefined {
@@ -152,7 +164,7 @@ function resolveTypeAnnotation(schema: unknown, reg?: SchemaRegistry): string | 
 }
 
 function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefined {
-  const actionRef = typeof inner === "object" && inner !== null && actionRefTags.get(inner);
+  const actionRef = resolveName(inner, actionRefTags);
   if (actionRef) return `@${actionRef}`;
   const directId = getSchemaId(inner, reg);
   if (directId) return directId;
