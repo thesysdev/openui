@@ -2,6 +2,7 @@
    heading. The heading spans its whole column (instead of the band's 20ch cap)
    and the lines scale down with it when the longer one would not fit, which
    only happens on phones. */
+:global(h2):has(> .heading),
 :global(h3):has(> .heading) {
   width: 100%;
   max-width: none;
