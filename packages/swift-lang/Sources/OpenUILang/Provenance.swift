@@ -53,6 +53,7 @@
 //     component prop, a number or boolean that fits none becomes its JavaScript text when a case is
 //     `string` (never in a function's or action's arguments); any other misfit is `type-mismatch` and
 //     invalid (not while streaming). A call's literal argument is checked when the call runs, a
-//     runtime-error then, as react's function throws on it.
+//     runtime-error then, as react's function throws on it. A plain list of actions is never a misfit:
+//     it is data the component receives as it is (spec 1.0, section 6.3).
 // 19. `mergeStatements` skips a patch statement left incomplete (an unclosed string or bracket);
 //     lang-core merges it as written.

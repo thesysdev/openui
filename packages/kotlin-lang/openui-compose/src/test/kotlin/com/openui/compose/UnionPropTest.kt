@@ -55,11 +55,12 @@ class UnionPropTest {
         assertEquals(listOf(emptyList()), errors)
     }
 
+    /** Spec 1.0, section 6.3: a plain list of actions is data the component receives as it is, with no error. */
     @Test
-    fun aPlainListIsNotAnActionPlan() {
+    fun aPlainListOfActionsIsData() {
         val (s, errors) = run("root = Stack([Button(\"x\", [@ToAssistant(\"hi\")])])")
         val b = children(s).single()
-        assertEquals(listOf("label"), b.props.map { it.first })
-        assertEquals("field \"/action\" expects object | object | object but got array", errors.single().single().message)
+        assertEquals(listOf("label", "action"), b.props.map { it.first })
+        assertEquals(listOf(emptyList()), errors)
     }
 }

@@ -157,6 +157,8 @@ struct SchemaValidator {
     /// text) and in arguments at run time (as written: react hands a function its arguments as they
     /// are); a literal argument's union is left to the run, as lang-core leaves it unchecked.
     var target = Target.prop
+    /// The library's actions, so a call to one reads as an action (`isActionList`).
+    var actions: [String: CallDef] = [:]
 
     private func isComposite(_ s: PropObject) -> Bool { s.has("$ref") || s.has("anyOf") || s.has("oneOf") || s.has("allOf") }
     private func slotRefNames(_ s: PropObject) -> [String?] {
@@ -203,13 +205,15 @@ struct SchemaValidator {
     /// cleaned (an array case drops the items of another type). In a component prop, a number or boolean that fits no case becomes
     /// its JavaScript text when a case is `string`; any other value that fits no case is a `type-mismatch` and
     /// invalid (Provenance deviation 18). Nothing is reported while the element streams. A named type
-    /// (`$ref` alone) is not checked.
+    /// (`$ref` alone) is not checked. A plain list of actions is data the component receives as it is,
+    /// even in an `ActionExpression` prop it does not match (spec 1.0, section 6.3; lang-core checks no union).
     private func validateUnion(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
         guard target != .literalArgument, let options = (s.get("anyOf") ?? s.get("oneOf"))?.arrayValue?.items else { return .value(value) }
+        if isActionList(value) { return .value(value) }
         final class Issues { var count = 0 }
         let issues = Issues()
         let quiet = SchemaValidator(components: components, partial: partial, report: { _, _, _ in issues.count += 1 },
-                                    depthLimit: {}, target: target)
+                                    depthLimit: {}, target: target, actions: actions)
         var cleaned: PropValue?
         for option in options {
             issues.count = 0
@@ -229,6 +233,21 @@ struct SchemaValidator {
         report(component, path, .typeMismatch(expected: options.map { typeFromSchema($0) ?? "unknown" }.joined(separator: " | "),
                                               actual: jsType(value)))
         return .invalid
+    }
+
+    /// A non-empty list whose every item is an action: a call to a step, `Action` or a library action,
+    /// or an evaluated `ActionPlan`.
+    private func isActionList(_ value: PropValue) -> Bool {
+        guard let items = value.arrayValue?.items, !items.isEmpty else { return false }
+        return items.allSatisfy { item in
+            switch item.storage {
+            case .plan: return true
+            case .expression(let node):
+                guard case .comp(let call) = node.kind else { return false }
+                return isStep(call.name) || actions[call.name] != nil
+            default: return false
+            }
+        }
     }
 
     private func validateObject(_ value: PropValue, _ s: PropObject, _ component: String, _ path: String, _ depth: Int) -> Checked {
