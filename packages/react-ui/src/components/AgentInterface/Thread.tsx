@@ -575,7 +575,12 @@ function useUserMessageSendAnimation(
       ?.closest(".openui-agent-thread-chat-panel")
       ?.querySelector<HTMLElement>(".openui-agent-thread-composer__input-wrapper");
     if (!bubble || !composer || typeof bubble.animate !== "function") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)")?.matches
+    ) {
+      return;
+    }
 
     // Hide now, start two frames later: the scroll anchor measures the bubble's
     // resting position in a passive effect, and a transform would skew it.
