@@ -1,5 +1,10 @@
 "use client";
-import { defineComponent, useIsStreaming, type ComponentRenderProps } from "@openuidev/react-lang";
+import {
+  defineComponent,
+  isReactiveAssign,
+  useIsStreaming,
+  type ComponentRenderProps,
+} from "@openuidev/react-lang";
 import { CompareToggle, type CompareToggleProps } from "../../../components/filters/CompareToggle";
 import { options } from "../../../components/filters/options";
 import { useComparable } from "../../../shared/compare";
@@ -17,9 +22,10 @@ function CompareToggleView({ props }: ComponentRenderProps<CompareToggleSchemaPr
   const streaming = useIsStreaming();
   const field = useFilterField(props.value, "compare", props.label, props.options);
   const comparable = useComparable();
-  // A one-choice toggle with no previous values anywhere would change nothing. A dropdown's
-  // previous data is keyed by its choice, so it has none while off and must stay.
-  if (!comparable && !props.options?.length && !streaming) return null;
+  // A toggle with no previous values anywhere would change nothing. One bound to a $variable
+  // must stay: the program reads its choice (prev[$compare], $compare == "off" ? null : …), so
+  // the previous values can be missing only while it is off.
+  if (!comparable && !isReactiveAssign(props.value) && !streaming) return null;
   return (
     <CompareToggle
       {...props}
