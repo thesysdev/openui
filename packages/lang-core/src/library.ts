@@ -101,15 +101,46 @@ export function defineComponent<T extends z.$ZodObject, C>(config: {
 export interface ComponentGroup {
   name: string;
   components: string[];
-  notes?: string[];
+  /**
+   * Extra guidance printed under the group. A note that only makes sense with a
+   * prompt feature can name it, and is then left out when that feature is off:
+   * `{ text: '- …', requires: "bindings" }`.
+   */
+  notes?: (string | PromptNote)[];
 }
+
+/** Optional prompt features that a note or rule can depend on. */
+export type PromptFeature = "toolCalls" | "bindings" | "builtinFunctions";
+
+/**
+ * A note or rule that is only printed when every feature it names is enabled.
+ * Everything else is printed unconditionally.
+ */
+export interface PromptNote {
+  text: string;
+  requires: PromptFeature | PromptFeature[];
+}
+
+/** True when every required feature is on. A plain string needs nothing. */
+export function noteApplies(
+  note: string | PromptNote,
+  on: Record<PromptFeature, boolean>,
+): boolean {
+  if (typeof note === "string") return true;
+  const needs = Array.isArray(note.requires) ? note.requires : [note.requires];
+  return needs.every((f) => on[f]);
+}
+
+/** A rule is a note: a plain string, or one that names the features it needs. */
+export type PromptRule = string | PromptNote;
 
 /** Tool descriptor for prompt generation — simple string or rich ToolSpec. */
 export type ToolDescriptor = string | ToolSpec;
 
 export interface PromptOptions {
   preamble?: string;
-  additionalRules?: string[];
+  /** Extra rules, printed after the built-in guidance. A rule that assumes a feature can name it and is skipped when that feature is off. */
+  additionalRules?: PromptRule[];
   /** Examples shown when no tools are present (static/layout patterns). */
   examples?: string[];
   /** Examples shown when tools ARE present (Query/Mutation patterns). Takes priority over `examples`. */
