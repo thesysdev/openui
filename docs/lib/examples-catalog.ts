@@ -617,6 +617,19 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: false,
   },
   {
+    name: "openui-live-replies",
+    title: "OpenUI Live Replies",
+    description:
+      "A plugin for the bb agentic IDE that lets agents answer in OpenUI Lang, rendered inline in the chat reply with react-lang, with buttons and forms that send the user's answer back into the thread.",
+    category: "miscellaneous",
+    sourceUrl: "https://github.com/ahsan7162/bb-plugin-openui",
+    guideUrl: "https://muhammad-ahsan-dev.vercel.app/products/openui-live-replies",
+    logo: "https://github.com/get-bb.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
+  {
     name: "commonly",
     title: "Commonly",
     description:
