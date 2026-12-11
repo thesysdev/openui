@@ -1,4 +1,5 @@
-import { isASTNode } from "./ast";
+import { isASTNode, type ASTNode } from "./ast";
+import { getCallDefs } from "./builtins";
 import {
   isElementNode,
   type ElementNode,
@@ -138,6 +139,7 @@ export type ValidationIssue =
   | { code: "inline-reserved" }
   | { code: "excess-args"; declared: number; got: number }
   | { code: "unknown-function" }
+  | { code: "step-not-allowed"; step: string; allowed: string[] }
   | { code: "query-cycle"; cycle: string[] }
   | { code: "no-root"; reason: "missing" | "not-component" | "fallback" };
 
@@ -157,6 +159,8 @@ function validationMessage(component: string, path: string, issue: ValidationIss
       return `${component} takes ${issue.declared} arg(s), got ${issue.got} (${issue.got - issue.declared} excess dropped)`;
     case "unknown-function":
       return `Unknown function "@${component}": not a built-in or action step. The call evaluates to null`;
+    case "step-not-allowed":
+      return `@${issue.step} is not allowed in "${path}": this slot accepts ${issue.allowed.map((n) => `@${n}`).join(" | ")}. The step is dropped`;
     case "query-cycle":
       return `Queries ${issue.cycle.join(", ")} read each other's results, so none of them can run first. They do not run`;
     case "no-root":
@@ -357,6 +361,113 @@ function validateLeafValue(
     return true;
   }
   return false;
+}
+
+/**
+ * The step names a restricted action slot admits, e.g. `z.union([steps.OpenUrl.ref])`.
+ * Undefined for any other slot, including the general ActionExpression.
+ */
+export function restrictedStepNames(
+  refNames: readonly string[],
+  ctx: MaterializeCtx,
+): ReadonlySet<string> | undefined {
+  const calls = getCallDefs(ctx.cat);
+  const isStep = (n: string) => n !== "Action" && calls.get(n)?.kind === "action";
+  return refNames.length > 0 && refNames.every(isStep) ? new Set(refNames) : undefined;
+}
+
+/** The step name of an action call node (`@OpenUrl(...)`), or undefined for any other node. */
+function stepCallName(node: ASTNode, ctx: MaterializeCtx): string | undefined {
+  if (node.k !== "Comp" || node.name === "Action") return undefined;
+  return getCallDefs(ctx.cat).get(node.name)?.kind === "action" ? node.name : undefined;
+}
+
+/**
+ * Collect the step names under `node` that the slot does not allow. Descends only
+ * through expression nodes (ternary, member, literals, Action lists), so a step
+ * reached through a value expression such as `c ? @OpenUrl(...) : null` is found.
+ */
+function disallowedSteps(
+  node: ASTNode,
+  allowed: ReadonlySet<string>,
+  ctx: MaterializeCtx,
+  out: string[],
+): string[] {
+  const walk = (n: ASTNode) => disallowedSteps(n, allowed, ctx, out);
+  switch (node.k) {
+    case "Comp": {
+      const step = stepCallName(node, ctx);
+      if (step !== undefined) {
+        if (!allowed.has(step)) out.push(step);
+      } else if (node.name === "Action") {
+        node.args.forEach(walk);
+      }
+      break;
+    }
+    case "Arr":
+      node.els.forEach(walk);
+      break;
+    case "Obj":
+      node.entries.forEach(([, v]) => walk(v));
+      break;
+    case "Ternary":
+      walk(node.cond);
+      walk(node.then);
+      walk(node.else);
+      break;
+    case "BinOp":
+      walk(node.left);
+      walk(node.right);
+      break;
+    case "UnaryOp":
+      walk(node.operand);
+      break;
+    case "Member":
+      walk(node.obj);
+      break;
+    case "Index":
+      walk(node.obj);
+      walk(node.index);
+      break;
+  }
+  return out;
+}
+
+/**
+ * Check action steps against a restricted slot. A value that reaches a step outside
+ * the slot is invalid (the slot falls back to its default or is omitted). Inside
+ * Action([...]) only the offending element is dropped and the other steps are kept.
+ */
+export function checkStepSlot(
+  value: ASTNode,
+  allowed: ReadonlySet<string>,
+  component: string,
+  path: string,
+  ctx: MaterializeCtx,
+): unknown {
+  const reject = (step: string) =>
+    pushValidationIssue(ctx, component, path, {
+      code: "step-not-allowed",
+      step,
+      allowed: [...allowed],
+    });
+  if (value.k === "Comp" && value.name === "Action") {
+    const list = value.args[0];
+    if (list?.k === "Arr") {
+      const els = list.els.filter((el) => {
+        const bad = disallowedSteps(el, allowed, ctx, []);
+        bad.forEach(reject);
+        return bad.length === 0;
+      });
+      return els.length === list.els.length
+        ? value
+        : { ...value, args: [{ ...list, els }, ...value.args.slice(1)] };
+    }
+  }
+  const bad = disallowedSteps(value, allowed, ctx, []);
+  if (bad.length === 0) return value;
+  bad.forEach(reject);
+  return INVALID;
 }
 
 /**
