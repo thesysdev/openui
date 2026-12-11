@@ -31,7 +31,7 @@ Apply the plugin in your app module, after the Android and Compose compiler plug
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("com.openui") version "1.3.1"
 }
 
 openui {
@@ -110,7 +110,7 @@ Export the spec, and again after you change a component. Your backend builds the
 ./gradlew openuiExportSpec
 ```
 
-It writes the file `specFile` names (without it, `app/build/openui/openui-spec.json`).
+It writes the file `specFile` names (without it, `app/build/openui/openui-spec.json`). To send the model your own rules and examples, declare `val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf(...))` next to the library and add `promptOptions = "AppPromptOptions"` to the `openui` block. On Intelligent UI, start from `IntelligentUIPromptOptions`.
 
 ## Render a streamed message
 

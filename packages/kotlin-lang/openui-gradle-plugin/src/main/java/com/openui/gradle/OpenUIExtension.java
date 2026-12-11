@@ -10,6 +10,9 @@ import org.gradle.api.provider.Property;
  *   first debug variant, e.g. {@code freeDebug});</li>
  *   <li>{@code library}: the name of the module's top-level {@code val ...: OpenUILibrary} {@code openuiExportSpec}
  *   writes ({@code library = "AppLibrary"}; or in a top-level object);</li>
+ *   <li>{@code promptOptions}: the name of the {@code val ...: OpenUIPromptOptions} next to the library (the same
+ *   file or object) {@code openuiExportSpec} writes into the spec, as {@code openui generate --spec} does
+ *   ({@code promptOptions = "AppPromptOptions"});</li>
  *   <li>{@code moduleName}: the name of the module object openui-ksp generates, {@code <moduleName>OpenUI}
  *   (default: the project path in PascalCase, {@code :feature:flights} gives {@code FeatureFlightsOpenUI});</li>
  *   <li>{@code specFile}: where the spec goes (default build/openui/openui-spec.json;
@@ -20,6 +23,8 @@ public abstract class OpenUIExtension {
     public abstract Property<String> getVariant();
 
     public abstract Property<String> getLibrary();
+
+    public abstract Property<String> getPromptOptions();
 
     public abstract RegularFileProperty getSpecFile();
 

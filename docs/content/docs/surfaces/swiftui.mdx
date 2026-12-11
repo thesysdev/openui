@@ -9,7 +9,7 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the mo
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
+    .package(url: "https://github.com/thesysdev/openui", from: "1.3.1"),
 ],
 // in your target's dependencies:
 .product(name: "OpenUI", package: "openui"),
@@ -88,6 +88,8 @@ final class OpenUISpecTests: XCTestCase {
     }
 }
 ```
+
+To send the model your own rules and examples, pass them too: `try OpenUI.checkSpec(AppLibrary.library, promptOptions: OpenUIPromptOptions(additionalRules: [...], examples: [...]))`. On Intelligent UI, start from `IntelligentUI.promptOptions`.
 
 Replace `App` with your app's module name. The first run writes `openui-spec.json`. After that, the test fails when a component changed and the file did not, so CI catches a stale spec. To write the new spec, run the test with `OPENUI_UPDATE_SPEC=1` and commit the file:
 

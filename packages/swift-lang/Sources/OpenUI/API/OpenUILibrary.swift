@@ -204,23 +204,36 @@ extension OpenUIPropType {
 
 /// Writes `library`'s spec (`specJSON`, plus a newline) to a file: the input of the backend's
 /// prompt build. Call it from a unit test: `try OpenUI.exportSpec(AppLibrary.library, to: url)`.
-public func exportSpec(_ library: OpenUILibrary, to url: URL) throws {
-    try Data((library.specJSON + "\n").utf8).write(to: url, options: .atomic)
+/// With `promptOptions`, the file also carries them, as `openui generate --spec` writes them: the
+/// backend reads `const { promptOptions, ...library } = spec`.
+public func exportSpec(_ library: OpenUILibrary, promptOptions: OpenUIPromptOptions? = nil, to url: URL) throws {
+    try Data(specFile(library, promptOptions).utf8).write(to: url, options: .atomic)
+}
+
+/// The spec file's text: the library's spec, then `promptOptions` when given, and a newline.
+func specFile(_ library: OpenUILibrary, _ promptOptions: OpenUIPromptOptions?) -> String {
+    guard let promptOptions, case .object(let spec) = library.storage.spec.kind else { return library.specJSON + "\n" }
+    return OpenUIValue.record(spec.entries.map { ($0.key, $0.value) } + [("promptOptions", promptOptions.value)])
+        .jsonString + "\n"
 }
 
 /// Keeps a committed spec file in step with `library`, like a snapshot test. Call it from a unit
-/// test: `try OpenUI.checkSpec(AppLibrary.library)`.
+/// test: `try OpenUI.checkSpec(AppLibrary.library)`, or with the prompt options the backend should
+/// use: `try OpenUI.checkSpec(AppLibrary.library, promptOptions: AppLibrary.promptOptions)`.
 ///
 /// - The file is `openui-spec.json` next to the calling test file, or `url`.
 /// - No file yet: writes it. The same spec: passes.
 /// - A different spec: throws ``OpenUISpecChanged``, so a component changed without its spec
 ///   fails the test (and CI). Run the test with `OPENUI_UPDATE_SPEC=1` to write the new spec
 ///   (`TEST_RUNNER_OPENUI_UPDATE_SPEC=1` with `xcodebuild test`), then commit it.
-public func checkSpec(_ library: OpenUILibrary, at url: URL? = nil, filePath: String = #filePath) throws {
+public func checkSpec(
+    _ library: OpenUILibrary, promptOptions: OpenUIPromptOptions? = nil, at url: URL? = nil,
+    filePath: String = #filePath
+) throws {
     let url = url ?? URL(fileURLWithPath: filePath).deletingLastPathComponent()
         .appendingPathComponent("openui-spec.json")
     let update = ProcessInfo.processInfo.environment["OPENUI_UPDATE_SPEC"].map { !["", "0", "false"].contains($0) } ?? false
-    try checkSpec(library.specJSON + "\n", at: url, update: update)
+    try checkSpec(specFile(library, promptOptions), at: url, update: update)
 }
 
 func checkSpec(_ spec: String, at url: URL, update: Bool) throws {
