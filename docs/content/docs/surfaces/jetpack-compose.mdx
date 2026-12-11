@@ -110,7 +110,7 @@ Export the spec, and again after you change a component. Your backend builds the
 ./gradlew openuiExportSpec
 ```
 
-It writes the file `specFile` names (without it, `app/build/openui/openui-spec.json`). To send the model your own rules and examples, declare `val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf(...))` next to the library and add `promptOptions = "AppPromptOptions"` to the `openui` block. On Intelligent UI, start from `IntelligentUIPromptOptions`.
+It writes the file `specFile` names (without it, `app/build/openui/openui-spec.json`). To send the model your own rules and examples, declare `val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf(...))` in any file of the module and add `promptOptions = "AppPromptOptions"` to the `openui` block; a name the build cannot find fails it. On Intelligent UI, name `"com.openui.intelligentui.IntelligentUIPromptOptions"`, or add your own rules with `val AppPromptOptions = IntelligentUIPromptOptions.with { additionalRules += "..." }`.
 
 ## Render a streamed message
 

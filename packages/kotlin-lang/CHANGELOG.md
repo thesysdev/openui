@@ -3,9 +3,15 @@
 ## 1.3.1 (2026-12-09)
 
 - `OpenUIPromptOptions`: rules, examples and flags for the backend's prompt (react-lang
-  `PromptOptions`, less `tools`). `openui { promptOptions = "AppPromptOptions" }` names the ones
-  declared next to the library, and `openuiExportSpec` writes them into the spec file as
-  `openui generate --spec` does.
+  `PromptOptions`, less `tools`). `openui { promptOptions = "AppPromptOptions" }` names them (a `val`
+  in any file of the module or in a top-level object, or a dependency's by its full name), and
+  `openuiExportSpec` writes them into the spec file as `openui generate --spec` does. The processor
+  finds them at build time: a name it cannot find, or of another type, is a build error. `with { }`
+  changes a copy (`IntelligentUIPromptOptions.with { additionalRules += "..." }`). Not a data class,
+  so later fields do not break compiled code.
+- Backends that build the prompt from the spec file should read the new `promptOptions` key
+  (`const { promptOptions, ...library } = spec`); one that passes the whole file as the library
+  ignores it.
 
 ## 1.3.0 (2026-12-07)
 
