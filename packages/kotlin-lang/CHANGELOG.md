@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 (unreleased)
+
+- `openui-lang`: an object with a `steps` list and other fields (`{id, label, steps: [...]}`)
+  stays data and keeps its fields, as in lang-core; only a plan's own shape, `{steps: [...]}`,
+  is an action plan.
+
 ## 1.3.0 (2026-12-07)
 
 First release of OpenUI for Kotlin and Jetpack Compose.
