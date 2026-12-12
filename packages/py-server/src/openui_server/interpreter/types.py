@@ -23,7 +23,7 @@ session, plus anything else your tools need; they get the whole dict as is.
 
 - `user_id` (required): the signed-in user.
 - `group_ids`: the groups the user is in, from your own system: dashboards shared with any of
-  them are theirs to open. Up to 10, each up to 64 characters."""
+  them are theirs to open. Up to 10, each up to 96 characters."""
 
 
 @dataclass(frozen=True, kw_only=True)
