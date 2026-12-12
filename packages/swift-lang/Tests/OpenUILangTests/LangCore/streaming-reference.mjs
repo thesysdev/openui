@@ -133,8 +133,7 @@ root = $dark ? Stack([TextContent("dark")]) : Stack([TextContent("light")])
   ["prose-unclosed-quote", "You're set\nroot = Stack([TextContent(\"A\")])\n"],
   ["mismatched-closer-last", "root = Stack([a, b])\na = TextContent(\"x\")\nb = Tag(\"y\"]\n"],
   ["extra-closer", "root = Stack([a]))\na = TextContent(\"x\")\n"],
-  // Known differences (StreamingParityTests.knownDifferences): lang-core's streamed result differs from
-  // its own one-shot parse here, and the Swift stream returns the one-shot result.
+  // Only this mismatched closer is listed in StreamingParityTests.knownDifferences.
   ["mismatched-closer-then-statement", "$s = {k: 1)\nroot = Stack([a)\na = TextContent(\"x\")\n"],
   ["redefined", "root = Stack([a])\na = TextContent(\"x\")\na = TextContent(\"y\")\n"],
   ["no-trailing-newline", `root = Stack([a, b])
