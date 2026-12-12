@@ -139,6 +139,7 @@ export type {
   EveInputRequest,
   EveStreamEvent,
 } from "./stream/adapters/eve";
+export type { OpenAIResponsesAdapterOptions } from "./stream/adapters/openai-responses";
 export type { LangGraphAdapterOptions } from "./stream/adapters/langgraph";
 export type { LangGraphMessageFormat } from "./stream/formats/langgraph-message-format";
 export { identityMessageFormat } from "./types/messageFormat";
