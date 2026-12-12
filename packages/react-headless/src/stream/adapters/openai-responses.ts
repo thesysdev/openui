@@ -1,6 +1,7 @@
 import type {
   ResponseFunctionToolCallOutputItem,
   ResponseStreamEvent,
+  ResponseUsage,
 } from "openai/resources/responses/responses";
 import { AGUIEvent, EventType, StreamProtocolAdapter } from "../../types";
 
@@ -8,7 +9,20 @@ import { AGUIEvent, EventType, StreamProtocolAdapter } from "../../types";
 const stringifyOutput = (output: unknown): string =>
   typeof output === "string" ? output : output != null ? JSON.stringify(output) : "";
 
-export const openAIResponsesAdapter = (): StreamProtocolAdapter => ({
+/**
+ * Options for the OpenAI Responses adapter.
+ */
+export interface OpenAIResponsesAdapterOptions {
+  /**
+   * Called with the raw `response.usage` object when the response finishes.
+   * Note that `input_tokens` includes `input_tokens_details.cached_tokens`.
+   */
+  onUsage?: (usage: ResponseUsage) => void;
+}
+
+export const openAIResponsesAdapter = (
+  options: OpenAIResponsesAdapterOptions = {},
+): StreamProtocolAdapter => ({
   async *parse(response: Response): AsyncIterable<AGUIEvent> {
     const reader = response.body?.getReader();
     if (!reader) throw new Error("No response body");
@@ -247,8 +261,13 @@ export const openAIResponsesAdapter = (): StreamProtocolAdapter => ({
               };
               break;
 
+            case "response.completed":
+            case "response.incomplete":
+              if (event.response?.usage) options.onUsage?.(event.response.usage);
+              break;
+
             // Intentionally unhandled — these are lifecycle/metadata events:
-            // response.created, response.in_progress, response.completed,
+            // response.created, response.in_progress,
             // response.content_part.added, response.content_part.done,
             // web_search's *.in_progress/searching/completed status events,
             // response.mcp_call.in_progress/.completed/.failed and
