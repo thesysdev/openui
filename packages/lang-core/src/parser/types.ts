@@ -304,7 +304,7 @@ export interface ParseResult {
     unresolved: string[];
     /** Names of value statements defined but not reachable from root. Excludes $state, Query, and Mutation declarations. */
     orphaned: string[];
-    /** Total number of `identifier = Expression` statements parsed. */
+    /** Number of distinct statement IDs in this result. A redefinition counts once. */
     statementCount: number;
     /**
      * Prop validation errors. Components with missing required props are
