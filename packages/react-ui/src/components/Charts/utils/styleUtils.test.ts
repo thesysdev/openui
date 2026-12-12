@@ -1,6 +1,11 @@
 import { scaleLinear } from "d3-scale";
 import { describe, expect, it } from "vitest";
-import { createAxisTickFormatter, measureYAxisWidth, numberTickFormatter } from "./styleUtils";
+import {
+  createAxisTickFormatter,
+  measureYAxisWidth,
+  measureYAxisWidthForTickCounts,
+  numberTickFormatter,
+} from "./styleUtils";
 
 // Deterministic stand-in for canvas text metrics: width == 10px per character.
 // (Real CanvasRenderingContext2D isn't available under vitest's node env; the
@@ -82,5 +87,40 @@ describe("measureYAxisWidth sizes against the rendered ticks (F4)", () => {
     expect(measureYAxisWidth([5], mockContext)).toBe(MIN); // 1×10+10=20 → min
     expect(measureYAxisWidth([], mockContext)).toBe(MIN); // no ticks → min
     expect(measureYAxisWidth([1000], mockContext, { maxWidth: 25 })).toBe(25);
+  });
+});
+
+describe("measureYAxisWidthForTickCounts sizes for every tick set the axis can draw", () => {
+  it("reserves the extra decimal a tall chart's finer ticks need", () => {
+    const scale = scaleLinear().domain([0, 0.934]).nice();
+    // d3's default 10 ticks step by 0.1 ("0.9"), but a 700px chart draws about
+    // 17, which step by 0.05 ("0.95"): one more character than the default set.
+    expect(measureYAxisWidth(scale.ticks(), mockContext)).toBe(3 * 10 + PADDING);
+    expect(scale.ticks(17).map(createAxisTickFormatter(scale.ticks(17)))).toContain("0.95");
+    expect(measureYAxisWidthForTickCounts(scale, 8, 17, mockContext)).toBe(4 * 10 + PADDING);
+  });
+
+  it("does not reserve for a tick set finer than the chart can draw", () => {
+    const scale = scaleLinear().domain([0, 3]).nice();
+    // The default 10 ticks step by 0.5 ("0.5"); a short chart only draws 0, 1, 2, 3.
+    expect(measureYAxisWidth(scale.ticks(), mockContext)).toBe(3 * 10 + PADDING);
+    expect(measureYAxisWidthForTickCounts(scale, 2, 4, mockContext)).toBe(MIN);
+  });
+
+  it("takes the widest set in the range, wherever it falls", () => {
+    const scale = scaleLinear().domain([0, 0.934]).nice();
+    const widths = [2, 3, 4, 5, 6].map((count) =>
+      measureYAxisWidth(scale.ticks(count), mockContext),
+    );
+    expect(measureYAxisWidthForTickCounts(scale, 2, 6, mockContext)).toBe(Math.max(...widths));
+  });
+
+  it("measures the one set when the count is exact, in either argument order", () => {
+    const scale = scaleLinear().domain([0, 0.031]).nice();
+    const exact = measureYAxisWidth(scale.ticks(6), mockContext);
+    expect(measureYAxisWidthForTickCounts(scale, 6, 6, mockContext)).toBe(exact);
+    expect(measureYAxisWidthForTickCounts(scale, 6, 2, mockContext)).toBe(
+      measureYAxisWidthForTickCounts(scale, 2, 6, mockContext),
+    );
   });
 });

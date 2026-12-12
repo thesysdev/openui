@@ -60,4 +60,32 @@ const measureYAxisWidth = (
   return Math.max(minWidth, Math.min(maxWidth, Math.ceil(maxTextWidth) + padding));
 };
 
-export { createAxisTickFormatter, measureYAxisWidth, numberTickFormatter };
+/**
+ * Width for a y-axis whose tick count is only known as a range.
+ *
+ * The axis draws `scale.ticks(count)` and the count follows the chart height,
+ * which is not always settled when the width is needed. A different count can
+ * mean a different tick gap, and the gap sets how many decimals the labels
+ * carry, so the width must fit the widest set the axis can end up drawing.
+ */
+const measureYAxisWidthForTickCounts = (
+  scale: { ticks: (count?: number) => number[] },
+  minCount: number,
+  maxCount: number,
+  context: CanvasRenderingContext2D,
+): number => {
+  const from = Math.min(minCount, maxCount);
+  const to = Math.max(minCount, maxCount);
+  let width = 0;
+  for (let count = from; count <= to; count++) {
+    width = Math.max(width, measureYAxisWidth(scale.ticks(count), context));
+  }
+  return width;
+};
+
+export {
+  createAxisTickFormatter,
+  measureYAxisWidth,
+  measureYAxisWidthForTickCounts,
+  numberTickFormatter,
+};
