@@ -57,6 +57,15 @@ class StatementCollector {
 
 // ─── AST node serializer ─────────────────────────────────────────────────────
 
+/** Keep bare keys only when the lexer reads them as identifiers, not literals or state variables. */
+function serializeObjectKey(key: string): string {
+  const bare =
+    /^[A-Za-z_]\w*$/.test(key) &&
+    key === key.trim() &&
+    !["true", "false", "null"].includes(key);
+  return bare ? key : JSON.stringify(key);
+}
+
 /** `calls` are the library's call names (built-ins, functions, actions), written with `@`. */
 export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallDef>): string {
   switch (node.k) {
@@ -80,10 +89,7 @@ export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallD
       return (
         "{" +
         node.entries
-          .map(
-            ([k, v]) =>
-              `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${serializeASTNode(v, calls)}`,
-          )
+          .map(([k, v]) => `${serializeObjectKey(k)}: ${serializeASTNode(v, calls)}`)
           .join(", ") +
         "}"
       );
@@ -162,7 +168,7 @@ function serializeValue(value: unknown, paramMap: ParamMap, collector: Statement
   if (typeof value === "object") {
     const obj = value as Record<string, unknown>;
     const entries = Object.entries(obj).map(
-      ([k, v]) => `${k}: ${serializeValue(v, paramMap, collector)}`,
+      ([k, v]) => `${serializeObjectKey(k)}: ${serializeValue(v, paramMap, collector)}`,
     );
     return "{" + entries.join(", ") + "}";
   }
