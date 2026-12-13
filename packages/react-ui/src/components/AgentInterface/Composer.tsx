@@ -2,6 +2,7 @@ import { useThread } from "@openuidev/react-headless";
 import clsx from "clsx";
 import { useCallback, useRef, type ReactNode } from "react";
 import type { ConversationStarterProps } from "../../types/ConversationStarter";
+import { observeResize } from "../../utils/browserApis";
 import { useStartersFromContext } from "./_shared/startersContext";
 import { isChatEmpty } from "./_shared/utils";
 import { Composer as ComposerInput } from "./components/Composer";
@@ -38,9 +39,7 @@ const useComposerSlotHeight = () => {
         `${slot.offsetHeight}px`,
       );
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(slot);
-    const dispose = () => observer.disconnect();
+    const dispose = observeResize(slot, update);
     disposeRef.current = dispose;
     return dispose;
   }, []);

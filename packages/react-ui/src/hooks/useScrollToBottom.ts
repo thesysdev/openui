@@ -88,7 +88,7 @@ export const useScrollToBottom = <T extends HTMLElement | null, L extends { id: 
       if (previousLastMessage.current !== lastMessage) {
         const scrollBy = element.scrollHeight - element.scrollTop - element.clientHeight;
         if (scrollBy > 90) {
-          element.scrollTo({
+          element.scrollTo?.({
             top: element.scrollHeight,
             behavior: "smooth",
           });
@@ -98,7 +98,7 @@ export const useScrollToBottom = <T extends HTMLElement | null, L extends { id: 
       }
     } else if (scrollVariant === "once") {
       if (previousLastMessage.current?.id !== lastMessage.id) {
-        element.scrollTo({
+        element.scrollTo?.({
           top: element.scrollHeight,
           behavior: "smooth",
         });
@@ -123,7 +123,7 @@ export const useScrollToBottom = <T extends HTMLElement | null, L extends { id: 
           element.scrollTop -
           scrollPaddingTop;
 
-        element.scrollTo({ top: Math.max(scrollPosition, 0), behavior: "smooth" });
+        element.scrollTo?.({ top: Math.max(scrollPosition, 0), behavior: "smooth" });
         lastUserMessage.current = lastUserMessageDiv;
       }
     }

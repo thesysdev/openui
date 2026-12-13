@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { EllipsisIcon, MessageCircle, PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLayoutContext } from "../../context/LayoutContext";
+import { observeResize } from "../../utils/browserApis";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { Skeleton } from "../Skeleton";
@@ -171,14 +172,13 @@ export const ThreadList = ({ className }: { className?: string }) => {
 
     updateScrollMasks();
 
-    const resizeObserver = new ResizeObserver(updateScrollMasks);
-    resizeObserver.observe(list);
+    const stopResizeObserver = observeResize(list, updateScrollMasks);
     const mutationObserver = new MutationObserver(updateScrollMasks);
     mutationObserver.observe(list, { childList: true, subtree: true });
     list.addEventListener("scroll", updateScrollMasks, { passive: true });
 
     return () => {
-      resizeObserver.disconnect();
+      stopResizeObserver();
       mutationObserver.disconnect();
       list.removeEventListener("scroll", updateScrollMasks);
     };
