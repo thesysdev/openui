@@ -11,21 +11,6 @@ beforeAll(() => {
     font: "",
     measureText: (t: string) => ({ width: String(t).length * 7 }),
   });
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-    dispatchEvent: () => false,
-  })) as any;
-  (globalThis as any).ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
 });
 
 let container: HTMLDivElement;
