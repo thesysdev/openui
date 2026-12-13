@@ -7,6 +7,7 @@ import type { HoveredScatterPoint, ScatterChartData, ScatterPoint } from "../../
 import type { LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
 import { CHART_MARGIN_TOP, DEFAULT_CHART_HEIGHT, resolveTickCount } from "../../utils/constants";
+import { layoutNumericXTicks } from "../../utils/layoutNumericXTicks";
 import { useChartPalette } from "../../utils/paletteUtils";
 import { measureYAxisWidth } from "../../utils/styleUtils";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -158,6 +159,10 @@ export function useScatterChartOrchestrator({
     [xMin, xMax, chartAreaWidth],
   );
 
+  const xTicks = useMemo(
+    () => layoutNumericXTicks(xScale, chartAreaWidth, context),
+    [xScale, chartAreaWidth, context],
+  );
   const yScale = useMemo(
     () => scaleLinear().domain([yMin, yMax]).range([chartInnerHeight, 0]).nice(),
     [yMin, yMax, chartInnerHeight],
@@ -282,6 +287,7 @@ export function useScatterChartOrchestrator({
       CHART_MARGIN_TOP,
     },
     scales: { xScale, yScale },
+    xTicks,
     hover: {
       hoveredPoint,
       mousePos,
