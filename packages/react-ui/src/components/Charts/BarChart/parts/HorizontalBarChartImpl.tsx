@@ -85,7 +85,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     containerStyle,
     legendItems,
     labelHeight,
-    valueScale,
+    ticks,
     chartWidth,
     chartHeight,
     svgHeight,
@@ -149,8 +149,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
                 >
                   {grid && (
                     <VerticalGrid
-                      xScale={valueScale}
-                      chartWidth={chartWidth}
+                      ticks={ticks}
                       chartHeight={svgHeight}
                       className={`${CLASS_PREFIX}-grid-vertical`}
                     />
@@ -182,12 +181,10 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
               <div className={`${CLASS_PREFIX}-x-axis-container`}>
                 <svg width="100%" height={X_AXIS_HEIGHT}>
                   <NumericXAxis
-                    scale={valueScale}
-                    chartWidth={chartWidth}
+                    ticks={ticks}
                     height={X_AXIS_HEIGHT}
                     className={`${CLASS_PREFIX}-x-axis`}
                     tickClassName={`${CLASS_PREFIX}-x-tick`}
-                    edgeAlign
                   />
                 </svg>
               </div>
