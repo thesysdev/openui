@@ -591,6 +591,23 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     cleaned = next;
   }
 
+  // The first token from `from` on, skipping blank lines, or undefined when the
+  // buffer ends first. Asking the lexer keeps the streaming boundary on what
+  // split() sees: characters the lexer drops (a no-break space, a zero-width
+  // space, a stray `;`) don't hide a `?` or `:` that starts the next line.
+  function firstTokenAfter(from: number): T | undefined {
+    let start = from;
+    while (start < cleaned.length) {
+      const nl = cleaned.indexOf("\n", start);
+      const end = nl === -1 ? cleaned.length : nl;
+      const first = tokenize(cleaned.slice(start, end))[0];
+      if (first && first.t !== T.EOF) return first.t;
+      if (nl === -1) return undefined;
+      start = nl + 1;
+    }
+    return undefined;
+  }
+
   function scanNewCompleted(): number {
     let depth = 0,
       ternaryDepth = 0,
@@ -623,21 +640,11 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       else if (c === "?" && depth === 0) ternaryDepth++;
       else if (c === ":" && depth === 0 && ternaryDepth > 0) ternaryDepth--;
       else if (c === "\n" && depth <= 0 && ternaryDepth <= 0) {
-        // Before splitting, look ahead past whitespace to see if the next
-        // meaningful character is `?` or `:` — ternary continuation.
-        let peek = i + 1;
-        while (
-          peek < cleaned.length &&
-          (cleaned[peek] === " " ||
-            cleaned[peek] === "\t" ||
-            cleaned[peek] === "\r" ||
-            cleaned[peek] === "\n")
-        )
-          peek++;
-        if (
-          peek < cleaned.length &&
-          (cleaned[peek] === "?" || (cleaned[peek] === ":" && ternaryDepth > 0))
-        ) {
+        // Before splitting, see whether the next token is `?` or `:` (ternary
+        // continuation), as split() does on the batch side.
+        const next = firstTokenAfter(i + 1);
+        if (next === undefined) break; // not arrived yet: the boundary waits
+        if (next === T.Question || (next === T.Colon && ternaryDepth > 0)) {
           continue; // ternary continuation — don't split
         }
         // Depth-0 newline = end of a statement
