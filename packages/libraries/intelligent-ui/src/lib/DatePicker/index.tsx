@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
-import { useField, useFieldName, useFieldRules } from "../controls";
+import { useField, useFieldName, useFieldRules, useFormCheck } from "../controls";
 import { DatePickerSchema } from "./schema";
 
 export * from "./schema";
@@ -57,17 +57,35 @@ export const DatePicker = defineComponent({
     // react-components' DatePicker is a popover and owns no open state itself.
     const [isOpen, setIsOpen] = useState(false);
     const [rangeError, setRangeError] = useState<string>();
+    // react-components keeps its own selection while it has none from us: remount to drop a refused pick.
+    const [resets, setResets] = useState(0);
+    const stored = typeof field.value === "string" ? field.value : "";
+    const storedError =
+      stored && !toDate(stored)
+        ? `"${stored}" is not a date`
+        : outOfRange(stored, props.min, props.max);
+    useFormCheck(() => !storedError);
     return (
-      <Field label={props.label} required={rules.required} error={rangeError ?? rules.error}>
+      <Field
+        label={props.label}
+        required={rules.required}
+        error={rangeError ?? storedError ?? rules.error}
+      >
         <RCDatePicker
+          key={resets}
           className={clsx(fieldStyles.control, fieldNames.control)}
           mode="single"
           selectedSingleDate={toDate(field.value)}
           setSelectedSingleDate={(date?: Date) => {
+            // A second click on the chosen day deselects it; keep the date.
+            if (!date) return;
             const text = toText(date);
             const problem = outOfRange(text, props.min, props.max);
             setRangeError(problem);
-            if (problem) return;
+            if (problem) {
+              if (!toDate(stored)) setResets((n) => n + 1);
+              return;
+            }
             rules.clear();
             field.setValue(text);
           }}
