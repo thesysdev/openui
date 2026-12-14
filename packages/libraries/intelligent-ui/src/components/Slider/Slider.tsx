@@ -40,7 +40,9 @@ export function Slider({
   const value = Number.isFinite(rawValue) ? Math.min(max, Math.max(min, rawValue)) : min;
   const unit = unitProp ?? "";
   const prefix = /^[$€£¥₹]/.test(unit);
-  const readout = prefix ? `${unit}${numberText(value)}` : `${numberText(value)}${unit}`;
+  // The readout shows what the value really is, even outside min..max where the thumb stops.
+  const shown = Number.isFinite(rawValue) ? rawValue : value;
+  const readout = prefix ? `${unit}${numberText(shown)}` : `${numberText(shown)}${unit}`;
   const marks = (marksProp ?? []).filter(
     (m) => m && Number.isFinite(m.value) && m.value >= min && m.value <= max,
   );
