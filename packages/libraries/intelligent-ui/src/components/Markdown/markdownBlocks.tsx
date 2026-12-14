@@ -73,6 +73,9 @@ type Block =
   | { kind: "table"; head: string[]; rows: string[][] };
 
 const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const tableStarts = (lines: string[], i: number) =>
+  lines[i].includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1]);
 const cells = (line: string) =>
   line
     .trim()
@@ -108,11 +111,7 @@ function blocks(source: string): Block[] {
       i++;
       continue;
     }
-    if (
-      line.includes("|") &&
-      i + 1 < lines.length &&
-      /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1])
-    ) {
+    if (tableStarts(lines, i)) {
       const head = cells(line);
       const rows: string[][] = [];
       for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++)
@@ -147,6 +146,7 @@ function blocks(source: string): Block[] {
       i < lines.length &&
       lines[i].trim() &&
       !LIST_ITEM.test(lines[i]) &&
+      !tableStarts(lines, i) &&
       !/^(#{1,4})\s|^\s*```|^\s*>/.test(lines[i]);
       i++
     )
