@@ -97,7 +97,7 @@ export const Allocate = defineFunction({
 export const Payment = defineFunction({
   name: "Payment",
   description:
-    "Payment per period that repays principal over periods at rate percent per period, e.g. a 30-year loan at 6% a year: @Payment(300000, 6 / 12, 360)",
+    "Payment per period that repays principal over periods. rate is percent per period, not a decimal: a yearly 6.5% paid monthly is 6.5 / 12, never 0.065 / 12. A $400k mortgage at 6.5% over 30 years: @Payment(400000, 6.5 / 12, 360) = 2528.27; with a yearly-percent $rate: @Payment($amount, $rate / 12, $years * 12)",
   params: z.object({ principal: z.number(), rate: z.number(), periods: z.number() }),
   returns: z.number(),
   fn: ({ principal, rate, periods }) => {
