@@ -1,12 +1,12 @@
 "use client";
 
 import { DatePicker as RCDatePicker } from "@openuidev/react-components";
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import clsx from "clsx";
 import { useState } from "react";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
-import { useFieldName, useFieldRules } from "../controls";
+import { useField, useFieldName, useFieldRules } from "../controls";
 import { DatePickerSchema } from "./schema";
 
 export * from "./schema";
@@ -52,7 +52,7 @@ export const DatePicker = defineComponent({
   description: 'Dates, min and max are "YYYY-MM-DD". rules takes only required.',
   component: function DatePickerView({ props, statementId }) {
     const name = useFieldName(props.label, statementId);
-    const field = useStateField(name, props.value);
+    const field = useField(name, props.value);
     const rules = useFieldRules(name, props.rules, field.value);
     // react-components' DatePicker is a popover and owns no open state itself.
     const [isOpen, setIsOpen] = useState(false);

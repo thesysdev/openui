@@ -1,10 +1,10 @@
 "use client";
 
 import { Input as RCInput } from "@openuidev/react-components";
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import { useState } from "react";
 import { Field } from "../../components/Field";
-import { useFieldName, useFieldRules } from "../controls";
+import { useField, useFieldName, useFieldRules } from "../controls";
 import { InputSchema } from "./schema";
 
 export * from "./schema";
@@ -15,7 +15,7 @@ export const Input = defineComponent({
   description: "Text or number field; a number field stores numbers, and null when emptied.",
   component: function InputView({ props, statementId }) {
     const name = useFieldName(props.label, statementId);
-    const field = useStateField(name, props.value);
+    const field = useField(name, props.value);
     const rules = useFieldRules(name, props.rules, field.value);
     const numeric = props.type === "number";
     // A number field shows what is typed ("1." or "-") until it parses.
