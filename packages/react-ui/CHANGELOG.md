@@ -1,5 +1,16 @@
 # @openuidev/react-ui
 
+## 0.20.5
+
+### Patch Changes
+
+- [#1956](https://github.com/thesysdev/openui/pull/1956) [`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Let vertical grouped BarCharts display per-series stacks beside standalone bars. Fully stacked and horizontal charts are unchanged.
+
+- [#1897](https://github.com/thesysdev/openui/pull/1897) [`00f9611`](https://github.com/thesysdev/openui/commit/00f9611b783091a99cec87f258a31decd5f3f0cb) Thanks [@azelcs](https://github.com/azelcs)! - Validate each number of a `Slider` value against its rules. `numeric` no longer rejects a slider that has a value, and `min`/`max` now check both ends of a range slider instead of only the first.
+- Updated dependencies [[`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20)]:
+  - @openuidev/react-components@0.0.8
+  - @openuidev/react-headless@0.20.5
+
 ## 0.20.4
 
 ### Patch Changes
