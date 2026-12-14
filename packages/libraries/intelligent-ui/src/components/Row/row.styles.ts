@@ -8,6 +8,7 @@ const COL = ".openui-intelligent-col";
 const SPACER = ".openui-intelligent-spacer";
 const BUTTON = ".openui-intelligent-button";
 const BUTTON_BLOCK = ".openui-intelligent-button--block";
+const FLEX_BOX = ".openui-intelligent-box--flex";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 
 export const names = { root: "openui-intelligent-row" } as const;
@@ -47,6 +48,16 @@ export const rowStyles = {
     & > ${BUTTON}${BUTTON_BLOCK} {
       flex: 1 1 auto;
       width: auto;
+    }
+    /* A flex box beside other content keeps its content's width; a chart, which has none, a share. */
+    &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}) {
+      min-width: auto;
+    }
+    &:has(> :not(${FLEX_BOX})) > ${FLEX_BOX} :is(*) {
+      overflow-wrap: break-word;
+    }
+    &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}):has([class*="chart"]) {
+      min-width: min(33%, 12rem);
     }
     /* A column pushed to the far side drops below when it no longer fits beside the rest. */
     &:has(> ${SPACER}):has(> ${COL}) {
