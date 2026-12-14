@@ -26,6 +26,8 @@ const wrapCells = css`
 `;
 
 const NUMERIC = /^[-+−]?[$€£¥₹]?\s?\d[\d,]*(\.\d+)?\s?(%|[kKmMbB]|bn)?$/;
+// A URL or other long unbroken token may break anywhere; ordinary words keep breaking between words.
+const LONG_TOKEN = /\S{24,}/;
 export const Table = defineComponent({
   name: "Table",
   props: TableSchema,
@@ -55,11 +57,15 @@ export const Table = defineComponent({
 
     // A cell may be a component, a number, or markdown-bearing text.
     const cell = (value: unknown) =>
-      isElement(value)
-        ? renderNode(value)
-        : typeof value === "number"
-          ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
-          : inline(String(value ?? ""));
+      isElement(value) ? (
+        renderNode(value)
+      ) : typeof value === "number" ? (
+        value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      ) : LONG_TOKEN.test(String(value ?? "")) ? (
+        <span style={{ overflowWrap: "anywhere" }}>{inline(String(value))}</span>
+      ) : (
+        inline(String(value ?? ""))
+      );
 
     // react-components' container is 100% wide with a 1px border and sets no box-sizing, so it is
     // 2px wider than its column on a page with no reset.
