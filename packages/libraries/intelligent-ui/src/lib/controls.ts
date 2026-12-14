@@ -114,11 +114,17 @@ export function useRunAction() {
   const entry = useContext(FormEntryContext);
   const getFieldValue = useGetFieldValue();
   const setFieldValue = useSetFieldValue();
+  const lastSend = useRef(0);
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
     if (form && sending && !form.validateForm()) return;
     if (entry && sending && ![...entry.checks].every((check) => check())) return;
+    // A double click, or Enter then Space, sends once.
+    if (sending) {
+      if (Date.now() - lastSend.current < 1000) return;
+      lastSend.current = Date.now();
+    }
     if (entry && formName && sending) {
       for (const field of entry.fields) {
         const value = field.value();
