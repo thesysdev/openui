@@ -49,7 +49,7 @@ export function Popover({ trigger, children }: PopoverProps) {
   const close = (refocus: boolean) => {
     setOpen(false);
     setAt(null);
-    if (refocus) button.current?.focus();
+    if (refocus) button.current?.focus({ preventScroll: true });
   };
 
   useBrowserLayoutEffect(() => {
