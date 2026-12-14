@@ -114,3 +114,68 @@ describe("mini charts with missing data", () => {
     }
   });
 });
+
+it("renders mixed stacks in shared slots without changing fully stacked bars", () => {
+  const data = [{ day: "Mon", Desktop: 11, Android: 10, iOS: 9 }];
+  const stackGroups = { Android: "Desktop", iOS: "Desktop" };
+
+  function paths(variant: "grouped" | "stacked", groups?: typeof stackGroups) {
+    act(() =>
+      root.render(
+        <BarChart
+          categoryKey="day"
+          data={data}
+          width={300}
+          height={200}
+          barRadius={0}
+          variant={variant}
+          stackGroups={groups}
+          isAnimationActive={false}
+        />,
+      ),
+    );
+    return Array.from(container.querySelectorAll("path.openui-bar-chart-bar"), (path) =>
+      path.getAttribute("d"),
+    );
+  }
+
+  const leadingX = (path: string | null) => path?.match(/^M\s*(-?[\d.]+)/)?.[1];
+  const mixedX = paths("grouped", stackGroups).map(leadingX);
+  expect(mixedX).toHaveLength(3);
+  expect(mixedX.every((x) => x !== undefined)).toBe(true);
+  expect(mixedX[1]).toBe(mixedX[2]);
+  expect(mixedX[0]).not.toBe(mixedX[1]);
+  expect(new Set(paths("grouped").map(leadingX)).size).toBe(3);
+  expect(paths("stacked", stackGroups)).toEqual(paths("stacked"));
+});
+
+it("draws a null variant as grouped, with and without stack groups", () => {
+  const data = [{ day: "Mon", Desktop: 11, Android: 10, iOS: 9 }];
+
+  function leadingXs(stackGroups?: Record<string, string>) {
+    act(() =>
+      root.render(
+        <BarChart
+          categoryKey="day"
+          data={data}
+          width={300}
+          height={200}
+          barRadius={0}
+          variant={null as unknown as undefined}
+          stackGroups={stackGroups}
+          isAnimationActive={false}
+        />,
+      ),
+    );
+    return Array.from(
+      container.querySelectorAll("path.openui-bar-chart-bar"),
+      (path) => path.getAttribute("d")?.match(/^M\s*(-?[\d.]+)/)?.[1],
+    );
+  }
+
+  expect(new Set(leadingXs()).size).toBe(3);
+  const mixed = leadingXs({ Android: "mobile", iOS: "mobile" });
+  expect(mixed).toHaveLength(3);
+  expect(mixed[1]).toBe(mixed[2]);
+  expect(mixed[0]).not.toBe(mixed[1]);
+});

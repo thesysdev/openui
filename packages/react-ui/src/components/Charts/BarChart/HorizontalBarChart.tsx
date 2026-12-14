@@ -5,7 +5,7 @@ export type HorizontalBarChartData = BarChartData;
 export type HorizontalBarChartVariant = BarChartVariant;
 export type HorizontalBarChartProps<T extends HorizontalBarChartData> = Omit<
   BarChartProps<T>,
-  "orientation"
+  "orientation" | "stackGroups"
 >;
 
 /** A `BarChart` with `orientation="horizontal"`: one labeled row per category. */

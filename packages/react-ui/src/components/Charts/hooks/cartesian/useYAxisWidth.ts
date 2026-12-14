@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import React, { useMemo } from "react";
 import type { ChartRow } from "../../types";
 import { resolveTickCount } from "../../utils/constants";
+import type { StackGroups } from "../../utils/stackGroups";
 import { measureYAxisWidth, measureYAxisWidthForTickCounts } from "../../utils/styleUtils";
 import { computeYDomain, type StackOffset } from "../../utils/yDomain";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -52,9 +53,16 @@ export const useYAxisWidth = (
     scopeRef?: React.RefObject<HTMLElement | null>;
     /** How stacked series combine — must match the rendered scale's. */
     stackOffset?: StackOffset;
+    stackGroups?: StackGroups;
   },
 ) => {
-  const { tickCount, chartHeightRange, scopeRef, stackOffset = "sign" } = options ?? {};
+  const {
+    tickCount,
+    chartHeightRange,
+    scopeRef,
+    stackOffset = "sign",
+    stackGroups,
+  } = options ?? {};
   const minChartHeight = chartHeightRange?.min;
   const maxChartHeight = chartHeightRange?.max;
   const context = useCanvasContextForLabelSize(scopeRef);
@@ -72,7 +80,7 @@ export const useYAxisWidth = (
     // Mirror useYScale's domain + .nice() so we measure the ticks the axis
     // will render. The counts come from resolveTickCount, as YAxis's does.
     const scale = scaleLinear()
-      .domain(computeYDomain(data, dataKeys, stacked, stackOffset))
+      .domain(computeYDomain(data, dataKeys, stacked, stackOffset, stackGroups))
       .nice();
     if (tickCount != null && Number.isFinite(tickCount)) {
       return measureYAxisWidth(scale.ticks(resolveTickCount(0, tickCount)), context);
@@ -92,6 +100,7 @@ export const useYAxisWidth = (
     dataKeys,
     stacked,
     stackOffset,
+    stackGroups,
     tickCount,
     minChartHeight,
     maxChartHeight,

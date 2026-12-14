@@ -6,6 +6,7 @@ import { roundedBarPath } from "../../shared/cartesian/roundedBarPath";
 import type { ChartRow } from "../../types";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { entranceProps } from "../../utils/entranceUtils";
+import { getBarSegments, getBarSlots, type StackGroups } from "../../utils/stackGroups";
 import type { BarChartVariant } from "../types";
 import { verticalBarRadii } from "./verticalBarRadii";
 
@@ -19,6 +20,7 @@ interface BarSeriesProps {
   xScale: ScaleBand<string>;
   yScale: ScaleLinear<number, number>;
   variant: BarChartVariant;
+  stackGroups?: StackGroups;
   stackedData: StackedData | null;
   categoryKey: string;
   colors: Record<string, string>;
@@ -46,6 +48,7 @@ export const BarSeries: React.FC<BarSeriesProps> = ({
   xScale,
   yScale,
   variant,
+  stackGroups,
   stackedData,
   categoryKey,
   colors,
@@ -58,10 +61,17 @@ export const BarSeries: React.FC<BarSeriesProps> = ({
 }) => {
   const bandwidth = xScale.bandwidth();
 
+  const slots = useMemo(
+    () => (variant === "grouped" ? getBarSlots(dataKeys, stackGroups) : []),
+    [variant, dataKeys, stackGroups],
+  );
   const innerScale = useMemo(() => {
     if (variant !== "grouped") return null;
-    return scaleBand<string>().domain(dataKeys).range([0, xScale.bandwidth()]).padding(0.05);
-  }, [variant, dataKeys, xScale]);
+    return scaleBand<number>()
+      .domain(slots.map((_, index) => index))
+      .range([0, xScale.bandwidth()])
+      .padding(0.05);
+  }, [variant, slots, xScale]);
 
   // For grouped: cap individual bar within its inner band
   // For stacked: cap the single bar within the full band
@@ -176,49 +186,48 @@ export const BarSeries: React.FC<BarSeriesProps> = ({
         const animatedSuffix = animatedClass ? ` ${animatedClass}` : "";
         return (
           <g key={category}>
-            {dataKeys.map((key) => {
-              const value = Number(row[key]) || 0;
-              const innerBandX = innerScale?.(key) ?? 0;
-              const barX = groupX + innerBandX + (groupedBarLayout?.offset ?? 0);
-              // Bars grow from the zero line (== the chart bottom only while
-              // the domain has no negatives), downward for negative values.
-              const zeroY = yScale(0);
-              const valueY = yScale(value);
-              const barY = Math.min(valueY, zeroY);
-              const barHeight = Math.abs(valueY - zeroY);
-              const isNegative = value < 0;
-              const barWidth = groupedBarLayout?.barWidth ?? innerScale?.bandwidth() ?? bandwidth;
-              const color = colors[key] ?? "#000";
+            {slots.flatMap((keys, slotIndex) => {
+              const barX =
+                groupX + (innerScale?.(slotIndex) ?? 0) + (groupedBarLayout?.offset ?? 0);
+              return getBarSegments(row, keys).map(({ key, from, to, rounded }) => {
+                const startY = yScale(from);
+                const endY = yScale(to);
+                const barY = Math.min(startY, endY);
+                const barHeight = Math.abs(endY - startY);
+                const isNegative = to < 0;
+                const barWidth = groupedBarLayout?.barWidth ?? innerScale?.bandwidth() ?? bandwidth;
+                const color = colors[key] ?? "#000";
 
-              return (
-                <g key={key}>
-                  <path
-                    className={`${CHART_CLASS_PREFIX}-bar-chart-bar${isNegative ? ` ${CHART_CLASS_PREFIX}-bar-chart-bar--negative` : ""}${animatedSuffix}`}
-                    d={roundedBarPath(
-                      barX,
-                      barY,
-                      barWidth,
-                      barHeight,
-                      verticalBarRadii(barRadius, isNegative, true),
-                    )}
-                    fill={color}
-                    style={animationDelay ? { animationDelay } : undefined}
-                  />
-                  {internalLine && barHeight >= MIN_BAR_HEIGHT_FOR_LINE && barWidth >= 3 && (
-                    <line
-                      className={`${CHART_CLASS_PREFIX}-bar-chart-internal-line${isNegative ? ` ${CHART_CLASS_PREFIX}-bar-chart-bar--negative` : ""}${animatedSuffix}`}
-                      x1={barX + barWidth / 2}
-                      y1={barY + LINE_PADDING}
-                      x2={barX + barWidth / 2}
-                      y2={barY + barHeight - LINE_PADDING}
-                      stroke={internalLineColor}
-                      strokeWidth={internalLineWidth}
-                      strokeLinecap="round"
+                return (
+                  <g key={key}>
+                    <path
+                      className={`${CHART_CLASS_PREFIX}-bar-chart-bar${isNegative ? ` ${CHART_CLASS_PREFIX}-bar-chart-bar--negative` : ""}${animatedSuffix}`}
+                      d={roundedBarPath(
+                        barX,
+                        barY,
+                        barWidth,
+                        barHeight,
+                        verticalBarRadii(barRadius, isNegative, rounded),
+                      )}
+                      fill={color}
                       style={animationDelay ? { animationDelay } : undefined}
                     />
-                  )}
-                </g>
-              );
+                    {internalLine && barHeight >= MIN_BAR_HEIGHT_FOR_LINE && barWidth >= 3 && (
+                      <line
+                        className={`${CHART_CLASS_PREFIX}-bar-chart-internal-line${isNegative ? ` ${CHART_CLASS_PREFIX}-bar-chart-bar--negative` : ""}${animatedSuffix}`}
+                        x1={barX + barWidth / 2}
+                        y1={barY + LINE_PADDING}
+                        x2={barX + barWidth / 2}
+                        y2={barY + barHeight - LINE_PADDING}
+                        stroke={internalLineColor}
+                        strokeWidth={internalLineWidth}
+                        strokeLinecap="round"
+                        style={animationDelay ? { animationDelay } : undefined}
+                      />
+                    )}
+                  </g>
+                );
+              });
             })}
           </g>
         );

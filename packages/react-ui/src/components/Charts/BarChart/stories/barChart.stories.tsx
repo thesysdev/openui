@@ -1408,3 +1408,23 @@ export const ResponsiveBehaviorDemo: Story = {
     );
   },
 };
+
+export const StackGroups: Story = {
+  args: {
+    data: [
+      { day: "Mon", Desktop: 110, Android: 75, iOS: 95 },
+      { day: "Tue", Desktop: 130, Android: 65, iOS: 120 },
+      { day: "Wed", Desktop: 85, Android: 95, iOS: 125 },
+      { day: "Thu", Desktop: 155, Android: 80, iOS: 110 },
+      { day: "Fri", Desktop: 120, Android: 110, iOS: 135 },
+    ],
+    categoryKey: "day",
+    stackGroups: { Android: "mobile", iOS: "mobile" },
+    customPalette: ["#7c3aed", "#0284c7", "#059669"],
+    width: 500,
+    height: 300,
+    maxBarWidth: 24,
+    yAxisLabel: "Installs",
+    isAnimationActive: false,
+  },
+};
