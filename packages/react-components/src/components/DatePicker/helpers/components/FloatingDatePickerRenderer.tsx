@@ -25,8 +25,17 @@ const FloatingDateInput = () => {
       className={clsx(styles.trigger, names.trigger)}
       data-state={isOpen ? "open" : "closed"}
       data-placeholder={!hasSelectedDate || undefined}
+      role="button"
+      tabIndex={0}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
       onClick={(e) => {
         e.stopPropagation();
+        setIsOpen(!isOpen);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
         setIsOpen(!isOpen);
       }}
     >
@@ -103,12 +112,20 @@ export const FloatingDatePickerRenderer = ({
       setIsOpen(false);
     };
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setIsOpen(false);
+      containerRef.current?.querySelector<HTMLElement>(`.${names.trigger}`)?.focus();
+    };
+
     document.body.addEventListener("mousedown", handleInteraction);
     document.body.addEventListener("touchstart", handleInteraction);
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.removeEventListener("mousedown", handleInteraction);
       document.body.removeEventListener("touchstart", handleInteraction);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, setIsOpen]);
 

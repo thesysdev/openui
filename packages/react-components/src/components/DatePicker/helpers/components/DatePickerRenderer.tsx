@@ -35,6 +35,7 @@ const DatepickerRenderer = forwardRef<
             selected={selectedDate}
             defaultMonth={selectedDate}
             onSelect={setSelectedDate}
+            autoFocus
             startMonth={new Date(1900, 0)}
             endMonth={new Date(2100, 11)}
           />
@@ -45,6 +46,7 @@ const DatepickerRenderer = forwardRef<
             selected={selectedRange}
             defaultMonth={selectedRange?.from}
             onSelect={setSelectedRange}
+            autoFocus
             startMonth={new Date(1900, 0)}
             endMonth={new Date(2100, 11)}
           />
