@@ -30,8 +30,8 @@ const categoryOf = (rows: Row[], x?: string): string => {
 /** Value keys, defaulting to every numeric column that is not the category. */
 const seriesOf = (rows: Row[], category: string, series?: string[]): string[] => {
   if (series?.length) return series;
-  const first = rows[0] ?? {};
-  return Object.keys(first).filter((k) => k !== category && typeof first[k] === "number");
+  const keys = new Set(rows.flatMap((row) => Object.keys(row)));
+  return [...keys].filter((k) => k !== category && rows.some((row) => typeof row[k] === "number"));
 };
 
 /** Narrow each row to the category plus the chosen series, so unrelated columns are not plotted. */
