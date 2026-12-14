@@ -13,7 +13,7 @@ import { ChartSchema, type ChartProps } from "./schema";
 
 export * from "./schema";
 
-type Row = Record<string, string | number>;
+type Row = Record<string, string | number | null>;
 
 const rowsOf = (data: unknown): Row[] =>
   Array.isArray(data) ? (data as Row[]).filter((r) => r && typeof r === "object") : [];
@@ -38,7 +38,7 @@ const seriesOf = (rows: Row[], category: string, series?: string[]): string[] =>
 const narrow = (rows: Row[], category: string, series: string[]): Row[] =>
   rows.map((row) => {
     const out: Row = { [category]: row[category] ?? "" };
-    for (const key of series) out[key] = typeof row[key] === "number" ? (row[key] as number) : 0;
+    for (const key of series) out[key] = typeof row[key] === "number" ? (row[key] as number) : null;
     return out;
   });
 
@@ -104,7 +104,9 @@ export const Chart = defineComponent({
       // series' value. The category is numeric for scatter.
       const datasets = series.map((key) => ({
         name: key,
-        data: rows.map((row) => ({ x: Number(row[category] ?? 0), y: Number(row[key] ?? 0) })),
+        data: rows
+          .filter((row) => [row[category], row[key]].every((v) => v != null && v !== ""))
+          .map((row) => ({ x: Number(row[category]), y: Number(row[key]) })),
       }));
       return (
         <ScatterChart
