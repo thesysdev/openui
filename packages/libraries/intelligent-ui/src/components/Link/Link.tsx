@@ -17,6 +17,7 @@ export function Link({ url, children }: LinkProps) {
   if (!href) return <span>{children}</span>;
   return (
     <a
+      dir="auto"
       className={clsx(linkStyles.root, names.root)}
       href={href}
       target="_blank"

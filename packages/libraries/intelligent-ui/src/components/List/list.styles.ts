@@ -101,6 +101,7 @@ export const listStyles = {
     grid-template-columns: var(--_openui-intelligent-list-columns, 24px minmax(0, 1fr));
     column-gap: var(--_openui-intelligent-list-column-gap, 12px);
     align-items: start;
+    text-align: start;
   `,
   /* A rich row's titles are medium, however deep they are nested. */
   rich: css`

@@ -16,8 +16,9 @@ export const quoteStyles = {
     gap: 4px;
     margin: 0;
     padding: 14px 16px;
-    border-left: 3px solid ${tokens.ink};
-    border-radius: 0 12px 12px 0;
+    border-inline-start: 3px solid ${tokens.ink};
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
     background: ${tokens.surface};
   `,
   text: css`

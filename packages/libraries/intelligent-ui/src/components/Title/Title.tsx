@@ -18,6 +18,7 @@ const Title = forwardRef<HTMLDivElement, TitleProps>(
     return (
       <div
         ref={ref}
+        dir="auto"
         role="heading"
         aria-level={HEADING_LEVEL[sizeName] ?? 3}
         className={clsx(

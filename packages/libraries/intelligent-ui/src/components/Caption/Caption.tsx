@@ -12,6 +12,7 @@ const Caption = forwardRef<HTMLParagraphElement, CaptionProps>(
   ({ color, className, style, children, ...rest }, ref) => (
     <p
       ref={ref}
+      dir="auto"
       className={clsx(captionStyles.root, names.root, className)}
       style={{ color: fg(color), ...style }}
       {...rest}

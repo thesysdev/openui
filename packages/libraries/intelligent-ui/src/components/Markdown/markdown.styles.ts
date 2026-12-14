@@ -98,14 +98,14 @@ export const markdownStyles = {
   },
   list: css`
     box-sizing: border-box;
-    padding-left: 1.4em;
+    padding-inline-start: 1.4em;
     display: flex;
     flex-direction: column;
     gap: 6px;
   `,
   listItem: css`
     box-sizing: border-box;
-    padding-left: 2px;
+    padding-inline-start: 2px;
     &::marker {
       color: ${tokens.muted};
     }
@@ -119,8 +119,9 @@ export const markdownStyles = {
   quote: css`
     box-sizing: border-box;
     padding: 12px 16px;
-    border-left: 3px solid ${tokens.borderStrong};
-    border-radius: 0 12px 12px 0;
+    border-inline-start: 3px solid ${tokens.borderStrong};
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
     background: ${tokens.surface};
     color: ${tokens.ink};
   `,
