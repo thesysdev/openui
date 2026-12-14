@@ -13,6 +13,9 @@ export interface FlashcardProps {
   hint?: string;
 }
 
+const INTERACTIVE =
+  "button, a[href], input, select, textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=slider]";
+
 /** A card that flips between front and back when tapped. */
 export function Flashcard({ front, back, hint }: FlashcardProps) {
   const [flipped, setFlipped] = useState(false);
@@ -27,7 +30,12 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
       type="button"
       className={clsx(flashcardStyles.root, names.root)}
       aria-pressed={flipped}
-      onClick={() => setFlipped(!flipped)}
+      onClick={(e) => {
+        // A button or link on a face does its own job without turning the card.
+        const inner = (e.target as Element).closest(INTERACTIVE);
+        if (inner && inner !== e.currentTarget) return;
+        setFlipped(!flipped);
+      }}
     >
       <span className={clsx(flashcardStyles.inner, names.inner)}>
         <span
