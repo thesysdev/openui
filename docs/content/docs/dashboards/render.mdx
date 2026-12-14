@@ -83,7 +83,7 @@ In this mode the renderer draws no frame unless a `Chrome` slot is passed. See [
 
 ### Before the tool returns
 
-The model writes the tool call's arguments before `create` runs, which can take a while. Mount the renderer as soon as the call starts, without `response` or `id`. Until the result arrives it shows the `Pending` slot, a sketch of a dashboard, and then the same renderer streams the dashboard:
+The model writes the tool call's arguments before `create` runs, which can take a while. Mount the renderer as soon as the call starts, without `response` or `id`. Until the result arrives it shows the `Pending` slot, a sketch of a dashboard, and then the same renderer shows the dashboard:
 
 ```tsx
 <LiveArtifactRenderer
@@ -96,7 +96,7 @@ The model writes the tool call's arguments before `create` runs, which can take 
 
 Unmount it if the call stops or fails without a result, or it stays pending. In `AgentInterface`, `defineLiveArtifactRenderer` from `@openuidev/react-ui/cloud/agent-interface` does both.
 
-The result can arrive before the dashboard is written, while the model still calls your data tools. `Pending` then keeps showing until the dashboard starts streaming. In the middle of the area, the build's feed says what it's doing now: "Thinking…", then the calls by name ("Calling list_orders…" while it calls tools, "Writing and testing revenueByDay…" while it writes scripts), then "Building dashboard…" while it's written.
+With streaming tools (`stream: true`), the result arrives once the dashboard has an id, while the model still calls your data tools. `Pending` then keeps showing until the dashboard starts streaming. In the middle of the area, the build's feed says what it's doing now: "Thinking…", then the calls by name ("Calling list_orders…" while it calls tools, "Writing and testing revenueByDay…" while it writes scripts), then "Building dashboard…" while it's written. Without `stream`, the result arrives only once the build ends, so `Pending` shows until then and the finished dashboard replaces it.
 
 ## Slots
 

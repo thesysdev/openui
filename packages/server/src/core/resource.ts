@@ -35,6 +35,12 @@ export function requireId(value: unknown, name: string): string {
   return value;
 }
 
+/** `value` as text: a string that isn't blank, else an `invalid_input` error naming it. */
+export function requireText(value: unknown, name: string): string {
+  if (typeof value !== "string" || !value.trim()) invalidInput(`${name} is required`);
+  return value;
+}
+
 /** `/v1/<collection>/<id><suffix>`, after checking the id. */
 export function idPath(collection: string, id: unknown, suffix = ""): string {
   return `/v1/${collection}/${encodeURIComponent(requireId(id, "id"))}${suffix}`;

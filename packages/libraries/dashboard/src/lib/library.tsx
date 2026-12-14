@@ -2,6 +2,8 @@ import { createLibrary, tagSchemaId } from "@openuidev/react-lang";
 import { formatSchema } from "../shared/format";
 import { goodWhenSchema, widthSchema } from "../shared/schema";
 import { groupComponents, inPromptOrder } from "./defineComponents";
+import { optionSchema } from "./filters/optionSchema";
+import { dashboardFunctions } from "./functions";
 import { promptGroups } from "./prompt-options";
 
 // Name the shared types so each signature prints "Format" instead of the whole
@@ -9,6 +11,7 @@ import { promptGroups } from "./prompt-options";
 tagSchemaId(formatSchema, "Format");
 tagSchemaId(widthSchema, "Width");
 tagSchemaId(goodWhenSchema, "GoodWhen");
+tagSchemaId(optionSchema, "Option");
 
 export { additionalRules, examples, promptOptions } from "./prompt-options";
 
@@ -22,4 +25,5 @@ export const library = createLibrary({
   root: "Dashboard",
   components: dashboardComponents,
   componentGroups,
+  functions: dashboardFunctions,
 });

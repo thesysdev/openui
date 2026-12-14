@@ -19,7 +19,7 @@ COPY = GOLDEN["dashboard_tools"]
 
 
 def fake_cloud(cloud: FakeCloud) -> FakeCloud:
-    """Builds start at once; a prompt with STATUS<n> fails with that status."""
+    """Builds end at once, streamed; a prompt with STATUS<n> fails with that status."""
 
     def build(request: httpx.Request) -> httpx.Response:
         prompt = json.loads(request.content)["messages"][1]["content"]
@@ -29,9 +29,7 @@ def fake_cloud(cloud: FakeCloud) -> FakeCloud:
                     status, json={"error": {"code": f"e{status}", "message": "No"}}
                 )
         content = f"[dashboard art_1] {prompt}"
-        return httpx.Response(
-            200, json={"choices": [{"finish_reason": "stop", "message": {"content": content}}]}
-        )
+        return sse({"choices": [{"delta": {"content": content}, "finish_reason": "stop"}]})
 
     artifact = {
         "id": "art_1",
@@ -76,13 +74,14 @@ async def test_create_and_edit_return_the_response_and_a_reminder(
         tools["create_dashboard"].execute({"title": "Q3", "prompt": "Sales by region"})
     )
     assert created.startswith(
-        "[dashboard art_1] Sales by region\n\nReply to the user in ONE short sentence"
+        "[dashboard art_1] Sales by region\n\nIf the dashboard was built, reply to the user"
     )
     edited = await settle(
         tools["edit_dashboard"].execute({"id": "art_1", "prompt": "Add a filter"})
     )
     assert edited.endswith(
-        "Reply to the user in ONE short sentence saying what changed. Don't list the rest of the dashboard."
+        "If the change was made, reply to the user in ONE short sentence saying what changed. "
+        "Don't list the rest of the dashboard."
     )
     read = await settle(tools["get_dashboard"].execute({"id": "art_1"}))
     assert read == '{"name":"Sales","content":"root = Stack([])","isEditable":true}'
@@ -123,7 +122,7 @@ async def test_streamed_tools_show_the_build_at_once_and_remind_the_model_last(
 
     messages = await drain(tools["create_dashboard"].execute({"title": "Q3", "prompt": "Sales"}))
     assert messages[:2] == ["Building art_1", "Halfway"]
-    assert messages[2].startswith("Saved art_1\n\nReply to the user in ONE short sentence")
+    assert messages[2].startswith("Saved art_1\n\nIf the dashboard was built, reply to the user")
     assert len(messages) == 3
     # Get yields its one result, so all three tools share a type.
     [read] = await drain(tools["get_dashboard"].execute({"id": "art_1"}))

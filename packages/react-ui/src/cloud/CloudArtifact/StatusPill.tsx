@@ -4,6 +4,7 @@ import type { ArtifactBuildStep } from "@openuidev/react-headless";
 import clsx from "clsx";
 import { LoaderCircle } from "lucide-react";
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { safeMatchMedia } from "../../utils/browserApis";
 import { names, styles } from "./cloudArtifact.styles";
 import { ContentConfigContext, useArtifactRenderer } from "./contexts";
 import { feedNames, feedStyles as s } from "./statusPill.styles";
@@ -152,7 +153,7 @@ export function Dock({
           mutations?.disconnect();
           // Docked on arrival it just sits there; docked while watching, it glides down. The
           // transition is set with the move, and only for it: scrolling never animates.
-          if (!first && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          if (!first && !safeMatchMedia("(prefers-reduced-motion: reduce)")?.matches) {
             spot.style.transition = `top 0.5s ${GLIDE}, translate 0.5s ${GLIDE}`;
             settle = window.setTimeout(() => (spot.style.transition = ""), 550);
           }

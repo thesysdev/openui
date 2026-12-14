@@ -50,7 +50,7 @@ function searchText(
   }
   if (typeof value === "boolean") return String(value);
   if (typeof value !== "string") return "";
-  const day = isDateColumn(column) ? dateText(value) : null;
+  const day = isDateColumn(column) ? dateText(column, value) : null;
   return day ? `${value} ${day}` : value;
 }
 
@@ -80,11 +80,25 @@ function machineDate(value: unknown): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** A date cell's text: "Apr 2", or "Nov 2025" for a month. */
-function dateText(value: unknown): string | null {
+/** Whether any of a column's dates has a time of day: timestamps then show it on every row. */
+const timedColumns = new WeakMap<TableColumn, boolean>();
+function isTimed(column: TableColumn): boolean {
+  let timed = timedColumns.get(column);
+  if (timed === undefined) {
+    timed = column.values.some((value) => parseDateText(value)?.time === true);
+    timedColumns.set(column, timed);
+  }
+  return timed;
+}
+
+/** A date cell's text: "Apr 2", "Apr 2, 9:01 PM" in a column of timestamps, or "Nov 2025" for a month. */
+function dateText(column: TableColumn, value: unknown): string | null {
   const parsed = parseDateText(value, MONTHS);
   if (!parsed) return null;
-  return parsed.unit === "month" ? formatDateText(value, MONTHS) : formatDay(parsed.date);
+  if (parsed.unit === "month") return formatDateText(value, MONTHS);
+  if (!isTimed(column)) return formatDay(parsed.date);
+  const time = parsed.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${formatDay(parsed.date)}, ${time}`;
 }
 
 /* ---------- Table ---------- */
@@ -334,7 +348,7 @@ export function Table(props: TableProps) {
         : (perColumn.get(column)?.fmt(column.kind === "progress" ? "percent" : undefined)(value)
             .length ?? 0);
     if (typeof value === "string")
-      return (isDateColumn(column) ? dateText(value) : value)?.length ?? 0;
+      return (isDateColumn(column) ? dateText(column, value) : value)?.length ?? 0;
     return String(value).length;
   };
   const sizer =
@@ -396,7 +410,7 @@ export function Table(props: TableProps) {
         );
       }
       case "date": {
-        const day = dateText(value);
+        const day = dateText(column, value);
         if (!day) return String(value);
         return <time dateTime={machineDate(value)}>{day}</time>;
       }

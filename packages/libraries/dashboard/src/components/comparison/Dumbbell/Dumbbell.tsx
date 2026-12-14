@@ -24,7 +24,8 @@ export interface DumbbellProps {
   goodWhen?: "up" | "down" | "neutral";
 }
 
-const DUMB_COLUMNS = "minmax(110px, 0.8fr) 3fr 130px";
+// Set in comparison.styles.ts: narrow cards put each name on its own line.
+const DUMB_COLUMNS = "var(--openui-dashboard-dumbbell-columns)";
 
 export function Dumbbell(props: DumbbellProps) {
   const hover = useRowHover();
@@ -72,7 +73,7 @@ export function Dumbbell(props: DumbbellProps) {
   );
 
   return (
-    <div className="openui-dashboard-rowchart">
+    <div className="openui-dashboard-rowchart openui-dashboard-dumbbell">
       <SrTable
         caption="Before and after by category"
         head={["Category", beforeLabel, afterLabel]}
@@ -161,7 +162,7 @@ export function Dumbbell(props: DumbbellProps) {
                 display: "grid",
                 gridTemplateColumns: DUMB_COLUMNS,
                 alignItems: "center",
-                gap: 14,
+                gap: "2px 14px",
                 fontSize: 13,
               }}
             >
@@ -174,7 +175,7 @@ export function Dumbbell(props: DumbbellProps) {
               >
                 {label}
               </span>
-              <div style={{ position: "relative", height: 24 }}>
+              <div style={{ gridColumn: 2, position: "relative", height: 24 }}>
                 <RowGuide />
                 {/* The connector, as thick as the dots, carries the signal: green or red by goodWhen, strongest at the after end so the direction reads too. */}
                 <span
@@ -217,6 +218,7 @@ export function Dumbbell(props: DumbbellProps) {
               </div>
               <span
                 style={{
+                  gridColumn: 3,
                   display: "inline-flex",
                   justifyContent: "flex-end",
                   gap: 8,

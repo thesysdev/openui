@@ -364,11 +364,10 @@ function manageExamples() {
           writeJson(application.manifestPath, manifest);
         }
         runPnpm(application, ["install", "--lockfile-only", "--fix-lockfile"]);
-        refreshNpmLockfile(
-          manifest,
-          join(application.directory, "package-lock.json"),
-          `${application.path} npm lockfile`,
-        );
+        const npmLockfilePath = join(application.directory, "package-lock.json");
+        if (existsSync(npmLockfilePath)) {
+          refreshNpmLockfile(manifest, npmLockfilePath, `${application.path} npm lockfile`);
+        }
       }
       continue;
     }

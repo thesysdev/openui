@@ -20,9 +20,10 @@ CREATE, EDIT, GET = "create_dashboard", "edit_dashboard", "get_dashboard"
 
 # Models follow a reminder in the result more reliably than one in the description.
 RESULT_REMINDER = {
-    CREATE: "Reply to the user in ONE short sentence: name the dashboard and offer one change. "
-    "Don't list its sections, charts or numbers; they're on screen.",
-    EDIT: "Reply to the user in ONE short sentence saying what changed. "
+    CREATE: "If the dashboard was built, reply to the user in ONE short sentence: name the "
+    "dashboard and offer one change. Don't list its sections, charts or numbers; they're on "
+    "screen.",
+    EDIT: "If the change was made, reply to the user in ONE short sentence saying what changed. "
     "Don't list the rest of the dashboard.",
 }
 
@@ -88,16 +89,16 @@ def descriptions(data: Sequence[Mapping[str, Any]]) -> dict[str, str]:
         CREATE: "Create a new live dashboard for the user. Use it only when the user asks for a "
         "new dashboard; to change an existing one, call edit_dashboard. The dashboard loads its "
         "data live every time it opens, so describe what to show and never include numbers or any "
-        "data. The prompt is the dashboard model's whole brief, so it has to stand on its own. The "
-        "user watches it build, so then reply in ONE short sentence that names the dashboard and "
-        'offers one change, such as "Your sales by region dashboard is on its way. Want a filter '
-        "by quarter too?\" Don't list its sections, charts or numbers, and don't repeat the "
-        "result." + data_list,
+        "data. The prompt is the dashboard model's whole brief, so it has to stand on its own. "
+        "Returns once the dashboard is built; the user sees it, so then reply in ONE short "
+        'sentence that names the dashboard and offers one change, such as "Your sales by region '
+        "dashboard is ready. Want a filter by quarter too?\" Don't list its sections, charts or "
+        "numbers, and don't repeat the result." + data_list,
         EDIT: "Change an existing dashboard in place: add, remove or rework sections, charts, "
         "tables or filters. 'It' or 'this' means the dashboard you created or changed last; use "
         "its id. Prefer this over create_dashboard unless the user asks for a new dashboard. Make "
         "one change per call. Each edit should be one change, described against what's there. "
-        "Returns once the change starts; the user sees the dashboard update, so then reply in ONE "
+        "Returns once the change is made; the user sees the dashboard update, so then reply in ONE "
         "short sentence saying what changed.",
         GET: "Read a dashboard the user can open: its name, its layout as an OpenUI program "
         "(sections, charts, tables, and the data each uses) and whether the user can edit it. It "
