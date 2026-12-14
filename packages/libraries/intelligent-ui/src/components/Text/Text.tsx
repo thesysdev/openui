@@ -40,6 +40,7 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
     return (
       <Element
         ref={ref as never}
+        dir="auto"
         className={clsx(
           textStyles.root,
           names.root,

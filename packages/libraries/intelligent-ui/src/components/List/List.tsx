@@ -92,6 +92,7 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
         return (
           <li
             key={i}
+            dir="auto"
             className={clsx(
               listStyles.row,
               names.row,

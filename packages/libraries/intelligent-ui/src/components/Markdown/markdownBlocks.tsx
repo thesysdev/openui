@@ -177,13 +177,17 @@ export function MarkdownBlocks({ text }: { text: string }) {
         switch (b.kind) {
           case "p":
             return (
-              <p key={k} className={block}>
+              <p key={k} dir="auto" className={block}>
                 {inline(b.text, k)}
               </p>
             );
           case "quote":
             return (
-              <blockquote key={k} className={clsx(block, markdownStyles.quote, names.quote)}>
+              <blockquote
+                key={k}
+                dir="auto"
+                className={clsx(block, markdownStyles.quote, names.quote)}
+              >
                 {inline(b.text, k)}
               </blockquote>
             );
@@ -192,6 +196,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
             return (
               <div
                 key={k}
+                dir="auto"
                 role="heading"
                 aria-level={b.level + 1}
                 className={clsx(
@@ -224,6 +229,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
             const items = b.items.map((t, j) => (
               <li
                 key={j}
+                dir="auto"
                 className={clsx(
                   markdownStyles.listItem,
                   names.listItem,
