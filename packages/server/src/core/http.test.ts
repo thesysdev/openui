@@ -44,6 +44,12 @@ describe("CloudApi request and send", () => {
 
   it.each([
     [{ error: { message: "Not yours", code: "not_found" } }, "Not yours", "not_found"],
+    [{ error: { message: "Busy", type: "edit_conflict" } }, "Busy", "edit_conflict"],
+    [
+      { error: { message: "No program", type: "NO_PROGRAM", code: "422" } },
+      "No program",
+      "NO_PROGRAM",
+    ],
     [{ message: "Slow down" }, "Slow down", "http_error"],
     ["<html>", "OpenUI Cloud request failed: HTTP 404", "http_error"],
   ])("reads the error from %j", async (body, message, code) => {
