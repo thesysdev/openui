@@ -18,6 +18,16 @@ type Row = Record<string, string | number | null>;
 const rowsOf = (data: unknown): Row[] =>
   Array.isArray(data) ? (data as Row[]).filter((r) => r && typeof r === "object") : [];
 
+const BLANK = /^\s*(n\/a|—|–|-)?\s*$/i;
+const NUMBER = /^[-+−]?[$€£¥₹]?\s?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?\s?%?$/;
+
+/** A number, or a string like "12", "1,200", "$9.50" or "45%" read as one; null otherwise. */
+const toNumber = (value: unknown): number | null => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !NUMBER.test(value.trim())) return null;
+  return Number(value.replace("−", "-").replace(/[$€£¥₹,%\s]/g, ""));
+};
+
 /** The category key, defaulting to the first non-numeric column. */
 const categoryOf = (rows: Row[], x?: string): string => {
   if (x) return x;
@@ -30,15 +40,21 @@ const categoryOf = (rows: Row[], x?: string): string => {
 /** Value keys, defaulting to every numeric column that is not the category. */
 const seriesOf = (rows: Row[], category: string, series?: string[]): string[] => {
   if (series?.length) return series;
-  const keys = new Set(rows.flatMap((row) => Object.keys(row)));
-  return [...keys].filter((k) => k !== category && rows.some((row) => typeof row[k] === "number"));
+  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter((k) => k !== category);
+  const numbers = keys.filter((k) => rows.some((row) => typeof row[k] === "number"));
+  if (numbers.length) return numbers;
+  return keys.filter(
+    (k) =>
+      rows.some((row) => toNumber(row[k]) !== null) &&
+      rows.every((row) => toNumber(row[k]) !== null || BLANK.test(String(row[k] ?? ""))),
+  );
 };
 
 /** Narrow each row to the category plus the chosen series, so unrelated columns are not plotted. */
 const narrow = (rows: Row[], category: string, series: string[]): Row[] =>
   rows.map((row) => {
     const out: Row = { [category]: row[category] ?? "" };
-    for (const key of series) out[key] = typeof row[key] === "number" ? (row[key] as number) : null;
+    for (const key of series) out[key] = toNumber(row[key]);
     return out;
   });
 
@@ -85,11 +101,12 @@ export const Chart = defineComponent({
     // 1D: one slice per row, valued by the first series key. No height: PieChart gives it to the
     // box but not the pie, so a short one lets the pie spill over the content below.
     if (props.type === "pie" || props.type === "donut") {
+      const value = series[0] ?? "";
       return (
         <PieChart
-          data={rows}
+          data={rows.map((row) => ({ ...row, [value]: toNumber(row[value]) }))}
           categoryKey={category}
-          dataKey={series[0] ?? ""}
+          dataKey={value}
           variant={props.type}
           format={props.format === "percent" ? "percentage" : "number"}
           customPalette={seriesColours(theme, rows.length)}
