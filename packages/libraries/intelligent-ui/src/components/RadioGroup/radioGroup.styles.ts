@@ -153,6 +153,9 @@ export const radioGroupStyles = {
       background: ${tokens.ink};
       color: ${tokens.onInk};
     }
+    &[data-selected] .openui-intelligent-radio-group-description {
+      color: color-mix(in srgb, currentColor 72%, transparent);
+    }
     &:has(:focus-visible) {
       outline: 2px solid ${tokens.focus};
       outline-offset: 2px;
