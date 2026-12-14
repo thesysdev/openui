@@ -25,7 +25,8 @@ const itemView = (props: ItemProps, renderNode: Render) => (
 export const ListItem = defineComponent({
   name: "ListItem",
   props: ListItemSchema,
-  description: "marker replaces the bullet or number, e.g. a time or an emoji.",
+  description:
+    'marker replaces the bullet or number with short text shown as written, e.g. a time ("09:00"), "✓" or an emoji; it is never an icon name.',
   // Rendered by List; on its own it shows its content.
   component: ({ props, renderNode }) => itemView(props, renderNode),
 });
