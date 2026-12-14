@@ -11,6 +11,8 @@ export const svgStyles = {
     height: auto;
     margin-inline: auto;
     overflow: visible;
+    /* Labels may hang off the sides; shapes far above or below would cover the blocks around. */
+    clip-path: inset(-24px -100vw);
     color: ${tokens.ink};
   `,
 };
