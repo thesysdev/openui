@@ -15,6 +15,7 @@ import {
   useSetFieldValue,
   useStateField,
   useTriggerAction,
+  type ParsedRule,
 } from "@openuidev/react-lang";
 import {
   createContext,
@@ -137,6 +138,12 @@ export function useRunAction() {
   };
 }
 
+/** A pattern written as a regex literal, "/^\d{6}$/", is read as its source. */
+const patternSource = (rule: ParsedRule): ParsedRule =>
+  rule.type === "pattern" && typeof rule.arg === "string"
+    ? { ...rule, arg: rule.arg.replace(/^\/(.+)\/[dgimsuvy]*$/s, "$1") }
+    : rule;
+
 /**
  * A field's rules inside a Form. Registers them so a send checks the field
  * first, and returns the field's error, whether it is required, and handlers
@@ -148,7 +155,7 @@ export function useFieldRules(name: string, rules: unknown, value: unknown) {
   const key = JSON.stringify(rules ?? null);
   // Keyed on the rules' content: the program re-creates the object each render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const parsed = useMemo(() => parseStructuredRules(rules), [key]);
+  const parsed = useMemo(() => parseStructuredRules(rules).map(patternSource), [key]);
   const latest = useRef(value);
   latest.current = value;
   const active = !!form && parsed.length > 0;
