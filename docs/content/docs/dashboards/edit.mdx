@@ -33,7 +33,7 @@ response = dashboards.edit(
 | `id`      | The dashboard's id.                        |
 | `prompt`  | The change to make, and any data it needs. |
 
-Only the dashboard's owner, and users it's [shared with](/docs/dashboards/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
+Only the dashboard's owner, and users it's [shared with](/docs/dashboards/manage/share-dashboards) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
 
 `edit` resolves with a response, like [`create`](/docs/dashboards/generate#the-response), once the change is saved or failed. That's often a minute or more, so give the route that calls it a long enough timeout. Return the response as the tool result, or pass it to the renderer.
 
@@ -44,7 +44,7 @@ A dashboard takes one edit at a time. While it's being created or edited, anothe
 The id comes from one of two places:
 
 - **The tool result:** In a chat, the model reads the id from the earlier `create_dashboard` result and passes it to `edit_dashboard`. See [Add to your agent](/docs/dashboards/add-to-your-agent#add-the-edit-tool).
-- **The list:** Each item from [`useArtifactList`](/docs/dashboards/list) has an `id`.
+- **The list:** Each item from [`useArtifactList`](/docs/dashboards/manage/list-dashboards) has an `id`.
 
 ## Write the prompt
 

@@ -14,9 +14,7 @@
     "generate",
     "edit",
     "render",
-    "list",
-    "sharing",
-    "manage-from-server",
+    "manage",
     "---Agent integration---",
     "add-to-your-agent"
   ]

@@ -1,0 +1,5 @@
+{
+  "title": "Conversations API",
+  "collapsible": false,
+  "pages": ["manage-conversations", "conversation-items", "integrations"]
+}

@@ -1,0 +1,109 @@
+---
+title: Manage conversations
+description: Create, list, get, update, and delete conversations.
+---
+
+## Create
+
+A conversation for one user. See [Owners](/docs/gateway/api/conversations#owners).
+
+```ts tab="HTTP"
+const conversation = await gateway.post<{ id: string }>("/conversations", {
+  body: { title: "Q3 revenue", metadata: { workspace: "acme" }, user_id: session.user.id },
+});
+```
+
+```ts tab="Server SDK"
+const conversation = await openui.conversations.create(
+  { title: "Q3 revenue", metadata: { workspace: "acme" } },
+  { userId: session.user.id },
+);
+```
+
+```python tab="Server SDK"
+conversation = openui.conversations.create(
+    user_id=session.user_id, title="Q3 revenue", metadata={"workspace": "acme"}
+)
+```
+
+`title` and `metadata` are optional. The OpenAI SDK's own `gateway.conversations.create({ metadata })` works too, for a conversation with no owner.
+
+## List
+
+One page of conversations, newest first. Without a user id, every conversation in your org.
+
+```ts tab="HTTP"
+const page = await gateway.get("/conversations", {
+  query: { user_id: session.user.id, limit: 20 },
+});
+```
+
+```ts tab="Server SDK"
+const page = await openui.conversations.list({ userId: session.user.id, limit: 20 });
+```
+
+```python tab="Server SDK"
+page = openui.conversations.list(user_id=session.user_id, limit=20)
+```
+
+`limit` is 1 to 100, default 100. A page is `{ data, hasMore, firstId, lastId }` (`has_more`, `first_id`, `last_id` over HTTP and in Python). Pass `lastId` back as `after` for the next page, or `firstId` as `before` for the one before.
+
+## Get
+
+```ts tab="HTTP"
+const conversation = await gateway.conversations.retrieve(id);
+```
+
+```ts tab="Server SDK"
+const conversation = await openui.conversations.get(id);
+```
+
+```python tab="Server SDK"
+conversation = openui.conversations.get(conversation_id)
+```
+
+## Update
+
+Renames it, replaces its metadata, or both.
+
+```ts tab="HTTP"
+await gateway.post(`/conversations/${id}`, { body: { title: "Q3 revenue by region" } });
+```
+
+```ts tab="Server SDK"
+await openui.conversations.update(id, { title: "Q3 revenue by region" });
+```
+
+```python tab="Server SDK"
+openui.conversations.update(conversation_id, title="Q3 revenue by region")
+```
+
+## Delete
+
+```ts tab="HTTP"
+await gateway.conversations.delete(id);
+```
+
+```ts tab="Server SDK"
+await openui.conversations.delete(id);
+```
+
+```python tab="Server SDK"
+openui.conversations.delete(conversation_id)
+```
+
+A deleted conversation can't be restored.
+
+## The conversation
+
+| Field             | Description                                                        |
+| ----------------- | ------------------------------------------------------------------ |
+| `id`              | `conv_…`.                                                          |
+| `title`           | The title, if it has one.                                          |
+| `metadata`        | Up to 16 string pairs: keys up to 64 characters, values up to 512. |
+| `userId`, `appId` | The user it belongs to, and their app.                             |
+| `createdAt`       | Unix milliseconds.                                                 |
+
+Over HTTP the fields are `user_id`, `app_id`, and `created_at` in unix seconds. In Python they're snake_case, and `created_at` is a UTC `datetime`.
+
+Every server SDK call also takes a `signal` that cancels it: in `options`, or in `params` for `list`.

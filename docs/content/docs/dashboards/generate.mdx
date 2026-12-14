@@ -38,7 +38,7 @@ response = dashboards.create(
 | `title`   | A short title, shown in the renderer and the dashboard list.                         |
 | `prompt`  | What to build: the sections, metrics, charts, and tables, and which data each shows. |
 
-The second argument is the [context](/docs/dashboards/authentication#the-user-id). The dashboard belongs to `context.userId`, who can [share it](/docs/dashboards/sharing) later. The third is optional and takes a `signal` that cancels the call while it waits. In Python, pass the context as the `context` keyword argument, with `user_id`. There's no `signal`.
+The second argument is the [context](/docs/dashboards/authentication#the-user-id). The dashboard belongs to `context.userId`, who can [share it](/docs/dashboards/manage/share-dashboards) later. The third is optional and takes a `signal` that cancels the call while it waits. In Python, pass the context as the `context` keyword argument, with `user_id`. There's no `signal`.
 
 ## The response
 
@@ -59,6 +59,6 @@ For example, "revenue by plan for the last 90 days as a stacked bar chart, with 
 
 ## When the dashboard is saved
 
-The dashboard is saved as soon as its build starts, with its title and no content yet. From then on, it's in the [dashboard list](/docs/dashboards/list), and it can be [shared](/docs/dashboards/sharing), renamed, or [rendered](/docs/dashboards/render) by id, which streams the build. Its content is saved when generation finishes. Until then, an [edit](/docs/dashboards/edit) is rejected with a 409.
+The dashboard is saved as soon as its build starts, with its title and no content yet. From then on, it's in the [dashboard list](/docs/dashboards/manage/list-dashboards), and it can be [shared](/docs/dashboards/manage/share-dashboards), renamed, or [rendered](/docs/dashboards/render) by id, which streams the build. Its content is saved when generation finishes. Until then, an [edit](/docs/dashboards/edit) is rejected with a 409.
 
 If generation fails, `create` resolves with a response that says why, the renderer shows the error in its `Error` slot, and the new dashboard is deleted. Errors before generation starts, such as a missing `userId`, reject the `create` call with an `OpenUIApiError` that has a `code` and an HTTP `status`.
