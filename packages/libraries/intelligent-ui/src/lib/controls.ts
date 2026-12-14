@@ -16,7 +16,16 @@ import {
   useStateField,
   useTriggerAction,
 } from "@openuidev/react-lang";
-import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod/v4";
 import { option, toOption } from "./schemas";
 
@@ -145,14 +154,58 @@ export function useFieldRules(name: string, rules: unknown, value: unknown) {
   };
 }
 
+/** Which inline field holds which copy of a label, per renderer and form. */
+const labelClaims = new WeakMap<object, Map<string, Map<string, number>>>();
+
+function claimsOf(renderer: object, form: string | undefined, label: string) {
+  let forms = labelClaims.get(renderer);
+  if (!forms) labelClaims.set(renderer, (forms = new Map()));
+  const key = `${form ?? ""}\u0000${label}`;
+  let claims = forms.get(key);
+  if (!claims) forms.set(key, (claims = new Map()));
+  return claims;
+}
+
+/** The lowest index no other mounted field with the label holds. */
+function freeIndex(claims: Map<string, number>, id: string) {
+  const taken = new Set<number>();
+  for (const [other, index] of claims) if (other !== id) taken.add(index);
+  let index = 0;
+  while (taken.has(index)) index++;
+  return index;
+}
+
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 /**
- * The state key of a control: its statement name, else its label, else a generated id. A
- * statement name is unique in a program; a label is not, so two inline fields labelled "Name" in
- * one Form still share a key. Only a field that is a statement's own value has a statement name.
+ * The state key of a control: its statement name, else its label, else a generated id. Inline
+ * fields that share a label in one Form (or outside any) get "Label 2", "Label 3" in the order
+ * they appear, so each keeps its own value.
  */
 export function useFieldName(label: unknown, statementId?: string) {
   const id = useId();
-  return statementId || (typeof label === "string" && label) || id;
+  const renderer = useGetFieldValue();
+  const form = useFormName();
+  const shared = !statementId && typeof label === "string" && label ? label : undefined;
+  const claims = shared ? claimsOf(renderer, form, shared) : undefined;
+  // Render only reads the claims. A field takes its index once mounted, after a field it replaces
+  // has let go, so a lone label keeps its plain key through a remount.
+  const guess = claims ? (claims.get(id) ?? freeIndex(claims, id)) : 0;
+  const [held, setHeld] = useState(() => ({ claims, index: guess }));
+  const index = held.claims === claims ? held.index : guess;
+  useBrowserLayoutEffect(() => {
+    if (!claims) return;
+    const next = freeIndex(claims, id);
+    claims.set(id, next);
+    setHeld((prev) =>
+      prev.claims === claims && prev.index === next ? prev : { claims, index: next },
+    );
+    return () => {
+      claims.delete(id);
+    };
+  }, [claims, id]);
+  if (shared) return index ? `${shared} ${index + 1}` : shared;
+  return statementId || id;
 }
 
 /** Option lists, shared by Select, SegmentedControl and RadioGroup. */
