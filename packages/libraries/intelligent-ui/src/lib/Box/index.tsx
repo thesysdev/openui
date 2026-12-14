@@ -9,7 +9,8 @@ export * from "./schema";
 export const Box = defineComponent({
   name: "Box",
   props: BoxSchema,
-  description: "Flex container, a column by default. radius also clips the content.",
+  description:
+    'Flex container, a column by default. radius also clips the content. Count the nulls: width is the 8th argument, so a 220px-wide box is Box([...], null, null, null, null, null, null, "220px") and a 56px circle is Box([...], null, null, null, "purple", "full", null, 56, 56, null, "center", "center").',
   component: ({ props, renderNode }) => (
     <BoxView
       direction={props.direction}
