@@ -43,8 +43,9 @@ const AUTO_START = 360;
 
 // Reports the content height to the parent, so the view fits the page. The
 // parent can ask again ("openui-intelligent-html-view-measure"): a server-rendered frame may
-// report before the app is listening.
-const REPORTER = `<script>(function(){var last=0;function send(){var h=Math.ceil(document.documentElement.getBoundingClientRect().height);if(Math.abs(h-last)>1){last=h;parent.postMessage({type:"openui-intelligent-html-view-height",height:h},"*")}}addEventListener("message",function(e){if(e.source===parent&&e.data==="openui-intelligent-html-view-measure"){last=0;send()}});addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement);send()})()</script>`;
+// report before the app is listening. A page sized from the viewport (100vh plus
+// padding) would grow with the view forever, so its html/body heights are released.
+const REPORTER = `<script>(function(){var last=0,vh=0,over=null;function size(){return Math.ceil(document.documentElement.getBoundingClientRect().height)}function fit(){[document.documentElement,document.body].forEach(function(x){if(x){x.style.setProperty("min-height","0","important");x.style.setProperty("height","auto","important")}})}function send(){var h=size(),v=innerHeight,o=h-v,tied=o>1&&over!==null&&v!==vh&&Math.abs(o-over)<=1;vh=v;over=o;if(tied){fit();h=size();if(h>=last)return}if(Math.abs(h-last)>1){last=h;parent.postMessage({type:"openui-intelligent-html-view-height",height:h},"*")}}addEventListener("message",function(e){if(e.source===parent&&e.data==="openui-intelligent-html-view-measure"){last=0;send()}});addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement);send()})()</script>`;
 
 // Links and refresh tags would swap the page for another site, outside the CSP;
 // in a srcdoc frame even a "#" link loads the app's own URL.
