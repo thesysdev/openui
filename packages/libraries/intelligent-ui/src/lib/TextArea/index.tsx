@@ -15,7 +15,7 @@ export const TextArea = defineComponent({
   props: TextAreaSchema,
   description: "Multi-line text field; rows is 2 to 20 (default 3).",
   component: ({ props, statementId }) => {
-    const name = useFieldName(props.label, statementId);
+    const name = useFieldName(props.label, statementId, props.placeholder || "Text");
     const field = useField(name, props.value);
     const rules = useFieldRules(name, props.rules, field.value);
     return (

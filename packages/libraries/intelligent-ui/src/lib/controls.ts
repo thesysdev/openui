@@ -202,15 +202,16 @@ function freeIndex(claims: Map<string, number>, id: string) {
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * The state key of a control: its statement name, else its label, else a generated id. Inline
- * fields that share a label in one Form (or outside any) get "Label 2", "Label 3" in the order
- * they appear, so each keeps its own value.
+ * The state key of a control: its statement name, else its label, else `fallback` (a placeholder
+ * or the component's name). Inline fields that share that text in one Form (or outside any) get
+ * "Label 2", "Label 3" in the order they appear, so each keeps its own value.
  */
-export function useFieldName(label: unknown, statementId?: string) {
+export function useFieldName(label: unknown, statementId: string | undefined, fallback: unknown) {
   const id = useId();
   const renderer = useGetFieldValue();
   const form = useFormName();
-  const shared = !statementId && typeof label === "string" && label ? label : undefined;
+  const text = [label, fallback].find((t): t is string => typeof t === "string" && t !== "");
+  const shared = statementId ? undefined : text;
   const claims = shared ? claimsOf(renderer, form, shared) : undefined;
   // Render only reads the claims. A field takes its index once mounted, after a field it replaces
   // has let go, so a lone label keeps its plain key through a remount.

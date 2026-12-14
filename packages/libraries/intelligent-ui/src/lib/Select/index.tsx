@@ -21,7 +21,7 @@ export const Select = defineComponent({
   props: SelectSchema,
   description: "Dropdown, for long option lists.",
   component: ({ props, statementId }) => {
-    const name = useFieldName(props.label, statementId);
+    const name = useFieldName(props.label, statementId, props.placeholder || "Select");
     const field = useField(name, props.value);
     const value = field.value == null ? "" : String(field.value);
     const rules = useFieldRules(name, props.rules, value);
