@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import katex from "katex";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mathStyles, names } from "./math.styles";
 
 export interface MathBlockProps {
@@ -10,6 +10,8 @@ export interface MathBlockProps {
   tex: string;
   /** Sits in a line of text rather than on its own line. */
   inline?: boolean;
+  /** While true, a formula that does not parse yet keeps showing the last one that did. */
+  streaming?: boolean;
 }
 
 // KaTeX's stylesheet loads on first use, not at the top of this file: plain Node can't load one.
@@ -46,15 +48,23 @@ function useSheet() {
 const unescapeControls = (tex: string) => tex.replace(/\f/g, "\\f").replace(/\x08/g, "\\b");
 
 /** A LaTeX formula, rendered with KaTeX. */
-export function MathBlock({ tex, inline }: MathBlockProps) {
+export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
   const ready = useSheet();
-  const html = katex.renderToString(unescapeControls(tex), {
-    displayMode: !inline,
-    throwOnError: false,
-    trust: false,
-    strict: "ignore",
-    output: "htmlAndMathml",
-  });
+  const lastGood = useRef("");
+  const render = (throwOnError: boolean) =>
+    katex.renderToString(unescapeControls(tex), {
+      displayMode: !inline,
+      throwOnError,
+      trust: false,
+      strict: "ignore",
+      output: "htmlAndMathml",
+    });
+  let html: string;
+  try {
+    html = lastGood.current = render(true);
+  } catch {
+    html = streaming ? lastGood.current : render(false);
+  }
   const style = ready ? undefined : ({ visibility: "hidden" } as const);
   // KaTeX escapes its input and is configured without \href or \includegraphics.
   return inline ? (
