@@ -13,6 +13,9 @@ export interface FlashcardProps {
   hint?: string;
 }
 
+// A word this long can be wider than a card on a phone, so it may break inside.
+const LONG_WORD = /\S{16,}/;
+
 const INTERACTIVE =
   "button, a[href], input, select, textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=slider]";
 
@@ -21,7 +24,12 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
   const [flipped, setFlipped] = useState(false);
   const face = (value: ReactNode) =>
     typeof value === "string" ? (
-      <span className={clsx(flashcardStyles.word, names.word)}>{inline(value)}</span>
+      <span
+        className={clsx(flashcardStyles.word, names.word)}
+        style={LONG_WORD.test(value) ? { overflowWrap: "anywhere" } : undefined}
+      >
+        {inline(value)}
+      </span>
     ) : (
       value
     );
