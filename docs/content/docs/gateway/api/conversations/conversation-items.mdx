@@ -1,0 +1,115 @@
+---
+title: Conversation items
+description: List, add, get, and update a conversation's items.
+---
+
+An item is one entry in a thread. Narrow on `type`:
+
+| `type`                 | Fields                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `message`              | `role` and `content`: a string, or parts such as `{ type: "input_text", text }`. |
+| `function_call`        | `call_id`, `name`, and `arguments`, a JSON string.                               |
+| `function_call_output` | `call_id` and `output`.                                                          |
+
+Items keep the same shape over HTTP and in the server SDK: snake_case fields and `created_at` in unix seconds. An item read back can be added to another conversation as is. System messages can't be stored: they're instructions, not history.
+
+## List
+
+One page of items, newest first. `order: "asc"` reads a thread from its start.
+
+```ts tab="HTTP"
+const page = await gateway.conversations.items.list(id, { order: "asc", limit: 100 });
+```
+
+```ts tab="Server SDK"
+const page = await openui.conversations.items.list(id, { order: "asc", limit: 100 });
+```
+
+```python tab="Server SDK"
+page = openui.conversations.items.list(conversation_id, order="asc", limit=100)
+```
+
+`limit` is 1 to 100, default 100. To read a whole thread, pass `lastId` back as `after`:
+
+```ts tab="Read a whole thread"
+const thread = [];
+let after: string | undefined;
+do {
+  const page = await openui.conversations.items.list(id, { order: "asc", after });
+  thread.push(...page.data);
+  after = page.hasMore ? page.lastId : undefined;
+} while (after);
+```
+
+```python tab="Read a whole thread"
+thread = []
+after = None
+while True:
+    page = openui.conversations.items.list(conversation_id, order="asc", after=after)
+    thread.extend(page.data)
+    if not page.has_more:
+        break
+    after = page.last_id
+```
+
+## Add
+
+Adds items in order, and returns them as stored. Up to 100 a call.
+
+```ts tab="HTTP"
+await gateway.conversations.items.create(id, {
+  items: [
+    { type: "message", role: "user", content: "Compare quarterly revenue by region." },
+    { type: "message", role: "assistant", content: reply },
+  ],
+});
+```
+
+```ts tab="Server SDK"
+await openui.conversations.items.create(id, [
+  { type: "message", role: "user", content: "Compare quarterly revenue by region." },
+  { type: "message", role: "assistant", content: reply },
+]);
+```
+
+```python tab="Server SDK"
+openui.conversations.items.create(
+    conversation_id,
+    [
+        {"type": "message", "role": "user", "content": "Compare quarterly revenue by region."},
+        {"type": "message", "role": "assistant", "content": reply},
+    ],
+)
+```
+
+The server SDK makes no call for an empty list. To add Chat Completions or LangGraph messages, use [`openui.chat` or `openui.langgraph`](/docs/gateway/api/conversations/integrations).
+
+## Get
+
+```ts tab="HTTP"
+const item = await gateway.conversations.items.retrieve(itemId, { conversation_id: id });
+```
+
+```ts tab="Server SDK"
+const item = await openui.conversations.items.get(id, itemId);
+```
+
+```python tab="Server SDK"
+item = openui.conversations.items.get(conversation_id, item_id)
+```
+
+## Update
+
+Changes an item's `content`, its `status`, or both. `status` is `in_progress`, `completed`, `incomplete`, `failed`, `searching`, or `calling`.
+
+```ts tab="HTTP"
+await gateway.post(`/conversations/${id}/items/${itemId}`, { body: { status: "completed" } });
+```
+
+```ts tab="Server SDK"
+await openui.conversations.items.update(id, itemId, { status: "completed" });
+```
+
+```python tab="Server SDK"
+openui.conversations.items.update(conversation_id, item_id, status="completed")
+```

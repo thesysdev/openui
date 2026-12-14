@@ -12,6 +12,64 @@ A new dashboard is private to the user who created it. Its owner, and anyone it'
 
 Each share gives `view` or `edit` access. A shared dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/connect-data#use-the-context).
 
+## Share and unshare
+
+```tsx title="components/share-dialog.tsx" tab="React"
+"use client";
+
+import { useArtifactShare, useArtifactShares, useArtifactUnshare } from "@openuidev/react-ui/cloud";
+
+export function ShareDialog({ id }: { id: string }) {
+  const { shares, error } = useArtifactShares(id);
+  const { share } = useArtifactShare();
+  const { unshare } = useArtifactUnshare();
+
+  if (error) return <p>Couldn't load who this dashboard is shared with.</p>;
+
+  return (
+    <>
+      <ul>
+        {shares.map((entry) => (
+          <li key={`${entry.type}:${entry.id}`}>
+            {entry.id} can {entry.access}
+            <button onClick={() => unshare(id, entry)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <button onClick={() => share(id, { type: "group", id: "team:sales", access: "view" })}>
+        Share with Sales
+      </button>
+    </>
+  );
+}
+```
+
+```ts tab="Server"
+const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
+
+await openui.artifacts.share(id, { type: "group", id: "team:sales", access: "view" }, asUser);
+await openui.artifacts.unshare(id, { type: "group", id: "team:sales" }, asUser);
+```
+
+```python tab="Server"
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_user)
+openui.artifacts.unshare(dashboard_id, group="team:sales", **as_user)
+```
+
+| Call            | React                                                            | Server                                         |
+| --------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| Read the shares | `useArtifactShares(id)`: `{ shares, isLoading, error, refresh }` | The dashboard's `shares`, from `get` or `list` |
+| Share           | `useArtifactShare()`: `share(id, { type, id, access })`          | `share(id, { type, id, access }, options?)`    |
+| Remove a share  | `useArtifactUnshare()`: `unshare(id, { type, id })`              | `unshare(id, { type, id }, options?)`          |
+
+In Python, pass the target as `user=` or `group=` instead of `{ type, id }`.
+
+Each share has `type`, `id`, `access`, `createdBy`, and `createdAt` in milliseconds. Only users who can edit a dashboard see its shares, so show sharing only for dashboards with `isEditable`. For other users, `shares` is empty and changes fail.
+
+In the browser, `useArtifactShares` reads the shares from the dashboard a list loaded, or loads the dashboard if no list has.
+
 ## Who can do what
 
 | Action                              | Owner | `edit` | `view` | API key |
@@ -24,7 +82,7 @@ Each share gives `view` or `edit` access. A shared dashboard shares its layout a
 | See and change who it's shared with |   ✓   |   ✓    |        |    ✓    |
 | Delete                              |   ✓   |        |        |    ✓    |
 
-The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage-from-server#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
+The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
 
 - A user gets the highest access any of their shares gives, so an `edit` share to one of their groups beats a `view` share to them.
 - Sharing with a target that's already shared changes its access. Sharing with the owner is refused.
@@ -59,59 +117,9 @@ To share with everyone, put every user in one group, such as `everyone`, and sha
 
 Groups ride on the frontend token, which lasts 15 minutes. A user you remove from a group keeps that group's dashboards until their next token. Removing a share takes effect on the next request, and unpins the dashboard for users who pinned it only through that share.
 
-## Share from the browser
-
-| Hook                    | Returns                                 |
-| ----------------------- | --------------------------------------- |
-| `useArtifactShares(id)` | `{ shares, isLoading, error, refresh }` |
-| `useArtifactShare()`    | `share(id, { type, id, access })`       |
-| `useArtifactUnshare()`  | `unshare(id, { type, id })`             |
-
-```tsx title="components/share-dialog.tsx"
-"use client";
-
-import { useArtifactShare, useArtifactShares, useArtifactUnshare } from "@openuidev/react-ui/cloud";
-
-export function ShareDialog({ id }: { id: string }) {
-  const { shares, error } = useArtifactShares(id);
-  const { share } = useArtifactShare();
-  const { unshare } = useArtifactUnshare();
-
-  if (error) return <p>Couldn't load who this dashboard is shared with.</p>;
-
-  return (
-    <>
-      <ul>
-        {shares.map((entry) => (
-          <li key={`${entry.type}:${entry.id}`}>
-            {entry.id} can {entry.access}
-            <button onClick={() => unshare(id, entry)}>Remove</button>
-          </li>
-        ))}
-      </ul>
-      <button onClick={() => share(id, { type: "group", id: "team:sales", access: "view" })}>
-        Share with Sales
-      </button>
-    </>
-  );
-}
-```
-
-The shares are part of the dashboard: `useArtifactShares` reads them from the dashboard a list loaded, or loads the dashboard if no list has. Each share has `type`, `id`, `access`, `createdBy`, and `createdAt` in milliseconds. `share` and `unshare` update every list and `useArtifactShares` right away, and revert if the request fails. Each also returns `isPending` and `error` for its last call.
-
-Only users who can edit a dashboard see its shares, so show sharing only for dashboards with `isEditable`. For other users, `shares` is empty and changes fail.
-
-A user who removes the share that let them open a dashboard keeps seeing it in their lists until they `refresh`.
-
-The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser).
-
-## Share from your server
-
-`openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. In Python, pass the target as `user=` or `group=`. See [Manage dashboards from your server](/docs/dashboards/manage-from-server#share).
-
 ## Lists
 
-Dashboards shared with a user show in their [lists](/docs/dashboards/list) next to their own. Filter with `isOwner` to show them apart, and read `isOwner` and `isEditable` on each one to choose which actions to show. Dashboards the user can edit also carry their `shares`, for a "Shared with 3" badge on each row.
+Dashboards shared with a user show in their [lists](/docs/dashboards/manage/list-dashboards#list) next to their own. Filter with `isOwner` to show them apart, and read `isOwner` and `isEditable` on each one to choose which actions to show. Dashboards the user can edit also carry their `shares`, for a "Shared with 3" badge on each row. A user who removes the share that let them open a dashboard keeps seeing it in their lists until they `refresh`.
 
 ## Limits
 

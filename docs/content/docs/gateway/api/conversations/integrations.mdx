@@ -1,0 +1,75 @@
+---
+title: SDK Integrations
+description: Read and store a Gateway conversation as Chat Completions or LangGraph messages with openui.chat.conversations and openui.langgraph.conversations.
+---
+
+`openui.chat.conversations` and `openui.langgraph.conversations` are `openui.conversations` in your SDK's messages, in and out. Their conversation calls are the same; only `items` changes:
+
+|                                  | `items.create(id, messages, options?)` takes                     | and returns                                         | `items.list(id, options?)` returns                                              |
+| -------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `openui.conversations`           | Items                                                            | The items as stored                                 | One page of items                                                               |
+| `openui.chat.conversations`      | Chat Completions messages                                        | The turn as stored, as Chat Completions messages    | The whole thread, oldest first, as Chat Completions messages                    |
+| `openui.langgraph.conversations` | LangChain messages (`BaseMessage`), or the plain ones it returns | The turn as stored, as `{ role, content }` messages | The whole thread, oldest first, as `{ role, content }` messages LangGraph takes |
+
+System messages are skipped: they're instructions, not history. A tool call is stored only with its result, so a turn stopped mid tool call leaves the thread valid for the next request. What's skipped isn't stored, so `items.create` doesn't return it. The message types come from `openai` and `@langchain/core`: install the one you use.
+
+These are in the server SDK only.
+
+## Chat Completions
+
+`openui.chat.conversations.items.list` returns the whole thread as Chat Completions messages, ready to send. Store only the new turn:
+
+```ts tab="Chat Completions"
+const history = await openui.chat.conversations.items.list(id);
+const completion = await gateway.chat.completions.create({
+  model: "openai/gpt-5",
+  messages: [...history, { role: "user", content: message }],
+});
+
+await openui.chat.conversations.items.create(id, [
+  { role: "user", content: message },
+  completion.choices[0].message,
+]);
+```
+
+```python tab="Chat Completions"
+history = openui.chat.conversations.items.list(conversation_id)
+completion = gateway.chat.completions.create(
+    model="openai/gpt-5",
+    messages=[*history, {"role": "user", "content": message}],
+)
+
+openui.chat.conversations.items.create(
+    conversation_id,
+    [
+        {"role": "user", "content": message},
+        completion.choices[0].message.model_dump(exclude_none=True),
+    ],
+)
+```
+
+For a full route that also checks the thread is the signed-in user's, see [Store a chat from your server](/docs/gateway/api/conversations#store-a-chat-from-your-server).
+
+## LangGraph
+
+```ts tab="LangGraph"
+import { HumanMessage } from "@langchain/core/messages";
+
+const history = await openui.langgraph.conversations.items.list(threadId);
+const { messages } = await graph.invoke({ messages: [...history, new HumanMessage(message)] });
+
+// Store only the new turn: the user's message and what the graph added after it.
+await openui.langgraph.conversations.items.create(threadId, messages.slice(history.length));
+```
+
+```python tab="LangGraph"
+from langchain_core.messages import HumanMessage
+
+history = openui.langgraph.conversations.items.list(thread_id)
+state = graph.invoke({"messages": [*history, HumanMessage(message)]})
+
+# Store only the new turn: the user's message and what the graph added after it.
+openui.langgraph.conversations.items.create(thread_id, state["messages"][len(history) :])
+```
+
+`items.list` and `items.create` return plain objects, such as `{ role: "ai", content, tool_calls }`, so they never load LangChain themselves. LangGraph's `messages` reducer turns them into LangChain messages; elsewhere, use `coerceMessageLikeToMessage` from `@langchain/core/messages`. `items.create` takes them back as is, next to LangChain messages.

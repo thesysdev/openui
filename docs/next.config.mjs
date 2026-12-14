@@ -67,6 +67,23 @@ const config = {
   async redirects() {
     return [
       ...demoGatewayRedirects,
+      // The dashboards list, server and sharing pages moved under Manage dashboards.
+      {
+        source: "/docs/dashboards/:page(list|manage-from-server)",
+        destination: "/docs/dashboards/manage/list-dashboards",
+        permanent: true,
+      },
+      {
+        source: "/docs/dashboards/sharing",
+        destination: "/docs/dashboards/manage/share-dashboards",
+        permanent: true,
+      },
+      // Manage conversations from your server was merged into the Conversations API page.
+      {
+        source: "/docs/gateway/conversations-from-server",
+        destination: "/docs/gateway/api/conversations#store-a-chat-from-your-server",
+        permanent: true,
+      },
       // The GitHub dashboards demo was removed; its links open the Sales Dashboard demo.
       {
         source: "/demo/github/:path*",

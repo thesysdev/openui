@@ -1,0 +1,191 @@
+---
+title: Conversations API
+description: Store conversations and their items in the Gateway, over HTTP or with the server SDK.
+---
+
+The Conversations API stores persistent threads and their items. Responses can read and append to a conversation, so your app doesn't resend the full history on every turn.
+
+There are two ways to use it:
+
+| Way                                                                                 | Use it for                                                                                     |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **HTTP**, with the OpenAI SDK or any HTTP client                                    | Responses with `conversation`, and calls from any language                                     |
+| **Server SDK**: `openui.conversations`, from `@openuidev/server` or `openui_server` | Your server routes and jobs: owners, typed results, and Chat Completions or LangGraph messages |
+
+Manage conversations and Conversation items show each operation both ways, in tabs. SDK Integrations covers the server SDK only.
+
+| Page                                                                         | Operations                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------- |
+| [Manage conversations](/docs/gateway/api/conversations/manage-conversations) | `create`, `list`, `get`, `update`, `delete` |
+| [Conversation items](/docs/gateway/api/conversations/conversation-items)     | `list`, `create`, `get`, `update`           |
+| [SDK Integrations](/docs/gateway/api/conversations/integrations)             | Chat Completions and LangGraph messages     |
+
+## Set up
+
+Conversations share the base URL of Chat Completions and Responses, so one OpenAI client covers all three. The server SDK reads the same API key.
+
+**Base URL:** `https://api.thesys.dev/v1`
+
+```ts title="lib/gateway.ts" tab="HTTP"
+import OpenAI from "openai";
+
+export const gateway = new OpenAI({
+  apiKey: process.env.THESYS_API_KEY,
+  baseURL: "https://api.thesys.dev/v1",
+});
+```
+
+```ts title="lib/openui.ts" tab="Server SDK"
+import { OpenUIClient } from "@openuidev/server";
+
+// Reads THESYS_API_KEY. Pass appId when one key serves several apps.
+export const openui = new OpenUIClient();
+```
+
+```python title="app/openui.py" tab="Server SDK"
+from openui_server import OpenUIClient
+
+# Reads THESYS_API_KEY. Pass app_id when one key serves several apps.
+openui = OpenUIClient()
+```
+
+Use the API key only on your server. In the browser, use a scoped, short-lived [frontend token](/docs/gateway/authentication#frontend-tokens).
+
+## Use with Responses
+
+```ts
+import { generateSystemPrompt } from "@openuidev/lang-core";
+import library from "./openui.spec.json";
+
+const conversation = await gateway.conversations.create({
+  metadata: { workspace: "acme" },
+});
+
+const response = await gateway.responses.create({
+  model: "openai/gpt-5",
+  conversation: conversation.id,
+  input: "Compare quarterly revenue by region.",
+  instructions: generateSystemPrompt({ cloud: true, library }),
+  store: true,
+  stream: true,
+});
+```
+
+Later Responses calls can reuse `conversation.id` and send only the new turn.
+
+## Store a chat from your server
+
+With Chat Completions or your own agent, store each turn yourself. This route checks the thread is the signed-in user's, reads it, and stores the new turn:
+
+```ts title="app/api/chat/route.ts" tab="Next.js"
+import { getSession } from "@/lib/auth"; // your session lookup
+import { openui } from "@/lib/openui";
+
+export async function POST(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+  const userId = session.user.id;
+  const { conversationId, message } = await request.json();
+  const conversations = openui.chat.conversations;
+
+  const conversation = conversationId
+    ? await conversations.get(conversationId)
+    : await conversations.create({ title: message.slice(0, 60) }, { userId });
+  // A thread id from the browser isn't proof: check it's the signed-in user's.
+  if (conversation.userId !== userId) return new Response("Not found", { status: 404 });
+
+  // The thread so far, oldest first, as Chat Completions messages.
+  const history = await conversations.items.list(conversation.id);
+  const reply = await runYourModel([...history, { role: "user", content: message }]);
+
+  // Store only the new turn: earlier messages are already there.
+  await conversations.items.create(conversation.id, [
+    { role: "user", content: message },
+    { role: "assistant", content: reply },
+  ]);
+  return Response.json({ conversationId: conversation.id, reply });
+}
+```
+
+```python title="app/main.py" tab="FastAPI"
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel
+
+from app.auth import Session, get_session  # your session lookup
+from app.openui import openui
+
+app = FastAPI()
+
+
+class ChatRequest(BaseModel):
+    conversation_id: str | None = None
+    message: str
+
+
+@app.post("/api/chat")
+def chat(body: ChatRequest, session: Session = Depends(get_session)):
+    conversations = openui.chat.conversations
+
+    conversation = (
+        conversations.get(body.conversation_id)
+        if body.conversation_id
+        else conversations.create(user_id=session.user_id, title=body.message[:60])
+    )
+    # A thread id from the browser isn't proof: check it's the signed-in user's.
+    if conversation.user_id != session.user_id:
+        raise HTTPException(404)
+
+    # The thread so far, oldest first, as Chat Completions messages.
+    history = conversations.items.list(conversation.id)
+    reply = run_your_model([*history, {"role": "user", "content": body.message}])
+
+    # Store only the new turn: earlier messages are already there.
+    conversations.items.create(
+        conversation.id,
+        [
+            {"role": "user", "content": body.message},
+            {"role": "assistant", "content": reply},
+        ],
+    )
+    return {"conversation_id": conversation.id, "reply": reply}
+```
+
+`openui.chat.conversations` takes and returns Chat Completions messages. See [SDK Integrations](/docs/gateway/api/conversations/integrations).
+
+## Owners
+
+Every call with your API key covers your whole org: a call by id reads or changes that conversation, whoever owns it. A conversation belongs to a user when you create it with their id:
+
+| Call              | HTTP                                                                                                                 | Server SDK                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Create for a user | `user_id`, and `app_id` if their frontend token has one, in the `POST /v1/conversations` body. Required for the SDK. | `create(params, { userId })`. The client sends its `appId`. |
+| List a user's     | `GET /v1/conversations?user_id=<id>`, in every app                                                                   | `list({ userId })`, in every app                            |
+
+The user's frontend token can then read it. For a background job with no signed-in user, create with an id of your own, such as `"system"`.
+
+<Callout type="warn">
+  A conversation id from the browser isn't proof it's the user's. Before reading or writing it, get
+  it and check its `userId` (`user_id` over HTTP) is the signed-in user, as in the route above. Take
+  the user id from your session, never from the browser's query string or request body.
+</Callout>
+
+## Endpoints
+
+| Method                    | Path                                                  | Purpose                                     |
+| ------------------------- | ----------------------------------------------------- | ------------------------------------------- |
+| `GET` / `POST`            | `/v1/conversations`                                   | List or create conversations.               |
+| `GET` / `POST` / `DELETE` | `/v1/conversations/{conversation_id}`                 | Retrieve, update, or delete a conversation. |
+| `GET` / `POST`            | `/v1/conversations/{conversation_id}/items`           | List or add conversation items.             |
+| `GET` / `POST`            | `/v1/conversations/{conversation_id}/items/{item_id}` | Retrieve or update one item.                |
+
+Over HTTP, fields are snake_case and times are unix seconds. The server SDK returns camelCase in TypeScript, with conversation times in milliseconds, and snake_case in Python, with UTC `datetime`s.
+
+## Errors
+
+A failed server SDK call throws `OpenUIApiError`, with a `code` and the HTTP `status`.
+
+| Status | `code`          | When                                                     |
+| ------ | --------------- | -------------------------------------------------------- |
+| 404    | `http_error`    | The conversation or item doesn't exist.                  |
+| 400    | `invalid_input` | A missing or bad `userId` or id.                         |
+| 400    | `http_error`    | OpenUI Cloud rejected an item, such as a system message. |

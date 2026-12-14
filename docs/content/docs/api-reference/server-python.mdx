@@ -149,7 +149,7 @@ class Page(Generic[T]):
 - `items.create` adds only the new turn, up to 100 items, and sends no request for none. System messages can't be stored. Stored items keep OpenAI's shape, with `created_at` in unix seconds: narrow on `type`. An item read back can be stored again as is.
 - `items.update` changes only an item's `content` and `status`. Deleted conversations can't be restored.
 
-See [Conversations from your server](/docs/gateway/conversations-from-server).
+See [Store a chat from your server](/docs/gateway/api/conversations#store-a-chat-from-your-server).
 
 ## Artifacts
 
@@ -206,7 +206,7 @@ class Artifact:
 - `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
 
-See [Manage from your server](/docs/dashboards/manage-from-server).
+See [Manage dashboards](/docs/dashboards/manage/list-dashboards).
 
 ### `openui.define_dashboard(...)`
 

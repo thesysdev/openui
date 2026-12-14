@@ -1,0 +1,70 @@
+---
+title: Update dashboards
+description: Rename a dashboard, save an edited program as a new version, or delete it.
+---
+
+Updating needs `isEditable`: the user owns the dashboard, or it's [shared](/docs/dashboards/manage/share-dashboards) with them to edit. Deleting needs `isOwner`. [Your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org) can do both. Hide the actions from users who can't take them.
+
+## Update
+
+Rename a dashboard, save an edited program as a new version, or both. To change a dashboard with a prompt, use [`dashboards.edit`](/docs/dashboards/edit) instead.
+
+```tsx tab="React"
+import { useArtifactUpdate, type ArtifactSummary } from "@openuidev/react-ui/cloud";
+
+function RenameButton({ dashboard }: { dashboard: ArtifactSummary }) {
+  const { update, isPending } = useArtifactUpdate();
+  if (!dashboard.isEditable) return null;
+
+  return (
+    <button
+      disabled={isPending}
+      onClick={() => update(dashboard.id, { title: `${dashboard.title} (copy)` })}
+    >
+      Rename
+    </button>
+  );
+}
+```
+
+```ts tab="Server"
+await openui.artifacts.update(id, { name: "Q3 revenue" }, { userId: session.user.id });
+```
+
+```python tab="Server"
+openui.artifacts.update(dashboard_id, name="Q3 revenue", user_id=session.user_id)
+```
+
+| Change      | React: `update(id, changes)` | Server: `update(id, changes, options?)` |
+| ----------- | ---------------------------- | --------------------------------------- |
+| The title   | `title`                      | `name`                                  |
+| The program | `content`                    | `content`                               |
+
+New `content` is a new version: every renderer showing the dashboard switches to it. Leave `content` out to rename only.
+
+## Delete
+
+```tsx tab="React"
+import { useArtifactDelete, type ArtifactSummary } from "@openuidev/react-ui/cloud";
+
+function DeleteButton({ dashboard }: { dashboard: ArtifactSummary }) {
+  const { deleteArtifact, isPending } = useArtifactDelete();
+  if (!dashboard.isOwner) return null;
+
+  return (
+    <button disabled={isPending} onClick={() => deleteArtifact(dashboard.id)}>
+      Delete
+    </button>
+  );
+}
+```
+
+```ts tab="Server"
+await openui.artifacts.delete(id, { userId: session.user.id });
+```
+
+```python tab="Server"
+openui.artifacts.delete(dashboard_id, user_id=session.user_id)
+```
+
+A deleted dashboard can't be restored.
