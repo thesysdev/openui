@@ -6,7 +6,7 @@ options and examples a model uses to compose them.
 ## Install
 
 ```sh
-pnpm add @openuidev/intelligent-ui-library
+pnpm add @openuidev/intelligent-ui-library @openuidev/react-lang @openuidev/lang-core
 ```
 
 ## Usage
