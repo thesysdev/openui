@@ -7,7 +7,12 @@ export const names = {
   root: "openui-intelligent-segmented-control",
   block: "openui-intelligent-segmented-control--block",
   option: "openui-intelligent-segmented-control-option",
+  moreStart: "openui-intelligent-segmented-control--more-start",
+  moreEnd: "openui-intelligent-segmented-control--more-end",
+  moreBoth: "openui-intelligent-segmented-control--more-both",
 } as const;
+
+const FADE = "transparent, #000 28px";
 
 /**
  * Each option is the kit's Button (ghost, small) reshaped into a segment: muted text and no hover
@@ -27,6 +32,15 @@ export const segmentedControlStyles = {
     border-radius: 999px;
     background: ${tokens.surface};
     scrollbar-width: none;
+  `,
+  moreStart: css`
+    mask-image: linear-gradient(to right, ${FADE});
+  `,
+  moreEnd: css`
+    mask-image: linear-gradient(to left, ${FADE});
+  `,
+  moreBoth: css`
+    mask-image: linear-gradient(to right, ${FADE}, #000 calc(100% - 28px), transparent);
   `,
   block: css`
     display: flex;
