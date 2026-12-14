@@ -16,10 +16,18 @@ export const Input = defineComponent({
   component: function InputView({ props, statementId }) {
     const name = useFieldName(props.label, statementId);
     const field = useField(name, props.value);
-    const rules = useFieldRules(name, props.rules, field.value);
     const numeric = props.type === "number";
     // A number field shows what is typed ("1." or "-") until it parses.
     const [draft, setDraft] = useState<string | null>(null);
+    // Length and pattern rules check text: the number as typed ("02134"), else its digits.
+    const [typed, setTyped] = useState("");
+    const checked =
+      numeric && typeof field.value === "number"
+        ? Number(typed) === field.value && typed !== ""
+          ? typed
+          : String(field.value)
+        : field.value;
+    const rules = useFieldRules(name, props.rules, checked);
     return (
       <Field label={props.label} required={rules.required} error={rules.error}>
         <RCInput
@@ -39,6 +47,7 @@ export const Input = defineComponent({
             const text = event.target.value;
             if (!numeric) return field.setValue(text);
             setDraft(text);
+            setTyped(text.replace(/,/g, "").trim());
             const parsed = Number(text.replace(/,/g, ""));
             // An emptied number field holds null -- neither 0 nor "" -- so a program can
             // tell "empty" from zero. The schema types the value string | number,
