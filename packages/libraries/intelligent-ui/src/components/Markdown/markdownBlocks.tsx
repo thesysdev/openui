@@ -67,12 +67,14 @@ export function inline(text: string, key = "i"): ReactNode {
 type Block =
   | { kind: "p" | "quote"; text: string }
   | { kind: "h"; level: number; text: string }
-  | { kind: "list"; ordered: boolean; start: number; items: string[] }
+  | { kind: "list"; ordered: boolean; start: number; items: { text: string; sub?: string }[] }
   | { kind: "code"; text: string }
   | { kind: "hr" }
   | { kind: "table"; head: string[]; rows: string[][] };
 
 const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
+const ANY_ITEM = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/;
+const indent = (line: string) => line.length - line.trimStart().length;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const tableStarts = (lines: string[], i: number) =>
   lines[i].includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1]);
@@ -129,15 +131,30 @@ function blocks(source: string): Block[] {
     const item = LIST_ITEM.exec(line);
     if (item) {
       const ordered = !!item[2];
-      const items: string[] = [];
+      const base = indent(line);
+      // Lines indented past an item's marker belong to it: a nested list, or more of its text.
+      const items: { text: string; inner: string[] }[] = [];
       for (; i < lines.length; i++) {
-        const next = LIST_ITEM.exec(lines[i]);
-        if (next && !!next[2] === ordered) items.push(next[3]);
-        else if (lines[i].trim() && /^\s{2,}/.test(lines[i]) && items.length)
-          items[items.length - 1] += ` ${lines[i].trim()}`;
-        else break;
+        const next = ANY_ITEM.exec(lines[i]);
+        const depth = indent(lines[i]);
+        if (next && depth <= base + 1) {
+          if (!!next[3] !== ordered) break;
+          items.push({ text: next[4], inner: [] });
+        } else if (lines[i].trim() && depth >= base + 2 && items.length) {
+          items[items.length - 1].inner.push(lines[i]);
+        } else break;
       }
-      out.push({ kind: "list", ordered, start: ordered ? Number(item[2]) : 1, items });
+      out.push({
+        kind: "list",
+        ordered,
+        start: ordered ? Number(item[2]) : 1,
+        items: items.map(({ text, inner }) => {
+          if (!inner.some((l) => ANY_ITEM.test(l)))
+            return { text: [text, ...inner.map((l) => l.trim())].join(" ") };
+          const cut = Math.min(...inner.map(indent));
+          return { text, sub: inner.map((l) => l.slice(cut)).join("\n") };
+        }),
+      });
       continue;
     }
     const body: string[] = [];
@@ -226,7 +243,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
             );
           case "list": {
             const list = clsx(block, markdownStyles.list, names.list);
-            const items = b.items.map((t, j) => (
+            const items = b.items.map((item, j) => (
               <li
                 key={j}
                 dir="auto"
@@ -236,7 +253,8 @@ export function MarkdownBlocks({ text }: { text: string }) {
                   b.ordered && markdownStyles.orderedItem,
                 )}
               >
-                {inline(t, `${k}-${j}`)}
+                {inline(item.text, `${k}-${j}`)}
+                {item.sub ? <MarkdownBlocks text={item.sub} /> : null}
               </li>
             ));
             return b.ordered ? (
