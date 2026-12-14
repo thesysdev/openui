@@ -42,10 +42,13 @@ function useSheet() {
   return ready;
 }
 
+// "\frac" or "\beta" written with one backslash arrives as a form feed or backspace.
+const unescapeControls = (tex: string) => tex.replace(/\f/g, "\\f").replace(/\x08/g, "\\b");
+
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline }: MathBlockProps) {
   const ready = useSheet();
-  const html = katex.renderToString(tex, {
+  const html = katex.renderToString(unescapeControls(tex), {
     displayMode: !inline,
     throwOnError: false,
     trust: false,
