@@ -1,8 +1,8 @@
 "use client";
 
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import { RadioGroup as RadioGroupView } from "../../components/RadioGroup";
-import { choiceList, useFieldName, useFieldRules } from "../controls";
+import { choiceList, useField, useFieldName, useFieldRules } from "../controls";
 import { RadioGroupSchema } from "./schema";
 
 export * from "./schema";
@@ -13,7 +13,7 @@ export const RadioGroup = defineComponent({
   description: "pills for short choices; cards for choices that need a description line.",
   component: function RadioGroupBinding({ props, statementId }) {
     const fieldName = useFieldName(props.label, statementId);
-    const field = useStateField(fieldName, props.value);
+    const field = useField(fieldName, props.value);
     const value = field.value == null ? "" : String(field.value);
     const rules = useFieldRules(fieldName, props.rules, value);
     return (

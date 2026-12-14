@@ -7,11 +7,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@openuidev/react-components";
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import clsx from "clsx";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
-import { optionList, useFieldName, useFieldRules } from "../controls";
+import { optionList, useField, useFieldName, useFieldRules } from "../controls";
 import { SelectSchema } from "./schema";
 
 export * from "./schema";
@@ -22,7 +22,7 @@ export const Select = defineComponent({
   description: "Dropdown, for long option lists.",
   component: ({ props, statementId }) => {
     const name = useFieldName(props.label, statementId);
-    const field = useStateField(name, props.value);
+    const field = useField(name, props.value);
     const value = field.value == null ? "" : String(field.value);
     const rules = useFieldRules(name, props.rules, value);
     return (

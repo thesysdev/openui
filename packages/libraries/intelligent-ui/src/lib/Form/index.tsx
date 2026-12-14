@@ -8,7 +8,7 @@ import {
 } from "@openuidev/react-lang";
 import { useId, useMemo, useRef } from "react";
 import { Form as FormView } from "../../components/Form";
-import { FormEntryContext, writtenVariables } from "../controls";
+import { FormEntryContext, writtenVariables, type FormEntry } from "../controls";
 import { FormSchema } from "./schema";
 
 export * from "./schema";
@@ -28,7 +28,10 @@ export const Form = defineComponent({
     const validation = useCreateFormValidation();
     const children = useRef(props.children);
     children.current = props.children;
-    const entry = useMemo(() => ({ variables: () => [...writtenVariables(children.current)] }), []);
+    const entry = useMemo<FormEntry>(
+      () => ({ fields: new Set(), variables: () => [...writtenVariables(children.current)] }),
+      [],
+    );
     return (
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={statementId ?? id}>

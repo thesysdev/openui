@@ -1,8 +1,8 @@
 "use client";
 
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import { Slider as SliderView } from "../../components/Slider";
-import { useFieldName } from "../controls";
+import { useField, useFieldName } from "../controls";
 import { SliderSchema } from "./schema";
 
 export * from "./schema";
@@ -12,7 +12,7 @@ export const Slider = defineComponent({
   props: SliderSchema,
   description: 'Shows label and value; unit like "%" or "$" formats the value.',
   component: function SliderBinding({ props, statementId }) {
-    const field = useStateField(useFieldName(props.label, statementId), props.value);
+    const field = useField(useFieldName(props.label, statementId), props.value);
     return (
       <SliderView
         value={typeof field.value === "number" ? field.value : Number(field.value)}

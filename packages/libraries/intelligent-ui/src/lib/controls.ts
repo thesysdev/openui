@@ -13,6 +13,7 @@ import {
   useFormValidation,
   useGetFieldValue,
   useSetFieldValue,
+  useStateField,
   useTriggerAction,
 } from "@openuidev/react-lang";
 import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
@@ -35,8 +36,33 @@ const sends = (plan: unknown) => {
   );
 };
 
-/** What a Form adds to its entry before a send: the $variables its controls write. */
-export const FormEntryContext = createContext<{ variables: () => string[] } | null>(null);
+/**
+ * What a Form adds to its entry before a send: the values its untouched plain fields show, and
+ * the $variables its controls write.
+ */
+export type FormEntry = {
+  fields: Set<{ name: string; value: () => unknown }>;
+  variables: () => string[];
+};
+export const FormEntryContext = createContext<FormEntry | null>(null);
+
+/** A control's state field; inside a Form, a plain field's shown value is sent even if untouched. */
+export function useField<T>(name: string, value: T) {
+  const field = useStateField(name, value);
+  const entry = useContext(FormEntryContext);
+  const shown = useRef(value);
+  shown.current = value;
+  const { isReactive } = field;
+  useEffect(() => {
+    if (!entry || isReactive) return;
+    const item = { name, value: () => shown.current };
+    entry.fields.add(item);
+    return () => {
+      entry.fields.delete(item);
+    };
+  }, [entry, name, isReactive]);
+  return field;
+}
 
 /** The $variables a tree of props writes: bound fields and @Set steps. */
 export function writtenVariables(value: unknown, out = new Set<string>()): Set<string> {
@@ -66,6 +92,14 @@ export function useRunAction() {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
     if (form && sending && !form.validateForm()) return;
+    if (entry && formName && sending) {
+      for (const field of entry.fields) {
+        const value = field.value();
+        if (value != null && getFieldValue(formName, field.name) === undefined) {
+          setFieldValue(formName, undefined, field.name, value, false);
+        }
+      }
+    }
     // A form that has an entry sends only that entry, so its $variables go in it too.
     if (entry && formName && sending && getFieldValue(undefined, formName)) {
       for (const name of entry.variables()) {
