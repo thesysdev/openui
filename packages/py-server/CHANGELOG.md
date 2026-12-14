@@ -1,5 +1,11 @@
 # openui-server
 
+## 0.9.1
+
+### Patch Changes
+
+- [#1958](https://github.com/thesysdev/openui/pull/1958) [`29d1ffa`](https://github.com/thesysdev/openui/commit/29d1ffaf6eaa7dde13b033b2b8bfc95348cdd2be) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `OpenUIApiError.code` falls back to the error's `type` when `code` is missing or only holds the HTTP status, so more failures carry a named reason instead of `http_error`.
+
 ## 0.9.0
 
 ### Minor Changes
