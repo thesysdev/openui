@@ -7,12 +7,15 @@
  */
 import {
   ACTION_STEPS,
+  isReactiveAssign,
   parseStructuredRules,
   useFormName,
   useFormValidation,
+  useGetFieldValue,
+  useSetFieldValue,
   useTriggerAction,
 } from "@openuidev/react-lang";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
 import { z } from "zod/v4";
 import { option, toOption } from "./schemas";
 
@@ -32,6 +35,21 @@ const sends = (plan: unknown) => {
   );
 };
 
+/** What a Form adds to its entry before a send: the $variables its controls write. */
+export const FormEntryContext = createContext<{ variables: () => string[] } | null>(null);
+
+/** The $variables a tree of props writes: bound fields and @Set steps. */
+export function writtenVariables(value: unknown, out = new Set<string>()): Set<string> {
+  if (isReactiveAssign(value)) out.add(value.target);
+  else if (Array.isArray(value)) for (const item of value) writtenVariables(item, out);
+  else if (value && typeof value === "object") {
+    const step = value as Step & { target?: unknown };
+    if (step.type === ACTION_STEPS.Set && typeof step.target === "string") out.add(step.target);
+    for (const item of Object.values(value)) writtenVariables(item, out);
+  }
+  return out;
+}
+
 /**
  * Runs an action prop. With no action, a button sends its label to the
  * assistant. Inside a Form, anything that sends checks the fields' rules first
@@ -41,9 +59,19 @@ export function useRunAction() {
   const trigger = useTriggerAction();
   const formName = useFormName();
   const form = useFormValidation();
+  const entry = useContext(FormEntryContext);
+  const getFieldValue = useGetFieldValue();
+  const setFieldValue = useSetFieldValue();
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
-    if (form && (!plan || sends(plan)) && !form.validateForm()) return;
+    const sending = !plan || sends(plan);
+    if (form && sending && !form.validateForm()) return;
+    // A form that has an entry sends only that entry, so its $variables go in it too.
+    if (entry && formName && sending && getFieldValue(undefined, formName)) {
+      for (const name of entry.variables()) {
+        setFieldValue(formName, undefined, name, getFieldValue(undefined, name), false);
+      }
+    }
     if (plan) void trigger(message, formName, plan as Plan);
     else void trigger(message, formName);
   };
