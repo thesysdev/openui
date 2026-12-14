@@ -88,6 +88,8 @@ export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
         <div className={clsx(htmlViewStyles.wait, names.wait)}>Preparing the interactive view…</div>
       ) : (
         <iframe
+          // Chrome can keep the first page when srcdoc changes right after insertion.
+          key={srcDoc}
           ref={frame}
           className={clsx(htmlViewStyles.frame, names.frame)}
           title={title || "Interactive view"}
