@@ -13,6 +13,7 @@ export const linkStyles = {
     text-decoration: underline;
     text-decoration-color: ${tokens.borderStrong};
     text-underline-offset: 3px;
+    overflow-wrap: anywhere;
     &:hover {
       text-decoration-color: currentColor;
     }

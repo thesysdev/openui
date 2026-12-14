@@ -102,6 +102,7 @@ export const listStyles = {
     column-gap: var(--_openui-intelligent-list-column-gap, 12px);
     align-items: start;
     text-align: start;
+    overflow-wrap: anywhere;
   `,
   /* A rich row's titles are medium, however deep they are nested. */
   rich: css`
