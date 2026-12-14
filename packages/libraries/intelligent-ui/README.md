@@ -9,6 +9,10 @@ options and examples a model uses to compose them.
 pnpm add @openuidev/intelligent-ui-library @openuidev/react-lang @openuidev/lang-core
 ```
 
+`@openuidev/react-lang` and `@openuidev/lang-core` are peer dependencies, so your app and the library
+share one copy. If your package manager does not install peers (yarn v1, `npm --legacy-peer-deps`),
+also add `react`, `react-dom`, `zod` and `zustand@4`.
+
 ## Usage
 
 New to OpenUI? Start with [Getting Started](https://www.openui.com/docs/getting-started).
