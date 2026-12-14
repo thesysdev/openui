@@ -275,6 +275,27 @@ https://example.com/
     expect(result.root?.props.text).toBe("\nHello # World\nhttps://example.com/\n");
   });
 
+  it("unescapes multiline strings like one-line strings", () => {
+    const code = 'root = Title("<p>\n<b id=\\"x\\">a\\\\b\\tc</b>")';
+    const result = parse(code, schema);
+    expect(result.meta.errors).toHaveLength(0);
+    expect(result.root?.props.text).toBe('<p>\n<b id="x">a\\b\tc</b>');
+  });
+
+  it("unescapes a multiline string while it streams in", () => {
+    const parser = createStreamParser(schema);
+    const result = parser.push('root = Title("line one\nsay \\"hi');
+    expect(result.root?.props.text).toBe('line one\nsay "hi');
+  });
+
+  it.each([
+    ["an invalid escape on one line", 'root = Title("\\frac{1}{2} + \\pi")', "\\frac{1}{2} + \\pi"],
+    ["an invalid escape across lines", 'root = Title("\\alpha\n\\pi")', "\\alpha\n\\pi"],
+    ["a backslash before a line break", 'root = Title("a\\\nb")', "a\\\nb"],
+  ])("keeps the raw text for %s", (_, code, text) => {
+    expect(parse(code, schema).root?.props.text).toBe(text);
+  });
+
   it("does not treat apostrophes as string delimiters when stripping fences", () => {
     const code = `Here's the code:
 

@@ -209,16 +209,24 @@ export function tokenize(src: string): Token[] {
         }
       }
       const rawString = src.slice(start, i);
+      // If the string is incomplete (streaming), we add a closing quote to parse what we have so far.
+      const validJsonString = isClosed ? rawString : rawString + '"';
       try {
         // Let JavaScript's native JSON parser handle all unescaping (\n, \t, \uXXXX, etc.)
-        // If the string is incomplete (streaming), we add a closing quote to parse what we have so far.
-        const validJsonString = isClosed ? rawString : rawString + '"';
         tokens.push({ t: T.Str, v: JSON.parse(validJsonString) });
       } catch {
-        // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
-        // Strip the quotes and return the raw text so the UI doesn't crash
-        const stripped = rawString.replace(/^"|"$/g, "");
-        tokens.push({ t: T.Str, v: stripped });
+        try {
+          // JSON rejects raw line breaks and tabs: escape them and parse again
+          const escaped = validJsonString.replace(/\\[\s\S]|[\u0000-\u001f]/g, (m) =>
+            m.length === 2 ? m : JSON.stringify(m).slice(1, -1),
+          );
+          tokens.push({ t: T.Str, v: JSON.parse(escaped) });
+        } catch {
+          // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
+          // Strip the quotes and return the raw text so the UI doesn't crash
+          const stripped = rawString.replace(/^"|"$/g, "");
+          tokens.push({ t: T.Str, v: stripped });
+        }
       }
       continue;
     }
