@@ -480,6 +480,18 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: false,
   },
   {
+    name: "paperbutterfly",
+    title: "PaperButterfly",
+    description:
+      "An open-source iOS and Android chat app that connects your own model API: it renders OpenUI Lang Core charts and forms natively with SwiftUI and Jetpack Compose, and sends submitted form values back into the conversation.",
+    category: "frontend-platforms",
+    sourceUrl: "https://github.com/CyberPunk-2022/PaperButterfly",
+    logo: "https://github.com/CyberPunk-2022.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
+  {
     name: "open-wa-openui",
     title: "WhatsApp (open-wa)",
     description:
