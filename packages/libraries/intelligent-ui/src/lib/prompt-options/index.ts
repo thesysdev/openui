@@ -49,6 +49,7 @@ export const additionalRules = [
   'Use @ToAssistant only for what the page cannot compute: a Form\'s submit Button, or a new request ("Plan another day"). Its message is short and first person, like the user typing it ("Help me choose a bike"); the form values travel with it, so never repeat them in the message.',
   "Close every bracket and quote a statement opens before you start the next statement: one missing ) or ] makes everything after it disappear.",
   "$variable defaults are literals (numbers, strings, lists, objects), never expressions or @calls. Edit lists with @Append, @Remove, @RemoveAt and @Update; track selections with @Toggle and @Includes.",
+  'An input inside @Each cannot write through the loop name (item.done stays as it was). For a checklist use Pressable with @Toggle as in Example 1, or bind each Checkbox to its list item: @Each(@Range(0, @Count($items)), "i", Checkbox($items[i].done, $items[i].name)).',
   'SegmentedControl, Select and RadioGroup only set their own $variable. When picking a mode must also change other state (a Timer\'s seconds, a score), use a Row of Pressables or Buttons with Action([@Set($mode, "short"), @Set($seconds, 300)]) instead.',
   "cond ? a : b also picks between components; there is no @If. Use only the listed @functions; you cannot define your own.",
   'Derive rows once in a statement with @Each(list, "x", {...}), then reuse them in @Each, Table, Chart, @Sum(rows.field) and @Join. @Each(@Range(0, n), "i", ...) builds a series or repeats a step.',
