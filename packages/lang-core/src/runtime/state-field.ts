@@ -1,5 +1,5 @@
 import type { EvaluationContext } from "./evaluator";
-import { evaluate, isReactiveAssign } from "./evaluator";
+import { evaluate, isReactiveAssign, readBinding } from "./evaluator";
 import type { Store } from "./store";
 
 export interface StateField<T = unknown> {
@@ -20,14 +20,14 @@ export function resolveStateField<T = unknown>(
   fieldSetter: (fieldName: string, value: unknown) => void,
 ): StateField<T> {
   if (isReactiveAssign(bindingValue) && store && evaluationContext) {
-    const { target, expr } = bindingValue;
+    const { target, expr, path } = bindingValue;
     return {
       name,
-      value: store.get(target) as T,
+      value: readBinding(bindingValue, (key) => store.get(key)) as T,
       setValue: (value: T) => {
         const extraScope: Record<string, unknown> = { $value: value };
         const nextValue = evaluate(expr, { ...evaluationContext, extraScope });
-        store.set(target, nextValue);
+        store.set(target, path ? setIn(store.get(target), path, nextValue) : nextValue);
       },
       isReactive: true,
     };
@@ -39,4 +39,12 @@ export function resolveStateField<T = unknown>(
     setValue: (value: T) => fieldSetter(name, value),
     isReactive: false,
   };
+}
+
+function setIn(container: unknown, path: (string | number)[], value: unknown): unknown {
+  if (!path.length) return value;
+  const [key, ...rest] = path;
+  const copy: any = Array.isArray(container) ? [...container] : { ...(container as object) };
+  copy[key!] = setIn(copy[key!], rest, value);
+  return copy;
 }

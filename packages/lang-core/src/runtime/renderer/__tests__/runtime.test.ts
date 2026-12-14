@@ -621,6 +621,94 @@ describe("a $var-bound field", () => {
   });
 });
 
+describe("a field bound to an item of a $var", () => {
+  const bound = z.any();
+  markReactive(bound);
+  const Choice = defineComponent({
+    name: "Choice",
+    props: z.object({ name: z.string(), value: bound }),
+    description: "",
+    component: null as any,
+  });
+  const Group = defineComponent({
+    name: "Group",
+    props: z.object({ children: z.array(z.union([Choice.ref, Text.ref])) }),
+    description: "",
+    component: null as any,
+  });
+  const lib = createLibrary({ root: "Group", components: [Group, Choice, Text] });
+
+  function render(response: string) {
+    const msg = createHeadlessRenderer({});
+    msg.update({ response, isStreaming: false, library: lib });
+    const field = (i: number) => {
+      const view = msg.view()!;
+      return resolveStateField(
+        "f",
+        child(msg.tree()!.root, i).props.value,
+        view.store,
+        view.evaluationContext,
+        () => undefined,
+        () => {},
+      );
+    };
+    return { msg, field, state: (name: string) => msg.view()!.store.get(name) };
+  }
+
+  it("writes each list item on its own and re-renders readers", async () => {
+    const { msg, field, state } = render(
+      [
+        '$names = ["", ""]',
+        'root = Group([Choice("a", $names[0]), Choice("b", $names[1]), Text("n=" + $names[0] + "/" + $names[1])])',
+      ].join("\n"),
+    );
+    expect(field(0).isReactive).toBe(true);
+    field(0).setValue("Ann");
+    field(1).setValue("Bo");
+    expect(state("$names")).toEqual(["Ann", "Bo"]);
+    await msg.settled();
+    expect(field(0).value).toBe("Ann");
+    expect(field(1).value).toBe("Bo");
+    expect(child(msg.tree()!.root, 2).props.text).toBe("n=Ann/Bo");
+    msg.unmount();
+  });
+
+  it("writes a nested field and keeps its siblings", () => {
+    const { msg, field, state } = render(
+      [
+        '$form = {guest: {name: "", diet: "none"}}',
+        'root = Group([Choice("a", $form.guest.name)])',
+      ].join("\n"),
+    );
+    field(0).setValue("Ann");
+    expect(state("$form")).toEqual({ guest: { name: "Ann", diet: "none" } });
+    msg.unmount();
+  });
+
+  it("follows an index held in another $var", async () => {
+    const { msg, field, state } = render(
+      ["$i = 1", '$names = ["a", "b"]', 'root = Group([Choice("a", $names[$i])])'].join("\n"),
+    );
+    expect(field(0).value).toBe("b");
+    field(0).setValue("B");
+    expect(state("$names")).toEqual(["a", "B"]);
+    msg.unmount();
+  });
+
+  it.each([
+    ["a plucked field of a list", '$items = [{n: "x"}]\nroot = Group([Choice("a", $items.n)])'],
+    ["a negative index", '$names = ["x"]\nroot = Group([Choice("a", $names[-1])])'],
+    ["a list that is not a $var", 'names = ["x"]\nroot = Group([Choice("a", names[0])])'],
+    ["a __proto__ field", '$form = {}\nroot = Group([Choice("a", $form.__proto__)])'],
+    ["a constructor key", '$form = {}\nroot = Group([Choice("a", $form["constructor"])])'],
+    ["a prototype field", '$form = {}\nroot = Group([Choice("a", $form.prototype)])'],
+  ])("stays a local field for %s", (_, response) => {
+    const { msg, field } = render(response);
+    expect(field(0).isReactive).toBe(false);
+    msg.unmount();
+  });
+});
+
 describe("state restored at mount", () => {
   it("restored form entries and declared defaults fire no onStateUpdate (react-lang's effect order)", () => {
     const onStateUpdate = vi.fn();
