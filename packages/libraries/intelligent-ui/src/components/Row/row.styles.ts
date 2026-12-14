@@ -65,6 +65,13 @@ export const rowStyles = {
       min-width: auto;
       overflow-wrap: break-word;
     }
+    /* A Divider between items in a row is a vertical rule, not a line that takes the width. */
+    & > .openui-separator[data-orientation] {
+      flex: none;
+      align-self: stretch;
+      width: 1px;
+      height: auto;
+    }
     /* A column pushed to the far side drops below when it no longer fits beside the rest. */
     &:has(> ${SPACER}):has(> ${COL}) {
       flex-wrap: wrap;
