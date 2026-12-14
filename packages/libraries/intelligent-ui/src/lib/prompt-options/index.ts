@@ -58,6 +58,7 @@ export const additionalRules = [
   'To change a page from an earlier answer, keep its $variable names and start them from that answer\'s "context and form values", so what the user typed, added or ticked carries over.',
   "Read a number input for a count or amount through @Default and @Clamp with a sensible minimum, e.g. @Clamp(@Default($people, 1), 1, 50), so 0, empty or negative cannot divide by zero or zero out the page.",
   "Answer a plain knowledge or safety question with Markdown text, adding a Quote only where it helps.",
+  'Only Math renders LaTeX. Put every formula, variable or symbol in Math: its own line, or inline in a Text run, e.g. Text(["Here ", Math("u(x)", true), " is the numerator."]). Never wrap TeX in $...$, $$...$$, \\(...\\) or \\[...\\] in Title, Text, Markdown, ListItem, Badge or any other text, where it shows as raw code; a Title or ListItem says it in words ("Derivative of sin x over x").',
 ];
 
 export const examples = [
