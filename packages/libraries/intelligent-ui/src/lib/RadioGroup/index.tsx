@@ -12,7 +12,7 @@ export const RadioGroup = defineComponent({
   props: RadioGroupSchema,
   description: "pills for short choices; cards for choices that need a description line.",
   component: function RadioGroupBinding({ props, statementId }) {
-    const fieldName = useFieldName(props.label, statementId);
+    const fieldName = useFieldName(props.label, statementId, "Choice");
     const field = useField(fieldName, props.value);
     const value = field.value == null ? "" : String(field.value);
     const rules = useFieldRules(fieldName, props.rules, value);

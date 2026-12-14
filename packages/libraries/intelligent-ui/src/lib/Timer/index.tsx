@@ -13,7 +13,7 @@ export const Timer = defineComponent({
   description:
     "Countdown with start, pause and reset. It counts the bound seconds down to 0, so other statements can react, e.g. $left == 0.",
   component: function TimerBinding({ props, statementId }) {
-    const field = useStateField(useFieldName(props.label, statementId), props.seconds);
+    const field = useStateField(useFieldName(props.label, statementId, "Timer"), props.seconds);
     const streaming = useIsStreaming();
     return (
       <TimerView

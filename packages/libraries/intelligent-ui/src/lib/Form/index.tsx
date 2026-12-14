@@ -6,9 +6,9 @@ import {
   FormValidationContext,
   useCreateFormValidation,
 } from "@openuidev/react-lang";
-import { useId, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Form as FormView } from "../../components/Form";
-import { FormEntryContext, writtenVariables, type FormEntry } from "../controls";
+import { FormEntryContext, useFieldName, writtenVariables, type FormEntry } from "../controls";
 import { FormSchema } from "./schema";
 
 export * from "./schema";
@@ -24,7 +24,7 @@ export const Form = defineComponent({
   description:
     "Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.",
   component: function FormBinding({ props, renderNode, statementId }) {
-    const id = useId();
+    const name = useFieldName(undefined, statementId, "Form");
     const validation = useCreateFormValidation();
     const children = useRef(props.children);
     children.current = props.children;
@@ -38,7 +38,7 @@ export const Form = defineComponent({
     );
     return (
       <FormValidationContext.Provider value={validation}>
-        <FormNameContext.Provider value={statementId ?? id}>
+        <FormNameContext.Provider value={name}>
           <FormEntryContext.Provider value={entry}>
             <FormView>{renderNode(props.children)}</FormView>
           </FormEntryContext.Provider>

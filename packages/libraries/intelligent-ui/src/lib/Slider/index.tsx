@@ -12,7 +12,7 @@ export const Slider = defineComponent({
   props: SliderSchema,
   description: 'Shows label and value; unit like "%" or "$" formats the value.',
   component: function SliderBinding({ props, statementId }) {
-    const field = useField(useFieldName(props.label, statementId), props.value);
+    const field = useField(useFieldName(props.label, statementId, "Slider"), props.value);
     return (
       <SliderView
         value={typeof field.value === "number" ? field.value : Number(field.value)}

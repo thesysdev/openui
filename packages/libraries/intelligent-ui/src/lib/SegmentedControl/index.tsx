@@ -12,7 +12,7 @@ export const SegmentedControl = defineComponent({
   props: SegmentedControlSchema,
   description: "2 to 4 short choices in a row.",
   component: function SegmentedControlBinding({ props, statementId }) {
-    const field = useStateField(useFieldName(undefined, statementId), props.value);
+    const field = useStateField(useFieldName(undefined, statementId, "Choice"), props.value);
     return (
       <SegmentedControlView
         options={optionList(props.options)}

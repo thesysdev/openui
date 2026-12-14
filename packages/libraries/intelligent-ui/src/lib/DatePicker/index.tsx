@@ -51,7 +51,7 @@ export const DatePicker = defineComponent({
   props: DatePickerSchema,
   description: 'Dates, min and max are "YYYY-MM-DD". rules takes only required.',
   component: function DatePickerView({ props, statementId }) {
-    const name = useFieldName(props.label, statementId);
+    const name = useFieldName(props.label, statementId, "Date");
     const field = useField(name, props.value);
     const rules = useFieldRules(name, props.rules, field.value);
     // react-components' DatePicker is a popover and owns no open state itself.
