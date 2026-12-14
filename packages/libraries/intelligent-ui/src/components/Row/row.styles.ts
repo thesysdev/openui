@@ -9,6 +9,7 @@ const SPACER = ".openui-intelligent-spacer";
 const BUTTON = ".openui-intelligent-button";
 const BUTTON_BLOCK = ".openui-intelligent-button--block";
 const FLEX_BOX = ".openui-intelligent-box--flex";
+const CAPTION = ".openui-intelligent-caption";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 
 export const names = { root: "openui-intelligent-row" } as const;
@@ -58,6 +59,11 @@ export const rowStyles = {
     }
     &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}):has([class*="chart"]) {
       min-width: min(33%, 12rem);
+    }
+    /* A label before a spacer may wrap between words, but a long value never breaks a word in it. */
+    & > ${CAPTION}:has(~ ${SPACER}) {
+      min-width: auto;
+      overflow-wrap: break-word;
     }
     /* A column pushed to the far side drops below when it no longer fits beside the rest. */
     &:has(> ${SPACER}):has(> ${COL}) {
