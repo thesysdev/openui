@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { useEffect, useRef, useState } from "react";
 import { tokens } from "../../shared/tokens";
 import { useThemeMode } from "../../shared/useThemeMode";
 import { Button } from "../Button";
@@ -27,12 +28,50 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
     useThemeMode() === "dark"
       ? { ["--_openui-intelligent-segment-fill" as string]: tokens.surfaceStrong }
       : undefined;
+  const track = useRef<HTMLDivElement>(null);
+  // Options scrolled out of a narrow track: the side they are on fades.
+  const [more, setMore] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const update = () => {
+      const start = el.scrollLeft > 1;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setMore((m) => (m.start === start && m.end === end ? m : { start, end }));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    resize?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      resize?.disconnect();
+    };
+  }, [options.length]);
+
+  useEffect(() => {
+    const el = track.current;
+    const chosen = el?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!el || !chosen) return;
+    const t = el.getBoundingClientRect();
+    const c = chosen.getBoundingClientRect();
+    if (c.left < t.left) el.scrollLeft += c.left - t.left - 8;
+    else if (c.right > t.right) el.scrollLeft += c.right - t.right + 8;
+  }, [value]);
+
   return (
     <div
+      ref={track}
       className={clsx(
         segmentedControlStyles.root,
         names.root,
         block && [segmentedControlStyles.block, names.block],
+        more.start && more.end
+          ? [segmentedControlStyles.moreBoth, names.moreBoth]
+          : more.start
+            ? [segmentedControlStyles.moreStart, names.moreStart]
+            : more.end && [segmentedControlStyles.moreEnd, names.moreEnd],
       )}
       style={fill}
       role="radiogroup"
