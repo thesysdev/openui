@@ -64,7 +64,7 @@ function BarChartImpl<T extends BarChartData>({
   data: rawData,
   categoryKey,
   customPalette,
-  variant = "grouped",
+  variant: variantProp,
   stackGroups,
   tickVariant: tickVariantProp,
   barRadius = 4,
@@ -93,6 +93,9 @@ function BarChartImpl<T extends BarChartData>({
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 
+  // OpenUI Lang passes null for a skipped optional argument, which a
+  // destructuring default does not cover.
+  const variant = variantProp === "stacked" ? "stacked" : "grouped";
   const isStacked = variant === "stacked";
   const groups = isStacked ? undefined : stackGroups;
   const orch = useCartesianChartOrchestrator({
