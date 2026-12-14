@@ -6,7 +6,8 @@ import type { ChartColorPalette } from "../../../ThemeProvider";
 import type { HoveredScatterPoint, ScatterChartData, ScatterPoint } from "../../ScatterChart/types";
 import type { LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
-import { CHART_MARGIN_TOP, DEFAULT_CHART_HEIGHT } from "../../utils/constants";
+import { CHART_MARGIN_TOP, DEFAULT_CHART_HEIGHT, resolveTickCount } from "../../utils/constants";
+import { layoutNumericXTicks } from "../../utils/layoutNumericXTicks";
 import { useChartPalette } from "../../utils/paletteUtils";
 import { measureYAxisWidth } from "../../utils/styleUtils";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -131,19 +132,22 @@ export function useScatterChartOrchestrator({
     return { xMin, xMax, yMin, yMax };
   }, [data]);
 
-  // --- Y-axis width (via shared measureYAxisWidth utility) ---
-  const yAxisWidth = useMemo(() => {
-    if (!showYAxis) return 0;
-    const tempScale = scaleLinear().domain([yMin, yMax]).nice();
-    const ticks = tempScale.ticks();
-    return measureYAxisWidth(ticks, context);
-  }, [showYAxis, yMin, yMax, context]);
-
   // --- Dimensions ---
   const effectiveHeight = containerHeight || (typeof height === "number" ? height : 0);
   const totalHeight = effectiveHeight || DEFAULT_CHART_HEIGHT;
   const legendDeduction = showLegend && shouldFitLegend ? legendHeight : 0;
   const chartInnerHeight = totalHeight - CHART_MARGIN_TOP - X_AXIS_HEIGHT - legendDeduction;
+
+  // --- Y-axis width (via shared measureYAxisWidth utility) ---
+  // The plot height doesn't depend on this width, so measure the tick set
+  // YAxis will draw for it (same count, via resolveTickCount).
+  const yAxisWidth = useMemo(() => {
+    if (!showYAxis) return 0;
+    const tempScale = scaleLinear().domain([yMin, yMax]).nice();
+    const ticks = tempScale.ticks(resolveTickCount(Math.max(0, chartInnerHeight)));
+    return measureYAxisWidth(ticks, context);
+  }, [showYAxis, yMin, yMax, chartInnerHeight, context]);
+
   const chartAreaWidth = Math.max(0, (containerWidth || 0) - yAxisWidth);
 
   const totalSvgWidth = containerWidth || 0;
@@ -155,6 +159,10 @@ export function useScatterChartOrchestrator({
     [xMin, xMax, chartAreaWidth],
   );
 
+  const xTicks = useMemo(
+    () => layoutNumericXTicks(xScale, chartAreaWidth, context),
+    [xScale, chartAreaWidth, context],
+  );
   const yScale = useMemo(
     () => scaleLinear().domain([yMin, yMax]).range([chartInnerHeight, 0]).nice(),
     [yMin, yMax, chartInnerHeight],
@@ -279,6 +287,7 @@ export function useScatterChartOrchestrator({
       CHART_MARGIN_TOP,
     },
     scales: { xScale, yScale },
+    xTicks,
     hover: {
       hoveredPoint,
       mousePos,

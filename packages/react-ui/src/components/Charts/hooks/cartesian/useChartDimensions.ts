@@ -91,8 +91,24 @@ export function useChartDimensions<T extends ChartData>({
     height,
   );
 
+  const resolvedHeight =
+    typeof height === "number"
+      ? height
+      : containerHeight > 0
+        ? containerHeight
+        : DEFAULT_CHART_HEIGHT;
+  const shouldFitLegend = resolveShouldFitLegend(fitLegendInHeight, height);
+  const svgAvailableHeight = shouldFitLegend ? resolvedHeight - legendHeight : resolvedHeight;
+  // The plot takes what the x-axis band leaves, and the band is capped at
+  // MAX_X_AXIS_HEIGHT_SHARE of this.
+  const maxChartInnerHeight = Math.max(0, svgAvailableHeight - CHART_MARGIN_TOP);
+
   const { yAxisWidth } = useYAxisWidth(data, dataKeys, stacked, {
     tickCount: yTickCount,
+    chartHeightRange: {
+      min: maxChartInnerHeight * (1 - MAX_X_AXIS_HEIGHT_SHARE),
+      max: maxChartInnerHeight,
+    },
     scopeRef: containerRef,
     stackOffset,
     stackGroups,
@@ -103,15 +119,6 @@ export function useChartDimensions<T extends ChartData>({
   // into the fit-mode hit rect / svg attributes (invalid SVG, console errors
   // on every fit-mode deep link).
   const availableWidth = Math.max(0, containerWidth - effectiveYAxisWidth);
-
-  const resolvedHeight =
-    typeof height === "number"
-      ? height
-      : containerHeight > 0
-        ? containerHeight
-        : DEFAULT_CHART_HEIGHT;
-  const shouldFitLegend = resolveShouldFitLegend(fitLegendInHeight, height);
-  const svgAvailableHeight = shouldFitLegend ? resolvedHeight - legendHeight : resolvedHeight;
 
   // "angled" is fit-only; the scrolling axis also drops to one line in narrow containers.
   const tickVariant: XAxisTickVariant =

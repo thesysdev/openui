@@ -23,22 +23,7 @@ import {
 
 beforeAll(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-  // jsdom has no layout APIs; the charts measure their container and labels.
-  (globalThis as any).ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-    dispatchEvent: () => false,
-  })) as any;
+  // jsdom has no canvas; the charts measure label widths with one.
   (HTMLCanvasElement.prototype as any).getContext = () => ({
     font: "",
     measureText: (t: string) => ({ width: String(t).length * 7 }),

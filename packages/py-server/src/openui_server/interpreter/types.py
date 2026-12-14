@@ -14,6 +14,7 @@ from typing import (
 
 if TYPE_CHECKING:
     pass
+from ..core.errors import invalid_input
 from ..core.guards import is_id_list
 
 ExecutionContext = Mapping[str, Any]
@@ -61,20 +62,29 @@ class ToolExecutionError(Exception):
         self.status = status
 
 
-def assert_context(context: Any) -> None:
-    """Every call needs `context["user_id"]`, and `group_ids`, when set, must be ids."""
+def _context_problem(context: Any) -> str | None:
+    """What's wrong with `context`: it needs `user_id`, and `group_ids`, when set, must be ids."""
     user_id = context.get("user_id") if isinstance(context, Mapping) else None
     if not isinstance(user_id, str) or not user_id.strip():
-        raise ToolExecutionError(
-            'context["user_id"] is required: the signed-in user, from your session',
-            "invalid_input",
-            400,
-        )
+        return 'context["user_id"] is required: the signed-in user, from your session'
     group_ids = context.get("group_ids")
     if group_ids is not None and not is_id_list(group_ids):
-        raise ToolExecutionError(
-            'context["group_ids"] must be a list of non-empty strings', "invalid_input", 400
-        )
+        return 'context["group_ids"] must be a list of non-empty strings'
+    return None
+
+
+def assert_context(context: Any) -> None:
+    """Checks `context` for `interpreter.execute`, which fails with `ToolExecutionError`."""
+    problem = _context_problem(context)
+    if problem:
+        raise ToolExecutionError(problem, "invalid_input", 400)
+
+
+def assert_user(context: Any) -> None:
+    """Checks `context` for a dashboard call: `OpenUIApiError`, like its other bad arguments."""
+    problem = _context_problem(context)
+    if problem:
+        raise invalid_input(problem)
 
 
 def code_of(error: BaseException) -> str:

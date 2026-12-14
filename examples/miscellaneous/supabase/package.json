@@ -15,7 +15,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@openuidev/intelligent-ui-library": "0.0.5",
+    "@openuidev/intelligent-ui-library": "0.0.6",
     "@openuidev/lang-core": "1.3.0",
     "@openuidev/react-headless": "0.20.3",
     "@openuidev/react-lang": "1.3.0",

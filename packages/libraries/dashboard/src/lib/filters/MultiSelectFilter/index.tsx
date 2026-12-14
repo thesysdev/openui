@@ -12,12 +12,13 @@ export const MultiSelectFilterComponent = defineComponent({
   name: "MultiSelectFilter",
   props: multiSelectFilterPropsSchema,
   description:
-    "Dropdown with checkboxes. value takes the $variable that holds an array of the selected options' values ($plans = [], and [] means all). For live data, pass that $variable into query arguments; with data written into the program, use ChipFilter or SelectFilter.",
+    'Dropdown with checkboxes. value takes the $variable that holds an array of the selected options\' values ($plans = [], and [] means all). For live data, pass that $variable whole to a tool argument that takes a list, so every ticked option counts: never only its first value ($plans[0]), and never in a query string or @Filter(..., "==", $plans), which match one choice at most. With no list argument, or data written into the program, use SelectFilter or ChipFilter.',
   component: MultiSelectFilterView,
 });
 function MultiSelectFilterView({ props }: ComponentRenderProps<MultiSelectFilterSchemaProps>) {
   const streaming = useIsStreaming();
-  const field = useFilterField(props.value, "multiSelect", props.label, props.options);
+  const list = options(props.options);
+  const field = useFilterField(props.value, "multiSelect", props.label, list);
   return (
     <MultiSelectFilter
       {...props}
@@ -25,7 +26,7 @@ function MultiSelectFilterView({ props }: ComponentRenderProps<MultiSelectFilter
       value={field.value}
       onChange={field.setValue}
       streaming={streaming}
-      options={options(props.options)}
+      options={list}
     />
   );
 }

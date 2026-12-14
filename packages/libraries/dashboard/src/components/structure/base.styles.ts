@@ -66,8 +66,8 @@ export const baseRules = [
     .openui-dashboard-cell > .openui-dashboard-card {
       min-height: clamp(280px, 75cqw, var(--openui-dashboard-row-h, 400px));
     }
-    /* Cards whose content sizes itself (Table, KeyValues, Donut) fit it here too. */
-    .openui-dashboard-row[data-fit] > .openui-dashboard-cell > .openui-dashboard-card {
+    /* Stacked cards no longer line up, so one whose content sizes itself (Table, KeyValues, Donut) fits it. */
+    .openui-dashboard-cell[data-fit] > .openui-dashboard-card {
       min-height: auto;
     }
   }
@@ -363,6 +363,12 @@ export const baseRules = [
     clip: rect(0 0 0 0);
     white-space: nowrap;
     border: 0;
+    /* Nothing inside can widen a scrolling ancestor, in any engine. */
+    contain: strict;
+  }
+  /* A chart's data table wraps, so it stays narrower than the chart beside it. */
+  .openui-dashboard-sr-only table {
+    white-space: normal;
   }
 `,
 ] as const;

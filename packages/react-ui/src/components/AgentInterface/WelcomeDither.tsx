@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { safeMatchMedia } from "../../utils/browserApis";
 
 /* A port of the docs site's "Faded Dither" (docs/app/(home)/components/
  * FadedDither): a soft sine wave run through a Bayer 8x8 ordered dither.
@@ -132,7 +133,7 @@ export const WelcomeDither = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     // Hidden by CSS under reduced motion, where no animationend would come.
-    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!canvas || safeMatchMedia("(prefers-reduced-motion: reduce)")?.matches) return;
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false });
     if (!gl) return;
 

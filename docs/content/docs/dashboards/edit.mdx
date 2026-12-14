@@ -35,7 +35,7 @@ response = dashboards.edit(
 
 Only the dashboard's owner, and users it's [shared with](/docs/dashboards/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
 
-`edit` resolves with a response, like [`create`](/docs/dashboards/generate#the-response). Return it as the tool result, or pass it to the renderer.
+`edit` resolves with a response, like [`create`](/docs/dashboards/generate#the-response), once the change is saved or failed. That's often a minute or more, so give the route that calls it a long enough timeout. Return the response as the tool result, or pass it to the renderer.
 
 A dashboard takes one edit at a time. While it's being created or edited, another `edit` is rejected, not queued: it throws an `OpenUIApiError` with `status` 409. Return the error's message to the model, so it can ask the user to try again. An edit that stops partway frees the dashboard within 5 minutes.
 

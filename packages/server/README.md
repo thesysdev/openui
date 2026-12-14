@@ -136,13 +136,13 @@ Types come from the optional `openai` and `@langchain/core` peers: install the o
 
 ## Showing a dashboard while it builds
 
-`dashboards.create` and `dashboards.edit` resolve after the model's tool rounds, when the
-dashboard starts generating: typically 20-45 s, while the model calls your data tools and checks
-its scripts. If your agent framework streams tool output, pass `{ stream: true }` to get two
-messages instead of one: "Started…" right away, as soon as the dashboard has an id, so the
-renderer can show it building, and a last one once it is saved or failed ("Created…",
-"Edited…" or "Couldn't…"). Each carries the dashboard's reference, so give each to the
-renderer; the last is what your model should read.
+`dashboards.create` and `dashboards.edit` resolve once the dashboard is saved or failed, with a
+message saying which ("Created…", "Edited…" or "Couldn't…"). That takes the model's tool rounds,
+typically 20-45 s while it calls your data tools and checks its scripts, and then the generation.
+If your agent framework streams tool output, pass `{ stream: true }` to also get "Started…" right
+away, as soon as the dashboard has an id, so the renderer can show it building. Each message
+carries the dashboard's reference, so give each to the renderer; the last is what your model
+should read.
 
 ```ts
 // For example, an AI SDK tool whose execute streams its output.
@@ -153,12 +153,9 @@ async *execute({ title, prompt }) {
 }
 ```
 
-`{ stream: true }` is how you learn that a build failed. A plain `edit` returns once the edit
-starts and won't report a later failure.
-
-Both forms need a route timeout long enough for the tool rounds, and with `stream: true` the
-call lasts until the dashboard is saved, often a minute or more. On serverless hosts, set it (for
-example `export const maxDuration = 300` on Vercel).
+Either way the call lasts until the dashboard is saved, often a minute or more, so give your
+route a long enough timeout. On serverless hosts, set it (for example
+`export const maxDuration = 300` on Vercel).
 
 The model may call your data tools for up to 20 rounds before it must write the dashboard. Set
 `maxToolRounds` in `defineDashboard` to change that. With `0` the model calls none of your tools

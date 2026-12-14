@@ -6,21 +6,6 @@ import { CalendarHeatmap } from "../CalendarHeatmap";
 
 beforeAll(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-  (globalThis as any).ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-    dispatchEvent: () => false,
-  })) as any;
   (HTMLCanvasElement.prototype as any).getContext = () => ({
     font: "",
     measureText: (t: string) => ({ width: String(t).length * 7 }),

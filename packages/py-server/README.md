@@ -53,6 +53,7 @@ dashboards = openui.define_dashboard(
 )
 
 context = {"user_id": session.user_id}
+# Returns once the dashboard is saved or failed, often a minute or more.
 reply = await dashboards.create(title="Q3 sales", prompt="Sales by region for Q3", context=context)
 
 # Your interpreter route: the renderer sends each data request here.
@@ -60,6 +61,9 @@ result = await dashboards.interpreter.execute(await request.json(), context)
 ```
 
 Agents get the dashboard tools ready-made: `await dashboards.tools(context)` returns `create_dashboard`, `edit_dashboard` and `get_dashboard` (name, description, JSON Schema, `execute`). With `stream=True`, create and edit yield each message as it comes, so the renderer shows the build at once, and get yields its one result.
+
+The client waits up to 10 minutes for a build. If you pass your own `http_client`, give it a
+timeout of a few minutes: its timeout replaces `timeout`, and httpx's default is 5 seconds.
 
 ## Search
 

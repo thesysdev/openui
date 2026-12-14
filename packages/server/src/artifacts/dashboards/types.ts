@@ -48,8 +48,9 @@ export interface DashboardTool {
   description: string;
   inputSchema: DashboardToolSchema;
   /**
-   * Resolves with OpenUI Cloud's response for create and edit (render it as is), or the
-   * dashboard as JSON for get. Throws a sentence for the model. `callContext` is the framework's.
+   * Resolves with OpenUI Cloud's last message for create and edit, once the dashboard is saved or
+   * failed (render it as is), or the dashboard as JSON for get. Throws a sentence for the model.
+   * `callContext` is the framework's.
    */
   execute(input: Record<string, unknown>, callContext?: unknown): Promise<string>;
 }
@@ -89,10 +90,10 @@ export interface DashboardToolsOptions {
 }
 
 /**
- * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s), then,
- * once generation starts, resolves with the tool response: return it from your tool as is and
- * pass it to the renderer. Later failures aren't reported. `{ stream: true }` yields a message
- * once the dashboard has an id, and a last one once it's saved or failed: return that one.
+ * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s) and the
+ * generation, then resolves once the dashboard is saved or failed, with a message saying which:
+ * return it from your tool as is and pass it to the renderer. `{ stream: true }` also yields a
+ * message once the dashboard has an id, so the renderer shows the build: return the last one.
  */
 export interface Dashboard<Context extends ExecutionContext = ExecutionContext> {
   /** The dashboard is `context.userId`'s: until shared, only they can open, edit and run it. */
