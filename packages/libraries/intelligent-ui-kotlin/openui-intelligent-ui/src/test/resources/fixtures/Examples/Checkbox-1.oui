@@ -1,0 +1,6 @@
+// title: A to-do list that strikes done items
+// note: Tick a box to strike its label; the count below follows.
+root = Col([Title("Before you leave", "md"), Checkbox($passport, "Passport", true), Checkbox($tickets, "Tickets", true), Checkbox($charger, "Phone charger", true), Caption((($passport ? 1 : 0) + ($tickets ? 1 : 0) + ($charger ? 1 : 0)) + " of 3 packed")], 2)
+$passport = false
+$tickets = true
+$charger = false

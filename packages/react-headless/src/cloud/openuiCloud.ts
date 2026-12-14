@@ -61,7 +61,7 @@ const DEFAULT_API_BASE_URL = "https://api.thesys.dev";
  * when switching users or storage configurations.
  *
  * This is the READ/EDIT plane (browser → /v1/* with the fct_ token). Generation
- * is the separate ChatLLM plane (browser → your backend → /v1/embed/responses
+ * is the separate ChatLLM plane (browser → your backend → /v1/responses
  * with the master key).
  */
 export function useOpenuiCloudStorage(options: OpenuiCloudOptions): ChatStorage {

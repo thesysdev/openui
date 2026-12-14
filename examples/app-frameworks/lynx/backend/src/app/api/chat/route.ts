@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
   const gateway = new OpenAI({
     apiKey,
-    baseURL: process.env.OPENUI_GATEWAY_URL?.trim() || "https://api.thesys.dev/v1/embed",
+    baseURL: process.env.OPENUI_GATEWAY_URL?.trim() || "https://api.thesys.dev/v1",
   });
 
   let completion;

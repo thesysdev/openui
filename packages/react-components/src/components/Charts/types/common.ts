@@ -4,14 +4,23 @@ export interface LegendItem {
   color: string;
   icon?: React.ComponentType;
   percentage?: number;
+  /** No data for this item: the legend says "No data" instead of a value. */
+  missing?: boolean;
 }
 
 export type XAxisTickVariant = "singleLine" | "multiLine" | "angled";
 
-export type ChartData = Array<Record<string, string | number>>;
+/** One data value; null (or a left-out key) means no data. */
+export type ChartValue = string | number | null | undefined;
+
+/** One row of chart data: the category value plus one value per series. */
+export type ChartRow = Record<string, ChartValue>;
+
+export type ChartData = ChartRow[];
 
 export interface BaseChartProps<T extends ChartData> {
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   customPalette?: string[];
   /**

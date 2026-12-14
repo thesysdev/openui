@@ -4,7 +4,7 @@ export const dynamic = "force-static";
 export const revalidate = false;
 
 const SITE_DESCRIPTION =
-  "Full-stack, framework-agnostic Generative UI built on OpenUI Lang, a streaming-first language with first-party runtimes for React, Vue, Svelte, and Angular, and up to 67% fewer tokens than JSON.";
+  "Full-stack, framework-agnostic Generative UI built on OpenUI Lang, a streaming-first language with first-party renderers for React, Vue, Svelte, Angular, SwiftUI (iOS), and Jetpack Compose (Android), and up to 67% fewer tokens than JSON.";
 
 export async function GET() {
   const pages = source.getPages().map((page) => {

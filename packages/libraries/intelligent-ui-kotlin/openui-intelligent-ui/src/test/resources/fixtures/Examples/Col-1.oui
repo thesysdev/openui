@@ -1,0 +1,4 @@
+// title: Article spacing and a gapped column
+// note: A Col without gap spaces its blocks like an article; the card's Col uses gap 2 and stretches its children.
+root = Col([Title("Three days in Lisbon", "xl"), Text("Hills, tiled facades and the Tagus: start in **Alfama**, give a day to Belém, then take the train to Sintra."), card])
+card = Card([Col([Title("Packing list", "md"), Text("Walking shoes", "sm"), Text("A light jacket for the evenings", "sm"), Text("A refillable water bottle", "sm")], 2, "stretch")], "soft")

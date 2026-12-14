@@ -1,0 +1,3 @@
+// title: A link to the gallery's own page
+// note: Clicking opens http://127.0.0.1 in your browser. The gallery opens only its own server's addresses.
+root = Col([Text("Read the whole story on"), Link("the gallery's own page", "http://gallery.invalid/page.html")], 1, "start")

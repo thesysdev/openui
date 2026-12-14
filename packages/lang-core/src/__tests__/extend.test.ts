@@ -108,6 +108,11 @@ describe("library.extend", () => {
     const add = (slots: string[]) =>
       base.extend({ components: { add: [{ component: comp("Card"), slots }] } });
     expect(() => add(["Frame"])).toThrow('"Frame" has no content slot');
+    const List = comp("List", z.object({ rows: z.array(Text.ref), header: z.optional(Text.ref) }));
+    const lib = createLibrary({ components: [List, Text], root: "List" });
+    expect(() =>
+      lib.extend({ components: { add: [{ component: comp("Card"), slots: ["List"] }] } }),
+    ).toThrow("a single component type (z.array(A.ref), A.ref.optional()) is not one");
     expect(() => add(["Stack.kids"])).toThrow("Candidates: Stack.children.");
     expect(() => base.extend({ components: { add: [comp("Text")] } })).toThrow("already exists");
     expect(() => base.extend({ components: { override: [comp("Card")] } })).toThrow(

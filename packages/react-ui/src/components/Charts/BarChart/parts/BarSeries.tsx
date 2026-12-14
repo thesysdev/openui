@@ -3,6 +3,7 @@ import { scaleBand } from "d3-scale";
 import React, { useMemo } from "react";
 import type { StackedData } from "../../hooks";
 import { roundedBarPath } from "../../shared/cartesian/roundedBarPath";
+import type { ChartRow } from "../../types";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { entranceProps } from "../../utils/entranceUtils";
 import type { BarChartVariant } from "../types";
@@ -13,7 +14,7 @@ const MIN_BAR_HEIGHT_FOR_LINE = 8;
 const LINE_PADDING = 6;
 
 interface BarSeriesProps {
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   dataKeys: string[];
   xScale: ScaleBand<string>;
   yScale: ScaleLinear<number, number>;

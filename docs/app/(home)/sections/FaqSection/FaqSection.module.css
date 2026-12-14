@@ -244,5 +244,36 @@
   .section {
     width: calc(100vw - 2rem);
     margin-inline: auto;
+    /* The title and the questions share the 16px gutter. */
+    padding-inline: 0;
+  }
+
+  /* Phones list the questions end to end: no card, no stroke, and a
+     hairline between each running the screen's full width. The list spans
+     the viewport; the text sits 20px in, level with the page's cards. */
+  .list {
+    gap: 0;
+    margin-inline: calc(50% - 50vw);
+  }
+  .item,
+  .item:hover,
+  .item:focus-within {
+    --faq-card-padding-inline: 1.25rem;
+
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .item + .item {
+    border-top: 1px solid var(--faq-border);
+  }
+  /* Hairlines above the first question and below the last close the list. */
+  .list {
+    border-block: 1px solid var(--faq-border);
+  }
+  /* The title and its note centred over the list. */
+  .lead {
+    align-items: center;
+    text-align: center;
   }
 }

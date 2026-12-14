@@ -2,6 +2,7 @@
 
 import type { ScaleLinear, ScalePoint } from "d3-scale";
 import React, { useCallback, useId, useRef } from "react";
+import type { ChartRow } from "../../types";
 import { partVariables } from "../../utils/partVariable";
 import { FadeFollower, springPresets, useSeededAim, useSpring } from "../core/spring";
 
@@ -12,12 +13,13 @@ interface LineDotCrosshairProps {
   hoveredIndex: number | null;
   xScale: ScalePoint<string>;
   yScale: ScaleLinear<number, number>;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   dataKeys: string[];
   categoryKey: string;
   colors: Record<string, string>;
   chartHeight: number;
-  getYValue: (row: Record<string, string | number>, key: string, seriesIndex: number) => number;
+  /** The y the line is drawn at, or null if missing (no dot). */
+  getYValue: (row: ChartRow, key: string, seriesIndex: number) => number | null;
   classPrefix: string;
   classes?: Partial<
     Record<
@@ -115,18 +117,21 @@ export const LineDotCrosshair: React.FC<LineDotCrosshairProps> = ({
         </FadeFollower>
       )}
       {activeDots &&
-        dataKeys.map((key, seriesIndex) => (
-          <ActiveDot
-            key={key}
-            targetX={x}
-            fallbackY={row ? yScale(getYValue(row, key, seriesIndex)) : 0}
-            visible={visible}
-            color={colors[key] ?? "#000"}
-            classPrefix={classPrefix}
-            classes={classes}
-            getPath={() => getLinePath(seriesIndex)}
-          />
-        ))}
+        dataKeys.map((key, seriesIndex) => {
+          const y = row ? getYValue(row, key, seriesIndex) : null;
+          return (
+            <ActiveDot
+              key={key}
+              targetX={x}
+              fallbackY={y === null ? 0 : yScale(y)}
+              visible={visible && y !== null}
+              color={colors[key] ?? "#000"}
+              classPrefix={classPrefix}
+              classes={classes}
+              getPath={() => getLinePath(seriesIndex)}
+            />
+          );
+        })}
     </g>
   );
 };
@@ -193,6 +198,8 @@ function ActiveDot({
 }) {
   const gRef = useRef<SVGGElement>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
+  // True while the dot sits on a lone point, off the spring (see below).
+  const pinnedRef = useRef(false);
 
   const write = (px: number, py: number) => {
     if (gRef.current) {
@@ -203,6 +210,7 @@ function ActiveDot({
   // The spring's value is the arc-length along the line path; mapping it through
   // getPointAtLength each frame makes the dot ride the curve.
   const spring = useSpring(springPresets.crosshair, (len) => {
+    if (pinnedRef.current) return;
     const p = pathRef.current?.getPointAtLength(len);
     if (p) write(p.x, p.y);
   });
@@ -217,6 +225,12 @@ function ActiveDot({
       return false;
     }
     const targetLen = lengthAtX(path, targetX);
+    // A lone point has no path length to follow, so sit on the point.
+    pinnedRef.current = Math.abs(path.getPointAtLength(targetLen).x - targetX) > 1;
+    if (pinnedRef.current) {
+      write(targetX, fallbackY);
+      return false;
+    }
     if (first) spring.jump(targetLen);
     else spring.set(targetLen);
     return true;
@@ -269,7 +283,7 @@ function HighlightLayer({
   classes?: Partial<Record<"group" | "defs" | "clip" | "clipRect" | "highlight", string>>;
   hoveredIndex: number | null;
   visible: boolean;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   xScale: ScalePoint<string>;
   categoryKey: string;
   dataKeys: string[];
@@ -280,6 +294,7 @@ function HighlightLayer({
   const clipId = useId();
   const rectRef = useRef<SVGRectElement>(null);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
+  const groupRefs = useRef<(SVGGElement | null)[]>([]);
 
   // One band for every series: x = left edge, width = span — both spring.
   const xSpring = useSpring(springPresets.highlight, (v) => {
@@ -300,6 +315,13 @@ function HighlightLayer({
       const real = getPath(i);
       const hp = pathRefs.current[i];
       if (real && hp) hp.setAttribute("d", real.getAttribute("d") ?? "");
+      // Use the line's own clip so the highlight shows only what's drawn.
+      const group = groupRefs.current[i];
+      const ownClip = real?.getAttribute("clip-path");
+      if (group) {
+        if (ownClip) group.setAttribute("clip-path", ownClip);
+        else group.removeAttribute("clip-path");
+      }
     });
     if (first) {
       xSpring.jump(bandX);
@@ -326,20 +348,26 @@ function HighlightLayer({
         </clipPath>
       </defs>
       {dataKeys.map((key, i) => (
-        <path
-          className={classes?.highlight}
+        <g
           key={key}
-          // d set imperatively from the real line; no React `d` prop to fight it.
           ref={(el) => {
-            pathRefs.current[i] = el;
+            groupRefs.current[i] = el;
           }}
-          clipPath={`url(#${clipId})`}
-          fill="none"
-          stroke={colors[key] ?? "#000"}
-          strokeWidth={3.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        >
+          <path
+            className={classes?.highlight}
+            // d set imperatively from the real line; no React `d` prop to fight it.
+            ref={(el) => {
+              pathRefs.current[i] = el;
+            }}
+            clipPath={`url(#${clipId})`}
+            fill="none"
+            stroke={colors[key] ?? "#000"}
+            strokeWidth={3.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
       ))}
     </g>
   );

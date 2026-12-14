@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPercentage, getSliceStyle } from "./polarUtils";
+import { formatPercentage, getSliceStyle, radarPresentRuns } from "./polarUtils";
 
 describe("getSliceStyle (pie/radial hover dim)", () => {
   it("returns no styles when nothing is hovered", () => {
@@ -34,5 +34,27 @@ describe("formatPercentage (slice labels)", () => {
   it("returns 0% (no decimal) when the total is 0 — no NaN/Infinity leak", () => {
     expect(formatPercentage(5, 0)).toBe("0%");
     expect(formatPercentage(0, 0)).toBe("0%");
+  });
+});
+
+describe("radarPresentRuns (radar gaps at missing axes)", () => {
+  it("every axis has a value: null, so the usual closed polygon is drawn", () => {
+    expect(radarPresentRuns([true, true, true, true])).toBeNull();
+  });
+
+  it("one missing axis: one run going round the circle, starting after the gap", () => {
+    expect(radarPresentRuns([true, false, true, true])).toEqual([[2, 3, 0]]);
+  });
+
+  it("two missing axes: two runs, a lone axis is its own run", () => {
+    expect(radarPresentRuns([true, false, true, true, false, true])).toEqual([
+      [2, 3],
+      [5, 0],
+    ]);
+    expect(radarPresentRuns([false, true, false, true, true])).toEqual([[1], [3, 4]]);
+  });
+
+  it("no axis has a value: no runs", () => {
+    expect(radarPresentRuns([false, false, false])).toEqual([]);
   });
 });

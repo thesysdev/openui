@@ -1,0 +1,5 @@
+// title: A form's submit button and a button with no action
+// note: Send checks the fields first; once they pass, the status bar shows what the program asked of the app. A button without an action sends its label.
+root = Card([Title("Send a tip", "md"), Form([Input($email, "Email", "text", "you@example.com", {required: true, email: true}), TextArea($tip, "Your tip", "What should we look into?", 3, {required: true, minLength: 10}), Button("Send", @ToAssistant("Send my tip"), "solid", "primary", null, "send")]), Button("Plan another day", null, "ghost")], "soft")
+$email = ""
+$tip = ""

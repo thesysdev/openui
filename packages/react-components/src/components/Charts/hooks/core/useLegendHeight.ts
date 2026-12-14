@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { observeResize } from "../../../../utils/browserApis";
 
 /**
  * Observed height of a legend-like element below the chart.
@@ -23,14 +24,12 @@ export function useLegendHeight(
       setLegendHeight(0);
       return;
     }
-    const observer = new ResizeObserver((entries) => {
+    setLegendHeight(el.getBoundingClientRect().height);
+    return observeResize(el, (entries) => {
       for (const entry of entries) {
         setLegendHeight(entry.contentRect.height);
       }
     });
-    observer.observe(el);
-    setLegendHeight(el.getBoundingClientRect().height);
-    return () => observer.disconnect();
   }, [showLegend, legendRef]);
 
   return legendHeight;

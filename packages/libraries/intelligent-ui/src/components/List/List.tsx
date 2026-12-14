@@ -85,7 +85,8 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
       {items.map((item, i) => {
         if (item == null) return null;
         const custom = customMarker(item);
-        const step = isStep(custom);
+        // In a list with long markers ("D1–2"), a short one ("D5") is a label like the rest, not a chip.
+        const step = isStep(custom) && !wide;
         const rich =
           isListItem(item) && (item.props.description != null || item.props.children !== undefined);
         return (
@@ -106,16 +107,20 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
                 names.markerCell,
                 !custom &&
                   marker === "none" && [listStyles.markerKind.hidden, names.markerKind.hidden],
-                !custom && marker === "bullet" && [listStyles.markerKind.dot, names.markerKind.dot],
+                !custom &&
+                  marker === "bullet" &&
+                  !(wide && timeline) && [listStyles.markerKind.dot, names.markerKind.dot],
                 marker === "number" &&
+                  !wide &&
                   (!custom || step) && [listStyles.markerKind.number, names.markerKind.number],
                 step && names.markerKind.chip,
-                custom &&
-                  !step && [
-                    listStyles.markerKind.text,
-                    names.markerKind.text,
-                    timeline && wide && listStyles.timeDot,
-                  ],
+                // A wide list's markers are left-aligned labels. An item without one keeps the lane
+                // (and, on a timeline, the dot) so it lines up with its neighbours.
+                (wide ? marker !== "none" || custom : custom && !step) && [
+                  listStyles.markerKind.text,
+                  names.markerKind.text,
+                  timeline && wide && listStyles.timeDot,
+                ],
               )}
               aria-hidden={!custom}
             >

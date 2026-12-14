@@ -1,3 +1,4 @@
+import { invalidInput } from "../core/errors";
 import { isIdList } from "../core/guards";
 import type { McpServers } from "./mcp";
 
@@ -15,28 +16,33 @@ export interface ExecutionContext {
   userId: string;
   /**
    * The user's groups, from your system: dashboards shared with them are theirs to open.
-   * Pass it wherever you pass `userId`. Up to 10, each up to 64 characters.
+   * Pass it wherever you pass `userId`. Up to 10, each up to 96 characters.
    */
   groupIds?: string[];
 }
 
-/** Checks `context.userId` and `groupIds` at runtime, for callers the types don't check. */
-export function assertUserIdRequired(context: unknown): asserts context is ExecutionContext {
+/** What's wrong with `context` at runtime, for callers the types don't check; undefined when it's fine. */
+function contextProblem(context: unknown): string | undefined {
   const { userId, groupIds } = (context ?? {}) as { userId?: unknown; groupIds?: unknown };
   if (typeof userId !== "string" || !userId.trim()) {
-    throw new ToolExecutionError(
-      "context.userId is required: the signed-in user, from your session",
-      "invalid_input",
-      400,
-    );
+    return "context.userId is required: the signed-in user, from your session";
   }
   if (groupIds !== undefined && !isIdList(groupIds)) {
-    throw new ToolExecutionError(
-      "context.groupIds must be an array of non-empty strings",
-      "invalid_input",
-      400,
-    );
+    return "context.groupIds must be an array of non-empty strings";
   }
+  return undefined;
+}
+
+/** Checks `context` for `interpreter.execute`, which fails with `ToolExecutionError`. */
+export function assertUserIdRequired(context: unknown): asserts context is ExecutionContext {
+  const problem = contextProblem(context);
+  if (problem) throw new ToolExecutionError(problem, "invalid_input", 400);
+}
+
+/** Checks `context` for a dashboard call, which fails with `OpenUIApiError` like its other bad arguments. */
+export function assertUser(context: unknown): asserts context is ExecutionContext {
+  const problem = contextProblem(context);
+  if (problem) invalidInput(problem);
 }
 
 export type ToolHandler<Context extends ExecutionContext = ExecutionContext> = (

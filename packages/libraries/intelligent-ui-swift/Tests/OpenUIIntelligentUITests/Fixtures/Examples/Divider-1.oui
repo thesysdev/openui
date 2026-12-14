@@ -1,0 +1,2 @@
+// title: A rule between blocks
+root = Col([Title("Morning", "md"), Text("Coffee at the kiosk by the river.", "sm"), Divider(), Title("Afternoon", "md"), Text("The tram up to the castle.", "sm")], 3)

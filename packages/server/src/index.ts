@@ -1,4 +1,19 @@
-export type { Dashboard, DashboardOptions } from "./artifacts/dashboards/types";
+export { generateSystemPrompt } from "@openuidev/lang-core";
+export type {
+  CloudPromptOptions,
+  SystemPromptOptions,
+  SystemPromptSpec,
+} from "@openuidev/lang-core";
+export type {
+  Dashboard,
+  DashboardOptions,
+  DashboardStreamTool,
+  DashboardStreamTools,
+  DashboardTool,
+  DashboardToolSchema,
+  DashboardTools,
+  DashboardToolsOptions,
+} from "./artifacts/dashboards/types";
 export type {
   ArtifactShareTarget,
   CloudArtifact,
@@ -42,4 +57,15 @@ export type { McpConfig, McpToolClient } from "./interpreter/mcp";
 export { ToolExecutionError } from "./interpreter/types";
 export type { DataTool, ExecutionContext, InterpreterRequest } from "./interpreter/types";
 export type { ChatAutofix } from "./openai/autofix";
+export type {
+  ImageSearchParams,
+  ImageSearchResult,
+  Search,
+  SearchResponse,
+  SearchTool,
+  SearchTools,
+  SearchToolsOptions,
+  WebSearchParams,
+  WebSearchResult,
+} from "./search";
 export type { AIAutofix } from "./vercel/autofix";

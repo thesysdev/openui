@@ -136,13 +136,13 @@ Types come from the optional `openai` and `@langchain/core` peers: install the o
 
 ## Showing a dashboard while it builds
 
-`dashboards.create` and `dashboards.edit` resolve after the model's tool rounds, when the
-dashboard starts generating: typically 20-45 s, while the model calls your data tools and checks
-its scripts. If your agent framework streams tool output, pass `{ stream: true }` to get two
-messages instead of one: "Started…" right away, as soon as the dashboard has an id, so the
-renderer can show it building, and a last one once it is saved or failed ("Created…",
-"Edited…" or "Couldn't…"). Each carries the dashboard's reference, so give each to the
-renderer; the last is what your model should read.
+`dashboards.create` and `dashboards.edit` resolve once the dashboard is saved or failed, with a
+message saying which ("Created…", "Edited…" or "Couldn't…"). That takes the model's tool rounds,
+typically 20-45 s while it calls your data tools and checks its scripts, and then the generation.
+If your agent framework streams tool output, pass `{ stream: true }` to also get "Started…" right
+away, as soon as the dashboard has an id, so the renderer can show it building. Each message
+carries the dashboard's reference, so give each to the renderer; the last is what your model
+should read.
 
 ```ts
 // For example, an AI SDK tool whose execute streams its output.
@@ -153,13 +153,44 @@ async *execute({ title, prompt }) {
 }
 ```
 
-`{ stream: true }` is how you learn that a build failed. A plain `edit` returns once the edit
-starts and won't report a later failure.
-
-Both forms need a route timeout long enough for the tool rounds, and with `stream: true` the
-call lasts until the dashboard is saved, often a minute or more. On serverless hosts, set it (for
-example `export const maxDuration = 300` on Vercel).
+Either way the call lasts until the dashboard is saved, often a minute or more, so give your
+route a long enough timeout. On serverless hosts, set it (for example
+`export const maxDuration = 300` on Vercel).
 
 The model may call your data tools for up to 20 rounds before it must write the dashboard. Set
 `maxToolRounds` in `defineDashboard` to change that. With `0` the model calls none of your tools
 directly; it still saves and runs its data scripts, which call them.
+
+## Dashboard tools for your agent
+
+`create_dashboard`, `edit_dashboard` and `get_dashboard`, with tuned descriptions, ready for your
+agent, as the signed-in user.
+
+```ts
+// AI SDK: as is. `stream: true` shows the build at once; `signal` cancels it with the request.
+const tools = await dashboards.tools({ userId }, { stream: true, signal: request.signal });
+streamText({ model, messages, tools });
+
+// LangChain: one line each
+Object.values(await dashboards.tools({ userId })).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
+);
+```
+
+With `stream: true`, each `execute` is an async generator function: it yields each message as it comes
+and returns the last. Use it with frameworks that support tool streaming; leave it off for frameworks
+that expect `execute` to return the result.
+
+Pass the create and edit results to `LiveArtifactRenderer` as `response`, as they come.
+
+## Web and image search
+
+```ts
+const { results } = await openui.search.web({ query: "OpenUI generative UI" });
+const { results: images } = await openui.search.images({ query: "espresso cup" });
+
+// web_search and image_search: pass to the AI SDK's `tools` as is
+const tools = openui.search.tools();
+```
+
+Each search uses credits, also with BYOK.

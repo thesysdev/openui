@@ -1,12 +1,13 @@
 import type { ScaleBand } from "d3-scale";
 import React from "react";
 import { FadeFollower } from "../../shared/core/spring";
+import type { ChartRow } from "../../types";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 
 interface CrosshairProps {
   hoveredIndex: number | null;
   xScale: ScaleBand<string>;
-  data: Array<Record<string, string | number>>;
+  data: ChartRow[];
   categoryKey: string;
   chartHeight: number;
 }

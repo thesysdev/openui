@@ -166,10 +166,10 @@ export async function POST(req: NextRequest) {
     ...cleanMessages,
   ];
 
-  // Chat Completions → POST /v1/embed/chat/completions
+  // Chat Completions → POST /v1/chat/completions
   const client = new OpenAI({
     apiKey: requiredEnv("THESYS_API_KEY"),
-    baseURL: "https://api.thesys.dev/v1/embed",
+    baseURL: "https://api.thesys.dev/v1",
   });
   const encoder = new TextEncoder();
   let controllerClosed = false;

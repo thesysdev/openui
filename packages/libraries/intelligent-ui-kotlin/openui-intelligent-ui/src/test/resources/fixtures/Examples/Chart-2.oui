@@ -1,0 +1,3 @@
+// title: Stacked bar chart
+root = Col([Title("Readers by platform", "md"), Chart("bar", rows, "day", ["web", "app", "email"], null, true, 240)])
+rows = [{day: "Mon", web: 120, app: 80, email: 30}, {day: "Tue", web: 180, app: 95, email: 25}, {day: "Wed", web: 150, app: 140, email: 40}, {day: "Thu", web: 210, app: 160, email: 35}, {day: "Fri", web: 260, app: 190, email: 50}]

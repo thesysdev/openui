@@ -10,7 +10,8 @@ export interface SegmentedBarProps<T extends SegmentedBarData> {
    * names the numeric value field. Each segment is sized by its SHARE OF THE
    * TOTAL (value / Σ of all values).
    */
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   dataKey: keyof T[number];
   /** Ordered colors for the segments (by input order); overrides the theme palette. */

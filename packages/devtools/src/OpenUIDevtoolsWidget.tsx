@@ -37,8 +37,6 @@ import {
   ShiroLogo,
   ThemeSegmented,
 } from "./ui";
-import { DeployBanner, DeployHint } from "./ui/DeployHint";
-import ReliabilityBanner from "./ui/ReliabilityBanner";
 
 export type { DevtoolsPosition, OpenUIDevtoolsProps, OpenUIDevtoolsWidgetProps } from "./types";
 
@@ -67,7 +65,7 @@ export function OpenUIDevtoolsWidget({
   position = "bottom-right",
   maxEvents = 50,
   errorsOnly = false,
-  autoOpenOnError = true,
+  autoOpenOnError = false,
   theme: themeProp,
   __autoMounted = false,
 }: OpenUIDevtoolsWidgetProps) {
@@ -160,7 +158,6 @@ export function OpenUIDevtoolsWidget({
   return (
     <DevtoolsModeProvider mode={mode}>
       <style>{INTER_FONT_FACE}</style>
-      <DeployHint position={corner} hidden={open || debug.trayOpen || drag.dragging} />
       <div
         ref={drag.ref}
         style={{ ...styles.toggleWrap, ...rootStyle(mode), ...positionStyles[corner] }}
@@ -224,11 +221,8 @@ export function OpenUIDevtoolsWidget({
           </div>
         </div>
 
-        <ReliabilityBanner themeMode={mode} />
-
         <ErrorBoundary title="Inspect ran into a problem">
           <div style={styles.list}>
-            <DeployBanner />
             {visibleEvents.length === 0 ? (
               <div style={styles.empty}>
                 <span style={styles.emptyIcon}>
@@ -523,7 +517,7 @@ function uiStyles(t: ThemeTokens) {
       position: "absolute",
       top: "calc(100% + 6px)",
       right: 0,
-      // Above the banner group.
+      // Above the event list.
       zIndex: 2,
       boxSizing: "border-box",
       width: 236,

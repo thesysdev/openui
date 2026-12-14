@@ -3,10 +3,15 @@ import type { ChartColorPalette } from "../../../ThemeProvider";
 import { useTheme } from "../../../ThemeProvider";
 
 import type { FunnelOrientation } from "../../FunnelChart/parts/funnelGeometry";
-import { formatFunnelPercentage, funnelPercentage } from "../../FunnelChart/parts/funnelGeometry";
+import {
+  formatFunnelPercentage,
+  funnelNorms,
+  funnelPercentage,
+} from "../../FunnelChart/parts/funnelGeometry";
 import type { TooltipItem } from "../../shared/core/PortalTooltip/ChartTooltip";
 import type { ChartData, LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
+import { MISSING_VALUE_LABEL, toChartNumber } from "../../utils/chartValue";
 import { DEFAULT_CHART_HEIGHT } from "../../utils/constants";
 import { buildColumnKeys } from "../../utils/heatmapUtils";
 import { parseLineHeight } from "../../utils/labelWrap";
@@ -28,11 +33,9 @@ const MAX_LABEL_COL_RATIO = 0.34;
 // produce a narrower content-fit column.
 const MAX_LABEL_COL_FLOOR = 64;
 
-/** A stage's numeric value; non-numeric / missing collapses to 0 (no taper). */
-const funnelStageValue = (raw: string | number | undefined): number => {
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : 0;
-};
+/** A stage's numeric value, or null when it's missing (no data). */
+const funnelStageValue = (raw: string | number | null | undefined): number | null =>
+  toChartNumber(raw);
 
 export interface FunnelStage {
   /** Unique React key (duplicate labels disambiguated); NOT for display. */
@@ -46,6 +49,8 @@ export interface FunnelStage {
   normEnd: number;
   /** Percentage relative to the FIRST visible stage (retention). */
   pct: number;
+  /** No data for this stage: drawn faint, labelled "No data", no percentage. */
+  missing: boolean;
 }
 
 export interface UseFunnelChartOrchestratorParams<T extends ChartData> {
@@ -157,12 +162,17 @@ export function useFunnelChartOrchestrator<T extends ChartData>({
       rows.push(data[i]!);
       return true;
     });
-    const geomMax = Math.max(1, ...kept.map((s) => Math.max(0, s.value)));
+    const geomMax = Math.max(1, ...kept.map((s) => Math.max(0, s.value ?? 0)));
     // `||`, NOT `??`: a first-stage value of 0 (e.g. a partial streamed row
     // whose value field hasn't parsed yet) must fall back to the geometry-max
     // — `??` only catches null/undefined, so a real 0 would make every
     // percentage read 0%. Falsy-0 is exactly the case to catch here.
-    const pctRef = kept[0]?.value || geomMax;
+    // Stages with no data are skipped.
+    const pctRef = kept.find((s) => s.value !== null)?.value || geomMax;
+    const norms = funnelNorms(
+      kept.map((s) => s.value),
+      geomMax,
+    );
     // Unique React keys for duplicate stage labels (LLMs re-emit categories) —
     // a NUL-suffixed occurrence counter, like the heatmap's columns. Stable
     // across streamed appends so existing stages never re-key (no entrance
@@ -175,11 +185,12 @@ export function useFunnelChartOrchestrator<T extends ChartData>({
       return {
         key: renderKeys[i]!,
         label: s.label,
-        value: s.value,
+        value: s.value ?? 0,
         color: s.color,
-        norm: Math.max(0, s.value) / geomMax,
-        normEnd: Math.max(0, kept[nextIdx]!.value) / geomMax,
-        pct: funnelPercentage(s.value, pctRef),
+        norm: norms[i]!,
+        normEnd: norms[nextIdx]!,
+        pct: s.value === null ? 0 : funnelPercentage(s.value, pctRef),
+        missing: s.value === null,
       };
     });
     return { visibleStages: stages, visibleRows: rows };
@@ -191,10 +202,14 @@ export function useFunnelChartOrchestrator<T extends ChartData>({
     const stage = visibleStages[hoveredIndex];
     if (!stage) return null;
     const items: TooltipItem[] = [
-      { name: "Value", value: stage.value, color: stage.color },
+      {
+        name: "Value",
+        value: stage.missing ? MISSING_VALUE_LABEL : stage.value,
+        color: stage.color,
+      },
       {
         name: "Of first stage",
-        value: formatFunnelPercentage(stage.pct),
+        value: stage.missing ? "—" : formatFunnelPercentage(stage.pct),
         color: stage.color,
       },
     ];

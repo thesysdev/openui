@@ -1,0 +1,2 @@
+// title: Items with titles, descriptions, markers and children
+root = Col([List([ListItem("Pack the night before", "Shoes by the door"), ListItem("Check the weather", "Rain after 4 PM", "☔"), ListItem("Bring snacks", null, null, [Row([Badge("Nuts"), Badge("Fruit", "success")], 1)])], "number")])

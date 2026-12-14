@@ -54,3 +54,30 @@ export function CompareProvider({ children }: { children: ReactNode }) {
 }
 
 export const useCompare = () => useContext(CompareContext);
+
+/** Components whose drawing a CompareToggle switches, when given previous values. */
+const SWITCHED = new Set([
+  "Series",
+  "Trend",
+  "Funnel",
+  "Goal",
+  "Flow",
+  "Donut",
+  "SegmentedBar",
+  "Treemap",
+]);
+
+/** Whether anything in an evaluated program has previous values a CompareToggle can show. */
+export function hasComparable(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(hasComparable);
+  if (!node || typeof node !== "object") return false;
+  const { typeName, props } = node as { typeName?: unknown; props?: Record<string, unknown> };
+  if (!props || typeof props !== "object") return false;
+  if (typeof typeName === "string" && SWITCHED.has(typeName) && props["previous"] != null)
+    return true;
+  return Object.values(props).some(hasComparable);
+}
+
+/** Whether the dashboard has anything to compare: a CompareToggle hides when it doesn't. */
+export const ComparableContext = createContext(true);
+export const useComparable = () => useContext(ComparableContext);

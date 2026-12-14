@@ -28,7 +28,7 @@ interface CalendarCellsProps {
   animationDuration: number;
   onCellMouseMove: (event: React.MouseEvent, cell: CalendarLeveledCell) => void;
   onCellMouseLeave: () => void;
-  onClick?: (date: Date, value: number) => void;
+  onClick?: (date: Date, value: number | null) => void;
 }
 
 /** Per-row opacity multiplier: a flat number, an indexed array, or 1. */
@@ -69,7 +69,7 @@ export function CalendarCells({
   const styles = calendarHeatmapStyles;
   const handleClick = useCallback(
     (cell: CalendarLeveledCell) => {
-      onClick?.(cell.date, cell.value);
+      onClick?.(cell.date, cell.missing ? null : cell.value);
     },
     [onClick],
   );
@@ -90,6 +90,8 @@ export function CalendarCells({
             className={clsx(styles.cell, names.cell, animatedClass)}
             data-level={cell.level}
             data-ghost={cell.ghost ? "" : undefined}
+            // No data: muted cell, not a 0 day.
+            data-missing={cell.missing ? "" : undefined}
             data-dimmed={
               highlightedLevel !== null && highlightedLevel !== cell.level ? "" : undefined
             }

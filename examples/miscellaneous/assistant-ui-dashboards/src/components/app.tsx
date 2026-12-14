@@ -16,12 +16,20 @@ import {
 import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 import { LayoutDashboard, MessageSquare } from "lucide-react";
 import { useState } from "react";
-import toolkit from "../lib/toolkit";
-import { DashboardPanel, OpenDashboardProvider, useOpenDashboard } from "./dashboard";
+import {
+  DashboardCard,
+  DashboardPanel,
+  OpenDashboardProvider,
+  useOpenDashboard,
+} from "./dashboard";
 import { DashboardList } from "./dashboard-list";
 import { localThreadList } from "./threads";
 
 const token = "/api/frontend-token";
+
+// The dashboard tools run in /api/chat (`dashboards.tools()`); the chat shows a card for each call,
+// in the message rather than in the tool-call group.
+const dashboardCard = { type: "backend", display: "standalone", render: DashboardCard } as const;
 
 export default function App({ apiBaseUrl }: { apiBaseUrl?: string }) {
   // Each thread posts to /api/chat, which runs the dashboard tools on the server. Threads are
@@ -44,8 +52,7 @@ export default function App({ apiBaseUrl }: { apiBaseUrl?: string }) {
 function Scopes() {
   const aui = useAui();
   const config = AuiConfig({
-    // The toolkit's browser build: each dashboard tool's card.
-    tools: Tools({ toolkit }),
+    tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
       "Compare weekly npm downloads for react, vue and svelte over 6 months",
       "A health dashboard for vercel/next.js: stars, issues and releases",

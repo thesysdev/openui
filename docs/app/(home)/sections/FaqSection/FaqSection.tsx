@@ -41,7 +41,7 @@ export const FAQS: MarketingFaq[] = [
     question: "Is OpenUI only for chat?",
     answer: [
       "No. OpenUI renders whatever interface a response describes: dashboards, forms, tables, charts, and complete application screens, not only messages in a chat thread.",
-      "The same response renders through React, Vue, Svelte, React Native, email, or a plain script tag.",
+      "The same response renders through React, Vue, Svelte, Angular, React Native, SwiftUI, Jetpack Compose, email, or a plain script tag.",
     ],
   },
   {

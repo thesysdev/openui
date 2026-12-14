@@ -1,0 +1,145 @@
+.banner {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  overflow: hidden;
+  background: linear-gradient(105deg, #d7240d, #f13b12 35% 65%, #d7240d);
+  color: #fff3e1;
+  text-decoration: none;
+}
+
+.banner:focus-visible {
+  outline: 3px solid #140d0a;
+  outline-offset: -3px;
+}
+
+.leftFire,
+.rightFire {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The loop tiles at its natural aspect ratio. Each side ends at the center content. */
+:is(.leftFire, .rightFire)::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 39px;
+  background: url("./fire.webp") left top / auto 8000% repeat-x;
+  mask-image: linear-gradient(to right, black max(50%, 100% - 76px), transparent 99%);
+  pointer-events: none;
+}
+
+.rightFire::before {
+  scale: -1 1;
+  background-position-x: -89px;
+}
+
+.shiro {
+  flex: none;
+  align-self: flex-end;
+  width: 48px;
+  height: auto;
+  margin: 0 8px -7px 3px;
+  rotate: -6deg;
+}
+
+.title {
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.5px #140d0a;
+  text-shadow: 0 1.5px #140d0a;
+}
+
+.chat {
+  color: #ffe14b;
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  margin: 0 10px 0 18px;
+  padding: 0 11px 0 14px;
+  height: 28px;
+  border-radius: 99px;
+  background: #140d0a;
+  color: #fff3e1;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cta svg {
+  margin-left: 5px;
+}
+
+@media (max-width: 540px) {
+  .shiro {
+    width: 39px;
+    margin: 0 4px -3px 2px;
+  }
+
+  .title {
+    font-size: 21px;
+  }
+
+  .cta {
+    margin: 0 4px 0 10px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .cta svg {
+    margin-left: 2px;
+  }
+}
+
+@media (max-width: 385px) {
+  .shiro {
+    width: 34px;
+    margin-bottom: 0;
+  }
+
+  .title {
+    font-size: 18px;
+  }
+
+  .cta svg {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .cta {
+    padding-inline: 6px;
+    margin-left: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.leftFire, .rightFire)::before {
+    animation: burn 4s steps(80, jump-none) infinite;
+  }
+
+  .rightFire::before {
+    animation-duration: 4.65s;
+    animation-delay: -1.2s;
+  }
+}
+
+@keyframes burn {
+  to {
+    background-position-y: 100%;
+  }
+}

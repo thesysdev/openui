@@ -120,7 +120,7 @@ The pattern is structural, not semantic. Reference-graph failures dominate the e
 
 The parser already absorbs the cosmetic breakage that sinks a strict JSON parser. Markdown fences, comments, and unclosed brackets are stripped or auto-closed before validation, so they never count as failures. When a generation still fails, it is a genuine structural error, and we repair it: the exact parser error goes to a small sanitizer model that edits only the broken lines and re-validates, retrying if needed. Because every OpenUI component is one named line, the edit is local, the same mechanism that powers [incremental editing](/docs/openui-lang/incremental-editing).
 
-That repair recovers roughly nine in ten first-pass failures, so under 1% of streaming screens reach a user broken, and we are working to push that toward zero.
+That repair, Autofix, fixes 99% of first-pass failures, so under 0.1% of streaming screens reach a user broken, and we are working to push that toward zero.
 
 Our takeaway is that structural validity isn't the whole story; how a format fails matters as much.
 OpenUI-Lang's line-level structure keeps failures small and local enough to repair, which is why we built the production system around repair instead of trying to eliminate generation errors outright.

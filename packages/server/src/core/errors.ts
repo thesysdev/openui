@@ -11,7 +11,7 @@ export class OpenUIApiError extends Error {
 }
 
 export function invalidInput(message: string): never {
-  throw new OpenUIApiError(message, "invalid_input");
+  throw new OpenUIApiError(message, "invalid_input", 400);
 }
 
 export const invalidResponse = () =>

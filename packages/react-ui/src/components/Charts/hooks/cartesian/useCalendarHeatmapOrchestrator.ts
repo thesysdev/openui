@@ -16,6 +16,7 @@ import {
 } from "../../CalendarHeatmap/parts/separatorLayout";
 import type { CalendarColumnSeparators, CalendarLevelStyle } from "../../CalendarHeatmap/types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
+import { MISSING_VALUE_LABEL } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX, DEFAULT_CHART_HEIGHT } from "../../utils/constants";
 import { parseLineHeight } from "../../utils/labelWrap";
 import { orientRampToSurface, resolvePalette } from "../../utils/paletteUtils";
@@ -76,7 +77,7 @@ export interface CalendarLeveledCell extends CalendarCell {
 }
 
 export interface UseCalendarHeatmapOrchestratorParams {
-  data: ReadonlyArray<{ date: string | Date; value: number }>;
+  data: ReadonlyArray<{ date: string | Date; value: number | null }>;
   themePaletteName: keyof ChartColorPalette;
   customPalette?: string[];
   levelColors?: [string, string, string, string, string];
@@ -271,9 +272,11 @@ export function useCalendarHeatmapOrchestrator({
       items: [
         {
           name: valueLabel,
-          value: formatTooltipLabel
-            ? formatTooltipLabel(hoveredCell.value, hoveredCell.date)
-            : hoveredCell.value,
+          value: hoveredCell.missing
+            ? MISSING_VALUE_LABEL
+            : formatTooltipLabel
+              ? formatTooltipLabel(hoveredCell.value, hoveredCell.date)
+              : hoveredCell.value,
           color: levelColors[hoveredCell.level] ?? levelColors[0] ?? "#000000",
         },
       ],

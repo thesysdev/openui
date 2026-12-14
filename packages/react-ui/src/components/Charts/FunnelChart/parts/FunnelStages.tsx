@@ -4,6 +4,7 @@ import type { FunnelStage } from "../../hooks/cartesian/useFunnelChartOrchestrat
 import { useCanvasContextForLabelSize } from "../../hooks/core/useCanvasContextForLabelSize";
 import { useIndexedClickHandler } from "../../hooks/core/useIndexedClickHandler";
 import { useIsomorphicLayoutEffect, useSpring } from "../../shared/core/spring";
+import { MISSING_VALUE_LABEL } from "../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
 import { entranceProps } from "../../utils/entranceUtils";
 import {
@@ -23,6 +24,8 @@ import {
 } from "./funnelGeometry";
 
 const CLASS = `${CHART_CLASS_PREFIX}-funnel-chart`;
+// A stage with no data is drawn faint.
+const MISSING_STAGE_FADE = 0.35;
 // Non-hovered stages dim to this fill-opacity multiplier.
 const DIM = 0.4;
 // Below this cell size (px on the stacking axis) the in-cell value/percentage
@@ -145,7 +148,8 @@ export function FunnelStages<T>({
         const valueY = horiz ? 14 : mainSize / 2;
         const pctX = horiz ? mainSize / 2 : crossSize / 2;
         const pctY = horiz ? crossSize / 2 : mainSize / 2;
-        const pctText = formatFunnelPercentage(stage.pct);
+        // A stage with no data has no percentage; its value reads "No data".
+        const pctText = stage.missing ? "—" : formatFunnelPercentage(stage.pct);
         const pillW = pctText.length * PILL_CHAR_PX + 16;
         // The pill stays inside its stage; the value (above the pill) is
         // dropped where the plot is too short for both — the percentage is the
@@ -203,14 +207,18 @@ export function FunnelStages<T>({
                     className={`${CLASS}-ring`}
                     d={d}
                     fill={stage.color}
-                    fillOpacity={rings[ri]!.ringOpacity * dimFactor}
+                    fillOpacity={
+                      rings[ri]!.ringOpacity * dimFactor * (stage.missing ? MISSING_STAGE_FADE : 1)
+                    }
                   />
                 ) : (
                   <FunnelRing
                     key={ri}
                     d={d}
                     color={stage.color}
-                    fillOpacity={rings[ri]!.ringOpacity * dimFactor}
+                    fillOpacity={
+                      rings[ri]!.ringOpacity * dimFactor * (stage.missing ? MISSING_STAGE_FADE : 1)
+                    }
                     hovered={isHovered}
                     ringIndex={ri}
                     totalRings={rings.length}
@@ -238,7 +246,7 @@ export function FunnelStages<T>({
                     textAnchor={horiz ? "middle" : "start"}
                     dominantBaseline={horiz ? "hanging" : "central"}
                   >
-                    {numberTickFormatter(stage.value)}
+                    {stage.missing ? MISSING_VALUE_LABEL : numberTickFormatter(stage.value)}
                   </text>
                 )}
                 {pctShown && (

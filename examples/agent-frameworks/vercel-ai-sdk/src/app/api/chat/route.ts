@@ -4,7 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText } from "ai";
 
 const openai = createOpenAI({
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
   apiKey: process.env.THESYS_API_KEY,
 });
 

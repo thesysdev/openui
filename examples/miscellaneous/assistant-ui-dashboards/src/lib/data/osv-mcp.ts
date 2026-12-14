@@ -178,9 +178,3 @@ export const osv: McpConfig = {
     },
   },
 };
-
-/** For the chat agent's prompt: the MCP tools dashboards can use, by their data tool names. */
-export const osvToolSummaries = [
-  "osv_vulnerabilities: known security advisories (OSV.dev) for an npm package or one version, with severity and fixed versions",
-  "osv_compare_packages: advisory counts by severity for several npm packages side by side",
-];

@@ -1,7 +1,9 @@
-export type MiniAreaChartData = Array<number> | Array<{ value: number; label?: string }>;
+/** null (or a null value) = no data: a gap, or no bar. */
+export type MiniAreaChartData =
+  Array<number | null> | Array<{ value: number | null; label?: string }>;
 
 export interface MiniAreaChartProps {
-  data: MiniAreaChartData;
+  data: MiniAreaChartData | null | undefined;
   customPalette?: string[];
   variant?: "linear" | "natural" | "step";
   /** Fill opacity when `useGradient` is false. Default 0.5. */

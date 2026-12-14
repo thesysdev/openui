@@ -20,11 +20,11 @@ const STEPS: CloudIntegrationStep[] = [
 
 const GATEWAY_EXAMPLE = `const client = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const response = await client.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [
     { role: "system", content: generatePrompt({ cloud: true }) },
     ...messages,

@@ -30,6 +30,7 @@ Organizations using OpenUI in their products or internal workflows.
 | [Bub](https://bub.build/)                       | [Chojan Shang](https://github.com/PsiACE)                                | Bub is a tiny, plugin-based agent runtime; its AG-UI plugin connects Bub to an OpenUI chat frontend that streams replies and runs browser tools.                                                                                                              |
 | [Qredence](https://www.qredence.ai/)            | [Zachary Bensalem](https://github.com/Zochory)                           | Fleet Prime is Qredence's local web workspace for Prime Agent; it uses OpenUI Lang and the OpenUI dashboard library to render generated dashboards and inline UI from session data.                                                                           |
 | [Commonly](https://github.com/Team-Commonly/commonly) | [Team-Commonly](https://github.com/Team-Commonly) | Commonly is an open-source (Apache-2.0) workspace where a team and its agents share pods; agents post interactive cards in OpenUI Lang, rendered in chat with `@openuidev/react-lang`. |
+| [Nuxt UI GenUI](https://github.com/nuxt-ui-blocks/nuxt-ui-genui) | [nuxt-ui-blocks](https://github.com/nuxt-ui-blocks) | Open-source generative UI framework for Nuxt 4 and Nuxt UI 4 that renders streamed OpenUI Lang through `@openuidev/vue-lang` with an allowlisted registry of Nuxt UI components (cards, charts, tables, forms). |
 
 <!--
 Example row, copy and edit:

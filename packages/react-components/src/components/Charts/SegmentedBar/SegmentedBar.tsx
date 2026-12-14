@@ -12,6 +12,7 @@ import type { StackedLegendItem } from "../shared/core/legend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { StackedLegend } from "../shared/core/StackedLegend";
 import type { LegendItem } from "../types";
+import { MISSING_VALUE_LABEL, toChartNumber } from "../utils/chartValue";
 import { resolvePalette } from "../utils/paletteUtils";
 import { numberTickFormatter } from "../utils/styleUtils";
 import { segmentShare, segmentValue } from "./parts/segmentedBarGeometry";
@@ -86,6 +87,8 @@ export function SegmentedBar<T extends SegmentedBarData>({
         share,
         percentage: share * 100,
         color: ramp[index % ramp.length] ?? "#000000",
+        // No data: no segment, and the legend says "No data" (not 0%).
+        missing: toChartNumber(row[valKey]) === null,
       };
     });
   }, [data, categoryKey, dataKey, ramp]);
@@ -97,6 +100,7 @@ export function SegmentedBar<T extends SegmentedBarData>({
         label: s.label,
         color: s.color,
         value: s.value,
+        ...(s.missing ? { missing: true } : {}),
       })),
     [segments],
   );
@@ -108,6 +112,7 @@ export function SegmentedBar<T extends SegmentedBarData>({
         label: s.label,
         color: s.color,
         percentage: s.percentage,
+        ...(s.missing ? { missing: true } : {}),
       })),
     [segments],
   );
@@ -115,8 +120,10 @@ export function SegmentedBar<T extends SegmentedBarData>({
   // Position the tooltip at the top-center of a segment, in VIEWPORT coords
   // (viz's ChartTooltip positions a virtual element by raw client rect).
   const positionTooltipOver = useCallback((index: number) => {
-    const segmentEl = containerRef.current?.querySelectorAll(`.${names.segment}`)?.[index] as
-      HTMLElement | undefined;
+    // By index, not DOM position: a segment with no data isn't rendered.
+    const segmentEl = containerRef.current?.querySelector(
+      `.${names.segment}[data-index="${index}"]`,
+    ) as HTMLElement | null;
     if (!segmentEl) return;
     const rect = segmentEl.getBoundingClientRect();
     setTooltipPosition({ x: rect.left + rect.width / 2, y: rect.top });
@@ -180,10 +187,13 @@ export function SegmentedBar<T extends SegmentedBarData>({
         <>
           <div className={clsx(styles.track, names.track)} role="img" aria-label="Segmented bar">
             {segments.map((segment, index) => {
+              // No data: no segment at all (not a zero-width sliver).
+              if (segment.missing) return null;
               const isActive = activeIndex === null || activeIndex === index;
               return (
                 <div
                   key={segment.key}
+                  data-index={index}
                   className={clsx(styles.segment, names.segment)}
                   style={
                     {
@@ -207,12 +217,14 @@ export function SegmentedBar<T extends SegmentedBarData>({
               items={[
                 {
                   name: "Value",
-                  value: numberTickFormatter(activeSegment.value),
+                  value: activeSegment.missing
+                    ? MISSING_VALUE_LABEL
+                    : numberTickFormatter(activeSegment.value),
                   color: activeSegment.color,
                 },
                 {
                   name: "Percentage",
-                  value: `${activeSegment.percentage.toFixed(1)}%`,
+                  value: activeSegment.missing ? "—" : `${activeSegment.percentage.toFixed(1)}%`,
                   color: activeSegment.color,
                 },
               ]}

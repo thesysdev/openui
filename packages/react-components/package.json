@@ -1,6 +1,6 @@
 {
   "name": "@openuidev/react-components",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Reusable OpenUI React components and themes",
   "license": "MIT",
   "type": "module",

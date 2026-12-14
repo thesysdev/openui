@@ -1,0 +1,6 @@
+// title: A list, pills and cards
+// note: Each group picks one; cards show a description line under each choice.
+root = Col([RadioGroup($pace, ["Relaxed", "Packed"], "Pace", "pills"), RadioGroup($room, ["Single", "Double", "Suite"], "Room"), RadioGroup($plan, [{value: "basic", label: "Basic", description: "Breakfast only"}, {value: "half", label: "Half board", description: "Breakfast and dinner"}], "Meals", "cards"), Text($pace + ", " + $room + ", " + $plan, "sm", "muted")], 4)
+$pace = "Relaxed"
+$room = "Double"
+$plan = "basic"

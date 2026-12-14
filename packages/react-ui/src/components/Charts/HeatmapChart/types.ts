@@ -10,7 +10,8 @@ export interface HeatmapChartProps<T extends HeatmapChartData> {
    * ROW (y-axis); `row[key]` is the cell value. Non-numeric / missing cell
    * values render as muted "no value" cells.
    */
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   /**
    * Ordered color ramp for the value scale (low → high). Overrides the theme

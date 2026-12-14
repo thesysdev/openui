@@ -5,6 +5,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import page from "./metadata";
+import { FREE_MODELS, groupOf, isListed, loadModels, type Model, PROVIDERS } from "./models-data";
 import { FreeModelsTable, ModelsTable } from "./ModelsTable";
 import styles from "./page.module.css";
 
@@ -16,7 +17,9 @@ const PROVIDER_SECTIONS = [
   { group: "gemini", title: "Gemini" },
 ] as const;
 
-export default function GatewayModelsPage() {
+export default async function GatewayModelsPage() {
+  const models = await loadModels();
+
   return (
     <main className={styles.page}>
       <PageHero
@@ -47,7 +50,7 @@ export default function GatewayModelsPage() {
               be used for training.
             </p>
           </header>
-          <FreeModelsTable />
+          <FreeModelsTable initialModels={models} />
         </section>
 
         {PROVIDER_SECTIONS.map((p) => (
@@ -57,7 +60,7 @@ export default function GatewayModelsPage() {
                 <a href={`#${p.group}`}>{p.title}</a>
               </h2>
             </header>
-            <ModelsTable group={p.group} preview={5} pageSize={15} />
+            <ModelsTable group={p.group} preview={5} pageSize={15} initialModels={models} />
           </section>
         ))}
 
@@ -83,11 +86,59 @@ export default function GatewayModelsPage() {
               .
             </p>
           </header>
-          <ModelsTable group="other" />
+          <ModelsTable group="other" initialModels={models} />
         </section>
+
+        {models ? <AllModelIds models={models} /> : null}
       </div>
 
       <Footer />
     </main>
+  );
+}
+
+/**
+ * Every model ID as plain text. The tables above show a few rows per provider until expanded; this
+ * puts the whole list in the page's HTML, for scripts and coding agents that read the page without
+ * running it.
+ */
+function AllModelIds({ models }: { models: Model[] }) {
+  const listed = models.filter(isListed);
+  const groups = [
+    { title: "Free", ids: FREE_MODELS.map((f) => f.id) },
+    ...PROVIDERS.map((p) => ({
+      title: p.label,
+      ids: listed.filter((m) => groupOf(m) === p.group).map((m) => m.id),
+    })),
+    { title: "Other", ids: listed.filter((m) => groupOf(m) === "other").map((m) => m.id) },
+  ].map((g) => ({ ...g, ids: [...g.ids].sort() }));
+  const count = groups.reduce((n, g) => n + g.ids.length, 0);
+
+  return (
+    <section className={styles.section} id="all-model-ids">
+      <header className={styles.sectionHeader}>
+        <h2>
+          <a href="#all-model-ids">All model IDs</a>
+        </h2>
+        <p>
+          Every ID you can pass as <code>model</code>, as plain text for scripts and coding agents.
+        </p>
+      </header>
+      <details className={styles.allIds}>
+        <summary>Show all {count} model IDs</summary>
+        {groups.map((g) => (
+          <div key={g.title}>
+            <h3>{g.title}</h3>
+            <ul>
+              {g.ids.map((id) => (
+                <li key={id}>
+                  <code>{id}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
+    </section>
   );
 }

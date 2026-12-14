@@ -1,6 +1,6 @@
 {
   "name": "@openuidev/cli",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "CLI for OpenUI — scaffold generative UI chat apps, mint Gateway API keys, and generate LLM system prompts from component libraries, and deploy projects",
   "bin": {
     "openui": "dist/index.js"
@@ -13,6 +13,7 @@
     "build:cli": "tsc -p . && node ../../scripts/copy-telemetry-state.mjs",
     "build": "pnpm run build:cli",
     "build:exec": "node dist/index.js",
+    "test": "pnpm run build && node --test",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
     "format:fix": "prettier --write './src/**'",

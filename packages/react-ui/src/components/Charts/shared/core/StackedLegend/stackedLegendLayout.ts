@@ -1,3 +1,4 @@
+import { MISSING_VALUE_LABEL } from "../../../utils/chartValue";
 export type StackedLegendLayout = "auto" | "showMore" | "scrollable";
 
 export const LEGEND_ITEM_LIMIT = 6;
@@ -21,7 +22,9 @@ export const formatStackedValue = (
   value: number,
   total: number,
   format: "percentage" | "number",
+  missing = false,
 ): string => {
+  if (missing) return MISSING_VALUE_LABEL;
   if (format === "number") return `${value}`;
   const pct = total > 0 ? (value / total) * 100 : 0;
   return `${pct.toFixed(1)}%`;

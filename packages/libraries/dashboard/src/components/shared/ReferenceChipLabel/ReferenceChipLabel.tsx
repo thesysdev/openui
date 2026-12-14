@@ -9,11 +9,13 @@ export type ReferenceChipLabelProps = {
 
 export const CHIP = { height: 18, radius: 5, fontSize: 11 } as const;
 
+export const chipWidth = (text: string) => Math.round(text.length * 6.1) + 14;
+
 export function ReferenceChipLabel({ viewBox, text, align = "start" }: ReferenceChipLabelProps) {
   if (!viewBox || !text) return null;
   const vertical = (viewBox.height ?? 0) > (viewBox.width ?? 0);
   const h = CHIP.height;
-  const w = Math.round(text.length * 6.1) + 14;
+  const w = chipWidth(text);
   const x = vertical
     ? viewBox.x - w / 2
     : align === "end"

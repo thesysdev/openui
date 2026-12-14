@@ -1,0 +1,4 @@
+// title: A countdown with start, pause and reset
+// note: Start counts $left down to 0; Pause holds it and Reset puts it back. The line below reads the same $variable.
+root = Col([Timer($left, "Tea"), Text($left == 0 ? "Your tea is ready." : "Steeping: " + $left + " s left", "sm", $left == 0 ? "success" : "muted")], 3, "start")
+$left = 30

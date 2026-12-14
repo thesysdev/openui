@@ -13,6 +13,7 @@ import { useResolvedLegendKey } from "../shared/core/legend/LegendStoreProvider"
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { ChartWithStackedLegend } from "../shared/core/StackedLegend/ChartWithStackedLegend";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import { PieSlices } from "./parts/PieSlices";
 import type { PieChartData, PieChartProps } from "./types";
 
@@ -46,7 +47,7 @@ export function PieChart<T extends PieChartData>(props: PieChartProps<T>) {
 
 function PieChartImpl<T extends PieChartData>(props: PieChartProps<T>) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     dataKey,
     customPalette,
@@ -66,6 +67,8 @@ function PieChartImpl<T extends PieChartData>(props: PieChartProps<T>) {
     onClick,
     legendKey,
   } = props;
+  // null data shows "No data available" instead of crashing.
+  const data = toChartData(rawData);
 
   const isSemiCircular = appearance === "semiCircular";
 

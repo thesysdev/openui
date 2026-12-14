@@ -8,6 +8,7 @@ import {
   dropdownGroups,
   isNavDropdown,
   PRIMARY_SITE_NAV_ITEMS,
+  SiteEndNavLinks,
   SitePrimaryNav,
 } from "@/components/site-primary-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -26,6 +27,7 @@ type ThemeToggleConfig = {
 };
 
 type SiteMarketingHeaderProps = {
+  banner?: React.ReactNode;
   borderMode?: "always" | "scroll";
   themeToggle?: ThemeToggleConfig | null;
   brandVariant?: LogoVariant;
@@ -80,6 +82,12 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
       ? dropdownGroups(menu).map((group) => ({ title: group.label, items: group.children }))
       : [{ title: menu.title, items: dropdownChildren(menu) }],
   );
+  /* The two OpenUIs (the tagged links) lead the tray as a section of their
+     own, as they lead the nav, with Dashboards after them. */
+  const products = leafItems.filter(
+    (leaf) => ("tag" in leaf && leaf.tag) || leaf.href === "/dashboards",
+  );
+  if (products.length > 0) sections.unshift({ title: "Products", items: products });
 
   /* Top-level links that no section already covers get folded into the last one
      rather than trailing loose underneath it. Benchmarks is deliberately not one
@@ -220,6 +228,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
 }
 
 export function SiteMarketingHeader({
+  banner,
   borderMode = "scroll",
   themeToggle,
   brandVariant,
@@ -256,6 +265,7 @@ export function SiteMarketingHeader({
 
   return (
     <nav className={styles.nav}>
+      {banner}
       <SiteHeaderFrame
         variant="home"
         bordered={isBordered}
@@ -265,6 +275,7 @@ export function SiteMarketingHeader({
         center={<SitePrimaryNav />}
         end={
           <div className={styles.desktopActions}>
+            <SiteEndNavLinks />
             <GitHubButton
               variant="desktopGlow"
               compact

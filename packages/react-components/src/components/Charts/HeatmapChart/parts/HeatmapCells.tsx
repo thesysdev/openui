@@ -8,6 +8,7 @@ import type { HoveredHeatmapCell } from "../../hooks/cartesian/useHeatmapChartOr
 import { heatmapCellValue } from "../../hooks/cartesian/useHeatmapChartOrchestrator";
 import { useCanvasContextForLabelSize } from "../../hooks/core/useCanvasContextForLabelSize";
 import { useHydrated } from "../../hooks/core/useHydrated";
+import type { ChartRow } from "../../types";
 import { getColorLuminance, LUMINANCE_TEXT_PIVOT } from "../../utils/colorLuminance";
 import { entranceProps } from "../../utils/entranceUtils";
 import { parseLineHeight } from "../../utils/labelWrap";
@@ -28,7 +29,7 @@ const LABEL_PAD_Y = 2;
 const LABEL_ON_LIGHT = "rgba(20, 24, 28, 0.85)";
 const LABEL_ON_DARK = "rgba(255, 255, 255, 0.92)";
 
-interface HeatmapCellsProps<T extends Record<string, string | number>> {
+interface HeatmapCellsProps<T extends ChartRow> {
   data: T[];
   catKey: string;
   /** Per-column React keys, duplicate labels already disambiguated. */
@@ -61,7 +62,7 @@ interface HeatmapCellsProps<T extends Record<string, string | number>> {
  * bucket color — that auto-degradation is what makes the boolean safe to
  * enable blindly (an LLM will).
  */
-export function HeatmapCells<T extends Record<string, string | number>>({
+export function HeatmapCells<T extends ChartRow>({
   data,
   catKey,
   columnKeys,

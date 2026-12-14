@@ -1,5 +1,6 @@
 // The spec/fixtures/1.0 conformance cases (spec/language.md, Appendix B; rules in spec/fixtures/1.0/README.md).
-// Every case must pass. interactions.json runs in react-lang.
+// Every case must pass. interactions.json runs in react-lang and, headless, in
+// runtime/renderer/__tests__/conformance.interactions.test.ts.
 // OPENUI_FIXTURES points the runners at another fixture folder.
 import fs from "node:fs";
 import path from "node:path";

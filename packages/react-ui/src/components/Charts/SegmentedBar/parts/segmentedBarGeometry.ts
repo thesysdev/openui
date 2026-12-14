@@ -11,7 +11,7 @@
  * funnelStageValue (useFunnelChartOrchestrator.ts:31), tightened to also clamp
  * negatives (the funnel allows them; the segmented bar does not).
  */
-export function segmentValue(raw: string | number | undefined): number {
+export function segmentValue(raw: string | number | null | undefined): number {
   const value = Number(raw);
   return Number.isFinite(value) ? Math.max(0, value) : 0;
 }

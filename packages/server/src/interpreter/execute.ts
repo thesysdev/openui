@@ -73,14 +73,18 @@ export function createInterpreter<Context extends ExecutionContext = ExecutionCo
   ): Promise<unknown> {
     assertUserIdRequired(context);
     if (!input || typeof input.name !== "string" || !input.name) {
-      throw new ToolExecutionError("A tool name is required", "invalid_input");
+      throw new ToolExecutionError("A tool name is required", "invalid_input", 400);
     }
     const args = input.arguments ?? {};
     if (!isRecord(args))
-      throw new ToolExecutionError("Tool arguments must be an object", "invalid_input");
+      throw new ToolExecutionError("Tool arguments must be an object", "invalid_input", 400);
     const timeoutMs = executionOptions?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-      throw new ToolExecutionError("timeoutMs must be a positive finite number", "invalid_input");
+      throw new ToolExecutionError(
+        "timeoutMs must be a positive finite number",
+        "invalid_input",
+        400,
+      );
     }
     executionOptions?.signal?.throwIfAborted();
     const controller = new AbortController();

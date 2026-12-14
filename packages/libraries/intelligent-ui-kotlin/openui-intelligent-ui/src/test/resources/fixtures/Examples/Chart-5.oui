@@ -1,0 +1,4 @@
+// title: Scatter chart
+// note: x is a number key for scatter.
+root = Col([Title("Height and weight", "md"), Chart("scatter", rows, "height", ["weight"])])
+rows = [{height: 150, weight: 50}, {height: 158, weight: 56}, {height: 163, weight: 61}, {height: 170, weight: 66}, {height: 172, weight: 72}, {height: 178, weight: 75}, {height: 184, weight: 83}, {height: 190, weight: 88}]

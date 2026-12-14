@@ -1,0 +1,118 @@
+---
+title: Nebius Token Factory
+seoTitle: "Stream OpenUI apps with Nebius Token Factory"
+description: Build an OpenUI chat app on Nebius Token Factory that replies with live tables, charts, and forms.
+---
+
+import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { ArrowUpRight, Github } from "lucide-react";
+
+[Nebius Token Factory](https://tokenfactory.nebius.com/) hosts open-weight models behind an OpenAI-compatible Chat Completions API. You can start on pay-per-token serverless endpoints, or move to a dedicated endpoint when you need reserved throughput or a fixed deployment region.
+
+OpenUI's self-hosted starter already speaks that API. You only need to set three environment variables to run it on Nebius, with no changes to the application code.
+
+<div className="not-prose my-6">
+  <a
+    href="https://github.com/thesysdev/openui/tree/main/templates/openui-self-hosted"
+    target="_blank"
+    rel="noopener noreferrer"
+    className={buttonVariants({
+      color: "secondary",
+      className: "min-h-11 gap-2.5 rounded-lg px-4 py-2.5 no-underline",
+    })}
+  >
+    <Github className="size-4" aria-hidden="true" />
+    View template on GitHub
+    <ArrowUpRight className="size-4 text-fd-muted-foreground" aria-hidden="true" />
+  </a>
+</div>
+
+## What you'll build
+
+The self-hosted starter is a Next.js chat app built on [Agent Interface](/docs/agent/getting-started/introduction) and OpenUI's default component library. Connected to Nebius Token Factory, the assistant answers questions with live tool results and interactive UI instead of plain text: weather cards, checklists, KPI summaries, charts, and tables.
+
+<img
+  src="/images/cookbooks/nebius-token-factory-weather.png"
+  alt="OpenUI self-hosted starter running on Nebius Token Factory, showing live Berlin weather metrics and an interactive checklist"
+  className="w-full rounded-lg border"
+/>
+
+<img
+  src="/images/cookbooks/nebius-token-factory-chart.png"
+  alt="OpenUI self-hosted starter running on Nebius Token Factory, rendering KPI summary cards and an interactive Q1 vs Q4 revenue bar chart"
+  className="w-full rounded-lg border"
+/>
+
+## Run the example
+
+Use Node.js 24 LTS and npm.
+
+### 1. Create a Nebius Token Factory API key
+
+1. Sign in or create an account at [tokenfactory.nebius.com](https://tokenfactory.nebius.com/).
+2. Open [API keys](https://tokenfactory.nebius.com/project/api-keys), click **Create API key**, give it a name, and click **Create**.
+3. Copy the key right away. Nebius shows it only once. Keep it in `.env.local` on the server so it never reaches the browser.
+
+### 2. Clone and install
+
+Clone the OpenUI repository and install the self-hosted template:
+
+```bash
+git clone https://github.com/thesysdev/openui.git
+cd openui/templates/openui-self-hosted
+npm ci
+```
+
+### 3. Configure `.env.local`
+
+Create `.env.local` in `templates/openui-self-hosted` with your Nebius API key, the Token Factory base URL, and the model ID:
+
+```bash title=".env.local"
+OPENAI_API_KEY=<your-nebius-token-factory-key>
+OPENAI_BASE_URL=https://api.tokenfactory.nebius.com/v1
+OPENAI_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
+```
+
+### 4. Start and test
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` and try two prompts:
+
+1. **“What's the weather in Berlin?”** The model calls the built-in `get_weather` tool and replies with live conditions and an interactive checklist.
+2. **“Compare Q1 to Q4 revenue for Acme Corp with a chart and breakdown table.”** The model streams KPI cards, a tabbed chart, and a breakdown table.
+
+## How it's wired
+
+The starter connects Nebius Token Factory to the browser in two steps.
+
+First, the agent configures the model client from your environment variables and turns off the Responses API so every request uses Chat Completions. It then builds a system prompt from your component library so the model knows which components it can return:
+
+```ts title="src/agent.ts"
+const model = new ChatOpenAI({
+  model: process.env.OPENAI_MODEL ?? "gpt-5.2",
+  streaming: true,
+  useResponsesApi: false,
+  configuration: process.env.OPENAI_BASE_URL
+    ? { baseURL: process.env.OPENAI_BASE_URL }
+    : undefined,
+});
+
+export const graph = createAgent({
+  model,
+  tools: [getWeatherTool],
+  systemPrompt: generateSystemPrompt({ library, promptOptions }),
+});
+```
+
+Second, the chat route (`src/app/api/chat/route.ts`) runs the agent on each user message and streams the response back to Agent Interface on the page. Each table, chart, or card renders as its data arrives.
+
+## Next steps
+
+- **Try another model or a dedicated endpoint:** For serverless inference, set `OPENAI_MODEL` to the ID of a [model](https://tokenfactory.nebius.com/models) that supports streaming Chat Completions and tool calling. For a [dedicated endpoint](https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/deploy-api#send-inference-requests), set `OPENAI_MODEL` to its routing key and `OPENAI_BASE_URL` to its regional inference base URL, including `/v1`.
+- **Add your own tools:** Replace `get_weather` in `src/agent.ts` with tools backed by your own API, database, or MCP server.
+- **Customize the component library:** Edit `src/lib/library.ts`, then run `npm run generate` so `src/generated/spec.json` reflects your changes.

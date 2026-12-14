@@ -49,6 +49,31 @@
   text-transform: uppercase;
 }
 
+/* The product chip after "OpenUI": grey with black text, filling black
+   (white on dark) on the page you're on, like the New badge but in sentence
+   case. Even padding: at line-height 1 the cap height sits on the line
+   box's centre, so the word reads centred. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.375rem;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 9%, transparent);
+  color: var(--openui-text-neutral-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.linkActive .tag {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+[data-theme="dark"] .linkActive .tag {
+  background: #f3f3f4;
+  color: #0d0d0f;
+}
+
 .dropdown {
   position: relative;
   display: flex;

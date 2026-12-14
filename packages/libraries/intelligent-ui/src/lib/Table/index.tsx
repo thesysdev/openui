@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  css,
   Table as RCTable,
   TableBody,
   TableCell,
@@ -14,6 +15,15 @@ import { isElement } from "../schemas";
 import { TableSchema } from "./schema";
 
 export * from "./schema";
+
+// react-components keeps every cell on one line, so a narrow column pushes the rest out of view.
+// Words wrap; numbers stay whole.
+const wrapCells = css`
+  & .openui-table-cell:not(.openui-table-cell--align-right) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+`;
 
 const NUMERIC = /^[-+−]?[$€£¥₹]?\s?\d[\d,]*(\.\d+)?\s?(%|[kKmMbB]|bn)?$/;
 export const Table = defineComponent({
@@ -54,7 +64,7 @@ export const Table = defineComponent({
     // react-components' container is 100% wide with a 1px border and sets no box-sizing, so it is
     // 2px wider than its column on a page with no reset.
     return (
-      <RCTable containerStyle={{ boxSizing: "border-box" }}>
+      <RCTable className={wrapCells} containerStyle={{ boxSizing: "border-box" }}>
         <TableHeader>
           <TableRow>
             {columns.map((c, i) => (

@@ -1,7 +1,9 @@
-export type MiniBarChartData = Array<number> | Array<{ value: number; label?: string }>;
+/** null (or a null value) = no data: a gap, or no bar. */
+export type MiniBarChartData =
+  Array<number | null> | Array<{ value: number | null; label?: string }>;
 
 export interface MiniBarChartProps {
-  data: MiniBarChartData;
+  data: MiniBarChartData | null | undefined;
   customPalette?: string[];
   /** Corner radius of each bar's outer end. Default 1. */
   radius?: number;

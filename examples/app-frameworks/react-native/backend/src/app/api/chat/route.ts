@@ -53,10 +53,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "THESYS_API_KEY is not configured" }, { status: 500 });
   }
 
-  // Chat Completions → POST /v1/embed/chat/completions (plain-text deltas for RN)
+  // Chat Completions → POST /v1/chat/completions (plain-text deltas for RN)
   const openai = new OpenAI({
     apiKey,
-    baseURL: "https://api.thesys.dev/v1/embed",
+    baseURL: "https://api.thesys.dev/v1",
   });
   const { messages } = await req.json();
 

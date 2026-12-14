@@ -1,0 +1,167 @@
+/* Only what this pair adds to the cloud pair's styles. */
+
+.pair {
+  text-align: left;
+}
+
+/* Wider than the cloud titles' 18ch, so each title balances over two lines. */
+.title.title {
+  max-width: 24ch;
+}
+
+/* One line under each title, in the card's muted ink. */
+.lead {
+  max-width: 44ch;
+  margin: 14px 0 28px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+/* Both pictures: a 482x300 canvas, scaled to fill the card's width, so the
+   two cards keep one height and their contents line up. Pushed to the card's
+   bottom, so a lead that wraps once more on one side does not offset them. */
+.picture {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 482 / 300;
+  margin-top: auto;
+}
+
+.canvas {
+  --k: tan(atan2(100cqw, 482px));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 482px;
+  height: 300px;
+  margin: 0;
+  padding: 0;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+  font-family: var(--home-font-text);
+}
+
+/* Small phones: a narrower 400x300 canvas, so both pictures scale up and the
+   type stays readable. The pile closes up sideways to fit it. */
+@media (max-width: 500px) {
+  .picture {
+    aspect-ratio: 400 / 300;
+  }
+
+  .canvas {
+    --k: tan(atan2(100cqw, 400px));
+
+    width: 400px;
+  }
+}
+
+/* ---------- Left: the pile of questions ---------- */
+
+/* Behind each picture, a dense field of faint hairlines in a signal colour,
+   fading out toward the corners: red behind the pile of questions, green
+   behind the one-line answer. */
+.lines {
+  --line-c: var(--danger);
+  --line-mix: 16%;
+}
+
+.linesGood {
+  --line-c: var(--success);
+}
+
+.lines::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--line-c) var(--line-mix), transparent) 0 1px,
+    transparent 1px 6px
+  );
+  mask-image: radial-gradient(closest-side, #000 15%, transparent);
+  pointer-events: none;
+}
+
+:global([data-theme="dark"]) .lines {
+  --line-mix: 24%;
+}
+
+.pile {
+  list-style: none;
+}
+
+/* The assistant's bubbles: neutral, soft-cornered, a small tail corner at the
+   bottom right, each numbered by a red tile. Each lands at its own spot and
+   tilt, later ones on top. */
+.bubble {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  z-index: var(--i);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 19px 19px 2px 19px;
+  background: var(--oc-surface);
+  /* A red-tinted ring and shadow, like the input bar's accent ring. */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--danger) 14%, var(--oc-line-2)),
+    0 6px 18px color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--oc-ink);
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+  transform: rotate(var(--r));
+  transition:
+    opacity 300ms ease,
+    transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition-delay: calc(var(--i) * 110ms);
+}
+
+@media (max-width: 500px) {
+  .bubble {
+    left: calc(var(--x) * 0.6);
+  }
+}
+
+/* Older questions sink back. */
+.bubble:nth-child(-n + 3) {
+  color: var(--oc-ink-2);
+}
+
+[data-reveal="armed"] .bubble {
+  opacity: 0;
+  transform: translateY(10px) rotate(var(--r)) scale(0.92);
+}
+
+/* The question number: a soft red tile, the signal colour. Its corner is
+   concentric with the bubble's (19px less the 8px inset). */
+.q {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--oc-surface));
+  color: color-mix(in srgb, var(--danger) 90%, var(--oc-ink));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme="dark"]) .bubble {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--danger) 22%, var(--oc-line-2)),
+    0 6px 18px color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: none;
+  }
+}

@@ -2,6 +2,7 @@
 // Update these links when the dedicated project pages merge.
 export const SITE_NAV_LINKS = {
   openui: { href: "/" },
+  cloud: { href: "/cloud/reliability" },
   gateway: { href: "/cloud/gateway" },
   observability: { href: "/cloud/observability" },
   dashboards: { href: "/dashboards" },
@@ -21,6 +22,7 @@ export const SITE_NAV_LINKS = {
   oui1: { href: "/oui-1" },
   openClawOs: { href: "/openclaw-os" },
   appless: { href: "/appless" },
+  oneShotAssistants: { href: "/labs/one-shot-assistants" },
   compare: { href: "/compare" },
   openuiVsJson: { href: "/openui-vs-json" },
   debug: { href: "/docs/openui-lang/developer-tools#debug" },
@@ -28,5 +30,6 @@ export const SITE_NAV_LINKS = {
   benchmarks: { href: "/benchmarks" },
   pricing: { href: "/pricing" },
   blog: { href: "/blog" },
+  champions: { href: "/champions" },
   integrations: { href: "/docs/integrations" },
 } as const;

@@ -1,0 +1,116 @@
+/* Pricing as one banner, in the product cards' material: the stages' flat
+   grey at their 24px radius. The title with the prices as checks under it
+   on the left, the way to the full plans on the right. */
+.section {
+  --card-fill: #f8f8f8;
+
+  width: 100%;
+  max-width: calc(var(--home-container-max) + 2 * var(--home-container-gutter));
+  margin: 0 auto;
+  padding: 120px var(--home-container-gutter) 0;
+}
+:global([data-theme="dark"]) .section {
+  --card-fill: #0e0e0e;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 44px 48px;
+  border-radius: 24px;
+  background: var(--card-fill);
+}
+
+.copy {
+  min-width: 0;
+}
+/* The button keeps its size and its label on one line; the points wrap
+   around it instead. */
+.banner > a {
+  flex: none;
+  white-space: nowrap;
+}
+.title {
+  margin: 0;
+  font-family: var(--home-font-display);
+  font-size: var(--home-title-size);
+  font-weight: var(--home-title-weight);
+  line-height: var(--home-title-leading);
+  letter-spacing: var(--home-title-tracking);
+  color: var(--openui-text-neutral-primary);
+}
+
+/* The prices, as the product cards' checks, one below the other. */
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--home-font-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--openui-text-neutral-secondary);
+}
+.points b {
+  margin-right: 2px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-primary);
+}
+.points svg {
+  flex: none;
+  color: var(--cloud-green, #16a34a);
+}
+
+@media (max-width: 1023px) {
+  .section {
+    padding-top: 104px;
+  }
+}
+
+/* Phones: the button under the copy, the checks stacked. */
+@media (max-width: 767px) {
+  .section {
+    padding-top: 104px;
+  }
+  .banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 28px 24px;
+    border-radius: 20px;
+  }
+  .points {
+    flex-direction: column;
+  }
+  /* Each point: the product on the first line, its price in grey under
+     it, the check on the first line; a hairline between points. */
+  .copy {
+    width: 100%;
+  }
+  .points {
+    gap: 0;
+  }
+  .points li {
+    align-items: flex-start;
+    padding-block: 12px;
+  }
+  .points li + li {
+    border-top: 1px solid var(--home-hairline);
+  }
+  .points b {
+    display: block;
+    margin-right: 0;
+  }
+  .points svg {
+    margin-top: 2.5px;
+  }
+}

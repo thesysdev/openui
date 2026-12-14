@@ -24,6 +24,12 @@
   fill-opacity: 0.4;
 }
 
+// A day with no value: muted, not a 0 day.
+.#{brand.$prefix}-calendar-heatmap-cell--missing {
+  fill: cssUtils.$border-default;
+  fill-opacity: 0.35;
+}
+
 // Entrances are decorative: gate the whole rule (pre-state included) behind
 // reduced-motion so users who opt out get the natural static state immediately
 // — gating only the animation would strand cells at opacity: 0.

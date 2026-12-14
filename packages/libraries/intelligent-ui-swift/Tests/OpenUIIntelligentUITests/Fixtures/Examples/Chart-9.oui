@@ -1,0 +1,2 @@
+// title: Radial chart (an addition to upstream)
+root = Col([Title("Goals this month", "md"), Chart("radial", [{goal: "Steps", done: 82}, {goal: "Sleep", done: 64}, {goal: "Water", done: 91}, {goal: "Reading", done: 40}], "goal", ["done"])])

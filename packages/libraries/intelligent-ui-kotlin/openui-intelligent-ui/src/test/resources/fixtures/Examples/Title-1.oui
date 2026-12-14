@@ -1,0 +1,2 @@
+// title: Every size, and a coloured title
+root = Col([Title("Title 3xl", "3xl"), Title("Title 2xl", "2xl"), Title("Title xl", "xl"), Title("Title lg", "lg"), Title("Title md", "md"), Title("Title sm", "sm"), Title("An info-coloured title", "md", "info")], 2)

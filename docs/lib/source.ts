@@ -20,7 +20,20 @@ export const source = loader({
   baseUrl: "/docs",
   url: (slugs) => (isTopLevelSection(slugs) ? `/${slugs.join("/")}` : `/docs/${slugs.join("/")}`),
   source: docs.toFumadocsSource(),
-  plugins: [lucideIconsPlugin()],
+  plugins: [
+    lucideIconsPlugin(),
+    {
+      name: "sidebar-title",
+      transformPageTree: {
+        file(node, filePath) {
+          const file = filePath ? this.storage.read(filePath) : undefined;
+          const data = file?.format === "page" ? file.data : undefined;
+          const sidebarTitle = data && "sidebarTitle" in data ? data.sidebarTitle : undefined;
+          return typeof sidebarTitle === "string" ? { ...node, name: sidebarTitle } : node;
+        },
+      },
+    },
+  ],
 });
 
 export const blog = loader({

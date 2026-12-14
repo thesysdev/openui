@@ -38,7 +38,7 @@ export const getWeather = new FunctionTool({
 
 /**
  * ADK still owns tools, sessions, and the Runner. Custom() speaks Chat
- * Completions (POST /v1/embed/chat/completions) via the embed base URL.
+ * Completions (POST /v1/chat/completions) via the /v1 base URL.
  */
 export function createAgent() {
   const apiKey = process.env.THESYS_API_KEY;
@@ -48,7 +48,7 @@ export function createAgent() {
     name: "openui-adk-agent",
     model: Custom("google/gemini-3.6-flash-free", {
       name: "openui-adk-agent",
-      baseURL: "https://api.thesys.dev/v1/embed",
+      baseURL: "https://api.thesys.dev/v1",
       apiKey,
     }),
     instruction: cloudInstructions(
