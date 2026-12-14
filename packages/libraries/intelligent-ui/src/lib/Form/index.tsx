@@ -29,7 +29,11 @@ export const Form = defineComponent({
     const children = useRef(props.children);
     children.current = props.children;
     const entry = useMemo<FormEntry>(
-      () => ({ fields: new Set(), variables: () => [...writtenVariables(children.current)] }),
+      () => ({
+        fields: new Set(),
+        variables: () => [...writtenVariables(children.current)],
+        checks: new Set(),
+      }),
       [],
     );
     return (

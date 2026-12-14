@@ -47,11 +47,12 @@ const sends = (plan: unknown) => {
 
 /**
  * What a Form adds to its entry before a send: the values its untouched plain fields show, and
- * the $variables its controls write.
+ * the $variables its controls write. A check that fails stops the send.
  */
 export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
   variables: () => string[];
+  checks: Set<() => boolean>;
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
@@ -71,6 +72,21 @@ export function useField<T>(name: string, value: T) {
     };
   }, [entry, name, isReactive]);
   return field;
+}
+
+/** Inside a Form, stops a send while `check` returns false. */
+export function useFormCheck(check: () => boolean) {
+  const entry = useContext(FormEntryContext);
+  const latest = useRef(check);
+  latest.current = check;
+  useEffect(() => {
+    if (!entry) return;
+    const item = () => latest.current();
+    entry.checks.add(item);
+    return () => {
+      entry.checks.delete(item);
+    };
+  }, [entry]);
 }
 
 /** The $variables a tree of props writes: bound fields and @Set steps. */
@@ -101,6 +117,7 @@ export function useRunAction() {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
     if (form && sending && !form.validateForm()) return;
+    if (entry && sending && ![...entry.checks].every((check) => check())) return;
     if (entry && formName && sending) {
       for (const field of entry.fields) {
         const value = field.value();
