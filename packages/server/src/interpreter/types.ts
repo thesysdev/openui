@@ -16,7 +16,7 @@ export interface ExecutionContext {
   userId: string;
   /**
    * The user's groups, from your system: dashboards shared with them are theirs to open.
-   * Pass it wherever you pass `userId`. Up to 10, each up to 64 characters.
+   * Pass it wherever you pass `userId`. Up to 10, each up to 96 characters.
    */
   groupIds?: string[];
 }
