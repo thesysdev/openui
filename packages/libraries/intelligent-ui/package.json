@@ -35,19 +35,21 @@
     "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck"
   },
   "dependencies": {
-    "@openuidev/lang-core": "workspace:>=1.1.1",
     "@openuidev/react-components": "workspace:>=0.0.6",
-    "@openuidev/react-lang": "workspace:>=1.1.1",
     "clsx": "^2.1.1",
     "katex": "^0.16.44",
     "lucide-react": "^0.562.0"
   },
   "peerDependencies": {
+    "@openuidev/lang-core": ">=1.1.1 <2.0.0",
+    "@openuidev/react-lang": ">=1.1.1 <2.0.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@openuidev/lang-core": "workspace:^",
+    "@openuidev/react-lang": "workspace:^",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
