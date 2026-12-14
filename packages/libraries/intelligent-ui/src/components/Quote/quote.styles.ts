@@ -25,8 +25,10 @@ export const quoteStyles = {
     margin: 0;
     font-size: 16px;
     line-height: 1.6;
+    overflow-wrap: anywhere;
   `,
   cite: css`
+    overflow-wrap: anywhere;
     color: ${tokens.muted};
     font-size: 13px;
     font-style: normal;
