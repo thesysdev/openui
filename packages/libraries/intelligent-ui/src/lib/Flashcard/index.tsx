@@ -12,6 +12,10 @@ export * from "./schema";
 const face = (value: unknown, renderNode: Render) =>
   typeof value === "string" ? value : renderSlot(value, renderNode);
 
+// A new card opens on its front; element backs can hold live content, so they don't count.
+const cardKey = (front: unknown, back: unknown) =>
+  JSON.stringify([front, typeof back === "object" ? null : back]);
+
 export const Flashcard = defineComponent({
   name: "Flashcard",
   props: FlashcardSchema,
@@ -19,6 +23,7 @@ export const Flashcard = defineComponent({
     "Card that flips between front and back when tapped. Put several in a Carousel or Grid.",
   component: ({ props, renderNode }) => (
     <FlashcardView
+      key={cardKey(props.front, props.back)}
       front={face(props.front, renderNode)}
       back={face(props.back, renderNode)}
       hint={str(props.hint)}
