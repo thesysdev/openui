@@ -11,6 +11,8 @@ export const popoverStyles = {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    width: fit-content;
+    max-width: 100%;
     padding: 0;
     border: 0;
     background: none;
