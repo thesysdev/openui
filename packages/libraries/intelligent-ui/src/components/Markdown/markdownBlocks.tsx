@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
 import { webUrl } from "../../shared/url";
+import { Code } from "../Code";
 import { names as linkNames, linkStyles } from "../Link/link.styles";
 import { markdownStyles, names } from "./markdown.styles";
 
@@ -69,7 +70,7 @@ type Block =
   | { kind: "p" | "quote"; text: string }
   | { kind: "h"; level: number; text: string }
   | { kind: "list"; ordered: boolean; start: number; items: { text: string; sub?: string }[] }
-  | { kind: "code"; text: string }
+  | { kind: "code"; text: string; lang: string }
   | { kind: "hr" }
   | { kind: "table"; head: string[]; rows: string[][] };
 
@@ -98,9 +99,10 @@ function blocks(source: string): Block[] {
       continue;
     }
     if (/^\s*```/.test(line)) {
+      const lang = /^\s*```\s*([\w.+#-]*)/.exec(line)?.[1] ?? "";
       const body: string[] = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) body.push(lines[i]);
-      out.push({ kind: "code", text: body.join("\n") });
+      out.push({ kind: "code", text: body.join("\n"), lang });
       i++;
       continue;
     }
@@ -232,9 +234,9 @@ export function MarkdownBlocks({ text }: { text: string }) {
           }
           case "code":
             return (
-              <pre key={k} className={clsx(block, markdownStyles.codeBlock, names.codeBlock)}>
-                <code>{b.text}</code>
-              </pre>
+              <div key={k} className={block}>
+                <Code code={b.text} language={b.lang} />
+              </div>
             );
           case "hr":
             return (
