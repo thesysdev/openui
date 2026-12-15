@@ -123,7 +123,15 @@ export const rowStyles = {
       flex: none !important;
       width: clamp(120px, 33%, 200px) !important;
     }
-    & > .openui-intelligent-box > ${PHOTO}:only-child, & > ${PHOTO} {
+    /* A row of only photos wraps, and each keeps its own aspect ratio. */
+    &:not(:has(> :not(${PHOTO}))):has(> ${PHOTO}) {
+      flex-wrap: wrap;
+    }
+    & > .openui-intelligent-box > ${PHOTO}:only-child {
+      aspect-ratio: 4 / 3 !important;
+      height: auto !important;
+    }
+    &:has(> :not(${PHOTO})) > :is(${PHOTO}) {
       aspect-ratio: 4 / 3 !important;
       height: auto !important;
     }
