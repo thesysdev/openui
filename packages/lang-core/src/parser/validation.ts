@@ -31,6 +31,203 @@ function isCompositeSchema(s: Record<string, unknown>): boolean {
   return "$ref" in s || "anyOf" in s || "oneOf" in s || "allOf" in s;
 }
 
+/** Flattened branch of a scalar-only union schema (`anyOf` / `oneOf` / `type: [...]`). */
+interface ScalarUnionBranch {
+  expectedType?: ScalarParamType;
+  enumValues?: readonly unknown[];
+  isNull?: boolean;
+  label: string;
+}
+
+interface ScalarUnionInfo {
+  branches: ScalarUnionBranch[];
+  expected: string;
+}
+
+function toScalarParamType(type: unknown): ScalarParamType | undefined {
+  switch (type) {
+    case "string":
+      return "string";
+    case "number":
+    case "integer":
+      return "number";
+    case "boolean":
+      return "boolean";
+    default:
+      return undefined;
+  }
+}
+
+function isNullSchema(node: unknown): boolean {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const s = node as Record<string, unknown>;
+  if (isCompositeSchema(s) || "not" in s) return false;
+  if (s["type"] === "null") return true;
+  if ("const" in s && s["const"] === null) return true;
+  return Array.isArray(s["enum"]) && s["enum"].length === 1 && s["enum"][0] === null;
+}
+
+/**
+ * Unwrap a nullable wrapper (`T | null` via `anyOf`, `oneOf`, or `type: [T, "null"]`)
+ * when `T` is a container (`array` or `object`), so its items/properties still validate.
+ */
+function unwrapNullableContainer(s: Record<string, unknown>): Record<string, unknown> | undefined {
+  if ("$ref" in s || "allOf" in s || "not" in s) return undefined;
+  if ("anyOf" in s && "oneOf" in s) return undefined;
+  if (!("anyOf" in s || "oneOf" in s) && Array.isArray(s["type"])) {
+    const nonNull = s["type"].filter((t) => t !== "null");
+    if (
+      nonNull.length === 1 &&
+      nonNull.length < s["type"].length &&
+      (nonNull[0] === "array" || nonNull[0] === "object")
+    ) {
+      return { ...s, type: nonNull[0] };
+    }
+    return undefined;
+  }
+  const options = s["anyOf"] ?? s["oneOf"];
+  if (!Array.isArray(options) || !options.some(isNullSchema)) return undefined;
+  const nonNull = options.filter((o) => !isNullSchema(o));
+  if (nonNull.length !== 1) return undefined;
+  const inner = nonNull[0];
+  if (!inner || typeof inner !== "object" || Array.isArray(inner)) return undefined;
+  const candidate = inner as Record<string, unknown>;
+  if (
+    (candidate["type"] === "array" || candidate["type"] === "object") &&
+    !isCompositeSchema(candidate)
+  ) {
+    return candidate;
+  }
+  return unwrapNullableContainer(candidate);
+}
+
+function collectScalarBranches(node: unknown, branches: ScalarUnionBranch[]): boolean {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const s = node as Record<string, unknown>;
+  if ("$ref" in s || "allOf" in s || "not" in s) return false;
+  if ("anyOf" in s && "oneOf" in s) return false;
+
+  if ("anyOf" in s || "oneOf" in s) {
+    const options = s["anyOf"] ?? s["oneOf"];
+    if (!Array.isArray(options) || options.length === 0) return false;
+    return options.every((opt) => collectScalarBranches(opt, branches));
+  }
+
+  if (Array.isArray(s["enum"])) {
+    const vals = s["enum"];
+    if (vals.length === 0 || !vals.every((v) => v === null || SCALAR_TYPEOFS.includes(typeof v))) {
+      return false;
+    }
+    branches.push({
+      expectedType: toScalarParamType(s["type"]),
+      enumValues: vals,
+      label: vals.map((v) => JSON.stringify(v)).join("|"),
+    });
+    return true;
+  }
+
+  if ("const" in s) {
+    const val = s["const"];
+    if (val !== null && !SCALAR_TYPEOFS.includes(typeof val)) return false;
+    if (val === null) {
+      branches.push({ isNull: true, label: "null" });
+    } else {
+      branches.push({
+        expectedType: toScalarParamType(s["type"]),
+        enumValues: [val],
+        label: JSON.stringify(val),
+      });
+    }
+    return true;
+  }
+
+  if (Array.isArray(s["type"])) {
+    if (s["type"].length === 0) return false;
+    for (const t of s["type"]) {
+      if (t === "null") {
+        branches.push({ isNull: true, label: "null" });
+        continue;
+      }
+      const expectedType = toScalarParamType(t);
+      if (!expectedType) return false;
+      branches.push({ expectedType, label: expectedType });
+    }
+    return true;
+  }
+
+  if (s["type"] === "null") {
+    branches.push({ isNull: true, label: "null" });
+    return true;
+  }
+  const expectedType = toScalarParamType(s["type"]);
+  if (!expectedType) return false;
+  branches.push({ expectedType, label: expectedType });
+  return true;
+}
+
+/**
+ * Extract flattened branches when an array's `items` schema is a union of scalar/null leaves.
+ * Returns `null` for non-union leaves and for mixed/unconstrained schemas (`$ref`, `any`, objects, arrays).
+ */
+function extractScalarUnion(s: Record<string, unknown>): ScalarUnionInfo | null {
+  if (!("anyOf" in s || "oneOf" in s || Array.isArray(s["type"]))) return null;
+  const branches: ScalarUnionBranch[] = [];
+  if (!collectScalarBranches(s, branches) || branches.length === 0) return null;
+  const labels: string[] = [];
+  for (const b of branches) {
+    if (!labels.includes(b.label)) labels.push(b.label);
+  }
+  return { branches, expected: labels.join(" | ") };
+}
+
+function matchesEnumBranchType(branch: ScalarUnionBranch, actualType: string): boolean {
+  if (branch.expectedType) return branch.expectedType === actualType;
+  return branch.enumValues?.some((v) => v !== null && typeof v === actualType) ?? false;
+}
+
+function matchesScalarBranch(value: unknown, branch: ScalarUnionBranch, partial: boolean): boolean {
+  if (branch.isNull) return false;
+  const actual = typeof value;
+  if (branch.enumValues) {
+    if (!SCALAR_TYPEOFS.includes(actual)) return false;
+    if (partial) return matchesEnumBranchType(branch, actual);
+    return branch.enumValues.includes(value);
+  }
+  return branch.expectedType === actual;
+}
+
+function validateScalarUnionValue(
+  value: unknown,
+  union: ScalarUnionInfo,
+  component: string,
+  path: string,
+  ctx: MaterializeCtx,
+): unknown {
+  if (value == null) return value;
+  if (isASTNode(value)) return value;
+  if (isElementNode(value)) {
+    pushValidationIssue(ctx, component, path, {
+      code: "type-mismatch",
+      expected: union.expected,
+      actual: `component "${value.typeName}"`,
+    });
+    return INVALID;
+  }
+  if (union.branches.some((b) => matchesScalarBranch(value, b, ctx.partial))) {
+    return value;
+  }
+  const actualType = typeof value;
+  const literalMismatch =
+    SCALAR_TYPEOFS.includes(actualType) &&
+    union.branches.some((b) => b.enumValues && matchesEnumBranchType(b, actualType));
+  pushValidationIssue(ctx, component, path, {
+    code: "type-mismatch",
+    expected: union.expected,
+    actual: literalMismatch ? JSON.stringify(value) : jsType(value),
+  });
+  return INVALID;
+}
+
 /** Scalar type/enum info extracted from a JSON Schema leaf, for describeTypeMismatch. */
 interface ScalarTypeInfo {
   /** Scalar leaf type, when the property is a plain string/number/boolean. */
@@ -43,17 +240,8 @@ interface ScalarTypeInfo {
 export function getScalarTypeInfo(s: Record<string, unknown>): ScalarTypeInfo {
   if (Array.isArray(s["enum"])) return { enumValues: s["enum"] };
   if ("const" in s) return { enumValues: [s["const"]] };
-  switch (s["type"]) {
-    case "string":
-      return { expectedType: "string" };
-    case "number":
-    case "integer":
-      return { expectedType: "number" };
-    case "boolean":
-      return { expectedType: "boolean" };
-    default:
-      return {};
-  }
+  const expectedType = toScalarParamType(s["type"]);
+  return expectedType ? { expectedType } : {};
 }
 
 /** Read a JSON Schema fragment's `default`, if it carries one. */
@@ -218,6 +406,15 @@ function validateElementPosition(
   path: string,
   ctx: MaterializeCtx,
 ): boolean {
+  const nullableContainer = unwrapNullableContainer(s);
+  if (nullableContainer) {
+    pushValidationIssue(ctx, component, path, {
+      code: "type-mismatch",
+      expected: `${nullableContainer["type"]} | null`,
+      actual: `component "${element.typeName}"`,
+    });
+    return true;
+  }
   if (isCompositeSchema(s)) return false;
   if (typeof s["type"] === "string" || Array.isArray(s["enum"]) || "const" in s) {
     pushValidationIssue(ctx, component, path, {
@@ -253,11 +450,12 @@ function validateObjectValue(
   component: string,
   path: string,
   ctx: MaterializeCtx,
+  expected = "object",
 ): unknown {
   if (typeof value !== "object" || Array.isArray(value)) {
     pushValidationIssue(ctx, component, path, {
       code: "type-mismatch",
-      expected: "object",
+      expected,
       actual: jsType(value),
     });
     return INVALID;
@@ -316,20 +514,24 @@ function validateArrayValue(
   component: string,
   path: string,
   ctx: MaterializeCtx,
+  expected = "array",
 ): unknown {
   if (!Array.isArray(value)) {
     pushValidationIssue(ctx, component, path, {
       code: "type-mismatch",
-      expected: "array",
+      expected,
       actual: jsType(value),
     });
     return INVALID;
   }
   const items = s["items"];
   if (!items || typeof items !== "object" || Array.isArray(items)) return value;
+  const scalarUnion = extractScalarUnion(items as Record<string, unknown>);
   let out: unknown[] | undefined;
   for (let i = 0; i < value.length; i++) {
-    const next = validateSchemaValue(value[i], items, component, `${path}/${i}`, ctx);
+    const next = scalarUnion
+      ? validateScalarUnionValue(value[i], scalarUnion, component, `${path}/${i}`, ctx)
+      : validateSchemaValue(value[i], items, component, `${path}/${i}`, ctx);
     if (next !== value[i] && !out) out = value.slice(0, i);
     if (out && next !== INVALID) out.push(next);
   }
@@ -391,6 +593,12 @@ export function validateSchemaValue(
   // Child components: only their position is checked here.
   if (isElementNode(value)) {
     return validateElementPosition(value, s, component, path, ctx) ? INVALID : value;
+  }
+  const nullableContainer = unwrapNullableContainer(s);
+  if (nullableContainer) {
+    return nullableContainer["type"] === "object"
+      ? validateObjectValue(value, nullableContainer, component, path, ctx, "object | null")
+      : validateArrayValue(value, nullableContainer, component, path, ctx, "array | null");
   }
   if (isCompositeSchema(s)) {
     // Data (an object, array, string, number or boolean) in a component-only slot is invalid.
