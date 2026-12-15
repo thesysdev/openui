@@ -44,8 +44,27 @@ function useSheet() {
   return ready;
 }
 
-// "\frac" or "\beta" written with one backslash arrives as a form feed or backspace.
-const unescapeControls = (tex: string) => tex.replace(/\f/g, "\\f").replace(/\x08/g, "\\b");
+// With one backslash, "\frac" arrives as a form feed and "rac", "\times" as a tab and "imes".
+const LOST: Record<string, string> = { "\t": "t", "\n": "n", "\r": "r" };
+const COMMANDS = new Set(
+  (
+    "times theta tau text to tan tanh top triangle tilde tfrac textbf textit textrm therefore " +
+    "nu ne neq nabla not neg ni notin nleq ngeq nmid nexists nearrow nwarrow natural " +
+    "rho right rangle rightarrow rfloor rceil rvert rVert"
+  ).split(" "),
+);
+const unescapeControls = (tex: string) =>
+  tex
+    .replace(/\f/g, "\\f")
+    .replace(/\x08/g, "\\b")
+    // A line break after "\\\\" is a real one.
+    .replace(/(\\\\[ \t]*)?([\t\n\r])([a-zA-Z]+)/g, (all, row, lost, rest) =>
+      row && lost !== "\t"
+        ? all
+        : COMMANDS.has(LOST[lost] + rest)
+          ? `${row ?? ""}\\${LOST[lost]}${rest}`
+          : all,
+    );
 
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
