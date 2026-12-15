@@ -77,6 +77,10 @@ export const segmentedControlStyles = {
         padding: 6px 11px;
       }
     }
+    /* The track clips anything outside it, so the ring is drawn inside the option. */
+    &.openui-button.openui-intelligent-button:focus-visible {
+      outline-offset: -2px;
+    }
     &.openui-button.openui-intelligent-button[aria-checked="true"] {
       background-color: ${FILL};
       font-weight: 560;
