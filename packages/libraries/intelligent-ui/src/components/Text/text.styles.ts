@@ -35,6 +35,13 @@ export const textStyles = {
     & > .openui-intelligent-badge {
       vertical-align: 0.1em;
     }
+    /* Text inside sits on the line's baseline; only an icon needs the offset. */
+    &:has(> .openui-intelligent-link) {
+      vertical-align: baseline;
+    }
+    &:has(> .openui-intelligent-badge) {
+      vertical-align: baseline;
+    }
   `,
   size: {
     xs: css`
