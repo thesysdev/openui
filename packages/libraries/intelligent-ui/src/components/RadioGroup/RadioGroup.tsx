@@ -2,7 +2,8 @@
 
 import { OptionCards, RadioGroup as RCRadioGroup, RadioItem } from "@openuidev/react-components";
 import clsx from "clsx";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
+import { moveRadio } from "../../shared/radioKeys";
 import { FieldError, RequiredMark } from "../Field";
 import { names as fieldNames, fieldStyles } from "../Field/field.styles";
 import { names, radioGroupStyles } from "./radioGroup.styles";
@@ -53,6 +54,13 @@ export function RadioGroup({
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? errorId : undefined,
   };
+  // react-components' cards are each a Tab stop: only the chosen one (or the first) stays one.
+  const cards = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const radios = [...(cards.current?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])];
+    const chosen = radios.find((r) => r.getAttribute("aria-checked") === "true") ?? radios[0];
+    for (const r of radios) r.tabIndex = r === chosen ? 0 : -1;
+  });
   let body;
   if (variant === "pills") {
     // The kit's pills, unchanged.
@@ -85,13 +93,15 @@ export function RadioGroup({
     );
   } else if (variant === "cards") {
     body = (
-      <OptionCards
-        items={options.map((o) => ({ value: o.value, title: o.label, subtitle: o.description }))}
-        selected={value ? [value] : []}
-        type="single"
-        onToggle={onChange}
-        {...state}
-      />
+      <div ref={cards} onKeyDown={moveRadio}>
+        <OptionCards
+          items={options.map((o) => ({ value: o.value, title: o.label, subtitle: o.description }))}
+          selected={value ? [value] : []}
+          type="single"
+          onToggle={onChange}
+          {...state}
+        />
+      </div>
     );
   } else {
     body = (

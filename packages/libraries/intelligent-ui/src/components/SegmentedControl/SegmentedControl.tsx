@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
+import { moveRadio } from "../../shared/radioKeys";
 import { tokens } from "../../shared/tokens";
 import { useThemeMode } from "../../shared/useThemeMode";
 import { Button } from "../Button";
@@ -60,6 +61,7 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
     else if (c.right > t.right) el.scrollLeft += c.right - t.right + 8;
   }, [value]);
 
+  const chosen = options.some((o) => o.value === value);
   return (
     <div
       ref={track}
@@ -75,6 +77,7 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
       )}
       style={fill}
       role="radiogroup"
+      onKeyDown={moveRadio}
     >
       {options.map((o, i) => (
         <Button
@@ -83,6 +86,7 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
           size="sm"
           role="radio"
           aria-checked={o.value === value}
+          tabIndex={o.value === value || (!chosen && i === 0) ? 0 : -1}
           className={clsx(segmentedControlStyles.option, names.option)}
           onClick={() => onChange(o.value)}
         >
