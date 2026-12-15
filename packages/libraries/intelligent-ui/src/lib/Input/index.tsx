@@ -2,8 +2,10 @@
 
 import { Input as RCInput } from "@openuidev/react-components";
 import { defineComponent } from "@openuidev/react-lang";
+import clsx from "clsx";
 import { useState } from "react";
 import { Field } from "../../components/Field";
+import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
 import { useField, useFieldName, useFieldRules } from "../controls";
 import { InputSchema } from "./schema";
 
@@ -31,6 +33,7 @@ export const Input = defineComponent({
     return (
       <Field label={props.label} required={rules.required} error={rules.error}>
         <RCInput
+          className={clsx(fieldStyles.control, fieldNames.control)}
           // "large" is the field size every control matches (40px); the
           // default "medium" is 36px, which left the controls uneven.
           size="large"

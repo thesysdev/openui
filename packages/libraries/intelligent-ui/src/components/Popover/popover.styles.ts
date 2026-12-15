@@ -24,6 +24,10 @@ export const popoverStyles = {
     &:hover {
       color: ${tokens.muted};
     }
+    &:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
+    }
   `,
   panel: css`
     box-sizing: border-box;

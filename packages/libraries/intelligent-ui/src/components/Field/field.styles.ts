@@ -36,6 +36,15 @@ export const fieldStyles = {
       outline: 2px solid ${tokens.focus};
       outline-offset: 2px;
     }
+    & .openui-date-picker-trigger:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
+    }
+    /* A focused text field's border reaches 3:1 against the page; an error keeps its red. */
+    &.openui-input:focus-within:not([aria-invalid="true"]),
+    &.openui-text-area:focus-within:not([aria-invalid="true"]) {
+      border-color: ${tokens.muted};
+    }
     &.openui-select-trigger .openui-select-trigger-icon {
       flex: none;
     }

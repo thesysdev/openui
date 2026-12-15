@@ -15,6 +15,8 @@ export const checkboxStyles = {
       gap: 9px;
       min-height: 28px;
       padding: 0;
+      /* react-components clips here, which cut the focus ring. */
+      overflow: visible;
     }
     & .openui-check-box-item {
       width: 17px;
@@ -22,6 +24,10 @@ export const checkboxStyles = {
       margin: 0;
       border-color: ${tokens.muted};
       border-radius: 3px;
+    }
+    & .openui-check-box-item:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
     }
     & .openui-check-box-item[aria-invalid="true"] {
       border-color: var(--openui-border-danger-emphasis, oklch(0.577 0.215 27.325 / 1));
