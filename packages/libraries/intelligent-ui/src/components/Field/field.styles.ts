@@ -9,11 +9,14 @@ export const names = {
   errorIcon: "openui-intelligent-field-error-icon",
   control: "openui-intelligent-field-control",
   menu: "openui-intelligent-field-menu",
+  invalid: "openui-intelligent-field-control--invalid",
 } as const;
 
 const subtle = "var(--openui-highlight-subtle, oklch(0.097 0 0 / 0.02))";
 const highlight = "var(--openui-highlight, oklch(0.097 0 0 / 0.04))";
 const interactive = "var(--openui-border-interactive, oklch(0.097 0 0 / 0.12))";
+const danger = "var(--openui-border-danger-emphasis, oklch(0.577 0.215 27.325 / 1))";
+const dangerRing = "0 0 0 2.5px var(--openui-border-danger, oklch(0.577 0.215 27.325 / 0.08))";
 const pad = "calc(var(--openui-space-s, 8px) - 1px) var(--openui-space-m, 12px)";
 
 export const fieldStyles = {
@@ -52,6 +55,13 @@ export const fieldStyles = {
     & .openui-date-picker-trigger {
       background-color: ${subtle};
       box-shadow: none;
+    }
+    /* An error outlines Select and DatePicker the way it outlines an Input. */
+    &.openui-select-trigger[aria-invalid="true"],
+    &.openui-intelligent-field-control--invalid
+      .openui-date-picker-trigger:not([data-state="open"]) {
+      border-color: ${danger};
+      box-shadow: ${dangerRing};
     }
     & .openui-date-picker-trigger:hover,
     & .openui-date-picker-trigger[data-state="open"] {

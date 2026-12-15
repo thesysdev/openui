@@ -73,7 +73,11 @@ export const DatePicker = defineComponent({
       >
         <RCDatePicker
           key={resets}
-          className={clsx(fieldStyles.control, fieldNames.control)}
+          className={clsx(
+            fieldStyles.control,
+            fieldNames.control,
+            (rangeError ?? storedError ?? rules.error) && fieldNames.invalid,
+          )}
           mode="single"
           selectedSingleDate={toDate(field.value)}
           setSelectedSingleDate={(date?: Date) => {
