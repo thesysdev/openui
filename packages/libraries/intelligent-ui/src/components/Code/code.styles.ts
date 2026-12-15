@@ -51,5 +51,8 @@ export const codeStyles = {
     padding: 14px 16px;
     overflow-x: auto;
     font: 13px/1.6 ${tokens.mono};
+    & > code {
+      font: inherit;
+    }
   `,
 };
