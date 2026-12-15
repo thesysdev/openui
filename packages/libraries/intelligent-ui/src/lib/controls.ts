@@ -168,9 +168,39 @@ export function useRunAction() {
         setFieldValue(formName, undefined, name, getFieldValue(undefined, name), false);
       }
     }
+    // Other forms' copies are refreshed too, so no payload carries two values.
+    if (sending) {
+      for (const other of mountedForms.get(getFieldValue) ?? []) {
+        if (other.name === formName) continue;
+        for (const name of other.variables()) {
+          const copy = getFieldValue(other.name, name);
+          const now = getFieldValue(undefined, name);
+          if (copy !== undefined && copy !== now) {
+            setFieldValue(other.name, undefined, name, now, false);
+          }
+        }
+      }
+    }
     if (plan) void trigger(message, formName, plan as Plan);
     else void trigger(message, formName);
   };
+}
+
+/** A renderer's mounted forms, so any send can refresh the $variables each one copied. */
+const mountedForms = new WeakMap<object, Set<{ name: string; variables: () => string[] }>>();
+
+export function useMountedForm(name: string, variables: () => string[]) {
+  const renderer = useGetFieldValue();
+  useEffect(() => {
+    let forms = mountedForms.get(renderer);
+    if (!forms) mountedForms.set(renderer, (forms = new Set()));
+    const item = { name, variables };
+    const all = forms;
+    all.add(item);
+    return () => {
+      all.delete(item);
+    };
+  }, [renderer, name, variables]);
 }
 
 /** A pattern written as a regex literal, "/^\d{6}$/", is read as its source. */
