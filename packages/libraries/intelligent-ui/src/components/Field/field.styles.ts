@@ -32,6 +32,10 @@ export const fieldStyles = {
       min-width: 0;
       max-width: 100%;
     }
+    &.openui-select-trigger:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
+    }
     &.openui-select-trigger .openui-select-trigger-icon {
       flex: none;
     }
