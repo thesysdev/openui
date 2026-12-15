@@ -34,14 +34,21 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
       value
     );
   return (
-    <button
-      type="button"
+    // Not a <button>: a face may hold Buttons, and a button cannot contain one.
+    <div
+      role="button"
+      tabIndex={0}
       className={clsx(flashcardStyles.root, names.root)}
       aria-pressed={flipped}
       onClick={(e) => {
         // A button or link on a face does its own job without turning the card.
         const inner = (e.target as Element).closest(INTERACTIVE);
         if (inner && inner !== e.currentTarget) return;
+        setFlipped(!flipped);
+      }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
         setFlipped(!flipped);
       }}
     >
@@ -65,6 +72,6 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
           {face(back)}
         </span>
       </span>
-    </button>
+    </div>
   );
 }
