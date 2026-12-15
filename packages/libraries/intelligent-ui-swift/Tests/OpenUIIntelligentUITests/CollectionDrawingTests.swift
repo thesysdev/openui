@@ -2,7 +2,7 @@
 // public API, with their frames and clipping.
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI

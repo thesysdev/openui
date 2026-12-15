@@ -167,12 +167,15 @@ public struct OpenUIPress {
     /// The visible label (a button's label, a list row's title).
     public let label: String
     let run: @MainActor () -> Void
-
-    init(label: String, action: @escaping @MainActor () -> Void) {
+    /// What a host needs to deliver this press out of process; nil for a view-local press.
+    let request: (@MainActor () -> OpenUIPressRequest?)?
+    init(label: String, request: (@MainActor () -> OpenUIPressRequest?)? = nil, action: @escaping @MainActor () -> Void) {
         self.label = label
+        self.request = request
         run = action
     }
-
+    public init(local label: String = "", _ run: @escaping @MainActor () -> Void) { self.init(label: label, action: run) }
+    public static var none: OpenUIPress { OpenUIPress(local: "") {} }
     public func callAsFunction() { run() }
 }
 

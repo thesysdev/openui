@@ -3,7 +3,7 @@
 import OpenUI
 import SwiftUI
 import XCTest
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
 
 @MainActor
 final class RegressionTests: XCTestCase {

@@ -2,7 +2,8 @@
 // errors that never echo a call's arguments in our own text.
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUIApp
 import SwiftUI
 import XCTest
 
@@ -78,3 +79,7 @@ final class LimitsTests: ParityCase {
     }
 }
 #endif
+
+// The app and shared library spec tests compile in different modules.
+@OpenUITool(returns: String.self)
+private struct GetURLPreview { var url: String }

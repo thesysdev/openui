@@ -5,7 +5,8 @@ import Foundation
 import OpenUI
 import SwiftUI
 import XCTest
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+import OpenUIIntelligentUIApp
 
 @MainActor
 final class SvgDrawingTests: XCTestCase {

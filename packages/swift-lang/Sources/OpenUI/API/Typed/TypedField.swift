@@ -186,6 +186,13 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                                }),
                 error: session.forms.error(scope: form, field: name),
                 enabled: isEnabled && !streaming,
+                request: { value in
+                    guard let address = session.address(of: node) else { return nil }
+                    let shown = element.read(key: name, scope: form, tracked: true)
+                    return OpenUIPressRequest(address: address, kind: .write(
+                        prop: element.prop, key: name, formName: form?.currentName,
+                        value: value.openUIValue.jsonString, shown: shown.openUIValue.jsonString))
+                },
                 focus: { focused in
                     session.fieldFocusChanged(node, name: name, scope: form, rules: rules, focused: focused,
                                               value: element.raw(key: name, scope: form))
@@ -196,14 +203,18 @@ public struct OpenUIFormField<Value: OpenUIBindable, Content: View>: View {
                 if !key.streaming { element.writeDefault(key: key.name, scope: form) }
                 registration.update(key, session: session, node: node, scope: form) { element.raw(key: key.name, scope: form) }
             }
-            content(field)
-                .onAppear { sync(key) }
-                .onChange(of: key) { _, next in sync(next) }
-                // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
-                // initial value is stored again.
-                .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in
-                    if cleared, !session.isStreaming { element.writeDefault(key: name, scope: form) }
-                }
+            if session.isActive {
+                content(field)
+                    .onAppear { sync(key) }
+                    .onChange(of: key) { _, next in sync(next) }
+                    // react-ui `useHydrateDefaultFieldValue` runs again when the value is cleared: the
+                    // initial value is stored again.
+                    .onChange(of: session.storedValue(name: name, form: session.formName(form), tracked: true) == nil) { _, cleared in
+                        if cleared, !session.isStreaming { element.writeDefault(key: name, scope: form) }
+                    }
+            } else {
+                content(field)
+            }
         } else {
             content(OpenUIField(value: local.binding, error: nil, enabled: isEnabled, focus: { _ in }))
         }
@@ -223,8 +234,19 @@ public struct OpenUIField<Value> {
     public let enabled: Bool
     private let focus: @MainActor (Bool) -> Void
 
-    init(value: Binding<Value>, error: String?, enabled: Bool, focus: @escaping @MainActor (Bool) -> Void) {
+    private let request: @MainActor (Value) -> OpenUIPressRequest?
+
+    init(value: Binding<Value>, error: String?, enabled: Bool,
+         request: @escaping @MainActor (Value) -> OpenUIPressRequest? = { _ in nil },
+         focus: @escaping @MainActor (Bool) -> Void) {
+        self.request = request
         _value = value; self.error = error; self.enabled = enabled; self.focus = focus
+    }
+
+    /// A choice control can deliver a field edit to a host in another process.
+    public func press(setting value: Value) -> OpenUIPress {
+        guard enabled else { return .none }
+        return OpenUIPress(label: "", request: { request(value) }) { self.value = value }
     }
 
     /// Call when the control gains or loses focus: focus clears the error, leaving validates the

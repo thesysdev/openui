@@ -1,6 +1,7 @@
 // TextArea: upstream's lib/TextArea over react-components' TextArea in the kit's Field, in the
 // field look. A SwiftUI text editor `rows` lines tall (2 to 20, 3 by default) that scrolls inside.
 import OpenUI
+@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
 import SwiftUI
 
 /// Multi-line text field; rows is 2 to 20 (default 3).

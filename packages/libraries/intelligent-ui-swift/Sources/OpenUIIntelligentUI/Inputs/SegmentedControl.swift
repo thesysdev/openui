@@ -25,9 +25,8 @@ struct OIUSegmentedControl: View {
         OpenUIFormField(name, value: $value) { field in
             let track = HStack(spacing: 2) {
                 ForEach(items.indices, id: \.self) { index in
-                    OIUSegment(item: items[index], chosen: items[index].value == field.value, block: block) {
-                        if field.enabled { field.value = items[index].value }
-                    }
+                    OIUSegment(item: items[index], chosen: items[index].value == field.value, block: block,
+                               pick: field.press(setting: items[index].value))
                 }
             }
             .padding(3)
@@ -50,7 +49,7 @@ private struct OIUSegment: View {
     let item: OIUOptionItem
     let chosen: Bool
     let block: Bool
-    let pick: () -> Void
+    let pick: OpenUIPress
     @Environment(\.intelligentTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.intelligentViewport) private var viewport
@@ -61,7 +60,7 @@ private struct OIUSegment: View {
         let hovered = hoverOverride ?? pointer
         let fill = colorScheme == .dark ? theme.surfaceStrong : theme.canvas
         let narrow = (viewport?.width ?? .infinity) <= 640
-        Button(action: pick) {
+        OpenUIPressButton(pick) {
             Text(verbatim: item.label)
                 .font(layoutFont(size: 13, weight: chosen ? 560 : 400))
                 .lineLimit(1)

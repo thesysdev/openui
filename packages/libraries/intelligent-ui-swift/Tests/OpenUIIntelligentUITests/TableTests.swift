@@ -3,7 +3,7 @@
 import OpenUI
 import SwiftUI
 import XCTest
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
 
 @MainActor
 final class TableDataTests: XCTestCase {
@@ -167,7 +167,7 @@ final class TableDrawingTests: XCTestCase {
         var found: [String] = []
         var pending = [view]
         while let view = pending.popLast() {
-            if let value = view.accessibilityValue() as? String, value.hasPrefix(prefix) { found.append(value) }
+            if let value = view.accessibilityValue() as? String ?? (view as? NSTextField)?.stringValue, value.hasPrefix(prefix) { found.append(value) }
             pending.append(contentsOf: view.subviews)
         }
         return found

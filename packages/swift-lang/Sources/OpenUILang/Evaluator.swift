@@ -249,7 +249,7 @@ final class Evaluator {
         var items: [PropValue] = []
         items.reserveCapacity(els.count)
         for e in els { items.append(evaluate(e, depth: depth + 1)) }
-        return .array(items)
+        return .array(items, fixedPositions: true)
     }
 
     /// `Object.fromEntries`: a literal `__proto__` key is evaluated and dropped (own keys only).
@@ -431,7 +431,8 @@ final class Evaluator {
             for (key, value) in props.keys.map({ ($0, props.get($0)!) }) {
                 if let el = elementOf(value) { props.set(key, .element(evaluateElementInline(el, depth: depth + 1))) }
                 else if let a = value.arrayValue {
-                    props.set(key, .array(a.items.map { item in elementOf(item).map { .element(evaluateElementInline($0, depth: depth + 1)) } ?? item }))
+                    let items = a.items.map { item in elementOf(item).map { PropValue.element(evaluateElementInline($0, depth: depth + 1)) } ?? item }
+                    props.set(key, .array(items, fixedPositions: a.fixedPositions))
                 }
             }
         }

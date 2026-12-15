@@ -202,7 +202,7 @@ final class Materializer {
             if v.isNull && (e.tag == .comp || e.tag == .ref) { continue }
             items.append(v)
         }
-        return .array(items)
+        return .array(items, fixedPositions: true)
     }
 
     private func materializeObject(_ node: ASTNode, depth: Int) -> PropValue {

@@ -2,7 +2,7 @@
 // defining module is imported. This file imports OpenUI alone and uses the members of the types
 // OpenUI hands out that OpenUILang defines: OpenUIError's fields, OpenUIValue's constructors and
 // kind, and OpenUIState's json.
-import OpenUI
+import OpenUIApp
 import SwiftUI
 import Testing
 

@@ -8,7 +8,8 @@ import AppKit
 import OpenUI
 import SwiftUI
 import XCTest
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUIApp
 
 @MainActor
 final class ChoiceDrawingTests: XCTestCase {

@@ -13,14 +13,14 @@ import AppKit
 #endif
 
 /// A size, a CSS line height in points (nil inherits it), a CSS weight and tracking.
-struct TextMetrics: Equatable, Sendable {
+@_spi(OpenUIIntelligentUIParts) public struct TextMetrics: Equatable, Sendable {
     var size: CGFloat
     var height: CGFloat?
     var weight: CGFloat = 400
     var tracking: CGFloat = 0
 
     /// `factor` is the CSS unitless line height.
-    init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
+    public init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
         self.size = size
         height = factor.map { size * $0 }
         self.weight = weight
@@ -142,8 +142,14 @@ final class LineHeightCache {
         if heights.count >= FontCache.limit { heights.removeAll(keepingCapacity: true) }
         // One line of the font as SwiftUI's Text sets it (its own leading and rounding).
         #if canImport(UIKit)
-        let height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
-            .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+        let height: CGFloat
+        if Bundle.main.bundleURL.pathExtension == "appex" {
+            // A widget archives just one frame. Measure directly without hosting a second view.
+            height = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+        } else {
+            height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
+                .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+        }
         #else
         let height = NSHostingView(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize()).fittingSize.height
         #endif
@@ -194,7 +200,7 @@ extension ExactText {
 /// How a run of words draws: its metrics and colour, the marks the whole
 /// text has (italic, line-through, tabular figures), and the weight its
 /// `**strong**` runs take (upstream's `--_openui-intelligent-strong-weight`).
-struct WordStyle: Equatable, Sendable {
+@_spi(OpenUIIntelligentUIParts) public struct WordStyle: Equatable, Sendable {
     var metrics: TextMetrics
     var color: ThemeColor
     var italic = false
@@ -222,6 +228,12 @@ struct WordStyle: Equatable, Sendable {
     }
 }
 
+extension WordStyle {
+    public init(metrics: TextMetrics, color: ThemeColor) {
+        self.init(metrics: metrics, color: color, italic: false)
+    }
+}
+
 extension EnvironmentValues {
     /// The paragraph a component sits in (a Text with inline components):
     /// an inline Link, Math or plain text takes its type and ink.
@@ -229,7 +241,7 @@ extension EnvironmentValues {
 }
 
 /// Words with inline marks, drawn in one style, selectable.
-struct StyledWords: View {
+@_spi(OpenUIIntelligentUIParts) public struct StyledWords: View {
     let words: AttributedString
     var style: WordStyle
     /// Collapse whitespace as CSS does; `true` keeps line breaks
@@ -239,7 +251,7 @@ struct StyledWords: View {
     private let exact: ExactText
     @Environment(\.intelligentTheme) private var theme
 
-    init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
+    public init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
         self.words = words
         self.style = style
         self.preserveLines = preserveLines
@@ -250,7 +262,7 @@ struct StyledWords: View {
         self.init(words, style: WordStyle(metrics: metrics, color: color, strong: strong))
     }
 
-    var body: some View {
+    public var body: some View {
         let (text, isEmpty) = rendered(theme: theme)
         text
             .foregroundStyle(style.color.color)

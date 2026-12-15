@@ -2,7 +2,7 @@
 // check, not a timing assumption: a slow runner only takes longer). A fixed `settle(seconds)` is
 // left only where a test checks that nothing happens, or where nothing can be observed.
 import Foundation
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
 import XCTest
 
 extension XCTestCase {

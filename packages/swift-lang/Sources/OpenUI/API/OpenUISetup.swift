@@ -2,6 +2,7 @@
 // `.tint`): react-lang Renderer's `library`, `toolProvider`, `onAction` and `onError` props. As
 // environment values they also reach the messages inside any container they are written on.
 import SwiftUI
+@_spi(OpenUIApp) import OpenUI
 
 extension View {
     /// The components the messages inside may use; required for `OpenUIView(text, isStreaming:)`

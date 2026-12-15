@@ -4,12 +4,17 @@
 // opens one); any other link (`tel:`, `mailto:`) goes to the app's `openURL` around the view.
 import SwiftUI
 
-struct SessionView<Content: View>: View {
+@_spi(OpenUIApp) public struct SessionView<Content: View>: View {
     let session: OpenUISession
     let content: (OpenUIViewScope) -> Content
     @Environment(\.openURL) private var outerOpenURL
 
-    var body: some View {
+    public init(session: OpenUISession, content: @escaping (OpenUIViewScope) -> Content) {
+        self.session = session
+        self.content = content
+    }
+
+    public var body: some View {
         // The query is read here, so the slots are drawn again when it changes.
         let scope = OpenUIViewScope(query: session.query, session: session)
         slots(scope)
@@ -65,18 +70,26 @@ public struct OpenUIContent: View {
 
     public var body: some View {
         if let root = session.root {
-            let query = session.query
-            let failed = !query.errors.isEmpty
-            NodeHost(node: root, session: session).id(root.id)
-                .opacity(query.isLoading ? 0.6 : 1)
-                .accessibilityAddTraits(query.isLoading ? .updatesFrequently : [])
-                // react-lang `hidden` while a query has failed: still mounted, takes no space, not drawn.
-                .frame(width: failed ? 0 : nil, height: failed ? 0 : nil, alignment: .topLeading)
-                .clipped()
-                .opacity(failed ? 0 : 1)
-                .allowsHitTesting(!failed)
-                .accessibilityHidden(failed)
+            if !session.isActive {
+                NodeHost(node: root, session: session).id(root.id)
+            } else {
+                live(root)
+            }
         }
+    }
+
+    private func live(_ root: Node) -> some View {
+        let query = session.query
+        let failed = !query.errors.isEmpty
+        return NodeHost(node: root, session: session).id(root.id)
+            .opacity(query.isLoading ? 0.6 : 1)
+            .accessibilityAddTraits(query.isLoading ? .updatesFrequently : [])
+            // react-lang `hidden` while a query has failed: still mounted, takes no space, not drawn.
+            .frame(width: failed ? 0 : nil, height: failed ? 0 : nil, alignment: .topLeading)
+            .clipped()
+            .opacity(failed ? 0 : 1)
+            .allowsHitTesting(!failed)
+            .accessibilityHidden(failed)
     }
 }
 

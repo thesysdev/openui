@@ -3,7 +3,8 @@
 // renderer has the same tests (openui-fixture-it DogfoodTest).
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUIApp
 import SwiftUI
 import XCTest
 

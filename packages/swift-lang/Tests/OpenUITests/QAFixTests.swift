@@ -2,7 +2,8 @@
 // failure through the session or a hosted view.
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUIApp
 import SwiftUI
 import XCTest
 

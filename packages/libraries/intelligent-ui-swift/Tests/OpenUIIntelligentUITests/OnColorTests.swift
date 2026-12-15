@@ -1,5 +1,5 @@
 // shared/color.ts recognizes fewer spellings than a CSS paint does.
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
 import SwiftUI
 import Testing
 

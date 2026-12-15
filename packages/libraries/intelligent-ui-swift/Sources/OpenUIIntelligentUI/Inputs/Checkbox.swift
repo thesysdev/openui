@@ -24,9 +24,7 @@ struct OIUCheckbox: View {
             let checked = field.value
             let done = lineThrough == true && checked
             VStack(alignment: .leading, spacing: 6) {
-                Button {
-                    if field.enabled { field.value = !checked }
-                } label: {
+                OpenUIPressButton(field.press(setting: !checked)) {
                     HStack(alignment: .center, spacing: 9) {
                         CheckboxBox(checked: checked, theme: theme)
                         Text(verbatim: label)

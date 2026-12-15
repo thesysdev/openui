@@ -5,10 +5,12 @@
 // --filter PerformanceTests` prints the numbers this package's README quotes.
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI
+@testable import OpenUIApp
+import OpenUIIntelligentUIApp
 
 @MainActor
 final class PerformanceTests: XCTestCase {

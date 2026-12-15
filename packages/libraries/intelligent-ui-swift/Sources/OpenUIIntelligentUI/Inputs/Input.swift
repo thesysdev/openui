@@ -3,6 +3,7 @@
 // parses, stores the number, and null when emptied; leaving the field ends the draft and checks the
 // field's rules (upstream's onBlur).
 import OpenUI
+@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
 import SwiftUI
 
 enum OIUInputType: String, OpenUIChoice {

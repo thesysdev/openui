@@ -118,7 +118,9 @@ final class CodeDrawingTests: XCTestCase {
         XCTAssertEqual(color.greenComponent, 128.0 / 255, accuracy: 0.03, "the paragraph's ink")
         let energy = try drawn.textFrame("Energy")
         let formula = try drawn.frame(0, 0)
-        XCTAssertGreaterThan(formula.minX, energy.maxX - 1, "on the paragraph's line")
+        // The selection field rounds both edges out to whole display pixels.
+        let tolerance = 2 / drawn.window.backingScaleFactor
+        XCTAssertGreaterThan(formula.minX, energy.maxX - tolerance, "on the paragraph's line")
         XCTAssertLessThan(abs(formula.midY - energy.midY), 4)
     }
 

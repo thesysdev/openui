@@ -5,6 +5,7 @@
 // 32/640 with tabular digits, the success colour when done; the buttons are the kit's small solid
 // and ghost Button, which wrap under the time when the line is too narrow.
 import OpenUI
+@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
 import SwiftUI
 
 extension EnvironmentValues {

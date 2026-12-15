@@ -1,7 +1,7 @@
 // Reading a raw CSS colour as a browser paints it, checked against
 // conversions known independently of this code (sRGB red in each space,
 // CSS Color 4's keyword table).
-@testable import OpenUIIntelligentUI
+@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
 import Testing
 
 private func rgb(_ css: String) -> ThemeColor? {

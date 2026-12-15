@@ -5,7 +5,8 @@
 // createLibrary; the zod is next to each type) and the line the Kotlin side prints.
 #if os(macOS)
 import AppKit
-@testable import OpenUI
+@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUIApp
 import SwiftUI
 import XCTest
 
