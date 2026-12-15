@@ -7,6 +7,10 @@ const CTA = [
   ".openui-intelligent-button:last-child",
   ".openui-intelligent-row:last-child:has(> .openui-intelligent-button)",
 ];
+const CTA_AFTER = [
+  ".openui-intelligent-button:last-child",
+  ".openui-intelligent-row:last-child > .openui-intelligent-button",
+];
 const SUBTITLES = [".openui-intelligent-caption", ".openui-intelligent-text"];
 const OPENERS = TITLES.flatMap((title) => [
   `& > ${title}:first-child`,
@@ -64,9 +68,11 @@ export const cardStyles = {
     ${CTA.map((cta) => `&&& > ${cta}`).join(", ")} {
       margin-top: auto;
     }
-    ${CTA.map((cta) => `&&& > :has(+ ${cta})`).join(", ")} {
+    ${CTA_AFTER.map(
+      (cta) => `&&& > :has(+ ${cta}) {
       margin-bottom: ${tokens.spaceGroup};
-    }
+    }`,
+    ).join("\n    ")}
   `,
   variant: {
     outline: css`
