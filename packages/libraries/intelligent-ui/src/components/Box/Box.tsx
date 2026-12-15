@@ -70,6 +70,7 @@ const Box = forwardRef<HTMLDivElement, BoxProps>(
         className={clsx(
           names.root,
           flex != null && names.flex,
+          flex == null && typeof width === "number" && names.fixed,
           row ? [rowStyles.root, rowNames.root] : [colStyles.root, colNames.root],
           !row && gap == null && [flowStyles.root, flowNames.root],
           className,

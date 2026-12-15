@@ -42,6 +42,10 @@ export const rowStyles = {
     & > ${CARD} {
       flex: 1 1 7rem;
     }
+    /* A row of only fixed-width boxes (day tiles, swatches) wraps instead of widening the page. */
+    &:not(:has(> :not(.openui-intelligent-box--fixed))):has(> .openui-intelligent-box--fixed) {
+      flex-wrap: wrap;
+    }
     /* A row of only buttons wraps when narrow; full-width buttons share the row. */
     &:not(:has(> :not(${BUTTON}):not(${SPACER}))):has(> ${BUTTON}) {
       flex-wrap: wrap;
