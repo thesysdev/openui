@@ -13,6 +13,9 @@ export interface TimerProps {
   label?: string;
   /** Disables start and reset, e.g. while the answer is still streaming. */
   disabled?: boolean;
+  /** Where a timer shown again left off: running, and what Reset goes back to. */
+  resume?: { running: boolean; startedAt: number | null };
+  onRunChange?: (running: boolean, startedAt: number | null) => void;
 }
 
 const clock = (seconds: number) => {
@@ -24,14 +27,24 @@ const clock = (seconds: number) => {
 };
 
 /** A countdown with start, pause and reset. */
-export function Timer({ seconds, onSecondsChange, label, disabled }: TimerProps) {
+export function Timer({
+  seconds,
+  onSecondsChange,
+  label,
+  disabled,
+  resume,
+  onRunChange,
+}: TimerProps) {
   const left = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState(resume?.running ?? false);
   // The ticking interval reads the latest value and setter, not the ones from when it started
   const live = useRef({ left, setValue: onSecondsChange });
   live.current = { left, setValue: onSecondsChange };
   // What Reset goes back to: the value when the countdown first started
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(resume?.startedAt ?? null);
+  const report = useRef(onRunChange);
+  report.current = onRunChange;
+  useEffect(() => report.current?.(running, startedAt), [running, startedAt]);
 
   useEffect(() => {
     if (!running) return;
