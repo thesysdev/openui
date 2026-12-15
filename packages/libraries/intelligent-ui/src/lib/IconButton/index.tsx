@@ -21,7 +21,7 @@ export const IconButton = defineComponent({
         variant={props.variant}
         aria-label={label}
         title={props.label || undefined}
-        disabled={streaming}
+        disabled={streaming || !props.action}
         onClick={() => run(label, props.action, false)}
       />
     );

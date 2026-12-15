@@ -19,7 +19,7 @@ export const Pressable = defineComponent({
       <PressableView
         onPress={(element) => run(textOf(element), props.action, false)}
         selected={props.selected}
-        disabled={streaming}
+        disabled={streaming || !props.action}
         padding={props.padding}
         background={props.background}
         radius={props.radius}
