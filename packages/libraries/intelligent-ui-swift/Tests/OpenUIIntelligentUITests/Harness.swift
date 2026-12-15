@@ -389,10 +389,10 @@ final class Drawn {
         click(frames[index].midX, frames[index].midY)
     }
 
-    /// Puts the keyboard focus in the `index`th field of a type (Input or TextArea): clicks its
-    /// control `y` points under the top of its box (48: the middle of a labelled Input's control).
+    /// To focus the `index`th Input or TextArea, hit-test `y` points below the top of its box
+    /// (48 is the middle of a labelled Input's control).
     /// A synthesized click does not reach TextArea's text view and can block waiting for mouseUp
-    /// in Input. Make the native text control the first responder, as a click would.
+    /// in Input. Make the view under that point the first responder, as a click would.
     func focus(_ typeName: String, _ index: Int = 0, y: CGFloat = 48) throws {
         let frames = placed(typeName)
         guard frames.indices.contains(index) else { throw LookupError(description: "no \(typeName) #\(index) in \(mounted)") }
