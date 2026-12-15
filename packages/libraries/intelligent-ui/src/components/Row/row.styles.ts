@@ -74,6 +74,12 @@ export const rowStyles = {
       min-width: auto;
       overflow-wrap: break-word;
     }
+    /* The value after the spacer keeps its words whole too, within most of the row. */
+    &:has(> ${CAPTION} ~ ${SPACER}) > ${SPACER} ~ * {
+      min-width: auto;
+      max-width: 70%;
+      overflow-wrap: break-word;
+    }
     /* A Divider between items in a row is a vertical rule, not a line that takes the width. */
     & > .openui-separator[data-orientation] {
       flex: none;
