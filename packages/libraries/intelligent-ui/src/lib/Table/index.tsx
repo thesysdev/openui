@@ -35,7 +35,7 @@ export const Table = defineComponent({
   name: "Table",
   props: TableSchema,
   description:
-    "Each row lists its cells in column order; a cell may be a component. Number columns align right.",
+    'Each row lists its cells in column order; a cell may be a component. Number columns align right: put the unit in the column header and plain numbers in the cells, e.g. "Time (min)" with 35, not "35 min".',
   component: ({ props, renderNode }) => {
     const columns = Array.isArray(props.columns) ? props.columns.map((c) => String(c ?? "")) : [];
     const rows = (Array.isArray(props.rows) ? props.rows : []).filter(Array.isArray) as unknown[][];
