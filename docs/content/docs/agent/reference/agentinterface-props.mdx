@@ -61,7 +61,7 @@ These props control how the assistant's output renders: artifacts such as dashbo
 | -------------------- | -------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------- |
 | `artifactRenderers`  | `ReadonlyArray<ArtifactRendererConfig<any>>` | No       | none    | Renderers that display artifacts (from a tool call or from stored content).           |
 | `artifactCategories` | `ArtifactCategory[]`                         | No       | none    | User-defined groupings for the artifact browser and workspace rail.                   |
-| `artifactAutoOpen`   | `boolean`                                    | No       | `true`  | Opens a new artifact in the workspace panel while it streams. At most one per reply.  |
+| `artifactAutoOpen`   | `boolean`                                    | No       | `true`  | Opens an artifact's panel as soon as its tool call starts. At most one per reply.     |
 | `componentLibrary`   | `Library`                                    | No       | none    | Turns on Generative UI: components rendered inline in chat.                           |
 | `onAction`           | `(event: ActionEvent) => void`               | No       | none    | Receives the Generative UI actions the chat does not handle, such as custom actions.  |
 | `components`         | `AgentInterfaceComponents`                   | No       | none    | Replace assistant answers, user messages, and the turn's tool timeline independently. |
