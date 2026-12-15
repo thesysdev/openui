@@ -118,8 +118,8 @@ export const markdownStyles = {
   `,
   quote: css`
     box-sizing: border-box;
-    padding: 12px 16px;
-    border-inline-start: 3px solid ${tokens.borderStrong};
+    padding: 14px 16px;
+    border-inline-start: 3px solid ${tokens.ink};
     border-start-end-radius: 12px;
     border-end-end-radius: 12px;
     background: ${tokens.surface};
