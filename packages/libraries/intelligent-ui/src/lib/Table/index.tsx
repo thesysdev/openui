@@ -23,6 +23,9 @@ const wrapCells = css`
     white-space: normal;
     overflow-wrap: break-word;
   }
+  & .openui-table-cell--align-right {
+    font-variant-numeric: tabular-nums;
+  }
 `;
 
 const NUMERIC = /^[-+−]?[$€£¥₹]?\s?\d[\d,]*(\.\d+)?\s?(%|[kKmMbB]|bn)?$/;
