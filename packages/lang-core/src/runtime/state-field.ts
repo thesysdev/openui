@@ -21,13 +21,18 @@ export function resolveStateField<T = unknown>(
 ): StateField<T> {
   if (isReactiveAssign(bindingValue) && store && evaluationContext) {
     const { target, expr, path } = bindingValue;
+    const bound = readBinding(bindingValue, (key) => store.get(key));
+    // A value saved before item bindings sits under the field's name: show it until the item is set.
+    const saved = path ? fieldGetter(name) : undefined;
+    const unset = bound == null || bound === "" || bound === false;
     return {
       name,
-      value: readBinding(bindingValue, (key) => store.get(key)) as T,
+      value: (saved !== undefined && unset ? saved : bound) as T,
       setValue: (value: T) => {
         const extraScope: Record<string, unknown> = { $value: value };
         const nextValue = evaluate(expr, { ...evaluationContext, extraScope });
         store.set(target, path ? setIn(store.get(target), path, nextValue) : nextValue);
+        if (saved !== undefined) fieldSetter(name, value);
       },
       isReactive: true,
     };

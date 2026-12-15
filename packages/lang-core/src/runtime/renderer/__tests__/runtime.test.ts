@@ -685,6 +685,29 @@ describe("a field bound to an item of a $var", () => {
     msg.unmount();
   });
 
+  it("shows a value saved under the field's name until the item is set", () => {
+    const { msg, state } = render('$names = ["", ""]\nroot = Group([Choice("a", $names[0])])');
+    const saved: Record<string, unknown> = { first: "Ann" };
+    const field = () => {
+      const view = msg.view()!;
+      return resolveStateField(
+        "first",
+        child(msg.tree()!.root, 0).props.value,
+        view.store,
+        view.evaluationContext,
+        (name) => saved[name],
+        (name, value) => (saved[name] = value),
+      );
+    };
+    expect(field().value).toBe("Ann");
+    field().setValue("");
+    expect(state("$names")).toEqual(["", ""]);
+    expect(field().value).toBe("");
+    field().setValue("Bo");
+    expect(field().value).toBe("Bo");
+    msg.unmount();
+  });
+
   it("follows an index held in another $var", async () => {
     const { msg, field, state } = render(
       ["$i = 1", '$names = ["a", "b"]', 'root = Group([Choice("a", $names[$i])])'].join("\n"),
