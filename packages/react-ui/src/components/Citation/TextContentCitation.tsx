@@ -8,7 +8,7 @@
  * 1. Detects spans with `data-component-type="citation"` and `data-citation-indices="1,2"`
  * 2. Looks up sources from CardSourceContext using citation indices (converts 1-indexed to 0-indexed)
  * 3. Filters to only include sources with valid titles/names
- * 4. Renders Citation component, or returns null if no valid sources
+ * 4. Renders Citation component, or the original `[n]` text if any index has no valid source
  *
  * Wired in as the `span` component of markdown renderers together with the
  * `remarkCitations` plugin - typically not called directly.
@@ -33,10 +33,6 @@ export const TextContentCitation = ({ node, children, ...rest }: TextContentCita
     return <span {...rest}>{children}</span>;
   }
 
-  if (!sources.length) {
-    return null;
-  }
-
   const indices = indicesString.split(",").map(Number);
   const relevantSources = indices
     .map((idx) => sources[idx - 1])
@@ -49,8 +45,9 @@ export const TextContentCitation = ({ node, children, ...rest }: TextContentCita
         source.title.trim() !== "",
     );
 
-  if (relevantSources.length === 0) {
-    return null;
+  // Keep the marker as written unless every number resolves, so no number is hidden.
+  if (relevantSources.length !== indices.length) {
+    return <span {...rest}>{children}</span>;
   }
 
   return <Citation sources={relevantSources} />;
