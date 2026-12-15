@@ -57,8 +57,9 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
     if (!el || !chosen) return;
     const t = el.getBoundingClientRect();
     const c = chosen.getBoundingClientRect();
-    if (c.left < t.left) el.scrollLeft += c.left - t.left - 8;
-    else if (c.right > t.right) el.scrollLeft += c.right - t.right + 8;
+    // Clear of the fade (28px) on the side it scrolls in from.
+    if (c.left < t.left) el.scrollLeft += c.left - t.left - 32;
+    else if (c.right > t.right) el.scrollLeft += c.right - t.right + 32;
   }, [value]);
 
   const chosen = options.some((o) => o.value === value);
