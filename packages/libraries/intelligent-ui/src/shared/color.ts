@@ -94,6 +94,8 @@ const THEME = {
   ink: "var(--_openui-intelligent-theme-ink)",
   muted: "var(--_openui-intelligent-theme-muted)",
 };
+// A Badge's own tint (neutral when it has no tone), laid over the page's fill.
+const BADGE_FILL = `var(--_openui-intelligent-badge-fill, ${tokens.badgeNeutralSoft})`;
 
 /** react-components' parts read the switched text; parts that keep the page fill keep its text. */
 const onColorContent = css`
@@ -123,6 +125,10 @@ const onColorContent = css`
     --openui-intelligent-on-ink: var(--openui-foreground, oklch(0.994 0 89.876));
     --openui-text-neutral-primary: ${THEME.ink};
     --openui-text-neutral-secondary: ${THEME.muted};
+  }
+  & .openui-intelligent-badge.openui-tag {
+    --openui-intelligent-ink: ${THEME.ink};
+    background: linear-gradient(${BADGE_FILL}, ${BADGE_FILL}), ${tokens.canvas};
   }
 `;
 
