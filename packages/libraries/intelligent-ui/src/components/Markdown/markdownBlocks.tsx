@@ -177,12 +177,11 @@ function blocks(source: string): Block[] {
   return out;
 }
 
-/** The gap above a block, from the block before it. A rule's own default is 20px. */
+/** The gap above a block, from the block before it. A rule keeps its own 20px on both sides. */
 function gapBefore(prev: Block | undefined, block: Block): keyof typeof markdownStyles.gap | null {
-  if (!prev) return null;
+  if (!prev || block.kind === "hr" || prev.kind === "hr") return null;
   if (prev.kind === "h") return "afterHeading";
   if (block.kind === "h") return "beforeHeading";
-  if (block.kind === "hr") return null;
   if (prev.kind === "p" && block.kind === "list") return "list";
   return "normal";
 }
