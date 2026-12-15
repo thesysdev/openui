@@ -46,6 +46,10 @@ export const timerStyles = {
   `,
   actions: css`
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+    & > .openui-button.openui-intelligent-button {
+      overflow-wrap: normal;
+    }
   `,
 };
