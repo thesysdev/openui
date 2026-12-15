@@ -46,7 +46,7 @@ import { Renderer } from "@openuidev/react-lang";
 
 export function IntelligentMessage({ response }: { response: string }) {
   return (
-    <ThemeProvider mode="dark">
+    <ThemeProvider mode="light">
       <Renderer response={response} library={library} />
     </ThemeProvider>
   );
@@ -54,9 +54,10 @@ export function IntelligentMessage({ response }: { response: string }) {
 ```
 
 `ThemeProvider` is optional. It sets the mode and takes `lightTheme` and `darkTheme` overrides.
+It paints no background, so use the mode that matches your page: `mode="dark"` needs a dark page.
 Without a mode it follows a react-components `ThemeProvider` around your app, or light without
-one. In an OpenUI chat (`@openuidev/react-ui`), wrap the chat in `ThemeProvider` with the chat's
-mode: the library can't read react-ui's theme.
+one. An OpenUI chat (`@openuidev/react-ui`) uses that same `ThemeProvider`, so answers in a dark
+chat are dark without one.
 
 `promptOptions` holds the generation rules and examples. To build your own options, spread its
 `examples` and `additionalRules`, which are also exported on their own.
