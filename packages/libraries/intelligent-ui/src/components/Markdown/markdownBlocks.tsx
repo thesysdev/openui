@@ -256,6 +256,8 @@ export function MarkdownBlocks({ text }: { text: string }) {
                   names.listItem,
                   b.ordered && markdownStyles.orderedItem,
                 )}
+                // A task item's box stands in for its bullet.
+                style={TASK.test(item.text) ? { listStyleType: "none" } : undefined}
               >
                 {inline(
                   item.text.replace(TASK, (_, x) => (x === " " ? "☐ " : "☑ ")),
