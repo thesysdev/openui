@@ -10,7 +10,7 @@ import { markdownStyles, names } from "./markdown.styles";
 
 // Underscores inside a word (max_tokens, OPENAI_API_KEY) are literal, as in CommonMark.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(\[[^\]\n]+\]\([^)\s]+\))/u;
+  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!?\[[^\]\n]+\]\([^)\s]+\))/u;
 
 export function inline(text: string, key = "i"): ReactNode {
   const out: ReactNode[] = [];
@@ -40,8 +40,9 @@ export function inline(text: string, key = "i"): ReactNode {
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k)}</em>);
     else {
+      // An image (![alt](url)) shows as a link to it, labelled with its alt text.
       const close = token.indexOf("](");
-      const label = token.slice(1, close);
+      const label = token.slice(token.startsWith("!") ? 2 : 1, close);
       const href = webUrl(token.slice(close + 2, -1));
       out.push(
         href ? (
@@ -75,6 +76,7 @@ type Block =
 const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
 const ANY_ITEM = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/;
 const indent = (line: string) => line.length - line.trimStart().length;
+const TASK = /^\[([ xX])\]\s+/;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const tableStarts = (lines: string[], i: number) =>
   lines[i].includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1]);
@@ -102,9 +104,9 @@ function blocks(source: string): Block[] {
       i++;
       continue;
     }
-    const heading = /^(#{1,4})\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
-      out.push({ kind: "h", level: heading[1].length, text: heading[2] });
+      out.push({ kind: "h", level: Math.min(4, heading[1].length), text: heading[2] });
       i++;
       continue;
     }
@@ -164,7 +166,7 @@ function blocks(source: string): Block[] {
       lines[i].trim() &&
       !LIST_ITEM.test(lines[i]) &&
       !tableStarts(lines, i) &&
-      !/^(#{1,4})\s|^\s*```|^\s*>/.test(lines[i]);
+      !/^(#{1,6})\s|^\s*```|^\s*>/.test(lines[i]);
       i++
     )
       body.push(lines[i].trim());
@@ -253,7 +255,10 @@ export function MarkdownBlocks({ text }: { text: string }) {
                   b.ordered && markdownStyles.orderedItem,
                 )}
               >
-                {inline(item.text, `${k}-${j}`)}
+                {inline(
+                  item.text.replace(TASK, (_, x) => (x === " " ? "☐ " : "☑ ")),
+                  `${k}-${j}`,
+                )}
                 {item.sub ? <MarkdownBlocks text={item.sub} /> : null}
               </li>
             ));
