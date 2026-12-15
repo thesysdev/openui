@@ -17,7 +17,7 @@ export interface FlashcardProps {
 const LONG_WORD = /\S{16,}/;
 
 const INTERACTIVE =
-  "button, a[href], input, select, textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=slider]";
+  "button, a[href], input, select, textarea, label, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=slider]";
 
 /** A card that flips between front and back when tapped. */
 export function Flashcard({ front, back, hint }: FlashcardProps) {
