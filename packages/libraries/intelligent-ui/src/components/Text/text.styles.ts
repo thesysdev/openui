@@ -42,6 +42,15 @@ export const textStyles = {
     &:has(> .openui-intelligent-badge) {
       vertical-align: baseline;
     }
+    &:has(> .openui-intelligent-popover-trigger) {
+      vertical-align: baseline;
+    }
+    &:has(> .openui-intelligent-popover-trigger[aria-label]) {
+      vertical-align: -0.15em;
+    }
+    &:has(> .openui-intelligent-math) {
+      vertical-align: baseline;
+    }
   `,
   size: {
     xs: css`
