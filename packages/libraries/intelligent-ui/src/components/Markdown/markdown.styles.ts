@@ -1,4 +1,5 @@
 import { css } from "@openuidev/react-components";
+import { containerSizedBody } from "../../shared/flow.styles";
 import { tokens } from "../../shared/tokens";
 
 export const names = {
@@ -42,6 +43,7 @@ export const markdownStyles = {
     font-size: 16px;
     line-height: 1.65;
     overflow-wrap: anywhere;
+    ${containerSizedBody("&")}
   `,
   /* Text, Caption, List and Markdown set the weight; elsewhere bold stays the browser's bolder. */
   strong: css`
