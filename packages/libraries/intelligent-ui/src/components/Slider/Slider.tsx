@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useId } from "react";
 import { numberText } from "../../shared/text";
+import { fieldStyles } from "../Field/field.styles";
 import { names, sliderStyles, THUMB } from "./slider.styles";
 
 export interface SliderMark {
@@ -51,7 +52,7 @@ export function Slider({
     <div className={clsx(sliderStyles.root, names.root)}>
       {(label || unitProp) && (
         <div className={clsx(sliderStyles.head, names.head)}>
-          <label htmlFor={id} className={clsx(sliderStyles.label, names.label)}>
+          <label htmlFor={id} className={clsx(fieldStyles.label, sliderStyles.label, names.label)}>
             {label}
           </label>
           <output htmlFor={id} className={clsx(sliderStyles.output, names.output)}>
