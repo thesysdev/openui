@@ -11,7 +11,7 @@ export const linkStyles = {
     font-variation-settings: normal;
     color: inherit;
     text-decoration: underline;
-    text-decoration-color: ${tokens.borderStrong};
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
     text-underline-offset: 3px;
     overflow-wrap: anywhere;
     &:hover {
