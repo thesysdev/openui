@@ -89,6 +89,7 @@ export const buttonStyles = {
   size: {
     sm: css`
       --_openui-intelligent-button-icon-size: 14px;
+      --_openui-intelligent-button-height: 32px;
       --openui-space-s-m: 12px;
       &.openui-button {
         min-height: 32px;
@@ -99,6 +100,7 @@ export const buttonStyles = {
     `,
     lg: css`
       --openui-space-m: 20px;
+      --_openui-intelligent-button-height: 44px;
       --openui-text-label-default: 560 15px/1.2 ${tokens.font};
       &.openui-button {
         min-height: 44px;
