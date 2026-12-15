@@ -63,6 +63,21 @@ export const listStyles = {
       --_openui-intelligent-list-columns: 24px minmax(0, 1fr);
       --_openui-intelligent-list-column-gap: 12px;
     `,
+    /* Two-character steps ("10", "W1") are pills on one line, in a lane wide enough for them. */
+    pairLane: css`
+      --_openui-intelligent-list-columns: 36px minmax(0, 1fr);
+      --_openui-intelligent-list-column-gap: 12px;
+      --_openui-intelligent-list-line-left: 17.5px;
+      & > li > .openui-intelligent-list-marker > .openui-intelligent-list-marker-chip {
+        white-space: nowrap;
+      }
+      & > li > .openui-intelligent-list-marker--kind-number {
+        justify-self: center;
+        width: auto;
+        min-width: 24px;
+        border-radius: 999px;
+      }
+    `,
     wide: css`
       --_openui-intelligent-list-columns: 76px minmax(0, 1fr);
       --_openui-intelligent-list-column-gap: 16px;

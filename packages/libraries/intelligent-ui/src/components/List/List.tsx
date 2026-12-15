@@ -65,12 +65,15 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
       isListItem(item) && typeof item.props.marker === "string" && item.props.marker.length > 2,
   );
   const chips = items.some((item) => isStep(customMarker(item)));
+  const pairs = items.some((item) => isStep(customMarker(item)) && customMarker(item)!.length > 1);
   const layout = wide
     ? timeline
       ? "wideTimeline"
       : "wide"
     : chips
-      ? "lane"
+      ? pairs
+        ? "pairLane"
+        : "lane"
       : marker === "none"
         ? "stack"
         : marker === "bullet" && !timeline
