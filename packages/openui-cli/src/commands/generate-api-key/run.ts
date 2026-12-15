@@ -6,6 +6,7 @@ import { AuthTelemetryClient } from "../../lib/auth/telemetry";
 import type { CliContext } from "../../lib/context";
 import { resolveInstallPackageManager } from "../../lib/detect-package-manager";
 import { assertValidEnvVarName, DEFAULT_ENV_FILE, upsertEnvVar } from "../../lib/env";
+import { isCi } from "../../lib/telemetry";
 import { GenerateApiKeyTelemetryClient } from "./lib/telemetry";
 
 export interface GenerateApiKeyOptions {
@@ -15,6 +16,13 @@ export interface GenerateApiKeyOptions {
 }
 
 const DEFAULT_ENV_KEY = "THESYS_API_KEY";
+
+/** False over SSH and on Linux without a display: the sign-in callback can't reach the developer. */
+function hasLocalBrowser(): boolean {
+  const e = process.env;
+  if (e["SSH_CONNECTION"] || e["SSH_TTY"]) return false;
+  return process.platform !== "linux" || !!(e["DISPLAY"] || e["WAYLAND_DISPLAY"]);
+}
 
 function resolveProjectName(explicit: string | undefined, cwd: string): string {
   const trimmed = explicit?.trim();
@@ -48,9 +56,11 @@ export async function runGenerateApiKey(
     env_key: envKey,
   });
 
-  // The sign-in happens in a browser and needs a person at the terminal;
-  // without one this would wait on a callback that never arrives.
-  if (!ctx.detectedInteractive) {
+  // The sign-in happens in a browser and needs a person to finish it. A coding agent has no
+  // terminal but runs beside the developer, whose browser opens. CI, scripts and remote machines
+  // have no such browser, and would wait on a callback that never arrives.
+  const localAgent = ctx.activeAgent && !isCi() && hasLocalBrowser();
+  if (!ctx.detectedInteractive && !localAgent) {
     const { dlxCmd } = resolveInstallPackageManager();
     const fileArg = file === DEFAULT_ENV_FILE ? "" : ` --file ${file}`;
     throw new CloudAuthError(
