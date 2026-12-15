@@ -44,6 +44,10 @@ export const listStyles = {
     margin: 0;
     padding: 0;
     list-style: none;
+    line-height: 1.6;
+    .openui-intelligent-card & {
+      line-height: inherit;
+    }
   `,
   /* How wide the marker lane is, and what separates it from the text. */
   layout: {
