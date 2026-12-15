@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
-import { checkIcon, onColor } from "../../shared/color";
+import { checkIcon, onColor, onColorClass } from "../../shared/color";
 import { bg, type Color, type Radius, radius as radiusOf, space } from "../../shared/props";
 import { useThemeMode } from "../../shared/useThemeMode";
 import { names, pressableStyles } from "./pressable.styles";
@@ -56,7 +56,7 @@ export function Pressable({
       tabIndex={0}
       aria-pressed={selected === undefined ? undefined : !!selected}
       aria-disabled={disabled || undefined}
-      className={clsx(pressableStyles.root, names.root)}
+      className={clsx(pressableStyles.root, names.root, onColorClass(background))}
       style={{
         padding: space(padding),
         ["--_openui-intelligent-pressable-padding" as string]: space(padding),

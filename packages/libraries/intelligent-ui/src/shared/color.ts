@@ -1,4 +1,5 @@
 /** Content on a model-chosen raw colour, which doesn't follow the theme. */
+import { css } from "@openuidev/react-components";
 import type { CSSProperties } from "react";
 import { isColorToken } from "./props";
 
@@ -8,7 +9,7 @@ import { isColorToken } from "./props";
 // token reads, are switched on this element for the text inside.
 const INK_TOKENS: Record<string, number> = { ink: 100, muted: 60, faint: 60 };
 const ON_INK = { ink: "light-dark(#ffffff, #0d0d0d)", onInk: "light-dark(#0d0d0d, #ffffff)" };
-const THEME_INK = "var(--openui-text-neutral-primary, oklch(0.097 0 0))";
+const THEME_INK = "var(--_openui-intelligent-theme-ink)";
 // Chart tokens are fixed colors; text is picked against their defaults.
 const CHART_TOKENS: Record<string, string> = {
   chart1: "#0285ff",
@@ -82,6 +83,36 @@ export function onColor(background: unknown): CSSProperties {
     "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
   } as CSSProperties;
 }
+
+const inkMix = (percent: number) =>
+  `color-mix(in srgb, var(--openui-intelligent-ink) ${percent}%, transparent)`;
+
+/** react-components' parts read the fill's text; set on the children, so the fill keeps its ink. */
+const inkContent = css`
+  --_openui-intelligent-theme-ink: var(--openui-text-neutral-primary, oklch(0.097 0 0));
+  & * {
+    --_openui-intelligent-theme-ink: inherit;
+  }
+  & > * {
+    --openui-text-neutral-primary: var(--openui-intelligent-ink);
+    --openui-text-neutral-secondary: var(--openui-intelligent-muted);
+    --openui-text-neutral-tertiary: ${inkMix(20)};
+    --openui-border-default: ${inkMix(6)};
+    --openui-border-interactive: ${inkMix(12)};
+    --openui-border-interactive-emphasis: ${inkMix(30)};
+    --openui-sunk: ${inkMix(4)};
+    --openui-highlight-subtle: ${inkMix(2)};
+    --openui-highlight: ${inkMix(4)};
+  }
+  /* An outline Button keeps its page fill, so its label keeps the page's ink. */
+  & .openui-intelligent-button--variant-outline {
+    --openui-text-neutral-primary: var(--_openui-intelligent-theme-ink);
+  }
+`;
+
+/** Class for a box on a background: the ink fills switch react-components' parts inside. */
+export const onColorClass = (background: unknown) =>
+  typeof background === "string" && background in INK_TOKENS ? inkContent : undefined;
 
 /** Text variables for content on a background. `base` also switches react-components' own. */
 function inkVars(ink: string, onInk: string, base = true): CSSProperties {
