@@ -122,8 +122,10 @@ export const Chart = defineComponent({
       const datasets = series.map((key) => ({
         name: key,
         data: rows
-          .filter((row) => [row[category], row[key]].every((v) => v != null && v !== ""))
-          .map((row) => ({ x: Number(row[category]), y: Number(row[key]) })),
+          .map((row) => ({ x: toNumber(row[category]), y: toNumber(row[key]) }))
+          .filter(
+            (point): point is { x: number; y: number } => point.x !== null && point.y !== null,
+          ),
       }));
       return (
         <ScatterChart
