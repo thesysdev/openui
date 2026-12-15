@@ -54,6 +54,10 @@ export const carouselStyles = {
         inset 0 0 0 1px ${tokens.glassRingHover},
         0 2px 12px rgb(0 0 0 / 8%);
     }
+    & .openui-carousel-button .openui-icon-button:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
+    }
     /* On a touch screen the row is swiped, as in the source app. */
     @media (hover: none) {
       & .openui-carousel-button {
@@ -67,6 +71,10 @@ export const carouselStyles = {
       margin-block: -4px;
       padding-block: 4px;
       overscroll-behavior-x: contain;
+    }
+    &.openui-carousel-content:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: -2px;
     }
   `,
   item: css`

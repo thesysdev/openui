@@ -38,6 +38,8 @@ export const radioGroupStyles = {
       gap: 9px;
       min-height: 28px;
       padding: 0;
+      /* react-components clips here, which cut the focus ring. */
+      overflow: visible;
     }
     & .openui-radio-item {
       width: 17px;
@@ -50,6 +52,10 @@ export const radioGroupStyles = {
     /* Hover is react-components' own: the inner dot fills. */
     & .openui-radio-item:not(:hover) {
       --_openui-radio-item-inner: transparent;
+    }
+    & .openui-radio-item:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
     }
     & .openui-radio-item[data-state="checked"] {
       --_openui-radio-item-stroke: ${tokens.ink};
