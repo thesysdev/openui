@@ -4,7 +4,7 @@ import { names, youTubeStyles } from "./youTube.styles";
 const YT =
   /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([\w-]{11})|^([\w-]{11})(?:[?&#]|$)/;
 // t=90, t=90s, t=1m30s, t=1h2m3s or start=90
-const START = /[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:&|$)/;
+const START = /[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:[&#]|$)/;
 
 function startOf(video: string) {
   const m = START.exec(video);
@@ -27,7 +27,7 @@ export function YouTube({ video, title }: YouTubeProps) {
     <div className={clsx(youTubeStyles.root, names.root)}>
       <iframe
         className={clsx(youTubeStyles.frame, names.frame)}
-        src={`https://www.youtube-nocookie.com/embed/${id}${startOf(video)}`}
+        src={`https://www.youtube-nocookie.com/embed/${id}${startOf(video.trim())}`}
         title={title || "YouTube video"}
         loading="lazy"
         allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
