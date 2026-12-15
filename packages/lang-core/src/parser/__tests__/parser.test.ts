@@ -275,11 +275,18 @@ https://example.com/
     expect(result.root?.props.text).toBe("\nHello # World\nhttps://example.com/\n");
   });
 
-  it("unescapes multiline strings like one-line strings", () => {
+  it("turns an escaped quote into a quote in a multiline string and keeps its other escapes", () => {
     const code = 'root = Title("<p>\n<b id=\\"x\\">a\\\\b\\tc</b>")';
     const result = parse(code, schema);
     expect(result.meta.errors).toHaveLength(0);
-    expect(result.root?.props.text).toBe('<p>\n<b id="x">a\\b\tc</b>');
+    expect(result.root?.props.text).toBe('<p>\n<b id="x">a\\\\b\\tc</b>');
+  });
+
+  it("keeps a script's backslash-n in a multiline string", () => {
+    const code = "root = Title(\"<script>\nvar a = s.split('\\n');\n</script>\")";
+    expect(parse(code, schema).root?.props.text).toBe(
+      "<script>\nvar a = s.split('\\n');\n</script>",
+    );
   });
 
   it("unescapes a multiline string while it streams in", () => {

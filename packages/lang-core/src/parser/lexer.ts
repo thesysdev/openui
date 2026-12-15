@@ -215,18 +215,17 @@ export function tokenize(src: string): Token[] {
         // Let JavaScript's native JSON parser handle all unescaping (\n, \t, \uXXXX, etc.)
         tokens.push({ t: T.Str, v: JSON.parse(validJsonString) });
       } catch {
-        try {
-          // JSON rejects raw line breaks and tabs: escape them and parse again
-          const escaped = validJsonString.replace(/\\[\s\S]|[\u0000-\u001f]/g, (m) =>
-            m.length === 2 ? m : JSON.stringify(m).slice(1, -1),
-          );
-          tokens.push({ t: T.Str, v: JSON.parse(escaped) });
-        } catch {
-          // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
-          // Strip the quotes and return the raw text so the UI doesn't crash
-          const stripped = rawString.replace(/^"|"$/g, "");
-          tokens.push({ t: T.Str, v: stripped });
-        }
+        // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
+        // Strip the quotes and return the raw text so the UI doesn't crash
+        const stripped = rawString.replace(/^"|"$/g, "");
+        // A string that spans lines keeps its escapes as written, except \"
+        const multiline = /[\n\r]/.test(stripped);
+        tokens.push({
+          t: T.Str,
+          v: multiline
+            ? stripped.replace(/\\([\s\S])/g, (m, c) => (c === '"' ? '"' : m))
+            : stripped,
+        });
       }
       continue;
     }
