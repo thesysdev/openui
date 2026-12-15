@@ -66,6 +66,7 @@ export const fieldStyles = {
       border-color: ${interactive};
     }
     & .openui-date-picker-trigger {
+      gap: var(--openui-space-s, 8px);
       background-color: ${subtle};
       box-shadow: none;
     }
