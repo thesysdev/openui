@@ -144,6 +144,30 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
     expect(config.systemPromptOptions).toEqual({ preamble: "Acme." });
   });
 
+  it("moves a spec's own promptOptions (openui generate --spec) to systemPromptOptions", () => {
+    const config = parseBlock(
+      generateSystemPrompt({
+        cloud: true,
+        library: {
+          ...library,
+          promptOptions: { preamble: "Acme.", bindings: true },
+        } as LibrarySpec,
+      }),
+    );
+    expect(config.chatLibrary).toEqual(library);
+    expect(config.systemPromptOptions).toEqual({ preamble: "Acme." });
+  });
+
+  it("promptOptions in both the spec and the option throws", () => {
+    expect(() =>
+      generateSystemPrompt({
+        cloud: true,
+        library: { ...library, promptOptions: { preamble: "A." } } as LibrarySpec,
+        promptOptions: { preamble: "B." },
+      }),
+    ).toThrowError(/promptOptions was given twice/);
+  });
+
   it("promptOptions without a library throws", () => {
     expect(() =>
       generateSystemPrompt({
