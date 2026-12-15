@@ -45,8 +45,11 @@ export const radioGroupStyles = {
       margin: 0;
       --_openui-radio-item-stroke: ${tokens.muted};
       --_openui-radio-item-fill: transparent;
-      --_openui-radio-item-inner: transparent;
       --_openui-radio-item-hover-inner: ${tokens.hover};
+    }
+    /* Hover is react-components' own: the inner dot fills. */
+    & .openui-radio-item:not(:hover) {
+      --_openui-radio-item-inner: transparent;
     }
     & .openui-radio-item[data-state="checked"] {
       --_openui-radio-item-stroke: ${tokens.ink};
@@ -89,6 +92,8 @@ export const radioGroupStyles = {
     & .openui-option-cards-card {
       box-sizing: border-box;
       padding: 14px 16px;
+    }
+    & .openui-option-cards-card:not(:hover) {
       border-color: ${tokens.border};
     }
     & .openui-option-cards-card[aria-checked="true"] {
