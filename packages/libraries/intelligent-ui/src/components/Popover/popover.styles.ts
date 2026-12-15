@@ -48,5 +48,10 @@ export const popoverStyles = {
     color: ${tokens.ink};
     box-shadow: ${tokens.shadow};
     font: 440 14px/1.5 ${tokens.font};
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    & > * {
+      flex-shrink: 0;
+    }
   `,
 };

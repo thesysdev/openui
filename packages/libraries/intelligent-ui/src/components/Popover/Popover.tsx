@@ -32,7 +32,7 @@ export interface PopoverProps {
  */
 export function Popover({ trigger, children }: PopoverProps) {
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const [at, setAt] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -56,11 +56,14 @@ export function Popover({ trigger, children }: PopoverProps) {
     if (!open || !button.current || !panel.current) return;
     const r = button.current.getBoundingClientRect();
     const { width, height } = panel.current.getBoundingClientRect();
-    const fitsBelow = r.bottom + GAP + height <= window.innerHeight - EDGE;
-    const fitsAbove = r.top - GAP - height >= EDGE;
-    const top = !fitsBelow && fitsAbove ? r.top - GAP - height : r.bottom + GAP;
+    const below = window.innerHeight - EDGE - r.bottom - GAP;
+    const above = r.top - GAP - EDGE;
+    // When it fits on neither side, it goes where there is more room and scrolls.
+    const up = height > below && (height <= above || above > below);
+    const maxHeight = Math.max(up ? above : below, 0);
+    const top = up ? r.top - GAP - Math.min(height, maxHeight) : r.bottom + GAP;
     const left = Math.min(Math.max(EDGE, r.left), window.innerWidth - width - EDGE);
-    setAt({ left: Math.max(EDGE, left), top });
+    setAt({ left: Math.max(EDGE, left), top, maxHeight });
   }, [open]);
 
   useEffect(() => {
@@ -116,7 +119,11 @@ export function Popover({ trigger, children }: PopoverProps) {
             tabIndex={-1}
             className={clsx(popoverStyles.panel, names.panel, portalThemeClassName)}
             // Measured first (hidden), then placed: see the layout effect above.
-            style={at ? { left: at.left, top: at.top } : { left: 0, top: 0, visibility: "hidden" }}
+            style={
+              at
+                ? { left: at.left, top: at.top, maxHeight: at.maxHeight }
+                : { left: 0, top: 0, visibility: "hidden" }
+            }
             data-theme={
               button.current?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined
             }
