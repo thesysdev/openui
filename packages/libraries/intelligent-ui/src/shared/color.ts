@@ -80,6 +80,10 @@ export function onColor(background: unknown): CSSProperties {
   const darkInk = ink !== "#ffffff";
   return {
     ...inkVars(ink, darkInk ? "#ffffff" : "#0d0d0d"),
+    // A colour leaves no room for dimmer text: secondary text is as strong as the rest.
+    "--openui-intelligent-muted": ink,
+    "--openui-intelligent-faint": ink,
+    "--openui-text-neutral-secondary": ink,
     "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
   } as CSSProperties;
 }
