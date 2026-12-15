@@ -12,6 +12,7 @@ import {
   enterSubmit,
   FormEntryContext,
   useFieldName,
+  useMountedForm,
   writtenVariables,
   type FormEntry,
 } from "../controls";
@@ -45,6 +46,7 @@ export const Form = defineComponent({
       }),
       [],
     );
+    useMountedForm(name, entry.variables);
     return (
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={name}>
