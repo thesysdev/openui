@@ -38,7 +38,7 @@ export function Photo(props: PhotoProps) {
   // (an absent or rejected src is empty, not loaded).
   const state = current && loaded === current ? "loaded" : settled ? "empty" : undefined;
   const ratio =
-    typeof props.aspectRatio === "number" && props.aspectRatio > 0.2 && props.aspectRatio < 5
+    typeof props.aspectRatio === "number" && props.aspectRatio >= 0.2 && props.aspectRatio <= 5
       ? props.aspectRatio
       : 1.5;
   return (
