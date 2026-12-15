@@ -96,6 +96,10 @@ export const radioGroupStyles = {
     & .openui-option-cards-card:not(:hover) {
       border-color: ${tokens.border};
     }
+    & .openui-option-cards-card:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
+    }
     & .openui-option-cards-card[aria-checked="true"] {
       border-color: ${tokens.ink};
       background-color: ${tokens.pressed};
