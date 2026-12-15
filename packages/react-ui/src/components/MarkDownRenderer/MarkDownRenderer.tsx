@@ -47,7 +47,7 @@ export const MarkDownRenderer = memo((props: MarkDownRendererProps) => {
   const { mode } = useTheme();
   const theme = mode === "dark" ? vscDarkPlus : oneLight;
   const components: Components = {
-    code({ className, children, ...props }) {
+    code({ className, children, node: _node, ...props }) {
       const match = /language-(\w+)/.exec(className || "");
 
       if (match || (!className && String(children).includes("\n"))) {
@@ -62,7 +62,7 @@ export const MarkDownRenderer = memo((props: MarkDownRendererProps) => {
         </code>
       );
     },
-    a({ href, children, ...props }) {
+    a({ href, children, node: _node, ...props }) {
       return (
         <a
           href={href}
