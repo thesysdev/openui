@@ -1,5 +1,11 @@
 # @openuidev/cli
 
+## 0.6.5
+
+### Patch Changes
+
+- [#1966](https://github.com/thesysdev/openui/pull/1966) [`2a30ca8`](https://github.com/thesysdev/openui/commit/2a30ca8c85444f273eed3ba756c50d343e5a08b8) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `generate-api-key` runs when a coding agent is detected on your own machine: the browser sign-in opens for you, and the key is written to `.env` without being printed. In CI, over SSH, on Linux without a display, or with no terminal and no agent, it still stops with the "run this in a terminal" message. `openui create` accepts the same project name as an argument and with `--name`.
+
 ## 0.6.4
 
 ### Patch Changes
