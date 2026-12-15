@@ -25,6 +25,9 @@ export const Select = defineComponent({
     const field = useField(name, props.value);
     const value = field.value == null ? "" : String(field.value);
     const rules = useFieldRules(name, props.rules, value);
+    const options = optionList(props.options);
+    // A held value that is not an option is listed too, so the field shows it instead of nothing.
+    const stray = value !== "" && !options.some((o) => o.value === value);
     return (
       <Field label={props.label} required={rules.required} error={rules.error}>
         {/* Always a string, so Radix keeps it controlled: "" shows the placeholder. */}
@@ -49,11 +52,12 @@ export const Select = defineComponent({
             <SelectValue placeholder={props.placeholder ?? "Choose…"} />
           </SelectTrigger>
           <SelectContent className={clsx(fieldStyles.menu, fieldNames.menu)}>
-            {optionList(props.options).map((o, i) => (
+            {options.map((o, i) => (
               <SelectItem key={`${o.value}-${i}`} value={o.value}>
                 {o.label}
               </SelectItem>
             ))}
+            {stray && <SelectItem value={value}>{value}</SelectItem>}
           </SelectContent>
         </RCSelect>
       </Field>
