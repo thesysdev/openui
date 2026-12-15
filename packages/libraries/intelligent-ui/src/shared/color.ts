@@ -2,6 +2,7 @@
 import { css } from "@openuidev/react-components";
 import type { CSSProperties } from "react";
 import { isColorToken } from "./props";
+import { tokens } from "./tokens";
 
 // Solid ink backgrounds are dark in light mode and light in dark mode. ThemeProvider sets
 // color-scheme, so light-dark() picks the readable text for the mode the answer renders in.
@@ -71,7 +72,7 @@ export function onColor(background: unknown): CSSProperties {
   if (typeof background !== "string") return {};
   if (background in INK_TOKENS)
     return {
-      ...inkVars(ON_INK.ink, ON_INK.onInk, false),
+      ...inkVars(ON_INK.ink, ON_INK.onInk),
       background: `color-mix(in srgb, ${THEME_INK} ${INK_TOKENS[background]}%, transparent)`,
     };
   if (isColorToken(background) && !(background in CHART_TOKENS)) return {};
@@ -83,23 +84,51 @@ export function onColor(background: unknown): CSSProperties {
     // A colour leaves no room for dimmer text: secondary text is as strong as the rest.
     "--openui-intelligent-muted": ink,
     "--openui-intelligent-faint": ink,
-    "--openui-text-neutral-secondary": ink,
     "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
   } as CSSProperties;
 }
 
 const inkMix = (percent: number) =>
   `color-mix(in srgb, var(--openui-intelligent-ink) ${percent}%, transparent)`;
+const THEME = {
+  ink: "var(--_openui-intelligent-theme-ink)",
+  muted: "var(--_openui-intelligent-theme-muted)",
+};
 
-/** react-components' parts read the fill's text; set on the children, so the fill keeps its ink. */
-const inkContent = css`
+/** react-components' parts read the switched text; parts that keep the page fill keep its text. */
+const onColorContent = css`
   --_openui-intelligent-theme-ink: var(--openui-text-neutral-primary, oklch(0.097 0 0));
+  --_openui-intelligent-theme-muted: var(--openui-text-neutral-secondary, oklch(0.097 0 0 / 0.6));
   & * {
     --_openui-intelligent-theme-ink: inherit;
+    --_openui-intelligent-theme-muted: inherit;
   }
   & > * {
     --openui-text-neutral-primary: var(--openui-intelligent-ink);
     --openui-text-neutral-secondary: var(--openui-intelligent-muted);
+  }
+  & .openui-intelligent-button--variant-outline {
+    --openui-text-neutral-primary: ${THEME.ink};
+  }
+  & .openui-intelligent-segmented-control-option[aria-checked="true"] {
+    --_openui-intelligent-segment-fill: ${tokens.canvas};
+    --openui-intelligent-ink: ${THEME.ink};
+    --openui-text-neutral-primary: ${THEME.ink};
+  }
+  & .openui-intelligent-flashcard-face--side-front {
+    color: ${THEME.ink};
+    --openui-intelligent-ink: ${THEME.ink};
+    --openui-intelligent-muted: ${THEME.muted};
+    --openui-intelligent-faint: ${THEME.muted};
+    --openui-intelligent-on-ink: var(--openui-foreground, oklch(0.994 0 89.876));
+    --openui-text-neutral-primary: ${THEME.ink};
+    --openui-text-neutral-secondary: ${THEME.muted};
+  }
+`;
+
+/** On an ink fill, fields and tables also take their borders and fills from the switched ink. */
+const inkContent = css`
+  & > * {
     --openui-text-neutral-tertiary: ${inkMix(20)};
     --openui-border-default: ${inkMix(6)};
     --openui-border-interactive: ${inkMix(12)};
@@ -108,28 +137,23 @@ const inkContent = css`
     --openui-highlight-subtle: ${inkMix(2)};
     --openui-highlight: ${inkMix(4)};
   }
-  /* An outline Button keeps its page fill, so its label keeps the page's ink. */
-  & .openui-intelligent-button--variant-outline {
-    --openui-text-neutral-primary: var(--_openui-intelligent-theme-ink);
-  }
 `;
 
-/** Class for a box on a background: the ink fills switch react-components' parts inside. */
-export const onColorClass = (background: unknown) =>
-  typeof background === "string" && background in INK_TOKENS ? inkContent : undefined;
+/** Classes for a box on a background (with `onColor` for its style). */
+export function onColorClass(background: unknown): string[] | undefined {
+  if (typeof background !== "string") return undefined;
+  if (background in INK_TOKENS) return [onColorContent, inkContent];
+  if (isColorToken(background) && !(background in CHART_TOKENS)) return undefined;
+  return contrastOn(background) ? [onColorContent] : undefined;
+}
 
-/** Text variables for content on a background. `base` also switches react-components' own. */
-function inkVars(ink: string, onInk: string, base = true): CSSProperties {
+/** Text variables on a background; `onColorClass` hands them to react-components' parts. */
+function inkVars(ink: string, onInk: string): CSSProperties {
   return {
     color: ink,
     "--openui-intelligent-ink": ink,
     "--openui-intelligent-muted": `color-mix(in srgb, ${ink} 72%, transparent)`,
     "--openui-intelligent-faint": `color-mix(in srgb, ${ink} 55%, transparent)`,
-    // react-components' parts inside (a field, a chart) read these, so they switch too.
-    ...(base && {
-      "--openui-text-neutral-primary": ink,
-      "--openui-text-neutral-secondary": `color-mix(in srgb, ${ink} 72%, transparent)`,
-    }),
     "--openui-intelligent-on-ink": onInk,
   } as CSSProperties;
 }
