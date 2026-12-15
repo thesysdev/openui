@@ -15,5 +15,17 @@ export const formStyles = {
     & > .openui-intelligent-button:last-child {
       margin-top: calc(${tokens.actionGap} - ${tokens.fieldGap});
     }
+    /* A Label in a form reads as a field label and sits with the group it names. */
+    && .openui-intelligent-label {
+      color: ${tokens.ink};
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 560;
+      font-variation-settings: normal;
+      letter-spacing: normal;
+    }
+    & > .openui-intelligent-label + * {
+      margin-top: calc(${tokens.controlGap} - ${tokens.fieldGap});
+    }
   `,
 };
