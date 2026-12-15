@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useThemeMode } from "../../shared/useThemeMode";
 import { htmlViewStyles, names } from "./htmlView.styles";
 
@@ -45,7 +45,7 @@ const AUTO_START = 360;
 // parent can ask again ("openui-intelligent-html-view-measure"): a server-rendered frame may
 // report before the app is listening. A page sized from the viewport (100vh plus
 // padding) would grow with the view forever, so its html/body heights are released.
-const REPORTER = `<script>(function(){var last=0,vh=0,over=null;function size(){return Math.ceil(document.documentElement.getBoundingClientRect().height)}function fit(){[document.documentElement,document.body].forEach(function(x){if(x){x.style.setProperty("min-height","0","important");x.style.setProperty("height","auto","important")}})}function send(){var h=size(),v=innerHeight,o=h-v,tied=o>1&&over!==null&&v!==vh&&Math.abs(o-over)<=1;vh=v;over=o;if(tied){fit();h=size();if(h>=last)return}if(Math.abs(h-last)>1){last=h;parent.postMessage({type:"openui-intelligent-html-view-height",height:h},"*")}}addEventListener("message",function(e){if(e.source===parent&&e.data==="openui-intelligent-html-view-measure"){last=0;send()}});addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement);send()})()</script>`;
+const REPORTER = `<script>(function(){var last=0,vh=0,over=null;function size(){return Math.ceil(document.documentElement.getBoundingClientRect().height)}function fit(){[document.documentElement,document.body].forEach(function(x){if(x){x.style.setProperty("min-height","0","important");x.style.setProperty("height","auto","important")}})}function send(){var h=size(),v=innerHeight,o=h-v,tied=o>1&&over!==null&&v!==vh&&Math.abs(o-over)<=1;vh=v;over=o;if(tied){fit();h=size();if(h>=last)return}if(Math.abs(h-last)>1){last=h;parent.postMessage({type:"openui-intelligent-html-view-height",height:h},"*")}}addEventListener("message",function(e){if(e.source!==parent)return;if(e.data==="openui-intelligent-html-view-measure"){last=0;send()}else if(e.data&&e.data.type==="openui-intelligent-html-view-scheme")document.documentElement.style.colorScheme=e.data.scheme});addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement);send()})()</script>`;
 
 // Links and refresh tags would swap the page for another site, outside the CSP;
 // in a srcdoc frame even a "#" link loads the app's own URL.
@@ -67,7 +67,17 @@ export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
       ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, height))
       : null;
   const [measured, setMeasured] = useState<number | null>(null);
-  const srcDoc = useMemo(() => documentFor(html, scheme), [html, scheme]);
+  // A theme change is sent to the running page, so it keeps its state.
+  const [page, setPage] = useState(() => ({ html, srcDoc: documentFor(html, scheme) }));
+  if (page.html !== html) setPage({ html, srcDoc: documentFor(html, scheme) });
+  const srcDoc = page.html === html ? page.srcDoc : documentFor(html, scheme);
+  const sendScheme = useCallback(() => {
+    frame.current?.contentWindow?.postMessage(
+      { type: "openui-intelligent-html-view-scheme", scheme },
+      "*",
+    );
+  }, [scheme]);
+  useEffect(sendScheme, [sendScheme]);
 
   useEffect(() => {
     if (fixed) return;
@@ -102,6 +112,7 @@ export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
           title={title || "Interactive view"}
           sandbox="allow-scripts"
           srcDoc={srcDoc}
+          onLoad={sendScheme}
           referrerPolicy="no-referrer"
           loading="lazy"
         />
