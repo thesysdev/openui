@@ -264,6 +264,9 @@ export function useFieldName(label: unknown, statementId: string | undefined, fa
       claims.delete(id);
     };
   }, [claims, id]);
+  // State saved before unlabelled fields and inline forms had readable keys sits under the id.
+  if (!statementId && !(typeof label === "string" && label) && renderer(form, id) !== undefined)
+    return id;
   if (shared) return index ? `${shared} ${index + 1}` : shared;
   return statementId || id;
 }
