@@ -4,7 +4,7 @@
 // small panel anchored to it (a popover, never a sheet) listing the options, the chosen one ticked;
 // picking one stores its value and closes the menu.
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
+import OpenUIIntelligentUI
 import SwiftUI
 
 /// Dropdown, for long option lists.

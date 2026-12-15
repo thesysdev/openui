@@ -55,27 +55,15 @@ public enum IntelligentUI {
     ]
 
     /// The live components supplied by OpenUIIntelligentUIApp in the full library.
-    @_spi(OpenUIIntelligentUIParts) public struct AppComponents {
-        let input, textArea, select, slider, datePicker, timer, form, flashcard, celebration: any OpenUIComponentType.Type
+    package typealias AppComponents = (
+        input: any OpenUIComponentType.Type, textArea: any OpenUIComponentType.Type,
+        select: any OpenUIComponentType.Type, slider: any OpenUIComponentType.Type,
+        datePicker: any OpenUIComponentType.Type, timer: any OpenUIComponentType.Type,
+        form: any OpenUIComponentType.Type, flashcard: any OpenUIComponentType.Type,
+        celebration: any OpenUIComponentType.Type
+    )
 
-        public init(input: any OpenUIComponentType.Type, textArea: any OpenUIComponentType.Type,
-                    select: any OpenUIComponentType.Type, slider: any OpenUIComponentType.Type,
-                    datePicker: any OpenUIComponentType.Type, timer: any OpenUIComponentType.Type,
-                    form: any OpenUIComponentType.Type, flashcard: any OpenUIComponentType.Type,
-                    celebration: any OpenUIComponentType.Type) {
-            self.input = input
-            self.textArea = textArea
-            self.select = select
-            self.slider = slider
-            self.datePicker = datePicker
-            self.timer = timer
-            self.form = form
-            self.flashcard = flashcard
-            self.celebration = celebration
-        }
-    }
-
-    @_spi(OpenUIIntelligentUIParts) public static func _library(_ app: AppComponents) -> OpenUILibrary {
+    package static func makeLibrary(_ app: AppComponents) -> OpenUILibrary {
         let inputs = inputs(app)
         let play = play(app)
         let groups = [

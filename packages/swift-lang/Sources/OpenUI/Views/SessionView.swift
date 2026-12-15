@@ -4,17 +4,17 @@
 // opens one); any other link (`tel:`, `mailto:`) goes to the app's `openURL` around the view.
 import SwiftUI
 
-@_spi(OpenUIApp) public struct SessionView<Content: View>: View {
+package struct SessionView<Content: View>: View {
     let session: OpenUISession
     let content: (OpenUIViewScope) -> Content
     @Environment(\.openURL) private var outerOpenURL
 
-    public init(session: OpenUISession, content: @escaping (OpenUIViewScope) -> Content) {
+    package init(session: OpenUISession, content: @escaping (OpenUIViewScope) -> Content) {
         self.session = session
         self.content = content
     }
 
-    public var body: some View {
+    package var body: some View {
         // The query is read here, so the slots are drawn again when it changes.
         let scope = OpenUIViewScope(query: session.query, session: session)
         slots(scope)

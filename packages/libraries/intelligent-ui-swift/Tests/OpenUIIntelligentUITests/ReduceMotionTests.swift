@@ -1,7 +1,7 @@
 // The library's one Reduce Motion value (Theme/ReduceMotion.swift). Users get
 // the system's setting; only tests, through @testable, pin it.
 import Foundation
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 import SwiftUI
 import Testing
 

@@ -13,14 +13,14 @@ import AppKit
 #endif
 
 /// A size, a CSS line height in points (nil inherits it), a CSS weight and tracking.
-@_spi(OpenUIIntelligentUIParts) public struct TextMetrics: Equatable, Sendable {
+package struct TextMetrics: Equatable, Sendable {
     var size: CGFloat
     var height: CGFloat?
     var weight: CGFloat = 400
     var tracking: CGFloat = 0
 
     /// `factor` is the CSS unitless line height.
-    public init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
+    package init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
         self.size = size
         height = factor.map { size * $0 }
         self.weight = weight
@@ -200,7 +200,7 @@ extension ExactText {
 /// How a run of words draws: its metrics and colour, the marks the whole
 /// text has (italic, line-through, tabular figures), and the weight its
 /// `**strong**` runs take (upstream's `--_openui-intelligent-strong-weight`).
-@_spi(OpenUIIntelligentUIParts) public struct WordStyle: Equatable, Sendable {
+package struct WordStyle: Equatable, Sendable {
     var metrics: TextMetrics
     var color: ThemeColor
     var italic = false
@@ -229,7 +229,7 @@ extension ExactText {
 }
 
 extension WordStyle {
-    public init(metrics: TextMetrics, color: ThemeColor) {
+    package init(metrics: TextMetrics, color: ThemeColor) {
         self.init(metrics: metrics, color: color, italic: false)
     }
 }
@@ -241,7 +241,7 @@ extension EnvironmentValues {
 }
 
 /// Words with inline marks, drawn in one style, selectable.
-@_spi(OpenUIIntelligentUIParts) public struct StyledWords: View {
+package struct StyledWords: View {
     let words: AttributedString
     var style: WordStyle
     /// Collapse whitespace as CSS does; `true` keeps line breaks
@@ -251,7 +251,7 @@ extension EnvironmentValues {
     private let exact: ExactText
     @Environment(\.intelligentTheme) private var theme
 
-    public init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
+    package init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
         self.words = words
         self.style = style
         self.preserveLines = preserveLines
@@ -262,7 +262,7 @@ extension EnvironmentValues {
         self.init(words, style: WordStyle(metrics: metrics, color: color, strong: strong))
     }
 
-    public var body: some View {
+    package var body: some View {
         let (text, isEmpty) = rendered(theme: theme)
         text
             .foregroundStyle(style.color.color)

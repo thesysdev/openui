@@ -5,7 +5,7 @@ import Foundation
 import OpenUI
 import SwiftUI
 import XCTest
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 import OpenUIIntelligentUIApp
 
 @MainActor

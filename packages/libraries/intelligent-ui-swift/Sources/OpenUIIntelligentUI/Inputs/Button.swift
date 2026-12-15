@@ -5,15 +5,15 @@
 import OpenUI
 import SwiftUI
 
-@_spi(OpenUIIntelligentUIParts) public enum OIUButtonVariant: String, OpenUIChoice {
+package enum OIUButtonVariant: String, OpenUIChoice {
     case solid, outline, soft, ghost
 }
 
-@_spi(OpenUIIntelligentUIParts) public enum OIUButtonColor: String, OpenUIChoice {
+package enum OIUButtonColor: String, OpenUIChoice {
     case primary, danger, success
 }
 
-@_spi(OpenUIIntelligentUIParts) public enum OIUButtonSize: String, OpenUIChoice {
+package enum OIUButtonSize: String, OpenUIChoice {
     case sm, md, lg
 }
 
@@ -41,13 +41,13 @@ struct OIUButton: View {
 }
 
 /// Button's look for one variant, size and colour (button.styles.ts).
-@_spi(OpenUIIntelligentUIParts) public struct ButtonLook: Equatable {
+package struct ButtonLook: Equatable {
     var variant: OIUButtonVariant = .solid
     var size: OIUButtonSize = .md
     /// danger or success; primary, the default, is no tone.
     var tone: OIUButtonColor?
 
-    public init(variant: OIUButtonVariant = .solid, size: OIUButtonSize = .md, color: OIUButtonColor? = nil) {
+    package init(variant: OIUButtonVariant = .solid, size: OIUButtonSize = .md, color: OIUButtonColor? = nil) {
         self.variant = variant
         self.size = size
         tone = color == .primary ? nil : color
@@ -125,7 +125,7 @@ struct OIUButton: View {
 }
 
 /// A Button drawn: the pill, its optional leading glyph and label.
-@_spi(OpenUIIntelligentUIParts) public struct OIUButtonView: View {
+package struct OIUButtonView: View {
     let label: String
     var icon: String?
     let look: ButtonLook
@@ -134,7 +134,7 @@ struct OIUButton: View {
     let press: OpenUIPress
     @Environment(\.intelligentTheme) private var theme
 
-    public var body: some View {
+    package var body: some View {
         let ink = look.label(theme)
         OpenUIPressButton(press) {
             HStack(spacing: ButtonLook.iconGap) {
@@ -156,7 +156,7 @@ struct OIUButton: View {
 
 extension OIUButtonView {
     /// Timer's controls run locally.
-    public init(label: String, icon: String? = nil, look: ButtonLook, block: Bool = false, enabled: Bool,
+    package init(label: String, icon: String? = nil, look: ButtonLook, block: Bool = false, enabled: Bool,
          press: @escaping @MainActor () -> Void) {
         self.init(label: label, icon: icon, look: look, block: block, enabled: enabled, press: .init(local: label, press))
     }

@@ -265,7 +265,7 @@ extension IntelligentTheme {
     /// What an open panel (Popover, Select's menu, DatePicker's calendar) stands on: the canvas,
     /// lifted a step in dark mode, where a canvas panel would merge with the page and the cards
     /// behind it. In light mode the system's shadow sets it off.
-    @ViewBuilder @_spi(OpenUIIntelligentUIParts) public func panelBackground(_ scheme: ColorScheme) -> some View {
+    @ViewBuilder package func panelBackground(_ scheme: ColorScheme) -> some View {
         ZStack {
             canvas.color
             if scheme == .dark { surfaceStrong.color }
@@ -277,10 +277,10 @@ extension IntelligentTheme {
 /// leaves from. On iOS a fixed edge keeps the panel on that side however little room there is
 /// (a field near the bottom got a panel a few rows tall), so nil lets the system place it where
 /// it fits.
-@_spi(OpenUIIntelligentUIParts) public enum OIUPanelEdge {
+package enum OIUPanelEdge {
     #if os(iOS)
-    public static let below: Edge? = nil
+    package static let below: Edge? = nil
     #else
-    public static let below = Edge.bottom
+    package static let below = Edge.bottom
     #endif
 }

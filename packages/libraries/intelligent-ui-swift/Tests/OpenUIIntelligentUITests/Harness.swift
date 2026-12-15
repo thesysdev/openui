@@ -4,7 +4,7 @@
 // internals, so this file imports OpenUI with `@testable`.
 #if os(macOS)
 import AppKit
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 import SwiftUI
 import CoreML
 import Vision
@@ -391,7 +391,8 @@ final class Drawn {
 
     /// Puts the keyboard focus in the `index`th field of a type (Input or TextArea): clicks its
     /// control `y` points under the top of its box (48: the middle of a labelled Input's control).
-    /// Use the native responder for text controls, where mouseDown can block waiting for mouseUp.
+    /// A synthesized click does not reach TextArea's text view and can block waiting for mouseUp
+    /// in Input. Make the native text control the first responder, as a click would.
     func focus(_ typeName: String, _ index: Int = 0, y: CGFloat = 48) throws {
         let frames = placed(typeName)
         guard frames.indices.contains(index) else { throw LookupError(description: "no \(typeName) #\(index) in \(mounted)") }

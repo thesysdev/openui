@@ -8,7 +8,7 @@
 // value does, then through the rule.
 import Foundation
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 import Testing
 
 private struct Case {

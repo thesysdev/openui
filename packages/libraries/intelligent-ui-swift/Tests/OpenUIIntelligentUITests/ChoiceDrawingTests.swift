@@ -8,7 +8,7 @@ import AppKit
 import OpenUI
 import SwiftUI
 import XCTest
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 @testable import OpenUIIntelligentUIApp
 
 @MainActor

@@ -5,7 +5,7 @@
 // values in the form and register their rules; a send inside checks the fields on screen first and
 // carries the form's values.
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
+import OpenUIIntelligentUI
 import SwiftUI
 
 /// Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.

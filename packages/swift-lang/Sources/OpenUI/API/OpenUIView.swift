@@ -1,7 +1,7 @@
 // react-lang Renderer.tsx (RendererProps: response, library, isStreaming, toolProvider,
 // initialState, onAction, onError, onStateUpdate, children). One view per message.
 import SwiftUI
-@_spi(OpenUIApp) import OpenUI
+import OpenUI
 
 /// Renders one OpenUI message (react-lang `Renderer`); set it up with the `.openUI...` modifiers.
 /// `Content` is what the view shows: `OpenUIDefaultContent` unless a `content` closure composes

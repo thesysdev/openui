@@ -3,7 +3,7 @@
 // each source, and the inline slots of the text components.
 import Foundation
 import XCTest
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 
 @MainActor
 final class MarkdownReplayTests: XCTestCase {

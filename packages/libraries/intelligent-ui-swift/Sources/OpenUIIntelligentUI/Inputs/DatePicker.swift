@@ -5,7 +5,7 @@
 // outside min..max is refused with upstream's message ("Choose Jan 5, 2026 or later"); the calendar
 // also greys those days out.
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
+import OpenUIIntelligentUI
 import SwiftUI
 
 /// Dates, min and max are "YYYY-MM-DD". rules takes only required.

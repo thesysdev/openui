@@ -5,7 +5,7 @@
 // type.
 import CoreGraphics
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 import Testing
 
 @MainActor struct SvgAttributeTests {

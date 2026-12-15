@@ -6,14 +6,14 @@ import SwiftUI
 // Reduce Motion on, so without this a test could only ever take whichever
 // path its machine's setting picks.
 //
-// App components read the resolved value through SPI. The override stays internal.
+// Both targets read the resolved value. Only this module and its tests can set the override.
 extension EnvironmentValues {
     /// Set only by tests. Nil, the default, follows the system.
     @Entry var reduceMotionOverride: Bool? = nil
 
     /// Whether to take the reduced path. Every Reduce Motion branch reads
     /// this and never `accessibilityReduceMotion` directly.
-    @_spi(OpenUIIntelligentUIParts) public var reducesMotion: Bool {
+    package var reducesMotion: Bool {
         ReduceMotion.resolve(override: reduceMotionOverride, system: accessibilityReduceMotion)
     }
 }

@@ -4,7 +4,7 @@
 // expected value is what react-lang (on lang-core) does for the same program.
 #if os(macOS)
 import AppKit
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 @testable import OpenUIApp
 import SwiftUI
 import XCTest

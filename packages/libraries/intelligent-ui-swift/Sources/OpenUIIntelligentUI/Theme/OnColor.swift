@@ -3,7 +3,7 @@
 // irrelevant to its choice of ink.
 import Foundation
 
-@_spi(OpenUIIntelligentUIParts) public func onColor(_ background: String) -> ThemeColor? {
+package func onColor(_ background: String) -> ThemeColor? {
     let text = JSWhitespace.trim(background)
     let rgb: ThemeColor
     if text.hasPrefix("#") {

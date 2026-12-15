@@ -6,9 +6,9 @@ import OpenUI
 import SwiftUI
 
 /// The props a container draws with.
-@_spi(OpenUIIntelligentUIParts) public struct PanelProps {
+package struct PanelProps {
     /// `form`: the library's Form, a column whose closing action sits further down.
-    public enum Kind { case col, row, box, card, form }
+    package enum Kind { case col, row, box, card, form }
 
     var kind: Kind
     var children: [OIUNode] = []
@@ -27,17 +27,17 @@ import SwiftUI
 }
 
 extension PanelProps {
-    public init(kind: Kind, children: [OIUNode], gap: Double?) {
+    package init(kind: Kind, children: [OIUNode], gap: Double?) {
         self.init(kind: kind, children: children, row: false, gap: gap)
     }
 }
 
 /// A container: its colour scope (a Box's background sets readable ink for
 /// its content), the viewport at the root, and the panel.
-@_spi(OpenUIIntelligentUIParts) public struct LayoutContainer: View {
+package struct LayoutContainer: View {
     let props: PanelProps
 
-    public init(props: PanelProps) {
+    package init(props: PanelProps) {
         self.props = props
     }
 
@@ -48,7 +48,7 @@ extension PanelProps {
     @Environment(\.layoutSlot) private var slot
     @State private var rootViewport: CGSize?
 
-    public var body: some View {
+    package var body: some View {
         let background = props.kind == .box ? props.background : nil
         let raw = ColorValue.background(background)
         let contrast = background.flatMap { onColor($0.text) }

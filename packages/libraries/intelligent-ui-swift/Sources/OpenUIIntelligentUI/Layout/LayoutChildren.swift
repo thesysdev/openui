@@ -9,14 +9,14 @@ import OpenUI
 import SwiftUI
 
 /// One flex item of a container: a component, or a run of text.
-@_spi(OpenUIIntelligentUIParts) public struct LayoutChild: Identifiable {
+package struct LayoutChild: Identifiable {
     enum Content {
         case child(OpenUIChild)
         case text(String)
     }
 
     /// The item's position in the list, as upstream's `key={i}`; a text run's first position.
-    public let id: Int
+    package let id: Int
     let content: Content
     /// The component before this one, skipping text and components that
     /// render nothing in place (CSS sibling selectors skip both).
@@ -29,7 +29,7 @@ import SwiftUI
     /// The flex items of a children list. Upstream renders adjacent text
     /// nodes, which CSS collects into one anonymous flex item, so adjacent
     /// strings, numbers and booleans are one text whose whitespace collapses.
-    @MainActor public static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
+    @MainActor package static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
         var children: [LayoutChild] = []
         var previous: OpenUIChild?
         var text = ""
@@ -84,7 +84,7 @@ extension OIUNode {
 
 extension LayoutChild {
     /// The child as a view. A text run draws as body text.
-    @MainActor public func draw() -> some View {
+    @MainActor package func draw() -> some View {
         Group {
             switch content {
             case let .text(string): Text(verbatim: string)
@@ -291,7 +291,7 @@ extension View {
     }
 
     /// `clipContainer` for a control: the whole clipped shape takes presses.
-    @_spi(OpenUIIntelligentUIParts) public func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
+    package func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
         clipShape(bounds).contentShape(.interaction, bounds).compositingGroup()
     }
 }
@@ -309,7 +309,7 @@ public extension View {
 /// The system font at a CSS weight (the system font is variable: its `wght`
 /// axis takes any weight).
 @MainActor
-@_spi(OpenUIIntelligentUIParts) public func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
+package func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
     Font(layoutPlatformFont(size: size, weight: weight))
 }
 
@@ -337,7 +337,7 @@ extension View {
     /// CSS `line-height` in points for text of `size`: the space beyond the
     /// font's own line height goes between lines. (CSS also puts half of it
     /// above the first line and below the last; SwiftUI's line spacing does not.)
-    @_spi(OpenUIIntelligentUIParts) public func layoutLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
+    package func layoutLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
         lineSpacing(max(0, points - naturalLineHeight(size: size)))
     }
 }

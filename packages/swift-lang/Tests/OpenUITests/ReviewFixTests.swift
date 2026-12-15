@@ -2,7 +2,7 @@
 // session or a hosted view, against react-lang's behaviour.
 #if os(macOS)
 import AppKit
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 @testable import OpenUIApp
 import SwiftUI
 import XCTest

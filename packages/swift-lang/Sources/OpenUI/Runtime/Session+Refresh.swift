@@ -202,7 +202,7 @@ extension OpenUISession {
     // MARK: Restore
 
     /// A new `initialState` given to OpenUIView (react-lang re-initializes the store with it).
-    @_spi(OpenUIApp) public func restoreState(_ initial: OpenUIState) {
+    package func restoreState(_ initial: OpenUIState) {
         transaction {
             restore(initial)
             refreshNeeded = true

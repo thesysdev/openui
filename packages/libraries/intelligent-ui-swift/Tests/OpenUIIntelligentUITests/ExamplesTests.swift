@@ -4,7 +4,7 @@
 // component it names; together they name all 50 components.
 #if os(macOS)
 import Foundation
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 import OpenUILang
 import XCTest
 @testable import OpenUIIntelligentUI

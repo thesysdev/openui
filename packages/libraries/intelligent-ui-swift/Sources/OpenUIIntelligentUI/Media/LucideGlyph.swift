@@ -107,19 +107,19 @@ enum LucideGlyph {
 
 /// A Lucide icon stroked in a square, at upstream's 1.8 stroke in 24-unit
 /// artwork coordinates. nil for a blank name.
-@_spi(OpenUIIntelligentUIParts) public struct LucideDrawing: View {
+package struct LucideDrawing: View {
     private let artwork: LucideGlyph.Artwork
     private let tint: Color
     private let lineWidth: CGFloat
 
-    @MainActor public init?(name: String?, tint: Color, lineWidth: CGFloat = 1.8) {
+    @MainActor package init?(name: String?, tint: Color, lineWidth: CGFloat = 1.8) {
         guard let name, let artwork = LucideGlyph.artwork(named: name) else { return nil }
         self.artwork = artwork
         self.tint = tint
         self.lineWidth = lineWidth
     }
 
-    public var body: some View {
+    package var body: some View {
         LucideCanvas(artwork: artwork, tint: tint, lineWidth: lineWidth)
             .equatable()
             .accessibilityHidden(true)

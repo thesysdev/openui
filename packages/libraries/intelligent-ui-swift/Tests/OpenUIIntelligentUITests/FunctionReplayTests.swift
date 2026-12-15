@@ -12,7 +12,7 @@ import OpenUILang
 import os
 import SwiftUI
 import XCTest
-@_spi(OpenUIIntelligentUIParts) @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUI
 
 /// The component every recorded call is the value of.
 @OpenUIName("Probe")

@@ -2,7 +2,7 @@
 // factories compile with them (a `let` with a value may be set only once).
 #if os(macOS)
 import AppKit
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 @testable import OpenUIApp
 import SwiftUI
 import XCTest

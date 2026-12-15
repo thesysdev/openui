@@ -1,4 +1,4 @@
-@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
+import OpenUIIntelligentUI
 @testable import OpenUIIntelligentUIApp
 import XCTest
 

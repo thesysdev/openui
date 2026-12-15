@@ -2,7 +2,7 @@
 // (react-lang useFormName()), each against react-lang 1.2's behaviour captured in jsdom.
 #if os(macOS)
 import AppKit
-@_spi(OpenUIApp) @testable import OpenUI
+@testable import OpenUI
 @testable import OpenUIApp
 import SwiftUI
 import XCTest

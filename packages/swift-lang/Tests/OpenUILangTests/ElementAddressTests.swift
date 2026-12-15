@@ -1,5 +1,5 @@
 import Testing
-@_spi(OpenUIApp) @testable import OpenUILang
+@testable import OpenUILang
 
 struct ElementAddressTests {
     private func node(_ name: String, _ props: [(String, PropValue)] = []) -> ElementNode {

@@ -4,7 +4,7 @@
 // accessibility and from clicks, as upstream's aria-hidden face is. What a
 // face holds draws but takes no clicks of its own: the card is one button.
 import OpenUI
-@_spi(OpenUIIntelligentUIParts) import OpenUIIntelligentUI
+import OpenUIIntelligentUI
 import QuartzCore
 import SwiftUI
 
