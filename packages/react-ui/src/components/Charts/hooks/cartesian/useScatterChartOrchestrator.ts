@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 
 import type { ChartColorPalette } from "../../../ThemeProvider";
 import type { HoveredScatterPoint, ScatterChartData, ScatterPoint } from "../../ScatterChart/types";
+import { calculateScatterDomain } from "../../ScatterChart/utils/scatterChartUtils";
 import type { LegendItem } from "../../types";
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
 import { CHART_MARGIN_TOP, DEFAULT_CHART_HEIGHT, resolveTickCount } from "../../utils/constants";
@@ -110,27 +111,13 @@ export function useScatterChartOrchestrator({
   );
 
   // --- Scales (domain from ALL datasets for stability) ---
-  const { xMin, xMax, yMin, yMax } = useMemo(() => {
-    let xMin = Infinity;
-    let xMax = -Infinity;
-    let yMin = Infinity;
-    let yMax = -Infinity;
-    for (const ds of data) {
-      for (const pt of ds.data) {
-        if (pt.x < xMin) xMin = pt.x;
-        if (pt.x > xMax) xMax = pt.x;
-        if (pt.y < yMin) yMin = pt.y;
-        if (pt.y > yMax) yMax = pt.y;
-      }
-    }
-    if (!isFinite(xMin)) {
-      xMin = 0;
-      xMax = 100;
-      yMin = 0;
-      yMax = 100;
-    }
-    return { xMin, xMax, yMin, yMax };
-  }, [data]);
+  const { xDomain, yDomain } = useMemo(
+    () => ({
+      xDomain: calculateScatterDomain(data, "x"),
+      yDomain: calculateScatterDomain(data, "y"),
+    }),
+    [data],
+  );
 
   // --- Dimensions ---
   const effectiveHeight = containerHeight || (typeof height === "number" ? height : 0);
@@ -143,10 +130,10 @@ export function useScatterChartOrchestrator({
   // YAxis will draw for it (same count, via resolveTickCount).
   const yAxisWidth = useMemo(() => {
     if (!showYAxis) return 0;
-    const tempScale = scaleLinear().domain([yMin, yMax]).nice();
+    const tempScale = scaleLinear().domain(yDomain).nice();
     const ticks = tempScale.ticks(resolveTickCount(Math.max(0, chartInnerHeight)));
     return measureYAxisWidth(ticks, context);
-  }, [showYAxis, yMin, yMax, chartInnerHeight, context]);
+  }, [showYAxis, yDomain, chartInnerHeight, context]);
 
   const chartAreaWidth = Math.max(0, (containerWidth || 0) - yAxisWidth);
 
@@ -155,8 +142,8 @@ export function useScatterChartOrchestrator({
 
   // --- Scales ---
   const xScale = useMemo(
-    () => scaleLinear().domain([xMin, xMax]).range([0, chartAreaWidth]).nice(),
-    [xMin, xMax, chartAreaWidth],
+    () => scaleLinear().domain(xDomain).range([0, chartAreaWidth]).nice(),
+    [xDomain, chartAreaWidth],
   );
 
   const xTicks = useMemo(
@@ -164,8 +151,8 @@ export function useScatterChartOrchestrator({
     [xScale, chartAreaWidth, context],
   );
   const yScale = useMemo(
-    () => scaleLinear().domain([yMin, yMax]).range([chartInnerHeight, 0]).nice(),
-    [yMin, yMax, chartInnerHeight],
+    () => scaleLinear().domain(yDomain).range([chartInnerHeight, 0]).nice(),
+    [yDomain, chartInnerHeight],
   );
 
   // --- Hover (2D nearest-point) ---
