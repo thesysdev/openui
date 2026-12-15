@@ -57,6 +57,8 @@ export const rowStyles = {
     /* A flex box beside other content keeps its content's width; a chart, which has none, a share. */
     &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}) {
       min-width: auto;
+      /* Caps that width, so a long URL or code line wraps or scrolls inside the row. */
+      max-width: calc(100% - 3rem);
     }
     &:has(> :not(${FLEX_BOX})) > ${FLEX_BOX} :is(*) {
       overflow-wrap: break-word;
