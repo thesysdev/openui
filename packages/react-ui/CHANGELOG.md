@@ -1,5 +1,12 @@
 # @openuidev/react-ui
 
+## 0.20.6
+
+### Patch Changes
+
+- Updated dependencies [[`c3ec034`](https://github.com/thesysdev/openui/commit/c3ec034d96f42581a02dc5e407a53a7994739577)]:
+  - @openuidev/react-headless@0.20.6
+
 ## 0.20.5
 
 ### Patch Changes
