@@ -9,6 +9,7 @@ const SPACER = ".openui-intelligent-spacer";
 const BUTTON = ".openui-intelligent-button";
 const BUTTON_BLOCK = ".openui-intelligent-button--block";
 const FLEX_BOX = ".openui-intelligent-box--flex";
+const FIXED_BOX = ".openui-intelligent-box--fixed";
 const CAPTION = ".openui-intelligent-caption";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 
@@ -42,8 +43,9 @@ export const rowStyles = {
     & > ${CARD} {
       flex: 1 1 7rem;
     }
-    /* A row of only fixed-width boxes (day tiles, swatches) wraps instead of widening the page. */
-    &:not(:has(> :not(.openui-intelligent-box--fixed))):has(> .openui-intelligent-box--fixed) {
+    /* A row of fixed-width boxes (day tiles, swatches) wraps instead of widening the page. */
+    &:not(:has(> :not(${FIXED_BOX}))):has(> ${FIXED_BOX}),
+    &:has(> ${FIXED_BOX} ~ ${FIXED_BOX} ~ ${FIXED_BOX}) {
       flex-wrap: wrap;
     }
     /* A row of only buttons wraps when narrow; full-width buttons share the row. */
