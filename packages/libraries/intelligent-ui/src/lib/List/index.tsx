@@ -43,7 +43,13 @@ export const List = defineComponent({
     return (
       <ListView
         items={items.map((item) =>
-          item == null ? null : isItem(item) ? itemView(item.props, renderNode) : inline(str(item)),
+          item == null
+            ? null
+            : isItem(item)
+              ? itemView(item.props, renderNode)
+              : isElement(item)
+                ? renderNode(item)
+                : inline(str(item)),
         )}
         marker={props.marker}
         timeline={props.timeline}
