@@ -13,6 +13,8 @@
  * mid-session — the chat provider captures the storage object once at mount.
  */
 
+import { getResponseErrorMessage } from "../adapters/httpError";
+
 export const FRONTEND_TOKEN_HEADER = "x-thesys-frontend-token";
 
 export interface MintFrontendTokenResponse {
@@ -51,7 +53,8 @@ export function createFrontendTokenManager({
   const mint = async (): Promise<string> => {
     const res = await fetchImpl(mintUrl, { method: "POST" });
     if (!res.ok) {
-      throw new Error(`frontend-token mint failed: ${res.status} ${res.statusText}`);
+      // Show the mint route's own message, such as an incorrect API key.
+      throw new Error(`frontend-token: ${await getResponseErrorMessage(res)}`);
     }
     const body = (await res.json()) as MintFrontendTokenResponse;
     token = body.token;
