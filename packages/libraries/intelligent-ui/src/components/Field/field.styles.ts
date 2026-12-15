@@ -62,19 +62,23 @@ export const fieldStyles = {
       border-radius: var(--openui-radius-l, 10px);
     }
   `,
-  /** A Select's open menu: a long option (a URL, say) ends in an ellipsis inside the screen. */
+  /** A Select's open menu: a long option wraps inside the screen, so every word can be read. */
   menu: css`
     max-width: calc(100vw - 24px);
     /* The same canvas as a Popover's panel, so the two popups match. */
     &.openui-select-content {
       background-color: ${tokens.canvas};
     }
+    & .openui-select-item {
+      height: auto;
+      min-height: 32px;
+      padding-block: 4px;
+    }
     & .openui-select-item-text,
     & .openui-select-item-text * {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   `,
   root: css`
