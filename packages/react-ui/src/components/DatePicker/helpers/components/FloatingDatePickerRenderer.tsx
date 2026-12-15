@@ -17,7 +17,10 @@ const FloatingDateInput = () => {
       : !!(selectedRange && selectedRange.from && selectedRange.to);
 
   return (
-    <div
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
       className={clsx("openui-date-picker-renderer-floating-input-container", {
         "openui-date-picker-renderer-floating-input-container-open": isOpen,
         "openui-date-picker-renderer-floating-input-container-not-open": !isOpen,
@@ -36,7 +39,7 @@ const FloatingDateInput = () => {
         size={16}
         className={clsx({ "openui-date-picker-renderer-floating-input-container-icon": isOpen })}
       />
-    </div>
+    </button>
   );
 };
 
