@@ -53,5 +53,16 @@ export const popoverStyles = {
     & > * {
       flex-shrink: 0;
     }
+    /* Photos, videos and charts have no width of their own, so the panel gives them its full one. */
+    &:has(
+      .openui-intelligent-photo,
+      .openui-intelligent-you-tube,
+      .openui-bar-chart,
+      .openui-line-chart,
+      .openui-area-chart,
+      .openui-scatter-chart
+    ) {
+      width: 280px;
+    }
   `,
 };
