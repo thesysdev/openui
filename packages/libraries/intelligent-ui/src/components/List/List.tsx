@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { listStyles, names } from "./list.styles";
 
 export interface ListItemProps {
@@ -20,7 +20,15 @@ function ListItem({ title, description, children }: ListItemProps) {
         <div className={clsx(listStyles.description, names.description)}>{description}</div>
       ) : null}
       {children !== undefined ? (
-        <div className={clsx(listStyles.children, names.children)}>{children}</div>
+        <div
+          className={clsx(
+            listStyles.children,
+            names.children,
+            Children.toArray(children).length > 1 && listStyles.stack,
+          )}
+        >
+          {children}
+        </div>
       ) : null}
     </div>
   );
