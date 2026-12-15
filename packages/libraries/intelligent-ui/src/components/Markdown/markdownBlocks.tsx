@@ -11,7 +11,7 @@ import { markdownStyles, names } from "./markdown.styles";
 
 // Underscores inside a word (max_tokens, OPENAI_API_KEY) are literal, as in CommonMark.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!?\[[^\]\n]+\]\([^)\s]+\))/u;
+  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/u;
 
 export function inline(text: string, key = "i"): ReactNode {
   const out: ReactNode[] = [];
@@ -43,7 +43,7 @@ export function inline(text: string, key = "i"): ReactNode {
     else {
       // An image (![alt](url)) shows as a link to it, labelled with its alt text.
       const close = token.indexOf("](");
-      const label = token.slice(token.startsWith("!") ? 2 : 1, close);
+      const label = token.slice(token.startsWith("!") ? 2 : 1, close) || "Image";
       const href = webUrl(token.slice(close + 2, -1));
       out.push(
         href ? (
