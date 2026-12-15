@@ -17,6 +17,9 @@ export const popoverStyles = {
     color: inherit;
     font: inherit;
     text-align: left;
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 3px;
     cursor: pointer;
     &:hover {
       color: ${tokens.muted};
