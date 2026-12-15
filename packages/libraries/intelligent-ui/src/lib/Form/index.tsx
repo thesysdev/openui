@@ -8,10 +8,18 @@ import {
 } from "@openuidev/react-lang";
 import { useMemo, useRef } from "react";
 import { Form as FormView } from "../../components/Form";
-import { FormEntryContext, useFieldName, writtenVariables, type FormEntry } from "../controls";
+import {
+  enterSubmit,
+  FormEntryContext,
+  useFieldName,
+  writtenVariables,
+  type FormEntry,
+} from "../controls";
 import { FormSchema } from "./schema";
 
 export * from "./schema";
+
+const TEXT_TYPES = new Set(["text", "email", "number", "search", "tel", "url", "password"]);
 
 /**
  * Lays its children out freely, like a Col; the fields inside carry their own
@@ -33,6 +41,7 @@ export const Form = defineComponent({
         fields: new Set(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
+        submits: new Set(),
       }),
       [],
     );
@@ -40,7 +49,19 @@ export const Form = defineComponent({
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={name}>
           <FormEntryContext.Provider value={entry}>
-            <FormView>{renderNode(props.children)}</FormView>
+            <FormView
+              onKeyDown={(event) => {
+                const target = event.target as HTMLInputElement;
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                if (target.tagName !== "INPUT" || !TEXT_TYPES.has(target.type)) return;
+                const submit = enterSubmit(entry);
+                if (!submit) return;
+                event.preventDefault();
+                submit();
+              }}
+            >
+              {renderNode(props.children)}
+            </FormView>
           </FormEntryContext.Provider>
         </FormNameContext.Provider>
       </FormValidationContext.Provider>

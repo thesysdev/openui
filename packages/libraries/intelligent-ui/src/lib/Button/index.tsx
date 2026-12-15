@@ -2,7 +2,7 @@
 
 import { defineComponent, useIsStreaming } from "@openuidev/react-lang";
 import { Button as ButtonView } from "../../components/Button";
-import { useRunAction } from "../controls";
+import { useFormSubmit, useRunAction } from "../controls";
 import { ButtonSchema } from "./schema";
 
 export * from "./schema";
@@ -15,6 +15,11 @@ export const Button = defineComponent({
     const run = useRunAction();
     const streaming = useIsStreaming();
     const label = String(props.label ?? "");
+    // A solid Button (the default) is the main one, unless it is a red one.
+    const primary = (props.variant ?? "solid") === "solid" && props.color !== "danger";
+    useFormSubmit(props.action, !props.disabled && !streaming, primary, () =>
+      run(label, props.action, true),
+    );
     return (
       <ButtonView
         variant={props.variant}
