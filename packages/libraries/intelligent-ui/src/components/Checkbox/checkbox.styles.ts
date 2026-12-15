@@ -23,6 +23,9 @@ export const checkboxStyles = {
       border-color: ${tokens.muted};
       border-radius: 3px;
     }
+    & .openui-check-box-item[aria-invalid="true"] {
+      border-color: var(--openui-border-danger-emphasis, oklch(0.577 0.215 27.325 / 1));
+    }
     & .openui-check-box-item[data-state="checked"] {
       border-color: ${tokens.ink};
       background-color: ${tokens.ink};

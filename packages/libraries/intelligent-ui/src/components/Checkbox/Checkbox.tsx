@@ -1,6 +1,6 @@
 import { CheckBoxItem } from "@openuidev/react-components";
 import clsx from "clsx";
-import { FieldError } from "../Field";
+import { FieldError, RequiredMark } from "../Field";
 import { checkboxStyles, names } from "./checkbox.styles";
 
 export interface CheckboxProps {
@@ -29,7 +29,16 @@ export function Checkbox({
       data-done={(lineThrough && checked) || undefined}
     >
       <CheckBoxItem
-        label={label}
+        label={
+          required ? (
+            <>
+              {label}
+              <RequiredMark />
+            </>
+          ) : (
+            label
+          )
+        }
         checked={checked}
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
