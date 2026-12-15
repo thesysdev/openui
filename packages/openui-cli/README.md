@@ -115,7 +115,7 @@ openui deploy --skip-env -- --force
 
 ### `openui generate-api-key`
 
-Signs in with Thesys in the browser, mints an OpenUI Cloud API key, and writes it to an env file in the current project. It needs an interactive terminal; without one it exits with the command to run yourself.
+Signs in with Thesys in the browser, mints an OpenUI Cloud API key, and writes it to an env file in the current project. It runs in an interactive terminal, or from a coding agent on your own machine, where the browser opens for you. Elsewhere, such as CI, SSH or a remote workspace, it exits with the command to run yourself.
 
 ```bash
 openui generate-api-key [options]

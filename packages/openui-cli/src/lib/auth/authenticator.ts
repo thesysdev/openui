@@ -8,6 +8,8 @@ export interface AuthConfig {
   clientId: string;
   redirectUri?: string;
   scopes?: string[];
+  /** Nobody is at the terminal to open the printed link: fail with this when no browser opens. */
+  noBrowserError?: () => Error;
 }
 
 export interface AuthResult {
@@ -131,12 +133,27 @@ export class Authenticator {
 
         console.info("\n🌐 Opening your browser to sign in to Thesys…");
         console.info(`   If it doesn't open, visit:\n   ${url}\n`);
+        // `open` resolves once the opener (open / xdg-open / start) is spawned; its exit code says
+        // whether a browser was found. No browser: a person can still use the link above; a caller
+        // with nobody at the terminal (noBrowserError) stops instead of waiting for the timeout.
+        const noBrowser = () => {
+          if (this.config.noBrowserError) {
+            const error = this.config.noBrowserError;
+            finish(() => reject(error()));
+          } else if (!settled) {
+            console.info("   Couldn't open a browser here. Open the link above to continue.");
+          }
+        };
         try {
-          await open(url);
+          const opener = await open(url);
+          opener.once("error", noBrowser);
+          opener.once("exit", (code) => {
+            if (code !== 0) noBrowser();
+          });
         } catch {
-          /* user opens the URL manually */
+          noBrowser();
         }
-        console.info("⏳ Waiting for you to finish signing in…");
+        if (!settled) console.info("⏳ Waiting for you to finish signing in…");
       });
 
       timerId = setTimeout(
