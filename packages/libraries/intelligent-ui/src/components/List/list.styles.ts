@@ -225,4 +225,10 @@ export const listStyles = {
   children: css`
     margin-top: 8px;
   `,
+  /* Two or more parts under an item are spaced like a nested Col. */
+  stack: css`
+    display: flex;
+    flex-direction: column;
+    gap: ${tokens.spaceGroup};
+  `,
 };
