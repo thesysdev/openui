@@ -11,6 +11,10 @@ const BUTTON_BLOCK = ".openui-intelligent-button--block";
 const FLEX_BOX = ".openui-intelligent-box--flex";
 const FIXED_BOX = ".openui-intelligent-box--fixed";
 const CAPTION = ".openui-intelligent-caption";
+const FIELD = ".openui-intelligent-field";
+const FIELD_LABEL = ".openui-intelligent-field-label";
+const BOX = ".openui-intelligent-box";
+const BUTTON_HEIGHT = "var(--_openui-intelligent-button-height, 36px)";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 
 export const names = { root: "openui-intelligent-row" } as const;
@@ -51,6 +55,26 @@ export const rowStyles = {
     /* A row of only buttons wraps when narrow; full-width buttons share the row. */
     &:not(:has(> :not(${BUTTON}):not(${SPACER}))):has(> ${BUTTON}) {
       flex-wrap: wrap;
+    }
+    /* A Row's own align places its Buttons too. */
+    &[style*="align-items"] > ${BUTTON}.openui-button {
+      align-self: auto;
+    }
+    /* Otherwise a Button beside a field lines up with the field's 40px box, not its label or error. */
+    &:not([style*="align-items"]):has(> ${FIELD}) > ${BUTTON}.openui-button {
+      align-self: flex-start;
+      margin-block: calc((40px - ${BUTTON_HEIGHT}) / 2);
+    }
+    &:not([style*="align-items"]):has(> ${BOX} > ${FIELD}) > ${BUTTON}.openui-button {
+      align-self: flex-start;
+      margin-block: calc((40px - ${BUTTON_HEIGHT}) / 2);
+    }
+    &:not([style*="align-items"]):has(> ${FIELD} > ${FIELD_LABEL}) > ${BUTTON}.openui-button {
+      margin-top: calc(1.4 * 14px + 8px + (40px - ${BUTTON_HEIGHT}) / 2);
+    }
+    &:not([style*="align-items"]):has(> ${BOX} > ${FIELD} > ${FIELD_LABEL})
+      > ${BUTTON}.openui-button {
+      margin-top: calc(1.4 * 14px + 8px + (40px - ${BUTTON_HEIGHT}) / 2);
     }
     /* It keeps its label's width, so a field beside it cannot break the label mid-word. */
     & > ${BUTTON}${BUTTON_BLOCK} {
