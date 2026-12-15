@@ -52,8 +52,9 @@ export const rowStyles = {
     &:not(:has(> :not(${BUTTON}):not(${SPACER}))):has(> ${BUTTON}) {
       flex-wrap: wrap;
     }
+    /* It keeps its label's width, so a field beside it cannot break the label mid-word. */
     & > ${BUTTON}${BUTTON_BLOCK} {
-      flex: 1 1 auto;
+      flex: 1 0 auto;
       width: auto;
     }
     /* A flex box beside other content keeps its content's width; a chart, which has none, a share. */
