@@ -1,42 +1,39 @@
 ---
 title: Autofix results
-description: See how many errors Autofix fixed before users saw them, and which ones still need attention.
+description: See how many errors Autofix recovered before users saw them, and which ones it can't fix.
 ---
 
-The Autofix tab in the OpenUI Console shows what happened to every failing generation: whether it could be fixed, whether [Autofix](/docs/autofix) fixed it, and what is left for you to debug. Autofix runs automatically on Gateway. For your own inference, call the [Autofix API](/docs/autofix).
+The **Autofix** tab on the Errors page shows what happened to every error: whether Autofix could fix it, and whether it did. [Autofix](/docs/autofix) runs automatically on Gateway. For your own inference, call the [Autofix API](/docs/autofix).
 
-<Callout type="warn" title="Screenshot needed">
-  The Autofix tab: total requests, recoverable and non-recoverable errors, and recovered errors for
-  the selected period.
-</Callout>
+The tab opens with one number: the share of recoverable errors that Autofix recovered automatically in the selected time range.
 
 ## Recoverable and non-recoverable errors
 
-Errors fall into two groups:
+Every error is one of two kinds:
 
-- **Recoverable:** errors in the generated OpenUI Lang itself, such as an unknown component, a value that doesn't match the component's schema, a missing required property, or statements that never reach the root. Autofix can repair these.
-- **Non-recoverable:** errors with no usable generation to repair, such as a response that ended early, a provider that was unavailable, a rate limit, or a prompt that ran past the context window. Fix these in your request, your limits, or your provider setup.
+- **Recoverable:** the model produced a generation, but it is broken. For example, it uses a component that isn't in your library, passes a value that doesn't match a component's schema, leaves a reference unresolved, or defines statements that never reach the root. Autofix can fix these.
+- **Non-recoverable:** there is no usable generation to fix. For example, the request was rejected, the account hit a billing or free-model limit, the provider rejected the request, or the response ended early. Autofix can't fix these. Fix them in your request settings, your limits, or your provider setup. [Debug](/docs/reliability/debug) suggests what to change.
 
 <Callout type="warn" title="Placeholder">
-  The exact list of error codes in each group, and how a code is classified.
+  The full list of recoverable and non-recoverable error codes.
 </Callout>
 
 ## Recovery flow
 
-The recovery flow follows every error from the moment it occurs: recoverable or not, fixed by Autofix, or left for you to debug. Use it to see how many broken interfaces reached users.
+The **Flow** view follows every error: from all errors, to recoverable and non-recoverable, and from recoverable to **Recovered** or **Not recovered**. Each step shows a count and a share. **Daily** shows the same split per day.
 
 <Callout type="warn" title="Screenshot needed">
-  The recovery flow chart: errors, recoverable, non-recoverable, fixed by Autofix, and to debug.
+  The Autofix tab: the recovery rate and the Flow view from errors to recovered and not recovered.
 </Callout>
 
-## Error types
+## All error types
 
-The error types table lists each error code with how often it occurred, how many Autofix recovered, and the recovery rate. Filter it to recoverable or non-recoverable errors.
+The error types table lists each error type with a plain description and its code, how many errors it caused and its share of all errors, a trend line, and its outcome: how many were recovered or not. Types that are growing are marked **Rising**. Filter the table to recoverable or non-recoverable types.
 
 <Callout type="warn" title="Screenshot needed">
-  The error types table with its All, Recoverable, and Non-recoverable filters.
+  The All error types table with its All, Recoverable, and Non-recoverable filters.
 </Callout>
 
 <Callout type="warn" title="Placeholder">
-  What a fix that failed looks like here, and how to open the generations behind a row.
+  Whether selecting an error type opens its errors on the Errors tab.
 </Callout>

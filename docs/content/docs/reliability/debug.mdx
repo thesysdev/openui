@@ -1,49 +1,43 @@
 ---
 title: Debug
-description: Find the root cause of recurring OpenUI errors and get a prioritized list of fixes.
+description: Get a prioritized list of fixes for the errors that keep recurring, with the steps to fix each one.
 ---
 
-Debug investigates recurring errors, identifies their root causes, and gives you a prioritized list of fixes. Instead of reading errors one at a time, you see what to change and why.
+The **Debug** tab on the Errors page turns recurring errors into suggested fixes. Instead of reading errors one at a time, you see what to change, why, and how many errors it removes. The count on the tab shows how many suggested fixes are open.
+
+Debug covers every kind of error, not only broken generations. A fix can point at a component or a prompt, but also at the request settings an API rejected, a model ID that doesn't exist, or a free-model allowance you have run out of.
 
 <Callout type="warn" title="Placeholder">
   How Debug relates to the open-source [OpenUI Debug](/debug) tool, if it does. They share a name,
   so say so in one line.
 </Callout>
 
-## Open Debug
-
-<Callout type="warn" title="Placeholder">
-  Where Debug lives in the Console (the Debug tab on the Reliability page), whether it needs to be
-  turned on, and how much traffic it needs before it suggests fixes.
-</Callout>
-
 ## Suggested fixes
 
-Debug groups recurring errors and lists a suggested fix for each group, sorted by the number of errors it would remove. Each fix names the error code it addresses and is marked when the error is rising.
+The list shows one suggested fix per recurring problem, such as "Fix the model ids the API rejected on /v1/dashboard/chat/completions" or "Check your monthly free-model allowance on the Limits page". Each fix says how many errors it addresses, whether they are non-recoverable or not recovered, and the error code behind them.
+
+Use the toolbar to sort and filter the list, and to refresh it.
 
 <Callout type="warn" title="Screenshot needed">
-  The Suggested fixes list, with its All, Unfixed, and Autofixed filters.
+  The Debug tab: the Suggested fixes list next to one open fix.
 </Callout>
 
 <Callout type="warn" title="Placeholder">
-  How fixes are ranked, what the Unfixed and Autofixed filters mean, and how often the list
-  updates.
+  How fixes are ranked and how often the list updates.
 </Callout>
 
 ## Read a fix
 
-Open a fix to see why the errors happen and what to change:
+Open a fix to see:
 
-- **Summary:** what users saw and why, in plain language.
-- **Impact:** how many requests failed, how many Autofix fixed, how many reached users, and since when.
-- **Evidence:** what the failing generations have in common, such as a line in your prompt, a release, or a model.
-- **Fix:** the proposed change, shown as a diff of the file to edit.
+- **Fix with your agent:** the numbered steps to fix the problem, each tied to the error message and how many requests it affected. **Show prompt** gives you the same steps as a prompt for your coding agent. See [Improve reliability](/docs/reliability/optimizing#fix-it-with-your-coding-agent).
+- **Summary:** the cause, and the impact: how many of the errors reached users, how many Autofix repaired, and their share of requests in the selected time range.
+- **Errors per day:** when the errors happened, so you can match them to a release or a change.
+- **Related errors:** the individual errors behind the fix, with their message, model, and outcome. Open one to inspect it, or view them all on the [Errors](/docs/reliability/dashboard) tab.
 
-<Callout type="warn" title="Screenshot needed">
-  One open fix showing its summary, impact, evidence, and proposed change.
-</Callout>
+Use the link button on a fix to share it with your team.
 
 <Callout type="warn" title="Placeholder">
-  How Debug produces the summary and the proposed change, what data it reads (generations, your
-  prompt, your component library, your code), and whether any of it leaves your Console.
+  How Debug produces the cause and the steps, what data it reads (errors, generations, request
+  settings), and whether any of it leaves your Console.
 </Callout>

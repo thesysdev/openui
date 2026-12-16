@@ -9,27 +9,20 @@ The loop is always the same: find a recurring failure, change the right layer, a
 
 ## Fix it with your coding agent
 
-The shortest way through the loop. Every suggested fix in [Debug](/docs/reliability/debug) can go straight to Claude Code, Cursor, or Codex, with the full context of the error, the file to change, and how to check the result.
+The shortest way through the loop. Every suggested fix in [Debug](/docs/reliability/debug) comes with the steps to fix it, written so your coding agent can follow them.
 
 <Callout type="warn" title="Screenshot needed">
-  The Fix with agent panel: the agent picker and the generated prompt.
+  The Fix with your agent panel on an open fix, with its numbered steps and the Show prompt button.
 </Callout>
 
-1. In [Debug](/docs/reliability/debug), open a suggested fix.
-2. Select **Fix with agent**.
-3. Choose your agent: Claude Code, Cursor, or Codex.
-4. Copy the prompt and paste it into your agent.
-5. Ship the change, then [verify it](#4-verify-the-change).
+1. On the Errors page, open the **Debug** tab and select a suggested fix.
+2. Read the steps under **Fix with your agent**. Each one names what to change and the error it removes.
+3. Select **Show prompt** and give the prompt to your coding agent, such as Claude Code, Cursor, or Codex.
+4. Ship the change, then [verify it](#4-verify-the-change) on the Errors tab.
 
 <Callout type="warn" title="Placeholder">
-  Confirm the steps above, and whether any agent opens directly instead of needing a copy and
-  paste.
-</Callout>
-
-The prompt names the file and line to change, the change to make, and a check to run afterwards, such as confirming that recent failing outputs no longer contain the error.
-
-<Callout type="warn" title="Placeholder">
-  A full example prompt, and whether it includes generations or other data from your Console.
+  A full example prompt from Show prompt, whether it can open an agent directly or is copied, and
+  whether it includes generations or other data from your Console.
 </Callout>
 
 ## Fix it yourself
@@ -38,7 +31,7 @@ These are the same steps your agent follows, for when you want to work through a
 
 ### 1. Find a repeated failure
 
-Start with [Debug](/docs/reliability/debug), which groups recurring errors and ranks suggested fixes by how many errors they would remove. To work from the raw errors instead, use [Monitor errors](/docs/reliability/dashboard): prioritize high-frequency errors and failures that make the interface unusable, and record the event kind, affected component or statement, model, and a representative request.
+Start with [Debug](/docs/reliability/debug), which groups recurring errors and ranks suggested fixes by how many errors they would remove. To work from the raw errors instead, use the [Errors](/docs/reliability/dashboard) tab: prioritize high-frequency errors and failures that make the interface unusable, and record the event kind, affected component or statement, model, and a representative request.
 
 ### 2. Reproduce it locally
 

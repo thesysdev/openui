@@ -12,11 +12,12 @@ OpenUI already produces more structurally valid output than JSON-based formats s
 - New user requests hit layouts you never tested.
 - A response stops before the interface is complete.
 
-The request still succeeds, so nothing alerts you, and the user sees a broken interface. Reliability Monitoring answers one question: did the generation work? To see whether users got what they came for, use [Observability](/cloud/observability).
+The request still succeeds, so nothing alerts you, and the user sees a broken interface. Reliability Monitoring answers one question: did the generation work?
+
+Everything lives on the **Errors** page of the OpenUI Console, in three tabs: **Debug**, **Autofix**, and **Errors**.
 
 <Callout type="warn" title="Screenshot needed">
-  The OpenUI Console on the Reliability page, showing the Errors, Monitor, Autofix, and Debug
-  tabs.
+  The Errors page in the OpenUI Console, showing the Debug, Autofix, and Errors tabs.
 </Callout>
 
 ## Why it matters
@@ -36,46 +37,39 @@ Each pass through the loop leaves your agent with fewer failures and less to rep
 
 ## What it gives you
 
-### Monitor errors in production
+### See every error
 
-See every generation that failed to parse, validate, or render, which errors recur, and the generation behind each one. Errors your logs miss show up here, because the request itself succeeded.
+The **Errors** tab lists every error in production with its outcome: recovered by Autofix, not recovered, or non-recoverable. It covers broken generations that your logs miss, because the request itself succeeded, and failed requests such as rate limits, rejected request settings, and provider errors. Open any error to see the request behind it, step by step.
 
 <Callout type="warn" title="Screenshot needed">
-  The Errors tab: the error timeline and the list of errors with their statement, model, endpoint,
-  and time.
+  The Errors tab: errors per day and the error list with each error's outcome.
 </Callout>
 
-See [Monitor errors](/docs/reliability/dashboard).
+See [Errors](/docs/reliability/dashboard).
 
 ### Fix errors before users see them
 
-[Autofix](/docs/autofix) repairs broken generations from any model before they render. The Autofix tab shows how many errors were recoverable, how many Autofix fixed, and which error types it couldn't fix.
+[Autofix](/docs/autofix) repairs broken generations from any model before they render. The **Autofix** tab shows how many recoverable errors it recovered, which ones it couldn't, and which errors no fix can recover.
 
 <Callout type="warn" title="Screenshot needed">
-  The Autofix tab: the recovery flow from errors to fixed and to debug, and the table of error
-  types.
+  The Autofix tab: the recovery rate and the flow from errors to recovered and not recovered.
 </Callout>
 
 See [Autofix results](/docs/reliability/autofix-results).
 
-### Find the root cause
+### Know what to fix
 
-Debug investigates recurring errors, identifies their root causes, and gives you a prioritized list of fixes, so you fix the cause rather than the symptom.
+The **Debug** tab turns recurring errors into a prioritized list of suggested fixes. Each fix gives the cause, how many errors reached users, and the steps to fix it, whether the problem is in a prompt, a component, your request settings, or your limits.
 
 <Callout type="warn" title="Screenshot needed">
-  The Debug tab: the list of suggested fixes and one open fix with its summary, impact, evidence,
-  and proposed change.
+  The Debug tab: the Suggested fixes list next to one open fix.
 </Callout>
 
 See [Debug](/docs/reliability/debug).
 
 ### Fix it with your coding agent
 
-Send a suggested fix to Claude Code, Cursor, or Codex with the full context it needs, and the change goes straight into your code.
-
-<Callout type="warn" title="Screenshot needed">
-  The Fix with agent panel, with the agent picker and the generated prompt.
-</Callout>
+Every suggested fix comes with steps your coding agent can follow. Select **Show prompt** and give it to Claude Code, Cursor, or Codex.
 
 See [Improve reliability](/docs/reliability/optimizing#fix-it-with-your-coding-agent).
 

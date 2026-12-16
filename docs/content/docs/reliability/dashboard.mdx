@@ -1,59 +1,62 @@
 ---
-title: Monitor errors
-description: Find recurring OpenUI errors in production and inspect the generation behind each one.
+title: Errors
+description: See every OpenUI error in production, what happened to it, and the request behind it.
 ---
 
-Open the [Reliability page](https://console.thesys.dev/reliability) in the OpenUI Console to see how generated interfaces behave across real requests. Tracking is automatic for Gateway generations and Autofix requests. For other generation paths, follow [Setup](/docs/reliability/installation) to connect the SDK.
+The **Errors** page in the [OpenUI Console](https://console.thesys.dev/reliability) has three tabs:
 
-Use it to answer three questions:
+- **Debug:** suggested fixes for the errors that keep recurring. See [Debug](/docs/reliability/debug).
+- **Autofix:** how many errors Autofix recovered, and which ones it can't. See [Autofix results](/docs/reliability/autofix-results).
+- **Errors:** every error in the selected time range, covered on this page.
 
-1. **How often does generation fail?** Track the share of responses with OpenUI parsing, validation, or rendering errors.
-2. **What fails repeatedly?** Group failures by error kind to identify components, schemas, prompt rules, or model choices that need attention.
-3. **Which generations were affected?** Inspect the context attached to an event so the failure can be reproduced in development.
-
-## The Reliability tabs
-
-<Callout type="warn" title="Placeholder">
-  What each tab is for: Errors, Monitor, Autofix, and Debug. Explain how Errors and Monitor
-  differ, and which filters each one has (time range, model, endpoint).
-</Callout>
+Tracking is automatic for Gateway generations and Autofix requests. For other generation paths, follow [Setup](/docs/reliability/installation) to connect the Observability SDK.
 
 ## Errors over time
 
-<Callout type="warn" title="Screenshot needed">
-  The error summary and timeline: success rate, total requests, and errors for the selected
-  period.
-</Callout>
-
-The summary shows the percentage of requests rendered successfully, the total number of requests, and the number of errors for the selected time period. The timeline shows when errors occurred, making spikes and changes in reliability easier to identify.
-
-Errors are also grouped by category, with their share, count, and most recent occurrence. Use this breakdown to find the failure types affecting the most generations and decide what to investigate first.
-
-## Inspect an error category
-
-Select an error category to open a sidebar with every occurrence in the chosen time range.
+The Errors tab opens with the number of errors in the selected time range and the share of requests they affected. The chart shows errors per day, so a spike after a release or a model change stands out. Break the chart down by **Model**, **Component**, or **Error type** to see where the errors come from.
 
 <Callout type="warn" title="Screenshot needed">
-  The error category sidebar: its occurrence timeline and the list of affected renders.
+  The Errors tab: the error count, the share of requests, and the errors-per-day chart.
 </Callout>
 
-The timeline shows when the error occurred and helps reveal whether it is isolated or recurring. The list below identifies each affected render with the number of errors, related error codes, and occurrence time. Use these details to narrow down when the issue started occurring.
+Use the toolbar to change the time range, filter the errors, and refresh.
 
-## Inspect a single occurrence
+## The error list
 
-Click an occurrence to inspect the errors associated with a specific generated interface.
+Below the chart, every error is listed with its code, a plain-language message, what it is attached to, the model, its outcome, and when it happened. Filter the list by outcome:
+
+| Outcome            | What it means                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| **Recovered**      | The generation was broken and Autofix fixed it before it reached the user.                                      |
+| **Not recovered**  | The generation was broken in a way Autofix can fix, but the fix failed, so the user saw the broken interface.   |
+| **Non-recoverable** | There was no usable generation to fix, such as a rejected request, a rate limit, or a response that ended early. |
+
+<Callout type="warn" title="Placeholder">
+  What the "Attached to" column can show (for example Account), and the options behind the column
+  settings and filter buttons.
+</Callout>
+
+## Inspect an error
+
+Select an error to open the request behind it. The **Timeline** shows each step of the request, such as the call to Gateway, the model's generation, and the Autofix step, with how long each took. **Messages** shows the conversation that produced it.
+
+Select a step to see what happened in plain language, along with its input and output. For an Autofix step, that is the broken generation, the fixed one, and what was wrong.
 
 <Callout type="warn" title="Screenshot needed">
-  The single occurrence view: timestamp, stream ID, the generated OpenUI Lang, and each error.
+  An open error: the request timeline with its Fix output step, and the What happened, Input, and
+  Output panel.
 </Callout>
 
-The detail view shows when the occurrence was recorded and the generated OpenUI Lang that caused the failure. Each error includes a code, a readable explanation, and relevant details such as the component or statement involved.
+<Callout type="warn" title="Placeholder">
+  What the Insight button does.
+</Callout>
 
 ## Error codes
 
-Reliability Monitoring reports the same error codes as Autofix, such as `unknown-component`, `missing-required`, `type-mismatch`, `incomplete`, `unresolved`, and `orphaned`. See [Error codes](/docs/autofix#error-codes) for the full list.
+Errors in the generated OpenUI Lang use the same codes as Autofix, such as `unknown-component`, `type-mismatch`, `null-required`, `unresolved`, and `orphaned`. See [Error codes](/docs/autofix#error-codes).
+
+Errors outside the generation have namespaced codes that say where to look, such as `rate-limited:free-model-limit`, `rate-limited:billing-limit`, `invalid-request`, `provider-error:provider-rejected`, and `truncated-stream`.
 
 <Callout type="warn" title="Placeholder">
-  Confirm whether provider and request errors (for example a provider outage, a rate limit, or a
-  context overflow) also appear here, and how they are labeled.
+  The full list of request, account, and provider error codes, with what each one means.
 </Callout>
