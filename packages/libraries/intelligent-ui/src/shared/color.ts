@@ -90,16 +90,16 @@ export function onColor(background: unknown): CSSProperties {
   } as CSSProperties;
 }
 
-/** A chart color on its own tile reads in the tile's text color; on any other fill, its own. */
+/** A chart color on its own tile takes the tile's text color; on any other fill, its bright self. */
 const tileVars = (chart?: string, ink?: string): CSSProperties =>
   Object.fromEntries(
-    Object.keys(CHART_TOKENS).map((c) => [
-      `--_openui-intelligent-tile-${c}`,
-      c === chart ? ink : "initial",
+    Object.keys(CHART_TOKENS).flatMap((c) => [
+      [`--_openui-intelligent-tile-${c}`, c === chart ? ink : "initial"],
+      [`--_openui-intelligent-fill-${c}`, tokens[c as keyof typeof tokens]],
     ]),
   ) as CSSProperties;
 const TILE_RESET = Object.keys(CHART_TOKENS)
-  .map((c) => `--_openui-intelligent-tile-${c}: initial;`)
+  .map((c) => `--_openui-intelligent-tile-${c}: initial; --_openui-intelligent-fill-${c}: initial;`)
   .join(" ");
 
 const inkMix = (percent: number) =>
