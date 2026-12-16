@@ -53,10 +53,19 @@ const cssValue = (value: unknown) =>
 /** Text, icon and stroke colors: a token or a CSS color. */
 export const fg = (value: unknown) =>
   typeof value === "string" ? (FOREGROUND[value] ?? cssValue(value)) : undefined;
-/** Text and icon colors: a chart color on its own tile takes the tile's text color. */
+// Black mixed into each chart color (OKLCH, so the hue holds) for 4.5:1 on the page and a card.
+const CHART_TEXT_SHADE: Record<string, number> = {
+  chart1: 88,
+  chart2: 82,
+  chart3: 93,
+  chart4: 71,
+  chart5: 82,
+  chart6: 83,
+};
+/** Text and icon colors: a chart color takes its own tile's text color, else darkens on the page. */
 export const fgText = (value: unknown) =>
-  typeof value === "string" && /^chart[1-6]$/.test(value)
-    ? `var(--_openui-intelligent-tile-${value}, ${FOREGROUND[value]})`
+  typeof value === "string" && value in CHART_TEXT_SHADE
+    ? `var(--_openui-intelligent-tile-${value}, var(--_openui-intelligent-fill-${value}, light-dark(color-mix(in oklch, ${FOREGROUND[value]} ${CHART_TEXT_SHADE[value]}%, black), ${FOREGROUND[value]})))`
     : fg(value);
 /** Backgrounds: status tokens become their soft tints. */
 export const bg = (value: unknown) =>
