@@ -120,21 +120,41 @@ export function niceTicks(
 
 /**
  * Which end of a horizontal reference line its chip should sit at: the start, unless the data
- * passes closer to the line there than at the end (the chip would cover it).
+ * passes closer to the line there than at the end (the chip would cover it). Null when bars cross
+ * the line under the chip at both ends; the legend still names the line.
+ * `share`: the part of the plot's width the chip covers.
  */
-export function chipAlign(rows: Row[], keys: string[], value: number): "start" | "end" {
+export function chipAlign(
+  rows: Row[],
+  keys: string[],
+  value: number,
+  { bars = [], share = 0 }: { bars?: string[]; share?: number } = {},
+): "start" | "end" | null {
   const edge = Math.max(1, Math.ceil(rows.length * 0.2));
-  const clearance = (slice: Row[]) =>
+  // Bars sit mid-band, so the chip reaches a bar only past half a band.
+  const barEdge = Math.max(0, Math.ceil(rows.length * share - 0.5));
+  // -1: a bar under the chip crosses the line.
+  const clearance = (start: boolean) =>
     Math.min(
       Infinity,
-      ...slice.flatMap((row) =>
-        keys.flatMap((key) => {
+      ...keys.flatMap((key) => {
+        const bar = bars.includes(key);
+        const count = bar ? barEdge : edge;
+        if (!count) return [];
+        return (start ? rows.slice(0, count) : rows.slice(-count)).flatMap((row) => {
           const point = row[key];
-          return typeof point === "number" ? [Math.abs(point - value)] : [];
-        }),
-      ),
+          if (typeof point !== "number") return [];
+          if (!bar) return [Math.abs(point - value)];
+          return Math.min(0, point) <= value && value <= Math.max(0, point)
+            ? [-1]
+            : [Math.min(Math.abs(point - value), Math.abs(value))];
+        });
+      }),
     );
-  return clearance(rows.slice(-edge)) > clearance(rows.slice(0, edge)) ? "end" : "start";
+  const start = clearance(true);
+  const end = clearance(false);
+  if (start < 0 && end < 0) return null;
+  return end > start ? "end" : "start";
 }
 
 /** Whole-number data gets whole-number ticks (no "0.2 signups"). */
@@ -159,15 +179,20 @@ export function buildRows(labels: string[], series: SeriesProps[]): Row[] {
   });
 }
 
-export function yAxisWidth(rows: Row[], keys: string[], format?: ValueFormat | null) {
+/** `extra`: values the axis reaches past the data, like stack totals, references and ticks. */
+export function yAxisWidth(
+  rows: Row[],
+  keys: string[],
+  format?: ValueFormat | null,
+  extra: number[] = [],
+) {
   let longest = 0;
-  for (const row of rows) {
-    for (const key of keys) {
-      const value = row[key];
-      if (typeof value === "number")
-        longest = Math.max(longest, formatValue(value, format, { axis: true }).length);
-    }
-  }
+  const measure = (value: unknown) => {
+    if (typeof value === "number" && Number.isFinite(value))
+      longest = Math.max(longest, formatValue(value, format, { axis: true }).length);
+  };
+  for (const row of rows) for (const key of keys) measure(row[key]);
+  extra.forEach(measure);
   // Ticks are rounder (and often one step past) the data, and % or $ glyphs run
   // wide, so leave a character of slack.
   return Math.min(80, Math.max(40, (longest + 1) * 7 + 8));

@@ -1,3 +1,4 @@
+import { openui } from "@/lib/openui";
 import { executeGetWeather, getWeatherTool } from "@/lib/tools/get-weather";
 import { tool } from "ai";
 import { z } from "zod";
@@ -13,6 +14,7 @@ export const appTools = {
         signal: abortSignal,
       }),
   }),
+  ...openui.search.tools(),
 } as const;
 
 export const appToolNames = new Set(Object.keys(appTools));

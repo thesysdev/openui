@@ -1,0 +1,4 @@
+// title: Grouped bar chart
+// note: Hover a bar to see the band, the tooltip and the dimming.
+root = Col([Title("Sales and cost by month", "md"), Chart("bar", rows, "month", ["sales", "cost"])])
+rows = [{month: "Jan", sales: 30, cost: 22}, {month: "Feb", sales: 45, cost: 30}, {month: "Mar", sales: 38, cost: 28}, {month: "Apr", sales: 52, cost: 35}, {month: "May", sales: 61, cost: 40}]

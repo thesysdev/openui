@@ -28,6 +28,7 @@ type ThemeToggleConfig = {
 };
 
 type SiteMarketingHeaderProps = {
+  banner?: React.ReactNode;
   borderMode?: "always" | "scroll";
   themeToggle?: ThemeToggleConfig | null;
   brandVariant?: LogoVariant;
@@ -236,6 +237,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
 }
 
 export function SiteMarketingHeader({
+  banner,
   borderMode = "scroll",
   themeToggle,
   brandVariant,
@@ -272,6 +274,7 @@ export function SiteMarketingHeader({
 
   return (
     <nav className={styles.nav}>
+      {banner}
       <SiteHeaderFrame
         variant="home"
         bordered={isBordered}

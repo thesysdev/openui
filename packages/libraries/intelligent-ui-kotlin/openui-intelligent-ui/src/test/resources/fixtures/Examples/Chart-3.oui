@@ -1,0 +1,4 @@
+// title: Line chart
+// note: Hover to see the active dots and the tooltip.
+root = Col([Title("Temperature this week", "md"), Chart("line", rows, "day", ["high", "low"])])
+rows = [{day: "Mon", high: 21, low: 12}, {day: "Tue", high: 23, low: 13}, {day: "Wed", high: 19, low: 11}, {day: "Thu", high: 25, low: 15}, {day: "Fri", high: 27, low: 16}, {day: "Sat", high: 24, low: 14}]

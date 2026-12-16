@@ -1,5 +1,19 @@
 # @openuidev/react-headless
 
+## 0.20.6
+
+### Patch Changes
+
+- [#1965](https://github.com/thesysdev/openui/pull/1965) [`c3ec034`](https://github.com/thesysdev/openui/commit/c3ec034d96f42581a02dc5e407a53a7994739577) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - A failed frontend-token mint shows the mint route's own error message, such as "Incorrect API key provided", instead of only the HTTP status.
+
+## 0.20.5
+
+No changes in this release.
+
+## 0.20.4
+
+No changes in this release.
+
 ## 0.20.3
 
 No changes in this release.

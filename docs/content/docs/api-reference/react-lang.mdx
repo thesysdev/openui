@@ -5,6 +5,16 @@ description: API reference for the OpenUI Lang runtime, library, parser, and ren
 
 Use this package for OpenUI Lang authoring and rendering.
 
+In development (`NODE_ENV` is `"development"`), importing the package mounts the [OpenUI DevTools](/docs/api-reference/devtools) widget: an Inspect button and a one-time deploy hint. Production builds leave it out. To configure it, mount `<OpenUIDevtools />` yourself.
+
+## Install
+
+```bash
+npm install @openuidev/react-lang zod
+```
+
+Version `1.3.0` requires React and Zod `^3.25.0 || ^4.0.0`. Use the `zod/v4` API when defining schemas. `react-dom`, `react-native`, and `@modelcontextprotocol/sdk` are optional peers.
+
 ## Import
 
 ```ts
@@ -29,7 +39,9 @@ import {
 Defines a single component with name, Zod schema, description, and React renderer. Returns a `DefinedComponent` with a `.ref` for cross-referencing in parent schemas.
 
 ```ts
-function defineComponent<T extends z.ZodObject<any>>(config: {
+import type { $ZodObject } from "zod/v4/core";
+
+function defineComponent<T extends $ZodObject>(config: {
   name: string;
   props: T;
   description: string;
@@ -38,7 +50,7 @@ function defineComponent<T extends z.ZodObject<any>>(config: {
 ```
 
 ```ts
-interface DefinedComponent<T extends z.ZodObject<any> = z.ZodObject<any>> {
+interface DefinedComponent<T extends $ZodObject = $ZodObject> {
   name: string;
   props: T;
   description: string;
@@ -184,7 +196,7 @@ props: z.object({ label: z.string(), action: action().optional() });
 
 ## `library.extend(extension)`
 
-Returns a new library with the additions. The base library is unchanged. See [Extending a library](/docs/openui-lang/defining-components#extending-a-library).
+Returns a new library with the additions. The base library is unchanged. A content slot is a union of components (or an optional or array of one); `z.array(Item.ref)` is not one. See [Extending a library](/docs/openui-lang/defining-components#extending-a-library).
 
 ```ts
 interface LibraryExtension {
@@ -356,7 +368,7 @@ Every step call evaluates to a plan, `{ steps: ActionStep[] }`. A step that cann
 | `"set"`                   | `@Set($var, val)`     | Change a `$variable`. `valueAST` is evaluated at click time.       |
 | `"reset"`                 | `@Reset($a, $b)`      | Restore `$variables` to declared defaults.                         |
 | `"continue_conversation"` | `@ToAssistant("msg")` | Send message to LLM. Optional `context` of any type.               |
-| `"open_url"`              | `@OpenUrl("url")`     | Open URL in new tab.                                               |
+| `"open_url"`              | `@OpenUrl("url")`     | Reaches `onAction` with `params.url`; your app opens it.           |
 | `"custom_action"`         | `@Name(...)`          | A custom action. Reaches `onAction` as `{ type: name, params }`.   |
 
 ## Parser APIs

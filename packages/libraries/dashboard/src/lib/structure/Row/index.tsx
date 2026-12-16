@@ -11,7 +11,7 @@ export const RowComponent = defineComponent({
   name: "Row",
   props: rowPropsSchema,
   description:
-    "Cards side by side on a 12-column grid; their widths add up to a full row. Every card in a row is the same height, one of 240, 320, 400, 480, 560 or 640 px, and its chart stretches to fill it. Leave height out and the row picks one from its content: 400 for charts, 560 for tables, GeoMap and Flow, 480 for PointMap and Cohorts, 320 for summaries (Stat, KeyValues, SegmentedBar).",
+    "Cards side by side on a 12-column grid; their widths add up to a full row. Every card in a row is the same height, one of 240, 320, 400, 480, 560 or 640 px, and its chart stretches to fill it. Leave height out, always for a Row with a Table: the row picks one from its content, 400 for charts, 560 for GeoMap and Flow, 480 for PointMap and Cohorts, 320 for summaries (Stat, KeyValues, SegmentedBar), and a Table's own rows.",
   component: RowView,
 });
 

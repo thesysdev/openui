@@ -1,13 +1,18 @@
-# Allow native build scripts so `pnpm install` never stops at (or nags about)
-# approve-builds. pnpm reads this from a different place per major version, so
-# the same list appears three times: package.json "pnpm" field (<=10.13),
-# onlyBuiltDependencies here (10.14-10.x), allowBuilds here (>=11).
+# Native build scripts pnpm may run (package.json "pnpm" covers older pnpm versions).
 onlyBuiltDependencies:
   - "@openuidev/lang-core"
+  - "@parcel/watcher"
+  - "@tailwindcss/oxide"
   - esbuild
+  - lmdb
+  - msgpackr-extract
 allowBuilds:
   "@openuidev/lang-core": true
+  "@parcel/watcher": true
+  "@tailwindcss/oxide": true
   esbuild: true
+  lmdb: true
+  msgpackr-extract: true
 packages: ["."]
 minimumReleaseAgeExclude:
   - "@openuidev/*"

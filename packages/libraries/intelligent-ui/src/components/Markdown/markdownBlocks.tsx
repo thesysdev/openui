@@ -8,8 +8,9 @@ import { markdownStyles, names } from "./markdown.styles";
 // Inline: **bold**, *italic*, ~~strike~~, `code`, [text](https://...).
 // Blocks: paragraphs, # headings, - and 1. lists, > quotes, ``` code, ---, | tables |.
 
+// Underscores inside a word (max_tokens, OPENAI_API_KEY) are literal, as in CommonMark.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|_[^_\s][^_\n]*?_)|(\[[^\]\n]+\]\([^)\s]+\))/;
+  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(\[[^\]\n]+\]\([^)\s]+\))/u;
 
 export function inline(text: string, key = "i"): ReactNode {
   const out: ReactNode[] = [];

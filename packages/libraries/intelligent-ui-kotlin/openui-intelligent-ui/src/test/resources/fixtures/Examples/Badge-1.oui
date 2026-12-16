@@ -1,0 +1,2 @@
+// title: Every colour, with and without an icon
+root = Col([Row([Badge("Neutral"), Badge("Info", "info"), Badge("Success", "success"), Badge("Warning", "warning"), Badge("Danger", "danger"), Badge("Purple", "purple"), Badge("Pink", "pink")], 2, null, null, true), Row([Badge("Starred", "info", "star"), Badge("Shipped", "success", "truck"), Badge("Late", "danger", "clock")], 2, null, null, true)], 3)

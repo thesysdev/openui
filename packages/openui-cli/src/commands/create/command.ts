@@ -46,10 +46,11 @@ export const createCommand = new Command("create")
       }
 
       rejectConflictingImmediateFlags(context.argv.slice(2));
-      if (directory && options.name) {
+      // Agents often pass the same name both ways; only different names conflict.
+      if (directory && options.name && directory !== options.name) {
         throw new CreateError(
           "bad_args",
-          "Pass the project folder either as an argument or with --name, not both.",
+          `The project folder "${directory}" and --name "${options.name}" differ. Pass the name once.`,
           "invalid_input",
           "CONFLICTING_NAME_ARGS",
         );

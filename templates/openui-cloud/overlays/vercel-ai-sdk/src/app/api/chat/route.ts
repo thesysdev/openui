@@ -64,6 +64,10 @@ export async function POST(req: Request) {
     messages: modelMessages,
     tools: appTools,
     stopWhen: stepCountIs(5),
+    // Gateway already retries and falls back between providers; a refusal such as
+    // "needs credits" should show at once, not after three slow retries.
+    maxRetries: 0,
+    reasoning: "low",
     abortSignal: req.signal,
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
@@ -77,7 +81,11 @@ export async function POST(req: Request) {
   });
 
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
+    // Show Gateway refusals in the chat, such as a paid model with no credits.
+    stream: toUIMessageStream({
+      stream: result.stream,
+      onError: (error) => (error instanceof Error ? error.message : String(error)),
+    }),
   });
 }
 

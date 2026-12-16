@@ -17,13 +17,24 @@ Authorization: Bearer $THESYS_API_KEY
 
 Use the inference API key for Responses, Chat Completions, Conversations operations, and frontend-token minting. Never include it in a client bundle or send it to the browser.
 
-```ts
+```ts tab="OpenAI SDK"
 import OpenAI from "openai";
 
 export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
   baseURL: "https://api.thesys.dev/v1",
 });
+```
+
+```python tab="OpenAI SDK"
+import os
+
+from openai import OpenAI
+
+gateway = OpenAI(
+    api_key=os.environ["THESYS_API_KEY"],
+    base_url="https://api.thesys.dev/v1",
+)
 ```
 
 ## Frontend tokens
@@ -77,7 +88,32 @@ if (!response.ok) {
 const { token, expires_at } = await response.json();
 ```
 
-Derive `userId` from the authenticated server session. Do not accept it directly from the browser, because the resulting token grants access to that user's conversations.
+```python tab="openui-server" tab-group="mint-token"
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()  # reads THESYS_API_KEY
+
+minted = openui.create_frontend_token(user_id=user_id)
+token, expires_at = minted["token"], minted["expires_at"]
+```
+
+```python tab="HTTP" tab-group="mint-token"
+import os
+
+import httpx
+
+response = httpx.post(
+    "https://api.thesys.dev/v1/frontend-tokens",
+    headers={"Authorization": f"Bearer {os.environ['THESYS_API_KEY']}"},
+    json={"user_id": user_id},
+)
+response.raise_for_status()
+
+body = response.json()
+token, expires_at = body["token"], body["expires_at"]
+```
+
+Derive `userId` (`user_id` in Python) from the authenticated server session. Do not accept it directly from the browser, because the resulting token grants access to that user's conversations.
 
 Return the short-lived `token` to the browser. Never return `THESYS_API_KEY`.
 

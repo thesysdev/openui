@@ -34,24 +34,24 @@ Treat data tools like any other API route:
 
 ## What goes to the model provider
 
-The model provider runs the `model` in `defineDashboard`, such as Google for `google/gemini-4-neon-free`. The model only runs while a dashboard is built or edited. It gets:
+The model provider runs the `model` in `defineDashboard` (`define_dashboard` in Python), such as Google for `google/gemini-4-neon-free`. The model only runs while a dashboard is built or edited. It gets:
 
-| What                                                                 | When                     |
-| -------------------------------------------------------------------- | ------------------------ |
-| The prompt passed to `create` or `edit`                              | Every build and edit     |
-| Your component library, `instructions`, and `promptOptions`          | Every build and edit     |
-| Each data tool's name, description, parameters, and `output` example | Every build and edit     |
-| Results of the data tools the model calls, as the creator or editor  | During a build or edit   |
-| Each script's result                                                 | During a build or edit   |
-| The dashboard's current OpenUI Lang and scripts                      | Every edit               |
-| The same user's earlier builds of the dashboard                      | Edits soon after a build |
+| What                                                                                     | When                     |
+| ---------------------------------------------------------------------------------------- | ------------------------ |
+| The prompt passed to `create` or `edit`                                                  | Every build and edit     |
+| Your component library, `instructions`, and `promptOptions` (`prompt_options` in Python) | Every build and edit     |
+| Each data tool's name, description, parameters, and `output` example                     | Every build and edit     |
+| Results of the data tools the model calls, as the creator or editor                      | During a build or edit   |
+| Each script's result                                                                     | During a build or edit   |
+| The dashboard's current OpenUI Lang and scripts                                          | Every edit               |
+| The same user's earlier builds of the dashboard                                          | Edits soon after a build |
 
 To limit what the model sees, see [How a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built).
 
 The model never gets:
 
 - **Data loaded when a dashboard opens:** Opening, filtering, and refreshing a dashboard doesn't call the model.
-- **`context`:** It stays on your server. Only `userId` and `groupIds` go to OpenUI, for ownership and sharing.
+- **`context`:** It stays on your server. Only `userId` and `groupIds` (`user_id` and `group_ids` in Python) go to OpenUI, for ownership and sharing.
 
 ## Data when a dashboard opens
 

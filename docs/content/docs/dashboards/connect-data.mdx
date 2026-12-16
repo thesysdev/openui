@@ -18,9 +18,11 @@ A data tool has four fields:
 | `output`      | An example result. The model plans its queries from its shape. It's never shown as data. |
 | `execute`     | `(args, context, { signal })`, which returns the result. Runs on your server.            |
 
+In Python, a tool is a `DataTool` with the same fields, and `execute(args, context)` has no `signal`.
+
 For example, a tool that returns orders per day:
 
-```ts title="lib/data.ts"
+```ts tab="lib/data.ts"
 import type { DataTool } from "@openuidev/server";
 import { z } from "zod";
 
@@ -47,14 +49,59 @@ export const dataTools: Record<string, DataTool> = {
 };
 ```
 
+```python tab="app/data.py"
+from openui_server import DataTool
+
+
+def get_orders_by_day(args, context):
+    days = max(1, min(int(args["days"]), 365))
+    status = args.get("status") or "all"
+    return {"days": db.orders_by_day(days=days, status=status)}
+
+
+data_tools = {
+    "get_orders_by_day": DataTool(
+        description="Order count and revenue per day, newest last. Revenue is in USD cents.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "description": "How many days back to include.",
+                },
+                "status": {"type": "string", "enum": ["paid", "refunded", "all"]},
+            },
+            "required": ["days"],
+        },
+        output={
+            "days": [
+                {"date": "2026-10-30", "orders": 412, "revenue": 3_840_500},
+                {"date": "2026-10-31", "orders": 398, "revenue": 3_712_000},
+            ]
+        },
+        execute=get_orders_by_day,
+    )
+}
+```
+
 Pass the tools to `defineDashboard`:
 
-```ts title="lib/openui.ts"
+```ts tab="lib/openui.ts"
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
   tools: dataTools,
 });
+```
+
+```python tab="app/openui.py"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    tools=data_tools,
+)
 ```
 
 ### Guidelines
@@ -69,11 +116,17 @@ export const dashboards = openui.defineDashboard({
 
 `execute` receives the `context` unchanged: the one passed to `create` or `edit` while a dashboard is built, and the one passed to the interpreter when it opens. Use it to return only the data the signed-in user may see:
 
-```ts
+```ts tab="Data tool"
 execute: async (args, context, { signal }) => {
   const { days } = ordersByDay.parse(args);
   return { days: await db.ordersByDay({ days, accountId: context.accountId, signal }) };
 },
+```
+
+```python tab="Data tool"
+def get_orders_by_day(args, context):
+    days = max(1, min(int(args["days"]), 365))
+    return {"days": db.orders_by_day(days=days, account_id=context["account_id"])}
 ```
 
 Type the context with a generic so the fields are checked:
@@ -88,9 +141,9 @@ export const dashboards = openui.defineDashboard<Context>({/* … */});
 
 ## MCP servers
 
-`mcp` offers an MCP server's tools to dashboards alongside, or instead of, your own. Pass a connected client, such as `Client` from `@modelcontextprotocol/sdk`:
+`mcp` offers an MCP server's tools to dashboards alongside, or instead of, your own. Pass a connected client, such as `Client` from `@modelcontextprotocol/sdk`. In Python, `mcp` needs `AsyncOpenUIClient`: pass an MCP `ClientSession`, or `McpConfig` with the options below.
 
-```ts title="lib/openui.ts"
+```ts tab="lib/openui.ts"
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
@@ -102,6 +155,24 @@ export const dashboards = openui.defineDashboard({
     },
   },
 });
+```
+
+```python tab="app/openui.py"
+from openui_server import AsyncOpenUIClient, McpConfig
+
+openui = AsyncOpenUIClient()
+
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    tools=data_tools,
+    mcp=McpConfig(
+        client=mcp_session,
+        outputs={
+            "list_invoices": {"invoices": [{"id": "in_1", "amount_due": 12000, "status": "open"}]},
+        },
+    ),
+)
 ```
 
 The server's tools are listed on first use. By default, only the tools it marks read-only (`readOnlyHint`) are offered.
@@ -119,7 +190,7 @@ Pass an array to connect several servers. Optional arguments that arrive as `""`
 
 The renderer sends each of the dashboard's data requests to an interpreter route as a POST request. The route passes the request to `dashboards.interpreter.execute()` with the signed-in user, and returns `{ result }`:
 
-```ts title="app/api/interpreter/route.ts"
+```ts tab="app/api/interpreter/route.ts"
 import { OpenUIApiError, ToolExecutionError } from "@openuidev/server";
 import { dashboards } from "@/lib/openui";
 import { getSession } from "@/lib/auth"; // your session lookup
@@ -150,11 +221,40 @@ export async function POST(request: Request) {
 }
 ```
 
+```python tab="app/main.py"
+from fastapi import Body, Depends, FastAPI
+from fastapi.responses import JSONResponse
+from openui_server import OpenUIApiError, ToolExecutionError
+
+from app.auth import Session, get_session  # your session lookup, 401 when signed out
+from app.openui import dashboards
+
+app = FastAPI()
+
+
+@app.post("/api/interpreter")
+def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
+    try:
+        result = dashboards.interpreter.execute(body, {"user_id": session.user_id})
+    except (ToolExecutionError, OpenUIApiError) as error:
+        return JSONResponse(
+            {"error": {"code": error.code, "message": error.message}},
+            status_code=error.status or 500,
+        )
+    except Exception as error:
+        return JSONResponse(
+            {"error": {"code": "internal_error", "message": str(error)}}, status_code=500
+        )
+    return {"result": result}
+```
+
 `execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/security#the-js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/sharing). Your tools get the viewer's `context`, so each user sees their own data.
 
 | Option      | Description                                                  |
 | ----------- | ------------------------------------------------------------ |
 | `signal`    | Cancels the call.                                            |
 | `timeoutMs` | The total time budget, including your tools. Default: 60000. |
+
+In Python, pass `timeout=` in seconds (default 60). There's no `signal`.
 
 Errors keep a stable `code`, such as `tool_not_found` or `tool_timeout`, and an HTTP `status`. The renderer shows the message in the dashboard's error slot.

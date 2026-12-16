@@ -135,6 +135,7 @@ export function createStoreLifecycle(): StoreLifecycle {
       if (initKey === key) return;
       initKey = key;
 
+      initializing = true;
       // Split initialState: $-prefixed keys are bindings, everything else is form state
       const bindingDefaults: Record<string, unknown> = {};
       if (initialState) {
@@ -147,7 +148,6 @@ export function createStoreLifecycle(): StoreLifecycle {
           }
         }
       }
-      initializing = true;
       store.initialize(stateDeclarations ?? {}, bindingDefaults);
       initializing = false;
     },

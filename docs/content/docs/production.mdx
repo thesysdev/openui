@@ -43,7 +43,7 @@ Integrate OpenUI Gateway with your existing backend stack, including LangGraph, 
     });
 
     const completion = await gateway.chat.completions.create({
-      model: "openai/gpt-5",
+      model: "openai/gpt-6.2-sol",
       messages: [
         { role: "user", content: "Compare quarterly revenue by region." },
       ],
@@ -62,7 +62,7 @@ Integrate OpenUI Gateway with your existing backend stack, including LangGraph, 
     });
 
     const response = await gateway.responses.create({
-      model: "openai/gpt-5",
+      model: "openai/gpt-6.2-sol",
       input: "Compare quarterly revenue by region.",
       stream: true,
     });

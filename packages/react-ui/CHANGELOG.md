@@ -1,5 +1,34 @@
 # @openuidev/react-ui
 
+## 0.20.6
+
+### Patch Changes
+
+- Updated dependencies [[`c3ec034`](https://github.com/thesysdev/openui/commit/c3ec034d96f42581a02dc5e407a53a7994739577)]:
+  - @openuidev/react-headless@0.20.6
+
+## 0.20.5
+
+### Patch Changes
+
+- [#1956](https://github.com/thesysdev/openui/pull/1956) [`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Let vertical grouped BarCharts display per-series stacks beside standalone bars. Fully stacked and horizontal charts are unchanged.
+
+- [#1897](https://github.com/thesysdev/openui/pull/1897) [`00f9611`](https://github.com/thesysdev/openui/commit/00f9611b783091a99cec87f258a31decd5f3f0cb) Thanks [@azelcs](https://github.com/azelcs)! - Validate each number of a `Slider` value against its rules. `numeric` no longer rejects a slider that has a value, and `min`/`max` now check both ends of a range slider instead of only the first.
+- Updated dependencies [[`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20)]:
+  - @openuidev/react-components@0.0.8
+  - @openuidev/react-headless@0.20.5
+
+## 0.20.4
+
+### Patch Changes
+
+- [#1938](https://github.com/thesysdev/openui/pull/1938) [`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Allow charts to render in environments without `window.matchMedia`, `ResizeObserver` or a 2D canvas, such as jsdom tests, with no stubs. System theme detection falls back to light mode when `matchMedia` is unavailable. The agent interface's welcome mascot, welcome dither and send animation, and the cloud artifact's status pill, no longer throw there either.
+
+- [#1948](https://github.com/thesysdev/openui/pull/1948) [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Use tick spacing to format small decimal chart axis labels without repeating them, while preserving compact labels for large values.
+- Updated dependencies [[`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d), [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71)]:
+  - @openuidev/react-components@0.0.7
+  - @openuidev/react-headless@0.20.4
+
 ## 0.20.3
 
 ### Patch Changes

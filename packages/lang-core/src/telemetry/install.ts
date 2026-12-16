@@ -14,7 +14,6 @@
  * proxy and PostHog can observe the source IP as transport metadata; the script does
  * not read it or add it to the payload.
  */
-import { id as ciInfoId, isCI as ciInfoIsCI } from "ci-info";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -26,6 +25,7 @@ import {
   saveTelemetryState,
   type TelemetryStateIO,
 } from "../../../../shared/telemetry/telemetry-state.cjs";
+import { detectCI } from "./ci";
 import {
   getPostHogConfig,
   isTelemetryDisabled,
@@ -145,6 +145,7 @@ export async function runInstallTelemetry(
     const projectRoot = path.resolve(env["INIT_CWD"] || io.cwd());
     const projectIdentity = resolveProjectIdentity(projectRoot, env, io);
     const packageManager = detectPackageManager(env);
+    const ci = detectCI(env);
 
     payload = {
       distinctId: state.distinctId,
@@ -161,8 +162,8 @@ export async function runInstallTelemetry(
         system_architecture: io.architecture,
         package_manager: packageManager.name,
         ...(packageManager.version ? { package_manager_version: packageManager.version } : {}),
-        ci: ciInfoIsCI,
-        ...(ciInfoId ? { ci_name: ciInfoId } : {}),
+        ci: ci.isCI,
+        ...(ci.id ? { ci_name: ci.id } : {}),
         is_docker: io.isDocker(),
       },
     };

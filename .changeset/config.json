@@ -7,10 +7,11 @@
   "updateInternalDependencies": "patch",
   "fixed": [
     ["@openuidev/lang-core", "@openuidev/react-lang"],
-    ["@openuidev/react-headless", "@openuidev/react-ui"]
+    ["@openuidev/react-headless", "@openuidev/react-ui"],
+    ["@openuidev/server", "openui-server"]
   ],
   "linked": [],
-  "ignore": [],
-  "privatePackages": { "version": false, "tag": false },
+  "ignore": ["@openuidev/docs"],
+  "privatePackages": { "version": true, "tag": false },
   "bumpVersionsWithWorkspaceProtocolOnly": true
 }

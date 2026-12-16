@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-07)
 
 First release: the Intelligent UI component library for SwiftUI, on the OpenUI runtime
 (`packages/swift-lang` 1.3.0). It ships in the repository's root Swift package under the same

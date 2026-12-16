@@ -1,0 +1,2 @@
+// title: Donut chart in numbers
+root = Col([Title("Tickets by team", "md"), Chart("donut", [{team: "Support", open: 42}, {team: "Billing", open: 18}, {team: "Sales", open: 11}, {team: "Product", open: 7}], "team", ["open"], "number")])

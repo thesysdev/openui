@@ -436,16 +436,34 @@ enum AppLibrary {
 
 `library.componentNames` lists every component name in spec order; `library.component(named:)` gives a component's `name` and `props` in schema order (react-lang `library.components[name]`).
 
-`library.specJSON` is what the backend builds the prompt from. Export it from a unit test and
-commit it beside the backend:
+`library.specJSON` is what the backend builds the prompt from. Keep it in a committed file with
+one unit test (the iOS code runs only in the simulator, so a test is what runs it on your Mac):
 
 ```swift
-@MainActor func testExportSpec() throws {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("openui-spec.json")
-    try OpenUI.exportSpec(AppLibrary.library, to: url)
+import OpenUI
+import XCTest
+@testable import MyApp
+
+final class OpenUISpecTests: XCTestCase {
+    @MainActor func testSpec() throws {
+        try OpenUI.checkSpec(AppLibrary.library)  // openui-spec.json next to this file
+    }
 }
 ```
+
+The first run writes `openui-spec.json`. After that the test passes while the library matches the
+file, and fails when a component changed, so a stale spec fails CI. To write the new spec, run the
+test with `OPENUI_UPDATE_SPEC=1` and commit the file:
+
+```sh
+# an app project (xcodebuild forwards only TEST_RUNNER_-prefixed variables to the simulator)
+TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -scheme MyApp \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:MyAppTests/OpenUISpecTests
+# a Swift package
+OPENUI_UPDATE_SPEC=1 swift test --filter OpenUISpecTests
+```
+
+`checkSpec(_:at:)` takes another path; `OpenUI.exportSpec(_:to:)` writes the file every time.
 
 On the backend, build the system prompt with lang-core (`@openuidev/lang-core`):
 

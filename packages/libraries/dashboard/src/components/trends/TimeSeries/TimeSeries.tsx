@@ -26,6 +26,7 @@ import {
   hasPrevious,
   legendFor,
   minPlotWidth,
+  niceTicks,
   PLOT_FLOOR,
   previousColor,
   seriesColor,
@@ -57,7 +58,7 @@ import type { MarkerProps, ReferenceProps, SeriesProps } from "../../../shared/t
 import { BarTexturePatterns } from "../../shared/BarTexturePatterns";
 import { ChartTooltip } from "../../shared/ChartTooltip";
 import { InkCursor } from "../../shared/InkCursor";
-import { ReferenceChipLabel } from "../../shared/ReferenceChipLabel";
+import { chipWidth, ReferenceChipLabel } from "../../shared/ReferenceChipLabel";
 import { TextureTile } from "../../shared/TextureTile";
 export interface TimeSeriesProps {
   labels: string[];
@@ -236,6 +237,25 @@ export function TimeSeries(props: TimeSeriesProps) {
           allIntegers(rows, keys),
         )
       : undefined;
+  const axisWidth = percent
+    ? 44
+    : yAxisWidth(
+        rows,
+        keys,
+        props.format,
+        domain
+          ? domainTicks(domain, allIntegers(rows, keys))
+          : (niceTicks(
+              baseRows,
+              series.map((_, i) => `s${i}`),
+              references.map((r) => r.value),
+              { stacked },
+            ) ?? []),
+      );
+  const barKeys = series.flatMap((s, i) => ((s.mark ?? type) === "bar" ? [`s${i}`, `p${i}`] : []));
+  // The part of the plot's width a reference chip covers.
+  const chipShare = (text: string) =>
+    plotWidth ? chipWidth(text) / Math.max(1, (plotMin || plotWidth) - axisWidth) : 0;
 
   return (
     <div className="openui-dashboard-chart">
@@ -361,7 +381,7 @@ export function TimeSeries(props: TimeSeriesProps) {
                         )
                       : undefined
               }
-              width={percent ? 44 : yAxisWidth(rows, keys, props.format)}
+              width={axisWidth}
               tickFormatter={(value: number) =>
                 percent
                   ? `${Math.round(value * 100)}%`
@@ -385,24 +405,28 @@ export function TimeSeries(props: TimeSeriesProps) {
                 />
               )}
             />
-            {references.map((reference) => (
-              <ReferenceLine
-                key={`${reference.label}-${reference.value}`}
-                // A percent stack plots shares on a 0 to 1 axis; a target past the data widens the axis.
-                y={percent ? reference.value / 100 : reference.value}
-                ifOverflow="extendDomain"
-                stroke="var(--openui-dashboard-ink-muted)"
-                strokeWidth={1.5}
-                strokeDasharray="0.1 4"
-                strokeLinecap="round"
-                label={
-                  <ReferenceChipLabel
-                    text={`${reference.label} · ${formatValue(reference.value, props.format)}`}
-                    align={stacked ? "start" : chipAlign(rows, keys, reference.value)}
-                  />
-                }
-              />
-            ))}
+            {references.map((reference) => {
+              const text = `${reference.label} · ${formatValue(reference.value, props.format)}`;
+              const align = stacked
+                ? "start"
+                : chipAlign(rows, keys, reference.value, {
+                    bars: barKeys,
+                    share: chipShare(text),
+                  });
+              return (
+                <ReferenceLine
+                  key={`${reference.label}-${reference.value}`}
+                  // A percent stack plots shares on a 0 to 1 axis; a target past the data widens the axis.
+                  y={percent ? reference.value / 100 : reference.value}
+                  ifOverflow="extendDomain"
+                  stroke="var(--openui-dashboard-ink-muted)"
+                  strokeWidth={1.5}
+                  strokeDasharray="0.1 4"
+                  strokeLinecap="round"
+                  label={align ? <ReferenceChipLabel text={text} align={align} /> : undefined}
+                />
+              );
+            })}
             {forecast ? (
               // The projected stretch sits on a whisper of a tint.
               <ReferenceArea

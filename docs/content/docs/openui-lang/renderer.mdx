@@ -3,7 +3,7 @@ title: The Renderer
 description: Parse and render OpenUI Lang streams in React.
 ---
 
-`<Renderer />` converts OpenUI Lang text into React UI using your library.
+`<Renderer />` converts OpenUI Lang text into React UI using your library. For the SwiftUI, Jetpack Compose, Svelte, Vue, and Angular renderers, see [Surfaces](/docs/surfaces).
 
 ## Basic usage
 
@@ -110,7 +110,7 @@ Error codes:
 
 An error with `severity: "warning"` did not stop the page from rendering, for example a `no-root` fallback entry. Skip warnings when you send errors back to the LLM.
 
-If no `onError` callback is provided, errors are logged to `console.warn` instead of being silently swallowed.
+If no `onError` callback is provided, errors are logged to `console.error` instead of being silently swallowed.
 
 ## Streaming behavior
 

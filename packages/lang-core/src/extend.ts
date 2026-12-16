@@ -276,10 +276,19 @@ function sameField(next: unknown, old: any): boolean {
   return entries.length === Object.keys(old).length && entries.every(([i, c]) => c === old[i]);
 }
 
-// Copy a schema with a patched def, keeping its prompt tags and metadata.
+// Copy a schema with a patched def, keeping its prompt tags and metadata. The def is merged by
+// property descriptors (getters stay getters), as zod's util.mergeDefs does; that helper only
+// exists from zod 4.0.8, and the peer range starts at 3.25.
 function cloneSchema(s: unknown, patch: Record<string, unknown>): unknown {
   const schema = s as z.$ZodType;
-  const copy = z.clone(schema, z.util.mergeDefs(schema._zod.def, patch) as any);
+  const def = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(schema._zod.def),
+      ...Object.getOwnPropertyDescriptors(patch),
+    },
+  );
+  const copy = z.clone(schema, def as any);
   copySchemaTags(schema, copy);
   if (isReactiveSchema(schema)) markReactive(copy);
   const meta = z.globalRegistry.get(schema);

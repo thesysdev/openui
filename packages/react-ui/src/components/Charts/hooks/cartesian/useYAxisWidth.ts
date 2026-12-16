@@ -1,7 +1,9 @@
 import { scaleLinear } from "d3-scale";
 import React, { useMemo } from "react";
 import type { ChartRow } from "../../types";
-import { measureYAxisWidth } from "../../utils/styleUtils";
+import { resolveTickCount } from "../../utils/constants";
+import type { StackGroups } from "../../utils/stackGroups";
+import { measureYAxisWidth, measureYAxisWidthForTickCounts } from "../../utils/styleUtils";
 import { computeYDomain, type StackOffset } from "../../utils/yDomain";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
 import { useHydrated } from "../core/useHydrated";
@@ -34,19 +36,35 @@ export const useYAxisWidth = (
      * The consumer's y-tick-count hint (the same `yTickCount` YAxis receives).
      * When present, YAxis renders `scale.ticks(clamped(hint))` — so measure
      * exactly that set. When absent, YAxis derives the count from the chart
-     * height, which isn't known at measure time (height depends on the x-axis
-     * band, which depends on THIS width via `availableWidth` — circular), so
-     * we keep measuring d3's default tick set; the value strings differ only
-     * marginally across counts for a nice'd domain.
+     * height: see `chartHeightRange`.
      */
     tickCount?: number;
+    /**
+     * The lowest and highest the plot height can be. The exact height isn't
+     * known at measure time (it depends on the x-axis band, which depends on
+     * THIS width via `availableWidth` — circular), but its bounds are, and
+     * they bound the tick count. The width fits the widest labels of every
+     * count in that range: a finer tick gap adds a decimal to the labels, so
+     * one fixed count under-reserves for a tall chart. Without it (and
+     * without `tickCount`) d3's default tick set is measured.
+     */
+    chartHeightRange?: { min: number; max: number };
     /** The chart container — the measurement font's theme scope. */
     scopeRef?: React.RefObject<HTMLElement | null>;
     /** How stacked series combine — must match the rendered scale's. */
     stackOffset?: StackOffset;
+    stackGroups?: StackGroups;
   },
 ) => {
-  const { tickCount, scopeRef, stackOffset = "sign" } = options ?? {};
+  const {
+    tickCount,
+    chartHeightRange,
+    scopeRef,
+    stackOffset = "sign",
+    stackGroups,
+  } = options ?? {};
+  const minChartHeight = chartHeightRange?.min;
+  const maxChartHeight = chartHeightRange?.max;
   const context = useCanvasContextForLabelSize(scopeRef);
   // Hydration gate (not a window check): the server renders the default
   // width, so the hydration render must too — measuring real text here
@@ -59,19 +77,35 @@ export const useYAxisWidth = (
       return DEFAULT_Y_AXIS_WIDTH;
     }
 
-    // Mirror useYScale's domain + .nice() so we measure exactly the ticks the
-    // axis will render. The range (height) doesn't affect tick *values*, so we
-    // can size before chart height is known (same trick the scatter chart uses).
-    // The count mirrors resolveTickCount's override clamp (constants.ts).
+    // Mirror useYScale's domain + .nice() so we measure the ticks the axis
+    // will render. The counts come from resolveTickCount, as YAxis's does.
     const scale = scaleLinear()
-      .domain(computeYDomain(data, dataKeys, stacked, stackOffset))
+      .domain(computeYDomain(data, dataKeys, stacked, stackOffset, stackGroups))
       .nice();
-    const ticks =
-      tickCount != null && Number.isFinite(tickCount)
-        ? scale.ticks(Math.max(2, Math.floor(tickCount)))
-        : scale.ticks();
-    return measureYAxisWidth(ticks, context);
-  }, [hydrated, data, dataKeys, stacked, stackOffset, tickCount, context]);
+    if (tickCount != null && Number.isFinite(tickCount)) {
+      return measureYAxisWidth(scale.ticks(resolveTickCount(0, tickCount)), context);
+    }
+    if (minChartHeight == null || maxChartHeight == null) {
+      return measureYAxisWidth(scale.ticks(), context);
+    }
+    return measureYAxisWidthForTickCounts(
+      scale,
+      resolveTickCount(minChartHeight),
+      resolveTickCount(maxChartHeight),
+      context,
+    );
+  }, [
+    hydrated,
+    data,
+    dataKeys,
+    stacked,
+    stackOffset,
+    stackGroups,
+    tickCount,
+    minChartHeight,
+    maxChartHeight,
+    context,
+  ]);
 
   return { yAxisWidth };
 };

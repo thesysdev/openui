@@ -110,6 +110,36 @@ struct MakeLeg {
         #expect(try String(contentsOf: url, encoding: .utf8) == library.specJSON + "\n")
     }
 
+    @Test func checkSpecWritesThenGuardsTheCommittedSpec() throws {
+        let library = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
+        let other = try OpenUILibrary(components: [Self.label], root: "Label")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("openui-spec-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let read = { try String(contentsOf: url, encoding: .utf8) }
+
+        try OpenUI.checkSpec(library, at: url)  // no file yet: written
+        #expect(try read() == library.specJSON + "\n")
+        try OpenUI.checkSpec(library, at: url)  // the same spec: passes
+        let error = #expect(throws: OpenUISpecChanged.self) { try OpenUI.checkSpec(other, at: url) }
+        #expect(error?.path == url.path)
+        #expect(error?.description.contains("OPENUI_UPDATE_SPEC=1") == true)
+        #expect(try read() == library.specJSON + "\n")  // a changed library leaves the file alone
+
+        try OpenUI.checkSpec(other.specJSON + "\n", at: url, update: true)  // OPENUI_UPDATE_SPEC=1
+        #expect(try read() == other.specJSON + "\n")
+        try OpenUI.checkSpec(other, at: url)
+    }
+
+    @Test func checkSpecDefaultsToAFileNextToTheTest() throws {
+        let library = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let testFile = dir.appendingPathComponent("SpecTests.swift").path
+        try OpenUI.checkSpec(library, filePath: testFile)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("openui-spec.json").path))
+    }
+
     /// An object type prints inline; a component type is a ref.
     @Test func objectAndComponentTypes() {
         #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number}[]")
