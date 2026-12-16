@@ -31,6 +31,7 @@ export const names = {
 Object.values(buttonStyles);
 export const stackedLegendStyles = {
   root: css`
+    container: openui-stacked-legend / inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -73,7 +74,7 @@ export const stackedLegendStyles = {
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    min-width: 200px;
+    min-width: min(200px, 100%);
     overflow-y: scroll;
     height: var(--_openui-stacked-legend-list-height, 100%);
     scrollbar-width: none;
@@ -98,6 +99,14 @@ export const stackedLegendStyles = {
     height: 32px;
     flex-shrink: 0;
     opacity: var(--_openui-stacked-legend-item-opacity, 1);
+    /* A narrow legend keeps the names readable; a value with no room left drops below its name. */
+    @container openui-stacked-legend (max-width:199.98px) {
+      flex-wrap: wrap;
+      gap: 0 6px;
+      height: auto;
+      min-height: 32px;
+      padding: 4px;
+    }
     &[data-clickable] {
       cursor: pointer;
     }
@@ -118,6 +127,10 @@ export const stackedLegendStyles = {
     gap: 8px;
     min-width: 0;
     flex: 1;
+    @container openui-stacked-legend (max-width:199.98px) {
+      flex: 1 1 auto;
+      gap: 6px;
+    }
   `,
   colorContainer: css`
     display: flex;
@@ -128,6 +141,9 @@ export const stackedLegendStyles = {
     height: 100%;
     width: 32px;
     flex-shrink: 0;
+    @container openui-stacked-legend (max-width:199.98px) {
+      width: auto;
+    }
   `,
   color: css`
     width: 10px;
@@ -147,6 +163,9 @@ export const stackedLegendStyles = {
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
+    @container openui-stacked-legend (max-width:199.98px) {
+      white-space: normal;
+    }
   `,
   value: css`
     font: var(--openui-text-label-sm, 400 14px/1.25 "Inter", sans-serif);
@@ -155,6 +174,9 @@ export const stackedLegendStyles = {
     color: var(--openui-text-neutral-primary, oklch(0.097 0 0 / 1));
     transition: all 0.2s ease-in-out;
     flex-shrink: 0;
+    @container openui-stacked-legend (max-width:199.98px) {
+      margin-left: auto;
+    }
   `,
   showMore: css`
     width: 100%;
