@@ -370,3 +370,16 @@ a = Title("y")`;
     expect(titleText(sp.push(`")\n`))).toBe("y");
   });
 });
+
+describe("model notes between statements", () => {
+  it.each(["I'll check first.", "Here's the rest.", "Note = see below (more soon", "Summary = the firm's filings"])(
+    "keeps the following statement after %s",
+    (note) => {
+      const text = `label = Title("first")\n${note}\nroot = Title("last")`;
+      expect(parse(text, schema).root?.props.text).toBe("last");
+      const stream = createStreamParser(schema);
+      for (let i = 0; i < text.length; i += 5) stream.push(text.slice(i, i + 5));
+      expect(stream.push("\n").root?.props.text).toBe("last");
+    },
+  );
+});
