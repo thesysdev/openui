@@ -71,6 +71,7 @@ export const segmentedControlStyles = {
     }
     &.openui-button.openui-intelligent-button {
       flex: 1 0 auto;
+      align-self: stretch;
       min-height: 0;
       padding: 6px 14px;
       border-width: 0;
