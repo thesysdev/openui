@@ -8,7 +8,6 @@
 // nothing in place. Under Reduce Motion nothing shows, as upstream's
 // `display: none`.
 import OpenUI
-import OpenUIIntelligentUI
 import SwiftUI
 
 /// Bursts confetti when its condition turns true, e.g. Celebration($score == 5) at the end of a quiz.

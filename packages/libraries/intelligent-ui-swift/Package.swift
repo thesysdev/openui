@@ -4,8 +4,8 @@
 // in ../../swift-lang. See README.md.
 //
 // Products:
-// - OpenUIIntelligentUI: `IntelligentUI.widgetLibrary` and shared components, functions and theme.
-// - OpenUIIntelligentUIApp: `IntelligentUI.library`, its components, functions and theme.
+// - OpenUIIntelligentUI: components, functions and theme shared by widgets and the main iOS app.
+// - OpenUIIntelligentUIApp: the full `IntelligentUI.library`, including app-only controls.
 //
 // The components are written with the typed API (`@OpenUIComponent`), so this package links the
 // `OpenUI` product with its macro plugin.

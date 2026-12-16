@@ -1,6 +1,3 @@
-import OpenUI
-import OpenUIIntelligentUI
-
 extension IntelligentUI {
     /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with
     /// your own components.

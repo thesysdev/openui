@@ -1,4 +1,3 @@
-import OpenUIIntelligentUI
 @testable import OpenUIIntelligentUIApp
 import XCTest
 
@@ -15,7 +14,7 @@ final class AppComponentNamesTests: XCTestCase {
         XCTAssertEqual(OIUAppComponentName.celebration, OIUCelebration.openUIComponentName)
     }
 
-    func testWidgetLibraryKeepsOnlySnapshotComponentsInSpecOrder() {
+    func testSharedLibraryKeepsOnlySnapshotComponentsInSpecOrder() {
         let excluded: Set<String> = [
             OIUAppComponentName.input, OIUAppComponentName.textArea, OIUAppComponentName.select,
             OIUAppComponentName.slider, OIUAppComponentName.datePicker, OIUAppComponentName.timer,
@@ -23,6 +22,6 @@ final class AppComponentNamesTests: XCTestCase {
             "Link", "Code", "Math", "Table", "Image", "Carousel", "Popover",
         ]
         let expected = IntelligentUI.library.componentNames.filter { !excluded.contains($0) }
-        XCTAssertEqual(IntelligentUI.widgetLibrary.componentNames, expected)
+        XCTAssertEqual(IntelligentUI.sharedLibrary.componentNames, expected)
     }
 }

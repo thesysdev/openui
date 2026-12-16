@@ -5,7 +5,6 @@
 // A press or drag on the track moves the thumb to that point, snapped to step; the arrow keys and
 // VoiceOver step it.
 import OpenUI
-import OpenUIIntelligentUI
 import SwiftUI
 
 /// A Slider's mark: a label under the track at a value.
