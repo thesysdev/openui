@@ -159,6 +159,12 @@ const config = {
         destination: "/",
         permanent: false,
       },
+      // The Observability page moved to /cloud/annotations.
+      {
+        source: "/cloud/observability",
+        destination: "/cloud/annotations",
+        permanent: true,
+      },
       {
         source: "/AGENTS.md",
         destination: "/",

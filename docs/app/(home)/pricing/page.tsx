@@ -203,7 +203,7 @@ export default function PricingPage() {
                   Free while in early access.
                 </h2>
                 <BevelButton
-                  href="/cloud/observability"
+                  href="/cloud/annotations"
                   variant="primary"
                   label="Join waitlist"
                   badge={<ArrowRight size={16} />}
