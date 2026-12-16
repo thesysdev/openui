@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0
+## Unreleased
 
 - `OpenUIApp`, a new product for the main app: `OpenUIView`, the setup modifiers (`.openUILibrary`,
   `.openUITool`, `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`) and the typed action and tool
