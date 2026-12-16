@@ -238,6 +238,9 @@ extension EnvironmentValues {
     /// The paragraph a component sits in (a Text with inline components):
     /// an inline Link, Math or plain text takes its type and ink.
     @Entry var paragraphType: WordStyle? = nil
+
+    /// WidgetKit cannot archive the platform views that back text selection.
+    @Entry package var intelligentTextSelectionEnabled = true
 }
 
 /// Words with inline marks, drawn in one style, selectable.
@@ -296,9 +299,10 @@ package struct StyledWords: View {
 /// cost; while the answer streams the text is plain, and it becomes selectable when it ends.
 struct SelectableOnceComplete: ViewModifier {
     @Environment(\.openUIIsStreaming) private var isStreaming
+    @Environment(\.intelligentTextSelectionEnabled) private var selectionEnabled
 
     func body(content: Content) -> some View {
-        if isStreaming {
+        if isStreaming || !selectionEnabled {
             content
         } else {
             content.textSelection(.enabled)
