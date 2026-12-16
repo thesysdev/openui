@@ -116,7 +116,7 @@ public enum OpenUIEntry {
     @MainActor
     static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
         entries.enumerated().map { i, entry in
-            if case .child(let c) = entry { return (c.node.id, entry) }
+            if case .child(let c) = entry { return (c.node.key, entry) }
             return (-(i + 1), entry)
         }
     }
@@ -157,7 +157,7 @@ public struct OpenUIChild: View {
 
     /// Keyed by the node, so a different node in the same place is a different view (mount/unmount).
     public var body: some View {
-        if let session { NodeHost(node: node, session: session).id(node.id) }
+        if let session { NodeHost(node: node, session: session).id(node.key) }
     }
 }
 
