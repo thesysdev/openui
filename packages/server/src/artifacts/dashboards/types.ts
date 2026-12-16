@@ -15,13 +15,8 @@ export type DashboardOptions<Context extends ExecutionContext = ExecutionContext
    */
   maxToolRounds?: number;
   /**
-   * `"none"` builds each dashboard in one request: the model doesn't call your tools or run
-   * scripts first, and writes the dashboard straight from its prompt, so it's faster and
-   * cheaper. Use it when your own agent has already looked at the data and puts what it found
-   * (tables, columns, event names, tool arguments) in the prompt. The dashboard isn't checked
-   * against real data before it's saved, and `maxToolRounds` doesn't apply. Your `tools` and
-   * `mcp` are still required: the dashboard's queries call them. Default `"auto"`: the model
-   * looks at the data first.
+   * `"none"` builds in one request, straight from the prompt, without exploring your data first.
+   * Use it when the prompt already describes the data. Default: `"auto"`.
    */
   toolChoice?: "auto" | "none";
   promptOptions?: ArtifactPromptOptions;
@@ -100,11 +95,10 @@ export interface DashboardToolsOptions {
 }
 
 /**
- * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s; none with
- * `toolChoice: "none"`) and the generation, then resolves once the dashboard is saved or failed,
- * with a message saying which: return it from your tool as is and pass it to the renderer.
- * `{ stream: true }` also yields a message once the dashboard has an id, so the renderer shows
- * the build: return the last one.
+ * Creates and edits live dashboards. A call runs the tool rounds (typically 20-45 s) and the
+ * generation, then resolves once the dashboard is saved or failed, with a message saying which:
+ * return it from your tool as is and pass it to the renderer. `{ stream: true }` also yields a
+ * message once the dashboard has an id, so the renderer shows the build: return the last one.
  */
 export interface Dashboard<Context extends ExecutionContext = ExecutionContext> {
   /** The dashboard is `context.userId`'s: until shared, only they can open, edit and run it. */
