@@ -150,7 +150,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         preview: { light: "/nav/reliability-light.svg", dark: "/nav/reliability-dark.svg" },
       },
       {
-        title: "Observability",
+        title: "Annotations",
         description: "See every session, annotate answers, and trace model calls.",
         ...SITE_NAV_LINKS.observability,
         preview: {
@@ -250,7 +250,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           },
           {
             title: "Pricing",
-            description: "OpenUI, Gateway, and Observability pricing",
+            description: "OpenUI, Gateway, and Annotations pricing",
             ...SITE_NAV_LINKS.pricing,
             icon: CreditCard,
           },

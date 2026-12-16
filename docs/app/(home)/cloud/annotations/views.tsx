@@ -1090,7 +1090,7 @@ export function FixPrompt({ timed = false }: { timed?: boolean }) {
               then how to check the fix. */}
           <div className={styles.promptText}>
             <span>
-              Fix the {picked.length} issues my team annotated in OpenUI Observability. Their
+              Fix the {picked.length} issues my team annotated in OpenUI Annotations. Their
               sessions, with messages and traces, are attached.
             </span>
             <ol>
