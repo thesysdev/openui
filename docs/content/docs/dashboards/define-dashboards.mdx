@@ -16,6 +16,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -40,6 +41,7 @@ with open("generated/spec.json") as spec:
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
     prompt_options={
         "preamble": "You build dashboards about the store's orders, customers, and refunds.",
@@ -57,7 +59,7 @@ Define it once and import `dashboards` wherever the app creates, edits, or loads
 | `mcp`             | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
 | `promptOptions`   | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
 | `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.       |
-| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                 |
+| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`. Use `"low"` with `google/gemini-4-neon-free`.   |
 
 `create` and `edit` also take `{ stream: true }` per call. See [Stream the build](/docs/dashboards/generate#stream-the-build).
 
