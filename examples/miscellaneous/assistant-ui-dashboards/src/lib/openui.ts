@@ -25,6 +25,7 @@ export const dashboards = openui.defineDashboard({
   // the React components the browser renders with.
   library: spec,
   model: process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   mcp: osv,
   // The kit's examples and rules, with our own preamble.
