@@ -9,14 +9,14 @@ import OpenUI
 import SwiftUI
 
 /// One flex item of a container: a component, or a run of text.
-package struct LayoutChild: Identifiable {
+public struct LayoutChild: Identifiable {
     enum Content {
         case child(OpenUIChild)
         case text(String)
     }
 
     /// The item's position in the list, as upstream's `key={i}`; a text run's first position.
-    package let id: Int
+    public let id: Int
     let content: Content
     /// The component before this one, skipping text and components that
     /// render nothing in place (CSS sibling selectors skip both).
@@ -29,7 +29,7 @@ package struct LayoutChild: Identifiable {
     /// The flex items of a children list. Upstream renders adjacent text
     /// nodes, which CSS collects into one anonymous flex item, so adjacent
     /// strings, numbers and booleans are one text whose whitespace collapses.
-    @MainActor package static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
+    @MainActor public static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
         var children: [LayoutChild] = []
         var previous: OpenUIChild?
         var text = ""
@@ -84,7 +84,7 @@ extension OIUNode {
 
 extension LayoutChild {
     /// The child as a view. A text run draws as body text.
-    @MainActor package func draw() -> some View {
+    @MainActor public func draw() -> some View {
         Group {
             switch content {
             case let .text(string): Text(verbatim: string)
@@ -282,17 +282,31 @@ extension EnvironmentValues {
     @Entry var insideCard = false
     /// Set by Carousel on its track: its descendants report their bounds to it.
     @Entry var insideCarousel = false
+    /// WidgetKit does not animate content inside a compositing group between timeline entries.
+    @Entry public var intelligentContainerCompositingEnabled = true
 }
 
 extension View {
     /// Apply after sizing the container, before adding any outer chrome.
     func clipContainer<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        clipShape(bounds).compositingGroup()
+        clipShape(bounds).modifier(ContainerCompositing())
     }
 
     /// `clipContainer` for a control: the whole clipped shape takes presses.
     package func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        clipShape(bounds).contentShape(.interaction, bounds).compositingGroup()
+        clipShape(bounds).contentShape(.interaction, bounds).modifier(ContainerCompositing())
+    }
+}
+
+private struct ContainerCompositing: ViewModifier {
+    @Environment(\.intelligentContainerCompositingEnabled) private var compositingEnabled
+
+    func body(content: Content) -> some View {
+        if compositingEnabled {
+            content.compositingGroup()
+        } else {
+            content
+        }
     }
 }
 

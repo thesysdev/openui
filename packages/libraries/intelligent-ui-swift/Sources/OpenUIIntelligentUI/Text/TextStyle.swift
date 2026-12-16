@@ -195,6 +195,14 @@ struct ExactText: Hashable {
 
 extension ExactText {
     init(_ text: String) { self.init(text: text) }
+
+    /// The bytes of a text that is not precomposed, nil for one that is. Two equivalent
+    /// spellings differ in bytes only when one of them is not precomposed, so this differs
+    /// between them while precomposed texts (a changing number) share one identity.
+    init?(respelling text: String) {
+        guard !text.utf8.elementsEqual(text.precomposedStringWithCanonicalMapping.utf8) else { return nil }
+        self.init(text: text)
+    }
 }
 
 /// How a run of words draws: its metrics and colour, the marks the whole
@@ -240,7 +248,7 @@ extension EnvironmentValues {
     @Entry var paragraphType: WordStyle? = nil
 
     /// WidgetKit cannot archive the platform views that back text selection.
-    @Entry package var intelligentTextSelectionEnabled = true
+    @Entry public var intelligentTextSelectionEnabled = true
 }
 
 /// Words with inline marks, drawn in one style, selectable.
@@ -250,32 +258,40 @@ package struct StyledWords: View {
     /// Collapse whitespace as CSS does; `true` keeps line breaks
     /// (`white-space: pre-line`); nil draws the words as they are.
     var preserveLines: Bool? = false
-    /// The words' exact bytes, so SwiftUI sees an equivalent respelling as a change.
-    private let exact: ExactText
+    /// The words' exact bytes when they are not precomposed, so SwiftUI sees an equivalent
+    /// respelling as a change.
+    private let spelling: ExactText?
     @Environment(\.intelligentTheme) private var theme
 
     package init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
         self.words = words
         self.style = style
         self.preserveLines = preserveLines
-        exact = ExactText(text: String(words.characters))
+        spelling = ExactText(respelling: String(words.characters))
     }
 
     init(words: AttributedString, metrics: TextMetrics, color: ThemeColor, strong: CGFloat = 640) {
         self.init(words, style: WordStyle(metrics: metrics, color: color, strong: strong))
     }
 
+    @ViewBuilder
     package var body: some View {
         let (text, isEmpty) = rendered(theme: theme)
-        text
+        let styled = text
             .foregroundStyle(style.color.color)
             .tint(style.color.color)
             .textLineHeight(style.metrics.height, font: style.baseFont)
             .selectableOnceComplete()
-            // Recreate the native text view when the drawn bytes change, even to an
-            // equivalent spelling that AttributedString equality treats as unchanged.
-            .id(exact)
             .frame(height: isEmpty ? 0 : nil)
+        // Recreate the native text view only when the drawn bytes are not precomposed,
+        // so an equivalent respelling that AttributedString equality treats as unchanged
+        // redraws, while precomposed text avoids an explicit custom `.id(...)` wrapper
+        // that WidgetKit cannot match across timeline archives for `.numericText()`.
+        if let spelling {
+            styled.id(spelling)
+        } else {
+            styled
+        }
     }
 
     /// The SwiftUI text and whether it draws nothing.
