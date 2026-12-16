@@ -65,4 +65,17 @@ export const popoverStyles = {
       width: 280px;
     }
   `,
+  /** An icon alone gets a 24px hit area around it, without taking more room. */
+  iconTrigger: css`
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 24px);
+      height: max(100%, 24px);
+      transform: translate(-50%, -50%);
+    }
+  `,
 };

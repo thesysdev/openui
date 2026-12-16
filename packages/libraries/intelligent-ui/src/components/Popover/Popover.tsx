@@ -100,7 +100,7 @@ export function Popover({ trigger, children }: PopoverProps) {
         ref={button}
         id={triggerId}
         type="button"
-        className={clsx(popoverStyles.trigger, names.trigger)}
+        className={clsx(popoverStyles.trigger, names.trigger, unnamed && popoverStyles.iconTrigger)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
