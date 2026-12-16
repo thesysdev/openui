@@ -196,6 +196,11 @@ export const listStyles = {
       font-variant-numeric: tabular-nums;
       white-space: normal;
       overflow-wrap: anywhere;
+      /* Shares a baseline with the item's first line, whatever the List's line height. */
+      align-self: baseline;
+      & + * {
+        align-self: baseline;
+      }
     `,
   },
   /* On a timeline with a text lane, the dot sits just past the time. */
