@@ -20,6 +20,8 @@ const Col = forwardRef<HTMLDivElement, ColProps>(
       className={clsx(
         colStyles.root,
         names.root,
+        align === "center" && names.center,
+        align === "end" && names.end,
         gap == null && [flowStyles.root, flowNames.root],
         className,
       )}

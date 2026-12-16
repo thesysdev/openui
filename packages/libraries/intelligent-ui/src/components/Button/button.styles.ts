@@ -75,6 +75,14 @@ export const buttonStyles = {
       outline: 2px solid ${tokens.focus};
       outline-offset: 3px;
     }
+    /* A centred or end-aligned Col or Box, and a Flashcard face, place it too. */
+    .openui-intelligent-col--center > &.openui-button,
+    .openui-intelligent-flashcard-face > &.openui-button {
+      align-self: center;
+    }
+    .openui-intelligent-col--end > &.openui-button {
+      align-self: flex-end;
+    }
   `,
   icon: css`
     width: var(--_openui-intelligent-button-icon-size, 16px);

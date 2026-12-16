@@ -72,6 +72,8 @@ const Box = forwardRef<HTMLDivElement, BoxProps>(
           flex != null && names.flex,
           flex == null && typeof width === "number" && names.fixed,
           row ? [rowStyles.root, rowNames.root] : [colStyles.root, colNames.root],
+          !row && align === "center" && colNames.center,
+          !row && align === "end" && colNames.end,
           !row && gap == null && [flowStyles.root, flowNames.root],
           onColorClass(background),
           className,
