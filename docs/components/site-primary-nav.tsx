@@ -140,8 +140,8 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
     match: "/cloud",
     /* The two hosted products, as cards: a simple drawing of each one's
        idea (Reliability's errors turning into fixes, red to green;
-       Observability's replayed session, a cursor and the trail it left
-       across a low-fi card), then its name and a line. */
+       Annotations' session ringed in blue, a note on it in the comment
+       bar), then its name and a line. */
     children: [
       {
         title: "Reliability",
