@@ -66,7 +66,8 @@ export const useOpenDashboard = () => useContext(OpenDashboard);
 
 type DashboardToolProps = ToolCallMessagePartProps<
   { title?: string; prompt?: string; id?: string },
-  string
+  // A failed call's result is `{ error }`.
+  string | { error?: string }
 >;
 
 /**
@@ -87,6 +88,7 @@ export function DashboardCard({
   const { open, setOpen } = useOpenDashboard();
   const isOpen = open?.key === toolCallId;
   const response = !isError && typeof result === "string" ? result : undefined;
+  const reason = isError && typeof result === "object" ? result?.error : undefined;
 
   // Opens once, when the first result arrives, so closing the panel sticks. A later result goes to
   // the panel only while it shows this card's dashboard.
@@ -132,6 +134,7 @@ export function DashboardCard({
           <StatusDot tone={tone} />
           {label}
         </span>
+        {reason && <span className="line-clamp-3 text-xs text-destructive">{reason}</span>}
       </span>
       {response && (
         <span className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground group-hover:text-foreground">
