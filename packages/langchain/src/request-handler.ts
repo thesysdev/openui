@@ -21,12 +21,14 @@ export interface PrepareLangChainRunInputContext {
 
 /** Configuration for {@link createLangChainStreamResponse}. */
 export interface CreateLangChainStreamResponseOptions {
-  /** LangGraph agent-protocol-v2 base URL, for example `http://localhost:2024`. */
+  /** LangGraph server base URL, for example `http://localhost:2024`. */
   apiUrl: string;
   /** Graph or assistant id registered on the LangGraph server. */
   assistantId: string;
   /** Optional LangSmith/LangGraph Platform API key, sent as `x-api-key`. */
   apiKey?: string;
+  /** Stream events from nested subgraphs such as DeepAgents subagents. Defaults to `true`. */
+  streamSubgraphs?: boolean;
   /** Include upstream response details and registered graph ids in errors. Defaults to `false`. */
   debug?: boolean;
   /** Delete the temporary LangGraph thread after the run. Defaults to `true`. */
@@ -45,7 +47,7 @@ type ToolCall = NonNullable<AssistantMessage["toolCalls"]>[number];
 
 /**
  * Converts an incoming AG-UI chat request into a streaming response backed by
- * a stateless LangGraph protocol-v2 run.
+ * LangGraph's `runs/stream` API.
  *
  * The request body must contain `{ messages: Message[] }`. Visible conversation
  * history is converted to LangChain input messages; complete tool transcripts
@@ -86,6 +88,7 @@ export async function createLangChainStreamResponse(
     assistantId: options.assistantId,
     apiKey: options.apiKey,
     input,
+    streamSubgraphs: options.streamSubgraphs,
     signal: request.signal,
     debug: options.debug,
     cleanupThread: options.cleanupThread,

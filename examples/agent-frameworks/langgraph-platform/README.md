@@ -5,33 +5,33 @@ A generative-UI chat app where the responses are produced by a
 with [OpenUI](https://openui.com).
 
 The agent has mock **weather**, **finance**, and **research** tools.
-`@openuidev/langchain` transforms its LangGraph protocol stream into AG-UI
-events on a custom `openui` channel, so the browser can use OpenUI's AG-UI
-stream adapter.
+`@openuidev/langchain` streams LangGraph `runs/stream` (`messages-tuple` and
+`updates`) and translates them into AG-UI events, so the browser can use
+OpenUI's AG-UI stream adapter.
 
 ```
-browser ──fetch /api/chat──▶ Next.js route ──protocol v2──▶ LangGraph server
-   ▲                              │                          (deepagent + tools
-   └────── SSE (AG-UI) ◀──────────┘                           + custom:openui)
+browser ──fetch /api/chat──▶ Next.js route ──runs/stream──▶ LangGraph server
+   ▲                              │                         (deepagent + tools)
+   └────── SSE (AG-UI) ◀──────────┘
         parsed by agUIAdapter()
 ```
 
 ## How it connects
 
-| Piece             | File                        | Role                                                                                                                                                                             |
-| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend          | `src/app/page.tsx`          | `<AgentInterface llm={fetchLLM({ url: "/api/chat", streamAdapter: agUIAdapter() })}>` using the AG-UI stream protocol.                                                           |
-| Proxy             | `src/app/api/chat/route.ts` | Uses `createLangChainStreamResponse` to convert AG-UI messages, start a protocol-v2 run, and relay `custom:openui` as AG-UI SSE. Keeps the API key + deployment URL server-side. |
-| Graph             | `src/agent/agent.ts`        | `createDeepAgent` with the generated OpenUI system prompt, the mock tools, and `openUIStreamTransformer`.                                                                        |
-| Integration       | `@openuidev/langchain`      | Maps LangGraph protocol `messages` and `tools` into AG-UI events, adds run lifecycle events, starts stateless runs, and relays `custom:openui`.                                  |
-| Tools             | `src/agent/tools.ts`        | Mock `get_weather` / `get_stock_price` / `search_web` (no external keys needed).                                                                                                 |
-| Component library | `src/library.ts`            | Re-exports `library` from `@openuidev/intelligent-ui-library`. `pnpm generate` writes `src/generated/spec.json`.                                                                 |
+| Piece             | File                        | Role                                                                                                                                                                   |
+| ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend          | `src/app/page.tsx`          | `<AgentInterface llm={fetchLLM({ url: "/api/chat", streamAdapter: agUIAdapter() })}>` using the AG-UI stream protocol.                                                 |
+| Proxy             | `src/app/api/chat/route.ts` | Uses `createLangChainStreamResponse` to convert AG-UI messages, call LangGraph `runs/stream`, and emit AG-UI SSE. Keeps the API key + deployment URL server-side.      |
+| Graph             | `src/agent/agent.ts`        | `createDeepAgent` with the generated OpenUI system prompt and the mock tools.                                                                                          |
+| Integration       | `@openuidev/langchain`      | Maps LangGraph `metadata`, `messages`, `updates` (`__interrupt__`), and `error` events into AG-UI events, manages temporary runs/threads, and cleans up on completion. |
+| Tools             | `src/agent/tools.ts`        | Mock `get_weather` / `get_stock_price` / `search_web` (no external keys needed).                                                                                       |
+| Component library | `src/library.ts`            | Re-exports `library` from `@openuidev/intelligent-ui-library`. `pnpm generate` writes `src/generated/spec.json`.                                                       |
 
 The shared integration package uses Web-standard requests, responses, fetch,
 and streams. It does not depend on Next.js or DeepAgents.
 
-The local server uses `@langchain/langgraph-cli` 1.4.x because the integration
-requires agent-protocol-v2 `custom:*` and root `lifecycle` event channels.
+The server route uses LangGraph's standard `runs/stream` API (`messages-tuple`
+and `updates` stream modes).
 
 ## Getting started (local)
 

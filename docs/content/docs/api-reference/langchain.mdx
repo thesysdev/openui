@@ -3,8 +3,8 @@ title: "@openuidev/langchain"
 description: API reference for streaming LangChain and LangGraph agents to OpenUI over AG-UI.
 ---
 
-Use this package to transform LangGraph protocol-v2 message and tool events into AG-UI and relay
-them to an OpenUI frontend over Server-Sent Events.
+Use this package to stream LangGraph runs (`POST /threads/{thread_id}/runs/stream`) and translate
+LangGraph `messages-tuple` and `updates` events into AG-UI Server-Sent Events for an OpenUI frontend.
 
 The package is framework-independent at the HTTP boundary. Its server APIs use Web-standard
 `Request`, `Response`, `fetch`, and `ReadableStream` rather than depending on Next.js or
@@ -30,54 +30,24 @@ yarn add @openuidev/langchain
 npm install @openuidev/langchain
 ```
 
-Applications that run the agent-side transformer also install the optional LangGraph peer:
-
-```bash
-npm install @openuidev/langchain @langchain/langgraph
-```
-
-The integration requires an agent-protocol-v2 server with both the `custom:*` and root `lifecycle`
-event channels. The tested local-server baseline is `@langchain/langgraph-cli` 1.4.x.
+The server helpers communicate with LangGraph Server over HTTP and do not require installing
+`@langchain/langgraph` or registering an agent-side transformer.
 
 ## Data flow
 
-1. `openUIStreamTransformer()` converts LangGraph `messages` and `tools` events to AG-UI events on
-   the remote `custom:openui` channel.
-2. `createLangChainStreamResponse()` starts a stateless LangGraph run, adds the AG-UI run lifecycle,
-   and relays that channel as SSE.
-3. OpenUI's `agUIAdapter()` consumes the response without LangChain-specific frontend code.
-
-## `openUIStreamTransformer()`
-
-Import the transformer from the `/transformer` subpath and register it with any agent that accepts
-LangGraph `streamTransformers`:
-
-```ts
-import { openUIStreamTransformer } from "@openuidev/langchain/transformer";
-import { createDeepAgent } from "deepagents";
-
-export const graph = createDeepAgent({
-  model: "openai:gpt-5.5",
-  tools: [getWeather, getStockPrice, searchWeb],
-  systemPrompt: SYSTEM_PROMPT,
-  streamTransformers: [openUIStreamTransformer],
-});
-```
-
-```ts
-function openUIStreamTransformer(): StreamTransformer<{
-  openui: StreamChannel<AGUIEvent>;
-}>;
-```
-
-The transformer handles assistant text, tool-call deltas, tool results, and run errors. LangGraph
-publishes the resulting events remotely under `custom:openui`. The transformer subpath is the only
-entrypoint that loads `@langchain/langgraph`; the root server helpers communicate with LangGraph
-over HTTP.
+1. `createLangChainStreamResponse()` converts incoming AG-UI chat history into LangChain messages
+   and calls `streamOpenUI()`.
+2. `streamOpenUI()` sends `POST /threads/{thread_id}/runs/stream` with `if_not_exists: "create"`,
+   `stream_mode: ["messages-tuple", "updates"]`, `stream_subgraphs: true` by default, and
+   `on_disconnect: "cancel"`.
+3. The relay translates `metadata`, `messages` (including `messages|<namespace>` subgraphs and
+   `response_metadata.output` provider tool outputs), `updates` (`__interrupt__`), and `error`
+   events directly into AG-UI SSE events.
+4. OpenUI's `agUIAdapter()` consumes the response without LangChain-specific frontend code.
 
 ## `createLangChainStreamResponse(request, options)`
 
-Creates the complete AG-UI-request-to-LangGraph-response path for a stateless chat route:
+Creates the complete AG-UI-request-to-LangGraph-response path for a chat route:
 
 ```ts
 function createLangChainStreamResponse(
@@ -91,6 +61,7 @@ interface CreateLangChainStreamResponseOptions {
   apiUrl: string;
   assistantId: string;
   apiKey?: string;
+  streamSubgraphs?: boolean;
   debug?: boolean;
   cleanupThread?: boolean;
   waitUntil?: (task: Promise<void>) => void;
@@ -106,7 +77,9 @@ The helper:
 - Converts text and multimodal user content to LangChain input messages.
 - Preserves complete assistant tool-call and tool-result pairs.
 - Removes incomplete calls and orphaned tool results before starting the run.
-- Returns AG-UI SSE with `RUN_STARTED` and `RUN_FINISHED` or `RUN_ERROR` lifecycle events.
+- Streams `messages-tuple` and `updates` (with `stream_subgraphs: true` by default) and returns
+  AG-UI SSE with `RUN_STARTED` and `RUN_FINISHED` (carrying `outcome: { type: "interrupt", ... }`
+  when `__interrupt__` occurs) or `RUN_ERROR` lifecycle events.
 - Creates a temporary LangGraph thread and attempts bounded cleanup after the response completes.
 - Redacts upstream response details and registered graph ids unless trusted development code enables
   `debug`.
@@ -180,6 +153,7 @@ interface StreamOpenUIOptions {
   assistantId: string;
   apiKey?: string;
   input: unknown;
+  streamSubgraphs?: boolean;
   signal?: AbortSignal;
   debug?: boolean;
   cleanupThread?: boolean;
@@ -204,7 +178,14 @@ return new Response(body, {
 });
 ```
 
-Cancelling the returned stream or aborting `signal` aborts both upstream LangGraph requests.
+Cancelling the returned stream or aborting `signal` aborts the upstream LangGraph request
+(`on_disconnect: "cancel"`).
+
+## Deprecated: `openUIStreamTransformer()`
+
+`@openuidev/langchain/transformer` remains exported and marked `@deprecated` for backwards
+compatibility. Because LangGraph is retiring event streaming ("protocol v2") and
+`deepagents >= 1.17.1` removed `streamTransformers`, new graphs do not need `openUIStreamTransformer`.
 
 ## Connect the OpenUI frontend
 
@@ -225,15 +206,15 @@ export function Chat() {
 
 ## Exports
 
-| Entry point                        | Export                                 | Description                                    |
-| :--------------------------------- | :------------------------------------- | :--------------------------------------------- |
-| `@openuidev/langchain`             | `createLangChainStreamResponse`        | Complete Web-standard request/response helper  |
-| `@openuidev/langchain`             | `streamOpenUI`                         | Lower-level protocol-v2 runner and AG-UI relay |
-| `@openuidev/langchain`             | `CreateLangChainStreamResponseOptions` | Request helper configuration                   |
-| `@openuidev/langchain`             | `PrepareLangChainRunInputContext`      | Values passed to `prepareInput`                |
-| `@openuidev/langchain`             | `LangChainInputMessage`                | Converted graph input message shape            |
-| `@openuidev/langchain`             | `StreamOpenUIOptions`                  | Lower-level relay configuration                |
-| `@openuidev/langchain/transformer` | `openUIStreamTransformer`              | Agent-side protocol-v2 to AG-UI transformer    |
+| Entry point                        | Export                                 | Description                                         |
+| :--------------------------------- | :------------------------------------- | :-------------------------------------------------- |
+| `@openuidev/langchain`             | `createLangChainStreamResponse`        | Complete Web-standard request/response helper       |
+| `@openuidev/langchain`             | `streamOpenUI`                         | Lower-level LangGraph `runs/stream` AG-UI SSE relay |
+| `@openuidev/langchain`             | `CreateLangChainStreamResponseOptions` | Request helper configuration                        |
+| `@openuidev/langchain`             | `PrepareLangChainRunInputContext`      | Values passed to `prepareInput`                     |
+| `@openuidev/langchain`             | `LangChainInputMessage`                | Converted graph input message shape                 |
+| `@openuidev/langchain`             | `StreamOpenUIOptions`                  | Lower-level relay configuration                     |
+| `@openuidev/langchain/transformer` | `openUIStreamTransformer`              | Deprecated protocol-v2 stream transformer           |
 
 See the complete [`langgraph-platform`](https://github.com/thesysdev/openui/tree/main/examples/agent-frameworks/langgraph-platform)
 example for local and LangGraph Platform setups.

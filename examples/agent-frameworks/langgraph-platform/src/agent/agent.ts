@@ -1,6 +1,5 @@
 import { cloudInstructions } from "@/lib/cloud-prompt";
 import { ChatOpenAI } from "@langchain/openai";
-import { openUIStreamTransformer } from "@openuidev/langchain/transformer";
 import { createDeepAgent } from "deepagents";
 
 import { getStockPrice, getWeather, searchWeb } from "./tools";
@@ -24,5 +23,4 @@ export const graph = createDeepAgent({
       "Use the tools when they help answer the user's request, then answer only in OpenUI Lang.",
     ].join("\n"),
   ),
-  streamTransformers: [openUIStreamTransformer],
 });
