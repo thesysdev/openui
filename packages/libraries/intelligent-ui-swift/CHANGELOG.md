@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `OpenUIIntelligentUIApp`, a new product for the main app: `IntelligentUI.library` and the
+  app-only components (Form, Input, TextArea, Select, DatePicker, Slider, Timer, Flashcard,
+  Celebration) moved to it from `OpenUIIntelligentUI`. It re-exports `OpenUIIntelligentUI` and
+  `OpenUIApp`: an app links it and writes `import OpenUIIntelligentUIApp`.
+- `OpenUIIntelligentUI` keeps the shared components, the functions and the theme, links into
+  widget extensions, and adds `IntelligentUI.sharedLibrary` for snapshot hosts.
+- `\.intelligentTextSelectionEnabled` and `\.intelligentContainerCompositingEnabled` (both default
+  `true`): set them to `false` in a WidgetKit widget.
+
 ## 1.3.0 (2026-12-07)
 
 First release: the Intelligent UI component library for SwiftUI, on the OpenUI runtime
