@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
-import { type Color, fg } from "../../shared/props";
+import { type Color, fgText } from "../../shared/props";
 import { names, titleStyles } from "./title.styles";
 
 export interface TitleProps extends Omit<HTMLAttributes<HTMLDivElement>, "color"> {
@@ -28,7 +28,7 @@ const Title = forwardRef<HTMLDivElement, TitleProps>(
           names.size[sizeName],
           className,
         )}
-        style={{ color: fg(color), ...style }}
+        style={{ color: fgText(color), ...style }}
         {...rest}
       >
         {children}

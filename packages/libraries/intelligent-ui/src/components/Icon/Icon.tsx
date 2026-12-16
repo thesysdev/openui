@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
-import { type Color, fg } from "../../shared/props";
+import { type Color, fgText } from "../../shared/props";
 import { Glyph } from "./Glyph";
 import { iconStyles, names } from "./icon.styles";
 
@@ -22,7 +22,7 @@ const Icon = forwardRef<HTMLSpanElement, IconProps>(
       <span
         ref={ref}
         className={clsx(iconStyles.root, names.root, className)}
-        style={{ color: fg(color), width: px, height: px, ...style }}
+        style={{ color: fgText(color), width: px, height: px, ...style }}
         {...rest}
       >
         <Glyph name={name} size={px} />

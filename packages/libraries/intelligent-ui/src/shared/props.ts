@@ -53,6 +53,11 @@ const cssValue = (value: unknown) =>
 /** Text, icon and stroke colors: a token or a CSS color. */
 export const fg = (value: unknown) =>
   typeof value === "string" ? (FOREGROUND[value] ?? cssValue(value)) : undefined;
+/** Text and icon colors: a chart color on its own tile takes the tile's text color. */
+export const fgText = (value: unknown) =>
+  typeof value === "string" && /^chart[1-6]$/.test(value)
+    ? `var(--_openui-intelligent-tile-${value}, ${FOREGROUND[value]})`
+    : fg(value);
 /** Backgrounds: status tokens become their soft tints. */
 export const bg = (value: unknown) =>
   typeof value === "string" ? (BACKGROUND[value] ?? cssValue(value)) : undefined;

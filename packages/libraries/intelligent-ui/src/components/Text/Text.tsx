@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
-import { type Color, fg } from "../../shared/props";
+import { type Color, fgText } from "../../shared/props";
 import { names, textStyles } from "./text.styles";
 
 export interface TextProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "color"> {
@@ -50,7 +50,7 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
           className,
         )}
         style={{
-          color: fg(color),
+          color: fgText(color),
           fontStyle: italic ? "italic" : undefined,
           textDecoration: lineThrough ? "line-through" : undefined,
           fontVariantNumeric: tabularNums ? "tabular-nums" : undefined,

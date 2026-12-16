@@ -73,6 +73,7 @@ export function onColor(background: unknown): CSSProperties {
   if (background in INK_TOKENS)
     return {
       ...inkVars(ON_INK.ink, ON_INK.onInk),
+      ...tileVars(),
       background: `color-mix(in srgb, ${THEME_INK} ${INK_TOKENS[background]}%, transparent)`,
     };
   if (isColorToken(background) && !(background in CHART_TOKENS)) return {};
@@ -81,12 +82,25 @@ export function onColor(background: unknown): CSSProperties {
   const darkInk = ink !== "#ffffff";
   return {
     ...inkVars(ink, darkInk ? "#ffffff" : "#0d0d0d"),
+    ...tileVars(background in CHART_TOKENS ? background : undefined, ink),
     // A colour leaves no room for dimmer text: secondary text is as strong as the rest.
     "--openui-intelligent-muted": ink,
     "--openui-intelligent-faint": ink,
     "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
   } as CSSProperties;
 }
+
+/** A chart color on its own tile reads in the tile's text color; on any other fill, its own. */
+const tileVars = (chart?: string, ink?: string): CSSProperties =>
+  Object.fromEntries(
+    Object.keys(CHART_TOKENS).map((c) => [
+      `--_openui-intelligent-tile-${c}`,
+      c === chart ? ink : "initial",
+    ]),
+  ) as CSSProperties;
+const TILE_RESET = Object.keys(CHART_TOKENS)
+  .map((c) => `--_openui-intelligent-tile-${c}: initial;`)
+  .join(" ");
 
 const inkMix = (percent: number) =>
   `color-mix(in srgb, var(--openui-intelligent-ink) ${percent}%, transparent)`;
@@ -125,6 +139,12 @@ const onColorContent = css`
     --openui-intelligent-on-ink: var(--openui-foreground, oklch(0.994 0 89.876));
     --openui-text-neutral-primary: ${THEME.ink};
     --openui-text-neutral-secondary: ${THEME.muted};
+  }
+  & .openui-intelligent-card {
+    ${TILE_RESET}
+  }
+  & .openui-intelligent-flashcard-face {
+    ${TILE_RESET}
   }
   & .openui-intelligent-badge.openui-tag {
     --openui-intelligent-ink: ${THEME.ink};
