@@ -32,6 +32,13 @@ export const segmentedControlStyles = {
     border-radius: 999px;
     background: ${tokens.surface};
     scrollbar-width: none;
+    .openui-intelligent-col--center > &,
+    .openui-intelligent-flashcard-face > & {
+      align-self: center;
+    }
+    .openui-intelligent-col--end > & {
+      align-self: flex-end;
+    }
   `,
   moreStart: css`
     mask-image: linear-gradient(to right, ${FADE});
