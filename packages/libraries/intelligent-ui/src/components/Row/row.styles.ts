@@ -16,6 +16,13 @@ const FIELD_LABEL = ".openui-intelligent-field-label";
 const BOX = ".openui-intelligent-box";
 const BUTTON_HEIGHT = "var(--_openui-intelligent-button-height, 36px)";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
+const ICON_BUTTON = ".openui-intelligent-icon-button";
+const SEGMENTED = ".openui-intelligent-segmented-control";
+// A field beside them, bare or labelled, directly or in a Box; one :has() each, as goober needs.
+const FIELDS = [FIELD, ".openui-input", ".openui-intelligent-field-control"].flatMap((field) => [
+  field,
+  `${BOX} > ${field}`,
+]);
 
 export const names = { root: "openui-intelligent-row" } as const;
 
@@ -111,6 +118,39 @@ export const rowStyles = {
       width: 1px;
       height: auto;
     }
+    /* Beside a field, a Button, IconButton or SegmentedControl is the field's 40px tall. */
+    ${FIELDS.map(
+      (field) => `
+    &:has(> ${field}) > ${BUTTON} {
+      --_openui-intelligent-button-height: 40px;
+      min-height: 40px;
+    }
+    &:has(> ${field}) > ${SEGMENTED} {
+      min-height: 40px;
+    }
+    &:has(> ${field}) > ${ICON_BUTTON} {
+      width: 40px;
+      height: 40px;
+    }`,
+    ).join("")}
+    /* Without the Row's own align, they line up with the field's box as a Button does. */
+    ${[ICON_BUTTON, SEGMENTED]
+      .map(
+        (control) => `
+    &:not([style*="align-items"]):has(> ${FIELD}) > ${control} {
+      align-self: flex-start;
+    }
+    &:not([style*="align-items"]):has(> ${BOX} > ${FIELD}) > ${control} {
+      align-self: flex-start;
+    }
+    &:not([style*="align-items"]):has(> ${FIELD} > ${FIELD_LABEL}) > ${control} {
+      margin-top: calc(1.4 * 14px + 8px);
+    }
+    &:not([style*="align-items"]):has(> ${BOX} > ${FIELD} > ${FIELD_LABEL}) > ${control} {
+      margin-top: calc(1.4 * 14px + 8px);
+    }`,
+      )
+      .join("")}
     /* A column pushed to the far side drops below when it no longer fits beside the rest. */
     &:has(> ${SPACER}):has(> ${COL}) {
       flex-wrap: wrap;
