@@ -179,7 +179,7 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
         library: { ...library, promptOptions: { preamble: "A." } } as LibrarySpec,
         promptOptions: { preamble: "B." },
       }),
-    ).toThrowError(/promptOptions was given twice with different values/);
+    ).toThrowError(/promptOptions is set twice with different values/);
   });
 
   it("promptOptions without a library throws", () => {

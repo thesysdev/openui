@@ -163,8 +163,9 @@ def cloud_config(
     from_option = _cloud_prompt_options(prompt_options)
     if from_spec and from_option and from_spec != from_option:
         raise ValueError(
-            "[generateSystemPrompt] prompt_options was given twice with different values: in the"
-            " library spec and as an option. Pass it once."
+            "[generateSystemPrompt] Prompt options are set twice with different values: in the"
+            " library spec (from your library's `promptOptions` export) and as `prompt_options`."
+            " Remove one, or make them match."
         )
     config: dict[str, Any] = {
         "chatLibrary": {

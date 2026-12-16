@@ -389,7 +389,7 @@ def test_spec_prompt_options_move_out_of_the_library(library: dict[str, Any]) ->
     assert config["systemPromptOptions"] == {"preamble": "Acme.", "additionalRules": ["x"]}
     same = cloud_config(spec, {"preamble": "Acme.", "additional_rules": ["x"]})
     assert same["systemPromptOptions"] == config["systemPromptOptions"]
-    with pytest.raises(ValueError, match="given twice with different values"):
+    with pytest.raises(ValueError, match="set twice with different values"):
         cloud_config(spec, {"preamble": "Other."})
 
 
