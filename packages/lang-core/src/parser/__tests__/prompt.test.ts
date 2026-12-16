@@ -158,14 +158,28 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
     expect(config.systemPromptOptions).toEqual({ preamble: "Acme." });
   });
 
-  it("promptOptions in both the spec and the option throws", () => {
+  it("the same promptOptions in both the spec and the option is fine", () => {
+    const config = parseBlock(
+      generateSystemPrompt({
+        cloud: true,
+        library: {
+          ...library,
+          promptOptions: { preamble: "A.", bindings: true },
+        } as LibrarySpec,
+        promptOptions: { preamble: "A." },
+      }),
+    );
+    expect(config.systemPromptOptions).toEqual({ preamble: "A." });
+  });
+
+  it("different promptOptions in the spec and the option throws", () => {
     expect(() =>
       generateSystemPrompt({
         cloud: true,
         library: { ...library, promptOptions: { preamble: "A." } } as LibrarySpec,
         promptOptions: { preamble: "B." },
       }),
-    ).toThrowError(/promptOptions was given twice/);
+    ).toThrowError(/promptOptions was given twice with different values/);
   });
 
   it("promptOptions without a library throws", () => {

@@ -387,7 +387,9 @@ def test_spec_prompt_options_move_out_of_the_library(library: dict[str, Any]) ->
     config = cloud_config(spec)
     assert "promptOptions" not in config["chatLibrary"]
     assert config["systemPromptOptions"] == {"preamble": "Acme.", "additionalRules": ["x"]}
-    with pytest.raises(ValueError, match="given twice"):
+    same = cloud_config(spec, {"preamble": "Acme.", "additional_rules": ["x"]})
+    assert same["systemPromptOptions"] == config["systemPromptOptions"]
+    with pytest.raises(ValueError, match="given twice with different values"):
         cloud_config(spec, {"preamble": "Other."})
 
 

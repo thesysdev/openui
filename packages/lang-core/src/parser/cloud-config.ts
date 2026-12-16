@@ -45,12 +45,15 @@ export function generateCloudConfig(spec: {
       promptOptions: specPromptOptions,
       ...chatLibrary
     } = spec.library as LibrarySpec & { promptOptions?: SystemPromptOptions };
-    if (specPromptOptions && spec.promptOptions) {
+    const fromSpec = pickCloudPromptOptions(specPromptOptions);
+    const fromOption = pickCloudPromptOptions(spec.promptOptions);
+    // Both pickers build keys in the same order, so the strings compare fairly.
+    if (fromSpec && fromOption && JSON.stringify(fromSpec) !== JSON.stringify(fromOption)) {
       throw new Error(
-        "[generateSystemPrompt] promptOptions was given twice: in the library spec and as an option. Pass it once.",
+        "[generateSystemPrompt] promptOptions was given twice with different values: in the library spec and as an option. Pass it once.",
       );
     }
-    const promptOptions = pickCloudPromptOptions(spec.promptOptions ?? specPromptOptions);
+    const promptOptions = fromOption ?? fromSpec;
     config = {
       chatLibrary,
       ...(promptOptions ? { systemPromptOptions: promptOptions } : {}),

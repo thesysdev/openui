@@ -159,11 +159,12 @@ def cloud_config(
     if issues:
         raise ValueError(f"[generateSystemPrompt] Invalid library: {' '.join(issues)}")
     # `openui generate --spec` writes the library's prompt options into the spec itself.
-    spec_options = library.get("promptOptions")
-    if spec_options and prompt_options:
+    from_spec = _cloud_prompt_options(_from_spec(library.get("promptOptions")))
+    from_option = _cloud_prompt_options(prompt_options)
+    if from_spec and from_option and from_spec != from_option:
         raise ValueError(
-            "[generateSystemPrompt] prompt_options was given twice: in the library spec and as"
-            " an option. Pass it once."
+            "[generateSystemPrompt] prompt_options was given twice with different values: in the"
+            " library spec and as an option. Pass it once."
         )
     config: dict[str, Any] = {
         "chatLibrary": {
@@ -172,7 +173,7 @@ def cloud_config(
             if key not in ("components", "promptOptions")
         }
     }
-    options = _cloud_prompt_options(prompt_options or _from_spec(spec_options))
+    options = from_option or from_spec
     if options:
         config["systemPromptOptions"] = options
     return config
