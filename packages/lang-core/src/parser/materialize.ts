@@ -54,12 +54,20 @@ export function withStatementId(el: ElementNode, id: string): ElementNode {
  * for Query/Mutation declarations. Shared by materializeValue and materializeExpr.
  *
  * Memoized per pass: a statement used many times materializes once (shared refs are otherwise
- * exponential) and reports its errors once. A result that met an unresolved or cyclic ref
- * depends on the path, so it is not memoized. Validation copies on write, so a shared result
- * is never pruned in place.
+ * exponential) and reports its errors once. A result that never met a cyclic ref does not depend
+ * on the path, so it is stored under `${mode}:${name}`. A result that met a cyclic ref (a hit on
+ * a statement still being expanded) depends on that path, so it is stored under the visited set
+ * it was expanded with, and only reused under the same set. Unresolved refs do not depend on the
+ * path and do not count as cyclic. Validation copies on write, so a shared result is never pruned
+ * in place.
  */
 function resolveRef(name: string, ctx: MaterializeCtx, mode: "value" | "expr"): unknown | ASTNode {
-  if (ctx.visited.has(name) || !ctx.syms.has(name)) {
+  if (ctx.visited.has(name)) {
+    ctx.unres.push(name);
+    ctx.cycleHits = (ctx.cycleHits ?? 0) + 1;
+    return mode === "expr" ? { k: "Ph", n: name } : null;
+  }
+  if (!ctx.syms.has(name)) {
     ctx.unres.push(name);
     return mode === "expr" ? { k: "Ph", n: name } : null;
   }
@@ -74,13 +82,20 @@ function resolveRef(name: string, ctx: MaterializeCtx, mode: "value" | "expr"): 
   const key = `${mode}:${name}`;
   const memo = (ctx.memo ??= new Map());
   if (memo.has(key)) return memo.get(key);
+  // Path-dependent results: keyed by the statements being expanded around this one
+  const pathKey = `${key}@${[...ctx.visited].sort().join(",")}`;
+  if (memo.has(pathKey)) {
+    // Reusing a path-dependent result is still a cycle for the statements above it
+    ctx.cycleHits = (ctx.cycleHits ?? 0) + 1;
+    return memo.get(pathKey);
+  }
+  const hitsBefore = ctx.cycleHits ?? 0;
   ctx.visited.add(name);
   try {
     return withStatement(ctx, name, () => {
-      const unresBefore = ctx.unres.length;
       let value = mode === "value" ? materializeValue(target, ctx) : materializeExpr(target, ctx);
       if (mode === "value" && isElementNode(value)) value = withStatementId(value, name);
-      if (ctx.unres.length === unresBefore) memo.set(key, value);
+      memo.set(ctx.cycleHits === hitsBefore ? key : pathKey, value);
       return value;
     });
   } finally {
