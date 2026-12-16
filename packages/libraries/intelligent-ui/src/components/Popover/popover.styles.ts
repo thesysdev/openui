@@ -50,6 +50,7 @@ export const popoverStyles = {
     font: 440 14px/1.5 ${tokens.font};
     overflow-y: auto;
     overscroll-behavior: contain;
+    outline: none;
     & > * {
       flex-shrink: 0;
     }
