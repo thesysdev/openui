@@ -1,21 +1,31 @@
 ---
-title: Dashboard
-description: Find recurring OpenUI errors and inspect affected generations in Reliability Monitoring.
+title: Monitor errors
+description: Find recurring OpenUI errors in production and inspect the generation behind each one.
 ---
 
-Open the [Reliability dashboard](https://console.thesys.dev/reliability) to understand how generated interfaces behave across real requests. Tracking is automatic for Gateway generations and Autofix requests. For other generation paths, follow [Setup](/docs/reliability/installation) to connect the Observability SDK.
+Open the [Reliability page](https://console.thesys.dev/reliability) in the OpenUI Console to see how generated interfaces behave across real requests. Tracking is automatic for Gateway generations and Autofix requests. For other generation paths, follow [Setup](/docs/reliability/installation) to connect the SDK.
 
-Use the dashboard to answer three questions:
+Use it to answer three questions:
 
 1. **How often does generation fail?** Track the share of responses with OpenUI parsing, validation, or rendering errors.
 2. **What fails repeatedly?** Group failures by error kind to identify components, schemas, prompt rules, or model choices that need attention.
 3. **Which generations were affected?** Inspect the context attached to an event so the failure can be reproduced in development.
 
-## Reliability dashboard
+## The Reliability tabs
 
-![OpenUI Reliability dashboard showing successful requests, errors over time, and errors grouped by category](/images/observability/reliability-dashboard.png)
+<Callout type="warn" title="Placeholder">
+  What each tab is for: Errors, Monitor, Autofix, and Debug. Explain how Errors and Monitor
+  differ, and which filters each one has (time range, model, endpoint).
+</Callout>
 
-The dashboard summarizes the percentage of requests rendered successfully, the total number of requests, and the number of errors for the selected time period. The timeline shows when errors occurred, making spikes and changes in reliability easier to identify.
+## Errors over time
+
+<Callout type="warn" title="Screenshot needed">
+  The error summary and timeline: success rate, total requests, and errors for the selected
+  period.
+</Callout>
+
+The summary shows the percentage of requests rendered successfully, the total number of requests, and the number of errors for the selected time period. The timeline shows when errors occurred, making spikes and changes in reliability easier to identify.
 
 Errors are also grouped by category, with their share, count, and most recent occurrence. Use this breakdown to find the failure types affecting the most generations and decide what to investigate first.
 
@@ -23,16 +33,27 @@ Errors are also grouped by category, with their share, count, and most recent oc
 
 Select an error category to open a sidebar with every occurrence in the chosen time range.
 
-![Error category sidebar showing its occurrence timeline and affected renders](/images/observability/error-category-list.png)
+<Callout type="warn" title="Screenshot needed">
+  The error category sidebar: its occurrence timeline and the list of affected renders.
+</Callout>
 
-The timeline shows when the error occurred and helps reveal whether it is isolated or recurring. The list below identifies each affected render with the number of errors, related error codes, occurrence time. Use these details to narrow when the issue started occuring.
+The timeline shows when the error occurred and helps reveal whether it is isolated or recurring. The list below identifies each affected render with the number of errors, related error codes, and occurrence time. Use these details to narrow down when the issue started occurring.
 
 ## Inspect a single occurrence
 
-Click on an error occurance to inspect the errors associated with a specific generated interface.
+Click an occurrence to inspect the errors associated with a specific generated interface.
 
-![Error occurrence sidebar showing its timestamp, stream ID, generated output, and individual errors](/images/observability/single-error.png)
+<Callout type="warn" title="Screenshot needed">
+  The single occurrence view: timestamp, stream ID, the generated OpenUI Lang, and each error.
+</Callout>
 
-The detail view shows when the occurrence was recorded, and the generated OpenUI Lang that caused the failure. Each error includes a code, a readable explanation, and relevant details such as the component or statement involved.
+The detail view shows when the occurrence was recorded and the generated OpenUI Lang that caused the failure. Each error includes a code, a readable explanation, and relevant details such as the component or statement involved.
 
-See [Improve reliability](/docs/reliability/optimizing) for a repeatable improvement loop.
+## Error codes
+
+Reliability Monitoring reports the same error codes as Autofix, such as `unknown-component`, `missing-required`, `type-mismatch`, `incomplete`, `unresolved`, and `orphaned`. See [Error codes](/docs/autofix#error-codes) for the full list.
+
+<Callout type="warn" title="Placeholder">
+  Confirm whether provider and request errors (for example a provider outage, a rate limit, or a
+  context overflow) also appear here, and how they are labeled.
+</Callout>

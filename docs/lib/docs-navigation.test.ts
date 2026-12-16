@@ -69,7 +69,7 @@ describe("global docs navigation", () => {
         url: "/cookbooks/conversational-analytics",
         children: undefined,
       },
-      { type: "separator", name: "Production", url: undefined, children: undefined },
+      { type: "separator", name: "OpenUI Cloud", url: undefined, children: undefined },
       { type: "page", name: "Overview", url: "/docs/production", children: undefined },
       { type: "page", name: "Gateway", url: "/docs/gateway", children: undefined },
       { type: "page", name: "Autofix", url: "/docs/autofix", children: undefined },
@@ -79,7 +79,6 @@ describe("global docs navigation", () => {
         url: "/docs/reliability",
         children: undefined,
       },
-      { type: "page", name: "Deploy your app", url: "/docs/deploy", children: undefined },
     ]);
   });
 

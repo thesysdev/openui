@@ -1,36 +1,40 @@
 ---
-title: OpenUI in production
-description: Track generation failures, fix invalid OpenUI Lang, and keep model requests working in production.
+title: OpenUI Cloud
+description: Optional tools to keep OpenUI generations reliable and see how users respond.
 ---
 
 import { GatewayReliabilityVisualization } from "@/components/gateway-reliability-visualization";
 
-Running Generative UI reliably in production takes more than getting an interface to render once. Models can use unknown components, supply invalid properties, leave references unresolved, or stop before completing a response. Model Provider outages can also interrupt generation.
+OpenUI is free and open source, and runs anywhere. OpenUI Cloud adds optional tools for two questions that come up once real users arrive: did the generation work, and did the user get what they came for?
 
-In our [**reliability benchmark**](/blog/generative-ui-benchmark), OpenUI achieved the highest overall structural validity and the fewest blank screens among the tested frameworks, but no framework was error-free.
+## Reliable: every generation valid
 
-Production applications need ways to track these failures, fix invalid output, and recover from provider interruptions. OpenUI provides the following tools:
+OpenUI is already the most reliable format for model-generated interfaces. In the [format benchmark](/benchmarks/framework), 96.9% of OpenUI generations were structurally valid, against 95.6% for Google A2UI and 82.8% for Vercel json-render, both JSON-based formats.
 
-<Cards>
-  <Card title="Gateway" href="/docs/gateway">
-    OpenRouter for Generative UI. Access models across providers with automatic fallbacks and
-    correction of invalid OpenUI Lang during streaming.
-  </Card>
-  <Card title="Autofix" href="/docs/autofix">
-    Fix invalid OpenUI Lang while keeping your existing model provider and inference setup.
-  </Card>
-  <Card title="Reliability Monitoring" href="/docs/reliability">
-    Track generation failures, investigate affected interfaces, and identify recurring errors.
-  </Card>
-</Cards>
+No format is error-free, though. Models sometimes use a component that isn't in your library, pass an invalid property, leave a reference unresolved, or stop before the response is complete. The request still succeeds, so nothing alerts you, and the user sees a broken interface.
 
-## Gateway
+How often this happens depends heavily on the model. Frontier models rarely break the format, but as traffic grows, cost pushes you toward smaller, cheaper models, and those break it more often. In the [model benchmark](/benchmarks/language), Grok 4.6 was structurally valid 99.5% of the time at about $0.02 per task, while DeepSeek V4 Flash was valid 85.8% of the time at $0.0004. The failure rate can also shift whenever you change a prompt or a component.
 
-OpenUI Gateway provides a unified API to access models across providers through a single endpoint. It sits between your application and the LLM, validates generated OpenUI Lang, and fixes errors as the response streams to your application. It also provides automatic provider fallbacks.
+- **[Autofix](/docs/autofix)** fixes broken generations from any model before users see them, so moving to a cheaper model doesn't have to mean more broken interfaces.
+- **[Reliability Monitoring](/docs/reliability)** shows how often generations fail, which errors recur, and the generation behind each failure, so you can see whether your failure rate holds after a change.
+
+## Useful: every outcome visible
+
+A valid interface isn't always a helpful one. An agent exists to get something done for the user, and a request can succeed with a valid interface while the user still leaves without what they needed.
+
+- **[Observability](/cloud/observability)** shows every session your users had. Your team can annotate any response, trace it back to the model call, and fix the issue with your coding agent.
+
+## The loop: every release better
+
+When something falls short, change what is holding the agent back. Start with the component library, then context, tools, prompts, and model choice. Ship the change, check whether it helped, and repeat. Reliability Monitoring shows whether generations still work, and Observability shows whether users are better served. See [Improve reliability](/docs/reliability/optimizing).
+
+## Gateway brings it together
+
+[Gateway](/docs/gateway) is one OpenAI-compatible endpoint to hundreds of models. Autofix runs as the response streams, Reliability Monitoring is on for every request, and Observability is a switch in the OpenUI Console. Gateway also fails over between providers and works with your own provider keys.
 
 <GatewayReliabilityVisualization />
 
-Integrate OpenUI Gateway with your existing backend stack, including LangGraph, Vercel AI SDK, or the OpenAI SDK. Gateway provides OpenAI-compatible Chat Completions and Responses APIs:
+Adopting Gateway is a change of base URL and model name:
 
 <Tabs items={["Chat Completions", "Responses API"]}>
   <Tab value="Chat Completions">
@@ -71,18 +75,30 @@ Integrate OpenUI Gateway with your existing backend stack, including LangGraph, 
   </Tab>
 </Tabs>
 
-Learn more in the [OpenUI Gateway docs](/docs/gateway).
+## Which path should I take?
 
-## Autofix
+- **Starting out, or want the fewest moving parts:** [Gateway](/docs/gateway).
+- **Want cheaper models without broken output, or failover between providers:** [Gateway](/docs/gateway).
+- **Have OpenAI, Anthropic, or Google credits you want to keep using:** Gateway with [your own keys](/docs/gateway/byok). Your provider bills you as it does today.
+- **Already run a gateway such as Portkey:** Gateway is OpenAI-compatible, so it sits behind yours and your routing and caching stay as they are.
+- **Run your own inference and don't want requests to go through Gateway:** [Autofix](/docs/autofix). Add the [monitoring SDK](/docs/reliability/installation) to see your full failure rate.
+- **Want to know how often your output breaks before deciding:** on Gateway it's automatic. Otherwise, install the [monitoring SDK](/docs/reliability/installation).
+- **Want to see what users experienced:** [Observability](/cloud/observability). It runs through Gateway for now.
 
-When you call a model provider directly, invalid OpenUI Lang reaches your application without any correction. The Autofix API fixes it while you keep your existing inference setup. After generation completes, validate the output with the OpenUI Lang parser. If validation fails, send the generation, component specification, and conversation context to Autofix, which returns corrected OpenUI Lang.
+## Products
 
-Learn more in the [Autofix docs](/docs/autofix).
-
-## Reliability Monitoring
-
-Fixing errors keeps interfaces working, but it doesn't tell you why they fail. Reliability Monitoring tracks how often generated interfaces fail and which errors recur, with insights into how to fix them. Inspect the affected OpenUI Lang to find the root cause, then improve your component library, system prompt, or model selection.
-
-Monitoring is automatically enabled for Gateway generations and Autofix requests. If you use neither, connect the Observability SDK to track parsing and rendering errors in your application.
-
-Learn more in the [Reliability Monitoring docs](/docs/reliability).
+<Cards>
+  <Card title="Gateway" href="/docs/gateway">
+    One endpoint to hundreds of models, with Autofix, Reliability Monitoring, and Observability
+    built in.
+  </Card>
+  <Card title="Autofix" href="/docs/autofix">
+    Fix broken generations from any model, while keeping your own inference.
+  </Card>
+  <Card title="Reliability Monitoring" href="/docs/reliability">
+    See how often generations fail, which errors recur, and the generation behind each failure.
+  </Card>
+  <Card title="Observability" href="/cloud/observability">
+    See every session, annotate responses with your team, and trace each answer to the model call.
+  </Card>
+</Cards>

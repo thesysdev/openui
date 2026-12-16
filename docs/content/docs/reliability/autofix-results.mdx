@@ -1,0 +1,42 @@
+---
+title: Autofix results
+description: See how many errors Autofix fixed before users saw them, and which ones still need attention.
+---
+
+The Autofix tab in the OpenUI Console shows what happened to every failing generation: whether it could be fixed, whether [Autofix](/docs/autofix) fixed it, and what is left for you to debug. Autofix runs automatically on Gateway. For your own inference, call the [Autofix API](/docs/autofix).
+
+<Callout type="warn" title="Screenshot needed">
+  The Autofix tab: total requests, recoverable and non-recoverable errors, and recovered errors for
+  the selected period.
+</Callout>
+
+## Recoverable and non-recoverable errors
+
+Errors fall into two groups:
+
+- **Recoverable:** errors in the generated OpenUI Lang itself, such as an unknown component, a value that doesn't match the component's schema, a missing required property, or statements that never reach the root. Autofix can repair these.
+- **Non-recoverable:** errors with no usable generation to repair, such as a response that ended early, a provider that was unavailable, a rate limit, or a prompt that ran past the context window. Fix these in your request, your limits, or your provider setup.
+
+<Callout type="warn" title="Placeholder">
+  The exact list of error codes in each group, and how a code is classified.
+</Callout>
+
+## Recovery flow
+
+The recovery flow follows every error from the moment it occurs: recoverable or not, fixed by Autofix, or left for you to debug. Use it to see how many broken interfaces reached users.
+
+<Callout type="warn" title="Screenshot needed">
+  The recovery flow chart: errors, recoverable, non-recoverable, fixed by Autofix, and to debug.
+</Callout>
+
+## Error types
+
+The error types table lists each error code with how often it occurred, how many Autofix recovered, and the recovery rate. Filter it to recoverable or non-recoverable errors.
+
+<Callout type="warn" title="Screenshot needed">
+  The error types table with its All, Recoverable, and Non-recoverable filters.
+</Callout>
+
+<Callout type="warn" title="Placeholder">
+  What a fix that failed looks like here, and how to open the generations behind a row.
+</Callout>

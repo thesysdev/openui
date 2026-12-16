@@ -1,24 +1,97 @@
 ---
 title: Reliability Monitoring
-description: Find and understand OpenUI generation and rendering errors across production traffic.
+description: See how often OpenUI generations fail in production, fix them before users see them, and find what to change.
 ---
 
-Reliability Monitoring shows how often generated interfaces fail, which errors recur, and the generation associated with each failure, with insights into how to fix them. Use it to decide which components, prompt rules, or model choices need attention.
+OpenUI already produces more structurally valid output than JSON-based formats such as Google A2UI and Vercel json-render. See the [benchmarks](/benchmarks/framework). No format is error-free, though, and production brings new reasons for a generation to fail:
 
-![OpenUI Reliability Monitoring dashboard](/images/observability/reliability-dashboard.png)
+- A new model breaks what used to work.
+- A component update breaks old output.
+- A reworded prompt adds new errors.
+- A provider update changes behavior overnight.
+- New user requests hit layouts you never tested.
+- A response stops before the interface is complete.
+
+The request still succeeds, so nothing alerts you, and the user sees a broken interface. Reliability Monitoring answers one question: did the generation work? To see whether users got what they came for, use [Observability](/cloud/observability).
+
+<Callout type="warn" title="Screenshot needed">
+  The OpenUI Console on the Reliability page, showing the Errors, Monitor, Autofix, and Debug
+  tabs.
+</Callout>
+
+## Why it matters
+
+A broken interface is worse than a slow one: the user asked for something and got nothing usable, and you only hear about it if they complain. Most never do. They just stop trusting the agent.
+
+You also change your agent all the time. A new model, a cheaper model, a reworded prompt, a new component. Each change can break generations that used to work, and without monitoring you find out from users or support, days later.
+
+Reliability Monitoring turns that into a loop you control:
+
+1. **See it:** know your failure rate and which errors recur, within hours of a change instead of from user reports.
+2. **Contain it:** Autofix repairs broken generations before they render, so users keep getting working interfaces while you investigate.
+3. **Understand it:** Debug tells you why an error keeps happening and what to change, so you fix the cause instead of chasing individual errors.
+4. **Fix it:** your coding agent makes the change, and the same view tells you whether it worked.
+
+Each pass through the loop leaves your agent with fewer failures and less to repair. It also makes change safe: you can try a cheaper model or rework a prompt and know within hours whether anything broke, instead of avoiding the change.
+
+## What it gives you
+
+### Monitor errors in production
+
+See every generation that failed to parse, validate, or render, which errors recur, and the generation behind each one. Errors your logs miss show up here, because the request itself succeeded.
+
+<Callout type="warn" title="Screenshot needed">
+  The Errors tab: the error timeline and the list of errors with their statement, model, endpoint,
+  and time.
+</Callout>
+
+See [Monitor errors](/docs/reliability/dashboard).
+
+### Fix errors before users see them
+
+[Autofix](/docs/autofix) repairs broken generations from any model before they render. The Autofix tab shows how many errors were recoverable, how many Autofix fixed, and which error types it couldn't fix.
+
+<Callout type="warn" title="Screenshot needed">
+  The Autofix tab: the recovery flow from errors to fixed and to debug, and the table of error
+  types.
+</Callout>
+
+See [Autofix results](/docs/reliability/autofix-results).
+
+### Find the root cause
+
+Debug investigates recurring errors, identifies their root causes, and gives you a prioritized list of fixes, so you fix the cause rather than the symptom.
+
+<Callout type="warn" title="Screenshot needed">
+  The Debug tab: the list of suggested fixes and one open fix with its summary, impact, evidence,
+  and proposed change.
+</Callout>
+
+See [Debug](/docs/reliability/debug).
+
+### Fix it with your coding agent
+
+Send a suggested fix to Claude Code, Cursor, or Codex with the full context it needs, and the change goes straight into your code.
+
+<Callout type="warn" title="Screenshot needed">
+  The Fix with agent panel, with the agent picker and the generated prompt.
+</Callout>
+
+See [Improve reliability](/docs/reliability/optimizing#fix-it-with-your-coding-agent).
 
 ## Enable monitoring
 
 How you connect depends on how you generate OpenUI Lang:
 
-| Generation path                                      | Setup                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Gateway](/docs/gateway) or [Autofix](/docs/autofix) | Monitoring is enabled automatically for generations and requests through these services.                |
-| Your own inference without Autofix                   | Install the [Observability SDK](/docs/reliability/installation) to report errors from your application. |
+| Generation path                    | Setup                                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Gateway](/docs/gateway)           | Enabled automatically for every generation. No SDK to install.                                                                                               |
+| [Autofix](/docs/autofix)           | Autofix requests are tracked automatically. Install the [SDK](/docs/reliability/installation) as well to see your full failure rate.                        |
+| Your own inference without Autofix | Install the [SDK](/docs/reliability/installation) to report errors from your application.                                                                    |
 
-## Investigate failures
+## Pricing
 
-Open the [Reliability dashboard](https://console.thesys.dev/reliability) to review errors and inspect the generation associated with each occurrence.
-
-- The [dashboard guide](/docs/reliability/dashboard) explains each view and the error details.
-- [Improve reliability](/docs/reliability/optimizing) shows how to turn recurring failures into changes to your components, prompts, and model selection.
+<Callout type="warn" title="Placeholder">
+  Reliability Monitoring pricing: ingestion, the Console views, Autofix, and Debug. Link to the
+  pricing page once it is final.
+</Callout>

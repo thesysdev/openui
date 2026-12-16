@@ -7,11 +7,13 @@ description: Enable reliability tracking through Gateway, Autofix, or the Observ
 
 Reliability tracking is automatically enabled for generations through [Gateway](/docs/gateway) and requests sent to [Autofix](/docs/autofix). Open the [Reliability dashboard](https://console.thesys.dev/reliability) to inspect those requests. No SDK installation is required for this tracking.
 
+With Autofix, only the generations you send for repair are tracked. Install the SDK as well to see your full failure rate.
+
 ## Using your own model integration
 
 If you use neither Gateway nor Autofix, install `@openuidev/observability-cloud` in the application that renders OpenUI interfaces. The Observability SDK sends supported runtime telemetry to Reliability Monitoring.
 
-You can also use the SDK alongside Gateway or Autofix to capture supported parsing and rendering signals from your application.
+You can also use the SDK alongside Autofix, or alongside Gateway to capture parsing and rendering signals from your application.
 
 ### 1. Install the SDK
 
@@ -49,4 +51,27 @@ Observability.init({
 
 Deploy the application and exercise representative generative UI flows. Runtime errors will begin appearing in the Console's reliability views.
 
-Continue with [Dashboard](/docs/reliability/dashboard) to interpret the data.
+## Choose what is stored
+
+You can store the entire errored response, which makes debugging easier, or only the metadata and the error message, so your generated responses are never kept.
+
+<Callout type="warn" title="Placeholder">
+  The SDK option that switches between full and metadata-only storage, its default, and a code
+  example. Note whether the same choice applies to Gateway and Autofix requests, and where it is
+  set for them.
+</Callout>
+
+## Set up with a coding agent
+
+The OpenUI skill can set up Reliability Monitoring for you. [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended), then ask your agent to set up OpenUI Reliability Monitoring.
+
+<Callout type="warn" title="Placeholder">
+  The exact setup prompt to copy, matching the "Setup for agents" prompt on the Reliability page.
+</Callout>
+
+## Verify the setup
+
+<Callout type="warn" title="Placeholder">
+  How to confirm events are arriving: what to trigger, where it appears in the Console, and how
+  long it takes. Include a screenshot of the first events in the Errors tab.
+</Callout>

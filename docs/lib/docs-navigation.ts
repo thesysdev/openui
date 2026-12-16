@@ -132,7 +132,7 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       url: NESTED_DOCS_SECTIONS.surfaces.entryUrl,
     },
     { type: "page", name: "Cookbooks", url: COOKBOOKS_ENTRY_URL },
-    { type: "separator", name: "Production" },
+    { type: "separator", name: "OpenUI Cloud" },
     { type: "page", name: "Overview", url: "/docs/production" },
     {
       type: "page",
@@ -145,7 +145,6 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       name: NESTED_DOCS_SECTIONS.reliability.title,
       url: NESTED_DOCS_SECTIONS.reliability.entryUrl,
     },
-    { type: "page", name: "Deploy your app", url: "/docs/deploy" },
   ],
 };
 

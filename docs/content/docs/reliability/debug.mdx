@@ -1,0 +1,49 @@
+---
+title: Debug
+description: Find the root cause of recurring OpenUI errors and get a prioritized list of fixes.
+---
+
+Debug investigates recurring errors, identifies their root causes, and gives you a prioritized list of fixes. Instead of reading errors one at a time, you see what to change and why.
+
+<Callout type="warn" title="Placeholder">
+  How Debug relates to the open-source [OpenUI Debug](/debug) tool, if it does. They share a name,
+  so say so in one line.
+</Callout>
+
+## Open Debug
+
+<Callout type="warn" title="Placeholder">
+  Where Debug lives in the Console (the Debug tab on the Reliability page), whether it needs to be
+  turned on, and how much traffic it needs before it suggests fixes.
+</Callout>
+
+## Suggested fixes
+
+Debug groups recurring errors and lists a suggested fix for each group, sorted by the number of errors it would remove. Each fix names the error code it addresses and is marked when the error is rising.
+
+<Callout type="warn" title="Screenshot needed">
+  The Suggested fixes list, with its All, Unfixed, and Autofixed filters.
+</Callout>
+
+<Callout type="warn" title="Placeholder">
+  How fixes are ranked, what the Unfixed and Autofixed filters mean, and how often the list
+  updates.
+</Callout>
+
+## Read a fix
+
+Open a fix to see why the errors happen and what to change:
+
+- **Summary:** what users saw and why, in plain language.
+- **Impact:** how many requests failed, how many Autofix fixed, how many reached users, and since when.
+- **Evidence:** what the failing generations have in common, such as a line in your prompt, a release, or a model.
+- **Fix:** the proposed change, shown as a diff of the file to edit.
+
+<Callout type="warn" title="Screenshot needed">
+  One open fix showing its summary, impact, evidence, and proposed change.
+</Callout>
+
+<Callout type="warn" title="Placeholder">
+  How Debug produces the summary and the proposed change, what data it reads (generations, your
+  prompt, your component library, your code), and whether any of it leaves your Console.
+</Callout>

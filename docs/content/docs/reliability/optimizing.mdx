@@ -1,19 +1,50 @@
 ---
 title: Improve reliability
-description: Turn recurring runtime errors into focused improvements to components, prompts, and model selection.
+description: Turn recurring errors into fixes to your components, prompts, and model choice, with your coding agent or by hand.
 ---
 
-Use Reliability Monitoring as a feedback loop. Choose a focused change based on recurring production errors, then verify the result against the same signal.
+Autofix keeps broken generations away from users, but every fix is a sign that the model found something hard. Fixing the cause means fewer failures, less to repair, and an agent you can change with confidence.
 
-## 1. Find a repeated failure
+The loop is always the same: find a recurring failure, change the right layer, and check the result against the same signal. Your coding agent can run most of it for you, or you can do each step yourself.
 
-Prioritize high-frequency errors and failures that make the interface unusable. Record the event kind, affected component or statement, model, and a representative request.
+## Fix it with your coding agent
 
-## 2. Reproduce it locally
+The shortest way through the loop. Every suggested fix in [Debug](/docs/reliability/debug) can go straight to Claude Code, Cursor, or Codex, with the full context of the error, the file to change, and how to check the result.
+
+<Callout type="warn" title="Screenshot needed">
+  The Fix with agent panel: the agent picker and the generated prompt.
+</Callout>
+
+1. In [Debug](/docs/reliability/debug), open a suggested fix.
+2. Select **Fix with agent**.
+3. Choose your agent: Claude Code, Cursor, or Codex.
+4. Copy the prompt and paste it into your agent.
+5. Ship the change, then [verify it](#4-verify-the-change).
+
+<Callout type="warn" title="Placeholder">
+  Confirm the steps above, and whether any agent opens directly instead of needing a copy and
+  paste.
+</Callout>
+
+The prompt names the file and line to change, the change to make, and a check to run afterwards, such as confirming that recent failing outputs no longer contain the error.
+
+<Callout type="warn" title="Placeholder">
+  A full example prompt, and whether it includes generations or other data from your Console.
+</Callout>
+
+## Fix it yourself
+
+These are the same steps your agent follows, for when you want to work through a failure by hand.
+
+### 1. Find a repeated failure
+
+Start with [Debug](/docs/reliability/debug), which groups recurring errors and ranks suggested fixes by how many errors they would remove. To work from the raw errors instead, use [Monitor errors](/docs/reliability/dashboard): prioritize high-frequency errors and failures that make the interface unusable, and record the event kind, affected component or statement, model, and a representative request.
+
+### 2. Reproduce it locally
 
 Copy the affected OpenUI Lang into [OpenUI Debug](/debug) or replay the request in a test environment with the same component library. A reproducible failure is easier to classify than a dashboard symptom.
 
-## 3. Change the right layer
+### 3. Change the right layer
 
 | Failure pattern                                | First intervention                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -23,8 +54,6 @@ Copy the affected OpenUI Lang into [OpenUI Debug](/debug) or replay the request 
 | Valid output fails in the browser              | Fix the component renderer or application integration.                                |
 | Provider availability interrupts streams       | Review [Gateway fallbacks](/docs/gateway/reliability#recover-from-provider-failures). |
 
-## 4. Verify the change
+### 4. Verify the change
 
 Deploy one focused change and compare the same error group over a meaningful traffic window. Watch for new error kinds rather than assuming a lower count means the underlying problem is gone.
-
-For broader design guidance, see [OpenUI Lang Reliability](/docs/openui-lang/reliability).

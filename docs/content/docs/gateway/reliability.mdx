@@ -9,6 +9,8 @@ description: Keep model requests working when providers are unavailable or model
   API](/docs/autofix) and get back valid OpenUI Lang, at a flat price per fix.
 </Callout>
 
+This page covers how Gateway itself keeps requests working. For how Gateway fits with Autofix, Reliability Monitoring, and Observability, see the [OpenUI Cloud overview](/docs/production).
+
 Applications that generate interfaces with AI face two common reliability problems. A model provider may be unavailable, or the model may return output that does not follow the OpenUI Lang instructions and component schemas. The first prevents a response; the second can produce an interface the application cannot render.
 
 Gateway handles each problem differently. It automatically retries the request with other providers and corrects eligible errors in model output while the response streams.
