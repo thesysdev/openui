@@ -47,9 +47,11 @@ export function Slider({
   const marks = (marksProp ?? []).filter(
     (m) => m && Number.isFinite(m.value) && m.value >= min && m.value <= max,
   );
+  const order = marks.map((m) => m.value).sort((a, b) => a - b);
+  const rank = (m: SliderMark) => order.indexOf(m.value);
   const id = useId();
   const markRow = useRef<HTMLDivElement>(null);
-  // Labels that would run into each other at this width wrap within their share of the track.
+  // Labels closer than 6px at this width alternate between two lines, each wrapping within its room.
   const [crowded, setCrowded] = useState(false);
   const markKey = marks.map((m) => `${m.value}:${m.label}`).join("|");
   useEffect(() => {
@@ -58,7 +60,9 @@ export function Slider({
     if (!el || !ctx || marks.length < 2) return;
     const update = () => {
       const spans = [...el.children] as HTMLElement[];
-      ctx.font = getComputedStyle(spans[0]).font;
+      const cs = getComputedStyle(spans[0]);
+      // The font shorthand reads empty once tabular-nums is set, so build it from its parts.
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const boxes = spans
         .map((span) => {
           const x = span.offsetLeft;
@@ -68,7 +72,7 @@ export function Slider({
           return { left, right: left + w };
         })
         .sort((a, b) => a.left - b.left);
-      const next = boxes.some((b, i) => i > 0 && b.left < boxes[i - 1].right - 1);
+      const next = boxes.some((b, i) => i > 0 && b.left < boxes[i - 1].right + 6);
       setCrowded((c) => (c === next ? c : next));
     };
     update();
@@ -111,10 +115,13 @@ export function Slider({
           {marks.map((m, i) => {
             const at = (m.value - min) / (max - min);
             const edge = at <= 0.02 ? "start" : at >= 0.98 ? "end" : undefined;
+            const line = rank(m) % 2;
             const room = Math.min(
-              ...marks.map((o) => Math.abs(o.value - m.value) / (max - min)).filter((d) => d > 0),
+              ...marks
+                .filter((o) => o !== m && rank(o) % 2 === line)
+                .map((o) => Math.abs(o.value - m.value) / (max - min)),
             );
-            const share = edge ? `${room / 2} + 9px` : `${room}`;
+            const share = edge ? `${room / 2} + ${THUMB} / 2 - 3px` : `${room} - 6px`;
             return (
               <span
                 key={i}
@@ -122,6 +129,7 @@ export function Slider({
                 data-edge={edge}
                 style={{
                   left: `calc(${THUMB} / 2 + (100% - ${THUMB}) * ${at})`,
+                  gridRow: crowded ? line + 1 : undefined,
                   maxWidth:
                     crowded && Number.isFinite(room)
                       ? `calc((100% - ${THUMB}) * ${share})`

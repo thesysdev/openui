@@ -106,16 +106,16 @@ export const sliderStyles = {
     &[data-crowded] > * {
       position: relative;
       grid-area: 1 / 1;
-      justify-self: start;
+      justify-self: left;
+      min-width: min-content;
       white-space: normal;
-      overflow-wrap: break-word;
       text-align: center;
     }
     &[data-crowded] > [data-edge="start"] {
-      text-align: start;
+      text-align: left;
     }
     &[data-crowded] > [data-edge="end"] {
-      text-align: end;
+      text-align: right;
     }
   `,
   mark: css`
