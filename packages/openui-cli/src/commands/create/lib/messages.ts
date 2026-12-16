@@ -90,6 +90,10 @@ export function getStartedMessage(o: {
     o.skillHint ? skillInstallHint() : "",
     deployHint,
     feedbackHint,
+    // Agents read the key step above as a step for the user, so tell them to run it.
+    o.agentReadmePath && !o.apiKeyAvailable
+      ? `Coding agent: THESYS_API_KEY is empty. Run \`${o.dlxCmd} @openuidev/cli@latest generate-api-key\` yourself in the project folder, in the background (it waits up to 5 minutes), and tell the user to approve the Thesys sign-in tab it opens.`
+      : "",
     o.agentReadmePath ? agentReadmeNote(o.agentReadmePath) : "",
   ]
     .filter(Boolean)
