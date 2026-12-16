@@ -1,5 +1,5 @@
 import { css } from "@openuidev/react-components";
-import { cardSizedType } from "../../shared/flow.styles";
+import { cardSizedType, names as flowNames } from "../../shared/flow.styles";
 import { tokens } from "../../shared/tokens";
 
 const TITLES = [".openui-intelligent-title--size-sm", ".openui-intelligent-title--size-md"];
@@ -69,7 +69,7 @@ export const cardStyles = {
       margin-top: auto;
     }
     ${CTA_AFTER.map(
-      (cta) => `&&& > :has(+ ${cta}) {
+      (cta) => `&&&.${flowNames.root} > :has(+ ${cta}) {
       margin-bottom: ${tokens.spaceGroup};
     }`,
     ).join("\n    ")}
