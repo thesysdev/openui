@@ -17,8 +17,6 @@ export const openui = new OpenUIClient({ baseUrl });
 // their own dashboards.
 export const userId = () => process.env.DEMO_USER_ID || "assistant-ui-dashboards-demo";
 
-const dashboardModel = process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free";
-
 // One definition for every dashboard: the components it's built from, the model that builds
 // it, and where its data comes from: our npm and GitHub data tools, and the OSV MCP server's
 // tools. Its interpreter runs those tools for the browser.
@@ -26,9 +24,8 @@ export const dashboards = openui.defineDashboard({
   // The specification `npm run generate` writes from src/library.ts, so the server never loads
   // the React components the browser renders with.
   library: spec,
-  model: dashboardModel,
-  // Gemini 4 Neon builds dashboards on low reasoning; other models keep their default.
-  reasoningEffort: dashboardModel.startsWith("google/gemini-4-neon") ? "low" : undefined,
+  model: process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   mcp: osv,
   // The kit's examples and rules, with our own preamble.
