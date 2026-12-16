@@ -1,0 +1,6 @@
+// title: Fields with rules
+// note: Leave a field, or clear it, to see upstream's messages, such as "This field is required".
+root = Card([Title("Send a tip", "md"), Form([Input($email, "Email", "text", "you@example.com", {required: true, email: true}), Input($age, "Age", "number", null, {min: 18, max: 120}), TextArea($tip, "Your tip", "What should we look into?", 3, {required: true, minLength: 10, maxLength: 200})])], "soft")
+$email = ""
+$age = null
+$tip = ""

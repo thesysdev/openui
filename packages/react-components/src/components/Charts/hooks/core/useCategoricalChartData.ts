@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { ChartColorPalette } from "../../../ThemeProvider";
 import type { ChartData, LegendItem } from "../../types";
+import { toChartNumber } from "../../utils/chartValue";
 import { useChartPalette } from "../../utils/paletteUtils";
 import { sortByValueDescending } from "../../utils/polarUtils";
 import { useSeriesVisibility } from "./useSeriesVisibility";
@@ -11,6 +12,8 @@ export interface CategoricalSlice {
   value: number;
   color: string;
   percentage: number;
+  /** No data for this slice: no wedge, and the legend says "No data". */
+  missing?: boolean;
 }
 
 export interface UseCategoricalChartDataParams<T extends ChartData> {
@@ -62,12 +65,14 @@ export function useCategoricalChartData<T extends ChartData>({
   const slices: CategoricalSlice[] = useMemo(
     () =>
       sortedData.map((row, i) => {
-        const value = Number(row[valKey]) || 0;
+        const raw = toChartNumber(row[valKey]);
+        const value = raw ?? 0;
         return {
           label: String(row[catKey]),
           value,
           color: colors[i] ?? "#000",
           percentage: total > 0 ? (value / total) * 100 : 0,
+          ...(raw === null ? { missing: true } : {}),
         };
       }),
     [sortedData, catKey, valKey, colors, total],
@@ -80,6 +85,7 @@ export function useCategoricalChartData<T extends ChartData>({
         label: s.label,
         color: s.color,
         percentage: format === "percentage" ? s.percentage : undefined,
+        ...(s.missing ? { missing: true } : {}),
       })),
     [slices, format],
   );

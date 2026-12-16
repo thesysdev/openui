@@ -8,13 +8,13 @@ import styles from "./AgentPicker.module.css";
 
 /* What the button puts on the clipboard. A prompt to paste into an agent, not
    a shell command: it is copied verbatim, with nothing appended. */
-export const AGENT_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me what I want to build and whether to start a new app or integrate OpenUI into my existing one, then use the skill to complete it.`;
+export const AGENT_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me what I want to build and whether to start a new app or integrate OpenUI into my existing one, then use the skill to complete it. When it's built, run the app, send one message, and check that the reply renders before telling me it works.`;
 
 /* The Gateway page's prompt: the same skill, pointed at Gateway. */
-export const GATEWAY_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app on OpenUI Gateway or move my existing app onto it, then use the skill to complete it.`;
+export const GATEWAY_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app on OpenUI Gateway or move my existing app onto it, then use the skill to complete it. When it's done, run the app, send one message through Gateway, and check that the server log shows it succeeded before telling me it works.`;
 
 /* The Dashboards page's prompt: the same skill, pointed at live dashboards. */
-export const DASHBOARDS_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app with live dashboards (scaffold it with \`npx @openuidev/cli@latest create --example assistant-ui-dashboards\`) or add them to my existing one, then follow the skill's dashboards guide to complete it.`;
+export const DASHBOARDS_SETUP_PROMPT = `Install the OpenUI skill with \`npx skills add thesysdev/skills\`. Ask me whether to build a new app with live dashboards (scaffold it with \`npx @openuidev/cli@latest create --example assistant-ui-dashboards\`) or add them to my existing one, then follow the skill's dashboards guide to complete it. When it's done, run the app, ask for one dashboard, and check that it renders with data before telling me it works.`;
 
 // The coding agents the prompt is written for; their marks ride along after
 // the label. `wideMark` is for marks drawn small in their own box, which need
@@ -64,6 +64,7 @@ export function AgentPicker({
   onCopy,
   runner = true,
   analyticsSource = "homepage_hero",
+  label = "Setup for agents",
 }: {
   command: string;
   className?: string;
@@ -72,6 +73,8 @@ export function AgentPicker({
   runner?: boolean;
   /* The `source` sent with the create command copy event. */
   analyticsSource?: string;
+  /* The button's text; sections lower on a page can say what it copies. */
+  label?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [copiedRunner, setCopiedRunner] = useState<string | null>(null);
@@ -121,7 +124,7 @@ export function AgentPicker({
         /* Drives the tooltip's copied message; the button itself holds still. */
         data-copied={copied || undefined}
       >
-        <span className={styles.label}>Setup for agents</span>
+        <span className={styles.label}>{label}</span>
         <span className={styles.marks} aria-hidden="true">
           {AGENTS.map((agent) => (
             <span key={agent.id} className={styles.markRing} data-agent={agent.id}>

@@ -1,0 +1,3 @@
+// title: A photo from the gallery's server
+// note: The picture comes from the gallery's own server on 127.0.0.1.
+root = Col([Image("http://gallery.invalid/picture.png", "Green hills by a lake under an evening sky", 1.5, "lg", "cover"), Caption("Cover fit, aspect ratio 1.5, large radius")], 2)

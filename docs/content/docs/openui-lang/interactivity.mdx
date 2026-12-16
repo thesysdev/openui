@@ -44,7 +44,7 @@ enum BuiltinActionType {
 ```
 
 - `ContinueConversation`: sends the user's intent back to the LLM (`@ToAssistant`). The optional context from `@ToAssistant(message, context)` arrives unchanged in `params.context`, and can be any value.
-- `OpenUrl`: opens a URL in a new tab (`@OpenUrl`). The URL is in `params.url`.
+- `OpenUrl`: asks the app to open a URL (`@OpenUrl`). The URL is in `params.url`; the renderer does not open it, so open it in your `onAction` handler.
 
 A [custom action](/docs/openui-lang/actions#custom-actions) from your library arrives with its own name as `type` and its arguments in `params`. When the library has custom actions, `onAction` is typed from the library, and checking `event.type` narrows `event.params`.
 

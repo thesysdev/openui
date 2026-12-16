@@ -13,10 +13,10 @@ const SSE_HEADERS = {
 export async function POST(req: NextRequest) {
   const { messages } = (await req.json()) as { messages: ChatCompletionMessageParam[] };
 
-  // Chat Completions → POST /v1/embed/chat/completions
+  // Chat Completions → POST /v1/chat/completions
   const client = new OpenAI({
     apiKey: requiredEnv("THESYS_API_KEY"),
-    baseURL: "https://api.thesys.dev/v1/embed",
+    baseURL: "https://api.thesys.dev/v1",
   });
 
   // A rejected key, rate limit, or bad request fails here, before streaming starts.

@@ -6,7 +6,7 @@ if (!apiKey) throw new Error("Missing required env var: THESYS_API_KEY");
 
 const openai = createOpenAI({
   apiKey,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const model = openai.chat(

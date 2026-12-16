@@ -44,7 +44,7 @@ launch — see **Security** below.
 - **Theme:** react-ui still supplies the chat, adapters and styles. The Intelligent UI
   `ThemeProvider mode={mode}` wraps the chat; both providers receive the same
   `useSystemThemeMode()` value, so answers follow the chat's light/dark mode.
-- **Model:** Pi calls OpenUI Cloud Chat Completions (`https://api.thesys.dev/v1/embed`) with
+- **Model:** Pi calls OpenUI Cloud Chat Completions (`https://api.thesys.dev/v1`) with
   `THESYS_API_KEY`. The default model is `google/gemini-3.6-flash-free`.
 - **Sessions:** each chat thread (a stable `threadId` from `fetchLLM`) maps to
   one persistent Pi `AgentSession`, so multi-turn context is preserved.

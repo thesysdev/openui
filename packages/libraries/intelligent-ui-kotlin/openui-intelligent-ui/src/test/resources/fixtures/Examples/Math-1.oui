@@ -1,0 +1,2 @@
+// title: A formula block and an inline formula
+root = Col([Math("E = mc^2"), Math("\\frac{a + b}{2} \\geq \\sqrt{ab}"), Text(["The energy is ", Math("E = mc^2", true), " for a body at rest."])], 3)

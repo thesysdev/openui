@@ -54,18 +54,26 @@ export const flowStyles = {
   `,
 };
 
-const BIG_TITLES = ["lg", "xl", "2xl", "3xl"];
+const BIG_TITLES = ["lg", "xl"];
 
 /**
- * Inside a card or a grid cell, titles are card-sized (18/24) and body text is
- * 15/22. Also not flat: those are the model's children. `scope` is the selector
- * of the element whose children they are.
+ * Inside a card or a grid cell, titles are card-sized (18/24), a big number (2xl, 3xl) stays
+ * bigger than them (24/30, 28/34), and body text is 15/22. Also not flat: those are the model's
+ * children. `scope` is the selector of the element whose children they are.
  */
 export const cardSizedType = (scope: string) => `
   ${BIG_TITLES.map((size) => `${scope} > ${TITLE}--size-${size}`).join(",\n  ")} {
     font-size: 18px;
     line-height: 24px;
     letter-spacing: -0.3px;
+  }
+  ${scope} > ${TITLE}--size-2xl {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  ${scope} > ${TITLE}--size-3xl {
+    font-size: 28px;
+    line-height: 34px;
   }
   ${scope} > ${TEXT}--size-default,
   ${scope} > ${TEXT}--size-md {

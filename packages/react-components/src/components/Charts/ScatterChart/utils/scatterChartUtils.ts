@@ -1,4 +1,35 @@
-import type { ScatterChartData, ScatterPoint } from "../types";
+import { toChartNumber } from "../../utils/chartValue";
+import type { ScatterChartData, ScatterInputDataset, ScatterPoint } from "../types";
+
+export interface PlottableScatterData {
+  /** Every dataset, holding only the points that have both coordinates. */
+  data: ScatterChartData;
+  /** `pointIndexes[d][i]` = where plotted point `i` of dataset `d` sits in the input. */
+  pointIndexes: number[][];
+}
+
+/** Points with both x and y as numbers; the rest are left out. */
+export function toPlottableScatterData(
+  data: ScatterInputDataset[],
+  xKey: string,
+  yKey: string,
+): PlottableScatterData {
+  const pointIndexes: number[][] = [];
+  const plotted = data.map((dataset) => {
+    const indexes: number[] = [];
+    const points: ScatterPoint[] = [];
+    dataset.data.forEach((point, index) => {
+      const x = toChartNumber(point[xKey]);
+      const y = toChartNumber(point[yKey]);
+      if (x === null || y === null) return;
+      indexes.push(index);
+      points.push(point.x === x && point.y === y ? (point as ScatterPoint) : { ...point, x, y });
+    });
+    pointIndexes.push(indexes);
+    return { ...dataset, data: points };
+  });
+  return { data: plotted, pointIndexes };
+}
 
 /**
  * Extracts dataset names from scatter chart data

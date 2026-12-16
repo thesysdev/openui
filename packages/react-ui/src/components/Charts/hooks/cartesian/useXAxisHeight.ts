@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 
+import type { ChartRow } from "../../types";
 import { XAxisTickVariant } from "../../types";
 import { MAX_LABEL_LINES, parseLineHeight, wrapLabelLines } from "../../utils/labelWrap";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
@@ -19,7 +20,7 @@ const X_AXIS_LABEL_PADDING = 13;
  * with useYAxisWidth and useMaxLabelWidth.)
  */
 export const useXAxisHeight = (
-  data: Record<string, string | number>[],
+  data: ChartRow[],
   categoryKey: string,
   tickVariant: XAxisTickVariant,
   widthOfGroup = 70,

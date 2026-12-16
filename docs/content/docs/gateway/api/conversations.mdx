@@ -7,10 +7,12 @@ The Conversations API stores persistent threads and their items. Responses can r
 
 **Base URL:** `https://api.thesys.dev/v1`
 
-```ts title="lib/conversations.ts"
+Conversations share the base URL of Chat Completions and Responses, so one client covers all three:
+
+```ts title="lib/gateway.ts"
 import OpenAI from "openai";
 
-export const conversations = new OpenAI({
+export const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
   baseURL: "https://api.thesys.dev/v1",
 });
@@ -22,12 +24,12 @@ export const conversations = new OpenAI({
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import library from "./openui.spec.json";
 
-const conversation = await conversations.conversations.create({
+const conversation = await gateway.conversations.create({
   metadata: { workspace: "acme" },
 });
 
 const response = await gateway.responses.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   conversation: conversation.id,
   input: "Compare quarterly revenue by region.",
   instructions: generateSystemPrompt({ cloud: true, library }),
@@ -41,7 +43,7 @@ Later Responses calls can reuse `conversation.id` and send only the new turn.
 ## Read conversation items
 
 ```ts
-const page = await conversations.conversations.items.list(conversation.id, {
+const page = await gateway.conversations.items.list(conversation.id, {
   order: "asc",
   limit: 100,
 });
@@ -58,6 +60,12 @@ for (const item of page.data) {
 | `GET` / `POST`            | `/v1/conversations`                                   | List or create conversations.               |
 | `GET` / `POST` / `DELETE` | `/v1/conversations/{conversation_id}`                 | Retrieve, update, or delete a conversation. |
 | `GET` / `POST`            | `/v1/conversations/{conversation_id}/items`           | List or add conversation items.             |
-| `GET` / `DELETE`          | `/v1/conversations/{conversation_id}/items/{item_id}` | Retrieve or delete one item.                |
+| `GET` / `POST`            | `/v1/conversations/{conversation_id}/items/{item_id}` | Retrieve or update one item.                |
 
 Server calls use the API key described in [Authentication](/docs/gateway/authentication). Browser access should use a scoped, short-lived frontend token rather than the server key.
+
+## Owners, from your server
+
+With the API key, every call covers your whole org. To make a conversation one user's, send `user_id`, and `app_id` if their frontend token has one, in the `POST /v1/conversations` body: their frontend token can then read it. `GET /v1/conversations?user_id=<id>` lists that user's conversations, in every app.
+
+Calls by id with the API key aren't limited to one user. Before acting on a conversation id from the browser, check the conversation's `user_id` is the signed-in user. On your server, [`openui.conversations`](/docs/gateway/conversations-from-server) sets the owner and returns it as `userId`.

@@ -8,11 +8,11 @@ const systemPrompt = cloudInstructions();
 export async function POST(req: NextRequest) {
   const { messages } = await req.json();
 
-  // Chat Completions → POST /v1/embed/chat/completions
+  // Chat Completions → POST /v1/chat/completions
   // Matches the frontend's openAIAdapter + openAIMessageFormat.
   const client = new OpenAI({
     apiKey: process.env.THESYS_API_KEY,
-    baseURL: "https://api.thesys.dev/v1/embed",
+    baseURL: "https://api.thesys.dev/v1",
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

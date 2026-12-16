@@ -6,8 +6,8 @@ export interface CalendarHeatmapDatum {
    * cell.
    */
   date: string | Date;
-  /** The day's magnitude (e.g. commits, sales, events). Days with no datum are 0. */
-  value: number;
+  /** The day's value; null = no data. Days not in the data are 0. */
+  value: number | null;
 }
 
 /** One of the five built-in tile patterns overlaid on a level's color. */
@@ -56,7 +56,8 @@ export interface CalendarColumnSeparators {
 
 export interface CalendarHeatmapProps {
   /** One `{ date, value }` per day. Sparse is fine — missing days render as level 0. */
-  data: CalendarHeatmapDatum[];
+  /** null or undefined shows the empty grid. */
+  data: CalendarHeatmapDatum[] | null | undefined;
   /**
    * The window of days to show.
    * - `"6m"` / `"12m"` — a calendar-month window ending on TODAY (GitHub-style;
@@ -176,7 +177,7 @@ export interface CalendarHeatmapProps {
    * `{ show: 0, hide: 120 }`.
    */
   tooltipDelay?: { show?: number; hide?: number };
-  /** Click on a day: its `Date` and summed `value`. */
-  onClick?: (date: Date, value: number) => void;
+  /** Click on a day: its `Date` and summed `value` (null if the day has no data). */
+  onClick?: (date: Date, value: number | null) => void;
   className?: string;
 }

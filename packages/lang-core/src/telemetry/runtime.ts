@@ -1,5 +1,6 @@
 import type { PromptSpec } from "../parser/prompt";
 import type { ParseResult, ValidationErrorCode } from "../parser/types";
+import { detectCI } from "./ci";
 import {
   getPostHogConfig,
   isRuntimeTelemetryEnabled,
@@ -350,15 +351,8 @@ function getProjectHash(state: TelemetryState, runtime: RuntimeInfo): Promise<st
   return state.projectHash;
 }
 
-async function getCIInfo(runtime: RuntimeInfo): Promise<CiInfoSnapshot> {
-  if (!runtime.env) return { id: null, isCI: false };
-
-  try {
-    const ciInfo = await import("ci-info");
-    return { id: ciInfo.id, isCI: ciInfo.isCI };
-  } catch {
-    return { id: null, isCI: false };
-  }
+function getCIInfo(runtime: RuntimeInfo): CiInfoSnapshot {
+  return runtime.env ? detectCI(runtime.env) : { id: null, isCI: false };
 }
 
 async function postCapture(

@@ -1,5 +1,27 @@
 # @openuidev/react-components
 
+## 0.0.8
+
+### Patch Changes
+
+- [#1956](https://github.com/thesysdev/openui/pull/1956) [`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Let vertical grouped BarCharts display per-series stacks beside standalone bars. Fully stacked and horizontal charts are unchanged.
+
+## 0.0.7
+
+### Patch Changes
+
+- [#1938](https://github.com/thesysdev/openui/pull/1938) [`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Allow charts to render in environments without `window.matchMedia`, `ResizeObserver` or a 2D canvas, such as jsdom tests, with no stubs. System theme detection falls back to light mode when `matchMedia` is unavailable. The agent interface's welcome mascot, welcome dither and send animation, and the cloud artifact's status pill, no longer throw there either.
+
+- [#1948](https://github.com/thesysdev/openui/pull/1948) [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Use tick spacing to format small decimal chart axis labels without repeating them, while preserving compact labels for large values.
+
+## 0.0.6
+
+### Patch Changes
+
+- [#1772](https://github.com/thesysdev/openui/pull/1772) [`8654024`](https://github.com/thesysdev/openui/commit/8654024195cfdf042aea71cb92a3b9ac6065707c) Thanks [@i-subham23](https://github.com/i-subham23)! - Charts no longer draw missing values (`null`, a left-out key, `NaN`, empty or non-numeric strings) as 0. Line and area charts leave a gap; radar leaves a gap at the axis; scatter skips the point; funnel shows a faint "No data" stage; pie, radial and segmented bar legends and tooltips say "No data"; calendar heatmap shows an empty "No data" cell; mini line and area charts leave a gap and mini bar charts draw no bar (they used to crash on `null`). A real `0` still plots as 0. Pie, Radial, Radar, Scatter, Heatmap and Funnel show "No data available" instead of crashing when `data` is `null` or `undefined`, and mini charts render nothing.
+
+  Breaking for code that reads chart data types: `ChartData` values can now be `null` or `undefined`, `ExportChartData.values` is `(number | null)[]` (a missing value exports as `null`, not 0), and CalendarHeatmap's `onClick` gets `null` as the value for a day with no data.
+
 ## 0.0.5
 
 ### Patch Changes

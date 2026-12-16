@@ -36,7 +36,7 @@ const useReducedMotion = () =>
 
 const MODEL_ROWS = [0, 1, 2, 3, 5].map((i) => STACK_ROWS[0].items[i]);
 const MODEL_IDS = [
-  "openai/gpt-5",
+  "openai/gpt-6.2-sol",
   "anthropic/claude-sonnet-4.5",
   "google/gemini-2.5-pro",
   "deepseek/deepseek-chat",

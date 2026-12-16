@@ -4,6 +4,7 @@ import { defineComponent } from "@openuidev/react-lang";
 import React from "react";
 import { z } from "zod/v4";
 import { ScatterChart as ScatterChartComponent } from "../../components/Charts";
+import { toChartNumber } from "../../components/Charts/utils/chartValue";
 import { asArray, hasAllProps } from "../helpers";
 import { ScatterSeriesSchema } from "./ScatterSeries";
 
@@ -27,13 +28,14 @@ export const ScatterChart = defineComponent({
       const rawPoints = asArray(dsProps?.points);
       return {
         name: (dsProps?.name ?? "") as string,
-        data: rawPoints.map((pt: any) => {
+        // Skip a point until both x and y arrive; a bad z just drops the size.
+        data: rawPoints.flatMap((pt: any) => {
           const ptProps = unwrap(pt);
-          return {
-            x: Number(ptProps?.x),
-            y: Number(ptProps?.y),
-            ...(ptProps?.z != null ? { z: Number(ptProps.z) } : {}),
-          };
+          const x = toChartNumber(ptProps?.x);
+          const y = toChartNumber(ptProps?.y);
+          if (x === null || y === null) return [];
+          const z = toChartNumber(ptProps?.z);
+          return [{ x, y, ...(z !== null ? { z } : {}) }];
         }),
       };
     });
@@ -42,6 +44,8 @@ export const ScatterChart = defineComponent({
       data,
       xAxisDataKey: "x",
       yAxisDataKey: "y",
+      xAxisLabel: props.xLabel,
+      yAxisLabel: props.yLabel,
       isAnimationActive: false,
     });
   },

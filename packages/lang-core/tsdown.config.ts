@@ -2,7 +2,12 @@ import { defineConfig } from "tsdown";
 import packageJson from "./package.json" with { type: "json" };
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/postinstall.ts", "src/cloud.ts"],
+  entry: {
+    index: "src/index.ts",
+    postinstall: "src/postinstall.ts",
+    cloud: "src/cloud.ts",
+    runtime: "src/runtime/runtime.ts",
+  },
   format: ["esm", "cjs"],
   dts: true,
   sourcemap: true,

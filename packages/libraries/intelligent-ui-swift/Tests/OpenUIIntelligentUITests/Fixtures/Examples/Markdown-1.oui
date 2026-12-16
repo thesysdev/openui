@@ -1,0 +1,2 @@
+// title: Headings, lists, a quote, code and a table
+root = Col([Markdown("# Sourdough basics\n\nA starter is **flour and water** kept alive with regular feeds.\n\n## You need\n\n- 100 g starter\n- 500 g flour\n- 350 g water\n\n1. Mix and rest an hour.\n2. Fold every 30 minutes.\n3. Bake at 230 °C.\n\n> Bread is the warmest, kindest of all words.\n\n```\nhydration = water / flour\n```\n\n| Step | Time |\n| --- | ---: |\n| Rest | 60 min |\n| Bake | 40 min |\n\nMore on [the gallery's page](http://gallery.invalid/page.html).")])

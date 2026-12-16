@@ -14,6 +14,10 @@ export const BarChartCondensedSchema = z.object({
   xLabel: z.string().optional(),
   yLabel: z.string().optional(),
   height: z.number().optional(),
+  stackGroups: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe("In grouped mode, series with the same stack ID share a bar"),
 });
 
 export const BarChartCondensed = defineComponent({
@@ -31,6 +35,7 @@ export const BarChartCondensed = defineComponent({
       xAxisLabel: props.xLabel,
       yAxisLabel: props.yLabel,
       height: props.height as number | undefined,
+      stackGroups: props.stackGroups,
       isAnimationActive: false,
     });
   },

@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   return await openai.chat.completions
     .create(
       {
-        model: "gpt-4o",
+        model: "gpt-6.2-sol",
         stream: true, // ← the part that makes it stream
         messages, // already OpenAI-shaped via openAIMessageFormat
       },
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     },
-    body: JSON.stringify({ model: "gpt-4o", stream: true, messages }),
+    body: JSON.stringify({ model: "gpt-6.2-sol", stream: true, messages }),
   });
   return new Response(upstream.body, { headers: { "Content-Type": "text/event-stream" } });
 }
@@ -429,7 +429,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY }); // server-sid
 export async function handleChat(req: Request): Promise<Response> {
   const { threadId, messages } = await req.json();
   const stream = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-6.2-sol",
     stream: true,
     messages,
   });
@@ -516,17 +516,11 @@ Because `send` is just a function returning a `Response`, you can layer logic ar
 A self-hosted `<AgentInterface>`: a model reply that streams (key server-side), durable threads and artifacts against your own storage, on any server framework — because the contract is two small interfaces over plain Web `Request`/`Response`.
 
 <Cards>
-  <Card
-    title="Adapters & formats"
-    href="/docs/agent/reference/adapters-and-formats"
-  >
+  <Card title="Adapters & formats" href="/docs/agent/reference/adapters-and-formats">
     The full `ChatLLM`, `ChatStorage`, `ThreadStorage`, `ArtifactStorage` interfaces and the
     `fetchLLM` / `restStorage` factories, plus every stream adapter and message format.
   </Card>
-  <Card
-    title="<AgentInterface> props"
-    href="/docs/agent/reference/agentinterface-props"
-  >
+  <Card title="<AgentInterface> props" href="/docs/agent/reference/agentinterface-props">
     The `llm`, `storage`, `artifactRenderers`, and `artifactCategories` props in full.
   </Card>
   <Card title="Conversations" href="/docs/agent/core-concepts/conversations">

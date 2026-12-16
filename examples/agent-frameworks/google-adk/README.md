@@ -8,7 +8,7 @@ An [OpenUI](https://openui.com) example showing how to wire a
 
 - A Google ADK `Agent` with a `FunctionTool` (weather) running inside a Next.js
   API route via an `InMemorySessionService` + `Runner`
-- The model is OpenUI Cloud via Chat Completions (`POST /v1/embed/chat/completions`).
+- The model is OpenUI Cloud via Chat Completions (`POST /v1/chat/completions`).
   ADK JS has no first-party OpenAI client, so `adk-llm-bridge`'s `Custom()` adapter
   supplies a `BaseLlm`
 - Bridging ADK's `runAsync` event stream into AG-UI SSE (`TEXT_MESSAGE_*`,

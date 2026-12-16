@@ -76,11 +76,11 @@ const openuiInstructions = generateSystemPrompt({
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [{ role: "system", content: openuiInstructions }, ...messages],
   stream: true,
 });

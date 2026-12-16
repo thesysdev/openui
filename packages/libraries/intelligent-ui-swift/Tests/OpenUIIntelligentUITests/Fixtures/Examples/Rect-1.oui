@@ -1,0 +1,2 @@
+// title: Plain, rounded and outlined rectangles
+root = Svg([Rect(10, 10, 60, 60, "chart1"), Rect(80, 10, 60, 60, "chart2", null, null, null, 12), Rect(150, 10, 60, 60, "none", "ink", 3, 1, 4)], "0 0 220 80", "Three rectangles")

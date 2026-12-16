@@ -83,3 +83,37 @@ describe("seriesCurve (line/area variant → curve)", () => {
     expect(seriesCurve("constructor")).toBe(curveMonotoneX);
   });
 });
+
+describe("missing values (NaN y) break the path instead of dropping to 0", () => {
+  // Points 50px apart; NaN marks the missing ones.
+  const line = (ys: number[]) => Float64Array.from(ys.flatMap((y, i) => [i * 50, y]));
+  const area = (ys: number[]) => Float64Array.from(ys.flatMap((y, i) => [i * 50, 200, y, y]));
+
+  it("interior gap: two separate pieces, nothing drawn at the gap", () => {
+    expect(buildLineD(line([10, NaN, 30, 40]), curveLinear)).toBe("M0,10ZM100,30L150,40");
+  });
+
+  it("leading and trailing gaps: the line starts and ends at the real points", () => {
+    expect(buildLineD(line([NaN, 20, 30, NaN]), curveLinear)).toBe("M50,20L100,30");
+  });
+
+  it("all values missing: an empty path", () => {
+    expect(buildLineD(line([NaN, NaN]), curveLinear)).toBe("");
+  });
+
+  it("a real 0 still plots (only non-finite values are gaps)", () => {
+    expect(buildLineD(line([10, 0, 30]), curveLinear)).toBe("M0,10L50,0L100,30");
+  });
+
+  it("area fill and edge both break at the gap", () => {
+    const v = area([10, NaN, 30, 40]);
+    expect(buildAreaD(v, curveLinear)).toBe("M0,10L0,200ZM100,30L150,40L150,200L100,200Z");
+    expect(buildAreaEdgeD(v, curveLinear)).toBe("M0,10ZM100,30L150,40");
+  });
+
+  it("curved lines break too, with no NaN in the path", () => {
+    const d = buildLineD(line([10, 20, NaN, 40, 50]), curveMonotoneX);
+    expect(d.match(/M/g)).toHaveLength(2);
+    expect(d).not.toContain("NaN");
+  });
+});

@@ -25,7 +25,25 @@ pnpm add @openuidev/lang-core
 - **Evaluate** reactive expressions, `$variables`, and query results at runtime
 - **Merge** incremental edits into existing programs
 
-For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. `@openuidev/vue-lang`, `@openuidev/svelte-lang` and `@openuidev/angular-lang` stay on lang-core 0.4 for now.
+For a React app, use `@openuidev/react-lang`, which re-exports the parts you need plus the renderer and hooks. To render with another framework, use its OpenUI package (`@openuidev/vue-lang`, `@openuidev/svelte-lang` or `@openuidev/angular-lang`).
+
+`@openuidev/lang-core/runtime` is for authors of framework renderers, not for apps: `createRendererRuntime` holds what one rendered message needs (parsing, state, queries, mutations, actions and errors), ported from react-lang's hooks. A renderer drives it and renders the tree it evaluates. react-lang does not use it.
+
+```ts
+// One runtime per message and library. Getters are read live.
+const runtime = createRendererRuntime({ library, initialState: () => props.initialState,
+  toolProvider: () => props.toolProvider, callbacks: () => props });
+runtime.subscribe(rerender); // store and query changes: render again
+// Memoized {view, tree}; read it in a tracked scope.
+const { view, tree } = runtime.render(response, isStreaming);
+// Once, after the first render, in the browser: starts queries and change listening, then commits.
+runtime.mount();
+// After every render: seeds state, syncs queries and mutations with what was rendered,
+// reports errors (onError) and the parse (onParseResult). Keyed, so a commit with nothing new does nothing.
+runtime.commit();
+// When removed: stops queries and listeners.
+runtime.unmount();
+```
 
 ## Quick Start
 

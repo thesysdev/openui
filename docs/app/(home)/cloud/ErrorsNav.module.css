@@ -1,0 +1,99 @@
+/* The Errors page's header. Everything is in em off the root's 13px, so the
+   hero's console sets one larger size and the cards keep this one. */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  font-size: 13px;
+  color: var(--openui-text-neutral-primary);
+}
+
+.title {
+  font-family: var(--home-font-display);
+  font-size: 1.4em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* The three views: quiet, and the open one filled grey. */
+.views {
+  display: flex;
+  gap: 0.2em;
+}
+
+.views > span {
+  display: inline-flex;
+  align-items: center;
+  height: 2.2em;
+  padding: 0 0.75em;
+  border-radius: 0.6em;
+  font-weight: 500;
+  color: var(--openui-text-neutral-secondary);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+.views > span[data-active="true"] {
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  color: var(--openui-text-neutral-primary);
+}
+
+/* The scope: the environment with its dot, and the range. */
+.chips {
+  display: flex;
+  gap: 0.5em;
+  margin-left: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 2.2em;
+  padding: 0 0.8em;
+  border: 1px solid var(--home-hairline);
+  border-radius: 0.6em;
+  background: var(--openui-foreground);
+  font-size: 0.92em;
+  font-weight: 500;
+  color: var(--openui-text-neutral-secondary);
+  white-space: nowrap;
+}
+
+.chip svg {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--openui-text-neutral-tertiary);
+}
+
+/* A filter's count in ink; the one that's on, a step stronger border. */
+.chip b {
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-active="true"] {
+  border-color: color-mix(in srgb, var(--openui-text-neutral-primary) 22%, transparent);
+  color: var(--openui-text-neutral-primary);
+}
+
+.dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--cloud-green, #16a34a);
+}
+
+.dot[data-tone="error"] {
+  background: var(--openui-border-danger-emphasis, #d93a3a);
+}
+
+/* Narrow hosts keep the name and the views. */
+@container (max-width: 560px) {
+  .chips {
+    display: none;
+  }
+}

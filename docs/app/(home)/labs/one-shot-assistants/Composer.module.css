@@ -1,0 +1,202 @@
+/* The hero reel's input bar, for the rest of the page: a white bar with an
+   accent ring, a sentence whose key phrases are tinted chips with a coloured
+   icon tile, and the accent send button. Sized in em, so each use sets one
+   font size. Colours are the reel's own (public/one-shot-assistants/hero.html). */
+
+.palette {
+  --oc-bg: #f4f4f2;
+  --oc-stage: #fdfdfc;
+  --oc-surface: #fff;
+  --oc-ink: #1b1b19;
+  --oc-ink-2: #5c5b57;
+  --oc-ink-3: #908f8a;
+  --oc-fill: rgba(27, 27, 25, 0.035);
+  --oc-line: rgba(27, 27, 25, 0.05);
+  --oc-line-2: rgba(27, 27, 25, 0.14);
+  --oc-accent: #e0553a;
+  --oc-shadow: 0 1px 2px rgba(27, 27, 25, 0.04), 0 10px 28px rgba(27, 27, 25, 0.07);
+  --c-park: #3b8757;
+  --c-date: #3f6fcf;
+  --c-people: #7b5bd0;
+  --c-budget: #b3771c;
+  --c-stay: #e0553a;
+  --c-kid: #d2548c;
+  --c-water: #1f93a8;
+}
+
+:global([data-theme="dark"]) .palette {
+  --oc-bg: #0f0f0e;
+  --oc-stage: #161615;
+  --oc-surface: #1f1f1d;
+  --oc-ink: #ecece8;
+  --oc-ink-2: #a9a8a3;
+  --oc-ink-3: #73726e;
+  --oc-fill: rgba(255, 255, 255, 0.04);
+  --oc-line: rgba(255, 255, 255, 0.06);
+  --oc-line-2: rgba(255, 255, 255, 0.16);
+  --oc-accent: #ee7158;
+  --oc-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.45);
+  --c-park: #63b784;
+  --c-date: #7fa2ee;
+  --c-people: #a68cf0;
+  --c-budget: #d9a54a;
+  --c-stay: #ee7158;
+  --c-kid: #ec86b3;
+  --c-water: #5cc0d0;
+}
+
+.composer {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6em;
+  box-sizing: border-box;
+  padding: 0.7em 0.7em 0.7em 1.1em;
+  border-radius: 1em;
+  background: var(--oc-surface);
+  box-shadow:
+    var(--oc-shadow),
+    0 0 0 1px color-mix(in srgb, var(--oc-accent) 22%, var(--oc-line)),
+    0 0.6em 2em color-mix(in srgb, var(--oc-accent) 9%, transparent);
+  color: var(--oc-ink);
+  font-family: var(--home-font-text);
+  text-align: left;
+}
+
+.sentence {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.1em;
+  line-height: 2.1em;
+  white-space: pre-wrap;
+}
+
+.chip {
+  --cbg: color-mix(in srgb, var(--c) 10%, var(--oc-surface));
+
+  display: inline-block;
+  height: 1.6em;
+  margin: 0 0.05em;
+  padding: 0 0.55em 0 0.22em;
+  border-radius: 0.5em;
+  background: var(--cbg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 20%, transparent);
+  line-height: 1.6em;
+  white-space: nowrap;
+  transition: box-shadow 200ms ease;
+}
+
+/* The chip whose picker is open: a firmer ring and a soft halo in its colour.
+   In the demos a phrase stays plain text until its option is picked, then
+   turns into this chip, which settles in from a little smaller. */
+.chip[data-active] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent);
+  animation: chipIn 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+}
+
+.chip[data-c="park"] {
+  --c: var(--c-park);
+}
+.chip[data-c="date"] {
+  --c: var(--c-date);
+}
+.chip[data-c="people"] {
+  --c: var(--c-people);
+}
+.chip[data-c="budget"] {
+  --c: var(--c-budget);
+}
+.chip[data-c="stay"] {
+  --c: var(--c-stay);
+}
+.chip[data-c="kid"] {
+  --c: var(--c-kid);
+}
+.chip[data-c="water"] {
+  --c: var(--c-water);
+}
+
+/* The chip's icon tile, in the chip's own colour. */
+.tile {
+  position: relative;
+  top: -0.075em;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.38em;
+  border-radius: 0.32em;
+  background: var(--c);
+  color: var(--oc-stage);
+  vertical-align: middle;
+}
+
+.tile svg {
+  width: 0.65em;
+  height: 0.65em;
+  stroke-width: 2.4;
+}
+
+.caret {
+  position: relative;
+  top: -0.1em;
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  background: var(--oc-accent);
+  vertical-align: middle;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 0.6em;
+  background: var(--oc-accent);
+  color: #fff;
+  box-shadow:
+    0 2px 8px color-mix(in srgb, var(--oc-accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    background-color 250ms ease,
+    box-shadow 250ms ease,
+    color 250ms ease;
+}
+
+/* Nothing to send: an empty bar's button, greyed out. */
+.send[data-state="empty"] {
+  background: var(--oc-fill);
+  color: var(--oc-ink-3);
+  box-shadow: none;
+}
+
+.send svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .chip[data-active] {
+    animation: none;
+  }
+}

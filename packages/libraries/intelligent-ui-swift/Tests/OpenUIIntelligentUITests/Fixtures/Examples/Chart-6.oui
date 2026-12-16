@@ -1,0 +1,3 @@
+// title: Pie chart in percent
+// note: Hover a slice to see it pop out and the others dim.
+root = Col([Title("Where readers come from", "md"), Chart("pie", [{name: "Search", value: 45}, {name: "Social", value: 30}, {name: "Direct", value: 25}], null, null, "percent")])

@@ -1,0 +1,5 @@
+// title: Swatches that select
+// note: Each swatch is a Pressable with a background; the selected one is marked.
+root = Col([Row(@Each(swatches, "s", Pressable([Box([], null, 0, 0, s.color, "md", false, 56, 40), Caption(s.name)], @Set($pick, s.name), $pick == s.name, 2, "surface", "lg")), 2, null, null, true), Text("Picked: " + $pick, "sm")], 3)
+$pick = "Info"
+swatches = [{name: "Info", color: "info"}, {name: "Success", color: "success"}, {name: "Warning", color: "warning"}, {name: "Danger", color: "danger"}, {name: "Purple", color: "purple"}]

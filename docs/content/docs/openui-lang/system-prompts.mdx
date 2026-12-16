@@ -90,6 +90,8 @@ const systemPrompt = generateSystemPrompt({
 });
 ```
 
+A React library does not declare tools, so pass them in `tools`: each is a `ToolSpec` (`{ name, description, inputSchema, outputSchema }`, with JSON Schemas), such as the tools your MCP server lists or the tools your `toolProvider` answers. `outputSchema` is required in `ToolSpec` and optional in MCP, so map an MCP server's tools with `(await client.listTools()).tools.map((t) => ({ ...t, outputSchema: t.outputSchema ?? {} }))`. Add `toolExamples` written with your own components, and put request-time facts such as today's date in `additionalRules`.
+
 | Flag               | What it enables                                                                        | Default                             |
 | ------------------ | -------------------------------------------------------------------------------------- | ----------------------------------- |
 | `toolCalls`        | `Query()`, `Mutation()`, `@Run`, built-in functions, tool workflow rules               | `true` if `tools` provided          |

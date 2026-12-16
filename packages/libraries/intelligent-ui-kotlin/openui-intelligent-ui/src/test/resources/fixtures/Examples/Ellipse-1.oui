@@ -1,0 +1,2 @@
+// title: Ellipses
+root = Svg([Ellipse(60, 40, 50, 25, "chart4"), Ellipse(170, 40, 30, 35, "none", "info", 3)], "0 0 220 80", "Two ellipses")

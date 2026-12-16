@@ -1,5 +1,78 @@
 # @openuidev/react-ui
 
+## 0.20.6
+
+### Patch Changes
+
+- Updated dependencies [[`c3ec034`](https://github.com/thesysdev/openui/commit/c3ec034d96f42581a02dc5e407a53a7994739577)]:
+  - @openuidev/react-headless@0.20.6
+
+## 0.20.5
+
+### Patch Changes
+
+- [#1956](https://github.com/thesysdev/openui/pull/1956) [`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Let vertical grouped BarCharts display per-series stacks beside standalone bars. Fully stacked and horizontal charts are unchanged.
+
+- [#1897](https://github.com/thesysdev/openui/pull/1897) [`00f9611`](https://github.com/thesysdev/openui/commit/00f9611b783091a99cec87f258a31decd5f3f0cb) Thanks [@azelcs](https://github.com/azelcs)! - Validate each number of a `Slider` value against its rules. `numeric` no longer rejects a slider that has a value, and `min`/`max` now check both ends of a range slider instead of only the first.
+- Updated dependencies [[`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20)]:
+  - @openuidev/react-components@0.0.8
+  - @openuidev/react-headless@0.20.5
+
+## 0.20.4
+
+### Patch Changes
+
+- [#1938](https://github.com/thesysdev/openui/pull/1938) [`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Allow charts to render in environments without `window.matchMedia`, `ResizeObserver` or a 2D canvas, such as jsdom tests, with no stubs. System theme detection falls back to light mode when `matchMedia` is unavailable. The agent interface's welcome mascot, welcome dither and send animation, and the cloud artifact's status pill, no longer throw there either.
+
+- [#1948](https://github.com/thesysdev/openui/pull/1948) [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Use tick spacing to format small decimal chart axis labels without repeating them, while preserving compact labels for large values.
+- Updated dependencies [[`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d), [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71)]:
+  - @openuidev/react-components@0.0.7
+  - @openuidev/react-headless@0.20.4
+
+## 0.20.3
+
+### Patch Changes
+
+- [#1772](https://github.com/thesysdev/openui/pull/1772) [`8654024`](https://github.com/thesysdev/openui/commit/8654024195cfdf042aea71cb92a3b9ac6065707c) Thanks [@i-subham23](https://github.com/i-subham23)! - Charts no longer draw missing values (`null`, a left-out key, `NaN`, empty or non-numeric strings) as 0. Line and area charts leave a gap; radar leaves a gap at the axis; scatter skips the point; funnel shows a faint "No data" stage; pie, radial and segmented bar legends and tooltips say "No data"; calendar heatmap shows an empty "No data" cell; mini line and area charts leave a gap and mini bar charts draw no bar (they used to crash on `null`). A real `0` still plots as 0. Pie, Radial, Radar, Scatter, Heatmap and Funnel show "No data available" instead of crashing when `data` is `null` or `undefined`, and mini charts render nothing.
+
+  Breaking for code that reads chart data types: `ChartData` values can now be `null` or `undefined`, `ExportChartData.values` is `(number | null)[]` (a missing value exports as `null`, not 0), and CalendarHeatmap's `onClick` gets `null` as the value for a day with no data.
+
+- [#1657](https://github.com/thesysdev/openui/pull/1657) [`0954df1`](https://github.com/thesysdev/openui/commit/0954df166ad5a66f5267e99122fab8370bc19fad) Thanks [@udsy19](https://github.com/udsy19)! - The OpenUI Lang `ScatterChart` now shows its `xLabel` and `yLabel`. The prompt offered both arguments, but the component never passed them to the chart, so the labels were dropped.
+- Updated dependencies [[`8654024`](https://github.com/thesysdev/openui/commit/8654024195cfdf042aea71cb92a3b9ac6065707c)]:
+  - @openuidev/react-components@0.0.6
+  - @openuidev/react-headless@0.20.3
+
+## 0.20.2
+
+### Patch Changes
+
+- [#1747](https://github.com/thesysdev/openui/pull/1747) [`9656ba5`](https://github.com/thesysdev/openui/commit/9656ba503e69713cac848904a00c4cab758b225c) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Show query errors in Sources instead of reporting failed queries as empty results.
+- Updated dependencies []:
+  - @openuidev/react-headless@0.20.2
+
+## 0.20.1
+
+### Patch Changes
+
+- [#1729](https://github.com/thesysdev/openui/pull/1729) [`8eda6b9`](https://github.com/thesysdev/openui/commit/8eda6b93d2cca13f079aae510145594a05af6ace) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Sources shows where a dashboard's data comes from in place, next to the thing it explains. With `enableProvenance`, the bar's Sources is a split button: its main half turns inspect mode on and off and looks pressed while it's on (`aria-pressed`, `data-state="on" | "off"`), and its chevron opens the All sources menu under it (`aria-expanded`, `data-state="open" | "closed"`). Inspect mode outlines every data-bound component (each number, table or chart that reads a query, directly or through a formula) with a blue dotted outline, all at once; headings, text and layout containers get none. Hovering one turns its outline solid, with no hover card. A click, or Enter or Space on a focused one, opens its Sources popover beside it: a Sources chip at its corner that the card grows out of, on the list of its sources, then each source's Query or Formula with copy and its Result. A click outside closes it, and Escape steps back one level at a time. The All sources menu lists every query and formula once with how many items use it, and a source's Used by links open that item's popover on that source. Below 640px the popover and the menu open in a bottom sheet. With reduced motion everything fades instead of growing or sliding.
+
+  `useArtifactProvenance()` adds `openAllSources`, `isPopoverOpen` and `isAllSourcesOpen`. The Sources panel docked beside the dashboard is removed. New class names: `openui-artifact-sources-split`, `openui-artifact-sources-chevron`, `openui-sources-popover` and `openui-sources-menu` (with their `__header`, `__body` and other parts). The default contents' parts are renamed from `openui-data-sources-panel__*` to `openui-data-sources-dialog__*`, and the dock's class names `openui-data-sources-workspace` and `openui-data-sources-slot` are removed. Hosts that styled them, or that relied on `Provenance` children rendering inline beside the dashboard, need to update: they now render inside the open popover or menu, under its header.
+
+- Updated dependencies []:
+  - @openuidev/react-headless@0.20.1
+
+## 0.20.0
+
+### Minor Changes
+
+- [#1713](https://github.com/thesysdev/openui/pull/1713) [`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `LiveArtifactRenderer` and `StaticArtifactRenderer`: a build's feed. The card and the open dashboard show one animated line saying what a build is doing now: "Thinking…", the calls by name, then "Building dashboard…". `Pending` is now a dotted sketch of a dashboard drawn widget by widget, and `label` replaces the feed with a note. Its new `heading` draws a dotted title and description at the top, for a page that shows the dashboard's title but doesn't have it yet. **Breaking:** `Pending` and `PendingLoader` no longer take `shapeColor`, `cardColor`, `borderColor`, `cols` or `rows`; the sketch is drawn in `color` and follows the area's width. `Loading` is now the same small pill as the feed, at the bottom of what's visible, instead of a badge in the corner. Both float over the dashboard whether the content or the page scrolls, and take the page's light or dark colors from its `color-scheme`, as the sketch does, without a `ThemeProvider`. `useArtifactRenderer()` gains `isEditing`: a new version is streaming in over the one on screen.
+
+### Patch Changes
+
+- [#1713](https://github.com/thesysdev/openui/pull/1713) [`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `LiveArtifactRenderer` and `StaticArtifactRenderer`: one status everywhere. The card, the bar and the pending skeleton show the same line, and a build names its tools and scripts ("Calling list_orders…", "Writing and testing revenueByDay…"). The card's status is a pill in the theme's colors, and a new `PreviewError` part shows the error there. The open dashboard drops its second loading pill, its bar's loader waits while `Pending` shows, and a long error message wraps inside the alert.
+- Updated dependencies [[`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea)]:
+  - @openuidev/react-headless@0.20.0
+
 ## 0.19.0
 
 ### Minor Changes

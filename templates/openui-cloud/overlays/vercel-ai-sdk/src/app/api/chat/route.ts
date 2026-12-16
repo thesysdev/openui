@@ -13,6 +13,7 @@ import {
 import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
+import { ownsThread } from "@/lib/openui";
 import { appTools } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -21,7 +22,7 @@ const { promptOptions, ...library } = librarySpec;
 export const runtime = "nodejs";
 
 const apiKey = requiredEnv("THESYS_API_KEY");
-const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1/embed", apiKey });
+const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });
 
 export async function POST(req: Request) {
   const {
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
     return badRequest("threadId is required");
   }
 
+  if (!(await ownsThread(threadId, req.signal))) {
+    return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
+  }
+
   const model = resolveRequestedModel(requestedModel);
   if (!model) {
     return badRequest("model is not available in this agent");
@@ -59,16 +64,16 @@ export async function POST(req: Request) {
     messages: modelMessages,
     tools: appTools,
     stopWhen: stepCountIs(5),
+    // Gateway already retries and falls back between providers; a refusal such as
+    // "needs credits" should show at once, not after three slow retries.
+    maxRetries: 0,
+    reasoning: "low",
     abortSignal: req.signal,
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
     onEnd: async ({ responseMessages }) => {
       try {
-        await storeTurn({
-          apiKey,
-          conversationId: threadId,
-          messages: [question, ...responseMessages],
-        });
+        await storeTurn(threadId, [question, ...responseMessages]);
       } catch (error) {
         console.error("Failed to save the turn to OpenUI Cloud:", error);
       }
@@ -76,7 +81,11 @@ export async function POST(req: Request) {
   });
 
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
+    // Show Gateway refusals in the chat, such as a paid model with no credits.
+    stream: toUIMessageStream({
+      stream: result.stream,
+      onError: (error) => (error instanceof Error ? error.message : String(error)),
+    }),
   });
 }
 

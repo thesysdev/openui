@@ -1,7 +1,7 @@
 {
   "providers": {
     "openui-cloud": {
-      "baseUrl": "https://api.thesys.dev/v1/embed",
+      "baseUrl": "https://api.thesys.dev/v1",
       "api": "openai-completions",
       "apiKey": "$THESYS_API_KEY",
       "models": [

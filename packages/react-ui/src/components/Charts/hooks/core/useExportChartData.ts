@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import type { ExportChartData } from "../../types";
+import { toChartNumber } from "../../utils/chartValue";
 // react-ui's PRINT CONTEXT (a React context; falsy outside
 // <PrintContextProvider>). Deliberately NOT the charts'
 // `usePrintContext` (hooks/core/usePrintContext.ts) — that one is a
@@ -31,7 +32,7 @@ export interface UseExportChartDataProps {
  * hook so it can be unit-tested without a React/DOM environment (the hook
  * itself needs a provider and is exercised at runtime):
  *   • 2D charts → one series per `dataKeys` entry, `labels` = the category
- *     value of every row, `values` = `Number(row[key])` of every row.
+ *     value of every row, `values` = each row's value (null if missing).
  *   • options → `chartColors`, `showLegend`, the cat/val axis-title pair
  *     (present only when the label is a string), then `...extraOptions`.
  */
@@ -52,7 +53,8 @@ export function buildExportChartData({
     : (dataKeys || []).map((key) => ({
         name: key,
         labels: data.map((item) => (categoryKey ? String(item[categoryKey]) : "")),
-        values: data.map((item) => Number(item[key])),
+        // A missing value exports as null (an empty cell), not 0.
+        values: data.map((item) => toChartNumber(item[key])),
       }));
 
   return {

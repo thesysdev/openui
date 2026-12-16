@@ -7,8 +7,10 @@ import {
   type MiniChartPoint,
   miniCurves,
   miniLineGeometry,
+  miniLonePoints,
 } from "../shared/mini/miniChartUtils";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import { useChartPalette } from "../utils/paletteUtils";
 import type { MiniAreaChartProps } from "./types";
 
@@ -43,17 +45,20 @@ export function MiniAreaChart({
   return (
     <MiniChartFrame chart="area" size={size} className={className} onClick={onAreaClick}>
       {(width, height) => {
-        const { points, x, y } = miniLineGeometry(data, width, height);
+        const { points, x, y } = miniLineGeometry(toChartData(data), width, height);
+        // A missing value leaves a gap.
         const areaD =
           area<MiniChartPoint>()
+            .defined((p) => p.value !== null)
             .x((_, i) => x(i))
             .y0(y(0))
-            .y1((p) => y(p.value))
+            .y1((p) => y(p.value ?? 0))
             .curve(curve)(points) ?? "";
         const lineD =
           line<MiniChartPoint>()
+            .defined((p) => p.value !== null)
             .x((_, i) => x(i))
-            .y((p) => y(p.value))
+            .y((p) => y(p.value ?? 0))
             .curve(curve)(points) ?? "";
         return (
           <>
@@ -78,19 +83,20 @@ export function MiniAreaChart({
               stroke={color}
               strokeWidth={1.5}
             />
-            {/* A single value has no area to draw: it's marked with a dot. */}
-            {points.length === 1 && (
+            {/* A point with no area of its own is marked with a dot. */}
+            {miniLonePoints(points).map((i) => (
               <circle
+                key={i}
                 className={`${CLASS}-point${animated}`}
-                cx={x(0)}
-                cy={y(points[0]!.value)}
+                cx={x(i)}
+                cy={y(points[i]!.value ?? 0)}
                 r={MINI_POINT_RADIUS}
                 fill={useGradient ? `url(#${gradientId})` : color}
                 fillOpacity={useGradient ? 1 : opacity}
                 stroke={color}
                 strokeWidth={1.5}
               />
-            )}
+            ))}
           </>
         );
       }}

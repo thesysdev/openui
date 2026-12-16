@@ -90,8 +90,13 @@ async function cloudAuthPrompt<T>(
 export async function mintCloudApiKey(
   projectName: string,
   tel: AuthTelemetryClient,
+  noBrowserError?: () => Error,
 ): Promise<string> {
-  const auth = new Authenticator({ issuerUrl: THESYS_ISSUER_URL, clientId: THESYS_CLIENT_ID });
+  const auth = new Authenticator({
+    issuerUrl: THESYS_ISSUER_URL,
+    clientId: THESYS_CLIENT_ID,
+    noBrowserError,
+  });
   tel.trackOidcStarted();
   await cloudAuthStep("oidc_discovery", "OIDC_DISCOVERY_FAILED", () => auth.initialize());
   const { accessToken, userInfo } = await cloudAuthStep("browser_auth", "OIDC_FAILED", () =>

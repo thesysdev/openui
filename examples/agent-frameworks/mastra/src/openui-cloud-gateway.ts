@@ -46,7 +46,7 @@ function sanitizeCompletionsBody(body: Record<string, unknown>): Record<string, 
 
 /**
  * Mastra custom gateway for OpenUI Cloud Completions
- * (`POST /v1/embed/chat/completions`).
+ * (`POST /v1/chat/completions`).
  * @see https://mastra.ai/models/gateways/custom-gateways
  */
 export class OpenUICloudGateway extends MastraModelGateway {
@@ -60,13 +60,13 @@ export class OpenUICloudGateway extends MastraModelGateway {
         models: [OPENUI_CLOUD_MODEL],
         apiKeyEnvVar: "THESYS_API_KEY",
         gateway: this.id,
-        url: "https://api.thesys.dev/v1/embed",
+        url: "https://api.thesys.dev/v1",
       },
     };
   }
 
   buildUrl(): string {
-    return "https://api.thesys.dev/v1/embed";
+    return "https://api.thesys.dev/v1";
   }
 
   async getApiKey(): Promise<string> {
@@ -88,7 +88,7 @@ export class OpenUICloudGateway extends MastraModelGateway {
     return createOpenAICompatible({
       name: OPENUI_CLOUD_GATEWAY_ID,
       apiKey,
-      baseURL: "https://api.thesys.dev/v1/embed",
+      baseURL: "https://api.thesys.dev/v1",
       supportsStructuredOutputs: true,
       transformRequestBody: sanitizeCompletionsBody,
     }).chatModel(modelId || OPENUI_CLOUD_MODEL);

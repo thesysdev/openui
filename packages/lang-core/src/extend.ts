@@ -131,7 +131,7 @@ function resolveSlot(slot: string, name: string, slots: string[], byName: Map<st
   if (!byName.has(parent)) fail(`${what}: "${parent}" is not in the library.`);
   if (!candidates.length)
     fail(
-      `${what}: "${parent}" has no content slot (a prop that is a union of components, or an optional or array of one).`,
+      `${what}: "${parent}" has no content slot. A content slot is a prop whose type is a union of components, or an optional or array of such a union; a single component type (z.array(A.ref), A.ref.optional()) is not one. Declare the prop as a union, such as z.array(z.union([A.ref, B.ref])).`,
     );
   return fail(`${what} must be one content slot. Candidates: ${candidates.join(", ")}.`);
 }
@@ -276,10 +276,19 @@ function sameField(next: unknown, old: any): boolean {
   return entries.length === Object.keys(old).length && entries.every(([i, c]) => c === old[i]);
 }
 
-// Copy a schema with a patched def, keeping its prompt tags and metadata.
+// Copy a schema with a patched def, keeping its prompt tags and metadata. The def is merged by
+// property descriptors (getters stay getters), as zod's util.mergeDefs does; that helper only
+// exists from zod 4.0.8, and the peer range starts at 3.25.
 function cloneSchema(s: unknown, patch: Record<string, unknown>): unknown {
   const schema = s as z.$ZodType;
-  const copy = z.clone(schema, z.util.mergeDefs(schema._zod.def, patch) as any);
+  const def = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(schema._zod.def),
+      ...Object.getOwnPropertyDescriptors(patch),
+    },
+  );
+  const copy = z.clone(schema, def as any);
   copySchemaTags(schema, copy);
   if (isReactiveSchema(schema)) markReactive(copy);
   const meta = z.globalRegistry.get(schema);

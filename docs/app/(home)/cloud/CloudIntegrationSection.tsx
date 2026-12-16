@@ -11,7 +11,7 @@ const CLIENT_EXAMPLE = `import OpenAI from "openai";
 
 const client = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });`;
 
 const CUSTOMERS = [

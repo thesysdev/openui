@@ -11,10 +11,10 @@ from starlette.responses import JSONResponse, StreamingResponse
 
 load_dotenv()
 
-# Embed client: Chat Completions → POST /v1/embed/chat/completions
+# Gateway client: Chat Completions → POST /v1/chat/completions
 client = AsyncOpenAI(
     api_key=os.environ.get("THESYS_API_KEY"),
-    base_url="https://api.thesys.dev/v1/embed",
+    base_url="https://api.thesys.dev/v1",
 )
 MODEL = os.environ.get("OPENUI_MODEL", "google/gemini-3.6-flash-free")
 

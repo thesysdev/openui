@@ -73,6 +73,12 @@ const config = {
         destination: "/demo/sales-dashboard",
         permanent: true,
       },
+      // The One-shot assistants page moved under /labs; the old URL is already indexed.
+      {
+        source: "/one-shot-assistants",
+        destination: "/labs/one-shot-assistants",
+        permanent: true,
+      },
       {
         source: "/favicon.svg",
         destination: "/shiro-logo.svg",
@@ -121,6 +127,12 @@ const config = {
       {
         source: "/lab",
         destination: "/docs/integrations",
+        permanent: true,
+      },
+      // Channels moved under Surfaces.
+      {
+        source: "/docs/channels",
+        destination: "/docs/surfaces/channels",
         permanent: true,
       },
       {
@@ -431,7 +443,7 @@ const config = {
         destination: "/docs/integrations",
         permanent: false,
       },
-            // Product rename: Paste → Debug. Keep the old path working.
+      // Product rename: Paste → Debug. Keep the old path working.
       {
         source: "/paste",
         destination: "/debug",

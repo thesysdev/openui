@@ -18,7 +18,7 @@ import { ChartTooltip } from "../../../components/shared/ChartTooltip";
 import { InkCursor } from "../../../components/shared/InkCursor";
 import { Legend } from "../../../components/shared/Legend";
 import { seriesNote } from "../../../components/shared/PartNote";
-import { ReferenceChipLabel } from "../../../components/shared/ReferenceChipLabel";
+import { chipWidth, ReferenceChipLabel } from "../../../components/shared/ReferenceChipLabel";
 import { SrTable } from "../../../components/shared/SrTable";
 import { Empty } from "../../../components/shared/States";
 import { WrappedTick } from "../../../components/shared/WrappedTick";
@@ -29,6 +29,7 @@ import {
   BAR_SIZE,
   buildRows,
   CHIP_ROOM,
+  chipAlign,
   durationTicks,
   hasPrevious,
   legendFor,
@@ -230,6 +231,23 @@ export function Bars(props: BarsProps) {
       : {}),
   };
 
+  const axisWidth = percent
+    ? 44
+    : yAxisWidth(
+        rows,
+        series.map((_, i) => `s${i}`),
+        props.format,
+        nice,
+      );
+  // Columns: a reference chip sits at whichever end of its line covers fewer bars.
+  const chipSide = (text: string, value: number) =>
+    horizontal || stacked
+      ? "start"
+      : chipAlign(rows, valueKeys, value, {
+          bars: valueKeys,
+          share: width ? chipWidth(text) / Math.max(1, (plotMin || width) - axisWidth) : 0,
+        });
+
   return (
     <div className="openui-dashboard-chart" ref={chartRef}>
       <SrTable
@@ -305,7 +323,17 @@ export function Bars(props: BarsProps) {
             />
             {horizontal ? (
               <>
-                <XAxis type="number" {...valueAxis} />
+                {/* A negative bar's value prints past its left end: room so it clears the category names. */}
+                <XAxis
+                  type="number"
+                  {...valueAxis}
+                  padding={
+                    valueLabels &&
+                    rows.some((row) => typeof row["s0"] === "number" && row["s0"] < 0)
+                      ? { left: 64 }
+                      : undefined
+                  }
+                />
                 <YAxis
                   type="category"
                   dataKey="label"
@@ -326,18 +354,7 @@ export function Bars(props: BarsProps) {
                   height={angled ? 56 : 36}
                   interval={0}
                 />
-                <YAxis
-                  {...valueAxis}
-                  width={
-                    percent
-                      ? 44
-                      : yAxisWidth(
-                          rows,
-                          series.map((_, i) => `s${i}`),
-                          props.format,
-                        )
-                  }
-                />
+                <YAxis {...valueAxis} width={axisWidth} />
               </>
             )}
             <Tooltip
@@ -371,22 +388,22 @@ export function Bars(props: BarsProps) {
                 strokeWidth={1}
               />
             ) : null}
-            {references.map((reference) => (
-              <ReferenceLine
-                key={`${reference.label}-${reference.value}`}
-                {...(horizontal ? { x: reference.value } : { y: reference.value })}
-                stroke="var(--openui-dashboard-ink-muted)"
-                strokeWidth={1.5}
-                strokeDasharray="0.1 4"
-                strokeLinecap="round"
-                label={
-                  <ReferenceChipLabel
-                    text={`${reference.label} · ${formatValue(reference.value, props.format)}`}
-                  />
-                }
-                ifOverflow="extendDomain"
-              />
-            ))}
+            {references.map((reference) => {
+              const text = `${reference.label} · ${formatValue(reference.value, props.format)}`;
+              const align = chipSide(text, reference.value);
+              return (
+                <ReferenceLine
+                  key={`${reference.label}-${reference.value}`}
+                  {...(horizontal ? { x: reference.value } : { y: reference.value })}
+                  stroke="var(--openui-dashboard-ink-muted)"
+                  strokeWidth={1.5}
+                  strokeDasharray="0.1 4"
+                  strokeLinecap="round"
+                  label={align ? <ReferenceChipLabel text={text} align={align} /> : undefined}
+                  ifOverflow="extendDomain"
+                />
+              );
+            })}
             {ghostBars
               ? series.map((_, i) => (
                   <Bar

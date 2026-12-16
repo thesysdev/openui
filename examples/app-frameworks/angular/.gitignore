@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .angular/
-generated/
+out-tsc/
 .env*
+!.env.example
 *.log

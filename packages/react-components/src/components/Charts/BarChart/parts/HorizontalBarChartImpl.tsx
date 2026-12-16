@@ -13,6 +13,7 @@ import { VerticalGrid } from "../../shared/cartesian/VerticalGrid";
 import { ChartShell } from "../../shared/core/ChartShell";
 import { DefaultLegend } from "../../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../../shared/core/PortalTooltip/ChartTooltip";
+import { toChartData } from "../../utils/dataUtils";
 import type { BarChartData, BarChartProps } from "../types";
 import { X_AXIS_HEIGHT } from "./horizontalBarGeometry";
 import { HorizontalBarSeries } from "./HorizontalBarSeries";
@@ -58,7 +59,7 @@ import { HorizontalCrosshair } from "./HorizontalCrosshair";
 export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartProps<T>) {
   const styles = horizontalBarChartStyles;
   const {
-    data,
+    data: rawData,
     categoryKey,
     grid = true,
     legend: showLegend = true,
@@ -67,6 +68,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     xAxisLabel,
     yAxisLabel,
   } = props;
+  const data = toChartData(rawData);
 
   // Measured (width feeds `chartWidth`); attached to `-container-inner`.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     containerStyle,
     legendItems,
     labelHeight,
-    valueScale,
+    ticks,
     chartWidth,
     chartHeight,
     svgHeight,
@@ -157,8 +159,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
                   {grid && (
                     <VerticalGrid
                       lineClassName={clsx(styles.gridLine, names.gridLine)}
-                      xScale={valueScale}
-                      chartWidth={chartWidth}
+                      ticks={ticks}
                       chartHeight={svgHeight}
                       className={names.gridVertical}
                     />
@@ -189,12 +190,10 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
               <div className={clsx(styles.xAxisContainer, names.xAxisContainer)}>
                 <svg className={names.svg} width="100%" height={X_AXIS_HEIGHT}>
                   <NumericXAxis
-                    scale={valueScale}
-                    chartWidth={chartWidth}
+                    ticks={ticks}
                     height={X_AXIS_HEIGHT}
                     className={names.xAxis}
                     tickClassName={clsx(styles.xTick, names.xTick)}
-                    edgeAlign
                   />
                 </svg>
               </div>

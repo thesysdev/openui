@@ -1,0 +1,263 @@
+/* The Inspect DevTool still: a whole screen, zoomed out and empty, the
+   red launcher in its corner and the failed event open above it. Ink and
+   hairlines throughout; red only for the errors. */
+.shell {
+  --i-red: var(--openui-border-danger-emphasis, #d93a3a);
+  --i-edge: var(--home-hairline);
+  --i-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 3.5%, transparent);
+  /* The screen itself: near white, a breath of ink off the window. */
+  --i-screen: color-mix(in srgb, var(--openui-text-neutral-primary) 1.5%, transparent);
+  --i-faint: color-mix(in srgb, var(--openui-text-neutral-primary) 42%, transparent);
+  --i-pane: var(--openui-foreground);
+  --i-pane-w: min(360px, 52%);
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--home-font-text);
+  color: var(--openui-text-neutral-primary);
+  text-align: left;
+  user-select: none;
+}
+:global([data-theme="dark"]) .shell {
+  --i-red: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a), #fff 25%);
+  --i-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 5%, transparent);
+  --i-screen: color-mix(in srgb, var(--openui-text-neutral-primary) 3%, transparent);
+  --i-pane: color-mix(in srgb, var(--openui-foreground), #fff 4%);
+}
+
+/* The screen, zoomed out: drawn at 1 / zoom of the window and scaled by
+   the zoom from its bottom-left, so it fills the window exactly and
+   everything on it reads as a whole display seen from further back. */
+.screen {
+  --zoom: 0.65;
+
+  container-type: inline-size;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--zoom));
+  height: calc(100% / var(--zoom));
+  background: var(--i-screen);
+  transform: scale(var(--zoom));
+  transform-origin: bottom left;
+}
+
+/* The launcher: a red pill in the bottom-right corner with the count of
+   errors it caught. */
+.launcher {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--i-red);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--i-red) 16%, transparent),
+    0 8px 20px -8px color-mix(in srgb, var(--i-red) 70%, transparent);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* The event: a floating card that opens above the launcher, aligned to
+   its right edge, as tall as what it holds. */
+.event {
+  position: absolute;
+  right: 16px;
+  bottom: 68px;
+  display: flex;
+  flex-direction: column;
+  width: var(--i-pane-w);
+  padding: 12px 14px 14px;
+  border: 1px solid var(--i-edge);
+  border-radius: 14px;
+  background: var(--i-pane);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 18px 40px -16px rgba(0, 0, 0, 0.22);
+}
+:global([data-theme="dark"]) .event {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 18px 40px -16px rgba(0, 0, 0, 0.6);
+}
+.eventHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.status {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--i-red);
+  color: #fff;
+}
+.eventName {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--i-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chevron {
+  flex: none;
+  color: var(--i-faint);
+}
+.eventMeta {
+  padding-left: 25px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--openui-text-neutral-secondary);
+}
+.eventMeta b {
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--i-red);
+}
+
+/* The open event's detail: the error, the line that caused it, actions. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--i-edge);
+}
+.detailLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--openui-text-neutral-secondary);
+}
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--i-red);
+  border-radius: 2px 6px 6px 2px;
+  background: color-mix(in srgb, var(--i-red) 7%, transparent);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.error code {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--i-red);
+}
+.error em {
+  color: var(--openui-text-neutral-secondary);
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  padding: 7px 10px;
+  border: 1px solid var(--i-edge);
+  border-radius: 7px;
+  background: var(--i-wash);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+}
+.actions > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--i-edge);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.actions svg {
+  color: var(--openui-text-neutral-secondary);
+}
+
+/* Narrow: the card takes the width, still above the launcher, and keeps
+   to the two errors so it fits the shorter screen. */
+/* The app under the DevTool, in blocks: a chat app as grey shapes, its
+   side list down the left and its main area empty. */
+.app {
+  --i-block: color-mix(in srgb, var(--openui-text-neutral-primary) 7%, transparent);
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+:global([data-theme="dark"]) .app {
+  --i-block: color-mix(in srgb, var(--openui-text-neutral-primary) 10%, transparent);
+}
+.appSide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-right: 1px solid var(--i-edge);
+}
+.appNew {
+  height: 28px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--i-block);
+}
+.line {
+  display: block;
+  flex: none;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--i-block);
+}
+.appMain {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 20px;
+  /* Clear of the event card on the right. */
+  padding: 0 calc(var(--i-pane-w) + 48px) 16px 40px;
+}
+@container (max-width: 480px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .appSide,
+  .appMain {
+    display: none;
+  }
+  .event {
+    left: 16px;
+    width: auto;
+  }
+  .error em,
+  .source,
+  .actions {
+    display: none;
+  }
+}

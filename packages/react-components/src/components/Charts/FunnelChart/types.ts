@@ -10,7 +10,8 @@ export interface FunnelChartProps<T extends FunnelChartData> {
    * in order from the top (widest) stage to the bottom. `categoryKey` names
    * the stage-label field; `dataKey` names the numeric value field.
    */
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   dataKey: keyof T[number];
   /**

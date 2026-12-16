@@ -40,6 +40,8 @@ export type {
   ScatterChartData,
   ScatterChartProps,
   ScatterDataset,
+  ScatterInputDataset,
+  ScatterInputPoint,
   ScatterPoint,
 } from "./ScatterChart/types";
 
@@ -78,6 +80,8 @@ export type { StackedLegendProps } from "./shared/core/StackedLegend";
 export type {
   BaseChartProps,
   ChartData,
+  ChartRow,
+  ChartValue,
   ExportChartData,
   LegendItem,
   XAxisTickVariant,
