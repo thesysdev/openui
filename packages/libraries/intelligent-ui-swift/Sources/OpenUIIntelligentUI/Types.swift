@@ -7,7 +7,7 @@ import OpenUI
 /// Any component, or a list of them (from @Each). Printed as `Node`.
 @OpenUIName("Node")
 @OpenUIModel
-package enum OIUNode {
+public enum OIUNode {
     case entry(OpenUIEntry)
 }
 
@@ -26,7 +26,7 @@ package enum OIUSlot {
 /// A token or a CSS color. Printed as `Color`.
 @OpenUIName("Color")
 @OpenUIModel
-package enum OIUColor {
+public enum OIUColor {
     case value(String)
 }
 
@@ -67,7 +67,7 @@ package struct OIURules {
 }
 
 /// Cross-axis alignment of a layout.
-package enum OIUAlign: String, OpenUIChoice, Sendable {
+public enum OIUAlign: String, OpenUIChoice, Sendable {
     case start, center, end, stretch
 }
 
