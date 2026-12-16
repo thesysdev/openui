@@ -74,8 +74,7 @@ OpenUISnapshotView(snapshot)
   presses through `openUIPressDelivery`. Layout: Col, Row, Box, Grid, Card, Divider, Spacer. Text:
   Title, Text, Caption, Label, Badge, List, ListItem, Markdown, Quote. Inputs: Button, IconButton,
   Pressable, SegmentedControl, Checkbox, RadioGroup. Media and data: Icon, Chart. Drawing: all of
-  it. Its root is `Col` and its functions are the full library's. Build the widget's prompt from
-  `IntelligentUI.sharedLibrary.specJSON`, not from the full library's spec.
+  it. Its root is `Col` and its functions are the full library's.
 - `delivery` is `.view { press, label in ... }`: return a WidgetKit `Button(intent:)` that carries
   `press.encoded`.
 - `intelligentTextSelectionEnabled` (default `true`): set it to `false` in a widget. WidgetKit

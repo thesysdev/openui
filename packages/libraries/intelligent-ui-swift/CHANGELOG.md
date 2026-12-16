@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - `OpenUIIntelligentUIApp`, a new product for the main app: `IntelligentUI.library` and the
   app-only components (Form, Input, TextArea, Select, DatePicker, Slider, Timer, Flashcard,
