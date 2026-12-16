@@ -138,6 +138,9 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
     title: "OpenUI",
     tag: "Cloud",
     match: "/cloud",
+    /* Smaller than the default track: two cards whose drawings read at a
+       glance, in a compact panel. */
+    cardTrack: 196,
     /* The two hosted products, as cards: a simple drawing of each one's
        idea (Reliability's errors turning into fixes, red to green;
        Annotations' session ringed in blue, a note on it in the comment
