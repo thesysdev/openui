@@ -13,7 +13,7 @@ export function GatewayCallout({ description }: GatewayCalloutProps) {
         href="/docs/gateway"
         className="group mt-3 inline-flex items-center gap-1.5 rounded-lg border border-fd-border bg-transparent px-3 py-1.5 text-sm font-semibold text-fd-foreground no-underline transition-colors hover:bg-fd-accent/60 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        Explore the Gateway
+        Explore Gateway
         <ArrowRight
           className="size-4 transition-transform group-hover:translate-x-0.5"
           aria-hidden="true"
