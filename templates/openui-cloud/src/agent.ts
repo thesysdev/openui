@@ -72,7 +72,7 @@ const persistTurn = createMiddleware({
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
   tools: [getWeather, ...searchTools],
-  systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
+  systemPrompt: generateSystemPrompt({ library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],
 });
