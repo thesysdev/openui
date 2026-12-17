@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
-import { useField, useFieldName, useFieldRules } from "../controls";
+import { useField, useFieldName, useFieldRules, useFormCheck } from "../controls";
 import { InputSchema } from "./schema";
 
 export * from "./schema";
@@ -30,8 +30,17 @@ export const Input = defineComponent({
           : String(field.value)
         : field.value;
     const rules = useFieldRules(name, props.rules, checked);
+    // Text that is not a number holds back a send and says so, rather than send the last number.
+    const unreadable =
+      numeric && !!draft?.trim() && !Number.isFinite(Number(draft.replace(/,/g, "")));
+    const [showUnreadable, setShowUnreadable] = useState(false);
+    useFormCheck(() => {
+      if (unreadable) setShowUnreadable(true);
+      return !unreadable;
+    });
+    const error = rules.error ?? (unreadable && showUnreadable ? "Enter a number" : undefined);
     return (
-      <Field label={props.label} required={rules.required} error={rules.error}>
+      <Field label={props.label} required={rules.required} error={error}>
         <RCInput
           className={clsx(fieldStyles.control, fieldNames.control)}
           // "large" is the field size every control matches (40px); the
@@ -43,10 +52,11 @@ export const Input = defineComponent({
           placeholder={props.placeholder}
           aria-label={props.label ? undefined : props.placeholder}
           aria-required={rules.required || undefined}
-          aria-invalid={rules.error ? true : undefined}
-          hasError={!!rules.error}
+          aria-invalid={error ? true : undefined}
+          hasError={!!error}
           onChange={(event) => {
             rules.clear();
+            setShowUnreadable(false);
             const text = event.target.value;
             if (!numeric) return field.setValue(text);
             setDraft(text);
@@ -59,6 +69,7 @@ export const Input = defineComponent({
             else if (Number.isFinite(parsed)) field.setValue(parsed);
           }}
           onBlur={() => {
+            if (unreadable) return setShowUnreadable(true);
             setDraft(null);
             rules.check();
           }}
