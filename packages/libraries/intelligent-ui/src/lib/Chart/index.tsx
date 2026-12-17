@@ -20,10 +20,12 @@ const rowsOf = (data: unknown): Row[] =>
 
 const BLANK = /^\s*(n\/a|—|–|-)?\s*$/i;
 const NUMBER = /^[-+−]?[$€£¥₹]?\s?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?\s?%?$/;
+const DECIMAL = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 
-/** A number, or a string like "12", "1,200", "$9.50" or "45%" read as one; null otherwise. */
+/** A number, or a string like "12", "1,200", "$9.50", "45%", ".5" or "1e2" read as one; null otherwise. */
 const toNumber = (value: unknown): number | null => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && DECIMAL.test(value.trim())) return Number(value.trim());
   if (typeof value !== "string" || !NUMBER.test(value.trim())) return null;
   return Number(value.replace("−", "-").replace(/[$€£¥₹,%\s]/g, ""));
 };
