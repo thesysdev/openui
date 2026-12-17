@@ -14,6 +14,10 @@ it("uses the same table cells and measurement alignment in Markdown and Table", 
   const tables = host.querySelectorAll("table");
   expect(tables).toHaveLength(2);
   for (const table of tables) {
+    const headers = table.querySelectorAll(".openui-table-head");
+    expect(headers).toHaveLength(2);
+    expect(headers[0].classList.contains("openui-table-head--align-right")).toBe(false);
+    expect(headers[1].classList.contains("openui-table-head--align-right")).toBe(true);
     const cells = table.querySelectorAll(".openui-table-cell");
     expect(cells).toHaveLength(2);
     expect(cells[0].classList.contains("openui-table-cell--align-right")).toBe(false);

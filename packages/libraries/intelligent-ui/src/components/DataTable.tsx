@@ -12,7 +12,17 @@ import type { ReactNode } from "react";
 // react-components keeps every cell on one line, so a narrow column pushes the rest out of view.
 // Words wrap; numbers stay whole.
 const wrapCells = css`
+  /* Header labels are flex items. Keep numeric headings on the physical right
+     even when the table's inline start is on the right. */
+  & .openui-table-head:not(.openui-table-head--align-right) {
+    text-align: start;
+    --_openui-table-head-label-justify: flex-start;
+  }
+  & .openui-table-head--align-right {
+    --_openui-table-head-label-justify: right;
+  }
   & .openui-table-cell:not(.openui-table-cell--align-right) {
+    text-align: start;
     white-space: normal;
     overflow-wrap: break-word;
   }
@@ -66,7 +76,7 @@ export function DataTable({
       <TableHeader>
         <TableRow>
           {columns.map((c, i) => (
-            <TableHead key={i} align={numeric[i] ? "right" : "left"}>
+            <TableHead key={i} align={numeric[i] ? "right" : undefined}>
               {header ? header(c) : c}
             </TableHead>
           ))}
@@ -76,7 +86,7 @@ export function DataTable({
         {rows.map((row, r) => (
           <TableRow key={r}>
             {columns.map((_, c) => (
-              <TableCell key={c} align={numeric[c] ? "right" : "left"}>
+              <TableCell key={c} align={numeric[c] ? "right" : undefined}>
                 {cell(row[c])}
               </TableCell>
             ))}
