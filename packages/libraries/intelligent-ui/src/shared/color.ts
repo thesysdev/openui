@@ -108,6 +108,7 @@ const THEME = {
   ink: "var(--_openui-intelligent-theme-ink)",
   muted: "var(--_openui-intelligent-theme-muted)",
 };
+const THEME_TINT = `color-mix(in srgb, ${THEME.ink} 6%, transparent)`;
 // A Badge's own tint (neutral when it has no tone), laid over the page's fill.
 const BADGE_FILL = `var(--_openui-intelligent-badge-fill, ${tokens.badgeNeutralSoft})`;
 
@@ -125,6 +126,13 @@ const onColorContent = css`
   }
   & .openui-intelligent-button--variant-outline {
     --openui-text-neutral-primary: ${THEME.ink};
+  }
+  /* Its label keeps the page's ink, so hover and press tint its own fill, not the colour behind. */
+  & .openui-intelligent-button--variant-outline.openui-button:hover:not(:disabled) {
+    background: linear-gradient(${THEME_TINT}, ${THEME_TINT}), ${tokens.canvas};
+  }
+  & .openui-intelligent-button--variant-outline.openui-button:active:not(:disabled) {
+    background: linear-gradient(${THEME_TINT}, ${THEME_TINT}), ${tokens.canvas};
   }
   & .openui-intelligent-segmented-control-option[aria-checked="true"] {
     --_openui-intelligent-segment-fill: ${tokens.canvas};
