@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import type { ActionEvent } from "@openuidev/react-lang";
+import { Renderer } from "@openuidev/react-lang";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { library } from "../library";
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mounted: Array<() => void> = [];
+afterEach(() => {
+  while (mounted.length) mounted.pop()!();
+  vi.useRealTimers();
+});
+
+function mount(response: string, initialState?: Record<string, unknown>) {
+  const events: ActionEvent[] = [];
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() =>
+    root.render(
+      createElement(Renderer, {
+        response,
+        library,
+        initialState,
+        onAction: (event: ActionEvent) => events.push(event),
+      }),
+    ),
+  );
+  mounted.push(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  const button = (name: string) => {
+    const found = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === name,
+    );
+    if (!found) throw new Error(`no button ${name}`);
+    return found;
+  };
+  const inputs = () => [...container.querySelectorAll<HTMLInputElement>("input")];
+  return {
+    events,
+    inputs,
+    sent: () => events.map((e) => [e.humanFriendlyMessage, e.formState]),
+    click: async (name: string) => {
+      await act(async () => button(name).click());
+    },
+    type: (input: HTMLInputElement, value: string) =>
+      act(() => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }),
+    enter: async (input: HTMLInputElement) => {
+      await act(async () => {
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      });
+    },
+  };
+}
+
+/** Moves the clock so the double-send guard sees separate clicks. */
+const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+describe("what a form sends", () => {
+  it("sends only its own values beside another form (R01)", async () => {
+    const ui = mount(
+      `$fb = ""\npay = Form([Input("", "Card number"), Button("Pay", @ToAssistant("pay"))])\nfeedback = Form([Input($fb, "Feedback"), Button("Send feedback", @ToAssistant("feedback"))])\nroot = Col([pay, feedback])`,
+    );
+    ui.type(ui.inputs()[0], "4242");
+    ui.type(ui.inputs()[1], "great");
+    await ui.click("Send feedback");
+    expect(ui.sent()).toEqual([["feedback", { feedback: { $fb: { value: "great" } } }]]);
+  });
+
+  it("sends a $variable as an earlier @Set in the same action left it (R02)", async () => {
+    const ui = mount(
+      `$plan = "Free"\nroot = Form([Input("a@b.co", "Email"), Button("Choose Pro", Action([@ToAssistant("before"), @Set($plan, "Pro"), @ToAssistant("after")]))])`,
+    );
+    await ui.click("Choose Pro");
+    expect(ui.sent()).toEqual([
+      ["before", { root: { Email: { value: "a@b.co" }, $plan: { value: "Free" } } }],
+      ["after", { root: { Email: { value: "a@b.co" }, $plan: { value: "Pro" } } }],
+    ]);
+  });
+
+  it("keeps an untouched computed field live and drops a hidden one after a send (R03)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ui = mount(
+      `$n = 10\n$h = true\nroot = Form([Input($n + 2, "Calc", "number"), $h ? Input("", "Extra") : null, Button("Send", @ToAssistant("go")), Button("Twenty", @Set($n, 20)), Button("Hide", @Set($h, false))])`,
+    );
+    await ui.click("Send");
+    await ui.click("Twenty");
+    await ui.click("Hide");
+    later(2000);
+    await ui.click("Send");
+    expect(ui.inputs()[0].value).toBe("22");
+    expect(ui.sent()[1]).toEqual([
+      "go",
+      { root: { Calc: { value: 22 }, $n: { value: 20 }, $h: { value: false } } },
+    ]);
+  });
+
+  it("sends an untouched SegmentedControl's value (R12)", async () => {
+    const ui = mount(
+      `root = Form([SegmentedControl("Weekly", ["Daily", "Weekly", "Monthly"]), Input("Ann", "Name"), Button("Send", @ToAssistant("send"))])`,
+    );
+    await ui.click("Send");
+    expect(ui.sent()).toEqual([
+      ["send", { root: { Choice: { value: "Weekly" }, Name: { value: "Ann" } } }],
+    ]);
+  });
+
+  it("sends each of four quick, different clicks but a double click once (R14)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ui = mount(
+      `$i = 0\n$names = ["Ann", "Bob", "Cy", "Di"]\nroot = Card([Button("Approve", Action([@ToAssistant("Approve " + $names[$i]), @Set($i, $i + 1)]))])`,
+    );
+    for (let k = 0; k < 4; k++) {
+      await ui.click("Approve");
+      later(600);
+    }
+    expect(ui.events.map((e) => e.humanFriendlyMessage)).toEqual([
+      "Approve Ann",
+      "Approve Bob",
+      "Approve Cy",
+      "Approve Di",
+    ]);
+    const form = mount(`root = Form([Input("Ann", "Name"), Button("Send", @ToAssistant("go"))])`);
+    await form.click("Send");
+    later(100);
+    await form.click("Send");
+    later(500);
+    await form.click("Send");
+    expect(form.events).toHaveLength(1);
+  });
+
+  it("opens a wizard's next step empty and keeps each step's value (V08)", async () => {
+    const ui = mount(
+      `$step = 1\nroot = Card([$step == 1 ? Form([Input("", "Name"), Button("Next", @Set($step, 2))]) : null, $step == 2 ? Form([Input("", "Name"), Button("Back", @Set($step, 1)), Button("Book", @ToAssistant("Book"))]) : null])`,
+    );
+    ui.type(ui.inputs()[0], "Ann");
+    await ui.click("Next");
+    expect(ui.inputs()[0].value).toBe("");
+    ui.type(ui.inputs()[0], "Bo");
+    await ui.click("Back");
+    expect(ui.inputs()[0].value).toBe("Ann");
+    await ui.click("Next");
+    expect(ui.inputs()[0].value).toBe("Bo");
+    await ui.click("Book");
+    expect(ui.sent()).toEqual([
+      ["Book", { "Form 2": { Name: { value: "Bo" }, $step: { value: 2 } } }],
+    ]);
+  });
+
+  it("keeps each step's answer through Next and Back when one field swaps placeholders (V08)", async () => {
+    const ui = mount(
+      `$s = 0\nroot = Form([$s == 0 ? Input("", "", "text", "Your name") : Input("", "", "text", "Your city"), Button("Next", @Set($s, 1), "outline"), Button("Back", @Set($s, 0), "outline")])`,
+    );
+    ui.type(ui.inputs()[0], "Ann");
+    await ui.click("Next");
+    expect(ui.inputs()[0].value).toBe("");
+    ui.type(ui.inputs()[0], "Paris");
+    await ui.click("Back");
+    expect(ui.inputs()[0].value).toBe("Ann");
+    await ui.click("Next");
+    expect(ui.inputs()[0].value).toBe("Paris");
+  });
+
+  it("keeps a form's value when the same form is hidden and shown again (V08)", async () => {
+    const ui = mount(
+      `$h = true\nroot = Card([$h ? Form([Input("", "Name"), Button("Send", @ToAssistant("go"))]) : Text("hidden"), Button("Toggle", @Set($h, !$h))])`,
+    );
+    ui.type(ui.inputs()[0], "Ann");
+    await ui.click("Toggle");
+    await ui.click("Toggle");
+    expect(ui.inputs()[0].value).toBe("Ann");
+  });
+
+  describe("Enter in a text field (V10)", () => {
+    const enter = async (code: string, text?: string) => {
+      const ui = mount(code);
+      if (text) ui.type(ui.inputs()[0], text);
+      await ui.enter(ui.inputs()[0]);
+      return ui.events.map((e) => e.humanFriendlyMessage);
+    };
+    const subscribe = `$e = ""\nroot = Form([Input($e, "Email"), Row([Button("Subscribe", @ToAssistant("subscribe"), "solid", null, null, null, $e == ""), Button("No thanks", @ToAssistant("no thanks"), "outline")])])`;
+
+    it("presses nothing while the primary button is disabled, and it once enabled", async () => {
+      expect(await enter(subscribe)).toEqual([]);
+      expect(await enter(subscribe, "a@b.co")).toEqual(["subscribe"]);
+    });
+
+    it("never presses a ghost, outline or danger button", async () => {
+      expect(
+        await enter(
+          `$s = 1\nroot = Form([Input("", "Email"), Row([Button("Next", @Set($s, 2)), Button("Ask for help", @ToAssistant("I need help"), "ghost")])])`,
+        ),
+      ).toEqual([]);
+      expect(
+        await enter(
+          `root = Form([Input("", "Password"), Button("Delete my account", @ToAssistant("delete"), "solid", "danger")])`,
+        ),
+      ).toEqual([]);
+      expect(
+        await enter(
+          `root = Form([Input("", "Name"), Button("Send", @ToAssistant("send"), "outline")])`,
+        ),
+      ).toEqual([]);
+    });
+
+    it("presses the one primary sender beside a Cancel", async () => {
+      expect(
+        await enter(
+          `root = Form([Input("", "Name"), Row([Button("Cancel", @ToAssistant("cancel"), "outline"), Button("Send", @ToAssistant("send"))])])`,
+          "Ann",
+        ),
+      ).toEqual(["send"]);
+    });
+  });
+});
