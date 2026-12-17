@@ -55,6 +55,8 @@ export function Flashcard({ front, back, hint, resetKey }: FlashcardProps) {
         // A button or link on a face does its own job without turning the card.
         const inner = (e.target as Element).closest(INTERACTIVE);
         if (inner && inner !== e.currentTarget) return;
+        // A click in a portal (an open Popover's panel) reaches here through React, not the page.
+        if (!e.currentTarget.contains(e.target as Node)) return;
         setFlipped(!flipped);
       }}
       onKeyDown={(e) => {
