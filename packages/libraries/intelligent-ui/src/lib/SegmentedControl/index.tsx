@@ -1,8 +1,8 @@
 "use client";
 
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import { SegmentedControl as SegmentedControlView } from "../../components/SegmentedControl";
-import { optionList, useFieldName } from "../controls";
+import { optionList, useField, useFieldName } from "../controls";
 import { SegmentedControlSchema } from "./schema";
 
 export * from "./schema";
@@ -12,7 +12,7 @@ export const SegmentedControl = defineComponent({
   props: SegmentedControlSchema,
   description: "2 to 4 short choices in a row.",
   component: function SegmentedControlBinding({ props, statementId }) {
-    const field = useStateField(useFieldName(undefined, statementId, "Choice"), props.value);
+    const field = useField(useFieldName(undefined, statementId, "Choice"), props.value);
     return (
       <SegmentedControlView
         options={optionList(props.options)}
