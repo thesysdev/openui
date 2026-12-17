@@ -3,15 +3,7 @@ import { generateSystemPrompt } from "@openuidev/lang-core";
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
 
-const SYSTEM_PROMPT = generateSystemPrompt({
-  cloud: true,
-  library: library.toSpec(),
-  promptOptions: {
-    examples: promptOptions.examples,
-    preamble: promptOptions.preamble,
-    additionalRules: promptOptions.additionalRules,
-  },
-});
+const SYSTEM_PROMPT = generateSystemPrompt({ library: library.toSpec(), promptOptions });
 console.info("[OpenUI Lang] System prompt loaded:\n", SYSTEM_PROMPT);
 
 const conversationLog: Array<{ role: string; content: string }> = [];

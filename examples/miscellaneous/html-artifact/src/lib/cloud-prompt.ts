@@ -2,12 +2,12 @@ import { generateSystemPrompt, type LibrarySpec, type PromptOptions } from "@ope
 import { readFileSync } from "fs";
 import { join } from "path";
 
-/** Load the generated library spec and wrap it in Cloud's managed prompt block. */
+/** Load the generated library spec and build the system prompt from it. */
 export function cloudInstructions(): string {
   // The generated spec carries the library and its prompt options. generateSystemPrompt takes
-  // them separately: Cloud rejects promptOptions inside the library (chatLibrary).
+  // them separately.
   const { promptOptions, ...library } = JSON.parse(
     readFileSync(join(process.cwd(), "src/generated/spec.json"), "utf-8"),
   ) as LibrarySpec & { promptOptions?: PromptOptions };
-  return generateSystemPrompt({ cloud: true, library, promptOptions });
+  return generateSystemPrompt({ library, promptOptions });
 }

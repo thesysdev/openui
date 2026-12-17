@@ -107,7 +107,7 @@ src/
 
 ## How It Works
 
-1. The library spec is generated at build time from `@openuidev/react-email`; the chat route wraps it in OpenUI Cloud's managed prompt
+1. The library spec is generated at build time from `@openuidev/react-email`; the chat route builds the system prompt from it with `generateSystemPrompt`
 2. User describes an email (or clicks a starter)
 3. The AI responds in OpenUI Lang format
 4. The `Renderer` from `@openuidev/react-lang` parses and renders the email components in real time using `emailLibrary`
