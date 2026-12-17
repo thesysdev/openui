@@ -50,7 +50,7 @@ export function generateCloudConfig(spec: {
     // Both pickers build keys in the same order, so the strings compare fairly.
     if (fromSpec && fromOption && JSON.stringify(fromSpec) !== JSON.stringify(fromOption)) {
       throw new Error(
-        "[generateSystemPrompt] promptOptions is set twice with different values: in the library spec (from your library's `promptOptions` export) and as the `promptOptions` option. Remove one, or make them match.",
+        "[generateSystemPrompt] Different promptOptions cannot be set both inside the spec (your library's `promptOptions` export) and at the root (the `promptOptions` option). Please drop one.",
       );
     }
     const promptOptions = fromOption ?? fromSpec;
