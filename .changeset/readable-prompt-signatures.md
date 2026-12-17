@@ -12,3 +12,4 @@ The system prompt now describes the library completely, so a server can read the
 - `z.null()` prints `null` instead of `any`, and nullable function results print `| null`.
 - Function and action signatures print named types inline, as their JSON schema already does.
 - `library.prompt()` no longer depends on every prop having a JSON schema form: a `z.date()` prop still prints as `any`.
+- The parser accepts `null` for a required prop whose schema allows it (`z.number().nullable()`), instead of reporting `null-required` and dropping the component. Leaving the prop out is still `missing-required`. A nullable prop with a default now keeps an explicit `null` instead of taking the default, as zod does. Function and action arguments follow the same rule when the call runs.
