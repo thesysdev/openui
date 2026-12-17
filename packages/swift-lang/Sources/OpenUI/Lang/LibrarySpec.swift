@@ -88,15 +88,19 @@ enum LibrarySpec {
         let description: String
         let params: [OpenUIProp]
         let returns: OpenUIPropType?
-        /// A function's result may be null (zod `.nullable()`): the signature prints the type alone.
+        /// A function's result may be null (zod `.nullable()`): the signature adds `| null`.
         var nullable = false
     }
 
     /// The `components`-style entry of a function or action: `{signature, description}`
-    /// (lang-core `schemaSignature`: `Percent(part: number, total: number) → number`).
+    /// (lang-core `schemaSignature`: `Percent(part: number, total: number) → number`, `→ number | null`
+    /// for a nullable result). Named types print inline, as the call's JSON schema writes them.
     static func callEntry(_ c: CallSpec) -> PropValue {
-        var text = "\(c.name)(\(c.params.map(field).joined(separator: ", ")))"
-        if let returns = c.returns { text += " \u{2192} " + typeText(returns) }
+        var text = "\(c.name)(\(c.params.map { field($0, inline: true) }.joined(separator: ", ")))"
+        if let returns = c.returns {
+            let type = typeText(returns, inline: true)
+            text += " \u{2192} " + (c.nullable ? orNull(type) : type)
+        }
         return .record([("signature", .string(text)), ("description", .string(c.description))])
     }
 
@@ -221,40 +225,73 @@ enum LibrarySpec {
     /// The prompt signature: `Name(prop: type, optional?: type, ...)` (lang-core signature.ts
     /// `buildSignature`).
     static func signature(_ c: OpenUIComponentDefinition) -> String {
-        "\(c.name)(\(c.props.map(field).joined(separator: ", ")))"
+        "\(c.name)(\(c.props.map { field($0) }.joined(separator: ", ")))"
     }
 
     /// `name: type` or `name?: type` (a prop with a default is optional, as zod `.default()`),
-    /// `$binding<type>` for a bindable one.
-    static func field(_ p: OpenUIProp) -> String {
-        let type = p.isBindable ? "$binding<\(typeText(p.type))>" : typeText(p.type)
-        return "\(p.name)\(p.isOptionalInSignature ? "?" : ""): \(type)"
+    /// `$binding<type>` for a bindable one, and the default as JSON after it: `cabin?: "a" | "b" = "a"`.
+    /// A default is a constant, and always the outer wrapper (zod `.optional().default()`), so it
+    /// always prints.
+    static func field(_ p: OpenUIProp, inline: Bool = false) -> String {
+        let text = typeText(p.type, inline: inline)
+        let type = p.isBindable ? "$binding<\(text)>" : text
+        let dflt = p.defaultValue.map { " = " + $0.jsonString } ?? ""
+        return "\(key(p.name))\(p.isOptionalInSignature ? "?" : ""): \(type)\(dflt)"
     }
 
-    static func typeText(_ type: OpenUIPropType) -> String {
+    /// A prop name as lang-core prints it: JSON-quoted when it is not an identifier (`"aria-label"`).
+    static func key(_ name: String) -> String {
+        func isStart(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c == "_" || c == "$") }
+        let isIdentifier = name.first.map(isStart) == true && name.allSatisfy { isStart($0) || ($0.isASCII && $0.isNumber) }
+        return isIdentifier ? name : PropValue.string(name).jsonString
+    }
+
+    /// `type | null` (lang-core prints a nullable type so), unless the type is `any` or ends in `null`.
+    static func orNull(_ type: String) -> String {
+        type == "any" || type == "null" || type.hasSuffix(" | null") ? type : type + " | null"
+    }
+
+    /// `a | b` outside quotes and brackets (lang-core `hasTopLevelUnion`): an array of it needs
+    /// parentheses, `(a | b)[]`.
+    static func hasTopLevelUnion(_ type: String) -> Bool {
+        var depth = 0, quoted = false, escaped = false
+        for ch in type {
+            if quoted {
+                if escaped { escaped = false } else if ch == "\\" { escaped = true } else if ch == "\"" { quoted = false }
+                continue
+            }
+            switch ch {
+            case "\"": quoted = true
+            case "(", "{", "[", "<": depth += 1
+            case ")", "}", "]", ">": depth -= 1
+            case "|" where depth == 0: return true
+            default: break
+            }
+        }
+        return false
+    }
+
+    /// `inline`: a named type prints as its type, not its name (function and action signatures).
+    static func typeText(_ type: OpenUIPropType, inline: Bool = false) -> String {
         switch type {
         case .string: return "string"
         case .number: return "number"
         case .bool: return "boolean"
         case .any: return "any"
         case .action: return "ActionExpression"
-        case .choice(let values): return values.map { "\"\($0)\"" }.joined(separator: " | ")
-        case .literal(let value): return value.stringValue.map { "\"\($0)\"" } ?? value.jsonString
+        case .choice(let values): return values.map { PropValue.string($0).jsonString }.joined(separator: " | ")
+        case .literal(let value): return value.jsonString
         case .component(let names): return names.joined(separator: " | ")
         case .array(let item):
-            // lang-core: a union item is parenthesized (`(a | b)[]`, `(a | b)[][]`); a component
-            // union is a zod union of refs.
-            let inner = typeText(item)
-            switch item {
-            case .union, .named(_, .union): return "(\(inner))[]"
-            case .component(let names) where names.count > 1: return "(\(inner))[]"
-            default: return inner + "[]"
-            }
-        case .union(let types): return types.map(typeText).joined(separator: " | ")
-        case .record(let value): return "Record<string, \(typeText(value))>"
+            // lang-core: an item with a top-level `|` is parenthesized (`(a | b)[]`, `("a" | "b")[]`);
+            // a named union is not (`Node[]`).
+            let inner = typeText(item, inline: inline)
+            return hasTopLevelUnion(inner) ? "(\(inner))[]" : inner + "[]"
+        case .union(let types): return types.map { typeText($0, inline: inline) }.joined(separator: " | ")
+        case .record(let value): return "Record<string, \(typeText(value, inline: inline))>"
         case .object(let fields):
-            return "{" + fields.map(field).joined(separator: ", ") + "}"
-        case .named(let name, _): return name
+            return "{" + fields.map { field($0, inline: inline) }.joined(separator: ", ") + "}"
+        case .named(let name, let inner): return inline ? typeText(inner, inline: true) : name
         }
     }
 

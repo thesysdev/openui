@@ -173,7 +173,7 @@ final class OpenUINameTests: XCTestCase {
         XCTAssertEqual(spec[key: "components"]?[key: "Text"]?[key: "signature"]?.stringValue,
                        "Text(text: string | Node[], bg?: Color, img?: Img, kids: Node[], v?: $binding<Length>, w: $binding<string | number>)")
         XCTAssertEqual(spec[key: "components"]?[key: "Icon"]?[key: "signature"]?.stringValue, "Icon(name: string)")
-        XCTAssertEqual(spec[key: "functions"]?[key: "F"]?[key: "signature"]?.stringValue, "F(a?: string, in: number) → string | number")
+        XCTAssertEqual(spec[key: "functions"]?[key: "F"]?[key: "signature"]?.stringValue, "F(a?: string, in: number) → string | number | null")
         XCTAssertEqual(spec[key: "functions"]?[key: "G"]?[key: "signature"]?.stringValue, "G(a: string) → {x: number}")
         XCTAssertEqual(spec[key: "functions"]?[key: "H"]?[key: "signature"]?.stringValue, "H(a: string) → Record<string, number>")
     }

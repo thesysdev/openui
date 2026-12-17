@@ -142,7 +142,7 @@ struct MakeLeg {
 
     /// An object type prints inline; a component type is a ref.
     @Test func objectAndComponentTypes() {
-        #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number}[]")
+        #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number = 1}[]")
         #expect(LibrarySpec.typeText(Leg.openUIPropType) == "Leg")
     }
 
@@ -266,12 +266,26 @@ struct MakeLeg {
 
     /// A union case holding a union adds its cases in its place, in the prompt and the schema.
     @Test func unionOfUnionsIsFlat() throws {
-        #expect(LibrarySpec.typeText(Waypoint.openUIPropType) == "{city: string, days?: number} | string | Leg | number")
+        #expect(LibrarySpec.typeText(Waypoint.openUIPropType) == "{city: string, days?: number = 1} | string | Leg | number")
         let spec = try Self.spec(OpenUILibrary(root: Route.self, components: [Route.self, Leg.self]))
         #expect(spec[key: "components"]?[key: "Route"]?[key: "signature"]?.stringValue
-                == "Route(stops: ({city: string, days?: number} | string | Leg | number)[])")
+                == "Route(stops: ({city: string, days?: number = 1} | string | Leg | number)[])")
         let items = spec[key: "schema"]?[key: "$defs"]?[key: "Route"]?[key: "properties"]?[key: "stops"]?[key: "items"]
         #expect(items?[key: "anyOf"]?.arrayValue?.count == 4)
+    }
+
+    // MARK: Signature text
+
+    /// lang-core's edge cases: JSON literals, quoted prop names, a named union array unparenthesised
+    /// in a component, named types inline in a function.
+    @Test func signatureEdgeCases() {
+        #expect(LibrarySpec.typeText(.choice(["say \"hi\"", "a\\b"])) == #""say \"hi\"" | "a\\b""#)
+        #expect(LibrarySpec.field(OpenUIProp("aria-label", .string)) == #""aria-label"?: string"#)
+        let node: OpenUIPropType = .named("Node", .union([.string, .component(["Leg"])]))
+        #expect(LibrarySpec.typeText(.array(node)) == "Node[]")
+        let call = LibrarySpec.CallSpec(name: "Join", description: "", params: [OpenUIProp("items", .array(node), required: true)],
+                                        returns: .named("Color", .string), nullable: true)
+        #expect(LibrarySpec.callEntry(call)[key: "signature"]?.stringValue == "Join(items: (string | Leg)[]) \u{2192} string | null")
     }
 
     // MARK: Tools
@@ -332,7 +346,7 @@ struct MakeLeg {
         #expect(args?.from == "DEL" && args?.limit == 10 && args?.date == nil)
         #expect(SearchFlights.openUIMake(.object(["from": .string("DEL")])) == nil)
         #expect(ClearCart.openUIMake(.object([:])) != nil)
-        #expect(SearchFlights.openUITool.returns.map(LibrarySpec.typeText) == "{code: string, price: number}[]")
+        #expect(SearchFlights.openUITool.returns.map { LibrarySpec.typeText($0) } == "{code: string, price: number}[]")
         #expect(ClearCart.openUITool.returns == nil)
     }
 
