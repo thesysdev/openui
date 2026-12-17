@@ -49,7 +49,7 @@ const REPORTER = `<script>(function(){var last=0,vh=0,over=null,grew=false,seen=
 
 // Links and refresh tags would swap the page for another site, outside the CSP;
 // in a srcdoc frame even a "#" link loads the app's own URL.
-const STAY = `<script>addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href],area[href]"),h=a?a.getAttribute("href").trim():"";if(!a||/^javascript:/i.test(h))return;e.preventDefault();if(h[0]==="#")location.hash=h.slice(1)},true)</script>`;
+const STAY = `<script>addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href],area[href]"),h=a?a.getAttribute("href").trim():"";if(!a||/^javascript:/i.test(h))return;e.preventDefault();if(h[0]==="#"){var t=document.getElementById(h.slice(1));if(location.hash===h&&t)t.scrollIntoView();else location.hash=h.slice(1)}},true)</script>`;
 
 const REFRESH = /<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b[^>]*>/gi;
 
