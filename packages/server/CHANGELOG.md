@@ -1,5 +1,12 @@
 # @openuidev/server
 
+## 0.9.3
+
+### Patch Changes
+
+- Updated dependencies [[`6f944ef`](https://github.com/thesysdev/openui/commit/6f944efdde20402dec478b871ded52349c5b81c3)]:
+  - @openuidev/lang-core@1.3.1
+
 ## 0.9.2
 
 ### Patch Changes
