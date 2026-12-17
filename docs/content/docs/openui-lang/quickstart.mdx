@@ -266,13 +266,12 @@ npx @openuidev/cli@latest generate \
   --out src/lib/recipe-library-spec.json
 ```
 
-Now update the imports in `src/app/api/chat/route.ts`:
+Now update the imports in `src/agent.ts`:
 
 <CopyableDiff
-  code={`=import { requiredEnv } from "@/lib/env";
-=import { resolveRequestedModel } from "@/lib/models";
-+import recipeLibrarySpec from "@/lib/recipe-library-spec.json";
-=import { runFunctionToolLoop } from "@/lib/tool-loop";`}
+  code={`=import librarySpec from "./generated/spec.json";
++import recipeLibrarySpec from "./lib/recipe-library-spec.json";
+=import { requiredEnv } from "./lib/env";`}
 />
 
 Below the imports, add:
@@ -292,11 +291,11 @@ Never claim that a recipe is allergen-safe.
 `;
 ```
 
-Update the `instructions` field inside `createParams`:
+Update the `systemPrompt` passed to `createAgent`:
 
 <CopyableDiff
-  code={`-instructions: generateSystemPrompt({ cloud: true }),
-+instructions: [
+  code={`-systemPrompt: generateSystemPrompt({ library, promptOptions }),
++systemPrompt: [
 +  generateSystemPrompt({ library: recipeLibrarySpec }),
 +  recipeInstructions,
 +].join("\\n\\n"),`}
@@ -304,12 +303,16 @@ Update the `instructions` field inside `createParams`:
 
 Finally, update `src/components/cloud-chat.tsx`:
 
-<CopyableDiff code={`+import { recipeLibrary } from "@/lib/recipe-library";`} />
+<CopyableDiff
+  code={`-import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
++import { ThemeProvider } from "@openuidev/intelligent-ui-library";
++import { recipeLibrary } from "@/lib/recipe-library";`}
+/>
 
-Remove the unused `chatLibrary` import, then update the `componentLibrary` prop:
+Then update the `componentLibrary` prop:
 
 <CopyableDiff
-  code={`-componentLibrary={chatLibrary}
+  code={`-componentLibrary={library}
 +componentLibrary={recipeLibrary}`}
 />
 
