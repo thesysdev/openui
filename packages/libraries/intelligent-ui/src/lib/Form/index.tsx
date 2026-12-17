@@ -33,7 +33,7 @@ export const Form = defineComponent({
   description:
     "Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.",
   component: function FormBinding({ props, renderNode, statementId }) {
-    const name = useFieldName(undefined, statementId, "Form");
+    const name = useFieldName(undefined, statementId, "Form", props);
     const validation = useCreateFormValidation();
     const children = useRef(props.children);
     children.current = props.children;

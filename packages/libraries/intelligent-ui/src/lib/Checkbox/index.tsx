@@ -13,7 +13,7 @@ export const Checkbox = defineComponent({
   description:
     "lineThrough strikes the label when checked, for to-do lists. rules takes only required.",
   component: function CheckboxBinding({ props, statementId }) {
-    const name = useFieldName(props.label, statementId, "Checkbox");
+    const name = useFieldName(props.label, statementId, "Checkbox", props);
     const field = useField(name, props.checked);
     const checked = field.value === true;
     // "required" means ticked; react-lang counts false as a value, so unticked reports empty.
