@@ -273,13 +273,13 @@ The separator is a space, an em dash, and a space, followed here by `A clickable
 - Unions are joined by `|`. A union inside an array is in parentheses: `(number | null)[]`.
 - A prop that allows `null` adds `| null`: `value: number | null`.
 - A prop that may be left out, because it is optional or has a default, has `?` before the colon: `variant?: "primary"`. A nullable prop without one is still required.
-- A default follows the type: `type?: "single" | "multiple" = "multiple"`. It is the JSON value.
+- A default follows the type when it fills a left-out prop: `type?: "single" | "multiple" = "multiple"`. It is the JSON value. The prompt adds one line explaining `= value` when any default is printed.
 - A prop that binds to state prints as `$binding<type>`.
 - A restricted action slot prints its actions with `@`: `share?: @CopyToClipboard | @OpenUrl`.
 - Names such as `ActionExpression` come from ids the library gives to shared schemas.
-- A named type (a shared schema with an id, such as `Format`) prints by name. After the component list, a `### Types` heading defines each one on its own line in the same syntax: `Format = "number" | "currency"`.
+- A named type (a shared schema with an id, such as `Format`) prints by name in component signatures. Function and action signatures print it inline. After the component list, a `### Types` heading defines each one on its own line in the same syntax: `Format = "number" | "currency"`.
 
-A host can read the library back from these lines. Two forms read back approximately: a union of string literals reads as an enum, and a prop typed by one action step reads as a restricted slot.
+A host can read most libraries back from these lines. Two forms read back approximately: a union of string literals reads as an enum, and a prop typed by one action step reads as a restricted slot.
 
 ### 5.2 Descriptions
 

@@ -87,23 +87,26 @@ interface WrapperInfo {
 function readWrappers(schema: unknown): WrapperInfo {
   const info: WrapperInfo = { optional: false, nullable: false };
   let def = getZodDef(schema);
+  // A default fills a left-out prop only when it is the outer wrapper:
+  // `.default(1).optional()` and `.default(1).nullable()` leave it unfilled
+  if (def?.type === "default") {
+    info.optional = true;
+    info.defaultJson = defaultJson(def);
+  }
   while (def?.type === "optional" || def?.type === "default" || def?.type === "nullable") {
     if (def.type === "nullable") info.nullable = true;
-    else info.optional = true;
-    if (def.type === "default" && info.defaultJson === undefined) {
-      info.defaultJson = defaultJson(def);
-    }
+    if (def.type === "optional") info.optional = true;
     def = getZodDef(def.innerType);
   }
   return info;
 }
 
-// The default as JSON text, or undefined when it has none or cannot be written as JSON.
+// The default as JSON text, or undefined when it has none, cannot be written
+// as JSON, or changes between reads (a function default): prompts stay deterministic
 function defaultJson(def: { defaultValue?: unknown }): string | undefined {
   try {
-    const value = def.defaultValue;
-    if (value === undefined || typeof value === "function") return undefined;
-    return JSON.stringify(value);
+    const first = JSON.stringify(def.defaultValue);
+    return first !== undefined && first === JSON.stringify(def.defaultValue) ? first : undefined;
   } catch {
     return undefined;
   }
@@ -207,10 +210,15 @@ function resolveTypeAnnotation(schema: unknown, reg?: SchemaRegistry): string | 
   return isReactive ? `$binding<${type}>` : type;
 }
 
+// Set while a function or action signature prints: their JSON schema inlines
+// named types, so their prompt text does too
+let inlineNamedTypes = false;
+
 function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefined {
   const actionRef = typeof inner === "object" && inner !== null && actionRefTags.get(inner);
   if (actionRef) return `@${actionRef}`;
-  const directId = getSchemaId(inner, reg);
+  const inlined = inlineNamedTypes && jsonSchemaNames.has(inner as object);
+  const directId = inlined ? undefined : getSchemaId(inner, reg);
   if (directId) return directId;
 
   const unionOpts = getUnionOptions(inner);
@@ -322,8 +330,14 @@ export function schemaSignature(
   params: z.$ZodObject,
   returns?: z.$ZodType,
   reg?: SchemaRegistry,
+  call = false,
 ): string {
-  const signature = buildSignature(name, analyzeFields(params._zod.def.shape, reg));
-  const type = returns && resolveTypeAnnotation(returns, reg);
-  return type ? `${signature} → ${type}` : signature;
+  inlineNamedTypes = call;
+  try {
+    const signature = buildSignature(name, analyzeFields(params._zod.def.shape, reg));
+    const type = returns && resolveTypeAnnotation(returns, reg);
+    return type ? `${signature} → ${type}` : signature;
+  } finally {
+    inlineNamedTypes = false;
+  }
 }

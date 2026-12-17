@@ -494,7 +494,7 @@ A **fatal** error means nothing renders. Any other error leaves the rest of the 
 | --- | --- | --- | --- |
 | `unknown-component` | parser | Component not in the library | Component dropped (section 8.4) |
 | `missing-required` | parser | Required prop absent | Filled from the schema default if there is one, else the component is dropped |
-| `null-required` | parser | Required prop is null | Same as `missing-required` |
+| `null-required` | parser | Required prop is null and its schema does not allow null | Same as `missing-required` |
 | `type-mismatch` | parser | Argument does not match the prop's type or enum | Schema default if any. Otherwise the optional prop or array item is removed; a required prop drops the component |
 | `excess-args` | parser | More arguments than props | Extra arguments dropped, component renders |
 | `inline-reserved` | parser | `Query` or `Mutation` in a value position | Expression evaluates to nothing |

@@ -154,7 +154,13 @@ function buildCallSpecs(
   const specs: Record<string, ComponentPromptSpec> = {};
   for (const [name, def] of entries) {
     specs[name] = {
-      signature: schemaSignature(name, def.params, "returns" in def ? def.returns : undefined, reg),
+      signature: schemaSignature(
+        name,
+        def.params,
+        "returns" in def ? def.returns : undefined,
+        reg,
+        true,
+      ),
       description: def.description,
     };
   }
@@ -314,7 +320,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
         components: buildComponentSpecs(componentsRecord, reg),
         componentGroups: input.componentGroups,
         ...callSpecs(),
-        schema: buildJSONSchema(),
+        ...promptSchema(),
         ...options,
       };
       return generatePrompt(spec);
@@ -340,6 +346,16 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
       return createLibrary(extendDefinition<C>(input, extension)) as Required<Library<C, A | A2>>;
     },
   };
+
+  // The JSON schema for the prompt's named types. A prop zod cannot write as
+  // JSON (z.date(), .transform()) leaves the prompt without them, as before.
+  function promptSchema(): { schema?: LibraryJSONSchema } {
+    try {
+      return { schema: buildJSONSchema() };
+    } catch {
+      return {};
+    }
+  }
 
   // Component refs resolve against the library's top-level $defs
   function toCallJSONSchema(schema: z.$ZodType): Record<string, unknown> {
