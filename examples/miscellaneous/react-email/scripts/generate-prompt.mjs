@@ -1,16 +1,12 @@
 import { emailLibrary, emailPromptOptions } from "@openuidev/react-email";
-import { generateSystemPrompt } from "@openuidev/lang-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-// LibrarySpec from toSpec(); Cloud ignores `components` and validates schema/root/groups.
-const { components: _components, ...library } = emailLibrary.toSpec();
+// LibrarySpec from toSpec(), passed to generateSystemPrompt with the prompt options.
+const library = emailLibrary.toSpec();
 const promptOptions = {
   examples: emailPromptOptions.examples,
   additionalRules: emailPromptOptions.additionalRules,
 };
-
-// Fail generate if Cloud rejects the spec.
-generateSystemPrompt({ cloud: true, library, promptOptions });
 
 mkdirSync("src/generated", { recursive: true });
 writeFileSync("src/generated/spec.json", JSON.stringify(library, null, 2));

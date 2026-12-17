@@ -70,7 +70,7 @@ Eve session events ──► eveAdapter() ──► OpenUI renderer
 
 Answers use `@openuidev/intelligent-ui-library` (pinned to `0.0.2`), rooted at `Col`. `src/library.ts` re-exports its `library` and extends its `promptOptions` and `additionalRules` with form submission and conditional field rules, preserving the default examples.
 
-`pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json` before development, builds and verification. `cloudInstructions()` passes the library and prompt options separately to `generateSystemPrompt({ cloud: true, ... })`, preserving the Cloud prompt flow.
+`pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json` before development, builds and verification. `cloudInstructions()` passes the library and prompt options separately to `generateSystemPrompt({ library, promptOptions })`, the same prompt OpenUI OSS uses.
 
 The frontend keeps `AgentInterface`, adapters, theming and styles from `@openuidev/react-ui`. The new library's `ThemeProvider` and the chat's `theme` receive the same `useSystemThemeMode()` value, so answers follow the chat in light and dark mode.
 
@@ -111,7 +111,7 @@ examples/agent-frameworks/vercel-eve/
 |- agent/tools/get_weather.ts        # Example Eve tool
 |- agent/tools/ask_question.ts       # Disables Eve's built-in ask_question
 |- src/library.ts                    # Intelligent UI library and prompt options for `openui generate --spec`
-|- src/lib/cloud-prompt.ts           # Reads spec.json into generateSystemPrompt({ cloud: true, library })
+|- src/lib/cloud-prompt.ts           # Reads spec.json into generateSystemPrompt({ library, promptOptions })
 |- src/app/page.tsx                  # OpenUI AgentInterface chat
 |- src/eve-chat.ts                   # Eve session transport, eveAdapter, persistence
 |- src/thread-store.ts               # Browser thread and transcript storage

@@ -131,8 +131,8 @@ async function createSession(cwd: string): Promise<PiSessionEntry> {
     throw new Error(`OpenUI Cloud model "${modelId}" is not in src/lib/openui-cloud-models.json`);
   }
 
-  // Extra coding-agent rules are preserved as customer instructions after the
-  // Cloud config block built from the generated Intelligent UI spec.
+  // Extra coding-agent rules are appended after the system prompt built from the
+  // generated Intelligent UI spec.
   const resourceLoader = new DefaultResourceLoader({
     cwd,
     agentDir,

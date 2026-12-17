@@ -11,12 +11,8 @@ const library = createLibrary({
   ),
 });
 
-/** Wrap the component library in Cloud's managed prompt block. */
+/** Build the system prompt from the component library. */
 export function cloudInstructions(extra?: string): string {
-  return generateSystemPrompt({
-    cloud: true,
-    library: library.toSpec(),
-    promptOptions,
-    ...(extra ? { instructions: extra } : {}),
-  });
+  const prompt = generateSystemPrompt({ library: library.toSpec(), promptOptions });
+  return extra ? `${prompt}\n\n${extra}` : prompt;
 }

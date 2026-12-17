@@ -57,7 +57,7 @@ The tool supports `fastest_laps` (one best recorded lap per driver) and `lap_tim
 | `src/app/api/frontend-token/route.ts` | Frontend token for Gateway thread storage                     |
 | `src/components/analytics-chat.tsx`   | Agent Interface, chat transport, thread storage, and starters |
 
-`npm run generate` creates the ignored component specification before dev/build/verify. The server passes that specification to `generateSystemPrompt({ cloud: true, library: spec, promptOptions })`, and Agent Interface renders responses with the same component library.
+`npm run generate` creates the ignored component specification before dev/build/verify. The server passes that specification to `generateSystemPrompt({ library, promptOptions })`, and Agent Interface renders responses with the same component library.
 
 ## Conversations
 

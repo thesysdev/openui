@@ -18,7 +18,6 @@ const CORS_HEADERS = {
  * model's OpenUI Lang against while it streams.
  */
 const SYSTEM_PROMPT = generateSystemPrompt({
-  cloud: true,
   library: createOpenUiChatPromptLibrary().toSpec(),
 });
 

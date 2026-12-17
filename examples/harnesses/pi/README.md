@@ -37,8 +37,8 @@ launch — see **Security** below.
   events into `delta.content`, and pi's reasoning + tool executions into `delta.tool_calls`.
 - **System prompt:** `pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json`
   using `library` from `@openuidev/intelligent-ui-library`.
-  `cloudInstructions()` reads that spec and passes it to `generateSystemPrompt({ cloud: true, library, promptOptions })`
-  from `@openuidev/lang-core`, so the Cloud prompt matches the Intelligent UI `library` on the client, with `Col` as root.
+  `cloudInstructions()` reads that spec and passes it to `generateSystemPrompt({ library, promptOptions })`
+  from `@openuidev/lang-core`, so the prompt matches the Intelligent UI `library` on the client, with `Col` as root.
   The library module extends the default `promptOptions` and `additionalRules` with form rules,
   preserving its examples. The agent prompt also requires a `Col` root.
 - **Theme:** react-ui still supplies the chat, adapters and styles. The Intelligent UI
