@@ -48,6 +48,35 @@ const completion = await gateway.chat.completions.create({
 
 The assistant message contains OpenUI Lang. When the request is configured for OpenUI generation, the Gateway validates and corrects that language while it streams.
 
+### Send the library explicitly
+
+`openui.library` takes the specification itself, the same `openui.spec.json`. Gateway validates against it instead of reading the library from your prompt, so any system prompt works:
+
+```ts title="server.ts"
+// Build the request first: TypeScript accepts the extra field on a variable
+const request = {
+  model: "openai/gpt-6.2-sol",
+  messages: [
+    { role: "system" as const, content: "You are a sales analyst. Answer in OpenUI Lang." },
+    { role: "user" as const, content: "Compare quarterly revenue by region." },
+  ],
+  stream: true as const,
+  openui: { library },
+};
+const completion = await gateway.chat.completions.create(request);
+```
+
+```python title="server.py"
+completion = gateway.chat.completions.create(
+    model="openai/gpt-6.2-sol",
+    messages=messages,
+    stream=True,
+    extra_body={"openui": {"library": library}},
+)
+```
+
+The request reaches the model unchanged. An invalid specification returns `400`. Use a `provider/model` id with this field.
+
 ## Plain text requests
 
 The endpoint also supports ordinary model traffic. Send your own system prompt without OpenUI generation instructions, and the Gateway forwards a text-oriented request without applying OpenUI Lang correction.
