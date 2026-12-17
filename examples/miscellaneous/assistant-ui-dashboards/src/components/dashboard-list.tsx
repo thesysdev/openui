@@ -28,7 +28,7 @@ import {
   useArtifactPin,
   useArtifactUnpin,
   useArtifactUpdate,
-  type ArtifactSummary,
+  type ArtifactListItem,
 } from "@openuidev/react-ui/cloud";
 import { LayoutDashboard, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -41,8 +41,8 @@ import { useOpenDashboard } from "./dashboard";
  * refuses it.
  */
 export function DashboardList() {
-  const pinned = useArtifactList({ filter: { type: "dashboard", pinned: true } });
-  const recent = useArtifactList({ filter: { type: "dashboard", pinned: false, limit: 20 } });
+  const pinned = useArtifactList({ filter: { kind: "dashboard", pinned: true } });
+  const recent = useArtifactList({ filter: { kind: "dashboard", pinned: false, limit: 20 } });
   const { pin } = useArtifactPin();
   const { unpin } = useArtifactUnpin();
   const { update } = useArtifactUpdate();
@@ -53,7 +53,7 @@ export function DashboardList() {
   const [renaming, setRenaming] = useState<DialogTarget>(null);
   const [deleting, setDeleting] = useState<DialogTarget>(null);
 
-  // A dashboard joins the list, or shows its new title, once it's generated and saved.
+  // A dashboard joins the list, or shows its new name, once it's generated and saved.
   const refreshPinned = pinned.refresh;
   const refreshRecent = recent.refresh;
   useEffect(() => {
@@ -64,9 +64,9 @@ export function DashboardList() {
 
   const rename = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const title = String(new FormData(event.currentTarget).get("title") ?? "").trim();
-    if (renaming && title && title !== renaming.artifact.title) {
-      void update(renaming.artifact.id, { title });
+    const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
+    if (renaming && name && name !== renaming.artifact.name) {
+      void update(renaming.artifact.id, { name });
     }
     setRenaming(close);
   };
@@ -77,7 +77,7 @@ export function DashboardList() {
     void deleteArtifact(id);
   };
 
-  const row = (artifact: ArtifactSummary) => (
+  const row = (artifact: ArtifactListItem) => (
     <li key={artifact.id} className="group relative">
       <button
         type="button"
@@ -89,7 +89,7 @@ export function DashboardList() {
         )}
       >
         <LayoutDashboard className="size-4 shrink-0 text-muted-foreground" />
-        <span className="truncate">{artifact.title || "Untitled dashboard"}</span>
+        <span className="truncate">{artifact.name || "Untitled dashboard"}</span>
       </button>
       <span className="absolute top-1/2 right-1 flex -translate-y-1/2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <Button
@@ -160,8 +160,8 @@ export function DashboardList() {
             </DialogHeader>
             <Input
               key={renaming?.artifact.id}
-              name="title"
-              defaultValue={renaming?.artifact.title}
+              name="name"
+              defaultValue={renaming?.artifact.name}
               placeholder="Untitled dashboard"
               aria-label="Dashboard name"
               required
@@ -187,7 +187,7 @@ export function DashboardList() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {deleting?.artifact.title ? `"${deleting.artifact.title}"` : "this dashboard"}?
+              Delete {deleting?.artifact.name ? `"${deleting.artifact.name}"` : "this dashboard"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               It's removed from OpenUI Cloud for good. This can't be undone.
@@ -209,7 +209,7 @@ export function DashboardList() {
 }
 
 /** A dashboard a dialog acts on, and whether the dialog is open. */
-type DialogTarget = { artifact: ArtifactSummary; open: boolean } | null;
+type DialogTarget = { artifact: ArtifactListItem; open: boolean } | null;
 
 /** Closes a dialog but keeps its dashboard, for the closing animation. */
 const close = (target: DialogTarget): DialogTarget => target && { ...target, open: false };
