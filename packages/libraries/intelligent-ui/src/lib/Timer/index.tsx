@@ -29,7 +29,7 @@ export const Timer = defineComponent({
   description:
     "Countdown with start, pause and reset. It counts the bound seconds down to 0, so other statements can react, e.g. $left == 0.",
   component: function TimerBinding({ props, statementId }) {
-    const name = useFieldName(props.label, statementId, "Timer", props);
+    const name = useFieldName(props.label, statementId, "Timer");
     const field = useStateField(name, props.seconds);
     const streaming = useIsStreaming();
     const seconds = typeof field.value === "number" ? field.value : Number(field.value);

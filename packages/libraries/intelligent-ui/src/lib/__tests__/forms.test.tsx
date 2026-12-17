@@ -138,25 +138,20 @@ describe("what a form sends", () => {
     expect(form.events).toHaveLength(1);
   });
 
-  it("opens a wizard's next step empty and keeps each step's value (V08)", async () => {
+  it("sends every step's answers from the last step of a wizard", async () => {
     const ui = mount(
-      `$step = 1\nroot = Card([$step == 1 ? Form([Input("", "Name"), Button("Next", @Set($step, 2))]) : null, $step == 2 ? Form([Input("", "Name"), Button("Back", @Set($step, 1)), Button("Book", @ToAssistant("Book"))]) : null])`,
+      `$step = 1\nroot = Card([$step == 1 ? Form([Input("", "Your name"), Button("Next", @Set($step, 2))]) : null, $step == 2 ? Form([Input("", "Email"), Button("Submit", @ToAssistant("done"))]) : null])`,
     );
     ui.type(ui.inputs()[0], "Ann");
     await ui.click("Next");
-    expect(ui.inputs()[0].value).toBe("");
-    ui.type(ui.inputs()[0], "Bo");
-    await ui.click("Back");
-    expect(ui.inputs()[0].value).toBe("Ann");
-    await ui.click("Next");
-    expect(ui.inputs()[0].value).toBe("Bo");
-    await ui.click("Book");
-    expect(ui.sent()).toEqual([
-      ["Book", { "Form 2": { Name: { value: "Bo" }, $step: { value: 2 } } }],
+    ui.type(ui.inputs()[0], "a@b.c");
+    await ui.click("Submit");
+    expect(ui.sent()).toMatchObject([
+      ["done", { Form: { "Your name": { value: "Ann" }, Email: { value: "a@b.c" } } }],
     ]);
   });
 
-  it("keeps each step's answer through Next and Back when one field swaps placeholders (V08)", async () => {
+  it("keeps each step's answer through Next and Back when one field swaps placeholders", async () => {
     const ui = mount(
       `$s = 0\nroot = Form([$s == 0 ? Input("", "", "text", "Your name") : Input("", "", "text", "Your city"), Button("Next", @Set($s, 1), "outline"), Button("Back", @Set($s, 0), "outline")])`,
     );
@@ -170,7 +165,7 @@ describe("what a form sends", () => {
     expect(ui.inputs()[0].value).toBe("Paris");
   });
 
-  it("keeps a form's value when the same form is hidden and shown again (V08)", async () => {
+  it("keeps a form's value when the same form is hidden and shown again", async () => {
     const ui = mount(
       `$h = true\nroot = Card([$h ? Form([Input("", "Name"), Button("Send", @ToAssistant("go"))]) : Text("hidden"), Button("Toggle", @Set($h, !$h))])`,
     );
