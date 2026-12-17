@@ -162,8 +162,12 @@ export function useRunAction() {
         }
       }
     }
-    // A form that has an entry sends only that entry, so its $variables go in it too.
-    if (entry && formName && sending && getFieldValue(undefined, formName)) {
+    // A form that has an entry sends only that entry, so its $variables go in it too. Beside another
+    // Form it always gets one, or the whole page state, the other form's values included, would go.
+    const besideOtherForm = [...(mountedForms.get(getFieldValue) ?? [])].some(
+      (other) => other.name !== formName,
+    );
+    if (entry && formName && sending && (getFieldValue(undefined, formName) || besideOtherForm)) {
       for (const name of entry.variables()) {
         setFieldValue(formName, undefined, name, getFieldValue(undefined, name), false);
       }
