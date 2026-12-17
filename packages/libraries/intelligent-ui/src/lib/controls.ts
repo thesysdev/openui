@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { z } from "zod/v4";
 import { option, toOption } from "./schemas";
 
@@ -52,6 +53,8 @@ const sends = (plan: unknown) => {
  */
 export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
+  /** Inline forms share stored answers across wizard steps. */
+  hiddenInStep?: Set<string>;
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
@@ -65,12 +68,15 @@ export function useField<T>(name: string, value: T) {
   const shown = useRef(value);
   shown.current = value;
   const { isReactive } = field;
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     if (!entry || isReactive) return;
     const item = { name, value: () => shown.current };
+    entry.hiddenInStep?.delete(name);
     entry.fields.add(item);
     return () => {
       entry.fields.delete(item);
+      if (entry.hiddenInStep && ![...entry.fields].some((other) => other.name === name))
+        entry.hiddenInStep.add(name);
     };
   }, [entry, name, isReactive]);
   return field;
@@ -152,30 +158,46 @@ export function useRunAction() {
       const now = Date.now();
       let sent = "";
       try {
-        sent = JSON.stringify([message, plan, formName && getFieldValue(undefined, formName)]);
+        const bindings = entry?.variables().map((name) => [name, getFieldValue(undefined, name)]);
+        const fields =
+          entry &&
+          [...entry.fields].map(({ name, value }) => [
+            name,
+            getFieldValue(formName, name) ?? value(),
+          ]);
+        sent = JSON.stringify([message, plan, fields, bindings]);
       } catch {
         sent = String(now);
       }
       const last = lastSend.current;
-      if (now - last.at < 350 || (now - last.at < 1000 && sent === last.sent)) return;
+      if (now - last.at < 1000 && sent === last.sent) return;
       lastSend.current = { at: now, sent };
     }
     // Read at each sending step, never stored: beside another Form, a form sends only its own values.
     const formState =
       entry && formName && sending
         ? (stored: Record<string, unknown> | undefined) => {
+            // Commit preceding writes before reading computed defaults and visible fields.
+            if (
+              (plan as { steps?: Step[] } | undefined)?.steps?.some(
+                (step) => step.type === ACTION_STEPS.Set || step.type === ACTION_STEPS.Reset,
+              )
+            )
+              flushSync(() => {});
             const raw = stored?.[formName];
-            const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
-            const own: Record<string, unknown> = { ...(has ? (raw as object) : {}) };
-            for (const field of entry.fields) {
-              const value = field.value();
-              if (value != null && getFieldValue(formName, field.name) === undefined)
-                own[field.name] = { value };
+            const saved =
+              raw && typeof raw === "object" && !Array.isArray(raw)
+                ? (raw as Record<string, unknown>)
+                : {};
+            const own: Record<string, unknown> = {};
+            if (entry.hiddenInStep) {
+              for (const [key, value] of Object.entries(saved))
+                if (!entry.hiddenInStep.has(key)) own[key] = value;
             }
-            const beside = [...(mountedForms.get(getFieldValue) ?? [])].some(
-              (other) => other.name !== formName,
-            );
-            if (!has && !Object.keys(own).length && !beside) return stored;
+            for (const { name, value } of entry.fields) {
+              if (Object.hasOwn(saved, name)) own[name] = saved[name];
+              else if (value() != null) own[name] = { value: value() };
+            }
             for (const name of entry.variables())
               own[name] = { value: getFieldValue(undefined, name) };
             return { [formName]: own };
@@ -183,23 +205,6 @@ export function useRunAction() {
         : undefined;
     void trigger(message, formName, plan as Plan, formState);
   };
-}
-
-/** A renderer's mounted forms, so a form beside another sends only its own values. */
-const mountedForms = new WeakMap<object, Set<{ name: string }>>();
-
-export function useMountedForm(name: string) {
-  const renderer = useGetFieldValue();
-  useEffect(() => {
-    let forms = mountedForms.get(renderer);
-    if (!forms) mountedForms.set(renderer, (forms = new Set()));
-    const item = { name };
-    const all = forms;
-    all.add(item);
-    return () => {
-      all.delete(item);
-    };
-  }, [renderer, name]);
 }
 
 /** A pattern written as a regex literal, "/^\d{6}$/i", is read as its source; i, m and s apply. */

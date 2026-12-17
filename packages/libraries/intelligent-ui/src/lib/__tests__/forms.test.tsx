@@ -66,6 +66,85 @@ function mount(response: string, initialState?: Record<string, unknown>) {
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 describe("what a form sends", () => {
+  it("keeps the submission scoped when the other form has been hidden", async () => {
+    const ui = mount(
+      `$show = true
+$fb = ""
+pay = Form([Input("", "Card number"), Button("Pay")])
+feedback = Form([Input($fb, "Feedback"), Button("Send")])
+root = Col([$show ? pay : null, Button("Hide", @Set($show, false)), feedback])`,
+    );
+    ui.type(ui.inputs()[0], "4242");
+    await ui.click("Hide");
+    ui.type(ui.inputs()[0], "great");
+    await ui.click("Send");
+    expect(ui.sent()).toEqual([["Send", { feedback: { $fb: { value: "great" } } }]]);
+  });
+
+  it("omits an edited conditional field while hidden and restores it when shown", async () => {
+    const ui = mount(
+      `$show = true
+root = Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Toggle", @Set($show, !$show)), Button("Send")])`,
+    );
+    ui.type(ui.inputs()[1], "old");
+    await ui.click("Toggle");
+    await ui.click("Send");
+    expect(ui.events[0].formState?.root).toEqual({
+      Name: { value: "Ann" },
+      $show: { value: false },
+    });
+    await ui.click("Toggle");
+    expect(ui.inputs()[1].value).toBe("old");
+  });
+
+  it("omits an edited field hidden by the same action in an inline form", async () => {
+    const ui = mount(
+      `$show = true
+root = Card([Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Send", Action([@Set($show, false), @ToAssistant("done")]))])])`,
+    );
+    ui.type(ui.inputs()[1], "old");
+    await ui.click("Send");
+    expect(ui.sent()).toEqual([
+      ["done", { Form: { Name: { value: "Ann" }, $show: { value: false } } }],
+    ]);
+  });
+
+  it("leaves a saved hidden answer out when reopening a named form", async () => {
+    const ui = mount(
+      `$show = false
+root = Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Send")])`,
+      { root: { Extra: { value: "old" } } },
+    );
+    await ui.click("Send");
+    expect(ui.sent()).toEqual([["Send", { root: { Name: { value: "Ann" } } }]]);
+  });
+
+  it("reads the computed total and quantity together at each send", async () => {
+    const ui = mount(
+      `$n = 1
+root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistant("before"), @Set($n, 2), @ToAssistant("after")]))])`,
+    );
+    await ui.click("Go");
+    expect(ui.sent()).toEqual([
+      ["before", { root: { Total: { value: 10 }, $n: { value: 1 } } }],
+      ["after", { root: { Total: { value: 20 }, $n: { value: 2 } } }],
+    ]);
+  });
+
+  it("sends a corrected binding immediately but suppresses an identical repeat", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ui = mount(`$v = ""\nroot = Form([Input($v, "Name"), Button("Send")])`);
+    ui.type(ui.inputs()[0], "hello");
+    await ui.click("Send");
+    later(100);
+    ui.type(ui.inputs()[0], "world");
+    await ui.click("Send");
+    later(500);
+    await ui.click("Send");
+    expect(ui.events).toHaveLength(2);
+    expect(ui.events[1].formState).toEqual({ root: { $v: { value: "world" } } });
+  });
+
   it("sends only its own values beside another form (R01)", async () => {
     const ui = mount(
       `$fb = ""\npay = Form([Input("", "Card number"), Button("Pay", @ToAssistant("pay"))])\nfeedback = Form([Input($fb, "Feedback"), Button("Send feedback", @ToAssistant("feedback"))])\nroot = Col([pay, feedback])`,

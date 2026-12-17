@@ -6,11 +6,10 @@ import {
   useFormName,
   useGetFieldValue,
   useIsStreaming,
-  useStateField,
 } from "@openuidev/react-lang";
 import { useEffect, useRef, useState } from "react";
 import { Timer as TimerView } from "../../components/Timer";
-import { useFieldName } from "../controls";
+import { useField, useFieldName } from "../controls";
 import { TimerSchema } from "./schema";
 
 export * from "./schema";
@@ -49,7 +48,7 @@ export const Timer = defineComponent({
     "Countdown with start, pause and reset. It counts the bound seconds down to 0, so other statements can react, e.g. $left == 0.",
   component: function TimerBinding({ props, statementId }) {
     const name = useFieldName(props.label, statementId, "Timer");
-    const field = useStateField(name, props.seconds);
+    const field = useField(name, props.seconds);
     const streaming = useIsStreaming();
     const seconds = typeof field.value === "number" ? field.value : Number(field.value);
     const getValue = useGetFieldValue();
