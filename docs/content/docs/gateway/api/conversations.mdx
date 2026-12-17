@@ -32,7 +32,7 @@ const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   conversation: conversation.id,
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   store: true,
   stream: true,
 });

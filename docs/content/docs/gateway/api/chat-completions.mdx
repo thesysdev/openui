@@ -39,7 +39,7 @@ import library from "./openui.spec.json";
 const completion = await gateway.chat.completions.create({
   model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
+    { role: "system", content: generateSystemPrompt({ library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
   ],
   stream: true,

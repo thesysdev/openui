@@ -98,22 +98,17 @@ const prompt = generateSystemPrompt({
 
 ### OpenUI Cloud
 
-Pass `cloud: true` to emit Cloud's managed config block instead of a local prompt. OpenUI Cloud
-assembles the real system prompt on the server.
+Send OpenUI Cloud the same prompt as above. Cloud reads your library from it, then validates and
+repairs the output against it. Every prompt option works.
+
+`cloud: true` still works. It emits Cloud's managed config block instead of the full prompt and keeps
+only `preamble`, `examples` and `additionalRules`. Without a library it uses Cloud's built-in chat
+library:
 
 ```ts
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
-// Built-in Cloud chat library
 const instructions = generateSystemPrompt({ cloud: true });
-
-// Using your own library (the `.spec.json` from `openui generate`)
-const myLibraryPrompt = generateSystemPrompt({
-  cloud: true,
-  library: librarySpec,
-  promptOptions: { preamble: "You build dashboards for Acme." },
-  instructions: "Be terse.",
-});
 ```
 
 Enable managed slides and reports with `artifactTool` from the Cloud subpath:

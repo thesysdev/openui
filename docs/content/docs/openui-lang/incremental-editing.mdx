@@ -83,7 +83,7 @@ const systemPrompt = generateSystemPrompt({
 
 **`inlineMode`** lets the model answer with text next to the code. The parser reads code from ` ```openui-lang ` fences and treats everything else as text. The model can say "I added a pie chart for the status breakdown" before the patch, so the user knows what changed.
 
-Gateway builds its own prompt and drops `editMode` and `inlineMode`. Build the prompt in your backend to use edit mode. See [System Prompts](/docs/openui-lang/system-prompts).
+Gateway takes the same prompt, so `editMode` and `inlineMode` work there too. See [System Prompts](/docs/openui-lang/system-prompts).
 
 ## Complete example
 
