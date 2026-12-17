@@ -60,7 +60,7 @@ const rowDir = (item: ReactNode) => {
     ? /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(letter)
       ? "rtl"
       : "ltr"
-    : "auto";
+    : undefined;
 };
 
 const isStep = (marker: string | null) => !!marker && /^[0-9A-Za-z]{1,2}$/.test(marker);

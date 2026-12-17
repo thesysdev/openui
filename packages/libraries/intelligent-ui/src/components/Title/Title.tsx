@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
+import { autoDir } from "../../shared/dir";
 import { type Color, fgText } from "../../shared/props";
 import { names, titleStyles } from "./title.styles";
 
@@ -18,7 +19,7 @@ const Title = forwardRef<HTMLDivElement, TitleProps>(
     return (
       <div
         ref={ref}
-        dir="auto"
+        dir={autoDir(children)}
         role="heading"
         aria-level={HEADING_LEVEL[sizeName] ?? 3}
         className={clsx(

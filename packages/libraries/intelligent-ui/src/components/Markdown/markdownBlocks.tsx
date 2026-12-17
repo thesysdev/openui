@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
+import { autoDir } from "../../shared/dir";
 import { webUrl } from "../../shared/url";
 import { Code } from "../Code";
 import { names as linkNames, linkStyles } from "../Link/link.styles";
@@ -227,7 +228,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
         switch (b.kind) {
           case "p":
             return (
-              <p key={k} dir="auto" className={block}>
+              <p key={k} dir={autoDir(b.text)} className={block}>
                 {inline(b.text, k)}
               </p>
             );
@@ -235,7 +236,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
             return (
               <blockquote
                 key={k}
-                dir="auto"
+                dir={autoDir(b.text)}
                 className={clsx(block, markdownStyles.quote, names.quote)}
               >
                 {inline(b.text, k)}
@@ -276,6 +277,7 @@ export function MarkdownBlocks({ text }: { text: string }) {
             );
           case "list": {
             const list = clsx(block, markdownStyles.list, names.list);
+            const listDir = autoDir(b.items.map((item) => item.text).join(" "));
             const items = b.items.map((item, j) => (
               <li
                 key={j}
@@ -296,11 +298,11 @@ export function MarkdownBlocks({ text }: { text: string }) {
             ));
             return b.ordered ? (
               // The list takes its direction from its text, so its numbers sit on the padded side.
-              <ol key={k} start={b.start} dir="auto" className={list}>
+              <ol key={k} start={b.start} dir={listDir} className={list}>
                 {items}
               </ol>
             ) : (
-              <ul key={k} dir="auto" className={list}>
+              <ul key={k} dir={listDir} className={list}>
                 {items}
               </ul>
             );
