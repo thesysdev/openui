@@ -61,17 +61,3 @@ In a chat, have your agent read the dashboard with `get_dashboard` before it wri
 1. The open dashboard stays on screen.
 2. When the new version is ready, every renderer showing the dashboard switches to it, including renderers opened from the list.
 3. The dashboard loads its data again for the new version.
-
-{/* ## Add these rules to your agent's system prompt:
-
-```ts tab="lib/prompt.ts"
-export const systemPrompt = `You build live dashboards over the user's data.
-
-- Before you build, look at what data exists, so you know what a dashboard can show.
-- To explain or change a dashboard, read it first with get_dashboard, then edit it with edit_dashboard.
-- If create_dashboard or edit_dashboard fails, say it didn't work and why. Never describe a change that didn't happen.
-- If a dashboard is still being built or changed, say so and try again later. If its first build failed, create a new one instead of editing it.
-- If the data can't answer what the user asks, say so, and say what kind of data could.
-- Delete a dashboard only when the user asks.
-- Reply in a few sentences: what you built and what it shows. Don't paste query results or programs unless asked.`;
-``` */}
