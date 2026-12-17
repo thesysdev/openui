@@ -113,7 +113,8 @@ export const FloatingDatePickerRenderer = ({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // An Escape the month or year menu already used closes only that menu.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setIsOpen(false);
       containerRef.current?.querySelector<HTMLElement>(`.${names.trigger}`)?.focus();
     };

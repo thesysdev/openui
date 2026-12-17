@@ -4,6 +4,8 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
 
 /** In a radiogroup, arrow keys move to and pick the next option, Home and End the ends, as native radios do. */
 export function moveRadio(event: KeyboardEvent<HTMLElement>) {
+  // Alt+Left is the browser's Back, and Ctrl or Cmd with an arrow belong to the browser too.
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
   const radios = [
     ...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)'),
   ];
