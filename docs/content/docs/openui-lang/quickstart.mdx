@@ -296,11 +296,10 @@ Update the `instructions` field inside `createParams`:
 
 <CopyableDiff
   code={`-instructions: generateSystemPrompt({ cloud: true }),
-+instructions: generateSystemPrompt({
-+  cloud: true,
-+  library: recipeLibrarySpec,
-+  instructions: recipeInstructions,
-+}),`}
++instructions: [
++  generateSystemPrompt({ library: recipeLibrarySpec }),
++  recipeInstructions,
++].join("\\n\\n"),`}
 />
 
 Finally, update `src/components/cloud-chat.tsx`:

@@ -24,7 +24,7 @@ import library from "./openui.spec.json";
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Research the market and summarize the most important changes.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   tools: [
     { type: "web_search" },
     { type: "image_search" } as unknown as Tool,
