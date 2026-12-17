@@ -28,7 +28,7 @@ Its mid-turn activity (reasoning and tool runs) surfaces as cards too.
 | ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Frontend         | `src/app/page.tsx`                | A single `<AgentInterface>` wired with `fetchLLM({ streamAdapter: openAIReadableStreamAdapter(), messageFormat: openAIMessageFormat })` and `openuiLibrary`. |
 | Bridge route     | `src/app/api/chat/route.ts`       | Drives a pi `AgentSession` against OpenUI Gateway Completions and re-emits its events as NDJSON OpenAI chunks (`delta.content` is OpenUI Lang).              |
-| Session registry | `src/lib/pi-session.ts`           | One persistent `AgentSession` per chat thread, keyed by `threadId`. Injects `generateSystemPrompt({ library, promptOptions })` and the Gateway model.                       |
+| Session registry | `src/lib/pi-session.ts`           | One persistent `AgentSession` per chat thread, keyed by `threadId`. Injects `generateSystemPrompt({ library, promptOptions })` and the Gateway model.        |
 | Agent            | `@earendil-works/pi-coding-agent` | The pi coding agent: `read` / `bash` / `edit` / `write` on the workspace you choose at launch.                                                               |
 
 Everything runs in **one Next.js process**: the App-Router route _is_ the backend. The pi SDK is embedded directly (no separate server), so there is no second service and no CORS. Each chat thread maps to one persistent pi `AgentSession`, so multi-turn context is preserved.
