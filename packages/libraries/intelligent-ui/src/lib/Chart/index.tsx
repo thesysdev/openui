@@ -37,17 +37,29 @@ const categoryOf = (rows: Row[], x?: string): string => {
   );
 };
 
-/** Value keys, defaulting to every numeric column that is not the category. */
+const readsAsNumbers = (rows: Row[], key: string): boolean =>
+  rows.some((row) => toNumber(row[key]) !== null) &&
+  rows.every((row) => toNumber(row[key]) !== null || BLANK.test(String(row[key] ?? "")));
+
+/** Number strings that name rather than measure: a code with a leading zero, a phone-length run, years. */
+const readsAsLabels = (rows: Row[], key: string): boolean => {
+  const values = rows.map((row) => String(row[key] ?? "").trim()).filter((v) => !BLANK.test(v));
+  return (
+    values.some((v) => /^0\d|^\d{7,}$/.test(v)) || values.every((v) => /^(19|20)\d\d$/.test(v))
+  );
+};
+
+/** Value keys, defaulting to every column of numbers, or of number strings that are not labels. */
 const seriesOf = (rows: Row[], category: string, series?: string[]): string[] => {
   if (series?.length) return series;
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter((k) => k !== category);
   const numbers = keys.filter((k) => rows.some((row) => typeof row[k] === "number"));
-  if (numbers.length) return numbers;
-  return keys.filter(
-    (k) =>
-      rows.some((row) => toNumber(row[k]) !== null) &&
-      rows.every((row) => toNumber(row[k]) !== null || BLANK.test(String(row[k] ?? ""))),
+  if (!numbers.length) return keys.filter((k) => readsAsNumbers(rows, k));
+  // Number strings come after the real numbers, so a pie's value and series colours stay put.
+  const strings = keys.filter(
+    (k) => !numbers.includes(k) && readsAsNumbers(rows, k) && !readsAsLabels(rows, k),
   );
+  return [...numbers, ...strings];
 };
 
 /** Narrow each row to the category plus the chosen series, so unrelated columns are not plotted. */
