@@ -708,6 +708,104 @@ describe("a field bound to an item of a $var", () => {
     msg.unmount();
   });
 
+  describe("a value saved under the field's name before item bindings", () => {
+    const tick = () => new Promise((resolve) => setTimeout(resolve));
+    function withSaved(response: string, saved: Record<string, unknown>) {
+      const msg = createHeadlessRenderer({});
+      msg.update({ response, isStreaming: false, library: lib });
+      const writes: string[] = [];
+      const field = (i: number, name: string) => {
+        const view = msg.view()!;
+        return resolveStateField(
+          name,
+          child(msg.tree()!.root, i).props.value,
+          view.store,
+          view.evaluationContext,
+          (key) => saved[key],
+          (key, value) => {
+            writes.push(key);
+            saved[key] = value;
+          },
+        );
+      };
+      return { msg, field, writes, store: () => msg.view()!.store };
+    }
+
+    it("moves into the item once, then a reset wins", async () => {
+      const saved: Record<string, unknown> = { Done: true };
+      const { msg, field, store } = withSaved(
+        '$items = [false]\nroot = Group([Choice("a", $items[0])])',
+        saved,
+      );
+      expect(field(0, "Done").value).toBe(true);
+      await tick();
+      expect(store().get("$items")).toEqual([true]);
+      expect(saved.Done).toBe(null);
+      store().set("$items", [false]);
+      expect(field(0, "Done").value).toBe(false);
+      await tick();
+      expect(store().get("$items")).toEqual([false]);
+      msg.unmount();
+    });
+
+    it("wins over the item's declared value", async () => {
+      const saved: Record<string, unknown> = { Diet: "Vegan" };
+      const { msg, field, store } = withSaved(
+        '$guest = {diet: "None"}\nroot = Group([Choice("a", $guest.diet)])',
+        saved,
+      );
+      expect(field(0, "Diet").value).toBe("Vegan");
+      await tick();
+      expect(store().get("$guest")).toEqual({ diet: "Vegan" });
+      expect(field(0, "Diet").value).toBe("Vegan");
+      msg.unmount();
+    });
+
+    it("keeps every field's value when several share one list", async () => {
+      const saved: Record<string, unknown> = { A: "Ann", B: "Bo" };
+      const { msg, field, store } = withSaved(
+        '$names = ["", ""]\nroot = Group([Choice("a", $names[0]), Choice("b", $names[1])])',
+        saved,
+      );
+      field(0, "A");
+      field(1, "B");
+      await tick();
+      expect(store().get("$names")).toEqual(["Ann", "Bo"]);
+      field(0, "A").setValue("Cy");
+      expect(store().get("$names")).toEqual(["Cy", "Bo"]);
+      msg.unmount();
+    });
+
+    it("treats false and an empty string as real values once moved", async () => {
+      const saved: Record<string, unknown> = { Done: true };
+      const { msg, field, store } = withSaved(
+        '$items = [true]\nroot = Group([Choice("a", $items[0])])',
+        saved,
+      );
+      field(0, "Done").setValue(false);
+      expect(store().get("$items")).toEqual([false]);
+      expect(field(0, "Done").value).toBe(false);
+      await tick();
+      expect(store().get("$items")).toEqual([false]);
+      msg.unmount();
+    });
+
+    it("writes nothing when nothing was saved or the list is not there yet", async () => {
+      const none = withSaved('$items = [false]\nroot = Group([Choice("a", $items[0])])', {});
+      expect(none.field(0, "Done").value).toBe(false);
+      await tick();
+      expect(none.writes).toEqual([]);
+      expect(none.store().get("$items")).toEqual([false]);
+      none.msg.unmount();
+      const early = withSaved('root = Group([Choice("a", $items[0])])', { Done: true });
+      expect(early.field(0, "Done").value).toBe(true);
+      await tick();
+      expect(early.writes).toEqual([]);
+      expect(early.store().get("$items")).toBeNull();
+      early.msg.unmount();
+    });
+  });
+
   it("follows an index held in another $var", async () => {
     const { msg, field, state } = render(
       ["$i = 1", '$names = ["a", "b"]', 'root = Group([Choice("a", $names[$i])])'].join("\n"),
