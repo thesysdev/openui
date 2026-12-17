@@ -1,11 +1,12 @@
 import { Chip } from "@/components/charts/primitives";
 import viz from "@/components/charts/viz.module.css";
 import { MarketingTable } from "@/components/marketing-table";
+import { DASHBOARDS_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { Check, X } from "@phosphor-icons/react/dist/ssr";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import gatewayStyles from "../cloud/gateway/page.module.css";
-import { AgentPicker, DASHBOARDS_SETUP_PROMPT } from "../components/AgentPicker/AgentPicker";
+import { AgentPicker } from "../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../components/Button/BevelButton";
 import landing from "../components/ProductLanding.module.css";
 import homeStyles from "../page.module.css";

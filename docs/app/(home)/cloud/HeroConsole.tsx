@@ -298,7 +298,8 @@ function Debug() {
 
 /* The sidebar, in hairline-split groups without labels: Home, the app's
    pages with Errors open, billing, then the organization. */
-const NAV: ([ComponentType, string] | null)[] = [
+/* The console's sidebar, shared with the Observability hero. */
+export const NAV: ([ComponentType, string] | null)[] = [
   [House, "Home"],
   null,
   [ChartColumn, "Activity"],

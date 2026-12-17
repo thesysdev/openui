@@ -33,32 +33,13 @@
   margin-bottom: 20px;
 }
 
-/* Three checks in the proof line's place: one row, wrapping on narrow
-   screens. The check is the one green on the page: it says done. */
-.heroChecks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
+/* One plain sentence in the proof line's place, in the lead's size and
+   grey. */
+.heroLine {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.heroChecks li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-size: var(--home-lead-size);
   line-height: 1.4;
   color: var(--openui-text-neutral-secondary);
-}
-/* The closing phrase joins the last check instead of standing apart: the
-   list's 28px gap is pulled in to a word space before the dash. */
-.heroChecks .heroChecksTail {
-  margin-left: -22px;
-}
-.heroChecks svg {
-  flex: none;
-  color: var(--cloud-green);
 }
 
 /* Fits the shuffle's slot to the line, as the home page's Lang headline does,
@@ -267,6 +248,11 @@
 .bannerWindow {
   inset: 48px 32px -1px 0;
 }
+/* A picture that fades out towards the copy on its left, window and
+   all. */
+.fadeLeft {
+  mask-image: linear-gradient(to right, transparent, #000 30%);
+}
 /* A screen instead hangs from the card's top edge, clipped there, and
    shows its foot: the mirror of the window above, the same 48px off the
    card's bottom, and narrower, at a screen's proportions. Stacked, there is no card edge above it, so it shows
@@ -425,12 +411,12 @@
   .agentButton.agentButton {
     max-width: none;
   }
-  /* Phones skip the hero's checks: the headline and the console carry it.
-     Their wrapper stays as the gap between the buttons and the console. */
-  .heroChecks {
+  /* Phones skip the hero's sentence: the headline and the console carry it.
+     Its wrapper stays as the gap between the buttons and the console. */
+  .heroLine {
     display: none;
   }
-  :has(> .heroChecks) {
+  :has(> .heroLine) {
     margin: 40px 0 0;
   }
 }

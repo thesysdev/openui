@@ -32,7 +32,8 @@ export function AutofixSection({
   content?: {
     title: ReactNode;
     description: ReactNode;
-    action: { label: string; href: string };
+    /* Leave it out for a banner with no button of its own. */
+    action?: { label: string; href: string };
     visual?: ReactNode;
   };
 }) {
@@ -89,12 +90,12 @@ export function AutofixSection({
             {content?.description ??
               "Keep your existing model calls, direct or through AI gateways. Add one Autofix API call to repair invalid generations before users see them."}
           </p>
-          {!actionOnRight && (
+          {!actionOnRight && (!content || content.action) && (
             <BevelButton
               className={styles.cta}
               variant="secondary"
-              href={content?.action.href ?? "/docs/autofix"}
-              label={content?.action.label ?? "View docs"}
+              href={content?.action?.href ?? "/docs/autofix"}
+              label={content?.action?.label ?? "View docs"}
               badge={<ArrowRight size={16} weight="bold" />}
             />
           )}
@@ -105,8 +106,8 @@ export function AutofixSection({
             <BevelButton
               className={styles.cta}
               variant="secondary"
-              href={content?.action.href ?? "/docs/autofix"}
-              label={content?.action.label ?? "View docs"}
+              href={content?.action?.href ?? "/docs/autofix"}
+              label={content?.action?.label ?? "View docs"}
               badge={<ArrowRight size={16} weight="bold" />}
             />
           </div>

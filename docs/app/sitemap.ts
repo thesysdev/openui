@@ -11,7 +11,7 @@ const STATIC_PATHS = [
   "/champions",
   "/cloud/gateway",
   "/cloud/gateway/models",
-  "/cloud/observability",
+  "/cloud/review",
   "/openclaw-os",
   "/blog",
   "/benchmarks",

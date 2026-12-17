@@ -1,0 +1,46 @@
+/* The open page in the hero's console: it fills the main column edge to
+   edge, past the column's own padding, and is zoomed a touch so its type
+   holds up at the scene's scale, as Monitor's events view is in the
+   reliability hero. Its cards take the console's white. */
+.page {
+  --view-card: var(--c-card);
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: -24px -30px 0;
+  zoom: 1.12;
+  animation: rise 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* The layer the trace drawer opens on: the whole screen, over the sidebar
+   and the open page, at the page's zoom and in the console's white. */
+.overlay {
+  --view-card: var(--c-card);
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  zoom: 1.12;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation: none;
+  }
+}
+
+/* Four steps where the reliability hero has three: one column each above
+   phones, which show one step at a time. */
+@media (min-width: 768px) {
+  .points.points.points {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

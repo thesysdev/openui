@@ -503,9 +503,8 @@
 
   position: relative;
   display: block;
-  aspect-ratio: 284 / 160;
-  /* Also clips the hover zoom to the corners. The art's 12px corners are authored
-     at the 284px slot width, so at the rendered card width they land at ~10px. */
+  aspect-ratio: 3 / 2;
+  /* Also clips the hover zoom to the corners. */
   overflow: hidden;
   border-radius: 10px;
 }
@@ -526,21 +525,14 @@
   pointer-events: none;
 }
 
-/* The art is authored at the slot's exact 284:160 ratio, so it is drawn whole
+/* The art is drawn at the slot's exact 3:2 ratio, so it fills it whole
    rather than cropped — object-fit: cover would silently trim a mismatched
-   export instead of making the mismatch obvious. */
+   drawing instead of making the mismatch obvious. Zoom stays on transform. */
 .dropdownPreviewImage {
-  /* Oversized by 1px on every side and clipped by the container, cropping off the
-     artwork's own baked edge stroke so the container's ::after stroke is the only
-     one. Zoom stays on transform so it composes with this sizing. */
   position: absolute;
-  top: -1px;
-  left: -1px;
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  /* Global reset caps img at max-width:100%, which would clamp the width back to
-     the container and undo the horizontal crop — opt out. */
-  max-width: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: fill;
   transition: transform 0.25s ease;
 }

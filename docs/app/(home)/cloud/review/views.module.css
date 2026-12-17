@@ -1,0 +1,1872 @@
+/* The console's observability pages, as stills. Drawn like Monitor's events
+   view: ink, washes and hairlines, with colour only where it means
+   something: the selected answer's blue ring, an @mention, the model
+   call's bar, a passing status. */
+.view {
+  --v-edge: var(--home-hairline);
+  --v-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 4%, transparent);
+  --v-active: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  --v-side: color-mix(in srgb, var(--openui-text-neutral-primary) 2.5%, transparent);
+  --v-faint: color-mix(in srgb, var(--openui-text-neutral-primary) 42%, transparent);
+  --v-sub: var(--openui-text-neutral-secondary);
+  --v-card: var(--view-card, var(--openui-foreground));
+  --v-blue: var(--openui-interactive-accent-default, #2563eb);
+  --v-blue-ink: var(--v-blue);
+  --v-teal: #0d9488;
+  --v-green: var(--cloud-green, #16a34a);
+  --v-red: var(--openui-text-danger-primary, #dc2626);
+  --v-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 20px -12px rgba(0, 0, 0, 0.12);
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: var(--view-pad, 18px 20px 0);
+  font-family: var(--home-font-text);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--openui-text-neutral-primary);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+:global([data-theme="dark"]) .view {
+  --v-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  --v-active: color-mix(in srgb, var(--openui-text-neutral-primary) 8%, transparent);
+  --v-side: color-mix(in srgb, var(--openui-text-neutral-primary) 3%, transparent);
+  --v-card: var(--view-card, color-mix(in srgb, var(--openui-foreground), #fff 3%));
+  /* The frame, the note bar and the buttons keep the accent's full
+     saturation on dark; only blue text lightens, to stay legible. */
+  --v-blue-ink: color-mix(in srgb, var(--openui-interactive-accent-default, #2563eb), #fff 30%);
+  --v-teal: #2dd4bf;
+  --v-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -12px rgba(0, 0, 0, 0.5);
+}
+.view svg {
+  flex: none;
+}
+
+/* ---------- Shared pieces ---------- */
+
+/* A page's title, then its range and the view, filter and refresh
+   buttons. Sized in em, as the Errors header is. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 14px;
+}
+.pageTitle {
+  font-family: var(--home-font-display);
+  font-size: 1.4em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-left: auto;
+}
+/* The range chip is the icon buttons' height and corner exactly: both are
+   sized at the toolbar's own type size, and only its label steps down. */
+.range {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 2.2em;
+  padding: 0 0.75em;
+  border: 1px solid var(--v-edge);
+  border-radius: 0.6em;
+  background: var(--v-card);
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.range b {
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+}
+.range svg,
+.icon svg {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--openui-text-neutral-tertiary, var(--v-faint));
+}
+/* The page's action: the icon buttons' height and corner, in ink, as the
+   reliability console's "Fix with agent" is. */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 2.2em;
+  padding: 0 0.85em 0 0.75em;
+  border-radius: 0.6em;
+  background: var(--openui-text-neutral-primary);
+  font-weight: 500;
+  color: var(--v-card);
+  white-space: nowrap;
+}
+.primary svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+/* Pressed: its ink a step deeper, a soft ring of its own colour around
+   it, as the reliability page draws it. */
+.primary[data-pressed] {
+  background: color-mix(in srgb, var(--openui-text-neutral-primary), #000 18%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--openui-text-neutral-primary) 14%, transparent);
+}
+:global([data-theme="dark"]) .primary[data-pressed] {
+  background: color-mix(in srgb, var(--openui-text-neutral-primary), #000 12%);
+}
+/* Every icon button the same soft square. */
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border: 1px solid var(--v-edge);
+  border-radius: 0.6em;
+  background: var(--v-card);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--v-edge);
+  border-radius: 5px;
+  background: var(--v-card);
+}
+.mark svg {
+  width: 11px;
+  height: 11px;
+}
+/* Each model's mark in its brand colour, as the homepage's model line
+   draws them. */
+.mark[data-mark="anthropic"] {
+  color: #d97757;
+}
+.mark[data-mark="gemini"] {
+  color: #4285f4;
+}
+
+.stamp {
+  font-size: 12px;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.stamp i {
+  margin-left: 4px;
+  font-style: normal;
+  color: var(--v-faint);
+}
+
+.endpoint {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.endpoint i {
+  margin: 0 1px;
+  font-style: normal;
+  color: var(--v-faint);
+}
+
+/* A session's title as a link: a dotted underline, as the console draws
+   one. */
+.link {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--v-faint);
+  text-underline-offset: 3px;
+}
+
+/* Avatars are the one round thing. */
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tone);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+  color: #fff;
+}
+.avatar[data-tone="violet"] {
+  --tone: #7c5cff;
+}
+.avatar[data-tone="green"] {
+  --tone: #16a37f;
+}
+.avatar[data-tone="amber"] {
+  --tone: #d9822b;
+}
+.avatar[data-tone="slate"] {
+  --tone: #5b6472;
+}
+
+.mention {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--v-blue) 14%, transparent);
+  font-weight: 500;
+  color: var(--v-blue-ink);
+}
+
+/* ---------- Tables: sessions and annotations ---------- */
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  column-gap: 18px;
+}
+.head {
+  min-height: 40px;
+  border-bottom: 1px solid var(--v-edge);
+  font-size: 11.5px;
+  color: var(--v-faint);
+}
+.row {
+  height: 42px;
+  border-bottom: 1px solid var(--v-edge);
+  font-size: 12.5px;
+}
+.row > span {
+  min-width: 0;
+}
+/* The session the next card opens: a soft wash, inset from the edges so
+   its corners round. */
+.row[data-active="true"] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  border-bottom-color: transparent;
+  background: var(--v-active);
+}
+
+/* The header's stats: a column's name, then its total in ink. */
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.stat b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+}
+.spark {
+  width: 64px;
+  height: 18px;
+  overflow: visible;
+}
+.spark polyline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--openui-text-neutral-primary) 55%, transparent);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Where a list runs past its window's bottom edge (the sessions card, and
+   the annotations set up for a fix, on the page and in the console), its
+   last rows fade out rather than stop at a hard cut. */
+.fadeRows {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 128px), transparent);
+}
+
+.sessions {
+  --cols: minmax(0, 2.4fr) 112px minmax(0, 1.1fr) 84px 84px 124px;
+}
+/* The counts read right-aligned, header and all, with room before the
+   next column's dates. */
+.sessions [data-col="num"],
+.sessions [data-col="errors"] {
+  justify-content: flex-end;
+  padding-right: 20px;
+}
+.sessions .num {
+  padding-right: 20px;
+  text-align: right;
+}
+/* A session's errors: a red dot and the count in ink when there were any,
+   a quiet 0 when there were none. */
+.errors {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  color: var(--v-faint);
+}
+.errors[data-some] {
+  color: var(--openui-text-neutral-primary);
+}
+.errors i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--v-red);
+}
+
+/* Review status: a soft wash of its colour, a dot, and the label in a
+   deeper shade of it. The tabs above the list and the chips in its rows
+   are the one treatment. */
+.statusTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.statusTabs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.statusTabs > span[data-active="true"] {
+  background: var(--v-active);
+  color: var(--openui-text-neutral-primary);
+}
+.statusTabs b {
+  font-weight: 600;
+  opacity: 0.7;
+}
+.statusChip[data-tone="amber"] {
+  --tone: #d97706;
+  --tone-ink: #b45309;
+}
+.statusChip[data-tone="blue"] {
+  --tone: var(--v-blue);
+  --tone-ink: var(--v-blue-ink);
+}
+.statusChip[data-tone="green"] {
+  --tone: #16a34a;
+  --tone-ink: #15803d;
+}
+:global([data-theme="dark"]) .statusChip[data-tone="amber"] {
+  --tone: #f59e0b;
+  --tone-ink: #fbbf24;
+}
+:global([data-theme="dark"]) .statusChip[data-tone="green"] {
+  --tone: #22c55e;
+  --tone-ink: #4ade80;
+}
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tone-ink);
+  white-space: nowrap;
+}
+.statusChip::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.statusTabs > .statusChip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--tone-ink);
+}
+.none {
+  color: var(--v-faint);
+}
+.titleCell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.titleCell svg {
+  width: 14px;
+  height: 14px;
+  color: var(--v-faint);
+}
+.titleCell > span,
+.titleCell > u {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.titleCell > u {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--v-faint);
+  text-underline-offset: 3px;
+}
+.models {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.models .mark + .mark {
+  margin-left: -3px;
+}
+.num {
+  color: var(--v-sub);
+}
+
+.notes {
+  --cols: minmax(0, 2.5fr) minmax(0, 1.25fr) 72px;
+}
+.notes .row {
+  height: 46px;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note > b {
+  flex: none;
+  font-weight: 600;
+}
+.noteText {
+  overflow: hidden;
+  color: var(--v-sub);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.when {
+  font-size: 12px;
+  color: var(--v-faint);
+  white-space: nowrap;
+}
+
+/* Set up for the coding agent: a checkbox column leads, picked ones in
+   ink. */
+.notes[data-pick] {
+  --cols: 14px minmax(0, 2.5fr) minmax(0, 1.25fr) 72px;
+}
+.pick {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--openui-text-neutral-primary) 24%, transparent);
+  border-radius: 4px;
+  background: var(--v-card);
+  color: var(--v-card);
+}
+.pick[data-state] {
+  border-color: transparent;
+  background: var(--openui-text-neutral-primary);
+}
+.pick svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 3.5;
+}
+
+/* What "Fix with agent" opens: a modal centred on the dimmed screen. The
+   reliability page's popover, in this view's inks, with a title and a
+   close as a dialog has. */
+.fixLayer {
+  display: grid;
+  place-items: center;
+}
+.modal {
+  --pop: var(--v-card);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 520px;
+  border: 1px solid var(--v-edge);
+  border-radius: 14px;
+  background: var(--pop);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 24px 56px -20px rgba(0, 0, 0, 0.3);
+  font-size: 12.5px;
+}
+:global([data-theme="dark"]) .modal {
+  --pop: color-mix(in srgb, var(--v-card), #fff 4%);
+
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 24px 56px -20px rgba(0, 0, 0, 0.7);
+}
+/* The title, inset as the hint under the prompt is, and the close. */
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 0 14px;
+}
+/* Under the prompt, what goes with it: its label, inset as the title
+   and the hint are, then the sessions as a count in the @mentions' blue. */
+.context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 0 14px;
+  font-size: 12px;
+  color: var(--v-faint);
+}
+.contextChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px 0 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--v-blue) 14%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--v-blue-ink);
+  white-space: nowrap;
+}
+.contextChip svg {
+  width: 11px;
+  height: 11px;
+}
+.modalTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+.modalHead .icon {
+  background: var(--pop);
+}
+.modalHead .icon svg {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--v-faint);
+}
+.agents {
+  display: flex;
+  align-self: flex-start;
+  gap: 2px;
+  margin: 10px 12px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--v-wash);
+}
+.agents > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-weight: 500;
+  color: var(--v-sub);
+}
+.agents > span[data-active] {
+  background: var(--pop);
+  box-shadow:
+    0 0 0 1px var(--v-edge),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--openui-text-neutral-primary);
+}
+.agents img {
+  width: 14px;
+  height: 14px;
+}
+/* OpenAI's mark sits inside a padded square: a size up so it reads as
+   large as the others. */
+.agents img[data-wide] {
+  width: 19px;
+  height: 19px;
+  margin: -2.5px;
+}
+:global([data-theme="dark"]) .agents img[data-ink] {
+  filter: invert(1);
+}
+.prompt {
+  display: flex;
+  flex-direction: column;
+  margin: 10px 12px 0;
+  padding: 11px 14px;
+  border: 1px solid var(--v-edge);
+  border-radius: 10px;
+  background: var(--v-wash);
+  font-size: 13px;
+  line-height: 1.55;
+}
+/* The prompt's text, cut at a few lines and fading out, so the box says
+   there is more to it than shows. */
+.promptText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
+/* The section card's window is shorter than the console's screen, so
+   there the prompt shows a few lines less before it fades. */
+.fixLayer:not([data-timed]) .promptText {
+  max-height: 124px;
+}
+.prompt ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.prompt li b {
+  font-weight: 600;
+}
+.prompt li > span {
+  display: block;
+  color: var(--v-sub);
+}
+.prompt li::marker {
+  color: var(--v-faint);
+}
+.prompt code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.modalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px 12px 14px;
+  border-top: 1px solid var(--v-edge);
+}
+.hint {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--v-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The one action, in ink like "Fix with agent". */
+.copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 11px;
+  border-radius: 8px;
+  background: var(--openui-text-neutral-primary);
+  font-weight: 500;
+  color: var(--pop);
+  white-space: nowrap;
+}
+.copy svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Narrower windows drop the last message, then the errors, the header
+   and the models' names. */
+@container (max-width: 880px) {
+  .sessions {
+    --cols: minmax(0, 2.2fr) 112px minmax(0, 1.1fr) 84px 84px;
+  }
+  .sessions [data-col="last"] {
+    display: none;
+  }
+}
+@container (max-width: 600px) {
+  .sessions {
+    --cols: minmax(0, 1fr) auto auto 28px;
+  }
+  .sessions [data-col="errors"],
+  .sessions .head {
+    display: none;
+  }
+  .sessions .num {
+    padding-right: 0;
+  }
+  .modelName {
+    display: none;
+  }
+  .notes {
+    --cols: minmax(0, 1fr) 56px;
+  }
+  .notes [data-col="session"],
+  .notes .head {
+    display: none;
+  }
+  .notes[data-pick] {
+    --cols: 14px minmax(0, 1fr) 56px;
+  }
+}
+
+/* ---------- One session ---------- */
+
+/* The session page: its title bar, then the conversation on a grey ground
+   beside the panel of its details or its notes. */
+.replay {
+  --view-pad: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+.replayTop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 16px 0 14px;
+  border-bottom: 1px solid var(--v-edge);
+}
+.back {
+  width: 16px;
+  height: 16px;
+  color: var(--v-faint);
+}
+.replayTitle {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.replayTop .tools {
+  flex: none;
+}
+.replayBody {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+
+.turn {
+  flex: none;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--v-edge);
+  border-radius: 12px;
+  background: var(--v-card);
+  box-shadow: var(--v-shadow);
+}
+.turn p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.turnLabel {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--v-faint);
+}
+.turnKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-weight: 500;
+}
+.turnKind svg {
+  width: 12px;
+  height: 12px;
+}
+/* The tool call between turns: a strip washed in the tool's amber, as
+   the trace colours its tool span. */
+.call {
+  --tool: #d97706;
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tool) 8%, transparent);
+  font-size: 12px;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+:global([data-theme="dark"]) .call {
+  --tool: #f59e0b;
+}
+.call svg {
+  width: 13px;
+  height: 13px;
+  color: var(--v-faint);
+}
+.call svg + svg {
+  color: var(--tool);
+}
+.call code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tool) 12%, transparent);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--openui-text-neutral-primary);
+}
+.call span {
+  color: var(--v-faint);
+}
+
+/* OpenUI Lang, one statement a line, coloured as the console colours it:
+   names and strings in ink, the component in violet, brackets, nulls and
+   the equals sign faint. Long lines clip. */
+.lang {
+  --v-violet: #7c3aed;
+
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--openui-text-neutral-primary);
+}
+:global([data-theme="dark"]) .lang {
+  --v-violet: #a78bfa;
+}
+.lang > span {
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.lang i {
+  font-style: normal;
+  color: var(--v-faint);
+}
+.lang b {
+  font-weight: 400;
+  color: var(--v-violet);
+}
+
+/* The side panel: its tabs and buttons, then the open tab. It is a size
+   container, so its stats grid takes three columns when it is wide. */
+.details {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 16px 0;
+  overflow: hidden;
+  border-left: 1px solid var(--v-edge);
+  background: var(--v-card);
+  font-size: 12px;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tabs .tools {
+  gap: 4px;
+}
+.tabs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v-sub);
+}
+.tabs > span[data-active="true"] {
+  background: var(--v-active);
+  color: var(--openui-text-neutral-primary);
+}
+.tabs b {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v-faint);
+}
+/* A fact: its name on the left, the value on the right. */
+.fact {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 5px 0;
+}
+.factLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--v-faint);
+  white-space: nowrap;
+}
+.factLabel svg {
+  width: 12px;
+  height: 12px;
+}
+.factValue {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.factValue code {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* The open tab: chips, the request, the stats grid, then the facts, a
+   step apart. */
+.detailBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A neutral chip: a hairline, a small mark or icon, then its text. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px 0 4px;
+  border: 1px solid var(--v-edge);
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.chip .mark {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  background: none;
+}
+/* The request, quoted, beside the user's avatar. */
+.quote {
+  display: flex;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--v-edge);
+  border-radius: 10px;
+}
+.quote p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.quote .avatar svg {
+  width: 11px;
+  height: 11px;
+}
+/* The numbers: a stroked, washed grid, each value above its label, with
+   hairlines between the cells. */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--v-edge);
+  border-radius: 10px;
+  background: var(--v-edge);
+}
+.statGrid > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  background: linear-gradient(var(--v-side), var(--v-side)), var(--v-card);
+  font-size: 11.5px;
+  color: var(--v-faint);
+  white-space: nowrap;
+}
+.statGrid b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--openui-text-neutral-primary);
+}
+.errorDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--v-red);
+}
+@container (min-width: 380px) {
+  .statGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* The ID on one line, cut short, with its copy button. */
+.idLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.idLine code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.idLine svg {
+  width: 12px;
+  height: 12px;
+  color: var(--v-faint);
+}
+
+/* The details close up: the panel opened wide on the session's grey
+   ground, which fades out to its left with the rest of the picture.
+   Drawn a step smaller, so the whole pane fits the window, facts and
+   all. */
+.detailsView {
+  --view-pad: 0;
+
+  display: flex;
+  justify-content: flex-end;
+  background: var(--v-side);
+  zoom: 0.84;
+}
+.detailsView .details {
+  width: 82%;
+  padding: 14px 20px 0;
+  box-shadow: -20px 0 40px -28px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------- Annotating ---------- */
+
+/* The close-up: the exchange on the thread's grey ground, centred. When
+   the window is too short for all of it, the answer's code gives way,
+   cut off under a short fade, so the user turn and the note bar always
+   show. */
+.annotateStage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 22px 32px;
+  overflow: hidden;
+  background: var(--v-side);
+}
+.framed {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+/* The exchange the note is on: one blue frame round the user turn, the
+   tool call and the answer, its turns inset so their corners nest in the
+   frame's. */
+.frame {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 6px 6px 0;
+  overflow: hidden;
+  border: 2px solid var(--v-blue);
+  border-radius: 16px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--v-blue) 10%, transparent);
+}
+.frame > * {
+  flex: none;
+}
+.frame .turn {
+  border-radius: 10px;
+}
+.frame .call {
+  padding: 0 14px;
+}
+.frame .turn p {
+  -webkit-line-clamp: 2;
+}
+/* The answer is the part that gives way: its code shrinks and fades out
+   over the card's bottom padding, which is empty while it all fits. */
+.frame > .answer {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.answer .lang {
+  min-height: 0;
+  padding-bottom: 12px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+/* How many notes the exchange has, in its corner. */
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--v-blue);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: #fff;
+}
+/* The note being written: the frame's foot, in its blue, with the send
+   button at the end. */
+.comment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin: 0 -6px;
+  padding: 0 8px 0 12px;
+  background: var(--v-blue);
+  font-size: 13px;
+  color: #fff;
+}
+.comment > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.comment b {
+  font-weight: 600;
+}
+/* Leo, writing the note: his avatar, ringed in white off the blue. */
+.comment .avatar {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.sendButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--v-blue);
+}
+.sendButton svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.5;
+}
+/* Narrower cards are shorter too: the user turn keeps one line and the
+   ground's padding tightens, so a few lines of the answer still show. */
+@container (max-width: 960px) {
+  .annotateStage {
+    padding: 14px 24px;
+  }
+  .frame .turn p {
+    -webkit-line-clamp: 1;
+  }
+}
+/* Phones show the section cards' pictures at 1134px, scaled so 940px of
+   it fits and the rest runs off the right edge. The frame keeps inside
+   those 940px, with the same 32px of ground on its right as on its left,
+   so its count and send button stay in view. */
+@media (max-width: 767px) {
+  .view:not(.inConsole) .annotateStage {
+    padding-right: calc(1134px - 940px + 32px);
+  }
+}
+/* The next turn, just showing under the frame and fading out. */
+/* In the console, the next turn in full under the frame, inset as the
+   frame insets its own turns. */
+.followUp {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 0 8px;
+}
+.nextTurn {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 8px;
+  left: 8px;
+  opacity: 0.5;
+  mask-image: linear-gradient(to bottom, #000, transparent 70%);
+}
+
+/* A narrow window keeps a slimmer panel, then only the conversation. */
+@container (max-width: 720px) {
+  .replayBody {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .replayTop .tools .icon:nth-child(-n + 2) {
+    display: none;
+  }
+  .fact {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
+@container (max-width: 480px) {
+  .replayBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .replayBody > .details {
+    display: none;
+  }
+}
+
+/* ---------- The trace, opened over the session ---------- */
+
+/* Over the whole console screen: the screen dims, sidebar and all, and
+   the trace slides in from the right as a drawer, leaving the sidebar and
+   the session's left edge in view. */
+.overlay {
+  --view-pad: 0;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.12);
+  animation: scrimIn 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+:global([data-theme="dark"]) .scrim {
+  background: rgba(0, 0, 0, 0.45);
+}
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 73%;
+  overflow: hidden;
+  border-left: 1px solid var(--v-edge);
+  border-radius: 14px 0 0 14px;
+  background: var(--v-card);
+  box-shadow: -24px 0 48px -24px rgba(0, 0, 0, 0.28);
+  animation: drawerIn 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.drawer .trace {
+  --tl-name: 262px;
+}
+.drawer .tlRow {
+  height: 40px;
+}
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .drawer {
+    animation: none;
+  }
+}
+
+/* ---------- The trace behind one answer ---------- */
+
+.trace {
+  --view-pad: 0;
+  --tl-name: 262px;
+  --v-amber: #d97706;
+  --v-purple: #7c3aed;
+
+  display: flex;
+  flex-direction: column;
+}
+:global([data-theme="dark"]) .trace {
+  --v-amber: #f59e0b;
+  --v-purple: #a78bfa;
+}
+/* Each kind of span keeps one colour: the model calls teal, the tool
+   amber, the stream violet; plumbing (the request, gateway, HTTP and the
+   provider try) stays neutral. */
+.trace [data-kind="llm"] {
+  --k: var(--v-teal);
+}
+.trace [data-kind="tool"] {
+  --k: var(--v-amber);
+}
+.trace [data-kind="out"] {
+  --k: var(--v-purple);
+}
+.traceTop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 50px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--v-edge);
+}
+.traceTitle {
+  margin: 0 6px 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.traceTitle i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--v-faint);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 2.2em;
+  padding: 0 8px;
+  border: 1px solid var(--v-edge);
+  border-radius: 0.6em;
+  font-size: 0.9em;
+  font-weight: 500;
+  color: var(--v-sub);
+  white-space: nowrap;
+}
+.badge svg {
+  width: 13px;
+  height: 13px;
+  color: var(--v-faint);
+}
+.badge[data-tone="ok"] svg {
+  color: var(--v-green);
+}
+.traceBody {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 0;
+}
+
+/* The timeline: the span tree down the left, each span's bar on a track
+   ruled every second, and the answer's first token marked across them
+   all. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 20px 0;
+  overflow: hidden;
+}
+.tlTabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.tlTabs > span {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v-sub);
+}
+.tlTabs > span[data-active="true"] {
+  background: var(--v-active);
+  color: var(--openui-text-neutral-primary);
+}
+.tlTabs > .tlCount {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--v-faint);
+}
+.tlFilter {
+  width: 14px;
+  height: 14px;
+  color: var(--v-faint);
+}
+.tlRows {
+  position: relative;
+  flex: none;
+  padding-top: 22px;
+}
+/* The answer's first token: a dashed rule down the tracks, named at the
+   top. */
+.firstToken {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--tl-name) + (100% - var(--tl-name)) * var(--first));
+  z-index: 1;
+  border-left: 1px dashed color-mix(in srgb, var(--v-purple) 70%, transparent);
+  pointer-events: none;
+}
+.firstToken b {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--v-purple) 14%, var(--v-card));
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--v-purple);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.tlRow {
+  display: grid;
+  grid-template-columns: var(--tl-name) minmax(0, 1fr);
+  align-items: center;
+  height: 32px;
+}
+.tlRow[data-active] {
+  border-radius: 8px;
+  background: var(--v-wash);
+  box-shadow: inset 0 0 0 1px var(--v-edge);
+}
+.tlName {
+  --tl-guide: color-mix(in srgb, var(--openui-text-neutral-primary) 16%, transparent);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  align-self: stretch;
+  min-width: 0;
+  padding-left: calc(8px + var(--depth, 0) * 16px);
+  padding-right: 14px;
+  font-size: 12.5px;
+}
+/* The tree's guides: one rule down from the request through its
+   children, and an elbow into each span below it. */
+.tlRow:not(:first-of-type, :last-child) .tlName::before,
+.tlName::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+.tlRow:not(:last-child) .tlName::before {
+  bottom: 0;
+  left: 17px;
+  border-left: 1px solid var(--tl-guide);
+}
+.tlName::after {
+  left: calc(var(--depth, 0) * 16px + 1px);
+  width: 8px;
+  height: 50%;
+  border-bottom: 1px solid var(--tl-guide);
+  border-left: 1px solid var(--tl-guide);
+  border-bottom-left-radius: 5px;
+}
+.tlRow:first-of-type .tlName::after {
+  display: none;
+}
+.tlLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tlLabel i {
+  font-style: normal;
+  color: var(--v-faint);
+}
+.tlRow[data-active] .tlLabel {
+  font-weight: 600;
+}
+.kind {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-width: 34px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--v-wash);
+  box-shadow: 0 0 0 2px var(--v-card);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--v-sub);
+}
+[data-kind="llm"] > .tlName .kind,
+[data-kind="tool"] > .tlName .kind,
+[data-kind="out"] > .tlName .kind {
+  background: color-mix(in srgb, var(--k) 14%, var(--v-card));
+  color: var(--k);
+}
+.tlRow[data-active] .kind {
+  box-shadow: none;
+}
+.tlTrack {
+  position: relative;
+  height: 100%;
+  margin-right: 6px;
+  background: linear-gradient(to right, var(--v-edge) 0 1px, transparent 1px) 0 0 /
+    calc(100% / 4.65) 100% repeat-x;
+}
+.bar {
+  position: absolute;
+  top: 50%;
+  height: 16px;
+  min-width: 4px;
+  border-radius: 4px;
+  background-color: var(--v-active);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--openui-text-neutral-primary) 10%, transparent) 0 0.6px,
+    transparent 0.6px 3px
+  );
+  color: var(--v-sub);
+  transform: translateY(-50%);
+}
+.bar b {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+/* Short spans keep their time just past their end. */
+.bar[data-outside] b {
+  right: auto;
+  left: calc(100% + 6px);
+  font-weight: 500;
+  color: var(--v-sub);
+}
+/* The work, in its kind's colour under a fine hatch. */
+[data-kind="llm"] .bar,
+[data-kind="tool"] .bar,
+[data-kind="out"] .bar {
+  background-color: color-mix(in srgb, var(--k) 80%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(0, 0, 0, 0.14) 0 0.6px,
+    transparent 0.6px 3px
+  );
+  color: #fff;
+}
+/* The request: a line between two diamonds, its time at its end. */
+[data-kind="req"] .bar {
+  height: 1.5px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 40%, transparent);
+}
+[data-kind="req"] .bar::before,
+[data-kind="req"] .bar::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+[data-kind="req"] .bar::before {
+  left: 0;
+}
+[data-kind="req"] .bar::after {
+  left: 100%;
+}
+[data-kind="req"] .bar b {
+  top: auto;
+  right: 8px;
+  bottom: 5px;
+  font-weight: 500;
+  color: var(--v-sub);
+  transform: none;
+}
+.axis {
+  position: relative;
+  flex: none;
+  height: 16px;
+  margin: 6px 6px 0 var(--tl-name);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v-faint);
+}
+.axis span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.axis span:first-child {
+  transform: none;
+}
+
+/* The trace's panel: what it was, then what went in and came out. */
+.traceSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 20px 0;
+  overflow: hidden;
+  border-left: 1px solid var(--v-edge);
+  font-size: 12px;
+}
+/* The panel runs off the bottom rather than squeezing its parts. */
+.traceSide > * {
+  flex: none;
+}
+/* As tall as the timeline's tabs, so the two headers share a line. */
+.traceHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+.traceHead b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.traceHead span {
+  color: var(--v-faint);
+}
+.traceHead svg {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  align-self: center;
+  color: var(--v-faint);
+}
+.traceFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--v-edge);
+}
+.traceFacts > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.traceFacts > span > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--v-faint);
+}
+.traceFacts > span > i {
+  font-style: normal;
+  color: var(--v-faint);
+}
+.traceFacts u,
+.traceFacts > span > span:not(.mark) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.traceFacts u {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--v-faint);
+  text-underline-offset: 3px;
+}
+.traceFacts .mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ok {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--v-green) 12%, transparent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--v-green);
+}
+.io {
+  margin-top: 18px;
+}
+.ioHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--v-faint);
+}
+.ioHead b {
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+}
+.ioHead svg {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+}
+.ioCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--v-edge);
+  border-radius: 10px;
+  background: var(--v-side);
+}
+.ioRole {
+  font-weight: 600;
+}
+.ioMeta {
+  font-size: 11px;
+  color: var(--v-faint);
+  white-space: nowrap;
+}
+.ioMeta code,
+.ioBody {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.ioBody {
+  overflow: hidden;
+  color: var(--v-sub);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ioCard .lang {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@container (max-width: 880px) {
+  .traceBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .traceSide {
+    display: none;
+  }
+}
+@container (max-width: 600px) {
+  .trace {
+    --tl-name: 170px;
+  }
+}
+/* Phones show the section card's picture at 1134px, scaled so 940px of it
+   shows: the timeline ends there and the panel stays out of view. */
+@media (max-width: 767px) {
+  .view.trace:not(.inConsole) {
+    padding-right: calc(1134px - 940px);
+  }
+  .trace:not(.inConsole) .traceBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trace:not(.inConsole) .traceSide {
+    display: none;
+  }
+}
+
+/* ---------- In the hero's console ---------- */
+
+/* "Fix with agent" is pressed as the page lands, and the screen dims and
+   its prompt opens right after, so the step reads as the action it is
+   without a wait. */
+.inConsole .primary[data-pressed] {
+  animation: press 160ms ease 100ms both;
+}
+/* The screen runs about 40px past the stage's bottom edge, so the modal
+   is centred on what shows of it. Phones crop the screen's right too, so
+   there it is centred on the left 850px or so that show. */
+.fixLayer[data-timed] {
+  padding-bottom: 40px;
+}
+@media (max-width: 767px) {
+  .fixLayer[data-timed] {
+    padding: 0 392px 56px 0;
+  }
+}
+.fixLayer[data-timed] .scrim {
+  animation-delay: 200ms;
+}
+.fixLayer[data-timed] .modal {
+  animation: modalIn 320ms cubic-bezier(0.32, 0.72, 0, 1) 200ms both;
+}
+@keyframes press {
+  from {
+    background: var(--openui-text-neutral-primary);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inConsole .primary[data-pressed],
+  .fixLayer[data-timed] .modal {
+    animation: none;
+  }
+}
+
+/* The console's main column holds the view whole, title bar and all, so
+   it fills the column edge to edge and pads itself in line with the
+   sidebar's top. */
+.inConsole {
+  --view-pad: 22px 26px 0;
+}
+.inConsole.replay,
+.inConsole.trace {
+  --view-pad: 0;
+}
+/* In the console the session's title bar tops the exchange, and the
+   stage crops the screen's foot, so the exchange reads from the top. */
+.inConsole .annotateStage {
+  justify-content: flex-start;
+  padding: 18px 24px;
+}
