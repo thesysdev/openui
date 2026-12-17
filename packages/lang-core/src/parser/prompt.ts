@@ -756,6 +756,11 @@ export type SystemPromptSpec =
       cloud?: false;
     }
   | {
+      /**
+       * @deprecated Send `generateSystemPrompt({ library, promptOptions })`, the same
+       * prompt as with any other provider: OpenUI Gateway reads the library from it.
+       * Removed at the next major.
+       */
       cloud: true;
       library?: LibrarySpec;
       promptOptions?: CloudPromptOptions;
