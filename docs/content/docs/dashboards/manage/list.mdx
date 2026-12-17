@@ -189,4 +189,4 @@ const shared = useArtifactList({ filter: { kind: "dashboard", isOwner: false } }
 
 ## New dashboards
 
-A new dashboard joins the list as soon as its build starts, before it's finished. To show it right away, call the list's `refresh` when the renderer for the new dashboard mounts. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
+A new dashboard joins the list as soon as its build starts, before it's finished. When a renderer opens a dashboard that no list has loaded yet, such as one the chat just created, every list refreshes to show it. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
