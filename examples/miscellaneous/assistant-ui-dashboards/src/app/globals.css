@@ -76,32 +76,6 @@
   --sidebar-border: oklch(0.922 0 0);
 }
 
-/* react-ui's light theme (the dashboard card and panel) puts surfaces on light grey; this app is
-   white throughout, with hairline borders. */
-:root[data-openui-theme="light"] {
-  --openui-background: var(--background);
-  --openui-foreground: var(--background);
-}
-
-/* The open dashboard's bar: no close button, since another dashboard or a new one replaces it,
-   no rule under the title, and the title in line with the dashboard, whose padding is 36px
-   (16px at 720px and below) inside a centred 1440px column. */
-.openui-artifact-chrome {
-  container: dashboard-chrome / inline-size;
-}
-.openui-artifact-chrome .openui-artifact-close {
-  display: none;
-}
-.openui-artifact-chrome .openui-artifact-chrome-bar {
-  border-bottom: 0;
-  padding-inline: max(36px, calc((100cqw - 1440px) / 2 + 36px));
-}
-@container dashboard-chrome (max-width: 720px) {
-  .openui-artifact-chrome .openui-artifact-chrome-bar {
-    padding-inline: 16px;
-  }
-}
-
 @layer base {
   * {
     @apply border-border;
