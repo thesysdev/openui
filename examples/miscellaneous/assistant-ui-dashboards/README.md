@@ -43,7 +43,7 @@ card (the tool's render) ◄─────────── streamed with the 
                      Query() ─► /api/interpreter ─► data tools, MCP tools, generated scripts
 ```
 
-1. `/api/chat` streams the reply with the tools from `dashboards.tools({ userId }, { stream: true, signal: request.signal })`: `create_dashboard`, `edit_dashboard` and `get_dashboard`. Their descriptions tell the model how to use them, so `src/lib/prompt.ts` only adds this app's instructions.
+1. `/api/chat` streams the reply with the tools from `dashboards.tools({ userId }, { stream: true, signal: request.signal })`: `create_dashboard`, `edit_dashboard` and `get_dashboard`. Their descriptions tell the model how to use them, so `src/lib/prompt.ts` only adds this app's context. What the data means goes in the dashboard definition's `instructions` instead, since the dashboard model never sees the chat's prompt.
 2. `create_dashboard` builds the dashboard on this server. It yields "Started…" as soon as the dashboard has an id, then "Created…" or "Couldn't…" once it's saved or failed, and the model replies after the last one. The build runs inside the chat request, so the route sets `maxDuration = 300`.
 3. assistant-ui renders each call with `DashboardCard`, registered in `src/components/app.tsx`. On the first result, the card opens the dashboard beside the chat, and `LiveArtifactRenderer` streams it as it's generated.
 4. The dashboard loads its data with `Query()` calls, which `/api/interpreter` runs on this server with `dashboards.interpreter.execute()`.
@@ -63,9 +63,9 @@ Each data tool has a description, a JSON Schema, and an example output, so the m
 
 | File                                  | Purpose                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------ |
-| `src/lib/openui.ts`                   | `OpenUIClient`, the dashboard definition, the base URL and local user    |
+| `src/lib/openui.ts`                   | `OpenUIClient`, the dashboard definition with `instructions`, the user   |
 | `src/lib/data/`                       | The npm, GitHub and OSV.dev data tools                                   |
-| `src/lib/prompt.ts`                   | This app's chat instructions                                             |
+| `src/lib/prompt.ts`                   | The agent's system prompt: this app's context                            |
 | `src/library.ts`                      | The dashboard library; `npm run generate` writes its spec for the server |
 | `src/app/api/chat/route.ts`           | `streamText` on OpenUI Gateway with `dashboards.tools()`                 |
 | `src/app/api/interpreter/route.ts`    | Runs dashboards' `Query()` calls with `dashboards.interpreter`           |

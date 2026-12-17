@@ -19,7 +19,8 @@ export const userId = () => process.env.DEMO_USER_ID || "assistant-ui-dashboards
 
 // One definition for every dashboard: the components it's built from, the model that builds
 // it, and where its data comes from: our npm and GitHub data tools, and the OSV MCP server's
-// tools. Its interpreter runs those tools for the browser.
+// tools. Its interpreter runs those tools for the browser. Tool rounds stay at the default, so
+// the dashboard model checks each query on the real data while it builds.
 export const dashboards = openui.defineDashboard({
   // The specification `npm run generate` writes from src/library.ts, so the server never loads
   // the React components the browser renders with.
@@ -28,10 +29,15 @@ export const dashboards = openui.defineDashboard({
   reasoningEffort: "low",
   tools: dataTools,
   mcp: osv,
-  // The kit's examples and rules, with our own preamble.
+  // What the dashboard model should know about this app: who reads the dashboards, and what the
+  // data means. It goes with every build and edit; the chat's system prompt never reaches it.
+  instructions: [
+    "Dashboards about open-source JavaScript projects: npm packages, their GitHub repositories, and their known security advisories. They're read by developers choosing, maintaining or auditing dependencies.",
+    "All data is live from public APIs: npm, GitHub and OSV.dev. npm downloads include CI and mirror installs, and end yesterday. GitHub counts open pull requests in open_issues. Dates are ISO strings in UTC.",
+  ].join("\n"),
+  // How to build with the dashboard library: its examples and rules, passed by field. Its
+  // `promptOptions` object also carries `bindings`, which OpenUI Cloud refuses.
   promptOptions: {
-    preamble:
-      "You build dashboards about open-source JavaScript projects: npm packages, their GitHub repositories, and their known security advisories. All data is live from public APIs, loaded by Query() each time the dashboard opens.",
     examples: promptOptions.examples,
     additionalRules: promptOptions.additionalRules,
   },

@@ -12,7 +12,10 @@ export async function POST(request: Request) {
     const result = await dashboards.interpreter.execute(
       await request.json(),
       { userId: userId() },
-      { signal: request.signal },
+      // The slowest run we measured is GitHub's commit stats while GitHub computes them (about
+      // 7 seconds of retries). This sits a little above that, and above each source's own
+      // 10-second timeout, so a slow source fails with its own message.
+      { signal: request.signal, timeoutMs: 15_000 },
     );
     return Response.json({ result });
   } catch (error) {
