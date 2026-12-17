@@ -3,10 +3,9 @@ title: Define dashboards
 description: Choose the component library, the model, and the data tools that every dashboard is built from.
 ---
 
-`openui.defineDashboard()` (`openui.define_dashboard()` in Python) sets up how every dashboard in the app is built: the components it's made of, the model that builds it, and the data tools it can call. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
+`openui.defineDashboard()` (`openui.define_dashboard()` in Python) sets up how every dashboard in the app is built: the components it's made of, the model that builds it, the data tools it can call, and what the model should know about your business. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
 
 ```ts tab="lib/openui.ts"
-import { promptOptions } from "@openuidev/dashboard-library";
 import { OpenUIClient } from "@openuidev/server";
 import spec from "../generated/spec.json";
 import { dataTools } from "./data";
@@ -17,11 +16,7 @@ export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
   tools: dataTools,
-  promptOptions: {
-    preamble: "You build dashboards about the store's orders, customers, and refunds.",
-    examples: promptOptions.examples,
-    additionalRules: promptOptions.additionalRules,
-  },
+  instructions: "An online store. Revenue is in USD cents and excludes refunded orders.",
 });
 ```
 
@@ -41,29 +36,28 @@ dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
     tools=data_tools,
-    prompt_options={
-        "preamble": "You build dashboards about the store's orders, customers, and refunds.",
-    },
+    instructions="An online store. Revenue is in USD cents and excludes refunded orders.",
 )
 ```
 
 Define it once and import `dashboards` wherever the app creates, edits, or loads dashboards.
 
-| Option            | Description                                                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`         | The component library's spec. See [Component library](#component-library).                                                                     |
-| `model`           | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models). |
-| `tools`           | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                            |
-| `mcp`             | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
-| `promptOptions`   | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
-| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.       |
-| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                 |
+| Option            | Description                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`         | The component library's spec. See [Component library](#component-library).                                                                                    |
+| `model`           | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models).                |
+| `tools`           | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                                           |
+| `mcp`             | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                                       |
+| `instructions`    | Your business context: what it does, who reads the dashboards, your terms and units. See [Instructions and prompt options](#instructions-and-prompt-options). |
+| `promptOptions`   | How to build dashboards: `preamble`, `examples`, and `additionalRules`. See [Instructions and prompt options](#instructions-and-prompt-options).              |
+| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. See [Tool rounds](#tool-rounds).                                                   |
+| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                                |
 
 `create` and `edit` also take `{ stream: true }` per call. See [Stream the build](/docs/dashboards/generate#stream-the-build).
 
 `tools`, `mcp`, or both are required. While a dashboard is built, the model calls your data tools to see their real output, so have them return small results or accept a limit parameter. Tools given to a dashboard run without asking the user, while it is built and every time it opens, so register only tools that are safe for that. Each call during the build gets 60 seconds; a slower one reaches the model as a timeout.
 
-In Python the options are keyword arguments: `library`, `model`, `tools`, `prompt_options`, `max_tool_rounds`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
+In Python the options are keyword arguments: `library`, `model`, `tools`, `instructions`, `prompt_options`, `max_tool_rounds`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
 
 ## Component library
 
@@ -105,19 +99,7 @@ Run this before `dev` and `build`, for example as a `predev` and `prebuild` scri
 
 Passing the JSON spec keeps the React components out of the server. `library.toSpec()` returns the same spec when importing the library on the server is fine.
 
-## Prompt options
-
-`promptOptions` adds to the prompt the model builds dashboards from:
-
-- `preamble`: what the dashboards are about, such as the domain and where its data comes from.
-- `examples`: example dashboards in OpenUI Lang. `@openuidev/dashboard-library` exports a set as `promptOptions.examples`.
-- `additionalRules`: extra rules for the model. The library exports its own as `promptOptions.additionalRules`.
-
-Describe the domain in the `preamble`, and keep the library's examples and rules unless the dashboards need a different style.
-
-In Python, `prompt_options` is a dict with `preamble`, `examples`, and `additional_rules`. The library's own examples and rules are a JavaScript export, so a Python server passes its own or none.
-
-## Bring your own library
+### Bring your own library
 
 Any OpenUI library can build dashboards. Generate its spec the same way and pass it as `library`:
 
@@ -126,3 +108,47 @@ npx @openuidev/cli generate lib/my-library.ts --spec --out generated/spec.json
 ```
 
 The browser must render with the same library the spec came from. See [Defining components](/docs/openui-lang/defining-components) for building a library.
+
+## Instructions and prompt options
+
+Two options go with every build and edit, and each has its own job:
+
+|              | `instructions`                                                                                                      | `promptOptions`                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| What it says | Your business: what it does, who reads the dashboards, your terms and definitions, units, calendar, and data quirks | How to build dashboards: layout conventions, which components to use when, and house rules |
+| For example  | "Revenue is in USD cents and excludes refunded orders."                                                             | "Start every dashboard with a row of KPI cards."                                           |
+
+Both are the same for every user. Anything that differs per user or per request goes in the prompt.
+
+`promptOptions` has three fields:
+
+- `preamble`: the prompt's opening line.
+- `examples`: example dashboards in OpenUI Lang, as strings.
+- `additionalRules`: extra rules for the model, such as "Start every dashboard with a row of KPI cards."
+
+Leave it out to use OpenUI Cloud's defaults. It takes only these three fields; anything else is refused with a `400`.
+
+```ts tab="lib/openui.ts"
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  tools: dataTools,
+  instructions: [
+    "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+    "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+    "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+  ].join("\n"),
+  promptOptions: {
+    additionalRules: [
+      "Start every dashboard with a row of KPI cards.",
+      "Add a shop filter when the data covers more than one shop.",
+    ],
+  },
+});
+```
+
+## Tool rounds
+
+Before it writes, the dashboard model spends up to `maxToolRounds` rounds calling your data tools: it explores the data, then runs each query to check it against the real result. Leave it at the default, even when your agent has already explored. See [How a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built).
+
+With `0`, the model calls no tools itself and sees only the results of the scripts it writes. It plans from each tool's `output` example alone, and nothing checks its queries. Set `0` only when the model must not see tool results, such as data it isn't allowed to send to the model provider. Then give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly: without a run, the model can't know a query tool's columns.

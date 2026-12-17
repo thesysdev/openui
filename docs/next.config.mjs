@@ -67,6 +67,18 @@ const config = {
   async redirects() {
     return [
       ...demoGatewayRedirects,
+      // Dashboard management pages moved under /docs/dashboards/manage.
+      {
+        source: "/docs/dashboards/:page(sharing|list)",
+        destination: "/docs/dashboards/manage/:page",
+        permanent: true,
+      },
+      // Managing dashboards from the server is now part of the Manage overview.
+      {
+        source: "/docs/dashboards/:path(manage-from-server|manage/manage-from-server)",
+        destination: "/docs/dashboards/manage/overview",
+        permanent: true,
+      },
       // The GitHub dashboards demo was removed; its links open the Sales Dashboard demo.
       {
         source: "/demo/github/:path*",

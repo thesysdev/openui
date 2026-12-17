@@ -75,7 +75,7 @@ export function SourcesMenu({
   // Named after the dashboard, as its bar names it.
   const barTitle = useContext(ChromeOverridesContext).title;
   const renderer = useArtifactRenderer();
-  const title = barTitle ?? renderer.title;
+  const title = barTitle ?? renderer.name;
   const open = menu !== null;
   // Below 640px it opens as a bottom sheet.
   const phone = usePhone();

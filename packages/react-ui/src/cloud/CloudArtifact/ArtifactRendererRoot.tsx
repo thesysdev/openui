@@ -437,10 +437,12 @@ export function ArtifactRendererRoot({
   const isEditing = useIsEditing(stream.isStreaming, !!program);
   const isStreaming = stream.isStreaming;
   const isFetching = inFlight > 0;
+  // A rename from useArtifactUpdate reaches the cache before the stream.
+  const name = cachedTitle ?? stream.title ?? reference?.title;
   const state = useShallowStable<ArtifactRendererState>({
     id,
-    // A rename from useArtifactUpdate reaches the cache before the stream.
-    title: cachedTitle ?? stream.title ?? reference?.title,
+    name,
+    title: name,
     isOwner: cachedIsOwner ?? stream.isOwner,
     isEditable: cachedIsEditable ?? stream.isEditable,
     isPending,

@@ -248,13 +248,15 @@ def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
     return {"result": result}
 ```
 
-`execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/security#the-js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/sharing). Your tools get the viewer's `context`, so each user sees their own data.
+`execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/security#the-js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/manage/sharing). Your tools get the viewer's `context`, so each user sees their own data.
 
-| Option      | Description                                                  |
-| ----------- | ------------------------------------------------------------ |
-| `signal`    | Cancels the call.                                            |
-| `timeoutMs` | The total time budget, including your tools. Default: 60000. |
+| Option      | Description                                                     |
+| ----------- | --------------------------------------------------------------- |
+| `signal`    | Cancels the call.                                               |
+| `timeoutMs` | The total time budget, including your tools. Default: `60_000`. |
 
 In Python, pass `timeout=` in seconds (default 60). There's no `signal`.
 
-Errors keep a stable `code`, such as `tool_not_found` or `tool_timeout`, and an HTTP `status`. The renderer shows the message in the dashboard's error slot.
+It is recommended to set `timeoutMs` a little above your slowest run, timing whole scripts, not single queries. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
+
+Errors keep a stable `code`, such as `tool_not_found` or `tool_timeout`, and an HTTP `status`. The route above returns both, which the renderer needs: it shows the message in the dashboard's error slot, and it recovers on its own when an edit leaves an open tab on an older version, loading the new one, or when the dashboard is deleted while open, showing that it's gone.

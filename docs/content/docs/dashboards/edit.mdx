@@ -33,29 +33,45 @@ response = dashboards.edit(
 | `id`      | The dashboard's id.                        |
 | `prompt`  | The change to make, and any data it needs. |
 
-Only the dashboard's owner, and users it's [shared with](/docs/dashboards/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
+Only the dashboard's owner, and users it's [shared with](/docs/dashboards/manage/sharing) to edit, can edit it. `context` says who's asking: `userId`, plus `groupIds` if you share with groups (`user_id` and `group_ids` in Python).
 
 `edit` resolves with a response, like [`create`](/docs/dashboards/generate#the-response), once the change is saved or failed. That's often a minute or more, so give the route that calls it a long enough timeout. Return the response as the tool result, or pass it to the renderer. With `{ stream: true }` (`stream=True` in Python), it streams the edit the same way `create` does. See [Stream the build](/docs/dashboards/generate#stream-the-build).
 
-A dashboard takes one edit at a time. While it's being created or edited, another `edit` is rejected, not queued: it throws an `OpenUIApiError` with `status` 409. Return the error's message to the model, so it can ask the user to try again. An edit that stops partway frees the dashboard within 5 minutes.
+A dashboard takes one edit at a time. While it's being created or edited, another `edit` is rejected, not queued: it throws an `OpenUIApiError` with `status` 409. Wait for `create` to finish before you edit, and return the error's message to the model, so it can ask the user to try again. An edit that stops partway frees the dashboard within 5 minutes. A dashboard whose first build failed has nothing to edit: create a new one instead.
 
 ## Get the id
 
 The id comes from one of two places:
 
-- **The tool result:** In a chat, the model reads the id from the earlier `create_dashboard` result and passes it to `edit_dashboard`. See [Add to your agent](/docs/dashboards/add-to-your-agent#add-the-edit-tool).
-- **The list:** Each item from [`useArtifactList`](/docs/dashboards/list) has an `id`.
+- **The tool result:** In a chat, the model reads the id from the earlier `create_dashboard` result and passes it to `edit_dashboard`. See [Add to your agent](/docs/dashboards/add-to-your-agent).
+- **The list:** Each item from [`useArtifactList`](/docs/dashboards/manage/list) has an `id`. If the chat can refer to dashboards from earlier chats, give your agent a tool that lists the user's dashboards, so it can find their ids.
 
 ## Write the prompt
 
-The model applies the change to the saved dashboard, so describe only what changes:
+The dashboard model applies the change to the saved dashboard, so describe only what changes:
 
 - "Add a table of failed payments below the chart."
 - "Switch the revenue chart to weekly totals."
 - "Remove the refunds section."
+
+In a chat, have your agent read the dashboard with `get_dashboard` before it writes the prompt, so it describes the change against what's there, such as "the revenue chart" by its real title. That matters most for a dashboard from an earlier chat, which your agent hasn't seen. `get_dashboard` comes with [`dashboards.tools()`](/docs/dashboards/add-to-your-agent).
 
 ## What the user sees
 
 1. The open dashboard stays on screen.
 2. When the new version is ready, every renderer showing the dashboard switches to it, including renderers opened from the list.
 3. The dashboard loads its data again for the new version.
+
+{/* ## Add these rules to your agent's system prompt:
+
+```ts tab="lib/prompt.ts"
+export const systemPrompt = `You build live dashboards over the user's data.
+
+- Before you build, look at what data exists, so you know what a dashboard can show.
+- To explain or change a dashboard, read it first with get_dashboard, then edit it with edit_dashboard.
+- If create_dashboard or edit_dashboard fails, say it didn't work and why. Never describe a change that didn't happen.
+- If a dashboard is still being built or changed, say so and try again later. If its first build failed, create a new one instead of editing it.
+- If the data can't answer what the user asks, say so, and say what kind of data could.
+- Delete a dashboard only when the user asks.
+- Reply in a few sentences: what you built and what it shows. Don't paste query results or programs unless asked.`;
+``` */}

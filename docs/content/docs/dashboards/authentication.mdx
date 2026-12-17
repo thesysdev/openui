@@ -5,7 +5,7 @@ description: Set up the API key on the server and a per-user frontend token in t
 
 Dashboards use two credentials. The API key authenticates your server and never reaches the browser. A frontend token is a short-lived credential scoped to one user, which the browser uses to stream and list that user's dashboards.
 
-Every dashboard belongs to the user who created it. Users can share their [dashboards](/docs/dashboards/sharing) to allow other users to view or edit them.
+Every dashboard belongs to the user who created it. Users can share their [dashboards](/docs/dashboards/manage/sharing) to allow other users to view or edit them.
 
 ## API key
 
@@ -69,7 +69,7 @@ dashboards.edit(id=dashboard_id, prompt=prompt, context=context)
 dashboards.interpreter.execute(request, context)
 ```
 
-`create` makes the dashboard belong to `context.userId`. `edit` and `interpreter.execute` run for its owner and anyone it's [shared with](/docs/dashboards/sharing). `edit` is only available to users who have edit access.
+`create` makes the dashboard belong to `context.userId`. `edit` and `interpreter.execute` run for its owner and anyone it's [shared with](/docs/dashboards/manage/sharing). `edit` is only available to users who have edit access.
 
 To share dashboards with groups, add the groups the user is in, from your own system, as `groupIds` (`group_ids` in Python). Up to 10, each up to 96 characters:
 
@@ -83,7 +83,7 @@ context = {"user_id": session.user_id, "group_ids": session.team_ids}
 
 `context` can carry more than the user id. Your data tools receive the whole object, which is useful for scoping data to what the user may see. See [Connect data](/docs/dashboards/connect-data#use-the-context).
 
-To list, read, change, or share a user's saved dashboards from your server, pass the same `userId` and `groupIds` to `openui.artifacts`. See [Manage dashboards from your server](/docs/dashboards/manage-from-server).
+To list, read, change, or share a user's saved dashboards from your server, pass the same `userId` and `groupIds` to `openui.artifacts`. See [Manage dashboards](/docs/dashboards/manage/overview#server-sdk).
 
 ## Frontend token route
 

@@ -14,10 +14,15 @@
     "generate",
     "edit",
     "render",
-    "list",
-    "sharing",
-    "manage-from-server",
+    "---Manage---",
+    "manage/overview",
+    "manage/list",
+    "manage/rename-and-delete",
+    "manage/sharing",
     "---Agent integration---",
-    "add-to-your-agent"
+    "add-to-your-agent",
+    "---Production---",
+    "data-tools",
+    "best-practices"
   ]
 }

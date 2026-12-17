@@ -206,7 +206,7 @@ class Artifact:
 - `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
 
-See [Manage from your server](/docs/dashboards/manage-from-server).
+See [Manage dashboards](/docs/dashboards/manage/overview#server-sdk).
 
 ### `openui.define_dashboard(...)`
 
@@ -324,7 +324,7 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
 ```
 
 - **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they return a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, returns the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, raise `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` raises `invalid_input` at once, as does a context without a `user_id`. With `stream=True`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
-- `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
+- `prompt` is all the dashboard model sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
 - **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, every `execute` yields: create and edit each message as `create` with `stream=True` does, and get its one result, so all three tools share a type. Use it for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message: for create and edit, the one with the reminder. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals raise OpenUI Cloud's `OpenUIApiError` as is.

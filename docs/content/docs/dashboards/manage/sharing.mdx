@@ -24,7 +24,7 @@ Each share gives `view` or `edit` access. A shared dashboard shares its layout a
 | See and change who it's shared with |   ✓   |   ✓    |        |    ✓    |
 | Delete                              |   ✓   |        |        |    ✓    |
 
-The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage-from-server#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
+The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
 
 - A user gets the highest access any of their shares gives, so an `edit` share to one of their groups beats a `view` share to them.
 - Sharing with a target that's already shared changes its access. Sharing with the owner is refused.
@@ -107,11 +107,27 @@ The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authenticatio
 
 ## Share from your server
 
-`openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. In Python, pass the target as `user=` or `group=`. See [Manage dashboards from your server](/docs/dashboards/manage-from-server#share).
+`openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. In Python, pass the target as `user=` or `group=`.
+
+```ts tab="Server"
+const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
+
+await openui.artifacts.share(id, { type: "group", id: "team:sales", access: "view" }, asUser);
+await openui.artifacts.unshare(id, { type: "group", id: "team:sales" }, asUser);
+```
+
+```python tab="Server"
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_user)
+openui.artifacts.unshare(dashboard_id, group="team:sales", **as_user)
+```
+
+As a user, only the owner and `edit` shares can share. Without a `userId`, [your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org) can share any dashboard.
 
 ## Lists
 
-Dashboards shared with a user show in their [lists](/docs/dashboards/list) next to their own. Filter with `isOwner` to show them apart, and read `isOwner` and `isEditable` on each one to choose which actions to show. Dashboards the user can edit also carry their `shares`, for a "Shared with 3" badge on each row.
+Dashboards shared with a user show in their [lists](/docs/dashboards/manage/list) next to their own. Filter with `isOwner` to show them apart, and read `isOwner` and `isEditable` on each one to choose which actions to show. Dashboards the user can edit also carry their `shares`, for a "Shared with 3" badge on each row.
 
 ## Limits
 

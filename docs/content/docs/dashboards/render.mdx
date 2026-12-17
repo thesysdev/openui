@@ -135,6 +135,8 @@ For example, a full-height panel with its own header:
 
 Slots render only in their region: `ChromeTitle` outside `Chrome` renders nothing.
 
+When you pass your own children to `Content`, include `Pending`, `Loading`, and `Error` too, or the dashboard shows nothing while it builds, loads, or fails.
+
 ## Renderer state
 
 `useArtifactRenderer()` returns the renderer's state inside any slot:
@@ -165,7 +167,7 @@ function DashboardError() {
 
 | Field                     | Description                                                                                                 |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `id`, `title`             | The dashboard's id and title.                                                                               |
+| `id`, `name`              | The dashboard's id and name. `title`, the older name, still works.                                          |
 | `isOwner`, `isEditable`   | Whether the user owns it, and whether they can edit, rename, and share it. Kept current while it's open.    |
 | `isPending`               | Nothing to show yet: the tool call that makes it is running, or the build hasn't started writing it.        |
 | `isStreaming`             | The dashboard is being generated.                                                                           |
@@ -211,6 +213,8 @@ function describeSource(toolName: string, args: unknown): SourceDescription | un
 In a `Chrome` with your own children, place the Sources button with `ProvenanceToggle`, as with `CloseButton`.
 
 Components are found through React's own tree, with no change to the library. Where that tree can't be read, only components marked with `bindSource()` are found (see [`defineComponent`](/docs/api-reference/react-lang#definecomponentconfig)). Pass the same `library` object on every render, such as one created at module level: a new library each render makes the whole dashboard render again.
+
+For a general query tool, the Sources panel shows the input query behind each graphic.
 
 ## Theme
 

@@ -14,7 +14,7 @@ A dashboard is generated once and loads its data every time it opens.
 - **Component library:** The charts, tables, KPIs, and filters dashboards are built from. Use the prebuilt dashboard library, or your design system's components.
 - **Data tools:** The APIs a dashboard can call for its data, such as "orders by day". They run on your server, or come from an MCP server.
 
-**Generate:** The user asks for a dashboard in the chat. The agent calls a tool that creates the dashboard. OpenUI's model first [calls your data tools](#how-a-dashboard-is-built) to see real data, then writes the dashboard from the component library. For data that has to be derived, such as a metric that combines several data tools, it also writes a script and runs it once. The dashboard is checked and repaired before it's saved. The tool returns a response, and the chat renders the dashboard from it.
+**Generate:** The user asks for a dashboard in the chat. The agent calls a tool that creates the dashboard. The [dashboard model](#dashboard-model) first [calls your data tools](#how-a-dashboard-is-built) to see real data, then writes the dashboard from the component library. For data that has to be derived, such as a metric that combines several data tools, it also writes a script and runs it once. The dashboard is checked and repaired before it's saved. The tool returns a response, and the chat renders the dashboard from it.
 
 **Load data:** Each time it opens, the dashboard calls its data tools for live data, without a model call. Scripts run in OpenUI's [JS interpreter](/docs/dashboards/security#the-js-interpreter) and call the data tools they need.
 
@@ -28,9 +28,9 @@ So return only the fields a dashboard needs, and offer only read-only tools, sin
 
 ## Key concepts
 
-### Model
+### Dashboard model
 
-The model that builds and edits dashboards: any supported model. Its output is checked and repaired before it's saved. See [Define dashboards](/docs/dashboards/define-dashboards).
+Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Define dashboards](/docs/dashboards/define-dashboards).
 
 ### JS interpreter
 
