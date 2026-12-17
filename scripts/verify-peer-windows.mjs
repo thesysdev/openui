@@ -34,7 +34,10 @@ const satisfies = (version, range) =>
 
 const versions = new Map();
 const manifests = [];
-for (const dir of readdirSync("packages")) {
+for (const dir of [
+  ...readdirSync("packages"),
+  ...readdirSync("packages/libraries").map((name) => `libraries/${name}`),
+]) {
   let manifest;
   try {
     manifest = JSON.parse(readFileSync(`packages/${dir}/package.json`, "utf8"));

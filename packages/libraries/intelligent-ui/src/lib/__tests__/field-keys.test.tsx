@@ -80,6 +80,48 @@ describe("one form per step", () => {
     `root = Col([$step == 1 ? Form([Input("", "Your name"), one]) : null, $step == 2 ? Form([Input("", "Email"), two, ${send}]) : null])`,
   ].join("\n");
 
+  it("keeps repeated passenger labels separate across navigation and reload", async () => {
+    const passengers = program.replace("Your name", "Name").replace("Email", "Name");
+    const ui = mount(passengers);
+    ui.type(0, "Ann");
+    await ui.click("Next");
+    expect(ui.values()).toEqual([""]);
+    ui.type(0, "Bo");
+    await ui.click("Send");
+    expect(ui.sent("Form")).toEqual({ Name: "Ann", "Name 2": "Bo", $step: 2 });
+    await ui.click("Back");
+    expect(ui.values()).toEqual(["Ann"]);
+    await ui.click("Next");
+    expect(ui.values()).toEqual(["Bo"]);
+    const reopened = mount(passengers, {
+      $step: 2,
+      Form: { Name: { value: "Ann" }, "Name 2": { value: "Bo" } },
+    });
+    expect(reopened.values()).toEqual(["Bo"]);
+    await reopened.click("Back");
+    expect(reopened.values()).toEqual(["Ann"]);
+  });
+
+  it("does not transfer the running state when timers switch in place", async () => {
+    const ui = mount(
+      '$step = 1\nroot = Card([$step == 1 ? Timer(60) : Timer(300),one,two])\none = Button("Next", @Set($step, 2))\ntwo = Button("Back", @Set($step, 1))',
+    );
+    await ui.click("Start");
+    expect(ui.container.textContent).toContain("Pause");
+    await ui.click("Next");
+    expect(ui.container.textContent).toContain("5:00Start");
+    await ui.click("Back");
+    expect(ui.container.textContent).toContain("Pause");
+  });
+
+  it("starts a separate countdown on the second step", () => {
+    const ui = mount(
+      "$step = 1\nroot = Card([$step == 1 ? Card([Timer(60)]) : null, $step == 2 ? Col([Timer(300)]) : null])",
+      { $step: 2, Timer: { value: 58 } },
+    );
+    expect(ui.container.textContent).toContain("5:00");
+  });
+
   it("sends both answers, and Back shows the first", async () => {
     const ui = mount(program);
     ui.type(0, "Ann");

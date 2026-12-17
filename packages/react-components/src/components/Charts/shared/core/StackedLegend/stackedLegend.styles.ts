@@ -32,6 +32,8 @@ Object.values(buttonStyles);
 export const stackedLegendStyles = {
   root: css`
     container: openui-stacked-legend / inline-size;
+    /* Size containment otherwise gives a standalone legend in a shrink-to-fit parent zero width. */
+    contain-intrinsic-inline-size: 200px;
     position: relative;
     display: flex;
     flex-direction: column;

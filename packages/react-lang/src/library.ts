@@ -29,6 +29,8 @@ export interface ComponentRenderProps<P = Record<string, unknown>> extends CoreR
   P,
   ReactNode
 > {
+  /** The call position within the current program, including inline calls. */
+  componentId?: string;
   /** Marks the DOM this component renders, and each prop's element, for an inspect mode. */
   bindSource?: BindSource<P>;
 }

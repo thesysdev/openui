@@ -66,6 +66,7 @@ export {
   useGetFieldValue,
   useIsQueryLoading,
   useIsStreaming,
+  useParseResult,
   useRenderNode,
   useSetDefaultValue,
   useSetFieldValue,

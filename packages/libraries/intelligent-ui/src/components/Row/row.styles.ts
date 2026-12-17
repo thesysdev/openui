@@ -70,6 +70,13 @@ export const rowStyles = {
     &[style*="align-items"] > ${BUTTON}.openui-button {
       align-self: auto;
     }
+    /* Stretch the row's fields, but keep their action button at control height. */
+    &[style*="stretch"]:has(> ${FIELD})
+      > ${BUTTON}.openui-button,
+      &[style*="stretch"]:has(> ${BOX} > ${FIELD})
+      > ${BUTTON}.openui-button {
+      align-self: flex-end;
+    }
     /* Otherwise a Button beside a field lines up with the field's 40px box, not its label or error. */
     &:not([style*="align-items"]):has(> ${FIELD}) > ${BUTTON}.openui-button {
       align-self: flex-start;
@@ -129,6 +136,13 @@ export const rowStyles = {
       align-self: stretch;
       width: 1px;
       height: auto;
+    }
+    /* Between numbered step markers the rule connects their centres. */
+    &[data-steps] > .openui-separator[data-orientation] {
+      flex: 1;
+      align-self: center;
+      width: auto;
+      height: 1px;
     }
     /* Beside a field, a Button, IconButton or SegmentedControl is the field's 40px tall. */
     ${FIELDS.map(

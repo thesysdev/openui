@@ -15,6 +15,7 @@ import {
   writtenVariables,
   type FormEntry,
 } from "../controls";
+import { usePreviousKeys } from "../stepKeys";
 import { FormSchema } from "./schema";
 
 export * from "./schema";
@@ -31,7 +32,8 @@ export const Form = defineComponent({
   props: FormSchema,
   description:
     "Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.",
-  component: function FormBinding({ props, renderNode, statementId }) {
+  component: function FormBinding({ props, renderNode, statementId, componentId }) {
+    const previousKeys = usePreviousKeys(statementId ? undefined : componentId, "Form");
     const name = useFieldName(undefined, statementId, "Form");
     const validation = useCreateFormValidation();
     const children = useRef(props.children);
@@ -39,18 +41,20 @@ export const Form = defineComponent({
     const entry = useMemo<FormEntry>(
       () => ({
         fields: new Set(),
+        previousKeys: name === "Form" ? previousKeys : undefined,
         hiddenInStep: statementId ? undefined : new Set(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
         submits: new Set(),
       }),
-      [statementId],
+      [statementId, name, previousKeys],
     );
     return (
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={name}>
           <FormEntryContext.Provider value={entry}>
             <FormView
+              key={componentId}
               onKeyDown={(event) => {
                 const target = event.target as HTMLInputElement;
                 if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
