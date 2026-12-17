@@ -6,12 +6,17 @@ options and examples a model uses to compose them.
 ## Install
 
 ```sh
-pnpm add @openuidev/intelligent-ui-library @openuidev/react-lang @openuidev/lang-core
+pnpm add react react-dom @openuidev/intelligent-ui-library @openuidev/react-lang @openuidev/lang-core
 ```
 
 `@openuidev/react-lang` and `@openuidev/lang-core` are peer dependencies, so your app and the library
 share one copy. If your package manager does not install peers (yarn v1, `npm --legacy-peer-deps`),
-also add `react`, `react-dom`, `zod` and `zustand@4`.
+also add `zod` and `zustand@4`.
+
+Both OpenUI runtime peers must be at least 1.3.1 and below 2.0.0. When testing an
+unreleased checkout, build the workspace together. For a strict install from tarballs,
+apply the pending Changesets in a disposable checkout before packing. The unversioned
+1.3.0 tarballs do not satisfy the runtime requirement.
 
 ## Usage
 

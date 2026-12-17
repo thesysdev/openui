@@ -77,7 +77,8 @@ export function Popover({ trigger, children }: PopoverProps) {
       if (!panel.current?.contains(target) && !button.current?.contains(target)) close(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close(true);
+      // Nested calendars and menus handle Escape first.
+      if (event.key === "Escape" && !event.defaultPrevented) close(true);
     };
     const onScroll = (event: Event) => {
       // Capturing sees every scroll on the page, including a table or carousel inside the panel.
@@ -85,11 +86,11 @@ export function Popover({ trigger, children }: PopoverProps) {
       close(!!panel.current?.contains(document.activeElement));
     };
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
@@ -115,6 +116,7 @@ export function Popover({ trigger, children }: PopoverProps) {
             ref={panel}
             id={panelId}
             role="dialog"
+            data-openui-overlay-root=""
             aria-labelledby={triggerId}
             tabIndex={-1}
             className={clsx(popoverStyles.panel, names.panel, portalThemeClassName)}

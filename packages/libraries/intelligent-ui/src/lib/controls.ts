@@ -55,6 +55,7 @@ export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
   /** Inline forms share stored answers across wizard steps. */
   hiddenInStep?: Set<string>;
+  previousKeys?: ReadonlySet<string>;
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
@@ -273,11 +274,15 @@ function keysOf(renderer: object, form = "") {
 }
 
 /** `want`, or the first "want 2", "want 3" that no other field holds or is itself called. */
-function freeKey(keys: FieldKeys, id: string, want: string) {
+function freeKey(keys: FieldKeys, id: string, want: string, reserved?: ReadonlySet<string>) {
   const others = [...keys].filter(([other]) => other !== id).map(([, key]) => key);
   for (let n = 1; ; n++) {
     const key = n === 1 ? want : `${want} ${n}`;
-    if (!others.some((o) => o.held === key || (o.want === key && (o.fixed || n > 1)))) return key;
+    if (
+      !reserved?.has(key) &&
+      !others.some((o) => o.held === key || (o.want === key && (o.fixed || n > 1)))
+    )
+      return key;
   }
 }
 
@@ -288,7 +293,14 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
  * or the component's name). An inline field whose key another field in the Form (or outside any)
  * has gets the next free "Label 2", "Label 3", so each keeps its own value.
  */
-export function useFieldName(label: unknown, statementId: string | undefined, fallback: unknown) {
+export function useFieldName(
+  label: unknown,
+  statementId: string | undefined,
+  fallback: unknown,
+  previous?: ReadonlySet<string>,
+) {
+  const entry = useContext(FormEntryContext);
+  const reserved = entry?.previousKeys ?? previous;
   const id = useId();
   const renderer = useGetFieldValue();
   const form = useFormName();
@@ -298,7 +310,7 @@ export function useFieldName(label: unknown, statementId: string | undefined, fa
   const keys = keysOf(renderer, form);
   // Render only reads the keys. A field takes its own once mounted, after a field it replaces
   // has let go, so a lone label keeps its plain key through a remount.
-  const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want));
+  const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want, reserved));
   const [taken, setTaken] = useState(() => ({ keys, want, key: guess }));
   const key = taken.keys === keys && taken.want === want ? taken.key : guess;
   // Runs for every new field before any of them takes a key, so "Name 2" knows a label says it.
@@ -311,7 +323,7 @@ export function useFieldName(label: unknown, statementId: string | undefined, fa
   useBrowserLayoutEffect(() => {
     const own = keys.get(id);
     if (!own) return;
-    const next = fixed ? want : freeKey(keys, id, want);
+    const next = fixed ? want : freeKey(keys, id, want, reserved);
     own.held = next;
     setTaken((prev) =>
       prev.keys === keys && prev.want === want && prev.key === next
@@ -321,7 +333,7 @@ export function useFieldName(label: unknown, statementId: string | undefined, fa
     return () => {
       own.held = undefined;
     };
-  }, [keys, id, want, fixed]);
+  }, [keys, id, want, fixed, reserved]);
   // State saved before unlabelled fields and inline forms had readable keys sits under the id.
   if (!statementId && !(typeof label === "string" && label) && renderer(form, id) !== undefined)
     return id;
