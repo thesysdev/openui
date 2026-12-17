@@ -88,50 +88,81 @@ private fun objectSchema(fields: List<OpenUIProp>, withId: String?, description:
 }
 
 /**
- * The prompt type of one prop type (lang-core signature.ts resolveBaseType). An array's item is
- * parenthesized only when it is a zod union itself (a [OpenUIPropType.Union], or a
- * [OpenUIPropType.Component] of several names): `(a | b)[]`, `(a | b)[][]`, `"x" | "y"[]` (an
- * enum), `{a: string, b?: "x" | "y"}[]`.
+ * The prompt type of one prop type (lang-core signature.ts resolveTypeAnnotation). An array's item is
+ * parenthesized when its text has a top-level `|`: `(a | b)[]`, `("x" | "y")[]` (an enum),
+ * `(number | null)[]`, but `Node[]` (a named union) and `{a: string, b?: "x" | "y"}[]`.
+ * [inline]: a named type prints as its type, not its name (function and action signatures).
  */
-internal fun signatureType(type: OpenUIPropType): String = when (type) {
+internal fun signatureType(type: OpenUIPropType, inline: Boolean = false): String = when (type) {
     OpenUIPropType.Text -> "string"
     OpenUIPropType.Number -> "number"
     OpenUIPropType.Bool -> "boolean"
     OpenUIPropType.AnyValue -> "any"
     OpenUIPropType.Action -> "ActionExpression"
-    is OpenUIPropType.Choice -> type.values.joinToString(" | ") { "\"$it\"" }
+    is OpenUIPropType.Choice -> type.values.joinToString(" | ") { str(it).toJson() }
     is OpenUIPropType.Component -> type.names.joinToString(" | ")
     is OpenUIPropType.ArrayOf -> {
-        val item = signatureType(type.item)
-        if (isZodUnion(type.item)) "($item)[]" else "$item[]"
+        val item = signatureType(type.item, inline)
+        if (hasTopLevelUnion(item)) "($item)[]" else "$item[]"
     }
-    is OpenUIPropType.ObjectOf -> type.fields.joinToString(", ", "{", "}") { "${it.name}${if (isOptional(it)) "?" else ""}: ${fieldType(it)}" }
-    is OpenUIPropType.Union -> type.types.joinToString(" | ") { signatureType(it) }
-    is OpenUIPropType.Record -> "Record<string, ${signatureType(type.value)}>"
+    is OpenUIPropType.ObjectOf -> type.fields.joinToString(", ", "{", "}") { param(it, inline) }
+    is OpenUIPropType.Union -> type.types.joinToString(" | ") { signatureType(it, inline) }
+    is OpenUIPropType.Record -> "Record<string, ${signatureType(type.value, inline)}>"
     is OpenUIPropType.IntChoice -> type.values.joinToString(" | ")
-    is OpenUIPropType.Named -> type.name
-    is OpenUIPropType.Nullable -> signatureType(type.type)
-    // lang-core: a string literal in quotes, anything else as JavaScript String(v).
-    is OpenUIPropType.Literal -> type.value.stringOrNull()?.let { "\"$it\"" } ?: type.value.toJsString()
+    is OpenUIPropType.Named -> if (inline) signatureType(type.type, true) else type.name
+    is OpenUIPropType.Nullable -> orNull(signatureType(type.type, inline))
+    // lang-core: a literal value as JSON.
+    is OpenUIPropType.Literal -> type.value.toJson()
 }
 
-/** lang-core getUnionOptions: the types zod builds as `z.union` (a named one too: `(Node)[]`). */
-private fun isZodUnion(type: OpenUIPropType): Boolean =
-    (type is OpenUIPropType.Named && isZodUnion(type.type)) || (type is OpenUIPropType.Nullable && isZodUnion(type.type)) || type is OpenUIPropType.Union || (type is OpenUIPropType.Component && type.names.size > 1) ||
-        (type is OpenUIPropType.IntChoice && type.values.size > 1)
+/** lang-core: `T | null` for a nullable type, unless it is `any` or already ends in `null`. */
+private fun orNull(type: String): String =
+    if (type == "any" || type == "null" || type.endsWith(" | null")) type else "$type | null"
 
-/** lang-core isOptionalType: optional, a default (zod `.default()`) or nullable (zod `.nullable()`), though the schema requires it. */
-private fun isOptional(p: OpenUIProp): Boolean = !p.required || p.default != null || p.type is OpenUIPropType.Nullable
+/** lang-core hasTopLevelUnion: `a | b` outside quotes and brackets, so an array of it needs parentheses. */
+private fun hasTopLevelUnion(type: String): Boolean {
+    var depth = 0
+    var quoted = false
+    var i = 0
+    while (i < type.length) {
+        val ch = type[i]
+        if (quoted) {
+            if (ch == '\\') i++ else if (ch == '"') quoted = false
+        } else when (ch) {
+            '"' -> quoted = true
+            '(', '{', '[', '<' -> depth++
+            ')', '}', ']', '>' -> depth--
+            '|' -> if (depth == 0) return true
+        }
+        i++
+    }
+    return false
+}
+
+/** lang-core: `?` when the prop may be left out (optional or with a default, zod `.default()`); a nullable prop may still be required. */
+private fun isOptional(p: OpenUIProp): Boolean = !p.required || p.default != null
+
+/**
+ * `name: type`, `name?: type`, and a default as JSON after the type: `cabin?: "a" | "b" = "a"`. A
+ * default is a constant and the outer wrapper (zod `.optional().default()`), so it always prints.
+ */
+private fun param(p: OpenUIProp, inline: Boolean = false): String =
+    "${key(p.name)}${if (isOptional(p)) "?" else ""}: ${fieldType(p, inline)}${p.default?.let { " = " + it.toJson() } ?: ""}"
+
+/** lang-core key: a prop name that is not an identifier is JSON-quoted (`"aria-label"`). */
+private fun key(name: String): String = if (IDENTIFIER.matches(name)) name else str(name).toJson()
+
+private val IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
 
 /** lang-core resolveTypeAnnotation: a `reactive()` prop prints as `$binding<T>`. */
-private fun fieldType(p: OpenUIProp): String = signatureType(p.type).let { if (p.bindable) "\$binding<$it>" else it }
+private fun fieldType(p: OpenUIProp, inline: Boolean): String = signatureType(p.type, inline).let { if (p.bindable) "\$binding<$it>" else it }
 
 /** `Name(a: string, b?: number, ...)`. */
 internal fun signatureOf(c: OpenUIComponentDefinition): String = signatureOf(c.name, c.props)
 
-private fun signatureOf(name: String, props: List<OpenUIProp>): String = props.joinToString(", ", "$name(", ")") { p ->
-    "${p.name}${if (isOptional(p)) "?" else ""}: ${fieldType(p)}"
-}
+/** [inline]: named types print inline (function and action signatures, as their JSON schema). */
+private fun signatureOf(name: String, props: List<OpenUIProp>, inline: Boolean = false): String =
+    props.joinToString(", ", "$name(", ")") { param(it, inline) }
 
 /** lang-core's ActionExpression definition (the action plans a prop of type [OpenUIPropType.Action] takes). */
 private fun actionExpressionDef(): OpenUIObject {
@@ -255,7 +286,7 @@ internal fun buildSpec(
     }))
     if (functionDefs.isNotEmpty()) {
         spec.add("functions" to obj(functionDefs.map { f ->
-            f.name to obj("signature" to str(signatureOf(f.name, f.params) + (f.returns?.let { " → " + signatureType(it) } ?: "")), "description" to str(f.description))
+            f.name to obj("signature" to str(signatureOf(f.name, f.params, inline = true) + (f.returns?.let { " → " + signatureType(it, inline = true) } ?: "")), "description" to str(f.description))
         }))
         schema.add("functions" to obj(functionDefs.map { f ->
             f.name to obj(listOf("description" to str(f.description), "params" to objectSchema(f.params, null, null)) +
@@ -264,7 +295,7 @@ internal fun buildSpec(
     }
     if (actionDefs.isNotEmpty()) {
         spec.add("actions" to obj(actionDefs.map { a ->
-            a.name to obj("signature" to str(signatureOf(a.name, a.params)), "description" to str(a.description))
+            a.name to obj("signature" to str(signatureOf(a.name, a.params, inline = true)), "description" to str(a.description))
         }))
         schema.add("actions" to obj(actionDefs.map { a ->
             a.name to obj("description" to str(a.description), "params" to objectSchema(a.params, null, null))

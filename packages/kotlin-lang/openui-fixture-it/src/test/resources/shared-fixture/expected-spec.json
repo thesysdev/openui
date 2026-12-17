@@ -6,7 +6,7 @@
       "description": "A screen."
     },
     "FlightCard": {
-      "signature": "FlightCard(from: string, to: string, price?: number, cabin?: \"economy\" | \"business\" | \"premium-economy\", onBook?: ActionExpression)",
+      "signature": "FlightCard(from: string, to: string, price?: number, cabin?: \"economy\" | \"business\" | \"premium-economy\" = \"economy\", onBook?: ActionExpression)",
       "description": "A flight between two airports."
     },
     "Series": {

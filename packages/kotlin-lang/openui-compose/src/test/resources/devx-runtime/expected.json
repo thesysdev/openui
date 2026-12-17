@@ -2,7 +2,7 @@
   "root": "ParityCard",
   "components": {
     "ParityCard": {
-      "signature": "ParityCard(title: string, count?: number, ratio?: number, tone: \"calm\" | \"loud\", tags: string[], meta: Record<string, string>, columns: {key: string, label?: string}[], item: ParityCard | string, onTap?: ActionExpression, level?: $binding<number>)",
+      "signature": "ParityCard(title: string, count?: number = 3, ratio?: number, tone: \"calm\" | \"loud\", tags: string[], meta: Record<string, string>, columns: {key: string, label?: string}[], item: ParityCard | string, onTap?: ActionExpression, level?: $binding<number>)",
       "description": "A parity fixture card."
     },
     "ParityField": {

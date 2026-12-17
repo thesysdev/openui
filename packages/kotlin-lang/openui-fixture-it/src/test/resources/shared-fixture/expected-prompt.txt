@@ -23,15 +23,17 @@ You are an AI assistant that responds using openui-lang, a declarative UI langua
 ## Component Signatures
 
 Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
+`= value` after an argument is the value used when it is left out.
 Props typed `ActionExpression` accept one @step, or Action([@steps...]) for several. See the Action section for available steps (@Run, @ToAssistant, @OpenUrl, @Set, @Reset, @CopyToClipboard).
 Props marked `$binding<type>` accept a `$variable` reference for two-way binding.
 
 ### Travel
 Screen(title: string, children: (Tabs | Row | SeatPicker | PassengerCount | FlightCard)[]) — A screen.
-FlightCard(from: string, to: string, price?: number, cabin?: "economy" | "business" | "premium-economy", onBook?: ActionExpression) — A flight between two airports.
+FlightCard(from: string, to: string, price?: number, cabin?: "economy" | "business" | "premium-economy" = "economy", onBook?: ActionExpression) — A flight between two airports.
 Row(leading: string | {src: string, alt?: string} | FlightCard, title: string) — A row with a leading item.
 Tabs(items: TabItem[]) — Tabs over content.
 TabItem(label: string, content: (FlightCard | LineChart)[]) — One tab.
+
 - Show flights as FlightCard.
 
 ### Charts
@@ -41,6 +43,7 @@ Series(name: string, values: number[]) — One data series.
 ### Forms
 SeatPicker(name: string, seats: string[], rules?: {required?: boolean, email?: boolean, url?: boolean, numeric?: boolean, min?: number, max?: number, minLength?: number, maxLength?: number, pattern?: string}, value?: $binding<string>) — Pick a seat.
 PassengerCount(count: $binding<number>) — Count passengers.
+
 - Wrap fields in a form.
 
 ## Built-in Functions

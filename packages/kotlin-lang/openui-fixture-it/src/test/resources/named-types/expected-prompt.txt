@@ -23,12 +23,18 @@ You are an AI assistant that responds using openui-lang, a declarative UI langua
 ## Component Signatures
 
 Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
+`= value` after an argument is the value used when it is left out.
 Props marked `$binding<type>` accept a `$variable` reference for two-way binding.
 
-Box(children: (Node)[], background?: Color, at?: Point, in?: string, trigger?: string | (Node)[]) — A box.
+Box(children: Node[], background?: Color, at?: Point, in?: string, trigger?: string | Node[]) — A box.
 Text(text: string | Icon[], color?: Color) — Text or children.
 Icon(name: string) — An icon.
 Input(name: string, value?: $binding<string | number>) — An input.
+
+### Types
+Node = Text | Icon
+Color = "red" | "dark-green"
+Point = {x: number, y: number}
 
 ## Built-in Functions
 
@@ -49,10 +55,10 @@ Use @-prefixed built-in functions (@Count, @Sum, @Avg, @Min, @Max, @Round) on Qu
 @Floor(number: number | number[]) → number | number[] — Round down to nearest integer
 @Ceil(number: number | number[]) → number | number[] — Round up to nearest integer
 @Each(array: any[], varName: string, template: any) — Evaluate template for each element. varName is the loop variable — use it ONLY inside the template expression (inline). Do NOT create a separate statement for the template.
-@Pick(in: string, limit?: number, key: string) → string | number — Picks.
+@Pick(in: string, limit?: number, key: string) → string | number | null — Picks.
 @Stats(values: number[]) → Record<string, number> — Stats.
 @Where(id: string) → {x: number, y?: number} — Where.
-@Half(x: number) → number — Halves.
+@Half(x: number) → number | null — Halves.
 
 Builtins compose — output of one is input to the next:
 `@Count(@Filter(data.rows, "field", "==", "val"))` for KPIs/chart values, `@Round(@Avg(data.rows.score), 1)`, `@Each(data.rows, "item", Comp(item.field))` for per-item rendering.

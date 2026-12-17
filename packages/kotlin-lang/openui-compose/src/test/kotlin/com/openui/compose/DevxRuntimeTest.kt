@@ -93,7 +93,7 @@ class DevxRuntimeTest {
             OpenUIProp.of("c", OpenUIPropType.ArrayOf(OpenUIPropType.Union(listOf(OpenUIPropType.Text, OpenUIPropType.Literal(OpenUIValue.NULL))))),
         )) {}
         val spec = OpenUIValue.fromJson(OpenUILibrary(components = listOf(c)).specJson)
-        assertEquals("Card(v?: number, p?: number, xs: number[], s?: boolean | \"percent\", c?: (string | null)[])", spec["components"]!!["Card"]!!["signature"]!!.stringOrNull())
+        assertEquals("Card(v: number | null, p?: number | null, xs: (number | null)[], s?: boolean | \"percent\", c?: (string | null)[])", spec["components"]!!["Card"]!!["signature"]!!.stringOrNull())
         val card = spec["schema"]!!["\$defs"]!!["Card"]!!
         assertEquals("""{"anyOf":[{"type":"number"},{"type":"null"}]}""", card["properties"]!!["v"]!!.toJson())
         assertEquals("""{"type":"array","items":{"anyOf":[{"type":"number"},{"type":"null"}]}}""", card["properties"]!!["xs"]!!.toJson())
