@@ -86,6 +86,7 @@ export function onColor(background: unknown): CSSProperties {
     // A colour leaves no room for dimmer text: secondary text is as strong as the rest.
     "--openui-intelligent-muted": ink,
     "--openui-intelligent-faint": ink,
+    "--_openui-intelligent-placeholder": `color-mix(in srgb, ${ink} 60%, transparent)`,
     "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
   } as CSSProperties;
 }
@@ -109,6 +110,8 @@ const THEME = {
   muted: "var(--_openui-intelligent-theme-muted)",
 };
 const THEME_TINT = `color-mix(in srgb, ${THEME.ink} 6%, transparent)`;
+const PLACEHOLDER =
+  "var(--_openui-intelligent-placeholder, var(--openui-text-neutral-secondary, oklch(0.097 0 0 / 0.6)))";
 // A Badge's own tint (neutral when it has no tone), laid over the page's fill.
 const BADGE_FILL = `var(--_openui-intelligent-badge-fill, ${tokens.badgeNeutralSoft})`;
 
@@ -133,6 +136,13 @@ const onColorContent = css`
   }
   & .openui-intelligent-button--variant-outline.openui-button:active:not(:disabled) {
     background: linear-gradient(${THEME_TINT}, ${THEME_TINT}), ${tokens.canvas};
+  }
+  /* Secondary text is full strength on a colour; a placeholder stays dimmer than what is typed. */
+  & input::placeholder {
+    color: ${PLACEHOLDER};
+  }
+  & textarea::placeholder {
+    color: ${PLACEHOLDER};
   }
   & .openui-intelligent-segmented-control-option[aria-checked="true"] {
     --_openui-intelligent-segment-fill: ${tokens.canvas};
