@@ -54,8 +54,11 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
     let width = el.clientWidth;
     const update = () => {
       if (byHand()) hand();
-      const start = el.scrollLeft > 1;
-      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      // Fades are drawn left and right; a right-to-left track counts scrollLeft from 0 down to -max.
+      const max = el.scrollWidth - el.clientWidth;
+      const x = getComputedStyle(el).direction === "rtl" ? el.scrollLeft + max : el.scrollLeft;
+      const start = x > 1;
+      const end = x < max - 1;
       setMore((m) => (m.start === start && m.end === end ? m : { start, end }));
     };
     const resized = () => {
