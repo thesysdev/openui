@@ -115,7 +115,7 @@ export function PreviewTitle({ className, children }: PartProps) {
   if (children !== undefined) return <>{children}</>;
   return (
     <span className={clsx(styles.previewTitle, names.previewTitle, className)}>
-      {overrides.title ?? state.title ?? "Untitled artifact"}
+      {overrides.title ?? state.name ?? "Untitled artifact"}
     </span>
   );
 }
@@ -221,7 +221,7 @@ export function ChromeTitle({ className, children }: PartProps) {
   if (children !== undefined) return <>{children}</>;
   return (
     <span className={clsx(styles.chromeTitle, names.chromeTitle, className)}>
-      {overrides.title ?? state.title ?? "Untitled artifact"}
+      {overrides.title ?? state.name ?? "Untitled artifact"}
     </span>
   );
 }
