@@ -145,31 +145,19 @@ export function ToolActivityRenderer<Props>({
 
   // artifactAutoOpen: open the panel as soon as a live call has something to show.
   const shown = !error && !activity.isError && parsed !== null;
-  const askedToOpenRef = useRef(false);
   useEffect(() => {
-    if (askedToOpenRef.current || !shown || !isStreaming) return;
-    askedToOpenRef.current = true;
-    openOnCall(viewId);
+    if (shown && isStreaming) openOnCall(viewId);
   }, [shown, isStreaming, viewId, openOnCall]);
 
   // A panel opened before the artifact registered closes if the call ends with nothing to show,
-  // the reply ends before its result (stopped)…
+  // or the reply ends before its result (stopped).
   const isRunning = useThread((s) => s.isRunning);
   const noResult = activity.result == null;
   useEffect(() => {
     const dv = dvStore.getState();
     if (dv.activeDetailedViewId !== fallbackId) return;
     if (!shown || (!isRunning && noResult)) dv.setActiveDetailedView(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the call or reply ends
-  }, [shown, isRunning, dvStore, fallbackId]);
-  // …or unmounts.
-  useEffect(
-    () => () => {
-      const dv = dvStore.getState();
-      if (dv.activeDetailedViewId === fallbackId) dv.setActiveDetailedView(null);
-    },
-    [dvStore, fallbackId],
-  );
+  }, [shown, isRunning, noResult, dvStore, fallbackId]);
 
   if (error) {
     return <ToolCallErrorFallback error={error} toolName={activity.toolName} />;

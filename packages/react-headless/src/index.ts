@@ -37,7 +37,6 @@ export { useThread, useThreadList } from "./hooks/useThread";
 export { useToolActivities } from "./hooks/useToolActivities";
 
 export { useArtifactAutoOpen } from "./store/artifactAutoOpenWatcher";
-export type { OpenOnCall } from "./store/artifactAutoOpenWatcher";
 export { defineArtifactCategories } from "./store/artifactCategories";
 export type { ArtifactCategoryGroup } from "./store/artifactCategories";
 export { useArtifactCategories } from "./store/ArtifactCategoriesContext";

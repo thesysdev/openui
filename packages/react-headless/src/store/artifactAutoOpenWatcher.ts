@@ -53,10 +53,7 @@ export function evaluateRegisteredArtifacts(
   return opened;
 }
 
-/** Opens a tool call's panel as soon as the call starts, under the `artifactAutoOpen` rules. */
-export type OpenOnCall = (viewId: string) => void;
-
-export const ArtifactAutoOpenContext = createContext<OpenOnCall>(() => {});
+export const ArtifactAutoOpenContext = createContext<(viewId: string) => void>(() => {});
 
 /**
  * Opens `viewId`, the panel of a tool call that just started, if `artifactAutoOpen` is on, the
@@ -64,7 +61,7 @@ export const ArtifactAutoOpenContext = createContext<OpenOnCall>(() => {});
  *
  * @category Hooks
  */
-export const useArtifactAutoOpen = (): OpenOnCall => useContext(ArtifactAutoOpenContext);
+export const useArtifactAutoOpen = () => useContext(ArtifactAutoOpenContext);
 
 /**
  * Runs inside ChatProvider: opens at most one artifact per stream, either when its tool call
@@ -75,7 +72,7 @@ export function useArtifactAutoOpenWatcher(
   chatStore: ReturnType<typeof createChatStore>,
   threadContextStore: ReturnType<typeof createThreadContextStore>,
   detailedViewStore: ReturnType<typeof createDetailedViewStore>,
-): OpenOnCall {
+): (viewId: string) => void {
   // "did this stream already auto-open something" — re-armed on each new stream
   const openedThisRunRef = useRef(false);
   // id:version keys that used their one auto-open chance — cleared on thread switch
@@ -117,7 +114,7 @@ export function useArtifactAutoOpenWatcher(
   }, [artifactAutoOpen, chatStore, threadContextStore, detailedViewStore]);
 
   return useCallback(
-    (viewId) => {
+    (viewId: string) => {
       if (!artifactAutoOpen || !chatStore.getState().isRunning || openedThisRunRef.current) return;
       // counts as this stream's open, so the artifact registering later won't re-open a closed panel
       openedThisRunRef.current = true;
