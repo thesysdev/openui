@@ -5,7 +5,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import page from "./metadata";
-import { FREE_MODELS, groupOf, isListed, loadModels, type Model, PROVIDERS } from "./models-data";
+import { groupOf, loadModels, type Model, PROVIDERS } from "./models-data";
 import { FreeModelsTable, ModelsTable } from "./ModelsTable";
 import styles from "./page.module.css";
 
@@ -103,15 +103,17 @@ export default async function GatewayModelsPage() {
  * running it.
  */
 function AllModelIds({ models }: { models: Model[] }) {
-  const listed = models.filter(isListed);
   const groups = [
-    { title: "Free", ids: FREE_MODELS.map((f) => f.id) },
-    ...PROVIDERS.map((p) => ({
-      title: p.label,
-      ids: listed.filter((m) => groupOf(m) === p.group).map((m) => m.id),
-    })),
-    { title: "Other", ids: listed.filter((m) => groupOf(m) === "other").map((m) => m.id) },
-  ].map((g) => ({ ...g, ids: [...g.ids].sort() }));
+    { group: "free", title: "Free" },
+    ...PROVIDERS.map((p) => ({ group: p.group, title: p.label })),
+    { group: "other", title: "Other" },
+  ].map(({ group, title }) => ({
+    title,
+    ids: models
+      .filter((m) => groupOf(m) === group)
+      .map((m) => m.id)
+      .sort(),
+  }));
   const count = groups.reduce((n, g) => n + g.ids.length, 0);
 
   return (

@@ -20,13 +20,11 @@ import Image from "next/image";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { iconFor } from "./model-icons";
 import {
-  FREE_MODELS,
+  fetchModels,
   groupOf,
-  isListed,
   isZdr,
   type Model,
   type ModelGroup,
-  MODELS_URL,
   PROVIDERS,
   slugOf,
 } from "./models-data";
@@ -42,15 +40,7 @@ function sharedRequest<T>(load: () => Promise<T>) {
     }));
 }
 
-async function getJson<T>(url: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
-}
-
-const getModels = sharedRequest(() =>
-  getJson<{ data: Model[] }>(MODELS_URL).then(({ data }) => data),
-);
+const getModels = sharedRequest(fetchModels);
 
 /** Starts from `initial` (the list the server rendered); fetches only without it. */
 function useRequest<T>(get: () => Promise<T>, initial: T | null = null) {
@@ -156,9 +146,15 @@ function useScrollToHashOnLoad(loaded: boolean) {
 }
 
 export function FreeModelsTable({ initialModels = null }: { initialModels?: Model[] | null }) {
-  const { data: models } = useRequest(getModels, initialModels);
+  const { data: models, failed } = useRequest(getModels, initialModels);
   useScrollToHashOnLoad(models !== null);
-  const byId = useMemo(() => new Map((models ?? []).map((m) => [m.id, m])), [models]);
+  const freeModels = useMemo(
+    () =>
+      models
+        ?.filter((m) => groupOf(m) === "free")
+        .sort((a, b) => compareModels(a, b, { key: "released", dir: "desc" })) ?? null,
+    [models],
+  );
 
   return (
     <div className={styles.tableWrap}>
@@ -180,15 +176,18 @@ export function FreeModelsTable({ initialModels = null }: { initialModels?: Mode
           </tr>
         </thead>
         <tbody>
-          {FREE_MODELS.map(({ id, base }) => {
-            const baseModel = byId.get(base);
-            return (
-              <tr key={id}>
+          {failed ? (
+            <StatusRow span={3}>Could not load the model list.</StatusRow>
+          ) : !freeModels ? (
+            <StatusRow span={3}>Loading models...</StatusRow>
+          ) : (
+            freeModels.map((m) => (
+              <tr key={m.id}>
                 <td>
-                  <ModelCell id={id} name={baseModel?.name ?? base} />
+                  <ModelCell id={m.id} name={m.name} />
                 </td>
                 <td className={styles.numeric} data-label="Context">
-                  {formatContext(baseModel?.context_length)}
+                  {formatContext(m.context_length)}
                 </td>
                 <td className={styles.center} data-label="ZDR">
                   <span className={styles.zdrNote}>
@@ -197,8 +196,8 @@ export function FreeModelsTable({ initialModels = null }: { initialModels?: Mode
                   </span>
                 </td>
               </tr>
-            );
-          })}
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -228,7 +227,7 @@ export function ModelsTable({
   const [page, setPage] = useState(0);
 
   const models = useMemo(
-    () => allModels?.filter((m) => isListed(m) && groupOf(m) === group) ?? null,
+    () => allModels?.filter((m) => groupOf(m) === group) ?? null,
     [allModels, group],
   );
 
@@ -418,7 +417,7 @@ function ModelRow({ model, zdr }: { model: Model; zdr?: boolean }) {
         </td>
       ) : null}
       <td className={`${styles.numeric} ${styles.muted}`} data-label="Released">
-        {releaseDate.format(model.created * 1000)}
+        {model.created ? releaseDate.format(model.created * 1000) : "-"}
       </td>
     </tr>
   );
