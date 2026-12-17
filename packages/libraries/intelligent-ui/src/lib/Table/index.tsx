@@ -23,6 +23,9 @@ const wrapCells = css`
     white-space: normal;
     overflow-wrap: break-word;
   }
+  & .openui-table-cell .openui-intelligent-link {
+    overflow-wrap: inherit;
+  }
   & .openui-table-cell--align-right {
     font-variant-numeric: tabular-nums;
   }
@@ -31,6 +34,8 @@ const wrapCells = css`
 const NUMERIC = /^[-+−]?[$€£¥₹]?\s?\d[\d,]*(\.\d+)?\s?(%|[kKmMbB]|bn)?$/;
 // A URL or other long unbroken token may break anywhere; ordinary words keep breaking between words.
 const LONG_TOKEN = /\S{24,}/;
+// A link's URL is hidden, so only its label counts.
+const visible = (text: string) => text.replace(/!?\[([^\]\n]*)\]\([^)\s]+\)/g, "$1");
 export const Table = defineComponent({
   name: "Table",
   props: TableSchema,
@@ -64,7 +69,7 @@ export const Table = defineComponent({
         renderNode(value)
       ) : typeof value === "number" ? (
         value.toLocaleString("en-US", { maximumFractionDigits: 2 })
-      ) : LONG_TOKEN.test(String(value ?? "")) ? (
+      ) : LONG_TOKEN.test(visible(String(value ?? ""))) ? (
         <span style={{ overflowWrap: "anywhere" }}>{inline(String(value))}</span>
       ) : (
         inline(String(value ?? ""))
