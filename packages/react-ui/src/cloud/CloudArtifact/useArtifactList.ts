@@ -6,35 +6,15 @@ import { cacheFor } from "./artifactCache";
 
 export interface ArtifactListFilter {
   /** Only these kinds of artifact, such as `"dashboard"`. */
-  kind?: string | string[];
-  /** Only artifacts whose name contains this, ignoring case. */
-  name?: string;
+  type?: string | string[];
   /** Only pinned (`true`) or unpinned (`false`) artifacts. Each user has their own pins. */
   pinned?: boolean;
   /** Only the user's own artifacts (`true`), or only those shared with them (`false`). Default: both. */
   isOwner?: boolean;
+  /** Match on the title. */
+  search?: string;
   /** Page size. */
   limit?: number;
-  /** @deprecated Use `kind`. */
-  type?: string | string[];
-  /** @deprecated Use `name`. */
-  search?: string;
-}
-
-/** One artifact in a list, with the same field names as the server SDK. */
-export interface ArtifactListItem extends Omit<ArtifactSummary, "title" | "type" | "threadId"> {
-  /** Its name; its id when it has none. */
-  name: string;
-  /** What it is, such as `"dashboard"`. */
-  kind: string;
-  /** The conversation it was made in, if any. */
-  conversationId?: string;
-  /** @deprecated Use `name`. */
-  title: string;
-  /** @deprecated Use `kind`. */
-  type: string;
-  /** @deprecated Use `conversationId`. */
-  threadId: string;
 }
 
 export interface UseArtifactListOptions {
@@ -43,7 +23,7 @@ export interface UseArtifactListOptions {
 
 export interface ArtifactListState {
   /** The artifacts loaded so far, newest first. */
-  artifacts: ArtifactListItem[];
+  artifacts: ArtifactSummary[];
   isLoading: boolean;
   error: Error | null;
   /** Whether there are more to load. */
@@ -58,22 +38,6 @@ const NO_STORAGE = new Error(
 );
 const noopSubscribe = () => () => {};
 const zero = () => 0;
-
-// One item per cached summary, so an unchanged artifact keeps its identity between renders.
-const items = new WeakMap<ArtifactSummary, ArtifactListItem>();
-function toListItem(summary: ArtifactSummary): ArtifactListItem {
-  let item = items.get(summary);
-  if (!item) {
-    item = {
-      ...summary,
-      name: summary.title,
-      kind: summary.type,
-      ...(summary.threadId && { conversationId: summary.threadId }),
-    };
-    items.set(summary, item);
-  }
-  return item;
-}
 
 /**
  * Lists the user's artifacts in OpenUI Cloud, and those shared with them, page by page. Every list and
@@ -91,10 +55,9 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
     zero,
   );
 
-  const kinds = filter?.kind ?? filter?.type;
-  const typeKey = kinds === undefined ? undefined : [kinds].flat().join(" ");
-  const search = filter?.name ?? filter?.search;
-  const { pinned, isOwner, limit } = filter ?? {};
+  const types = filter?.type === undefined ? undefined : [filter.type].flat();
+  const typeKey = types?.join(" ");
+  const { pinned, isOwner, search, limit } = filter ?? {};
 
   const [ids, setIds] = useState<string[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
@@ -165,13 +128,11 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
       const summary = cache.get(id);
       return summary && !cache.isDeleted(id) && matches(summary) ? [summary] : [];
     });
+    if (pinned === undefined) return listed;
     // A pin elsewhere can add an artifact this list didn't load: show it first.
     const loaded = new Set(ids);
-    const joined =
-      pinned === undefined
-        ? []
-        : cache.all().filter((summary) => !loaded.has(summary.id) && matches(summary));
-    return [...joined, ...listed].map(toListItem);
+    const joined = cache.all().filter((summary) => !loaded.has(summary.id) && matches(summary));
+    return [...joined, ...listed];
     // `version` changes whenever the cache does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, cache, pinned, isOwner, typeKey, search, version]);

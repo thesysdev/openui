@@ -52,7 +52,6 @@ export type {
 export { useArtifactList } from "./CloudArtifact/useArtifactList";
 export type {
   ArtifactListFilter,
-  ArtifactListItem,
   ArtifactListState,
   UseArtifactListOptions,
 } from "./CloudArtifact/useArtifactList";

@@ -21,11 +21,13 @@ npx @openuidev/cli generate-api-key --file .env.local
 
 Install the server package:
 
-```bash
+```bash tab-group="pkg-install" tab="TypeScript"
 npm install @openuidev/server
 ```
 
-For Python servers, install [`openui-server`](/docs/api-reference/server-python) with `pip install openui-server`.
+```bash tab-group="pkg-install" tab="Python"
+pip install openui-server
+```
 
 Create one `OpenUIClient` for your server. It reads `THESYS_API_KEY` from the environment:
 

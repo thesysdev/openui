@@ -120,17 +120,15 @@ export function useArtifactDelete(): ArtifactActionState & {
   return { ...state, deleteArtifact: act };
 }
 
-/** What `update` changes: a new name, new content, or both. */
+/** What `update` changes: a new title, new content, or both. */
 export interface ArtifactUpdate {
-  name?: string;
+  title?: string;
   /** The edited program. New content is a new version. */
   content?: unknown;
-  /** @deprecated Use `name`. */
-  title?: string;
 }
 
 /**
- * Renames an artifact or saves edited content. A new name shows in lists and renderers right
+ * Renames an artifact or saves edited content. A new title shows in lists and renderers right
  * away and reverts if the save fails.
  *
  * @category Hooks
@@ -139,20 +137,20 @@ export function useArtifactUpdate(): ArtifactActionState & {
   update: (id: string, changes: ArtifactUpdate) => Promise<void>;
 } {
   const { act, state } = useArtifactAction(
-    async (storage, cache, id: string, { title, name = title, content }: ArtifactUpdate) => {
+    async (storage, cache, id: string, { title, content }: ArtifactUpdate) => {
       const previous = cache.get(id)?.title;
-      if (name !== undefined) cache.patch(id, { title: name });
+      if (title !== undefined) cache.patch(id, { title });
       try {
         const saved = await storage.update({
           id,
-          ...(name !== undefined && { title: name }),
+          ...(title !== undefined && { title }),
           ...(content !== undefined && { content }),
         });
         cache.put([saved]);
         // Every renderer showing it loads the new version now, not on its next poll.
         if (content !== undefined) noteArtifactVersion(storage, id, saved.version);
       } catch (cause) {
-        if (name !== undefined && previous !== undefined) cache.patch(id, { title: previous });
+        if (title !== undefined && previous !== undefined) cache.patch(id, { title: previous });
         throw cause;
       }
     },
