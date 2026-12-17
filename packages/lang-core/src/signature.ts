@@ -67,10 +67,6 @@ export function getZodDef(schema: unknown): any {
   return (schema as any)?._zod?.def;
 }
 
-function getZodType(schema: unknown): string | undefined {
-  return getZodDef(schema)?.type;
-}
-
 /**
  * What the optional/default/nullable wrappers around a schema say, read
  * through every layer: `z.number().nullable().optional()` is both.
@@ -142,24 +138,7 @@ export function unwrap(schema: unknown): unknown {
 }
 
 function isArrayType(schema: unknown): boolean {
-  const s = unwrap(schema);
-  return getZodType(s) === "array";
-}
-
-function getArrayInnerType(schema: unknown): unknown | undefined {
-  const s = unwrap(schema);
-  const def = getZodDef(s);
-  if (def?.type === "array") return def.element ?? def.innerType;
-  return undefined;
-}
-
-function getEnumValues(schema: unknown): string[] | undefined {
-  const s = unwrap(schema);
-  const def = getZodDef(s);
-  if (def?.type !== "enum") return undefined;
-  if (Array.isArray(def.values)) return def.values;
-  if (def.entries && typeof def.entries === "object") return Object.keys(def.entries);
-  return undefined;
+  return getZodDef(unwrap(schema))?.type === "array";
 }
 
 export type SchemaRegistry = ReturnType<typeof z.registry<{ id: string }>>;
@@ -185,113 +164,103 @@ export function getUnionOptions(schema: unknown): unknown[] | undefined {
   return undefined;
 }
 
-function getObjectShape(schema: unknown): Record<string, unknown> | undefined {
-  const def = getZodDef(schema);
-  if (def?.type === "object" && def.shape && typeof def.shape === "object")
-    return def.shape as Record<string, unknown>;
-  return undefined;
+// ─── Type printing ──────────────────────────────────────────────────────────
+
+interface PrintContext {
+  reg?: SchemaRegistry;
+  // Function and action signatures: their JSON schema inlines tagSchemaId types,
+  // so their prompt text does too
+  inlineNamedTypes: boolean;
+  // The schemas being printed: a recursive type prints its name, or any, where it repeats
+  printing: Set<unknown>;
 }
 
-/**
- * Resolve the type annotation for a schema field.
- * Returns a human-readable type string for the schema.
- * If the schema is marked reactive(), prefixes with "$binding<...>".
- */
-function resolveTypeAnnotation(schema: unknown, reg?: SchemaRegistry): string | undefined {
-  const isReactive = isReactiveSchema(schema);
+/** The type of a prop as a signature prints it: `number | null`, `$binding<string>`. */
+function printType(schema: unknown, ctx: PrintContext): string | undefined {
   const inner = unwrap(schema);
-
-  const baseType = resolveBaseType(inner, reg);
-  if (!baseType) return undefined;
-  const type =
-    readWrappers(schema).nullable && baseType !== "any" && !/(^| \| )null$/.test(baseType)
-      ? `${baseType} | null`
-      : baseType;
-  return isReactive ? `$binding<${type}>` : type;
+  let type: string | undefined;
+  if (ctx.printing.has(inner)) {
+    type = getSchemaId(inner, ctx.reg) ?? "any";
+  } else {
+    ctx.printing.add(inner);
+    type = printStructure(inner, ctx);
+    ctx.printing.delete(inner);
+  }
+  if (!type) return undefined;
+  if (readWrappers(schema).nullable && type !== "any" && !/(^| \| )null$/.test(type)) {
+    type = `${type} | null`;
+  }
+  return isReactiveSchema(schema) ? `$binding<${type}>` : type;
 }
 
-// Set while a function or action signature prints: their JSON schema inlines
-// named types, so their prompt text does too
-let inlineNamedTypes = false;
-
-// The schemas being printed: a recursive type prints its name, or any, where it repeats
-const printing = new Set<unknown>();
-
-function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefined {
-  if (printing.has(inner)) return getSchemaId(inner, reg) ?? "any";
-  printing.add(inner);
-  try {
-    return resolveStructure(inner, reg);
-  } finally {
-    printing.delete(inner);
-  }
-}
-
-function resolveStructure(inner: unknown, reg?: SchemaRegistry): string | undefined {
-  const actionRef = typeof inner === "object" && inner !== null && actionRefTags.get(inner);
-  if (actionRef) return `@${actionRef}`;
-  const inlined = inlineNamedTypes && jsonSchemaNames.has(inner as object);
-  const directId = inlined ? undefined : getSchemaId(inner, reg);
-  if (directId) return directId;
-
-  const unionOpts = getUnionOptions(inner);
-  if (unionOpts) {
-    const resolved = unionOpts.map((o) => resolveTypeAnnotation(o, reg));
-    const names = resolved.filter(Boolean) as string[];
-    if (names.length > 0) return names.join(" | ");
+/** The type of an unwrapped schema: its name, or its structure. */
+function printStructure(inner: unknown, ctx: PrintContext): string | undefined {
+  const action = actionRefTags.get(inner as object);
+  if (action) return `@${action}`;
+  if (!(ctx.inlineNamedTypes && jsonSchemaNames.has(inner as object))) {
+    const id = getSchemaId(inner, ctx.reg);
+    if (id) return id;
   }
 
-  if (isArrayType(inner)) {
-    const arrayInner = getArrayInnerType(inner);
-    if (!arrayInner) return undefined;
-    const innerType = resolveTypeAnnotation(arrayInner, reg);
-    if (innerType) {
-      const isUnion = getUnionOptions(unwrap(arrayInner)) !== undefined;
-      return isUnion || hasTopLevelUnion(innerType) ? `(${innerType})[]` : `${innerType}[]`;
+  const options = getUnionOptions(inner);
+  if (options) {
+    const types = options.map((o) => printType(o, ctx)).filter(Boolean);
+    if (types.length > 0) return types.join(" | ");
+  }
+
+  const def = getZodDef(inner);
+  switch (def?.type) {
+    case "string":
+    case "number":
+    case "boolean":
+    case "any":
+    case "null":
+      return def.type;
+    case "array":
+      return printArray(def.element ?? def.innerType, ctx);
+    case "record":
+      return `Record<${printType(def.keyType, ctx) ?? "string"}, ${printType(def.valueType, ctx) ?? "any"}>`;
+    case "enum": {
+      const values = Array.isArray(def.values)
+        ? def.values
+        : def.entries && typeof def.entries === "object"
+          ? Object.keys(def.entries)
+          : undefined;
+      if (values) return values.map((v: string) => `"${v}"`).join(" | ");
+      break;
     }
-    return undefined;
+    case "literal":
+      if (Array.isArray(def.values) && def.values.length === 1) {
+        const v = def.values[0];
+        return typeof v === "string" ? `"${v}"` : String(v);
+      }
+      break;
+    case "object":
+      if (def.shape && typeof def.shape === "object") return printObject(def.shape, ctx);
+      break;
   }
-
-  const zodType = getZodType(inner);
-  if (zodType === "string") return "string";
-  if (zodType === "number") return "number";
-  if (zodType === "boolean") return "boolean";
-  if (zodType === "any") return "any";
-  if (zodType === "null") return "null";
-
-  if (zodType === "record") {
-    const def = getZodDef(inner);
-    const keyType = resolveTypeAnnotation(def?.keyType, reg) ?? "string";
-    const valueType = resolveTypeAnnotation(def?.valueType, reg) ?? "any";
-    return `Record<${keyType}, ${valueType}>`;
-  }
-
-  const enumVals = getEnumValues(inner);
-  if (enumVals) return enumVals.map((v) => `"${v}"`).join(" | ");
-
-  if (zodType === "literal") {
-    const vals = getZodDef(inner)?.values;
-    if (Array.isArray(vals) && vals.length === 1) {
-      const v = vals[0];
-      return typeof v === "string" ? `"${v}"` : String(v);
-    }
-  }
-
-  const shape = getObjectShape(inner);
-  if (shape) {
-    const fields = Object.entries(shape).map(([name, fieldSchema]) => {
-      const wrappers = readWrappers(fieldSchema);
-      const opt = wrappers.optional ? "?" : "";
-      const fieldType = resolveTypeAnnotation(fieldSchema as z.$ZodType, reg);
-      const dflt = wrappers.defaultJson !== undefined ? ` = ${wrappers.defaultJson}` : "";
-      return fieldType ? `${name}${opt}: ${fieldType}${dflt}` : `${name}${opt}`;
-    });
-    return `{${fields.join(", ")}}`;
-  }
-
-  // Fallback for unrecognized Zod types (z.tuple, z.date, etc.)
-  // "any" is safer than undefined — the LLM sees `param: any` instead of bare `param`
+  // Unrecognized Zod types (z.tuple, z.date, ...): the LLM sees `param: any`, not a bare `param`
   return "any";
+}
+
+function printArray(element: unknown, ctx: PrintContext): string | undefined {
+  if (!element) return undefined;
+  const type = printType(element, ctx);
+  if (!type) return undefined;
+  // A union element needs parentheses: `(A | B)[]`
+  const isUnion = getUnionOptions(unwrap(element)) !== undefined;
+  return isUnion || hasTopLevelUnion(type) ? `(${type})[]` : `${type}[]`;
+}
+
+function printObject(shape: Record<string, unknown>, ctx: PrintContext): string {
+  const fields = Object.entries(shape).map(([name, fieldSchema]) => {
+    const wrappers = readWrappers(fieldSchema);
+    const opt = wrappers.optional ? "?" : "";
+    const type = printType(fieldSchema, ctx);
+    const dflt = wrappers.defaultJson !== undefined ? ` = ${wrappers.defaultJson}` : "";
+    return type ? `${name}${opt}: ${type}${dflt}` : `${name}${opt}`;
+  });
+  return `{${fields.join(", ")}}`;
 }
 
 // ─── Field analysis & signature generation ──────────────────────────────────
@@ -305,14 +274,14 @@ interface FieldInfo {
   defaultJson?: string;
 }
 
-function analyzeFields(shape: Record<string, z.$ZodType>, reg?: SchemaRegistry): FieldInfo[] {
+function analyzeFields(shape: Record<string, z.$ZodType>, ctx: PrintContext): FieldInfo[] {
   return Object.entries(shape).map(([name, schema]) => {
     const wrappers = readWrappers(schema);
     return {
       name,
       isOptional: wrappers.optional,
       isArray: isArrayType(schema),
-      typeAnnotation: resolveTypeAnnotation(schema, reg),
+      typeAnnotation: printType(schema, ctx),
       ...(wrappers.defaultJson !== undefined ? { defaultJson: wrappers.defaultJson } : {}),
     };
   });
@@ -337,20 +306,17 @@ export function buildSignature(componentName: string, fields: FieldInfo[]): stri
 /**
  * Prompt signature of a component, function or action: `Name(a: T, b?: U)`,
  * plus ` → R` when it declares a return type. Key order is the positional order.
+ * Functions and actions pass `inlineNamedTypes`: their JSON schema inlines named types.
  */
 export function schemaSignature(
   name: string,
   params: z.$ZodObject,
   returns?: z.$ZodType,
   reg?: SchemaRegistry,
-  call = false,
+  inlineNamedTypes = false,
 ): string {
-  inlineNamedTypes = call;
-  try {
-    const signature = buildSignature(name, analyzeFields(params._zod.def.shape, reg));
-    const type = returns && resolveTypeAnnotation(returns, reg);
-    return type ? `${signature} → ${type}` : signature;
-  } finally {
-    inlineNamedTypes = false;
-  }
+  const ctx: PrintContext = { reg, inlineNamedTypes, printing: new Set() };
+  const signature = buildSignature(name, analyzeFields(params._zod.def.shape, ctx));
+  const type = returns && printType(returns, ctx);
+  return type ? `${signature} → ${type}` : signature;
 }
