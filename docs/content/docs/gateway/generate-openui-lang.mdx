@@ -89,6 +89,23 @@ const response = await gateway.responses.create({
 
 Gateway reads your library from that prompt, validates the generated OpenUI Lang against it, and corrects invalid output while it streams.
 
+### Send the library with the request
+
+If you write your own system prompt, or want Gateway to use the exact specification, send it in the `openui` request field. Gateway validates against that library whatever the prompt says:
+
+```ts title="server.ts"
+// Build the request first: TypeScript accepts the extra field on a variable
+const request = {
+  model: "openai/gpt-6.2-sol",
+  messages,
+  stream: true as const,
+  openui: { library },
+};
+const completion = await gateway.chat.completions.create(request);
+```
+
+In Python, pass `extra_body={"openui": {"library": library}}`. The field works the same on the Responses API.
+
 ## 5. Render the UI
 
 Pass the accumulated OpenUI Lang text to `<Renderer />`. Set `isStreaming` until the server stream closes.
