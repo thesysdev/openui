@@ -377,6 +377,22 @@ def test_define_dashboard_checks_its_options(
     assert error.value.code == code
 
 
+def test_spec_prompt_options_move_out_of_the_library(library: dict[str, Any]) -> None:
+    from openui_server.core.cloud_config import cloud_config
+
+    spec = {
+        **library,
+        "promptOptions": {"preamble": "Acme.", "additionalRules": ["x"], "bindings": True},
+    }
+    config = cloud_config(spec)
+    assert "promptOptions" not in config["chatLibrary"]
+    assert config["systemPromptOptions"] == {"preamble": "Acme.", "additionalRules": ["x"]}
+    same = cloud_config(spec, {"preamble": "Acme.", "additional_rules": ["x"]})
+    assert same["systemPromptOptions"] == config["systemPromptOptions"]
+    with pytest.raises(ValueError, match="Different promptOptions cannot be set"):
+        cloud_config(spec, {"preamble": "Other."})
+
+
 async def test_interpreter_runs_a_tool_by_name(
     cloud: FakeCloud, kind: str, library: dict[str, Any]
 ) -> None:
