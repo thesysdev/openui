@@ -18,8 +18,8 @@ export const openui = new OpenUIClient({ baseUrl });
 export const userId = () => process.env.DEMO_USER_ID || "assistant-ui-dashboards-demo";
 
 // One definition for every dashboard: the components it's built from, the model that builds
-// it, and where its data comes from: a SQL tool on Hacker News. Its interpreter runs that tool
-// for the browser. Tool rounds stay at the default, so
+// it, and where its data comes from: Our World in Data's charts, and market prices. Its
+// interpreter runs those tools for the browser. Tool rounds stay at the default, so
 // the dashboard model checks each query on the real data while it builds.
 export const dashboards = openui.defineDashboard({
   // The specification `npm run generate` writes from src/library.ts, so the server never loads
@@ -31,8 +31,9 @@ export const dashboards = openui.defineDashboard({
   // What the dashboard model should know about this app: who reads the dashboards, and what the
   // data means. It goes with every build and edit; the chat's system prompt never reaches it.
   instructions: [
-    "Dashboards about Hacker News: what's on the front page, which stories, topics, sites and people get attention, and how that changes over time. They're read by people who follow tech news, and by founders and marketers checking how their launches did.",
-    "All data is Hacker News' own, from a public ClickHouse copy updated a few times a day. Scores and comment counts keep changing while a story is fresh. Dates are ISO strings in UTC.",
+    "Dashboards about the world in numbers: how countries compare and change (economy, population, health, energy, climate, technology), and how markets move (currencies, crypto, gold and oil, indices and big stocks). They're read by students, journalists and analysts, who want the trend and how one thing compares with another.",
+    "Country data comes from Our World in Data's charts (owid_ tools), which gather official sources such as the World Bank, the UN and the IEA. Most values are yearly; the latest year is often one or two years behind, and some countries miss years. Say each chart's unit, and the year a value is from.",
+    "Market data (market_ tools) is a live broker feed: quotes change every few seconds, prices are mid prices rather than official closes, and daily candles go back 500 days at most. Times are UTC.",
   ].join("\n"),
   // How to build with the dashboard library: its examples and rules, passed by field. Its
   // `promptOptions` object also carries `bindings`, which OpenUI Cloud refuses.

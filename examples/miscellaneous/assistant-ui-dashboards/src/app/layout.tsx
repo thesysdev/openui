@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "OpenUI x assistant-ui Dashboards",
   description:
-    "Ask an assistant-ui chat for a dashboard about Hacker News and open it beside the chat, with live data from ClickHouse.",
+    "Ask an assistant-ui chat for a dashboard about countries or markets and open it beside the chat, with data from Our World in Data and live prices.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

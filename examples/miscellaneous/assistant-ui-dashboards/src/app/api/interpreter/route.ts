@@ -12,11 +12,10 @@ export async function POST(request: Request) {
     const result = await dashboards.interpreter.execute(
       await request.json(),
       { userId: userId() },
-      // A Hacker News query is two requests to ClickHouse (the table check, then the query),
-      // each with a 10-second timeout; the slowest we measured, a full-text scan of every item,
-      // took about 2.5 seconds. This sits above the tool's own limit, so a slow query fails with
-      // its own message.
-      { signal: request.signal, timeoutMs: 25_000 },
+      // A chart loads with two requests at once, and a market call with one, each with a
+      // 10-second timeout; the slowest we measured took about 3 seconds. This sits above the tool's own limit, so a slow chart
+      // fails with its own message.
+      { signal: request.signal, timeoutMs: 15_000 },
     );
     return Response.json({ result });
   } catch (error) {

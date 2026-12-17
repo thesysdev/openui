@@ -1,6 +1,6 @@
 # OpenUI x assistant-ui Dashboards
 
-An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about Hacker News. Each dashboard is a card in the chat that opens full size beside it, in the renderer's own panel. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load live from Hacker News on [ClickHouse's public playground](https://play.clickhouse.com) every time it opens. Ask for a change and the same dashboard updates in place.
+An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about how countries compare and how markets move. Each dashboard is a card in the chat that opens full size beside it, in the renderer's own panel. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load from [Our World in Data](https://ourworldindata.org) and [biquote](https://biquote.io)'s market prices every time it opens. Ask for a change and the same dashboard updates in place.
 
 It runs on Next.js and the AI SDK, with the chat on OpenUI Gateway and the dashboards from `@openuidev/server`. Chats stay in the browser's `localStorage`.
 
@@ -26,9 +26,10 @@ Optional settings in `.env.local` (see `.env.example`):
 
 Try:
 
-- “The top stories of the last 30 days, and the sites they link to.”
-- “How often Rust, Go and Zig come up in titles, week by week.”
-- With a dashboard open: “add the most active commenters.”
+- “GDP per person in the G7 since 1990.”
+- “CO₂ emissions per person: China, India, the US and the EU.”
+- “Bitcoin, gold and the S&P 500 over the last year.”
+- With a dashboard open: “add life expectancy for the same countries.”
 
 ## How it works
 
@@ -39,7 +40,7 @@ Thread ──messages──────────────────► s
                                      ◄─ result: a sentence + the dashboard's reference ─┘
 card (the tool's render) ◄─────────── streamed with the reply
   opens the panel ─► LiveArtifactRenderer streams the dashboard by its reference
-                     Query() ─► /api/interpreter ─► hackernews_query, generated scripts
+                     Query() ─► /api/interpreter ─► owid_data, market_*, scripts
 ```
 
 1. `/api/chat` streams the reply with the tools from `dashboards.tools({ userId }, { stream: true, signal: request.signal })`: `create_dashboard`, `edit_dashboard` and `get_dashboard`. Their descriptions tell the model how to use them, so `src/lib/prompt.ts` only adds this app's context. What the data means goes in the dashboard definition's `instructions` instead, since the dashboard model never sees the chat's prompt.
@@ -50,21 +51,28 @@ card (the tool's render) ◄─────────── streamed with the 
 
 ## Data
 
-One query tool, `hackernews_query` in `src/lib/data/hackernews.ts`, runs a SELECT that the dashboard model writes on Hacker News in ClickHouse's public playground. Its playground user is read-only and needs no key.
+Six tools in `src/lib/data/`, on two public sources that need no key. Each one returns rows, with numbers as numbers and times as ISO strings.
 
-- **What the model is told.** The description names the dialect and the three tables. It says to pass values as `{name:Type}` params, to take each item's latest row (the history table keeps one row per change), and to always filter by time.
-- **Only the Hacker News tables.** The playground's user can read every table on the server. So before running a query, the tool has ClickHouse parse it with `EXPLAIN QUERY TREE`. It refuses the query if any table, after resolving aliases and CTEs, isn't one of the three. Table functions other than `numbers()` are refused too.
-- **What it returns.** `{ columns, rows, truncated }`, with at most 1,000 rows. 64-bit numbers come back as numbers and times as ISO strings.
-- **Limits.** Each request times out after 10 seconds, and results are cached for 3 minutes.
+**Countries: [Our World in Data](https://ourworldindata.org)** (`owid.ts`), about 14,000 charts, most of them yearly.
 
-For your own database, use a read-only role that can see only what dashboards may show, rather than checking the tables in the tool.
+- `owid_charts` finds charts by words in their slug, such as `life-expectancy`, from the site's sitemap. The dashboard model calls it while it builds, to pick a chart.
+- `owid_data` loads one chart for some countries or all of them, and a range of years: `{ title, columns, rows, truncated }`, with each column's title and unit, and at most 5,000 rows. Without `countries`, rows skip regions and groups such as "World", so a ranking holds only countries; name `OWID_WRL` for the World.
+- A chart's whole CSV loads once, stays cached for 6 hours, and is filtered on the server.
+
+**Markets: [biquote](https://biquote.io)** (`markets.ts`), live prices for about 280 currencies, crypto, metals, indices and stocks.
+
+- `market_symbols` finds a symbol, such as `XAUUSD` for gold. `market_quotes` gives the latest prices, and says when a market is closed. `market_candles` gives one symbol's candles, daily ones back 500 days. `market_movers` gives today's gainers, losers or most active.
+- Prices are a broker feed's mid price, not official closes, and responses are cached for a minute.
+
+Each request times out after 10 seconds; the interpreter route allows 15.
 
 ## Files
 
 | File                                  | Purpose                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------ |
 | `src/lib/openui.ts`                   | `OpenUIClient`, the dashboard definition with `instructions`, the user   |
-| `src/lib/data/hackernews.ts`          | The Hacker News query tool                                               |
+| `src/lib/data/owid.ts`                | The Our World in Data tools                                              |
+| `src/lib/data/markets.ts`             | The market price tools                                                   |
 | `src/lib/prompt.ts`                   | The agent's system prompt: this app's context                            |
 | `src/library.ts`                      | The dashboard library; `npm run generate` writes its spec for the server |
 | `src/app/api/chat/route.ts`           | `streamText` on OpenUI Gateway with `dashboards.tools()`                 |
@@ -78,7 +86,7 @@ For your own database, use a read-only role that can see only what dashboards ma
 
 ## Deploying
 
-Every browser shares one local user (`DEMO_USER_ID`). Before deploying, add [authentication](https://www.openui.com/docs/gateway/authentication) and use the signed-in user's id for the frontend token and the dashboard tools. Add rate limits to the routes. The ClickHouse playground is a shared demo server, so point the tool at your own database.
+Every browser shares one local user (`DEMO_USER_ID`). Before deploying, add [authentication](https://www.openui.com/docs/gateway/authentication) and use the signed-in user's id for the frontend token and the dashboard tools. Add rate limits to the routes. Both sources are free public services: cache on your side rather than loading them for every visitor, and use a licensed market data feed for anything people trade on.
 
 OpenUI Cloud stores each dashboard's definition, not its data: numbers reach the browser only through `/api/interpreter`, from your server.
 
