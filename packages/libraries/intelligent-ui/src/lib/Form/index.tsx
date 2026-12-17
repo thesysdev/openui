@@ -46,7 +46,7 @@ export const Form = defineComponent({
       }),
       [],
     );
-    useMountedForm(name, entry.variables);
+    useMountedForm(name);
     return (
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={name}>

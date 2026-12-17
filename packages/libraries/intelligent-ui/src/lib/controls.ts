@@ -162,49 +162,42 @@ export function useRunAction() {
         }
       }
     }
-    // A form that has an entry sends only that entry, so its $variables go in it too. Beside another
-    // Form it always gets one, or the whole page state, the other form's values included, would go.
-    const besideOtherForm = [...(mountedForms.get(getFieldValue) ?? [])].some(
-      (other) => other.name !== formName,
-    );
-    if (entry && formName && sending && (getFieldValue(undefined, formName) || besideOtherForm)) {
-      for (const name of entry.variables()) {
-        setFieldValue(formName, undefined, name, getFieldValue(undefined, name), false);
-      }
-    }
-    // Other forms' copies are refreshed too, so no payload carries two values.
-    if (sending) {
-      for (const other of mountedForms.get(getFieldValue) ?? []) {
-        if (other.name === formName) continue;
-        for (const name of other.variables()) {
-          const copy = getFieldValue(other.name, name);
-          const now = getFieldValue(undefined, name);
-          if (copy !== undefined && copy !== now) {
-            setFieldValue(other.name, undefined, name, now, false);
+    // A form that has an entry sends only that entry, with its $variables as they are when each step
+    // sends. Beside another Form it always sends its own, or the other form's values would go too.
+    const formState =
+      entry && formName && sending
+        ? (stored: Record<string, unknown> | undefined) => {
+            const raw = stored?.[formName];
+            const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
+            const beside = [...(mountedForms.get(getFieldValue) ?? [])].some(
+              (other) => other.name !== formName,
+            );
+            if (!has && !beside) return stored;
+            const own: Record<string, unknown> = { ...(has ? (raw as object) : {}) };
+            for (const name of entry.variables())
+              own[name] = { value: getFieldValue(undefined, name) };
+            return { [formName]: own };
           }
-        }
-      }
-    }
-    if (plan) void trigger(message, formName, plan as Plan);
-    else void trigger(message, formName);
+        : undefined;
+    void trigger(message, formName, plan as Plan, formState);
   };
 }
 
-/** A renderer's mounted forms, so any send can refresh the $variables each one copied. */
-const mountedForms = new WeakMap<object, Set<{ name: string; variables: () => string[] }>>();
+/** A renderer's mounted forms, so a form beside another sends only its own values. */
+const mountedForms = new WeakMap<object, Set<{ name: string }>>();
 
-export function useMountedForm(name: string, variables: () => string[]) {
+export function useMountedForm(name: string) {
   const renderer = useGetFieldValue();
   useEffect(() => {
     let forms = mountedForms.get(renderer);
     if (!forms) mountedForms.set(renderer, (forms = new Set()));
-    const item = { name, variables };
+    const item = { name };
     const all = forms;
     all.add(item);
     return () => {
       all.delete(item);
     };
-  }, [renderer, name, variables]);
+  }, [renderer, name]);
 }
 
 /** A pattern written as a regex literal, "/^\d{6}$/", is read as its source. */
