@@ -153,3 +153,34 @@ describe("an item binding nested in an expression", () => {
     msg.unmount();
   });
 });
+
+describe("a field named after the $var it binds an item of", () => {
+  it.each([
+    ["named like the $var", "$f"],
+    ["named otherwise but read back as the $var", "Region"],
+  ])("never treats the $var's own entry as an old value (%s)", async (_, name) => {
+    const msg = createHeadlessRenderer({});
+    msg.update({
+      response: '$f = {region: "eu", plan: "pro"}\nroot = Group([Choice("a", $f.region)])',
+      isStreaming: false,
+      library: lib,
+    });
+    const view = msg.view()!;
+    const sets: unknown[] = [];
+    const field = resolveStateField(
+      name,
+      child(msg.tree()!.root, 0).props.value,
+      view.store,
+      view.evaluationContext,
+      () => view.store.get("$f"),
+      (_, v) => sets.push(v),
+    );
+    expect(field.value).toBe("eu");
+    await Promise.resolve();
+    expect(view.store.get("$f")).toEqual({ region: "eu", plan: "pro" });
+    field.setValue("us");
+    expect(view.store.get("$f")).toEqual({ region: "us", plan: "pro" });
+    expect(sets).toEqual([]);
+    msg.unmount();
+  });
+});

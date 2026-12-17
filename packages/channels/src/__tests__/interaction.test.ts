@@ -118,3 +118,15 @@ test("WhatsApp card photos and map pins render as native payloads", async () => 
     },
   });
 });
+
+test("a Select bound to a field of a $var never replaces the $var", async () => {
+  const src = [
+    'root = Root([Actions([Select("region", $f.region, [Option("eu", "EU"), Option("us", "US")])]), Section("Region: " + $f.region + ", plan: " + $f.plan)])',
+    '$f = {region: "eu", plan: "pro"}',
+  ].join("\n");
+  const r0 = await engine.renderState(src);
+  assert.ok(!Object.values(r0.actionMap).some((e) => e.kind === "input"));
+  const r1 = await engine.applyAction(src, r0.state, "el_0", "us");
+  assert.deepEqual(r1.state.$f, { region: "eu", plan: "pro" });
+  assert.match(j(r1.output), /Region: eu, plan: pro/);
+});

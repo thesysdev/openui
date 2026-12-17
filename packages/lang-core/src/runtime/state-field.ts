@@ -28,7 +28,9 @@ export function resolveStateField<T = unknown>(
     };
     // A value saved under the field's name before item bindings moves into the item once, after
     // render; null then marks it moved, so the item is the only truth.
-    const saved = path ? fieldGetter(name) : undefined;
+    // The bound variable's own entry (a field named after it) is never an old saved value.
+    const legacy = path && name !== target ? fieldGetter(name) : undefined;
+    const saved = legacy === store.get(target) ? undefined : legacy;
     if (saved != null && store.get(target) != null) {
       queueMicrotask(() => {
         const old = fieldGetter(name);
