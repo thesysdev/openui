@@ -21,6 +21,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -254,62 +255,72 @@ export function useFieldRules(name: string, rules: unknown, value: unknown) {
   };
 }
 
-/** Which inline field holds which copy of a label, per renderer and form. */
-const labelClaims = new WeakMap<object, Map<string, Map<string, number>>>();
+/** The mounted fields of a form: the key each asks for, and the one it holds. */
+type FieldKeys = Map<string, { want: string; fixed: boolean; held?: string }>;
+const fieldKeys = new WeakMap<object, Map<string, FieldKeys>>();
 
-function claimsOf(renderer: object, form: string | undefined, label: string) {
-  let forms = labelClaims.get(renderer);
-  if (!forms) labelClaims.set(renderer, (forms = new Map()));
-  const key = `${form ?? ""}\u0000${label}`;
-  let claims = forms.get(key);
-  if (!claims) forms.set(key, (claims = new Map()));
-  return claims;
+function keysOf(renderer: object, form = "") {
+  let forms = fieldKeys.get(renderer);
+  if (!forms) fieldKeys.set(renderer, (forms = new Map()));
+  let keys = forms.get(form);
+  if (!keys) forms.set(form, (keys = new Map()));
+  return keys;
 }
 
-/** The lowest index no other mounted field with the label holds. */
-function freeIndex(claims: Map<string, number>, id: string) {
-  const taken = new Set<number>();
-  for (const [other, index] of claims) if (other !== id) taken.add(index);
-  let index = 0;
-  while (taken.has(index)) index++;
-  return index;
+/** `want`, or the first "want 2", "want 3" that no other field holds or is itself called. */
+function freeKey(keys: FieldKeys, id: string, want: string) {
+  const others = [...keys].filter(([other]) => other !== id).map(([, key]) => key);
+  for (let n = 1; ; n++) {
+    const key = n === 1 ? want : `${want} ${n}`;
+    if (!others.some((o) => o.held === key || (o.want === key && (o.fixed || n > 1)))) return key;
+  }
 }
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * The state key of a control: its statement name, else its label, else `fallback` (a placeholder
- * or the component's name). Inline fields that share that text in one Form (or outside any) get
- * "Label 2", "Label 3" in the order they appear, so each keeps its own value.
+ * or the component's name). An inline field whose key another field in the Form (or outside any)
+ * has gets the next free "Label 2", "Label 3", so each keeps its own value.
  */
 export function useFieldName(label: unknown, statementId: string | undefined, fallback: unknown) {
   const id = useId();
   const renderer = useGetFieldValue();
   const form = useFormName();
   const text = [label, fallback].find((t): t is string => typeof t === "string" && t !== "");
-  const shared = statementId ? undefined : text;
-  const claims = shared ? claimsOf(renderer, form, shared) : undefined;
-  // Render only reads the claims. A field takes its index once mounted, after a field it replaces
+  const want = statementId || text || id;
+  const fixed = !!statementId;
+  const keys = keysOf(renderer, form);
+  // Render only reads the keys. A field takes its own once mounted, after a field it replaces
   // has let go, so a lone label keeps its plain key through a remount.
-  const guess = claims ? (claims.get(id) ?? freeIndex(claims, id)) : 0;
-  const [held, setHeld] = useState(() => ({ claims, index: guess }));
-  const index = held.claims === claims ? held.index : guess;
+  const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want));
+  const [taken, setTaken] = useState(() => ({ keys, want, key: guess }));
+  const key = taken.keys === keys && taken.want === want ? taken.key : guess;
+  // Runs for every new field before any of them takes a key, so "Name 2" knows a label says it.
+  useInsertionEffect(() => {
+    keys.set(id, { want, fixed });
+    return () => {
+      keys.delete(id);
+    };
+  }, [keys, id, want, fixed]);
   useBrowserLayoutEffect(() => {
-    if (!claims) return;
-    const next = freeIndex(claims, id);
-    claims.set(id, next);
-    setHeld((prev) =>
-      prev.claims === claims && prev.index === next ? prev : { claims, index: next },
+    const own = keys.get(id);
+    if (!own) return;
+    const next = fixed ? want : freeKey(keys, id, want);
+    own.held = next;
+    setTaken((prev) =>
+      prev.keys === keys && prev.want === want && prev.key === next
+        ? prev
+        : { keys, want, key: next },
     );
     return () => {
-      claims.delete(id);
+      own.held = undefined;
     };
-  }, [claims, id]);
+  }, [keys, id, want, fixed]);
   // State saved before unlabelled fields and inline forms had readable keys sits under the id.
   if (!statementId && !(typeof label === "string" && label) && renderer(form, id) !== undefined)
     return id;
-  if (shared) return index ? `${shared} ${index + 1}` : shared;
-  return statementId || id;
+  return key;
 }
 
 /** Option lists, shared by Select, SegmentedControl and RadioGroup. */
