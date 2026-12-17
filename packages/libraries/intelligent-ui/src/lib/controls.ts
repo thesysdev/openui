@@ -201,11 +201,22 @@ export function useMountedForm(name: string) {
   }, [renderer, name]);
 }
 
-/** A pattern written as a regex literal, "/^\d{6}$/", is read as its source. */
-const patternSource = (rule: ParsedRule): ParsedRule =>
-  rule.type === "pattern" && typeof rule.arg === "string"
-    ? { ...rule, arg: rule.arg.replace(/^\/(.+)\/[dgimsuvy]*$/s, "$1") }
-    : rule;
+/** A pattern written as a regex literal, "/^\d{6}$/i", is read as its source; i, m and s apply. */
+const patternSource = (rule: ParsedRule): ParsedRule => {
+  if (rule.type !== "pattern" || typeof rule.arg !== "string") return rule;
+  const [, source, flags] = /^\/(.+)\/([dgimsuvy]*)$/s.exec(rule.arg) ?? [];
+  if (!source) return rule;
+  const kept = flags?.replace(/[^ims]/g, "");
+  if (!kept) return { ...rule, arg: source };
+  const arg = `(?${kept}:${source})`;
+  try {
+    new RegExp(arg);
+    return { ...rule, arg };
+  } catch {
+    // A browser without inline flags checks the pattern without them.
+    return { ...rule, arg: source };
+  }
+};
 
 /**
  * A field's rules inside a Form. Registers them so a send checks the field
