@@ -92,6 +92,36 @@ export function list(value: unknown, max: number): string[] {
   return [...new Set(items.map((item) => item.trim()).filter(Boolean))].slice(0, max);
 }
 
+/** "2026-05-04" or "2026-05-04T10:00:00Z" → "2026-05-04"; anything else → "". */
+export function isoDate(value: unknown): string {
+  const day = text(value).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : "";
+}
+
+/**
+ * The `from` and `to` dates a dashboard's date filter passes, as "YYYY-MM-DD", either one ""
+ * when unset or invalid. Swapped when they're the wrong way round.
+ */
+export function dateRange(args: Record<string, unknown>): { from: string; to: string } {
+  const from = isoDate(args.from);
+  const to = isoDate(args.to);
+  return from && to && from > to ? { from: to, to: from } : { from, to };
+}
+
+/** Whether a date ("2026-05-04…") falls in a range from `dateRange`, ends included. */
+export function inRange(date: string, { from, to }: { from: string; to: string }): boolean {
+  const day = date.slice(0, 10);
+  return (!from || day >= from) && (!to || day <= to);
+}
+
+/** Months from `from` to `to` ("YYYY-MM-DD"), counting both, at least 1 and at most `max`. */
+export function monthsBetween(from: string, to: string, max: number): number {
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  const months = (toYear! - fromYear!) * 12 + (toMonth! - fromMonth!) + 1;
+  return Math.min(max, Math.max(1, months));
+}
+
 /** The last `months` months, as "YYYY-MM", oldest first. */
 export function lastMonths(months: number, end = new Date()): string[] {
   return Array.from({ length: months }, (_, index) => {
@@ -102,9 +132,9 @@ export function lastMonths(months: number, end = new Date()): string[] {
   });
 }
 
-/** Counts dates ("2026-05-04…") per month over the last `months` months. */
-export function perMonth(dates: string[], months: number) {
-  const keys = lastMonths(months);
+/** Counts dates ("2026-05-04…") per month over the `months` months up to `end`. */
+export function perMonth(dates: string[], months: number, end = new Date()) {
+  const keys = lastMonths(months, end);
   const counts = new Map(keys.map((key) => [key, 0]));
   for (const date of dates) {
     const key = date.slice(0, 7);

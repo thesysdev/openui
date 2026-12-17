@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cached, fetchJson, int, list, notFound, oneOf, perMonth, text } from "./fetch";
+import { cached, dateRange, fetchJson, int, list, notFound, oneOf, perMonth, text } from "./fetch";
 import { dataTool } from "./tool";
 
 // npm's public APIs, no key needed: api.npmjs.org for downloads, registry.npmjs.org for
@@ -108,12 +108,20 @@ const STABLE = /^\d+\.\d+\.\d+$/;
 
 export const npmTools = {
   get_npm_downloads: dataTool(
-    "Downloads of up to 5 npm packages over the last months, per day, week, or whole month: the period labels, and each package's downloads per period (aligned with periods), total, average per period, and change_pct (last period vs the one before).",
+    "Downloads of up to 5 npm packages per day, week, or whole month, from `from` to `to` (up to 18 months apart, ending yesterday at the latest), or over the last `months` months when they're unset: the dates covered, the period labels, and each package's downloads per period (aligned with periods), total, average per period, and change_pct (last period vs the one before).",
     z.object({
       packages: z
         .string()
         .describe('npm package names, comma-separated, such as "react,vue,svelte"'),
-      months: z.number().int().min(1).max(12).default(6).describe("How many months back, 1 to 12"),
+      from: z.iso.date().optional().describe("First day, YYYY-MM-DD, for a date filter"),
+      to: z.iso.date().optional().describe("Last day, YYYY-MM-DD. Default: yesterday"),
+      months: z
+        .number()
+        .int()
+        .min(1)
+        .max(12)
+        .default(6)
+        .describe("How many months back, 1 to 12, when `from` is unset"),
       interval: z.enum(INTERVALS).default("week").describe("day, week, or month"),
     }),
     downloadsSample,
@@ -122,15 +130,25 @@ export const npmTools = {
       if (!names.length) names.push("react");
       const months = int(args.months, 6, 1, 12);
       const interval = oneOf(args.interval, INTERVALS, "week");
-      // npm's data ends yesterday; months end at the last whole one, so this month's first days
-      // don't read as a drop.
-      const end = new Date(Date.now() - DAY_MS);
-      if (interval === "month" && new Date(end.getTime() + DAY_MS).getUTCDate() !== 1) {
+      const range = dateRange(args);
+      // npm's data ends yesterday. Without a range, months end at the last whole one, so this
+      // month's first days don't read as a drop.
+      const yesterday = new Date(Date.now() - DAY_MS);
+      const end = range.to && range.to < isoDay(yesterday) ? new Date(range.to) : yesterday;
+      if (
+        !range.to &&
+        interval === "month" &&
+        new Date(end.getTime() + DAY_MS).getUTCDate() !== 1
+      ) {
         end.setUTCDate(0);
       }
-      const start = new Date(end);
-      start.setUTCMonth(start.getUTCMonth() - months);
-      const [from, to] = [isoDay(start), isoDay(end)];
+      // npm answers at most 18 months per request.
+      const earliest = new Date(end);
+      earliest.setUTCMonth(earliest.getUTCMonth() - 18);
+      const start = range.from ? new Date(range.from) : new Date(end);
+      if (!range.from) start.setUTCMonth(start.getUTCMonth() - months);
+      const first = start < earliest ? earliest : start > end ? end : start;
+      const [from, to] = [isoDay(first), isoDay(end)];
       const series = await Promise.all(
         names.map(async (name) => bucket(await dailyDownloads(name, from, to, signal), interval)),
       );
