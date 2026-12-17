@@ -12,7 +12,6 @@ import {
   enterSubmit,
   FormEntryContext,
   useFieldName,
-  useMountedForm,
   writtenVariables,
   type FormEntry,
 } from "../controls";
@@ -40,13 +39,13 @@ export const Form = defineComponent({
     const entry = useMemo<FormEntry>(
       () => ({
         fields: new Set(),
+        hiddenInStep: statementId ? undefined : new Set(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
         submits: new Set(),
       }),
-      [],
+      [statementId],
     );
-    useMountedForm(name);
     return (
       <FormValidationContext.Provider value={validation}>
         <FormNameContext.Provider value={name}>

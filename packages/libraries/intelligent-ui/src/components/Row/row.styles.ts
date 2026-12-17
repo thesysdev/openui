@@ -114,13 +114,14 @@ export const rowStyles = {
     /* A label before a spacer may wrap between words, but a long value never breaks a word in it. */
     & > ${CAPTION}:has(~ ${SPACER}) {
       min-width: auto;
+      max-width: 50%;
       overflow-wrap: break-word;
     }
-    /* The value after the spacer keeps its words whole too, within most of the row. */
+    /* Let long reference values wrap in the space left by the label. */
     &:has(> ${CAPTION} ~ ${SPACER}) > ${SPACER} ~ * {
-      min-width: auto;
+      min-width: 0;
       max-width: 70%;
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
     }
     /* A Divider between items in a row is a vertical rule, not a line that takes the width. */
     & > .openui-separator[data-orientation] {
