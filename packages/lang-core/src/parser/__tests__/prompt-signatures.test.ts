@@ -220,3 +220,43 @@ describe("review cases", () => {
     expect(missing.meta.errors.map((e) => e.code)).toContain("missing-required");
   });
 });
+
+describe("final review cases", () => {
+  it("prints a recursive named type used by a function without overflowing", () => {
+    const node: z.ZodType = z.object({
+      name: z.string(),
+      get children() {
+        return z.array(node).optional();
+      },
+    });
+    tagSchemaId(node, "TreeNode");
+    const Walk = defineFunction({
+      name: "Walk",
+      description: "Counts nodes",
+      params: z.object({ tree: node }),
+      returns: z.number(),
+      fn: () => 0,
+    });
+    const lib = createLibrary({
+      root: "Stack",
+      components: [Stack, Text, Button, Stat, Chips, Series, Input],
+      functions: [Walk],
+    });
+    expect(lib.prompt()).toContain("@Walk(tree: {name: string, children?: TreeNode[]}) → number");
+  });
+
+  it("leaves out a changing default inside a named type", () => {
+    let n = 0;
+    const opts = z.object({ t: z.string().default(() => String(n++)) });
+    tagSchemaId(opts, "Opts");
+    const C = defineComponent({
+      name: "C",
+      description: "",
+      props: z.object({ o: opts }),
+      component: null,
+    });
+    const lib = createLibrary({ root: "C", components: [C] });
+    expect(lib.prompt()).toBe(lib.prompt());
+    expect(lib.prompt()).toContain("Opts = {t?: string}");
+  });
+});
