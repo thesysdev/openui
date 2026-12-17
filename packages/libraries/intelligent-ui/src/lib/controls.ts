@@ -221,6 +221,8 @@ const patternSource = (rule: ParsedRule): ParsedRule =>
  */
 export function useFieldRules(name: string, rules: unknown, value: unknown) {
   const form = useFormValidation();
+  // Registered per field: two fields briefly share a name, and one letting go dropped the other's rules.
+  const slot = `${name}\u0000${useId()}`;
   const key = JSON.stringify(rules ?? null);
   // Keyed on the rules' content: the program re-creates the object each render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,17 +234,17 @@ export function useFieldRules(name: string, rules: unknown, value: unknown) {
   const unregister = form?.unregisterField;
   useEffect(() => {
     if (!register || !unregister || parsed.length === 0) return;
-    register(name, parsed, () => latest.current);
-    return () => unregister(name);
-  }, [register, unregister, name, parsed]);
+    register(slot, parsed, () => latest.current);
+    return () => unregister(slot);
+  }, [register, unregister, slot, parsed]);
   return {
     required: active && parsed.some((rule) => rule.type === "required"),
-    error: active ? form.errors[name] : undefined,
+    error: active ? form.errors[slot] : undefined,
     check: () => {
-      if (active) form.validateField(name, latest.current, parsed);
+      if (active) form.validateField(slot, latest.current, parsed);
     },
     clear: () => {
-      if (active) form.clearFieldError(name);
+      if (active) form.clearFieldError(slot);
     },
   };
 }
