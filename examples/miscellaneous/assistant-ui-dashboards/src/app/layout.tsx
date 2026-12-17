@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // Light only: react-ui's defaults (the renderer's card and panel) otherwise follow the system.
+    <html lang="en" data-openui-theme="light">
       <body>{children}</body>
     </html>
   );

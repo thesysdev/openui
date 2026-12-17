@@ -3,7 +3,10 @@
 @import "tw-shimmer";
 
 /* shadcn/ui's theme tokens (neutral) for the chat. Dashboards bring @openuidev/dashboard-library's
-   theme. Dark mode follows the system. */
+   theme. The example is light only, so Tailwind's dark: variant only applies under a .dark class,
+   which nothing sets. */
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -73,32 +76,29 @@
   --sidebar-border: oklch(0.922 0 0);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.185 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.623 0.214 259.815);
-    --sidebar: oklch(0.175 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
+/* react-ui's light theme (the dashboard card and panel) puts surfaces on light grey; this app is
+   white throughout, with hairline borders. */
+:root[data-openui-theme="light"] {
+  --openui-background: var(--background);
+  --openui-foreground: var(--background);
+}
+
+/* The open dashboard's bar: no close button, since another dashboard or a new one replaces it,
+   no rule under the title, and the title in line with the dashboard, whose padding is 36px
+   (16px at 720px and below) inside a centred 1440px column. */
+.openui-artifact-chrome {
+  container: dashboard-chrome / inline-size;
+}
+.openui-artifact-chrome .openui-artifact-close {
+  display: none;
+}
+.openui-artifact-chrome .openui-artifact-chrome-bar {
+  border-bottom: 0;
+  padding-inline: max(36px, calc((100cqw - 1440px) / 2 + 36px));
+}
+@container dashboard-chrome (max-width: 720px) {
+  .openui-artifact-chrome .openui-artifact-chrome-bar {
+    padding-inline: 16px;
   }
 }
 
@@ -107,7 +107,11 @@
     @apply border-border;
   }
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+  html,
+  body {
+    height: 100%;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;

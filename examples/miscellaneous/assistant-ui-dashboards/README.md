@@ -1,6 +1,6 @@
 # OpenUI x assistant-ui Dashboards
 
-An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about any npm package or GitHub repository. Each dashboard is a card in the chat that opens full size beside it. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load live from npm, GitHub and [OSV.dev](https://osv.dev) every time it opens. Ask for a change and the same dashboard updates in place.
+An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about any npm package or GitHub repository. Each dashboard is a card in the chat that opens full size beside it, in the renderer's own panel. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load live from npm, GitHub and [OSV.dev](https://osv.dev) every time it opens. Ask for a change and the same dashboard updates in place.
 
 It runs on Next.js and the AI SDK, with the chat on OpenUI Gateway and the dashboards from `@openuidev/server`. Chats stay in the browser's `localStorage`.
 
@@ -45,7 +45,7 @@ card (the tool's render) ◄─────────── streamed with the 
 
 1. `/api/chat` streams the reply with the tools from `dashboards.tools({ userId }, { stream: true, signal: request.signal })`: `create_dashboard`, `edit_dashboard` and `get_dashboard`. Their descriptions tell the model how to use them, so `src/lib/prompt.ts` only adds this app's context. What the data means goes in the dashboard definition's `instructions` instead, since the dashboard model never sees the chat's prompt.
 2. `create_dashboard` builds the dashboard on this server. It yields "Started…" as soon as the dashboard has an id, then "Created…" or "Couldn't…" once it's saved or failed, and the model replies after the last one. The build runs inside the chat request, so the route sets `maxDuration = 300`.
-3. assistant-ui renders each call with `DashboardCard`, registered in `src/components/app.tsx`. On the first result, the card opens the dashboard beside the chat, and `LiveArtifactRenderer` streams it as it's generated.
+3. assistant-ui renders each call with `DashboardCard`, registered in `src/components/app.tsx`: `LiveArtifactRenderer`'s preview card, with the main area as its `renderInHtmlElement`. A new dashboard opens there as soon as the call starts and streams as it's generated. Other tool calls, such as `get_dashboard`, show in the chat's tool-call group.
 4. The dashboard loads its data with `Query()` calls, which `/api/interpreter` runs on this server with `dashboards.interpreter.execute()`.
 5. For a change, the model calls `edit_dashboard`. The open dashboard stays on screen until the new version is ready.
 
@@ -71,10 +71,10 @@ Each data tool has a description, a JSON Schema, and an example output, so the m
 | `src/app/api/interpreter/route.ts`    | Runs dashboards' `Query()` calls with `dashboards.interpreter`           |
 | `src/app/api/frontend-token/route.ts` | The user's frontend token for OpenUI Cloud                               |
 | `src/components/app.tsx`              | Runtime, providers, the dashboard tool cards, and the layout             |
-| `src/components/threads.tsx`          | The Chats tab: assistant-ui's thread list, kept in `localStorage`        |
-| `src/components/dashboard-list.tsx`   | The Dashboards tab: `useArtifactList()` with pin, unpin, and delete      |
-| `src/components/dashboard.tsx`        | The dashboard card and the panel with `LiveArtifactRenderer`             |
-| `src/components/assistant-ui/`        | assistant-ui's `Thread` and `ThreadList`, trimmed for a text-only chat   |
+| `src/components/threads.tsx`          | Chats, kept in `localStorage`, and which chat made each dashboard        |
+| `src/components/dashboard-rail.tsx`   | The left rail: `useArtifactList()` filtered to dashboards                |
+| `src/components/dashboard.tsx`        | The chat's card and the rail's dashboards, with `LiveArtifactRenderer`   |
+| `src/components/assistant-ui/`        | assistant-ui's `Thread`, trimmed for a text-only chat                    |
 
 ## Deploying
 
