@@ -78,6 +78,7 @@ const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
 const ANY_ITEM = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/;
 const indent = (line: string) => line.length - line.trimStart().length;
 const TASK = /^\[([ xX])\]\s+/;
+const FENCE = /^\s*```/;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const tableStarts = (lines: string[], i: number) =>
   lines[i].includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1]);
@@ -139,6 +140,18 @@ function blocks(source: string): Block[] {
       // Lines indented past an item's marker belong to it: a nested list, or more of its text.
       const items: { text: string; inner: string[] }[] = [];
       for (; i < lines.length; i++) {
+        if (!lines[i].trim() && items.length) {
+          // Blank lines stay in the list when the next line is indented under the item or is its next item.
+          let j = i + 1;
+          while (j < lines.length && !lines[j].trim()) j++;
+          const after = j < lines.length ? ANY_ITEM.exec(lines[j]) : null;
+          const sibling = after && indent(lines[j]) <= base + 1 && !!after[3] === ordered;
+          if (j < lines.length && !sibling && indent(lines[j]) >= base + 2)
+            items[items.length - 1].inner.push(...lines.slice(i, j).map(() => ""));
+          else if (!sibling) break;
+          i = j - 1;
+          continue;
+        }
         const next = ANY_ITEM.exec(lines[i]);
         const depth = indent(lines[i]);
         if (next && depth <= base + 1) {
@@ -153,10 +166,27 @@ function blocks(source: string): Block[] {
         ordered,
         start: ordered ? Number(item[2]) : 1,
         items: items.map(({ text, inner }) => {
-          if (!inner.some((l) => ANY_ITEM.test(l)))
+          const rich = inner.some((l, n) => !l.trim() || FENCE.test(l) || tableStarts(inner, n));
+          if (!rich && !inner.some((l) => ANY_ITEM.test(l)))
             return { text: [text, ...inner.map((l) => l.trim())].join(" ") };
-          const cut = Math.min(...inner.map(indent));
-          return { text, sub: inner.map((l) => l.slice(cut)).join("\n") };
+          // With blocks inside, the lines straight under the item still continue its text.
+          let lead = 0;
+          while (
+            rich &&
+            lead < inner.length &&
+            inner[lead].trim() &&
+            !ANY_ITEM.test(inner[lead]) &&
+            !FENCE.test(inner[lead]) &&
+            !tableStarts(inner, lead) &&
+            !/^\s*(>|#{1,6}\s)/.test(inner[lead])
+          )
+            lead++;
+          const rest = inner.slice(lead);
+          const cut = Math.min(...rest.filter((l) => l.trim()).map(indent));
+          return {
+            text: [text, ...inner.slice(0, lead).map((l) => l.trim())].join(" "),
+            sub: rest.map((l) => l.slice(cut)).join("\n"),
+          };
         }),
       });
       continue;
