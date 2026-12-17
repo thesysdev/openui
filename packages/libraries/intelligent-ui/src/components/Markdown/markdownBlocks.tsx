@@ -279,7 +279,6 @@ export function MarkdownBlocks({ text }: { text: string }) {
             const items = b.items.map((item, j) => (
               <li
                 key={j}
-                dir="auto"
                 className={clsx(
                   markdownStyles.listItem,
                   names.listItem,
@@ -296,11 +295,12 @@ export function MarkdownBlocks({ text }: { text: string }) {
               </li>
             ));
             return b.ordered ? (
-              <ol key={k} start={b.start} className={list}>
+              // The list takes its direction from its text, so its numbers sit on the padded side.
+              <ol key={k} start={b.start} dir="auto" className={list}>
                 {items}
               </ol>
             ) : (
-              <ul key={k} className={list}>
+              <ul key={k} dir="auto" className={list}>
                 {items}
               </ul>
             );
