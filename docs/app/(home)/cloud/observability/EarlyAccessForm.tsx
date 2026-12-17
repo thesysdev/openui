@@ -59,8 +59,11 @@ export function EarlyAccessForm() {
 
       if (!response.ok) {
         /* The route sends a human-readable reason; fall back if it did not. */
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        flash(body?.error ?? FALLBACK, "error");
+        const body = (await response.json().catch(() => null)) as {
+          error?: string | { message?: string };
+        } | null;
+        const reason = typeof body?.error === "string" ? body.error : body?.error?.message;
+        flash(reason ?? FALLBACK, "error");
         return;
       }
 

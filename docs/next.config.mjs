@@ -499,14 +499,40 @@ const config = {
       },
     ];
 
+    // Fallback rewrites only see requests nothing else matched, so these only handle misses.
+    const markdownNotFoundFallback = [
+      // A Markdown docs URL (a .mdx path, or /docs with Accept: text/markdown) for a page that does
+      // not exist. The Markdown route is static with dynamicParams off, so a miss lands here rather
+      // than being rendered and cached once per made-up URL.
+      {
+        source: "/llms.mdx/docs/:path*",
+        destination: "/llms-404?path=/docs/:path*",
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "header",
+            key: "accept",
+            value: ".*text/markdown.*",
+          },
+        ],
+        destination: "/llms-404?path=/:path*",
+      },
+    ];
+
     if (!demoGatewayOrigin) {
-      return [
-        ...Object.entries(proxiedDemos).flatMap(([path, origin]) => [
-          { source: `/demo/${path}`, destination: `${origin}/demo/${path}` },
-          { source: `/demo/${path}/:rest*`, destination: `${origin}/demo/${path}/:rest*` },
-        ]),
-        ...docsRewrites,
-      ];
+      return {
+        beforeFiles: [],
+        afterFiles: [
+          ...Object.entries(proxiedDemos).flatMap(([path, origin]) => [
+            { source: `/demo/${path}`, destination: `${origin}/demo/${path}` },
+            { source: `/demo/${path}/:rest*`, destination: `${origin}/demo/${path}/:rest*` },
+          ]),
+          ...docsRewrites,
+        ],
+        fallback: markdownNotFoundFallback,
+      };
     }
 
     // beforeFiles, so the gateway also wins over the docs app's own /demo/github page.
@@ -516,6 +542,7 @@ const config = {
         { source: "/demo/:path*", destination: `${demoGatewayOrigin}/demo/:path*` },
       ],
       afterFiles: docsRewrites,
+      fallback: markdownNotFoundFallback,
     };
   },
 };

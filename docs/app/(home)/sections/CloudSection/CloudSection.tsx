@@ -15,7 +15,7 @@ export function CloudSection() {
             stays free of layout it would carry into every other place it is
             used. */}
         <div className={styles.products}>
-          <ProductSection {...GATEWAY_PRODUCT} />
+          <ProductSection {...GATEWAY_PRODUCT} headingLevel="h2" />
         </div>
       </div>
     </section>

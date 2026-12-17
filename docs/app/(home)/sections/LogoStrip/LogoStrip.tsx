@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { CSSProperties } from "react";
 import styles from "./LogoStrip.module.css";
 
@@ -162,9 +161,12 @@ const CLOUD_LOGOS: Logo[] = [
   { src: "/logos/ficell-labs.svg", alt: "Ficell Labs" },
 ];
 
-/* The track holds SETS copies of the logo list and animates by -50%, so the
-   second half must mirror the first exactly for a seamless loop. */
-const SETS = 4;
+/* The track holds an even number of copies of the logo list and animates by
+   -50%, so the second half mirrors the first for a seamless loop. Home rows
+   hold 10-11 logos (wider than the 75rem container in a single set), so 2 sets
+   suffice; the shorter 5-logo cloud strip keeps 4 sets to stay wide enough. */
+const HOME_SETS = 2;
+const CLOUD_SETS = 4;
 
 /* Seconds one logo takes to cross, so the strip keeps the same pace however
    many logos it holds. */
@@ -178,6 +180,7 @@ export function LogoStrip({
   title?: string;
 }) {
   const logos = variant === "cloud" ? CLOUD_LOGOS : HOME_LOGOS;
+  const sets = variant === "cloud" ? CLOUD_SETS : HOME_SETS;
   /* Home splits its list across two rows that drift the same way, the second
      shifted half a logo so the marks sit staggered like a honeycomb.
      Alternating picks keep big brands and startups mixed in both. */
@@ -191,7 +194,7 @@ export function LogoStrip({
       className={`${styles.section} ${variant === "home" ? styles.opticalStrip : ""}`}
       aria-label="Customers using OpenUI"
     >
-      {title ? <h3 className={styles.title}>{title}</h3> : null}
+      {title ? <h2 className={styles.title}>{title}</h2> : null}
       <div className={styles.inner}>
         {rows.map((row, rowIndex) => (
           <div
@@ -206,7 +209,7 @@ export function LogoStrip({
                 animationDuration: `${row.length * SECONDS_PER_LOGO * (rowIndex % 2 ? 1.12 : 1)}s`,
               }}
             >
-              {Array.from({ length: SETS }, (_, set) =>
+              {Array.from({ length: sets }, (_, set) =>
                 row.map((logo) => {
                   const image = (
                     <span
@@ -221,10 +224,10 @@ export function LogoStrip({
                       }
                     >
                       <span className={styles.artwork}>
-                        <Image
+                        <img
                           className={styles.logo}
                           src={logo.src}
-                          alt={logo.alt}
+                          alt={set === 0 ? logo.alt : ""}
                           aria-hidden={set === 0 ? undefined : true}
                           width={160}
                           height={48}

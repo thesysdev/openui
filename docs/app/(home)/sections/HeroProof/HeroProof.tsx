@@ -14,11 +14,11 @@ export function HeroProof() {
       <div className={`${productStyles.product} ${styles.header}`}>
         <div className={productStyles.lockup}>
           <div className={`${productStyles.lead} ${styles.lead}`}>
-            <h3 id="benchmark-title" className={`${productStyles.headline} ${styles.title}`}>
+            <h2 id="benchmark-title" className={`${productStyles.headline} ${styles.title}`}>
               Faster answers,
               <br />
               fewer tokens.
-            </h3>
+            </h2>
             <div className={`${productStyles.ctas} ${styles.ctas}`}>
               <BevelButton
                 variant="secondary"

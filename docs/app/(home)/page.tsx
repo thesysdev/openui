@@ -153,7 +153,12 @@ export default function HomePage() {
         <div className={styles.contentShell}>
           {/* The open-source band, directly under the logo carousel. */}
           <div className={styles.langBand}>
-            <ProductSection {...LANG_PRODUCT} headline={<LangHeadline />} art={<LangShowcase />} />
+            <ProductSection
+              {...LANG_PRODUCT}
+              headingLevel="h2"
+              headline={<LangHeadline />}
+              art={<LangShowcase />}
+            />
           </div>
 
           {/* Fold 2: what it does. TEMP: hidden while the hero demo is back. */}

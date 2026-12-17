@@ -122,6 +122,7 @@ export function ProductSection({
   cards,
 }: ProductSectionProps) {
   const Headline = headingLevel;
+  const CardHeading = headingLevel === "h2" ? "h3" : "h4";
 
   return (
     <section
@@ -254,7 +255,7 @@ export function ProductSection({
                   <CardIcon size={20} weight="light" />
                 </span>
                 <div className={styles.cardCopy}>
-                  <h4 className={styles.cardTitle}>{title}</h4>
+                  <CardHeading className={styles.cardTitle}>{title}</CardHeading>
                   <p className={styles.cardDescription}>{cardCopy}</p>
                 </div>
               </div>
