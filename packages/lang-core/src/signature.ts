@@ -214,7 +214,20 @@ function resolveTypeAnnotation(schema: unknown, reg?: SchemaRegistry): string | 
 // named types, so their prompt text does too
 let inlineNamedTypes = false;
 
+// The schemas being printed: a recursive type prints its name, or any, where it repeats
+const printing = new Set<unknown>();
+
 function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefined {
+  if (printing.has(inner)) return getSchemaId(inner, reg) ?? "any";
+  printing.add(inner);
+  try {
+    return resolveStructure(inner, reg);
+  } finally {
+    printing.delete(inner);
+  }
+}
+
+function resolveStructure(inner: unknown, reg?: SchemaRegistry): string | undefined {
   const actionRef = typeof inner === "object" && inner !== null && actionRefTags.get(inner);
   if (actionRef) return `@${actionRef}`;
   const inlined = inlineNamedTypes && jsonSchemaNames.has(inner as object);

@@ -351,7 +351,10 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
   // JSON (z.date(), .transform()) leaves the prompt without them, as before.
   function promptSchema(): { schema?: LibraryJSONSchema } {
     try {
-      return { schema: buildJSONSchema() };
+      const schema = buildJSONSchema();
+      // A default that differs between two builds comes from a function: the prompt leaves it out
+      dropChangingDefaults(schema, buildJSONSchema());
+      return { schema };
     } catch {
       return {};
     }
@@ -421,4 +424,25 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
   }
 
   return library;
+}
+
+function dropChangingDefaults(node: unknown, again: unknown): void {
+  if (!node || typeof node !== "object" || !again || typeof again !== "object") return;
+  const a = node as Record<string, any>;
+  const b = again as Record<string, any>;
+  // A prop whose default changes prints like any prop that may be left out: `t?: string`
+  if (a["properties"] && typeof a["properties"] === "object") {
+    for (const [key, prop] of Object.entries<any>(a["properties"])) {
+      if (
+        prop &&
+        "default" in prop &&
+        JSON.stringify(prop.default) !== JSON.stringify(b["properties"]?.[key]?.default)
+      ) {
+        delete prop.default;
+        if (Array.isArray(a["required"]))
+          a["required"] = a["required"].filter((k: string) => k !== key);
+      }
+    }
+  }
+  for (const key of Object.keys(a)) dropChangingDefaults(a[key], b[key]);
 }
