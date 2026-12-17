@@ -159,10 +159,10 @@ const config = {
         destination: "/",
         permanent: false,
       },
-      // The Observability page moved to /cloud/annotations.
+      // The Observability page is now Review, at /cloud/review.
       {
-        source: "/cloud/observability",
-        destination: "/cloud/annotations",
+        source: "/cloud/:page(observability|annotations)",
+        destination: "/cloud/review",
         permanent: true,
       },
       {

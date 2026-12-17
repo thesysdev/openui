@@ -143,7 +143,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
     cardTrack: 196,
     /* The two hosted products, as cards: a simple drawing of each one's
        idea (Reliability's errors turning into fixes, red to green;
-       Annotations' session ringed in blue, a note on it in the comment
+       Review's session ringed in blue, a note on it in the comment
        bar), then its name and a line. */
     children: [
       {
@@ -153,7 +153,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         preview: { light: "/nav/reliability-light.svg", dark: "/nav/reliability-dark.svg" },
       },
       {
-        title: "Annotations",
+        title: "Review",
         description: "See every session, annotate answers, and trace model calls.",
         ...SITE_NAV_LINKS.observability,
         preview: {
@@ -253,7 +253,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           },
           {
             title: "Pricing",
-            description: "OpenUI, Gateway, and Annotations pricing",
+            description: "OpenUI, Gateway, and Review pricing",
             ...SITE_NAV_LINKS.pricing,
             icon: CreditCard,
           },

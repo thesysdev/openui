@@ -104,7 +104,7 @@ export default function ObservabilityPage() {
           title={
             <>
               <span className={`${gatewayStyles.eyebrow} ${styles.heroEyebrow}`}>
-                OpenUI <span className={gatewayStyles.cloudTag}>Annotations</span>
+                OpenUI <span className={gatewayStyles.cloudTag}>Review</span>
               </span>
               <span className={styles.heroAsk}>Shipped with OpenUI?</span>
               <span className={styles.heroAnswer}>
