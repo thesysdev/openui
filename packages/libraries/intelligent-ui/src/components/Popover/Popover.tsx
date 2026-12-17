@@ -128,12 +128,24 @@ export function Popover({ trigger, children }: PopoverProps) {
               button.current?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined
             }
             onKeyDown={(event) => {
-              if (event.key !== "Tab" || !panel.current) return;
+              const root = panel.current;
+              if (event.key !== "Tab" || !root) return;
+              // Only real tab stops: a radio group or segmented control is one stop, its chosen option.
               const focusable = [
-                ...panel.current.querySelectorAll<HTMLElement>(
+                ...root.querySelectorAll<HTMLElement>(
                   "a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])",
                 ),
-              ];
+              ].filter(
+                (el) =>
+                  el.tabIndex >= 0 &&
+                  !el.matches(":disabled") &&
+                  !(
+                    el instanceof HTMLInputElement &&
+                    el.type === "radio" &&
+                    !el.checked &&
+                    root.querySelector(`input[name="${CSS.escape(el.name)}"]:checked`)
+                  ),
+              );
               const first = focusable[0] ?? panel.current;
               const last = focusable[focusable.length - 1] ?? panel.current;
               const leaving = event.shiftKey
