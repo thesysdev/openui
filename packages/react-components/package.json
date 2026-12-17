@@ -44,6 +44,7 @@
   "scripts": {
     "build": "tsdown",
     "prepare": "pnpm run build",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix"
@@ -100,7 +101,8 @@
     "@types/d3-scale": "^4.0.9",
     "@types/d3-selection": "^3.0.11",
     "@types/d3-shape": "^3.1.8",
-    "zustand": "catalog:"
+    "zustand": "catalog:",
+    "vitest": "^4.0.18"
   },
   "repository": {
     "type": "git",
