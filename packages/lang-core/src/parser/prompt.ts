@@ -1,4 +1,4 @@
-import { hasTopLevelUnion, schemaSignature } from "../signature";
+import { hasTopLevelUnion, key, schemaSignature } from "../signature";
 import { recordSystemPromptGeneration } from "../telemetry/runtime";
 import { ACTION_DEFS, BUILTIN_STEPS, BUILTINS, type BuiltinStep } from "./builtins";
 import { generateCloudConfig } from "./cloud-config";
@@ -163,7 +163,12 @@ function syntaxRules(
 }
 
 function functionLine(f: { signature: string; description?: string }): string {
-  return f.description ? `@${f.signature} — ${f.description}` : `@${f.signature}`;
+  return f.description ? `@${f.signature} — ${oneLine(f.description)}` : `@${f.signature}`;
+}
+
+// A description's line breaks become spaces, so each entry stays on one line
+function oneLine(text: string): string {
+  return text.replace(/\s*\n\s*/g, " ");
 }
 
 function builtinFunctionsSection(custom: string[], toolCalls: boolean): string {
@@ -631,7 +636,7 @@ function jsonTypeText(node: Record<string, unknown>, actions: Set<string>): stri
           const hasDefault = "default" in value && required.includes(name);
           const opt = !required.includes(name) || hasDefault ? "?" : "";
           const dflt = hasDefault ? ` = ${JSON.stringify(value.default)}` : "";
-          return `${name}${opt}: ${jsonTypeText(value, actions)}${dflt}`;
+          return `${key(name)}${opt}: ${jsonTypeText(value, actions)}${dflt}`;
         });
         return `{${fields.join(", ")}}`;
       }
@@ -682,8 +687,9 @@ function generateComponentSignatures(
     lines.push("Props marked `$binding<type>` accept a `$variable` reference for two-way binding.");
   }
 
+  // One line per component: a description's line breaks become spaces
   const formatSig = (comp: { signature: string; description?: string }) =>
-    comp.description ? `${comp.signature} — ${comp.description}` : comp.signature;
+    comp.description ? `${comp.signature} — ${oneLine(comp.description)}` : comp.signature;
 
   if (spec.componentGroups?.length) {
     const grouped = new Set<string>();

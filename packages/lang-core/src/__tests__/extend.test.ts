@@ -54,7 +54,7 @@ describe("library.extend", () => {
 
   it("removes from unions and groups", () => {
     const lib = base.extend({ components: { remove: ["Frame", "Text"] } });
-    expect(sig(lib, "Stack")).toContain("children: (Image)[]");
+    expect(sig(lib, "Stack")).toContain("children: Image[]");
     expect(lib.componentGroups).toEqual([{ ...parts.componentGroups[0], components: ["Image"] }]);
   });
 
@@ -94,7 +94,7 @@ describe("library.extend", () => {
         add: [{ component: comp("Card"), slots: ["Stack"] }],
       },
     });
-    expect(sig(lib, "Stack")).toContain("children: (Card)[]");
+    expect(sig(lib, "Stack")).toContain("children: Card[]");
   });
 
   it("adds once when two slots name the same prop", () => {

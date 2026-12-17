@@ -40,10 +40,10 @@ export function actionRef(name: string, data: z.$ZodType): ActionRef {
 }
 
 // A cloned schema keeps its prompt name: Card's clone still prints as Card, an action ref as @Name.
-// It does not keep a tagSchemaId $defs name: the clone is a different type, so its JSON is inlined.
+// A tagSchemaId type's clone is a different type: its JSON and its prompt text are inlined.
 export function copySchemaTags(from: object, to: object): void {
   const id = promptNames.get(from);
-  if (id) promptNames.set(to, id);
+  if (id && !jsonSchemaNames.has(from)) promptNames.set(to, id);
   const action = actionRefTags.get(from);
   if (action) actionRefTags.set(to, action);
 }
@@ -246,8 +246,7 @@ function resolveStructure(inner: unknown, reg?: SchemaRegistry): string | undefi
     if (!arrayInner) return undefined;
     const innerType = resolveTypeAnnotation(arrayInner, reg);
     if (innerType) {
-      const isUnion = getUnionOptions(unwrap(arrayInner)) !== undefined;
-      return isUnion || hasTopLevelUnion(innerType) ? `(${innerType})[]` : `${innerType}[]`;
+      return hasTopLevelUnion(innerType) ? `(${innerType})[]` : `${innerType}[]`;
     }
     return undefined;
   }
@@ -267,14 +266,11 @@ function resolveStructure(inner: unknown, reg?: SchemaRegistry): string | undefi
   }
 
   const enumVals = getEnumValues(inner);
-  if (enumVals) return enumVals.map((v) => `"${v}"`).join(" | ");
+  if (enumVals) return enumVals.map((v) => JSON.stringify(v)).join(" | ");
 
   if (zodType === "literal") {
     const vals = getZodDef(inner)?.values;
-    if (Array.isArray(vals) && vals.length === 1) {
-      const v = vals[0];
-      return typeof v === "string" ? `"${v}"` : String(v);
-    }
+    if (Array.isArray(vals) && vals.length) return vals.map((v) => JSON.stringify(v)).join(" | ");
   }
 
   const shape = getObjectShape(inner);
@@ -284,7 +280,7 @@ function resolveStructure(inner: unknown, reg?: SchemaRegistry): string | undefi
       const opt = wrappers.optional ? "?" : "";
       const fieldType = resolveTypeAnnotation(fieldSchema as z.$ZodType, reg);
       const dflt = wrappers.defaultJson !== undefined ? ` = ${wrappers.defaultJson}` : "";
-      return fieldType ? `${name}${opt}: ${fieldType}${dflt}` : `${name}${opt}`;
+      return fieldType ? `${key(name)}${opt}: ${fieldType}${dflt}` : `${key(name)}${opt}`;
     });
     return `{${fields.join(", ")}}`;
   }
@@ -318,18 +314,23 @@ function analyzeFields(shape: Record<string, z.$ZodType>, reg?: SchemaRegistry):
   });
 }
 
+/** A prop name as signatures print it: quoted when it is not an identifier. */
+export function key(name: string): string {
+  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
+}
+
 export function buildSignature(componentName: string, fields: FieldInfo[]): string {
   const params = fields.map((f) => {
     if (f.typeAnnotation) {
       const dflt = f.defaultJson !== undefined ? ` = ${f.defaultJson}` : "";
       return f.isOptional
-        ? `${f.name}?: ${f.typeAnnotation}${dflt}`
-        : `${f.name}: ${f.typeAnnotation}${dflt}`;
+        ? `${key(f.name)}?: ${f.typeAnnotation}${dflt}`
+        : `${key(f.name)}: ${f.typeAnnotation}${dflt}`;
     }
     if (f.isArray) {
-      return f.isOptional ? `[${f.name}]?` : `[${f.name}]`;
+      return f.isOptional ? `[${key(f.name)}]?` : `[${key(f.name)}]`;
     }
-    return f.isOptional ? `${f.name}?` : f.name;
+    return f.isOptional ? `${key(f.name)}?` : key(f.name);
   });
   return `${componentName}(${params.join(", ")})`;
 }

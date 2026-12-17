@@ -260,3 +260,44 @@ describe("final review cases", () => {
     expect(lib.prompt()).toContain("Opts = {t?: string}");
   });
 });
+
+describe("signature edge cases", () => {
+  const sig = (props: z.ZodObject, description = "") =>
+    createLibrary({
+      components: [defineComponent({ name: "C", props, description, component: null })],
+    })
+      .prompt()
+      .split("\n")
+      .find((line) => line.startsWith("C("));
+
+  it("prints literal values as JSON", () => {
+    expect(sig(z.object({ q: z.enum(['say "hi"', "a\\b"]) }))).toBe(
+      'C(q: "say \\"hi\\"" | "a\\\\b")',
+    );
+    expect(sig(z.object({ p: z.literal(["x", "y"]) }))).toBe('C(p: "x" | "y")');
+  });
+
+  it("quotes prop names that are not identifiers", () => {
+    expect(sig(z.object({ "aria-label": z.string().optional() }))).toBe('C("aria-label"?: string)');
+  });
+
+  it("keeps a function or action description on one line", () => {
+    const Act = defineAction({ name: "Act", description: "multi\nline", params: z.object({}) });
+    const lib = createLibrary({
+      root: "Stack",
+      components: [Stack, Text, Button, Stat, Chips, Series, Input],
+      actions: [Act],
+    });
+    expect(lib.prompt()).toContain("- @Act() — multi line");
+  });
+
+  it("keeps a description on one line", () => {
+    expect(sig(z.object({ a: z.string() }), "First line.\nSecond line.")).toBe(
+      "C(a: string) — First line. Second line.",
+    );
+  });
+
+  it("parenthesises only a union of several members inside an array", () => {
+    expect(sig(z.object({ a: z.array(z.union([Text.ref])) }))).toBe("C(a: Text[])");
+  });
+});

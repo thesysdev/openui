@@ -279,6 +279,8 @@ The separator is a space, an em dash, and a space, followed here by `A clickable
 - Names such as `ActionExpression` come from ids the library gives to shared schemas.
 - A named type (a shared schema with an id, such as `Format`) prints by name in component signatures. Function and action signatures print it inline. After the component list, a `### Types` heading defines each one on its own line in the same syntax: `Format = "number" | "currency"`.
 
+A prop name that is not an identifier is quoted: `"aria-label"?: string`. Literal values are JSON: `"say \"hi\""`. A description stays on one line.
+
 A host can read most libraries back from these lines. Two forms read back approximately: a union of string literals reads as an enum, and a prop typed by one action step reads as a restricted slot.
 
 ### 5.2 Descriptions
