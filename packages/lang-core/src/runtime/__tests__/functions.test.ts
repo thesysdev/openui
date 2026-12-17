@@ -57,7 +57,7 @@ function run(source: string, state?: Record<string, unknown>) {
 describe("library functions", () => {
   it("are described in toSpec and toJSONSchema", () => {
     expect(lib.toSpec().functions!["Percent"]).toEqual({
-      signature: "Percent(part: number, total?: number) → string",
+      signature: "Percent(part: number, total?: number = 100) → string",
       description: "Formats part / total as a percentage",
     });
     expect(Object.keys(schema.functions!["Percent"]!.params.properties!)).toEqual([
@@ -120,7 +120,7 @@ describe("library functions", () => {
   });
 
   it("are listed in the prompt with the generated built-in lines", () => {
-    const line = "@Percent(part: number, total?: number) → string — Formats part / total";
+    const line = "@Percent(part: number, total?: number = 100) → string — Formats part / total";
     const plain = createLibrary({ root: "Text", components: [Text] });
     expect(lib.prompt({ toolCalls: true })).toContain(
       "@Sum(numbers: number[]) → number — Sum of numeric array",

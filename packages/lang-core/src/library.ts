@@ -314,6 +314,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
         components: buildComponentSpecs(componentsRecord, reg),
         componentGroups: input.componentGroups,
         ...callSpecs(),
+        schema: buildJSONSchema(),
         ...options,
       };
       return generatePrompt(spec);

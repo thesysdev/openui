@@ -71,9 +71,61 @@ function getZodType(schema: unknown): string | undefined {
   return getZodDef(schema)?.type;
 }
 
-function isOptionalType(schema: unknown): boolean {
-  const type = getZodType(schema);
-  return type === "optional" || type === "default" || type === "nullable";
+/**
+ * What the optional/default/nullable wrappers around a schema say, read
+ * through every layer: `z.number().nullable().optional()` is both.
+ * - optional: the argument may be left out (`.optional()` or `.default()`)
+ * - nullable: `null` is an allowed value
+ * - default: the value used when the argument is left out, as JSON text
+ */
+interface WrapperInfo {
+  optional: boolean;
+  nullable: boolean;
+  defaultJson?: string;
+}
+
+function readWrappers(schema: unknown): WrapperInfo {
+  const info: WrapperInfo = { optional: false, nullable: false };
+  let def = getZodDef(schema);
+  while (def?.type === "optional" || def?.type === "default" || def?.type === "nullable") {
+    if (def.type === "nullable") info.nullable = true;
+    else info.optional = true;
+    if (def.type === "default" && info.defaultJson === undefined) {
+      info.defaultJson = defaultJson(def);
+    }
+    def = getZodDef(def.innerType);
+  }
+  return info;
+}
+
+// The default as JSON text, or undefined when it has none or cannot be written as JSON.
+function defaultJson(def: { defaultValue?: unknown }): string | undefined {
+  try {
+    const value = def.defaultValue;
+    if (value === undefined || typeof value === "function") return undefined;
+    return JSON.stringify(value);
+  } catch {
+    return undefined;
+  }
+}
+
+// `a | b` at the top level, outside quotes and brackets: needs parentheses inside `T[]`.
+export function hasTopLevelUnion(type: string): boolean {
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < type.length; i++) {
+    const ch = type[i];
+    if (quoted) {
+      if (ch === "\\") i++;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "(" || ch === "{" || ch === "[" || ch === "<") depth++;
+    else if (ch === ")" || ch === "}" || ch === "]" || ch === ">") depth--;
+    else if (ch === "|" && depth === 0) return true;
+  }
+  return false;
 }
 
 export function unwrap(schema: unknown): unknown {
@@ -148,7 +200,11 @@ function resolveTypeAnnotation(schema: unknown, reg?: SchemaRegistry): string | 
 
   const baseType = resolveBaseType(inner, reg);
   if (!baseType) return undefined;
-  return isReactive ? `$binding<${baseType}>` : baseType;
+  const type =
+    readWrappers(schema).nullable && baseType !== "any" && !/(^| \| )null$/.test(baseType)
+      ? `${baseType} | null`
+      : baseType;
+  return isReactive ? `$binding<${type}>` : type;
 }
 
 function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefined {
@@ -170,7 +226,7 @@ function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefin
     const innerType = resolveTypeAnnotation(arrayInner, reg);
     if (innerType) {
       const isUnion = getUnionOptions(unwrap(arrayInner)) !== undefined;
-      return isUnion ? `(${innerType})[]` : `${innerType}[]`;
+      return isUnion || hasTopLevelUnion(innerType) ? `(${innerType})[]` : `${innerType}[]`;
     }
     return undefined;
   }
@@ -180,6 +236,7 @@ function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefin
   if (zodType === "number") return "number";
   if (zodType === "boolean") return "boolean";
   if (zodType === "any") return "any";
+  if (zodType === "null") return "null";
 
   if (zodType === "record") {
     const def = getZodDef(inner);
@@ -202,9 +259,11 @@ function resolveBaseType(inner: unknown, reg?: SchemaRegistry): string | undefin
   const shape = getObjectShape(inner);
   if (shape) {
     const fields = Object.entries(shape).map(([name, fieldSchema]) => {
-      const opt = isOptionalType(fieldSchema) ? "?" : "";
+      const wrappers = readWrappers(fieldSchema);
+      const opt = wrappers.optional ? "?" : "";
       const fieldType = resolveTypeAnnotation(fieldSchema as z.$ZodType, reg);
-      return fieldType ? `${name}${opt}: ${fieldType}` : `${name}${opt}`;
+      const dflt = wrappers.defaultJson !== undefined ? ` = ${wrappers.defaultJson}` : "";
+      return fieldType ? `${name}${opt}: ${fieldType}${dflt}` : `${name}${opt}`;
     });
     return `{${fields.join(", ")}}`;
   }
@@ -221,21 +280,30 @@ interface FieldInfo {
   isOptional: boolean;
   isArray: boolean;
   typeAnnotation?: string;
+  /** The default as JSON text, printed `= value` */
+  defaultJson?: string;
 }
 
 function analyzeFields(shape: Record<string, z.$ZodType>, reg?: SchemaRegistry): FieldInfo[] {
-  return Object.entries(shape).map(([name, schema]) => ({
-    name,
-    isOptional: isOptionalType(schema),
-    isArray: isArrayType(schema),
-    typeAnnotation: resolveTypeAnnotation(schema, reg),
-  }));
+  return Object.entries(shape).map(([name, schema]) => {
+    const wrappers = readWrappers(schema);
+    return {
+      name,
+      isOptional: wrappers.optional,
+      isArray: isArrayType(schema),
+      typeAnnotation: resolveTypeAnnotation(schema, reg),
+      ...(wrappers.defaultJson !== undefined ? { defaultJson: wrappers.defaultJson } : {}),
+    };
+  });
 }
 
 export function buildSignature(componentName: string, fields: FieldInfo[]): string {
   const params = fields.map((f) => {
     if (f.typeAnnotation) {
-      return f.isOptional ? `${f.name}?: ${f.typeAnnotation}` : `${f.name}: ${f.typeAnnotation}`;
+      const dflt = f.defaultJson !== undefined ? ` = ${f.defaultJson}` : "";
+      return f.isOptional
+        ? `${f.name}?: ${f.typeAnnotation}${dflt}`
+        : `${f.name}: ${f.typeAnnotation}${dflt}`;
     }
     if (f.isArray) {
       return f.isOptional ? `[${f.name}]?` : `[${f.name}]`;
