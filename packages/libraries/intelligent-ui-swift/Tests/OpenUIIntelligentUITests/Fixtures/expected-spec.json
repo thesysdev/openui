@@ -375,7 +375,7 @@
       "description": "base raised to exponent"
     },
     "Sqrt": {
-      "signature": "Sqrt(number: number) → number",
+      "signature": "Sqrt(number: number) → number | null",
       "description": "Square root; null for a negative number"
     },
     "Random": {
@@ -519,7 +519,7 @@
       "description": "Copy of the rows with field replaced by the average of its last window values (field \"\" for a list of numbers)"
     },
     "Change": {
-      "signature": "Change(current: number, previous: number) → number",
+      "signature": "Change(current: number, previous: number) → number | null",
       "description": "Percent change from previous to current, e.g. @Change(120, 100) is 20; null when previous is 0"
     },
     "Histogram": {

@@ -95,7 +95,7 @@ class PropsAndLibraryTest {
         assertEquals("""{"type":"number","description":"How full it is."}""", value.toJson())
         val max = spec["schema"]!!["\$defs"]!!["Gauge"]!!["properties"]!!["max"]!!
         assertEquals("""{"default":10,"type":"number"}""", max.toJson())
-        assertEquals("Gauge(value: number, max?: number, label?: string, step?: number)", spec["components"]!!["Gauge"]!!["signature"]!!.toJsString())
+        assertEquals("Gauge(value: number, max?: number = 10, label?: string, step?: number = 2)", spec["components"]!!["Gauge"]!!["signature"]!!.toJsString())
     }
 
     // ---- required props, type mismatches (needs a composition) ----

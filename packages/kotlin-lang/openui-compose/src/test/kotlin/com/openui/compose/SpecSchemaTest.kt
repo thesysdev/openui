@@ -57,6 +57,20 @@ class SpecSchemaTest {
         assertEquals("Carousel(children: (TextContent | Callout)[][])", signature(c))
     }
 
+    /** lang-core's edge cases: JSON literals, quoted prop names, a named union array, named types inline in calls. */
+    @Test
+    fun signatureEdgeCases() {
+        val node = OpenUIPropType.Named("Node", OpenUIPropType.Union(listOf(OpenUIPropType.Text, contentUnion)))
+        val c = testComponent("C", props = listOf(
+            OpenUIProp.choice("q", listOf("say \"hi\"", "a\\b"), required = true),
+            OpenUIProp.string("aria-label"),
+            OpenUIProp.of("children", OpenUIPropType.ArrayOf(node), required = true),
+        )) {}
+        assertEquals("C(q: \"say \\\"hi\\\"\" | \"a\\\\b\", \"aria-label\"?: string, children: Node[])", signature(c))
+        assertEquals("(string | TextContent | Callout)[]", signatureType(OpenUIPropType.ArrayOf(node), inline = true))
+        assertEquals("null", signatureType(OpenUIPropType.Nullable(OpenUIPropType.Literal(OpenUIValue.NULL))))
+    }
+
     @Test
     fun scalarUnionArrayKeepsItsParenthesesAndObjectArraysHaveNone() {
         val row = OpenUIPropType.ObjectOf(listOf(
@@ -71,7 +85,7 @@ class SpecSchemaTest {
             OpenUIProp.of("columns", OpenUIPropType.ArrayOf(col), default = OpenUIArray(emptyList())),
             OpenUIProp.of("data", OpenUIPropType.ArrayOf(row), required = true),
         )) {}
-        assertEquals("Grid(columns?: {type: \"text\" | \"number\", key?: string}[], data: {id: string, values: (string | number)[]}[])", signature(c))
+        assertEquals("Grid(columns?: {type: \"text\" | \"number\", key?: string = \"default\"}[] = [], data: {id: string, values: (string | number)[]}[])", signature(c))
     }
 
     @Test

@@ -75,8 +75,8 @@ public sealed interface OpenUIPropType {
 
     /**
      * [type] or null (zod `type.nullable()`): schema `{"anyOf": [<type>, {"type": "null"}]}`, signature
-     * [type]'s (lang-core unwraps nullable), and a prop of this type prints optional (`x?: T`), also
-     * when the schema requires it (lang-core isOptionalType). The items of `List<Double?>`.
+     * `T | null`. A prop of this type prints `?` only when it may be left out (optional or with a
+     * default). The items of `List<Double?>`: `(number | null)[]`.
      */
     @OpenUIInternalApi
     public data class Nullable(val type: OpenUIPropType) : OpenUIPropType

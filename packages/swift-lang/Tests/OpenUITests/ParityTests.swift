@@ -305,13 +305,13 @@ final class ChildrenParityTests: ParityCase {
 /// Items 6 and 8: function results as lang-core has them.
 final class FunctionParityTests: ParityCase {
     /// Item 8: `-> Double?` is zod `z.number().nullable()`: lang-core prints the signature
-    /// `Ratio(a: number, b: number) → number` and the returns schema `anyOf [number, null]`
+    /// `Ratio(a: number, b: number) → number | null` and the returns schema `anyOf [number, null]`
     /// (react-lang createLibrary + toSpec), and a null result is valid (no error).
     func testNullableReturnMatchesLangCore() throws {
         let library = OpenUILibrary(root: PTCard.self, components: [PTCard.self, PTTitle.self], functions: [PTRatio.self])
         let spec = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(library.specJSON.utf8)) as? [String: Any])
         let function = try XCTUnwrap((spec["functions"] as? [String: Any])?["Ratio"] as? [String: Any])
-        XCTAssertEqual(function["signature"] as? String, "Ratio(a: number, b: number) \u{2192} number")
+        XCTAssertEqual(function["signature"] as? String, "Ratio(a: number, b: number) \u{2192} number | null")
         let schema = try XCTUnwrap(((spec["schema"] as? [String: Any])?["functions"] as? [String: Any])?["Ratio"] as? [String: Any])
         let returns = try XCTUnwrap(schema["returns"])
         let data = try JSONSerialization.data(withJSONObject: returns, options: [.sortedKeys])

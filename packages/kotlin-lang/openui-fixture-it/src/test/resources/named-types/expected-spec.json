@@ -2,7 +2,7 @@
   "root": "Box",
   "components": {
     "Box": {
-      "signature": "Box(children: (Node)[], background?: Color, at?: Point, in?: string, trigger?: string | (Node)[])",
+      "signature": "Box(children: Node[], background?: Color, at?: Point, in?: string, trigger?: string | Node[])",
       "description": "A box."
     },
     "Text": {
@@ -20,7 +20,7 @@
   },
   "functions": {
     "Pick": {
-      "signature": "Pick(in: string, limit?: number, key: string) → string | number",
+      "signature": "Pick(in: string, limit?: number, key: string) → string | number | null",
       "description": "Picks."
     },
     "Stats": {
@@ -32,7 +32,7 @@
       "description": "Where."
     },
     "Half": {
-      "signature": "Half(x: number) → number",
+      "signature": "Half(x: number) → number | null",
       "description": "Halves."
     }
   },

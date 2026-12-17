@@ -14,7 +14,7 @@
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
 
-const require = createRequire(new URL("../../../../intelligent-ui/package.json", import.meta.url).pathname);
+const require = createRequire(new URL("../../../../../../intelligent-ui/package.json", import.meta.url).pathname);
 const { library, promptOptions } = require("./dist/index.cjs");
 const { generateSystemPrompt } = require("@openuidev/react-lang");
 

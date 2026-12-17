@@ -378,7 +378,7 @@ final class FourKindsTests: XCTestCase {
         let library = OpenUILibrary(root: CommentThread.self, components: [CommentThread.self, Reply.self])
         let spec = try OpenUIValue(json: library.specJSON)
         XCTAssertEqual(spec[key: "components"]?[key: "Reply"]?[key: "signature"]?.stringValue,
-                       "Reply(text: string, replies?: Reply[])")
+                       "Reply(text: string, replies?: Reply[] = [])")
         var errors: [OpenUIError] = []
         let session = OpenUISession(library: library, onError: { errors = $0 })
         session.update(source: "root = CommentThread([Reply(\"a\", [Reply(\"b\", [Reply(\"c\")])]), Reply(\"d\")])",
