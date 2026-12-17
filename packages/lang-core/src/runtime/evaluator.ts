@@ -85,7 +85,7 @@ export function bindingFor(node: ASTNode, context: EvaluationContext): ReactiveA
       const key = evaluate(cur.index, context);
       if (key == null) return null;
       if (Array.isArray(container)) {
-        const i = toNumber(key);
+        const i = typeof key === "number" ? key : /^\d+$/.test(String(key)) ? Number(key) : NaN;
         if (!Number.isInteger(i) || i < 0) return null;
         path.unshift(i);
       } else {
