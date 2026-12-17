@@ -16,10 +16,15 @@ export function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
-/** A `$variable` is stored plain, so an object value keeps a `value` key of its own. */
+/** A `$variable` an object of its own, `{value: 5, unit: "kg"}`, is read whole; a field's wrapper is unwrapped. */
 export function readStored(store: Store, name: string): unknown {
   const stored = store.get(name);
-  return /^\$[A-Za-z_]\w*$/.test(name) ? stored : unwrapFieldValue(stored);
+  const own =
+    /^\$[A-Za-z_]\w*$/.test(name) &&
+    !!stored &&
+    typeof stored === "object" &&
+    Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
+  return own ? stored : unwrapFieldValue(stored);
 }
 
 type GetFieldValue = (formName: string | undefined, name: string) => unknown;

@@ -635,6 +635,14 @@ describe("a $var holding an object with a `value` key", () => {
     msg.unmount();
   });
 
+  it("still unwraps a $var a field stored as {value, componentType}", () => {
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: program }));
+    msg.view()!.setFieldValue(undefined, "Input", "$name", "a");
+    expect(msg.view()!.getFieldValue(undefined, "$name")).toBe("a");
+    msg.unmount();
+  });
+
   it("still unwraps a page-level form field", () => {
     const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program, initialState: { city: { value: "Pune" } } }));
