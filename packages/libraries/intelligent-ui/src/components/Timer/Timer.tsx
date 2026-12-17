@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Button } from "../Button";
 import { names as fieldNames, fieldStyles } from "../Field/field.styles";
 import { names, timerStyles } from "./timer.styles";
@@ -16,6 +16,7 @@ export interface TimerProps {
   /** Where a timer shown again left off: running, and what Reset goes back to. */
   resume?: { running: boolean; startedAt: number | null };
   onRunChange?: (running: boolean, startedAt: number | null) => void;
+  rootRef?: Ref<HTMLDivElement>;
 }
 
 const clock = (seconds: number) => {
@@ -34,6 +35,7 @@ export function Timer({
   disabled,
   resume,
   onRunChange,
+  rootRef,
 }: TimerProps) {
   const left = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const [running, setRunning] = useState(resume?.running ?? false);
@@ -70,6 +72,7 @@ export function Timer({
 
   return (
     <div
+      ref={rootRef}
       className={clsx(timerStyles.root, names.root)}
       data-state={done ? "done" : running ? "running" : undefined}
       role="timer"
