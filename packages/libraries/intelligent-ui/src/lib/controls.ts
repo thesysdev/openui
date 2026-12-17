@@ -12,7 +12,6 @@ import {
   useFormName,
   useFormValidation,
   useGetFieldValue,
-  useIsStreaming,
   useStateField,
   useTriggerAction,
   type ParsedRule,
@@ -256,26 +255,12 @@ function claimsOf(renderer: object, form: string | undefined, label: string) {
   return claims;
 }
 
-/** Fallback names let go of by an unmounted field, with what that field was. */
-const freedNames = new WeakMap<Map<string, number>, Map<number, string>>();
-
-const fingerprint = (props: unknown) => {
-  try {
-    return JSON.stringify(props) ?? "";
-  } catch {
-    return "";
-  }
-};
-
-/**
- * The lowest index no other mounted field with the label holds, skipping a fallback name a
- * different field left with a value still stored, so a wizard's next step starts empty.
- */
-function freeIndex(claims: Map<string, number>, id: string, taken?: (index: number) => boolean) {
-  const held = new Set<number>();
-  for (const [other, index] of claims) if (other !== id) held.add(index);
+/** The lowest index no other mounted field with the label holds. */
+function freeIndex(claims: Map<string, number>, id: string) {
+  const taken = new Set<number>();
+  for (const [other, index] of claims) if (other !== id) taken.add(index);
   let index = 0;
-  while (held.has(index) || taken?.(index)) index++;
+  while (taken.has(index)) index++;
   return index;
 }
 
@@ -286,53 +271,29 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
  * or the component's name). Inline fields that share that text in one Form (or outside any) get
  * "Label 2", "Label 3" in the order they appear, so each keeps its own value.
  */
-export function useFieldName(
-  label: unknown,
-  statementId: string | undefined,
-  fallback: unknown,
-  props?: unknown,
-) {
+export function useFieldName(label: unknown, statementId: string | undefined, fallback: unknown) {
   const id = useId();
   const renderer = useGetFieldValue();
   const form = useFormName();
-  const streaming = useIsStreaming();
   const text = [label, fallback].find((t): t is string => typeof t === "string" && t !== "");
   const shared = statementId ? undefined : text;
   const claims = shared ? claimsOf(renderer, form, shared) : undefined;
-  const isFallback = !!shared && !(typeof label === "string" && label) && props !== undefined;
-  const latest = useRef({ props, streaming });
-  latest.current = { props, streaming };
-  // What the field showed when last committed: a cleanup runs after the next render's props are in.
-  const committed = useRef({ props, streaming });
-  useBrowserLayoutEffect(() => {
-    committed.current = { props, streaming };
-  });
-  const taken = (index: number) => {
-    const by = claims && isFallback ? freedNames.get(claims)?.get(index) : undefined;
-    if (by === undefined || by === fingerprint(latest.current.props)) return false;
-    return renderer(form, index ? `${shared} ${index + 1}` : shared!) !== undefined;
-  };
   // Render only reads the claims. A field takes its index once mounted, after a field it replaces
   // has let go, so a lone label keeps its plain key through a remount.
-  const guess = claims ? (claims.get(id) ?? freeIndex(claims, id, taken)) : 0;
+  const guess = claims ? (claims.get(id) ?? freeIndex(claims, id)) : 0;
   const [held, setHeld] = useState(() => ({ claims, index: guess }));
   const index = held.claims === claims ? held.index : guess;
   useBrowserLayoutEffect(() => {
     if (!claims) return;
-    const next = freeIndex(claims, id, taken);
+    const next = freeIndex(claims, id);
     claims.set(id, next);
-    freedNames.get(claims)?.delete(next);
     setHeld((prev) =>
       prev.claims === claims && prev.index === next ? prev : { claims, index: next },
     );
     return () => {
       claims.delete(id);
-      if (!isFallback || committed.current.streaming) return;
-      let freed = freedNames.get(claims);
-      if (!freed) freedNames.set(claims, (freed = new Map()));
-      freed.set(next, fingerprint(committed.current.props));
     };
-  }, [claims, id, isFallback]);
+  }, [claims, id]);
   // State saved before unlabelled fields and inline forms had readable keys sits under the id.
   if (!statementId && !(typeof label === "string" && label) && renderer(form, id) !== undefined)
     return id;
