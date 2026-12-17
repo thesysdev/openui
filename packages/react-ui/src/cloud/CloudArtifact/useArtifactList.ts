@@ -150,6 +150,8 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
     if (cursor !== undefined && !isLoading) void load(cursor);
   }, [cursor, isLoading, load]);
   const refresh = useCallback(() => setReloads((count) => count + 1), []);
+  // A renderer that opens an artifact no list has, such as one the chat just made, calls it.
+  useEffect(() => cache?.addList(refresh), [cache, refresh]);
 
   // Read through the cache, so pins and deletes from anywhere show here too.
   const artifacts = useMemo(() => {
