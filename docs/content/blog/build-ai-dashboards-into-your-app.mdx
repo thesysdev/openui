@@ -128,7 +128,7 @@ Because the rest of the dashboard can't run code, this sandbox can stay light. E
 
 "Shared" isn't one permission. Someone with `view` access should be able to open a dashboard, and someone with `edit` access should be able to change it. If you don't model these explicitly, or you skip a check somewhere, someone can end up editing or resharing a dashboard they should only be able to see.
 
-The OpenUI Dashboards API checks [access](https://www.openui.com/docs/dashboards/manage/sharing) on every request, so removing a share takes effect on the next one, and someone without access can't tell the dashboard exists.
+The OpenUI Dashboards API checks [access](https://www.openui.com/docs/dashboards/sharing) on every request, so removing a share takes effect on the next one, and someone without access can't tell the dashboard exists.
 
 The browser needs care too. It has to load a user's dashboards without ever holding your API key. With the API, your server mints a short-lived [token](https://www.openui.com/docs/dashboards/authentication) for each user, signed so it can't be altered to claim someone else, and refreshed before it expires.
 
