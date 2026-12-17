@@ -14,6 +14,7 @@ const CAPTION = ".openui-intelligent-caption";
 const FIELD = ".openui-intelligent-field";
 const FIELD_LABEL = ".openui-intelligent-field-label";
 const BOX = ".openui-intelligent-box";
+const CODE = ".openui-intelligent-code";
 const BUTTON_HEIGHT = "var(--_openui-intelligent-button-height, 36px)";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 const ICON_BUTTON = ".openui-intelligent-icon-button";
@@ -93,6 +94,14 @@ export const rowStyles = {
       min-width: auto;
       /* Caps that width, so a long URL or code line wraps or scrolls inside the row. */
       max-width: calc(100% - 3rem);
+    }
+    /* Beside only buttons, the buttons drop below when the box's content cannot share the line. */
+    &:not(:has(> :not(${FLEX_BOX}):not(${BUTTON}):not(${SPACER}))):has(> ${FLEX_BOX}) {
+      flex-wrap: wrap;
+    }
+    /* Code scrolls inside its box, so its long lines do not set the box's width. */
+    &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}):has(${CODE}) {
+      min-width: 0;
     }
     &:has(> :not(${FLEX_BOX})) > ${FLEX_BOX} :is(*) {
       overflow-wrap: break-word;
