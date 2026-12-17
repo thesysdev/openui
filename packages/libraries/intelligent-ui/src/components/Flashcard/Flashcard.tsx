@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { inline } from "../Markdown/markdownBlocks";
 import { flashcardStyles, names } from "./flashcard.styles";
 
@@ -11,6 +11,8 @@ export interface FlashcardProps {
   back: ReactNode;
   /** Under the front (default "Tap to flip"). */
   hint?: string;
+  /** When it changes, the card turns back to its front, unless focus is inside the card. */
+  resetKey?: string;
 }
 
 // A word this long can be wider than a card on a phone, so it may break inside.
@@ -20,8 +22,16 @@ const INTERACTIVE =
   "button, a[href], input, select, textarea, label, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=slider]";
 
 /** A card that flips between front and back when tapped. */
-export function Flashcard({ front, back, hint }: FlashcardProps) {
+export function Flashcard({ front, back, hint, resetKey }: FlashcardProps) {
   const [flipped, setFlipped] = useState(false);
+  const [shownKey, setShownKey] = useState(resetKey);
+  const root = useRef<HTMLDivElement>(null);
+  // A change made from inside the card (typing, a slider) is not a new card.
+  if (resetKey !== shownKey) {
+    setShownKey(resetKey);
+    const active = typeof document === "undefined" ? null : document.activeElement;
+    if (flipped && !(active !== root.current && root.current?.contains(active))) setFlipped(false);
+  }
   const face = (value: ReactNode) =>
     typeof value === "string" ? (
       <span
@@ -36,6 +46,7 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
   return (
     // Not a <button>: a face may hold Buttons, and a button cannot contain one.
     <div
+      ref={root}
       role="button"
       tabIndex={0}
       className={clsx(flashcardStyles.root, names.root)}
