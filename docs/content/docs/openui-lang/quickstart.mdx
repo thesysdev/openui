@@ -258,7 +258,7 @@ export const recipeLibrary = createLibrary({
 
 </div>
 
-Generate the serializable component specification used by the API route:
+Generate the serializable component specification used by the agent:
 
 ```bash
 npx @openuidev/cli@latest generate \
@@ -269,7 +269,7 @@ npx @openuidev/cli@latest generate \
 Now update the imports in `src/agent.ts`:
 
 <CopyableDiff
-  code={`=import librarySpec from "./generated/spec.json";
+  code={`-import librarySpec from "./generated/spec.json";
 +import recipeLibrarySpec from "./lib/recipe-library-spec.json";
 =import { requiredEnv } from "./lib/env";`}
 />
@@ -290,6 +290,10 @@ Do not return recipe recommendations as a prose-only response.
 Never claim that a recipe is allergen-safe.
 `;
 ```
+
+Remove the unused spec split near the top of the file:
+
+<CopyableDiff code={`-const { promptOptions, ...library } = librarySpec;`} />
 
 Update the `systemPrompt` passed to `createAgent`:
 
