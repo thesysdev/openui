@@ -84,3 +84,72 @@ describe("an item binding's index", () => {
     msg.unmount();
   });
 });
+
+describe("an item binding nested in an expression", () => {
+  const Row = defineComponent({
+    name: "Row",
+    props: z.object({ children: z.array(z.union([Choice.ref, Text.ref])) }),
+    description: "",
+    component: null as any,
+  });
+  const Page = defineComponent({
+    name: "Page",
+    props: z.object({ children: z.array(z.union([Row.ref, Choice.ref, Text.ref])) }),
+    description: "",
+    component: null as any,
+  });
+  const nested = createLibrary({ root: "Page", components: [Page, Row, Choice, Text] });
+
+  function show(response: string) {
+    const msg = createHeadlessRenderer({});
+    msg.update({ response, isStreaming: false, library: nested });
+    const view = () => msg.view()!;
+    const bind = (value: unknown) =>
+      resolveStateField(
+        "f",
+        value,
+        view().store,
+        view().evaluationContext,
+        () => undefined,
+        () => {},
+      );
+    return {
+      msg,
+      bind,
+      root: () => msg.tree()!.root,
+      state: (name: string) => view().store.get(name),
+    };
+  }
+
+  it("binds a field inside a Row in @Each", () => {
+    const { msg, bind, root, state } = show(
+      [
+        '$items = [{name: "Milk", done: false}, {name: "Eggs", done: false}]',
+        'root = Page(@Each([0, 1], "i", Row([Choice("a", $items[i].done), Text($items[i].name)])))',
+      ].join("\n"),
+    );
+    const field = bind(child(child(root(), 1), 0).props.value);
+    expect(field.isReactive).toBe(true);
+    field.setValue(true);
+    expect(state("$items")).toEqual([
+      { name: "Milk", done: false },
+      { name: "Eggs", done: true },
+    ]);
+    msg.unmount();
+  });
+
+  it.each([
+    ["a ternary", '$step == 0 ? Choice("a", $form.name) : Text("Hi " + $form.name)'],
+    ["&&", '$step == 0 && Choice("a", $form.name)'],
+    ["||", '$step == 1 || Choice("a", $form.name)'],
+  ])("binds a field chosen by %s", (_, expr) => {
+    const { msg, bind, root, state } = show(
+      ["$step = 0", '$form = {name: "", city: "Oslo"}', `root = Page([${expr}])`].join("\n"),
+    );
+    const field = bind(child(root(), 0).props.value);
+    expect(field.isReactive).toBe(true);
+    field.setValue("Ann");
+    expect(state("$form")).toEqual({ name: "Ann", city: "Oslo" });
+    msg.unmount();
+  });
+});

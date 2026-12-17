@@ -68,6 +68,11 @@ export function isReactiveAssign(value: unknown): value is ReactiveAssign {
 
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
+function isStatePath(node: ASTNode): boolean {
+  while (node.k === "Index" || node.k === "Member") node = node.obj;
+  return node.k === "StateRef";
+}
+
 /** The two-way binding for `$x`, `$x[i]`, `$x.f` and chains of them; null for anything else. */
 export function bindingFor(node: ASTNode, context: EvaluationContext): ReactiveAssign | null {
   let root = node;
@@ -195,6 +200,9 @@ export function evaluate(
           } else if (val.k === "StateRef") {
             // Non-reactive StateRef or no schema context → preserve for evaluate-tree
             props[key] = schemaCtx ? context.getState(val.n) : val;
+          } else if (!schemaCtx && isStatePath(val)) {
+            // $x[i] or $x.f: kept, like $x, so a reactive prop can still bind to it
+            props[key] = val;
           } else {
             props[key] = evaluate(val, context, schemaCtx);
           }
