@@ -57,10 +57,10 @@ function Scopes() {
   const config = AuiConfig({
     tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
-      "Compare weekly npm downloads for react, vue and svelte over 6 months",
-      "A health dashboard for vercel/next.js: stars, issues and releases",
-      "Security overview for lodash: vulnerabilities by severity",
-      "Release cadence and downloads for zod",
+      "What's on the Hacker News front page right now",
+      "The top stories of the last 30 days, and the sites they link to",
+      "How often Rust, Go and Zig come up in titles, week by week",
+      "Show HN launches this month: which got the most points and comments",
     ]),
   });
   return (
@@ -161,7 +161,7 @@ function Welcome() {
       </span>
       <h1 className="text-2xl font-medium tracking-tight">OpenUI Dashboards</h1>
       <p className="text-sm text-muted-foreground">
-        Ask for one and it opens beside the chat, with live data from npm, GitHub and OSV.dev.
+        Ask about Hacker News and a dashboard opens beside the chat, with live data from ClickHouse.
       </p>
     </div>
   );

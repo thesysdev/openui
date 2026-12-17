@@ -12,10 +12,11 @@ export async function POST(request: Request) {
     const result = await dashboards.interpreter.execute(
       await request.json(),
       { userId: userId() },
-      // The slowest run we measured is GitHub's commit stats while GitHub computes them (about
-      // 7 seconds of retries). This sits a little above that, and above each source's own
-      // 10-second timeout, so a slow source fails with its own message.
-      { signal: request.signal, timeoutMs: 15_000 },
+      // A Hacker News query is two requests to ClickHouse (the table check, then the query),
+      // each with a 10-second timeout; the slowest we measured, a full-text scan of every item,
+      // took about 2.5 seconds. This sits above the tool's own limit, so a slow query fails with
+      // its own message.
+      { signal: request.signal, timeoutMs: 25_000 },
     );
     return Response.json({ result });
   } catch (error) {

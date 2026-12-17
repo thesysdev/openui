@@ -1,6 +1,6 @@
 # OpenUI x assistant-ui Dashboards
 
-An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about any npm package or GitHub repository. Each dashboard is a card in the chat that opens full size beside it, in the renderer's own panel. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load live from npm, GitHub and [OSV.dev](https://osv.dev) every time it opens. Ask for a change and the same dashboard updates in place.
+An [assistant-ui](https://www.assistant-ui.com) chat that builds live dashboards about Hacker News. Each dashboard is a card in the chat that opens full size beside it, in the renderer's own panel. OpenUI Cloud stores it, built from [`@openuidev/dashboard-library`](https://www.npmjs.com/package/@openuidev/dashboard-library), and its numbers load live from Hacker News on [ClickHouse's public playground](https://play.clickhouse.com) every time it opens. Ask for a change and the same dashboard updates in place.
 
 It runs on Next.js and the AI SDK, with the chat on OpenUI Gateway and the dashboards from `@openuidev/server`. Chats stay in the browser's `localStorage`.
 
@@ -20,16 +20,15 @@ Both default models are free, so the example runs without [credits](https://www.
 
 Optional settings in `.env.local` (see `.env.example`):
 
-- `GITHUB_TOKEN`: raises GitHub's limit from 60 to 5,000 requests an hour. No scopes needed.
 - `OPENUI_MODEL`: the chat model. Default `google/gemini-4-neon-free`.
 - `OPENUI_DASHBOARD_MODEL`: the model that builds dashboards. Default `google/gemini-4-neon-free` with `reasoningEffort: "low"`.
 - `THESYS_BASE_URL`: another OpenUI Cloud deployment, such as a local stack at `http://localhost:3102`. Set it before `npm run dev` or `npm run build`.
 
 Try:
 
-- “Compare weekly npm downloads for react, vue and svelte over the last 6 months.”
-- “Security overview for lodash: known vulnerabilities by severity and which versions fix them.”
-- With a dashboard open: “add a GitHub stars row for each framework.”
+- “The top stories of the last 30 days, and the sites they link to.”
+- “How often Rust, Go and Zig come up in titles, week by week.”
+- With a dashboard open: “add the most active commenters.”
 
 ## How it works
 
@@ -40,7 +39,7 @@ Thread ──messages──────────────────► s
                                      ◄─ result: a sentence + the dashboard's reference ─┘
 card (the tool's render) ◄─────────── streamed with the reply
   opens the panel ─► LiveArtifactRenderer streams the dashboard by its reference
-                     Query() ─► /api/interpreter ─► data tools, MCP tools, generated scripts
+                     Query() ─► /api/interpreter ─► hackernews_query, generated scripts
 ```
 
 1. `/api/chat` streams the reply with the tools from `dashboards.tools({ userId }, { stream: true, signal: request.signal })`: `create_dashboard`, `edit_dashboard` and `get_dashboard`. Their descriptions tell the model how to use them, so `src/lib/prompt.ts` only adds this app's context. What the data means goes in the dashboard definition's `instructions` instead, since the dashboard model never sees the chat's prompt.
@@ -49,22 +48,23 @@ card (the tool's render) ◄─────────── streamed with the 
 4. The dashboard loads its data with `Query()` calls, which `/api/interpreter` runs on this server with `dashboards.interpreter.execute()`.
 5. For a change, the model calls `edit_dashboard`. The open dashboard stays on screen until the new version is ready.
 
-## Data sources
+## Data
 
-| Source                                         | Tools                                                                  | Notes                                          |
-| ---------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
-| npm (`src/lib/data/npm.ts`)                    | `get_npm_downloads`, `get_npm_package`                                 | No key                                         |
-| GitHub (`src/lib/data/github.ts`)              | `get_github_repo`, `get_github_commit_activity`, `get_github_releases` | 60 requests an hour, 5,000 with `GITHUB_TOKEN` |
-| OSV.dev MCP server (`src/lib/data/osv-mcp.ts`) | `osv.vulnerabilities`, `osv.compare_packages`                          | Passed with `defineDashboard({ mcp })`         |
+One query tool, `hackernews_query` in `src/lib/data/hackernews.ts`, runs a SELECT that the dashboard model writes on Hacker News in ClickHouse's public playground. Its playground user is read-only and needs no key.
 
-Each data tool has a description, a JSON Schema, and an example output, so the model knows the data's shape. The tools are read-only, time out after 10 seconds, and cache results for a few minutes. In your app, pass the client of any MCP server your agent already uses as `mcp`.
+- **What the model is told.** The description names the dialect and the three tables. It says to pass values as `{name:Type}` params, to take each item's latest row (the history table keeps one row per change), and to always filter by time.
+- **Only the Hacker News tables.** The playground's user can read every table on the server. So before running a query, the tool has ClickHouse parse it with `EXPLAIN QUERY TREE`. It refuses the query if any table, after resolving aliases and CTEs, isn't one of the three. Table functions other than `numbers()` are refused too.
+- **What it returns.** `{ columns, rows, truncated }`, with at most 1,000 rows. 64-bit numbers come back as numbers and times as ISO strings.
+- **Limits.** Each request times out after 10 seconds, and results are cached for 3 minutes.
+
+For your own database, use a read-only role that can see only what dashboards may show, rather than checking the tables in the tool.
 
 ## Files
 
 | File                                  | Purpose                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------ |
 | `src/lib/openui.ts`                   | `OpenUIClient`, the dashboard definition with `instructions`, the user   |
-| `src/lib/data/`                       | The npm, GitHub and OSV.dev data tools                                   |
+| `src/lib/data/hackernews.ts`          | The Hacker News query tool                                               |
 | `src/lib/prompt.ts`                   | The agent's system prompt: this app's context                            |
 | `src/library.ts`                      | The dashboard library; `npm run generate` writes its spec for the server |
 | `src/app/api/chat/route.ts`           | `streamText` on OpenUI Gateway with `dashboards.tools()`                 |
@@ -78,7 +78,7 @@ Each data tool has a description, a JSON Schema, and an example output, so the m
 
 ## Deploying
 
-Every browser shares one local user (`DEMO_USER_ID`). Before deploying, add [authentication](https://www.openui.com/docs/gateway/authentication) and use the signed-in user's id for the frontend token and the dashboard tools. Add rate limits to the routes, and set `GITHUB_TOKEN`.
+Every browser shares one local user (`DEMO_USER_ID`). Before deploying, add [authentication](https://www.openui.com/docs/gateway/authentication) and use the signed-in user's id for the frontend token and the dashboard tools. Add rate limits to the routes. The ClickHouse playground is a shared demo server, so point the tool at your own database.
 
 OpenUI Cloud stores each dashboard's definition, not its data: numbers reach the browser only through `/api/interpreter`, from your server.
 
