@@ -81,6 +81,12 @@ export const textStyles = {
       font-weight: 640;
     `,
   },
+  /* WebKit's line clamp can draw an ellipsis inside an inline badge. */
+  singleLine: css`
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  `,
   clamp: css`
     display: -webkit-box;
     -webkit-box-orient: vertical;

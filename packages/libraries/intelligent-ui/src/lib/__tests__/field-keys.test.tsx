@@ -27,6 +27,7 @@ function mount(response: string, initialState?: Record<string, unknown>) {
   const inputs = () => [...container.querySelectorAll<HTMLInputElement>("input")];
   return {
     container,
+    payload: () => events.at(-1)?.formState,
     values: () => inputs().map((input) => input.value),
     type: (index: number, value: string) =>
       act(() => {
@@ -148,9 +149,11 @@ describe("one form per step", () => {
 describe("pattern rules", () => {
   it.each([
     ["/^[A-Z]{3}$/i", "abc", true],
+    ["/[/i", "bad", false],
     ["/^[A-Z]{3}$/", "abc", false],
     ["/^[A-Z]{3}$/i", "ab1", false],
     ["^[a-z]{3}$", "abc", true],
+    ["[", "bad", false],
   ])("%s on %s", async (pattern, text, passes) => {
     const ui = mount(
       `root = Form([Input("", "Code", "text", null, {pattern: "${pattern}"}), ${send}])`,
@@ -167,4 +170,104 @@ it("announces each Markdown heading level", () => {
     h.getAttribute("aria-level"),
   );
   expect(levels).toEqual(["5", "6", "7"]);
+});
+
+it("renders empty controls when the initial selection is null", () => {
+  const ui = mount('root = Col([DatePicker(null,"When"), Select(null,["A","B"],"Choose")])');
+  expect(ui.container.querySelector('[aria-haspopup="dialog"]')).toBeTruthy();
+  expect(ui.container.querySelector('[role="combobox"]')).toBeTruthy();
+});
+
+it("accepts a form name before its children", async () => {
+  const ui = mount(`root = Form("contact",[Input("", "Name"), ${send}])`);
+  ui.type(0, "Ann");
+  await ui.click("Send");
+  expect(ui.sent("contact")).toEqual({ Name: "Ann" });
+});
+
+it("runs the mode action with the selected value and names the group", async () => {
+  const ui = mount(`$mode = "Focus"
+$seconds = 1500
+root = Col([SegmentedControl($mode, ["Focus", "Break"], false, @Set($seconds, $mode == "Break" ? 300 : 1500), "Timer mode"), Timer($seconds)])`);
+  expect(ui.container.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe(
+    "Timer mode",
+  );
+  await ui.click("Break");
+  expect(ui.container.textContent).not.toContain("25:00Start");
+  expect(ui.container.textContent).toContain("5:00Start");
+  await ui.click("Focus");
+  expect(ui.container.textContent).toContain("25:00Start");
+});
+
+it("names a segmented group from its options by default", () => {
+  const ui = mount('root = Col([SegmentedControl("A", ["A","B"])])');
+  expect(ui.container.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe(
+    "A, B",
+  );
+});
+
+describe("calculated defaults", () => {
+  it("updates a grocery counter without replacing an explicit edit", async () => {
+    const ui = mount(`$got = []
+$total = @Count(["a", "b"])
+$remaining = $total - @Count($got)
+root = Col([Text("left=" + $remaining), Button("Tick", @Set($got, ["a"])), Button("Override", @Set($remaining, 7)), Button("Clear", @Set($got, []))])`);
+    expect(ui.container.textContent).toContain("left=2");
+    await ui.click("Tick");
+    expect(ui.container.textContent).toContain("left=1");
+    await ui.click("Override");
+    await ui.click("Clear");
+    expect(ui.container.textContent).toContain("left=7");
+  });
+  it("evaluates a library function in a default and accepts numeric choice values", async () => {
+    const ui = mount(`$term = "360"
+$amount = @Payment(400000, 6.5 / 12, $term)
+root = Col([Text("pay=" + $amount), Button("Shorter", @Set($term, "180"))])`);
+    expect(ui.container.textContent).toContain("pay=2528.27");
+    await ui.click("Shorter");
+    expect(ui.container.textContent).toContain("pay=3484.42");
+  });
+  it("recovers a following assignment without splitting an equality", () => {
+    const ui = mount('root = Col([a,b])\na = Card([Text("start")]\nb = Text("ending")');
+    expect(ui.container.textContent).toBe("startending");
+  });
+});
+
+it("keeps form fields and bindings out of a page-level send", async () => {
+  const ui = mount(`$card = ""
+pay = Form([Input("", "Account"), Input($card, "Card")])
+root = Col([pay, Input("", "Note"), ${send}])`);
+  ui.type(0, "account");
+  ui.type(1, "private");
+  ui.type(2, "hello");
+  await ui.click("Send");
+  expect(ui.payload()).toEqual({ Note: { value: "hello" } });
+});
+
+it("accepts explicit decimal and percent rates, including low rates", () => {
+  const ui = mount(
+    `root = Col([Text("decimal=" + @Payment(400000,0.065/12,360,"decimal")), Text("percent=" + @Payment(400000,6.5/12,360,"percent")),Text("low=" + @Payment(400000,0.065/12,360,"percent"))])`,
+  );
+  for (const value of ["decimal=2528.27", "percent=2528.27", "low=1122.00"])
+    expect(ui.container.textContent).toContain(value);
+});
+
+it("keeps the current item when a named Each template updates a checklist", async () => {
+  const ui = mount(`$items=[{id:1,name:"Tent",done:false},{id:2,name:"Stove",done:false}]
+root=Col([Col(@Each($items,"item",row)),Text("done="+@Count(@Filter($items,"done","==",true)))])
+row=Button(item.name,@Set($items,@Update($items,"id",item.id,"done",!item.done)))`);
+  await ui.click("Stove");
+  expect(ui.container.textContent).toContain("done=1");
+  await ui.click("Tent");
+  expect(ui.container.textContent).toContain("done=2");
+});
+
+it("rejects unmarked tiny payment rates and nonnumeric selections", () => {
+  const payment = library.functions.Payment.fn;
+  expect(() => payment({ principal: 400000, rate: 0.065 / 12, periods: 360 })).toThrow(
+    /percent.*decimal/,
+  );
+  expect(payment({ principal: 120, rate: 0, periods: 12 })).toBe(10);
+  const ui = mount('root = Text("pay=" + @Payment(400000,6.5 / 12,"360 months"))');
+  expect(ui.container.textContent).toBe("pay=");
 });

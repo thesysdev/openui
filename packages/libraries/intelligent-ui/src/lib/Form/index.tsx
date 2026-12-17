@@ -31,23 +31,26 @@ export const Form = defineComponent({
   name: "Form",
   props: FormSchema,
   description:
-    "Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.",
+    'Form([fields]) or Form("contact", [fields]) groups fields; their values go with any @ToAssistant inside, once every field\'s rules pass.',
   component: function FormBinding({ props, renderNode, statementId, componentId }) {
-    const previousKeys = usePreviousKeys(statementId ? undefined : componentId, "Form");
-    const name = useFieldName(undefined, statementId, "Form");
+    const named = typeof props.children === "string";
+    const content = named ? props.fields : props.children;
+    const formId = (typeof props.children === "string" && props.children.trim()) || statementId;
+    const previousKeys = usePreviousKeys(formId ? undefined : componentId, "Form");
+    const name = useFieldName(undefined, formId, "Form");
     const validation = useCreateFormValidation();
-    const children = useRef(props.children);
-    children.current = props.children;
+    const children = useRef(content);
+    children.current = content;
     const entry = useMemo<FormEntry>(
       () => ({
         fields: new Set(),
         previousKeys: name === "Form" ? previousKeys : undefined,
-        hiddenInStep: statementId ? undefined : new Set(),
+        hiddenInStep: formId ? undefined : new Set(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
         submits: new Set(),
       }),
-      [statementId, name, previousKeys],
+      [formId, name, previousKeys],
     );
     return (
       <FormValidationContext.Provider value={validation}>
@@ -65,7 +68,7 @@ export const Form = defineComponent({
                 submit();
               }}
             >
-              {renderNode(props.children)}
+              {renderNode(content)}
             </FormView>
           </FormEntryContext.Provider>
         </FormNameContext.Provider>

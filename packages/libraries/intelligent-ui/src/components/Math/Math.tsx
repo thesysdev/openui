@@ -1,7 +1,5 @@
 "use client";
-
 import clsx from "clsx";
-import katex from "katex";
 import { useEffect, useRef, useState } from "react";
 import { mathStyles, names } from "./math.styles";
 
@@ -14,34 +12,35 @@ export interface MathBlockProps {
   streaming?: boolean;
 }
 
-// KaTeX's stylesheet loads on first use, not at the top of this file: plain Node can't load one.
-let sheet: Promise<void> | undefined;
-let sheetLoaded = false;
-
-const loadSheet = () =>
-  (sheet ??= import("katex/dist/katex.min.css").then(
-    () => {
-      sheetLoaded = true;
-    },
-    () => {
-      sheetLoaded = true;
-    },
-  ));
-
-/** Whether a formula can show yet: without its sheet KaTeX draws every formula twice, unaligned. */
-function useSheet() {
-  const [ready, setReady] = useState(sheetLoaded);
+// Fetch the renderer and sheet together only when a formula mounts.
+let renderer: typeof import("katex").default | undefined;
+let loading: Promise<void> | undefined;
+function useKatex() {
+  const [ready, setReady] = useState(!!renderer);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (ready) return;
     let active = true;
-    void loadSheet().then(() => {
-      if (active) setReady(true);
+    loading ??= Promise.all([
+      import("katex"),
+      import("katex/dist/katex.min.css").catch(() => undefined),
+    ]).then(([module]) => {
+      renderer = module.default;
     });
+    void loading.then(
+      () => {
+        if (active) setReady(true);
+      },
+      () => {
+        loading = undefined;
+        if (active) setFailed(true);
+      },
+    );
     return () => {
       active = false;
     };
   }, [ready]);
-  return ready;
+  return { katex: ready ? renderer : undefined, failed };
 }
 
 // With one backslash, "\frac" arrives as a form feed and "rac", "\times" as a tab and "imes".
@@ -78,8 +77,9 @@ const unescapeControls = (tex: string) => {
 
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
-  const ready = useSheet();
+  const { katex, failed } = useKatex();
   const lastGood = useRef("");
+  if (!katex) return failed ? <code>{tex}</code> : null;
   const render = (throwOnError: boolean) =>
     katex.renderToString(unescapeControls(tex), {
       displayMode: !inline,
@@ -94,18 +94,16 @@ export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
   } catch {
     html = streaming ? lastGood.current : render(false);
   }
-  const style = ready ? undefined : ({ visibility: "hidden" } as const);
+
   // KaTeX escapes its input and is configured without \href or \includegraphics.
   return inline ? (
     <span
       className={clsx(mathStyles.root, names.root)}
-      style={style}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   ) : (
     <div
       className={clsx(mathStyles.root, names.root, mathStyles.block, names.block)}
-      style={style}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

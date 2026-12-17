@@ -30,10 +30,17 @@ export interface SegmentedControlProps {
   onChange: (value: string) => void;
   /** Fills the width of its column. */
   block?: boolean;
+  label?: string;
 }
 
 /** A pill track: a radiogroup whose options are the kit's buttons, the chosen one a raised pill. */
-export function SegmentedControl({ options, value, onChange, block }: SegmentedControlProps) {
+export function SegmentedControl({
+  options,
+  value,
+  onChange,
+  block,
+  label,
+}: SegmentedControlProps) {
   // A canvas pill reads on light; on dark it would sink below its track, so it lifts to a stronger surface.
   const fill =
     useThemeMode() === "dark"
@@ -103,6 +110,7 @@ export function SegmentedControl({ options, value, onChange, block }: SegmentedC
       )}
       style={fill}
       role="radiogroup"
+      aria-label={label?.trim() || options.map((option) => option.label).join(", ")}
       onKeyDown={moveRadio}
     >
       {options.map((o, i) => (

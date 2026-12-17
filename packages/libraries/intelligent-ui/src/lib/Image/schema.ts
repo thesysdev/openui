@@ -3,7 +3,7 @@ import { fitSchema, radiusSchema } from "../schemas";
 
 export const ImageSchema = z.object({
   src: z.string(),
-  alt: z.string(),
+  alt: z.string().optional(),
   aspectRatio: z.number().optional(),
   radius: radiusSchema.optional(),
   fit: fitSchema.optional(),

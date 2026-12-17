@@ -3,7 +3,9 @@ import { Fragment, type ReactNode } from "react";
 import { autoDir } from "../../shared/dir";
 import { webUrl } from "../../shared/url";
 import { Code } from "../Code";
+import { DataTable } from "../DataTable";
 import { names as linkNames, linkStyles } from "../Link/link.styles";
+import { MathBlock } from "../Math";
 import { markdownStyles, names } from "./markdown.styles";
 
 // A small Markdown renderer that builds React elements and never injects HTML.
@@ -12,7 +14,7 @@ import { markdownStyles, names } from "./markdown.styles";
 
 // Underscores inside a word (max_tokens, OPENAI_API_KEY) are literal, as in CommonMark.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/u;
+  /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))|((?<![\\$])\$(?![\s$])[^$\n]*?[^\s$\\]\$(?![\d$]))|(\$\$[^$\n]+\$\$|\\\([^\n]+?\\\)|\\\[[^\n]+?\\\])/u;
 
 export function inline(text: string, key = "i"): ReactNode {
   const out: ReactNode[] = [];
@@ -41,7 +43,10 @@ export function inline(text: string, key = "i"): ReactNode {
       );
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k)}</em>);
-    else {
+    else if (m[6] || m[7]) {
+      const delimiter = m[7] ? 2 : 1;
+      out.push(<MathBlock key={k} inline tex={token.slice(delimiter, -delimiter)} />);
+    } else {
       // An image (![alt](url)) shows as a link to it, labelled with its alt text.
       const close = token.indexOf("](");
       const label = token.slice(token.startsWith("!") ? 2 : 1, close) || "Image";
@@ -310,29 +315,14 @@ export function MarkdownBlocks({ text }: { text: string }) {
           }
           case "table":
             return (
-              <div key={k} className={clsx(block, markdownStyles.tableScroll, names.tableScroll)}>
-                <table className={clsx(markdownStyles.table, names.table)}>
-                  <thead>
-                    <tr>
-                      {b.head.map((h, j) => (
-                        <th key={j} className={clsx(markdownStyles.headCell, names.headCell)}>
-                          {inline(h, `${k}-h${j}`)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {b.rows.map((r, j) => (
-                      <tr key={j} className={clsx(markdownStyles.row, names.row)}>
-                        {r.map((c, m) => (
-                          <td key={m} className={clsx(markdownStyles.cell, names.cell)}>
-                            {inline(c, `${k}-${j}-${m}`)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div key={k} className={clsx(block, names.tableScroll)}>
+                <DataTable
+                  columns={b.head}
+                  rows={b.rows}
+                  header={inline}
+                  cell={(value) => inline(String(value ?? ""))}
+                  className={names.table}
+                />
               </div>
             );
         }
