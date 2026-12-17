@@ -37,6 +37,7 @@ const Stat = defineComponent({
   component: null,
 });
 const Chips = defineComponent({
+  description: "",
   name: "Chips",
   props: z.object({
     name: z.string(),
@@ -48,6 +49,7 @@ const Chips = defineComponent({
   component: null,
 });
 const Series = defineComponent({
+  description: "",
   name: "Series",
   props: z.object({
     values: z.array(z.number().nullable()),
@@ -69,11 +71,13 @@ const Text = defineComponent({
   component: null,
 });
 const Input = defineComponent({
+  description: "",
   name: "Input",
   props: z.object({ value: bound, placeholder: z.string().optional() }),
   component: null,
 });
 const Button = defineComponent({
+  description: "",
   name: "Button",
   props: z.object({
     label: z.string(),
@@ -83,6 +87,7 @@ const Button = defineComponent({
   component: null,
 });
 const Stack = defineComponent({
+  description: "",
   name: "Stack",
   props: z.object({
     children: z.array(z.union([Stat.ref, Chips.ref, Series.ref, Text.ref, Input.ref, Button.ref])),
@@ -164,7 +169,7 @@ describe("review cases", () => {
   const one = (props: z.ZodObject) =>
     createLibrary({
       root: "C",
-      components: [defineComponent({ name: "C", props, component: null })],
+      components: [defineComponent({ name: "C", description: "", props, component: null })],
     });
   const sig = (props: z.ZodObject) =>
     one(props)
