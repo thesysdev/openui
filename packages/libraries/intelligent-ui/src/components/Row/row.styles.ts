@@ -15,6 +15,8 @@ const FIELD = ".openui-intelligent-field";
 const FIELD_LABEL = ".openui-intelligent-field-label";
 const BOX = ".openui-intelligent-box";
 const CODE = ".openui-intelligent-code";
+// No commas: goober splits a selector on them.
+const FOOT_IS_BOX = ":not(:has(.openui-intelligent-field-error)):not(:has(.openui-text-area))";
 const BUTTON_HEIGHT = "var(--_openui-intelligent-button-height, 36px)";
 const PHOTO_BOX = ".openui-intelligent-box:has(> .openui-intelligent-photo:only-child)";
 const ICON_BUTTON = ".openui-intelligent-icon-button";
@@ -157,6 +159,18 @@ export const rowStyles = {
     }
     &:not([style*="align-items"]):has(> ${BOX} > ${FIELD} > ${FIELD_LABEL}) > ${control} {
       margin-top: calc(1.4 * 14px + 8px);
+    }`,
+      )
+      .join("")}
+    /* With only labelled fields and controls in the row, its foot is the field's box however many
+       lines the label takes; an error or a TextArea there keeps the rule above. */
+    ${[`${BUTTON}.openui-button`, ICON_BUTTON, SEGMENTED]
+      .flatMap((control) => [FIELD, `${BOX} > ${FIELD}`].map((field) => [control, field]))
+      .map(
+        ([control, field]) => `
+    &:not([style*="align-items"])${FOOT_IS_BOX}:not(:has(> ${BOX} > :not(${FIELD}))):not(:has(> :not(${FIELD}):not(${BOX}):not(${BUTTON}):not(${ICON_BUTTON}):not(${SEGMENTED}))):has(> ${field} > ${FIELD_LABEL}) > ${control} {
+      align-self: flex-end;
+      margin-block: 0;
     }`,
       )
       .join("")}
