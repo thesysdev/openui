@@ -58,7 +58,7 @@ const INPUTS = {
   [TOOL_NAMES.create]: {
     title: stringProperty('A short name for the dashboard, such as "Orders, last 30 days".'),
     prompt: stringProperty(
-      "What the user wants to see and who it's for, and which data to use. Leave the queries, date ranges and filters to the dashboard model, unless the user asked for them. The dashboard model sees only this prompt and the data, not the chat or other dashboards: include every name, id and preference from the conversation, and to reuse parts of another dashboard, describe them here. No numbers: the dashboard loads them. Leave out the title: it's passed separately.",
+      "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this prompt and the data, not the chat or other dashboards: include every name, id and preference from the conversation, and to reuse parts of another dashboard, describe them here. No numbers: the dashboard loads them. Leave out the title: it's passed separately.",
     ),
   },
   [TOOL_NAMES.edit]: {
