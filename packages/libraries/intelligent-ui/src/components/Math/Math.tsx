@@ -53,18 +53,28 @@ const COMMANDS = new Set(
     "rho right rangle rightarrow rfloor rceil rvert rVert"
   ).split(" "),
 );
-const unescapeControls = (tex: string) =>
-  tex
-    .replace(/\f/g, "\\f")
-    .replace(/\x08/g, "\\b")
-    // A line break after "\\\\" is a real one.
-    .replace(/(\\\\[ \t]*)?([\t\n\r])([a-zA-Z]+)/g, (all, row, lost, rest) =>
-      row && lost !== "\t"
-        ? all
-        : COMMANDS.has(LOST[lost] + rest)
-          ? `${row ?? ""}\\${LOST[lost]}${rest}`
-          : all,
-    );
+// A line break is only a lost "\n" when the formula shows other lost escapes or it can't be one.
+const lostEscapes = (tex: string) =>
+  /[\f\x08]/.test(tex) || [...tex.matchAll(/\t([a-zA-Z]+)/g)].some((m) => COMMANDS.has(`t${m[1]}`));
+const unescapeControls = (tex: string) => {
+  const lostElsewhere = lostEscapes(tex);
+  return (
+    tex
+      .replace(/\f/g, "\\f")
+      .replace(/\x08/g, "\\b")
+      // A line break after "\\\\" is a real one.
+      .replace(
+        /(\\\\[ \t]*)?([\t\n\r])([a-zA-Z]+)/g,
+        (all, row, lost, rest, at: number, whole: string) =>
+          (row && lost !== "\t") ||
+          (lost === "\n" && !lostElsewhere && at > 0 && !/[ \t]/.test(whole[at - 1]))
+            ? all
+            : COMMANDS.has(LOST[lost] + rest)
+              ? `${row ?? ""}\\${LOST[lost]}${rest}`
+              : all,
+      )
+  );
+};
 
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
