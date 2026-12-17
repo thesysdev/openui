@@ -141,16 +141,24 @@ export function useRunAction() {
   const form = useFormValidation();
   const entry = useContext(FormEntryContext);
   const getFieldValue = useGetFieldValue();
-  const lastSend = useRef(0);
+  const lastSend = useRef({ at: 0, sent: "" });
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
     if (form && sending && !form.validateForm()) return;
     if (entry && sending && ![...entry.checks].every((check) => check())) return;
-    // A double click, or Enter then Space, sends once.
+    // A double click, or Enter then Space, sends once; a different send a moment later still goes.
     if (sending) {
-      if (Date.now() - lastSend.current < 1000) return;
-      lastSend.current = Date.now();
+      const now = Date.now();
+      let sent = "";
+      try {
+        sent = JSON.stringify([message, plan, formName && getFieldValue(undefined, formName)]);
+      } catch {
+        sent = String(now);
+      }
+      const last = lastSend.current;
+      if (now - last.at < 350 || (now - last.at < 1000 && sent === last.sent)) return;
+      lastSend.current = { at: now, sent };
     }
     // Read at each sending step, never stored: beside another Form, a form sends only its own values.
     const formState =
