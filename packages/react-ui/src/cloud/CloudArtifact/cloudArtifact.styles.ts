@@ -28,6 +28,7 @@ export const names = {
   previewTitle: "openui-artifact-preview-title",
   previewDescription: "openui-artifact-preview-description",
   previewError: "openui-artifact-preview-error",
+  previewRefusal: "openui-artifact-preview-refusal",
   loader: "openui-artifact-loader",
   loaderText: "openui-artifact-loader-text",
   spinner: "openui-artifact-spinner",
@@ -42,6 +43,7 @@ export const names = {
   pending: "openui-artifact-pending",
   error: "openui-artifact-error",
   errorEmpty: "openui-artifact-error-empty",
+  refusal: "openui-artifact-refusal",
   panel: "openui-artifact-panel",
   inspecting: "openui-artifact-inspecting",
   provenanceToggle: "openui-artifact-provenance-toggle",
@@ -125,6 +127,10 @@ export const styles = {
   pillDanger: css`
     background: var(--openui-danger-background);
     color: var(--openui-text-danger-primary);
+  `,
+  pillNeutral: css`
+    border: 1px solid var(--openui-border-default);
+    color: var(--openui-text-neutral-secondary);
   `,
   spinner: css`
     animation: ${spin} 0.9s linear infinite;
@@ -257,6 +263,14 @@ export const styles = {
     & > button {
       flex-shrink: 0;
     }
+  `,
+  refusal: css`
+    box-sizing: border-box;
+    padding: var(--openui-space-s) var(--openui-space-m);
+    border: 1px solid var(--openui-border-default);
+    border-radius: var(--openui-radius-m);
+    color: var(--openui-text-neutral-secondary);
+    ${bodySmall}
   `,
   errorEmpty: css`
     position: absolute;

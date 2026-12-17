@@ -37,6 +37,10 @@ export interface ArtifactStreamSnapshot extends Pick<ArtifactSummary, "isOwner" 
   step?: ArtifactBuildStep;
   justUpdated: boolean;
   error: ArtifactStreamError | null;
+  /**
+   * The model wrote no artifact: what it said instead. Not an error; `null` otherwise.
+   */
+  refusal: string | null;
 }
 
 /** Called on every change to an artifact's stream. @internal */
@@ -94,6 +98,8 @@ const MAX_POLL_BACKOFF_MS = 5 * 60_000;
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 /** How long `justUpdated` stays on. */
 const JUST_UPDATED_MS = 10_000;
+/** An `error` event's code when the model wrote no artifact, only prose. */
+const NO_PROGRAM = "NO_PROGRAM";
 const ERROR_CODES = new Set<string>([
   "not-found",
   "generation-failed",
@@ -122,7 +128,9 @@ const isGone = (entry: Entry) => entry.snapshot.error?.code === "not-found";
 const polls = (entry: Entry) =>
   entry.pollers.size > 0 &&
   entry.tag !== undefined &&
-  entry.snapshot.error?.code !== "unauthorized";
+  entry.snapshot.error?.code !== "unauthorized" &&
+  // Nothing was made, so there is no newer version to pick up.
+  entry.snapshot.refusal === null;
 
 const streamError = (
   code: ArtifactStreamErrorCode,
@@ -273,7 +281,14 @@ export class ArtifactStreamStore {
     let entry = this.entries.get(id);
     if (!entry) {
       entry = {
-        snapshot: { id, program: null, isStreaming: false, justUpdated: false, error: null },
+        snapshot: {
+          id,
+          program: null,
+          isStreaming: false,
+          justUpdated: false,
+          error: null,
+          refusal: null,
+        },
         listeners: new Set(),
         controller: null,
         started: false,
@@ -313,7 +328,7 @@ export class ArtifactStreamStore {
     const controller = new AbortController();
     entry.controller = controller;
     const poll = fetchLatest !== undefined;
-    if (!poll) this.update(id, { isStreaming: true, error: null });
+    if (!poll) this.update(id, { isStreaming: true, error: null, refusal: null });
 
     const connectedAt = Date.now();
     let finished = false;
@@ -558,6 +573,21 @@ export class ArtifactStreamStore {
       }
       case "error": {
         const code = event.data?.code;
+        // The model wrote no artifact (OpenUI Cloud's code for it): what it said, not a failure.
+        if (code === NO_PROGRAM) {
+          this.endRead(entry);
+          this.update(id, {
+            program: null,
+            version: undefined,
+            isStreaming: false,
+            step: undefined,
+            error: null,
+            refusal: event.data?.message ?? "",
+          });
+          this.catchUp(id);
+          this.afterRead(id);
+          return;
+        }
         const errorCode =
           code && ERROR_CODES.has(code) ? (code as ArtifactStreamErrorCode) : "generation-failed";
         const gone = errorCode === "not-found";
@@ -643,6 +673,7 @@ const IDLE: ArtifactStreamState = {
   isStreaming: false,
   justUpdated: false,
   error: null,
+  refusal: null,
 };
 
 /**

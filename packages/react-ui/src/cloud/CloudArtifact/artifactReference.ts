@@ -17,6 +17,8 @@ export interface ArtifactReference {
   title?: string;
   /** Changes with every edit; a new one means there's a newer revision. */
   version?: string;
+  /** `"refused"`: the model wrote no artifact, only said why. */
+  status?: string;
 }
 
 interface ArtifactHeader {
@@ -24,6 +26,7 @@ interface ArtifactHeader {
   type?: unknown;
   name?: unknown;
   version?: unknown;
+  status?: unknown;
 }
 
 const asString = (value: unknown): string | undefined =>
@@ -37,6 +40,7 @@ function toReference(header: ArtifactHeader): ArtifactReference | null {
     type: asString(header.type),
     title: asString(header.name),
     version: asString(header.version),
+    status: asString(header.status),
   };
 }
 
