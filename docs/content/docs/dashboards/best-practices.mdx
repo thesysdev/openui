@@ -38,6 +38,8 @@ For example:
 - **Better:** "Refund trends for the support team. Orders and refunds are in the `orders` and `refunds` tables; refunds link to orders by `order_id`. They care most about refunds by reason."
 - **Worse:** "A line chart of refunds per day for the last 30 days, a pie chart by reason, and a date filter."
 
+A prompt that lists sections and charts sets the dashboard's scope: the dashboard model builds what's listed and little else. So unless the user asked for a layout, tell your agent not to list sections, charts, or filters.
+
 The dashboard model sees only the prompt, not the chat or other dashboards. So the description also tells your agent to edit a dashboard instead of recreating it, and to describe any part of another dashboard it wants to reuse.
 
 `dashboards.tools()` already gives your agent this guidance in its create tool. When you write your own create tool, put it in the `prompt` parameter's description:
@@ -49,7 +51,7 @@ const createArgs = z.object({
     .string()
     .describe(
       "What the user wants to see and who it's for, and which data to use: the source, tables or events, and how they join. " +
-        "Leave the queries, date ranges and filters to the dashboard model, unless the user asked for them. " +
+        "Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. " +
         "The dashboard model sees only this prompt and your data, not the chat or other dashboards: to change a dashboard, " +
         "use edit_dashboard instead; to reuse parts of one, describe them here. No numbers: the dashboard loads them.",
     ),

@@ -79,11 +79,12 @@ The call still lasts until the dashboard is saved or failed, so the route needs 
 
 The model that builds the dashboard sees the prompt, the component library, and the data tools. It doesn't see the conversation that led to it.
 
-- **Name the data:** Say which metrics, entities, and time ranges to show, so the model picks the right tools.
-- **Describe the layout:** Mention the charts, tables, KPIs, and filters to include.
+- **Say what it's for:** The question the dashboard answers and who reads it.
+- **Name the data:** The metrics, entities, and source to use, so the model picks the right tools.
+- **Leave out the layout:** Don't list charts, tables, KPIs, or filters unless the user asked for them. A listed layout sets the dashboard's scope, and the model builds little else.
 - **Leave out the numbers:** The dashboard loads them through data tools every time it opens.
 
-For example, "revenue by plan for the last 90 days as a stacked bar chart, with a plan filter" builds a better dashboard than "a revenue dashboard".
+For example, "revenue by plan for the finance team, from the `subscriptions` table" builds a better dashboard than "a revenue dashboard". See [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how).
 
 ## When the dashboard is saved
 

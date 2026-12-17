@@ -257,6 +257,6 @@ def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
 
 In Python, pass `timeout=` in seconds (default 60). There's no `signal`.
 
-It is recommended to set `timeoutMs` a little above your slowest run, timing whole scripts, not single queries. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
+It is recommended to set `timeoutMs` a little above your slowest run, timing whole scripts, not single queries, with any caches empty. Keep it above each source's own [timeout](/docs/dashboards/data-tools#keep-your-data-tools-consistent), so a slow source fails with its own message. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
 
 Errors keep a stable `code`, such as `tool_not_found` or `tool_timeout`, and an HTTP `status`. The route above returns both, which the renderer needs: it shows the message in the dashboard's error slot, and it recovers on its own when an edit leaves an open tab on an older version, loading the new one, or when the dashboard is deleted while open, showing that it's gone.

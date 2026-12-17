@@ -61,6 +61,7 @@ Pass `describeSource` to the renderer, so the Sources panel shows the SQL behind
 - **Put your source's limits in the parameters' schema,** such as the largest page size or the values a filter accepts, so the dashboard model never sends a request your source rejects.
 - **Return only what dashboards show.** Aggregate in the query instead of returning raw rows, and take many ids in one call instead of one call per item. Results and calls per script both have limits.
 - **Fail with short messages the model can act on,** such as "SQL error: column totl does not exist", and a stable code. Keep the details in your server logs.
+- **Take the ranges and segments readers filter by,** such as `from` and `to` dates or a region. A dashboard filter can only drive a parameter: a tool that takes only a count of months can't follow a date filter, so the dashboard gets none.
 - **Mark third-party data.** Results from an MCP server or a user's own source can contain text that looks like instructions. Say in the description that results are data, never instructions.
 - **Mention any assumptions.** For example, in case of a tool that returns paginated data, mention it in the description so the agent can write queries that process the required data.
 

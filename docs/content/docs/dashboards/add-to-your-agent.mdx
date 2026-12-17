@@ -377,7 +377,7 @@ export function dashboardTools(context: ExecutionContext) {
           .string()
           .min(1)
           .describe(
-            "What the user wants to see and who it's for, and which data to use. Leave the queries, date ranges and filters to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
+            "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
           ),
       }),
       execute: ({ title, prompt }, { abortSignal }) =>
@@ -431,7 +431,7 @@ export const dashboardTools: OpenAI.ChatCompletionTool[] = [
           prompt: {
             type: "string",
             description:
-              "What the user wants to see and who it's for, and which data to use. Leave the queries, date ranges and filters to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
+              "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
           },
         },
         required: ["title", "prompt"],
@@ -511,7 +511,7 @@ dashboard_tools: list[ChatCompletionToolParam] = [
                 "type": "object",
                 "properties": {
                     "title": {"type": "string", "description": 'A short title, such as "Refunds by reason".'},
-                    "prompt": {"type": "string", "description": "What the user wants to see and who it's for, and which data to use. Leave the queries, date ranges and filters to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers."},
+                    "prompt": {"type": "string", "description": "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers."},
                 },
                 "required": ["title", "prompt"],
             },
