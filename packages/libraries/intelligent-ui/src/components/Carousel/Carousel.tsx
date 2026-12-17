@@ -31,9 +31,11 @@ export function Carousel({ items, itemWidth, gap }: CarouselProps) {
   // Right to left, the left arrow is the one that moves forward.
   const first = useRef<HTMLDivElement>(null);
   const [rtl, setRtl] = useState(false);
+  // Streamed, the first item arrives after mount, so read the direction once it is there.
+  const hasItems = items.length > 0;
   useEffect(() => {
     if (first.current) setRtl(getComputedStyle(first.current).direction === "rtl");
-  }, []);
+  }, [hasItems]);
   return (
     <RCCarousel className={clsx(carouselStyles.root, names.root)}>
       <CarouselContent
