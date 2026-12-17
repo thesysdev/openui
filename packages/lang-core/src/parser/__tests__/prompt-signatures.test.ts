@@ -9,6 +9,7 @@ import {
 } from "../../library";
 import { markReactive } from "../../reactive";
 import { action, steps } from "../builtins";
+import { createParser } from "../parser";
 import { generateSystemPrompt } from "../prompt";
 
 // One library that uses every construct a signature prints.
@@ -132,7 +133,7 @@ describe("prompt signatures", () => {
     );
     expect(prompt).toContain("`= value` after an argument is the value used when it is left out.");
     expect(prompt).toContain(
-      "@Mix(a: Color, b: Color, weight?: number = 0.5) → Color | null — Mixes two colors",
+      "@Mix(a: string, b: string, weight?: number = 0.5) → string | null — Mixes two colors",
     );
   });
 
@@ -156,5 +157,61 @@ describe("prompt signatures", () => {
   it("writes the same signatures from a spec file as from the library", () => {
     const { promptOptions: _, ...spec } = { ...library.toSpec(), promptOptions: undefined };
     expect(generateSystemPrompt({ library: spec })).toBe(library.prompt());
+  });
+});
+
+describe("review cases", () => {
+  const one = (props: z.ZodObject) =>
+    createLibrary({
+      root: "C",
+      components: [defineComponent({ name: "C", props, component: null })],
+    });
+  const sig = (props: z.ZodObject) =>
+    one(props)
+      .prompt()
+      .split("\n")
+      .find((line) => line.startsWith("C("));
+
+  it("prints a default only when it fills a left-out prop", () => {
+    expect(sig(z.object({ a: z.number().default(1).optional() }))).toBe("C(a?: number)");
+    expect(sig(z.object({ b: z.number().default(1).nullable() }))).toBe("C(b: number | null)");
+    expect(sig(z.object({ c: z.number().optional().default(2) }))).toBe("C(c?: number = 2)");
+    expect(sig(z.object({ d: z.number().nullable().default(4) }))).toBe("C(d?: number | null = 4)");
+  });
+
+  it("leaves out a default that changes on every read", () => {
+    let n = 0;
+    const lib = one(z.object({ id: z.string().default(() => String(n++)) }));
+    expect(lib.prompt()).toBe(lib.prompt());
+    expect(sig(z.object({ id: z.string().default(() => String(n++)) }))).toBe("C(id?: string)");
+  });
+
+  it("still prints a prompt for props JSON schema cannot hold", () => {
+    expect(sig(z.object({ when: z.date().optional() }))).toBe("C(when?: any)");
+  });
+
+  it("never names zod's recursive types", () => {
+    const tree: z.ZodType = z.lazy(() => z.object({ kids: z.array(tree) }));
+    const holder = z.object({ tree });
+    tagSchemaId(holder, "HasLazy");
+    expect(one(z.object({ h: holder })).prompt()).not.toContain("__schema");
+  });
+
+  it("explains defaults that only a named type has", () => {
+    const cfg = z.object({ d: z.number().default(5) });
+    tagSchemaId(cfg, "Cfg");
+    expect(one(z.object({ c: cfg })).prompt()).toContain("`= value` after an argument");
+  });
+
+  it("accepts null for a required nullable prop, as the prompt says", () => {
+    const lib = one(z.object({ value: z.number().nullable(), label: z.string() }));
+    expect(sig(z.object({ value: z.number().nullable(), label: z.string() }))).toBe(
+      "C(value: number | null, label: string)",
+    );
+    const parsed = createParser(lib.toJSONSchema(), "C").parse('root = C(null, "x")');
+    expect(parsed.meta.errors).toEqual([]);
+    expect(parsed.root?.props).toEqual({ value: null, label: "x" });
+    const missing = createParser(lib.toJSONSchema(), "C").parse("root = C()");
+    expect(missing.meta.errors.map((e) => e.code)).toContain("missing-required");
   });
 });

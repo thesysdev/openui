@@ -60,7 +60,9 @@ export interface PromptSpec extends BaseSpec {
   additionalRules?: string[];
 }
 
-export type LibrarySpec = BaseSpec;
+export interface LibrarySpec extends BaseSpec {
+  schema?: LibraryJSONSchema;
+}
 
 // ─── JSON Schema → type string helper ───────────────────────────────────────
 
@@ -594,6 +596,8 @@ function namedTypeLines(spec: PromptSpec): string[] {
  */
 function jsonTypeText(node: Record<string, unknown>, actions: Set<string>): string {
   const ref = typeof node.$ref === "string" ? node.$ref.split("/").pop() : undefined;
+  // zod's own name for a recursive type is never defined in the prompt
+  if (ref && /^__schema\d+$/.test(ref)) return "any";
   if (ref) return actions.has(ref) && ref !== "ActionExpression" ? `@${ref}` : ref;
   const options = (node.anyOf ?? node.oneOf) as Record<string, unknown>[] | undefined;
   if (Array.isArray(options)) {
@@ -623,7 +627,8 @@ function jsonTypeText(node: Record<string, unknown>, actions: Set<string>): stri
       if (props && Object.keys(props).length) {
         const required = Array.isArray(node.required) ? (node.required as string[]) : [];
         const fields = Object.entries(props).map(([name, value]) => {
-          const hasDefault = "default" in value;
+          // A default fills only a required key: `.default(1).optional()` stays unfilled
+          const hasDefault = "default" in value && required.includes(name);
           const opt = !required.includes(name) || hasDefault ? "?" : "";
           const dflt = hasDefault ? ` = ${JSON.stringify(value.default)}` : "";
           return `${name}${opt}: ${jsonTypeText(value, actions)}${dflt}`;
@@ -655,7 +660,8 @@ function generateComponentSignatures(
     ...Object.values(spec.functions ?? {}),
     ...Object.values(spec.actions ?? {}),
   ].map((c) => c.signature ?? "");
-  if (signatures.some((sig) => DEFAULT_IN_SIGNATURE.test(sig))) {
+  const types = namedTypeLines(spec);
+  if ([...signatures, ...types].some((line) => DEFAULT_IN_SIGNATURE.test(line))) {
     lines.push("`= value` after an argument is the value used when it is left out.");
   }
   if (flags.usesActionExpression) {
@@ -709,7 +715,6 @@ function generateComponentSignatures(
       lines.push(formatSig(comp));
     }
   }
-  const types = namedTypeLines(spec);
   if (types.length) lines.push("", TYPES_HEADER, ...types);
   return lines.join("\n");
 }
