@@ -42,6 +42,27 @@ const customMarker = (item: ReactNode) =>
     ? item.props.marker
     : null;
 
+const textOf = (node: ReactNode): string =>
+  typeof node === "string" || typeof node === "number"
+    ? String(node)
+    : Array.isArray(node)
+      ? node.map(textOf).join("")
+      : isListItem(node)
+        ? textOf(node.props.title)
+        : isValidElement<{ children?: ReactNode }>(node)
+          ? textOf(node.props.children)
+          : "";
+
+// A row reads in its text's direction, whatever its marker ("D5") says.
+const rowDir = (item: ReactNode) => {
+  const letter = /\p{L}/u.exec(textOf(item))?.[0];
+  return letter
+    ? /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(letter)
+      ? "rtl"
+      : "ltr"
+    : "auto";
+};
+
 const isStep = (marker: string | null) => !!marker && /^[0-9A-Za-z]{1,2}$/.test(marker);
 
 export interface ListProps {
@@ -103,7 +124,7 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
         return (
           <li
             key={i}
-            dir="auto"
+            dir={rowDir(item)}
             className={clsx(
               listStyles.row,
               names.row,

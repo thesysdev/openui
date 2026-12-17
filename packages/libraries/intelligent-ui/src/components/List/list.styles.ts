@@ -144,8 +144,8 @@ export const listStyles = {
       position: absolute;
       top: 1.7em;
       bottom: 0.15em;
-      left: var(--_openui-intelligent-list-line-left, 11.5px);
-      right: var(--_openui-intelligent-list-line-right, auto);
+      inset-inline-start: var(--_openui-intelligent-list-line-left, 11.5px);
+      inset-inline-end: var(--_openui-intelligent-list-line-right, auto);
       width: 1px;
       background: ${tokens.borderStrong};
     }
@@ -208,7 +208,7 @@ export const listStyles = {
     &::after {
       content: "";
       position: absolute;
-      left: var(--_openui-intelligent-list-time-dot-left, calc(76px + 4px));
+      inset-inline-start: var(--_openui-intelligent-list-time-dot-left, calc(76px + 4px));
       top: 0.55em;
       width: 9px;
       height: 9px;
