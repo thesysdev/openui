@@ -621,6 +621,28 @@ describe("a $var-bound field", () => {
   });
 });
 
+describe("a $var holding an object with a `value` key", () => {
+  const program = [
+    '$item = {value: 5, unit: "kg"}',
+    'root = Stack([Text($item.value + $item.unit), Button("Set", @Set($item, {value: 7, unit: "lb"}))])',
+  ].join("\n");
+
+  it("keeps its other fields for expressions and getFieldValue", () => {
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: program }));
+    expect(child(msg.tree()!.root, 0).props.text).toBe("5kg");
+    expect(msg.view()!.getFieldValue(undefined, "$item")).toEqual({ value: 5, unit: "kg" });
+    msg.unmount();
+  });
+
+  it("still unwraps a page-level form field", () => {
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: program, initialState: { city: { value: "Pune" } } }));
+    expect(msg.view()!.getFieldValue(undefined, "city")).toBe("Pune");
+    msg.unmount();
+  });
+});
+
 describe("a field bound to an item of a $var", () => {
   const bound = z.any();
   markReactive(bound);

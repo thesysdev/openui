@@ -38,6 +38,12 @@ function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
+/** A `$variable` is stored plain, so an object value keeps a `value` key of its own. */
+function readStored(store: Store, name: string): unknown {
+  const stored = store.get(name);
+  return /^\$[A-Za-z_]\w*$/.test(name) ? stored : unwrapFieldValue(stored);
+}
+
 export interface UseOpenUIStateOptions {
   /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
@@ -193,7 +199,7 @@ export function useOpenUIState(
   // ─── Build EvaluationContext ───
   const evaluationContext = useMemo<EvaluationContext>(
     () => ({
-      getState: (name: string) => unwrapFieldValue(store.get(name)),
+      getState: (name: string) => readStored(store, name),
       resolveRef: (name: string) => {
         const mutResult = queryManager.getMutationResult(name);
         if (mutResult) return mutResult;
@@ -268,7 +274,7 @@ export function useOpenUIState(
   // ─── getFieldValue ───
   const getFieldValue = useCallback(
     (formName: string | undefined, name: string) => {
-      if (!formName) return unwrapFieldValue(store.get(name));
+      if (!formName) return readStored(store, name);
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);

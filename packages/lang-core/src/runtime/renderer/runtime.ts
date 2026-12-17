@@ -16,12 +16,7 @@ import { createErrorReporter } from "./errors";
 import { libraryFunctions } from "./functions";
 import { slot, step } from "./memo";
 import { parseResponseBundle, type ResponseBundle } from "./response";
-import {
-  createApplyDefault,
-  createFieldAccess,
-  createStoreLifecycle,
-  unwrapFieldValue,
-} from "./state";
+import { createApplyDefault, createFieldAccess, createStoreLifecycle, readStored } from "./state";
 import { createToolProvider } from "./tools";
 import type {
   RendererCallbacks,
@@ -211,7 +206,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     const provider = options.toolProvider?.() != null ? toolProvider : null;
     const queryManager = memo.queryManager([provider], () => createQueryManager(provider));
     const evaluationContext = memo.context([queryManager], (): EvaluationContext => ({
-      getState: (name: string) => unwrapFieldValue(store.get(name)),
+      getState: (name: string) => readStored(store, name),
       resolveRef: (name: string) => {
         const mutResult = queryManager.getMutationResult(name);
         if (mutResult) return mutResult;

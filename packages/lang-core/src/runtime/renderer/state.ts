@@ -16,6 +16,12 @@ export function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
+/** A `$variable` is stored plain, so an object value keeps a `value` key of its own. */
+export function readStored(store: Store, name: string): unknown {
+  const stored = store.get(name);
+  return /^\$[A-Za-z_]\w*$/.test(name) ? stored : unwrapFieldValue(stored);
+}
+
 type GetFieldValue = (formName: string | undefined, name: string) => unknown;
 type SetFieldValue = (
   formName: string | undefined,
@@ -39,7 +45,7 @@ export function createFieldAccess(
 ): FieldAccess {
   return {
     getFieldValue(formName, name) {
-      if (!formName) return unwrapFieldValue(store.get(name));
+      if (!formName) return readStored(store, name);
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);
