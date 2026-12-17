@@ -12,7 +12,6 @@ import {
   useFormName,
   useFormValidation,
   useGetFieldValue,
-  useSetFieldValue,
   useStateField,
   useTriggerAction,
   type ParsedRule,
@@ -47,7 +46,7 @@ const sends = (plan: unknown) => {
 };
 
 /**
- * What a Form adds to its entry before a send: the values its untouched plain fields show, and
+ * What a Form's send adds to its stored values: the values its untouched plain fields show, and
  * the $variables its controls write. A check that fails stops the send.
  */
 export type FormEntry = {
@@ -142,7 +141,6 @@ export function useRunAction() {
   const form = useFormValidation();
   const entry = useContext(FormEntryContext);
   const getFieldValue = useGetFieldValue();
-  const setFieldValue = useSetFieldValue();
   const lastSend = useRef(0);
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
@@ -154,26 +152,22 @@ export function useRunAction() {
       if (Date.now() - lastSend.current < 1000) return;
       lastSend.current = Date.now();
     }
-    if (entry && formName && sending) {
-      for (const field of entry.fields) {
-        const value = field.value();
-        if (value != null && getFieldValue(formName, field.name) === undefined) {
-          setFieldValue(formName, undefined, field.name, value, false);
-        }
-      }
-    }
-    // A form that has an entry sends only that entry, with its $variables as they are when each step
-    // sends. Beside another Form it always sends its own, or the other form's values would go too.
+    // Read at each sending step, never stored: beside another Form, a form sends only its own values.
     const formState =
       entry && formName && sending
         ? (stored: Record<string, unknown> | undefined) => {
             const raw = stored?.[formName];
             const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
+            const own: Record<string, unknown> = { ...(has ? (raw as object) : {}) };
+            for (const field of entry.fields) {
+              const value = field.value();
+              if (value != null && getFieldValue(formName, field.name) === undefined)
+                own[field.name] = { value };
+            }
             const beside = [...(mountedForms.get(getFieldValue) ?? [])].some(
               (other) => other.name !== formName,
             );
-            if (!has && !beside) return stored;
-            const own: Record<string, unknown> = { ...(has ? (raw as object) : {}) };
+            if (!has && !Object.keys(own).length && !beside) return stored;
             for (const name of entry.variables())
               own[name] = { value: getFieldValue(undefined, name) };
             return { [formName]: own };
