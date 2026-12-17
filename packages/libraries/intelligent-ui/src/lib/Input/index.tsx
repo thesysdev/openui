@@ -11,6 +11,12 @@ import { InputSchema } from "./schema";
 
 export * from "./schema";
 
+/** A typed number: plain decimals and exponents, with thousands commas; not "0x40" or "Infinity". */
+const readNumber = (text: string) => {
+  const plain = text.replace(/,/g, "").trim();
+  return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(plain) ? Number(plain) : NaN;
+};
+
 export const Input = defineComponent({
   name: "Input",
   props: InputSchema,
@@ -25,14 +31,13 @@ export const Input = defineComponent({
     const [typed, setTyped] = useState("");
     const checked =
       numeric && typeof field.value === "number"
-        ? Number(typed) === field.value && typed !== ""
+        ? readNumber(typed) === field.value
           ? typed
           : String(field.value)
         : field.value;
     const rules = useFieldRules(name, props.rules, checked);
     // Text that is not a number holds back a send and says so, rather than send the last number.
-    const unreadable =
-      numeric && !!draft?.trim() && !Number.isFinite(Number(draft.replace(/,/g, "")));
+    const unreadable = numeric && !!draft?.trim() && !Number.isFinite(readNumber(draft));
     const [showUnreadable, setShowUnreadable] = useState(false);
     useFormCheck(() => {
       if (unreadable) setShowUnreadable(true);
@@ -61,7 +66,7 @@ export const Input = defineComponent({
             if (!numeric) return field.setValue(text);
             setDraft(text);
             setTyped(text.replace(/,/g, "").trim());
-            const parsed = Number(text.replace(/,/g, ""));
+            const parsed = readNumber(text);
             // An emptied number field holds null -- neither 0 nor "" -- so a program can
             // tell "empty" from zero. The schema types the value string | number,
             // and widening it would change the prompt, hence the cast.
