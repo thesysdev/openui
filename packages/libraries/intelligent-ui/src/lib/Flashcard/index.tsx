@@ -23,7 +23,7 @@ export const Flashcard = defineComponent({
     "Card that flips between front and back when tapped. Put several in a Carousel or Grid.",
   component: ({ props, renderNode }) => (
     <FlashcardView
-      key={cardKey(props.front, props.back)}
+      resetKey={cardKey(props.front, props.back)}
       front={face(props.front, renderNode)}
       back={face(props.back, renderNode)}
       hint={str(props.hint)}
