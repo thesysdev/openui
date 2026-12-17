@@ -53,7 +53,7 @@ export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
   variables: () => string[];
   checks: Set<() => boolean>;
-  submits: Set<{ primary: boolean; submit: () => void }>;
+  submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
@@ -100,22 +100,21 @@ export function useFormSubmit(
   const entry = useContext(FormEntryContext);
   const latest = useRef(submit);
   latest.current = submit;
-  const active = !!entry && enabled && (!plan || sends(plan));
+  const active = !!entry && (!plan || sends(plan));
   useEffect(() => {
     if (!entry || !active) return;
-    const item = { primary, submit: () => latest.current() };
+    const item = { primary, enabled, submit: () => latest.current() };
     entry.submits.add(item);
     return () => {
       entry.submits.delete(item);
     };
-  }, [entry, active, primary]);
+  }, [entry, active, primary, enabled]);
 }
 
-/** What Enter runs: the one primary Button that sends, else the only Button that sends. */
+/** What Enter runs: the one primary Button that sends, and nothing while it is disabled. */
 export function enterSubmit(entry: FormEntry) {
-  const all = [...entry.submits];
-  const primary = all.filter((s) => s.primary);
-  return (primary.length === 1 ? primary[0] : all.length === 1 ? all[0] : undefined)?.submit;
+  const primary = [...entry.submits].filter((s) => s.primary);
+  return primary.length === 1 && primary[0].enabled ? primary[0].submit : undefined;
 }
 
 /** The $variables a tree of props writes: bound fields and @Set steps. */
