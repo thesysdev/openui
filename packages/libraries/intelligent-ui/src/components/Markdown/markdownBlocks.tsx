@@ -110,7 +110,7 @@ function blocks(source: string): Block[] {
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
-      out.push({ kind: "h", level: Math.min(4, heading[1].length), text: heading[2] });
+      out.push({ kind: "h", level: heading[1].length, text: heading[2] });
       i++;
       continue;
     }
@@ -243,7 +243,8 @@ export function MarkdownBlocks({ text }: { text: string }) {
               </blockquote>
             );
           case "h": {
-            const level = b.level as 1 | 2 | 3 | 4;
+            // Levels 5 and 6 look like 4 and keep their own rank.
+            const level = Math.min(4, b.level) as 1 | 2 | 3 | 4;
             return (
               <div
                 key={k}
