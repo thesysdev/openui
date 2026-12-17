@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type BlockquoteHTMLAttributes, type ReactNode } from "react";
+import { autoDir } from "../../shared/dir";
 import { names, quoteStyles } from "./quote.styles";
 
 export interface QuoteProps extends Omit<BlockquoteHTMLAttributes<HTMLQuoteElement>, "cite"> {
@@ -12,7 +13,7 @@ const Quote = forwardRef<HTMLQuoteElement, QuoteProps>(
   ({ cite, className, children, ...rest }, ref) => (
     <blockquote
       ref={ref}
-      dir="auto"
+      dir={autoDir(children)}
       className={clsx(quoteStyles.root, names.root, className)}
       {...rest}
     >

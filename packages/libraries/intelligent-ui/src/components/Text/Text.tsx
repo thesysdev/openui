@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { autoDir } from "../../shared/dir";
 import { type Color, fgText } from "../../shared/props";
 import { names, textStyles } from "./text.styles";
 
@@ -40,7 +41,7 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
     return (
       <Element
         ref={ref as never}
-        dir="auto"
+        dir={autoDir(children)}
         className={clsx(
           textStyles.root,
           names.root,
