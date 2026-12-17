@@ -57,10 +57,10 @@ function Scopes() {
   const config = AuiConfig({
     tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
-      "GDP per person in the G7 since 1990",
-      "CO₂ emissions per person: China, India, the US and the EU",
-      "Bitcoin, gold and the S&P 500 over the last year",
-      "Today's biggest movers in currencies and crypto",
+      "Did the lira, peso and real fall faster than prices rose at home?",
+      "Today's oil price against 160 years of oil prices, adjusted for inflation",
+      "Has gold kept up with inflation in the US, UK and Japan this year?",
+      "G7 currencies against the dollar this year, next to each country's inflation",
     ]),
   });
   return (

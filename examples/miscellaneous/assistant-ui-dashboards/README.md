@@ -27,8 +27,7 @@ Optional settings in `.env.local` (see `.env.example`):
 Try:
 
 - “GDP per person in the G7 since 1990.”
-- “CO₂ emissions per person: China, India, the US and the EU.”
-- “Bitcoin, gold and the S&P 500 over the last year.”
+- “Did the lira, peso and real fall faster than prices rose at home?” joins the two sources: the dashboard's script compares a year of currency candles with each country's inflation.
 - With a dashboard open: “add life expectancy for the same countries.”
 
 ## How it works

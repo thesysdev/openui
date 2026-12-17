@@ -34,6 +34,7 @@ export const dashboards = openui.defineDashboard({
     "Dashboards about the world in numbers: how countries compare and change (economy, population, health, energy, climate, technology), and how markets move (currencies, crypto, gold and oil, indices and big stocks). They're read by students, journalists and analysts, who want the trend and how one thing compares with another.",
     "Country data comes from Our World in Data's charts (owid_ tools), which gather official sources such as the World Bank, the UN and the IEA. Most values are yearly; the latest year is often one or two years behind, and some countries miss years. Say each chart's unit, and the year a value is from.",
     "Market data (market_ tools) is a live broker feed: quotes change every few seconds, prices are mid prices rather than official closes, and daily candles go back 500 days at most. Times are UTC.",
+    "To compare the two, link a currency to its country (USDTRY to Turkey, EURUSD to the euro area's largest economies), and set a price's change over the last 12 months beside the country's latest yearly value. Say which year each side is from, and convert units before comparing, such as cubic metres to barrels.",
   ].join("\n"),
   // How to build with the dashboard library: its examples and rules, passed by field. Its
   // `promptOptions` object also carries `bindings`, which OpenUI Cloud refuses.
