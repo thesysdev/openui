@@ -81,8 +81,8 @@ export const DatePicker = defineComponent({
           mode="single"
           selectedSingleDate={toDate(field.value)}
           setSelectedSingleDate={(date?: Date) => {
-            // A second click on the chosen day deselects it; keep the date.
-            if (!date) return;
+            // A second click on the chosen day deselects it; keep the date, which is in range.
+            if (!date) return setRangeError(undefined);
             const text = toText(date);
             const problem = outOfRange(text, props.min, props.max);
             setRangeError(problem);
