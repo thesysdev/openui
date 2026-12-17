@@ -58,7 +58,12 @@ export function withStatementId(el: ElementNode, id: string): ElementNode {
  * depends on the path, so it is not memoized. Validation copies on write, so a shared result
  * is never pruned in place.
  */
-function resolveRef(name: string, ctx: MaterializeCtx, mode: "value" | "expr"): unknown | ASTNode {
+function resolveRef(
+  name: string,
+  ctx: MaterializeCtx,
+  mode: "value" | "expr",
+  scopedRefs?: ReadonlySet<string>,
+): unknown | ASTNode {
   if (ctx.visited.has(name) || !ctx.syms.has(name)) {
     ctx.unres.push(name);
     return mode === "expr" ? { k: "Ph", n: name } : null;
@@ -71,14 +76,21 @@ function resolveRef(name: string, ctx: MaterializeCtx, mode: "value" | "expr"): 
       target.name === RESERVED_CALLS.Mutation ? ("mutation" as const) : ("query" as const);
     return { k: "RuntimeRef", n: name, refType };
   }
-  const key = `${mode}:${name}`;
+  // A named @Each template can also be referenced outside its iterator.
+  // Cache each expansion with its lexical scope so a loop variable never becomes a placeholder.
+  const key = scopedRefs?.size ? JSON.stringify([mode, name, ...scopedRefs]) : `${mode}:${name}`;
   const memo = (ctx.memo ??= new Map());
   if (memo.has(key)) return memo.get(key);
   ctx.visited.add(name);
   try {
     return withStatement(ctx, name, () => {
       const unresBefore = ctx.unres.length;
-      let value = mode === "value" ? materializeValue(target, ctx) : materializeExpr(target, ctx);
+      let value =
+        mode === "value"
+          ? materializeValue(target, ctx)
+          : scopedRefs
+            ? materializeExprInternal(target, ctx, scopedRefs)
+            : materializeExpr(target, ctx);
       if (mode === "value" && isElementNode(value)) value = withStatementId(value, name);
       if (ctx.unres.length === unresBefore) memo.set(key, value);
       return value;
@@ -206,7 +218,9 @@ function materializeExprInternal(
 ): ASTNode {
   switch (node.k) {
     case "Ref":
-      return scopedRefs.has(node.n) ? node : (resolveRef(node.n, ctx, "expr") as ASTNode);
+      return scopedRefs.has(node.n)
+        ? node
+        : (resolveRef(node.n, ctx, "expr", scopedRefs) as ASTNode);
 
     case "Ph":
       return node;

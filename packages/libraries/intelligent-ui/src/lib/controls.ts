@@ -62,9 +62,40 @@ export type FormEntry = {
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
+// Remember form-bound variables after a panel closes. An action outside a form
+// may send page controls, but should not implicitly submit another form.
+const formBindings = new WeakMap<object, Set<string>>();
+
+function pageValues(stored: Record<string, unknown> | undefined, renderer: object) {
+  if (!stored) return undefined;
+  const bound = formBindings.get(renderer);
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key, value]) => {
+      if (key.startsWith("$")) return !bound?.has(key);
+      // A page control has one value wrapper. Form entries contain a map of wrappers.
+      return (
+        !!value &&
+        typeof value === "object" &&
+        Object.hasOwn(value, "value") &&
+        Object.keys(value).every((name) => name === "value" || name === "componentType") &&
+        !fieldKeys.get(renderer)?.has(key)
+      );
+    }),
+  );
+}
+
 /** A control's state field; inside a Form, a plain field's shown value is sent even if untouched. */
 export function useField<T>(name: string, value: T) {
   const field = useStateField(name, value);
+  const renderer = useGetFieldValue();
+  const formName = useFormName();
+  const target = isReactiveAssign(value) ? value.target : undefined;
+  useBrowserLayoutEffect(() => {
+    if (!formName || !target) return;
+    let bound = formBindings.get(renderer);
+    if (!bound) formBindings.set(renderer, (bound = new Set()));
+    bound.add(target);
+  }, [renderer, formName, target]);
   const entry = useContext(FormEntryContext);
   const shown = useRef(value);
   shown.current = value;
@@ -203,25 +234,37 @@ export function useRunAction() {
               own[name] = { value: getFieldValue(undefined, name) };
             return { [formName]: own };
           }
-        : undefined;
+        : sending
+          ? (stored: Record<string, unknown> | undefined) => pageValues(stored, getFieldValue)
+          : undefined;
     void trigger(message, formName, plan as Plan, formState);
   };
+}
+
+// An invalid expression would otherwise silently disable validation for the field.
+function checkedPattern(rule: ParsedRule, source: string): ParsedRule {
+  try {
+    new RegExp(source);
+    return { ...rule, arg: source };
+  } catch {
+    return { ...rule, arg: "(?!)" };
+  }
 }
 
 /** A pattern written as a regex literal, "/^\d{6}$/i", is read as its source; i, m and s apply. */
 const patternSource = (rule: ParsedRule): ParsedRule => {
   if (rule.type !== "pattern" || typeof rule.arg !== "string") return rule;
   const [, source, flags] = /^\/(.+)\/([dgimsuvy]*)$/s.exec(rule.arg) ?? [];
-  if (!source) return rule;
+  if (!source) return checkedPattern(rule, rule.arg);
   const kept = flags?.replace(/[^ims]/g, "");
-  if (!kept) return { ...rule, arg: source };
+  if (!kept) return checkedPattern(rule, source);
   const arg = `(?${kept}:${source})`;
   try {
     new RegExp(arg);
     return { ...rule, arg };
   } catch {
     // A browser without inline flags checks the pattern without them.
-    return { ...rule, arg: source };
+    return checkedPattern(rule, source);
   }
 };
 

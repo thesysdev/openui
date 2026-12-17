@@ -1,12 +1,12 @@
 "use client";
-
 import clsx from "clsx";
 import { CheckCheck, Copy } from "lucide-react";
-import { useState, type ComponentProps } from "react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { lazy, Suspense, useState, type ComponentProps } from "react";
 import vscDarkPlus from "react-syntax-highlighter/dist/cjs/styles/prism/vsc-dark-plus";
 import { IconButton } from "../IconButton";
 import { codeBlockCopyButtonStyles, codeBlockStyles, names } from "./codeBlock.styles";
+
+const SyntaxHighlighter = lazy(() => import("./PrismRenderer"));
 
 // The default frame is owned CSS so the stable class can override it. Keep code/token
 // styles in the vendor API; explicit themes and replacement classes retain that API in full.
@@ -62,21 +62,29 @@ export const CodeBlock = ({
       >
         <CopyButton />
       </IconButton>
-      <SyntaxHighlighter
-        style={theme ?? (useDefaultFrame ? defaultTokenTheme : vscDarkPlus)}
-        language={language}
-        PreTag="div"
-        className={
-          syntaxHighlighterClassName ??
-          clsx(
-            useDefaultFrame && styles.defaultFrame,
-            styles.syntaxHighlighter,
-            names.syntaxHighlighter,
-          )
+      <Suspense
+        fallback={
+          <pre>
+            <code>{codeString}</code>
+          </pre>
         }
       >
-        {codeString}
-      </SyntaxHighlighter>
+        <SyntaxHighlighter
+          style={theme ?? (useDefaultFrame ? defaultTokenTheme : vscDarkPlus)}
+          language={language}
+          PreTag="div"
+          className={
+            syntaxHighlighterClassName ??
+            clsx(
+              useDefaultFrame && styles.defaultFrame,
+              styles.syntaxHighlighter,
+              names.syntaxHighlighter,
+            )
+          }
+        >
+          {codeString}
+        </SyntaxHighlighter>
+      </Suspense>
     </div>
   );
 };

@@ -21,13 +21,9 @@ export const names = {
   rule: "openui-intelligent-markdown-rule",
   tableScroll: "openui-intelligent-markdown-table-scroll",
   table: "openui-intelligent-markdown-table",
-  headCell: "openui-intelligent-markdown-head-cell",
-  row: "openui-intelligent-markdown-row",
-  cell: "openui-intelligent-markdown-cell",
 } as const;
 
 const GAP = "--_openui-intelligent-markdown-gap";
-const CELL_BORDER = "--_openui-intelligent-markdown-cell-border";
 
 /**
  * A ChatGPT-like rhythm: paragraphs 16/1.65 with 12px between blocks, more air above a heading than
@@ -142,54 +138,5 @@ export const markdownStyles = {
     margin: var(${GAP}, 20px) 0 20px;
     border: 0;
     border-top: 1px solid ${tokens.border};
-  `,
-  /* A framed table: 14px corners, a surface header row, hover rows. */
-  tableScroll: css`
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    border: 1px solid ${tokens.border};
-    border-radius: 14px;
-  `,
-  table: css`
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-    line-height: 1.5;
-  `,
-  headCell: css`
-    box-sizing: border-box;
-    padding: 11px 16px;
-    border-bottom: 1px solid ${tokens.border};
-    text-align: start;
-    vertical-align: middle;
-    background: ${tokens.surface};
-    color: ${tokens.ink};
-    font-size: 13px;
-    font-weight: 560;
-    white-space: nowrap;
-    @media (max-width: 640px) {
-      padding: 11px 12px;
-    }
-  `,
-  row: css`
-    transition: background 0.15s;
-    &:hover {
-      background: color-mix(in srgb, ${tokens.surface} 70%, transparent);
-    }
-    &:last-child {
-      ${CELL_BORDER}: 0;
-    }
-  `,
-  cell: css`
-    box-sizing: border-box;
-    padding: 13px 16px;
-    border-bottom: var(${CELL_BORDER}, 1px) solid ${tokens.border};
-    text-align: start;
-    vertical-align: middle;
-    @media (max-width: 640px) {
-      padding: 11px 12px;
-    }
   `,
 };

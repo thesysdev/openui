@@ -115,8 +115,16 @@ export const rowStyles = {
     &:has(> :not(${FLEX_BOX})) > ${FLEX_BOX} :is(*) {
       overflow-wrap: break-word;
     }
+    /* A chart and its explanation can stack when the legend needs the row. */
+    &:has(> ${FLEX_BOX} [class*="chart"]) {
+      flex-wrap: wrap;
+    }
     &:has(> :not(${FLEX_BOX})) > :is(${FLEX_BOX}):has([class*="chart"]) {
-      min-width: min(33%, 12rem);
+      min-width: min(100%, 14rem);
+      max-width: 100%;
+    }
+    &:has(> ${FLEX_BOX} [class*="chart"]) > ${COL}:not(${FLEX_BOX}) {
+      flex: 1 1 12rem;
     }
     /* A label before a spacer may wrap between words, but a long value never breaks a word in it. */
     & > ${CAPTION}:has(~ ${SPACER}) {

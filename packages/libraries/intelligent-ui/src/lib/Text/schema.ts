@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 import { children, color } from "../schemas";
 
 /** Text, or a run of strings and inline components such as Icon, Badge, Link or Math. */
-export const richText = z.union([z.string(), children]);
+export const richText = z.union([z.string(), z.number(), children]);
 
 export const TextSchema = z.object({
   text: richText,

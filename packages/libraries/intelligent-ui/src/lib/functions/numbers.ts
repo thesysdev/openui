@@ -97,14 +97,24 @@ export const Allocate = defineFunction({
 export const Payment = defineFunction({
   name: "Payment",
   description:
-    "Payment per period that repays principal over periods. rate is percent per period, not a decimal: a yearly 6.5% paid monthly is 6.5 / 12, never 0.065 / 12. A $400k mortgage at 6.5% over 30 years: @Payment(400000, 6.5 / 12, 360) = 2528.27; with a yearly-percent $rate: @Payment($amount, $rate / 12, $years * 12)",
-  params: z.object({ principal: z.number(), rate: z.number(), periods: z.number() }),
+    'Payment per period that repays principal over periods. Use rate per period. Pass "percent" for 6.5 / 12 or "decimal" for 0.065 / 12. For a $400k mortgage at 6.5% over 30 years, @Payment(400000, 6.5 / 12, 360, "percent") = 2528.27. Always supply the unit for nonzero rates below 0.01.',
+  params: z.object({
+    principal: z.number(),
+    rate: z.number(),
+    periods: z.number(),
+    rateUnit: z.enum(["percent", "decimal"]).optional(),
+  }),
   returns: z.number(),
-  fn: ({ principal, rate, periods }) => {
+  fn: ({ principal, rate, periods, rateUnit }) => {
     if (!(periods > 0)) throw new Error("periods must be positive");
-    const r = rate / 100;
+    // An unmarked small rate could mean either a low percentage or a decimal.
+    // Ask for units instead of silently changing the result by a factor of 100.
+    if (!rateUnit && rate !== 0 && Math.abs(rate) < 0.01)
+      throw new Error("Ambiguous rate. Pass 'percent' or 'decimal' as the fourth argument.");
+    const r = rateUnit === "decimal" ? rate : rate / 100;
+    if (r <= -1) throw new Error("rate must exceed -100%");
     return finite(
-      r === 0 ? principal / periods : (principal * r) / (1 - Math.pow(1 + r, -periods)),
+      r === 0 ? principal / periods : (principal * r) / -Math.expm1(-periods * Math.log1p(r)),
     );
   },
 });

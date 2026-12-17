@@ -1,0 +1,33 @@
+// @vitest-environment jsdom
+import { Renderer } from "@openuidev/react-lang";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { onColor } from "../../shared/color";
+import { bg, fgText } from "../../shared/props";
+import { library } from "../library";
+
+it("uses the same table cells and measurement alignment in Markdown and Table", () => {
+  const markdown = "|Name|Time|\\n|---|---|\\n|A|35 min|";
+  const response = `root = Col([Table(["Name","Time"],[["A","35 min"]]),Markdown("${markdown}")])`;
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(<Renderer library={library} response={response} />);
+  const tables = host.querySelectorAll("table");
+  expect(tables).toHaveLength(2);
+  for (const table of tables) {
+    const cells = table.querySelectorAll(".openui-table-cell");
+    expect(cells).toHaveLength(2);
+    expect(cells[0].classList.contains("openui-table-cell--align-right")).toBe(false);
+    expect(cells[1].classList.contains("openui-table-cell--align-right")).toBe(true);
+  }
+});
+
+it("reserves the surface tint for fills and gives info its own accent", () => {
+  expect(fgText("surface")).toEqual(fgText("ink"));
+  expect(bg("surface")).not.toEqual(fgText("surface"));
+  expect(fgText("info")).toContain("light-dark");
+});
+
+it("chooses the higher contrast ink on medium blue and deep teal", () => {
+  expect(onColor("chart1").color).toBe("#000000");
+  expect(onColor("#0f766e").color).toBe("#ffffff");
+});

@@ -2,7 +2,7 @@
 
 import { defineComponent } from "@openuidev/react-lang";
 import { z } from "zod/v4";
-import { fg } from "../../shared/props";
+import { fgText } from "../../shared/props";
 import { tokens } from "../../shared/tokens";
 import { color } from "../schemas";
 import { n } from "./helpers";
@@ -28,7 +28,7 @@ export const SvgText = defineComponent({
         x={n(props.x)}
         y={n(props.y)}
         fontSize={n(props.size) ?? 12}
-        fill={fg(props.fill) ?? "currentColor"}
+        fill={fgText(props.fill) ?? "currentColor"}
         textAnchor={props.anchor ?? "start"}
         fontWeight={props.weight === "semibold" ? 640 : props.weight === "medium" ? 560 : 440}
         fontFamily={tokens.font}

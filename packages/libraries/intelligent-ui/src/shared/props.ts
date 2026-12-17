@@ -64,9 +64,11 @@ const CHART_TEXT_SHADE: Record<string, number> = {
 };
 /** Text and icon colors: a chart color takes its own tile's text color, else darkens on the page. */
 export const fgText = (value: unknown) =>
-  typeof value === "string" && value in CHART_TEXT_SHADE
-    ? `var(--_openui-intelligent-tile-${value}, var(--_openui-intelligent-fill-${value}, light-dark(color-mix(in oklch, ${FOREGROUND[value]} ${CHART_TEXT_SHADE[value]}%, black), ${FOREGROUND[value]})))`
-    : fg(value);
+  value === "surface"
+    ? tokens.ink
+    : typeof value === "string" && value in CHART_TEXT_SHADE
+      ? `var(--_openui-intelligent-tile-${value}, var(--_openui-intelligent-fill-${value}, light-dark(color-mix(in oklch, ${FOREGROUND[value]} ${CHART_TEXT_SHADE[value]}%, black), ${FOREGROUND[value]})))`
+      : fg(value);
 /** Backgrounds: status tokens become their soft tints. */
 export const bg = (value: unknown) =>
   typeof value === "string" ? (BACKGROUND[value] ?? cssValue(value)) : undefined;

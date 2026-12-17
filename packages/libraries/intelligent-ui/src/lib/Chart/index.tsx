@@ -19,15 +19,21 @@ const rowsOf = (data: unknown): Row[] =>
   Array.isArray(data) ? (data as Row[]).filter((r) => r && typeof r === "object") : [];
 
 const BLANK = /^\s*(n\/a|—|–|-)?\s*$/i;
-const NUMBER = /^[-+−]?[$€£¥₹]?\s?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?\s?%?$/;
+const NUMBER =
+  /^[-+−]?[$€£¥₹]?\s?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)(?:\.\d+)?\s?([kmb%])?$/i;
 const DECIMAL = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 
 /** A number, or a string like "12", "1,200", "$9.50", "45%", ".5" or "1e2" read as one; null otherwise. */
-const toNumber = (value: unknown): number | null => {
+export const toNumber = (value: unknown): number | null => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "string" && DECIMAL.test(value.trim())) return Number(value.trim());
-  if (typeof value !== "string" || !NUMBER.test(value.trim())) return null;
-  return Number(value.replace("−", "-").replace(/[$€£¥₹,%\s]/g, ""));
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (DECIMAL.test(text)) return toNumber(Number(text));
+  const match = NUMBER.exec(text);
+  if (!match) return null;
+  const unit = match[1]?.toLowerCase();
+  const factor = unit === "k" ? 1e3 : unit === "m" ? 1e6 : unit === "b" ? 1e9 : 1;
+  return toNumber(Number(text.replace("−", "-").replace(/[$€£¥₹,%kmb\s]/gi, "")) * factor);
 };
 
 /** The category key, defaulting to the first non-numeric column. */

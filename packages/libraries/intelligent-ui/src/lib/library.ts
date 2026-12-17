@@ -8,7 +8,7 @@ export const componentGroups = [
     components: ["Col", "Row", "Box", "Grid", "Card", "Carousel", "Popover", "Divider", "Spacer"],
     notes: [
       '- gap and padding count 4px steps. Length is px or a CSS length like "50%". Radius is "sm", "md", "lg", "xl", "full" or px.',
-      '- Color is "ink", "muted", "faint", "surface", "info", "success", "warning", "danger", "purple", "pink", "chart1" to "chart6", or a CSS color. As a background, status colors are soft tints. "info" is neutral ink; to highlight part of a drawing or an icon, use a chart color. "surface" is a faint see-through tint: only a background or fill, never for text, icons or a shape that must cover another. Text in a Box with a colored background needs no color; a readable one is picked.',
+      '- Color is "ink", "muted", "faint", "surface", "info", "success", "warning", "danger", "purple", "pink", "chart1" to "chart6", or a CSS color. As a background, status colors are soft tints. "info" is a blue accent. "surface" is a faint see-through tint: only a background or fill, never for text, icons or a shape that must cover another. Text in a Box with a colored background needs no color; a readable one is picked.',
     ],
   },
   {
@@ -83,6 +83,7 @@ export const componentGroups = [
 // Typed by hand: inferred, the published declaration printed `undefined<…>`, which doesn't parse.
 export const library: Required<Library> = createLibrary({
   root: "Col",
+  reactiveDefaults: true,
   components: intelligentComponents,
   functions,
   componentGroups,

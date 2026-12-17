@@ -26,7 +26,7 @@ export const ListItem = defineComponent({
   name: "ListItem",
   props: ListItemSchema,
   description:
-    'marker replaces the bullet or number with short text shown as written, e.g. a time ("09:00"), "✓" or an emoji; it is never an icon name.',
+    'marker replaces the bullet or number with an exact lowercase Lucide icon name ("globe") or short text such as a time ("09:00"), "✓" or an emoji.',
   // Rendered by List; on its own it shows its content.
   component: ({ props, renderNode }) => itemView(props, renderNode),
 });

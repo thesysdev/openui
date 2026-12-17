@@ -11,6 +11,8 @@ export interface HtmlViewProps {
   /** In px; without one, the view fits its content. */
   height?: number;
   title?: string;
+  /** Only these explicit numeric inputs are forwarded to the embedded page. */
+  data?: Record<string, number>;
   /** Shows a placeholder instead, e.g. while the page is still streaming, so it does not reload on every chunk. */
   pending?: boolean;
 }
@@ -65,7 +67,7 @@ function documentFor(html: string, scheme: "light" | "dark") {
 }
 
 /** A sandboxed HTML page with inline JS, for games and canvas. */
-export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
+export function HtmlView({ html, height, title, pending, data }: HtmlViewProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const scheme = useThemeMode();
   const fixed =
@@ -84,6 +86,13 @@ export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
     );
   }, [scheme]);
   useEffect(sendScheme, [sendScheme]);
+  const sendData = useCallback(() => {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return;
+    const inputs = Object.entries(data).filter(([, value]) => Number.isFinite(value));
+    // The scripts-only sandbox has an opaque origin. Send only explicit finite numbers.
+    if (inputs.length) frame.current?.contentWindow?.postMessage(Object.fromEntries(inputs), "*");
+  }, [data]);
+  useEffect(sendData, [sendData]);
 
   useEffect(() => {
     if (fixed) return;
@@ -118,7 +127,10 @@ export function HtmlView({ html, height, title, pending }: HtmlViewProps) {
           title={title || "Interactive view"}
           sandbox="allow-scripts"
           srcDoc={srcDoc}
-          onLoad={sendScheme}
+          onLoad={() => {
+            sendScheme();
+            sendData();
+          }}
           referrerPolicy="no-referrer"
           loading="lazy"
         />

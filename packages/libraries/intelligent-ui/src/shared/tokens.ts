@@ -49,9 +49,9 @@ export const tokens = {
     "var(--openui-intelligent-shadow, var(--openui-shadow-l, 0 4px 4px -2px oklch(0 0 0 / 0.05), 0 4px 8px -2px oklch(0 0 0 / 0.04)))",
   shadowSm:
     "var(--openui-intelligent-shadow-sm, var(--openui-shadow-s, 0 1px 3px -2px oklch(0 0 0 / 0.02), 0 2px 5px -2px oklch(0 0 0 / 0.04)))",
-  info: "var(--openui-intelligent-info, var(--openui-intelligent-ink, var(--openui-text-neutral-primary, oklch(0.097 0 0))))",
+  info: "var(--openui-intelligent-info, light-dark(#1457ac, #8cc2ff))",
   infoSoft:
-    "var(--openui-intelligent-info-soft, color-mix(in srgb, var(--openui-intelligent-ink, var(--openui-text-neutral-primary, oklch(0.097 0 0))) 6%, transparent))",
+    "var(--openui-intelligent-info-soft, light-dark(rgb(20 87 172 / 8%), rgb(140 194 255 / 12%)))",
   success:
     "var(--openui-intelligent-success, var(--openui-text-success-primary, oklch(0.448 0.108 151.328)))",
   successSoft:

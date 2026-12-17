@@ -18,4 +18,4 @@ export const functions = [
   ...colorFunctions,
   ...dateFunctions,
   ...dataFunctions,
-];
+].map((fn) => ({ ...fn, acceptNumericStrings: true }));

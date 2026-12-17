@@ -53,7 +53,9 @@ function contrastOn(background: string): string | undefined {
     const v = c / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? "#0d0d0d" : "#ffffff";
+  // Choose whichever of black and white has the greater WCAG contrast.
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
 }
 
 /** A selected tile's tick, drawn in the color that sits on ink: white on dark ink, dark on light. */
@@ -129,6 +131,10 @@ const onColorContent = css`
   }
   & .openui-intelligent-button--variant-outline {
     --openui-text-neutral-primary: ${THEME.ink};
+  }
+  & .openui-intelligent-button--variant-outline.openui-button:disabled {
+    color: ${THEME.ink};
+    opacity: 0.85;
   }
   /* Its label keeps the page's ink, so hover and press tint its own fill, not the colour behind. */
   & .openui-intelligent-button--variant-outline.openui-button:hover:not(:disabled) {

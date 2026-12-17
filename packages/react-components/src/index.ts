@@ -10,6 +10,7 @@ export {
 } from "./styles/css";
 
 export { IconWrapper, type IconWrapperProps } from "./components/_shared/icons";
+export { isLucideIconName } from "./components/_shared/icons/dynamicIconImports";
 export { safeOpenUrl, safeUrl } from "./components/_shared/utils/safeUrl";
 export * from "./components/Accordion";
 export * from "./components/Button";

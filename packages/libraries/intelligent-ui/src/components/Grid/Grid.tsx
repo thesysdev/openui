@@ -21,18 +21,17 @@ const Grid = forwardRef<HTMLDivElement, GridProps>(
     const columns = Math.min(12, Math.max(1, Math.round(columnsProp ?? 2)));
     const gap = space(gapProp) ?? "12px";
     // At most `columns` columns, each at least minChildWidth wide.
-    const min = minChildWidth
-      ? `max(${Math.max(0, minChildWidth)}px, (100% - ${columns - 1} * ${gap}) / ${columns})`
-      : null;
+    const floor = minChildWidth
+      ? `${Math.max(0, minChildWidth)}px`
+      : "var(--_openui-intelligent-grid-min, 0px)";
+    const min = `max(${floor}, (100% - ${columns - 1} * ${gap}) / ${columns})`;
     return (
       <div
         ref={ref}
         className={clsx(gridStyles.root, names.root, className)}
         style={{
           gap,
-          gridTemplateColumns: min
-            ? `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))`
-            : `repeat(${columns}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))`,
           ...style,
         }}
         {...rest}

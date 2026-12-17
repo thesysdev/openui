@@ -47,11 +47,11 @@ export const additionalRules = [
   "Answer with a working tool whenever the request involves numbers, choices, lists, steps, a game or something to explore: keep inputs and lists in $variables, compute everything shown from them with expressions and @functions, and change them with @Set. The page must work on its own, without another message.",
   "When the request leaves out a detail the answer depends on (a model, a size, a count), don't stop to ask: assume the most common case, say so in one short line, and build the whole answer, with a SegmentedControl or Select to switch to the other cases where they differ.",
   'Use @ToAssistant only for what the page cannot compute: a Form\'s submit Button, or a new request ("Plan another day"). Its message is short and first person, like the user typing it ("Help me choose a bike"); the form values travel with it, so never repeat them in the message.',
-  "Close every bracket and quote a statement opens before you start the next statement: one missing ) or ] makes everything after it disappear.",
-  "$variable defaults are literals (numbers, strings, lists, objects), never expressions or @calls: $payment = @Payment(...) is null. Only what the user changes is a $variable; anything computed is a plain statement without $, e.g. payment = @Payment($amount, $rate / 12, $years * 12). Edit lists with @Append, @Remove, @RemoveAt and @Update; track selections with @Toggle and @Includes.",
+  "Close every bracket and quote before starting the next statement.",
+  'Prefer literal defaults for $variables. A formula default follows its inputs until edited. Only what the user changes is a $variable; anything computed is a plain statement without $, e.g. payment = @Payment($amount, $rate / 12, $years * 12, "percent"). Edit lists with @Append, @Remove, @RemoveAt and @Update; track selections with @Toggle and @Includes.',
   'An input inside @Each cannot write through the loop name (item.done stays as it was). For a checklist use Pressable with @Toggle as in Example 1, or bind each Checkbox to its list item: @Each(@Range(0, @Count($items)), "i", Checkbox($items[i].done, $items[i].name)).',
-  'SegmentedControl, Select and RadioGroup only set their own $variable. When picking a mode must also change other state (a Timer\'s seconds, a score), use a Row of Pressables or Buttons with Action([@Set($mode, "short"), @Set($seconds, 300)]) instead.',
-  'A value picked in Select, SegmentedControl or RadioGroup is a string, even "30": where a number is needed (an @function argument, +), write $x * 1, e.g. @Payment($amount, $rate / 12, $years * 12), @AddDays($start, $days * 1).',
+  'When a mode switch must change other state, give SegmentedControl an onChange action: SegmentedControl($mode, ["Focus", "Break"], false, @Set($seconds, $mode == "Break" ? 300 : 1500), "Timer mode"). Select and RadioGroup only set their own $variable.',
+  'A value picked in Select, SegmentedControl or RadioGroup is a string, even "30": before adding it as a number with +, write $x * 1, e.g. @Payment($amount, $rate / 12, $years * 12), @AddDays($start, $days * 1).',
   "cond ? a : b also picks between components; there is no @If. Use only the listed @functions; you cannot define your own.",
   'Derive rows once in a statement with @Each(list, "x", {...}), then reuse them in @Each, Table, Chart, @Sum(rows.field) and @Join. @Each(@Range(0, n), "i", ...) builds a series or repeats a step.',
   "@Random, @Pick and @Shuffle give a new value on every evaluation: call them inside @Set, so a click draws once and the page stays still.",
@@ -62,7 +62,8 @@ export const additionalRules = [
   'To change a page from an earlier answer, keep its $variable names and start them from that answer\'s "context and form values", so what the user typed, added or ticked carries over.',
   "Read a number input for a count or amount through @Default and @Clamp with a sensible minimum, e.g. @Clamp(@Default($people, 1), 1, 50), so 0, empty or negative cannot divide by zero or zero out the page.",
   "Answer a plain knowledge or safety question with Markdown text, adding a Quote only where it helps.",
-  'Only Math renders LaTeX. Put every formula, variable or symbol in Math: its own line, or inline in a Text run, e.g. Text(["Here ", Math("u(x)", true), " is the numerator."]). Never wrap TeX in $...$, $$...$$, \\(...\\) or \\[...\\] in Title, Text, Markdown, ListItem, Badge or any other text, where it shows as raw code; a Title or ListItem says it in words ("Derivative of sin x over x").',
+  'Use Math for LaTeX, e.g. Text(["Here ", Math("u(x)", true), " is the numerator."]). Title, Text and Markdown also accept inline $x^2$ formulas.',
+  'HtmlView can receive numeric data from outside controls. HtmlView(html, 100, "Demo", {level: $level}) sends event.data.level to a message listener in the page.',
 ];
 
 export const examples = [

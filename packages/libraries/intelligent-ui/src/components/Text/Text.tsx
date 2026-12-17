@@ -47,7 +47,7 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
           names.root,
           size ? [textStyles.size[size], names.size[size]] : names.size.default,
           weight && [textStyles.weight[weight], names.weight[weight]],
-          lines && [textStyles.clamp, names.clamp],
+          lines && [lines === 1 ? textStyles.singleLine : textStyles.clamp, names.clamp],
           className,
         )}
         style={{
@@ -55,7 +55,7 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
           fontStyle: italic ? "italic" : undefined,
           textDecoration: lineThrough ? "line-through" : undefined,
           fontVariantNumeric: tabularNums ? "tabular-nums" : undefined,
-          WebkitLineClamp: lines,
+          WebkitLineClamp: lines === 1 ? undefined : lines,
           ...style,
         }}
         {...rest}
