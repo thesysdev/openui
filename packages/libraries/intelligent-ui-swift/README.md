@@ -50,8 +50,7 @@ The runtime writes no prompt. The backend builds it from the exported spec with 
 
 ```js
 import { generateSystemPrompt } from "@openuidev/lang-core";
-const prompt = generateSystemPrompt({ library: spec });           // your own model
-const cloud = generateSystemPrompt({ library: spec, cloud: true }); // OpenUI Cloud
+const prompt = generateSystemPrompt({ library: spec, promptOptions }); // any provider or Gateway
 ```
 
 Use this library's spec, not the TypeScript package's, which offers YouTube and HtmlView. This

@@ -72,8 +72,8 @@ export const graph = createDeepAgent({
 });
 ```
 
-`cloudInstructions()` loads the generated component-library specification and wraps it for OpenUI
-Gateway. This teaches the agent to return OpenUI Lang after it uses the mock weather, stock-price,
+`cloudInstructions()` loads the generated component-library specification and builds the system
+prompt from it. This teaches the agent to return OpenUI Lang after it uses the mock weather, stock-price,
 and research tools.
 
 The integration package does not depend on DeepAgents. It works with any agent

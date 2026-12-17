@@ -99,10 +99,10 @@ src/
     useAutoScroll.ts                  # Auto-scroll with user override
     useEmailRendering.tsx             # HTML rendering + streaming lifecycle
   lib/
-    cloud-prompt.ts                   # Wraps the generated spec in Cloud's prompt
+    cloud-prompt.ts                   # Builds the system prompt from the generated spec
   generated/
     spec.json                         # Auto-generated from @openuidev/react-email
-    prompt-options.json               # Examples + rules for the Cloud prompt
+    prompt-options.json               # Examples + rules for the system prompt
 ```
 
 ## How It Works

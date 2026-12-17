@@ -155,7 +155,7 @@ const merged = mergeStatements(original, patch);
 | Export | Description |
 | :--- | :--- |
 | `generatePrompt(spec)` | Generate a system prompt from a `PromptSpec` (now deprecated) |
-| `generateSystemPrompt(spec)` | Generate a system prompt from `{ library, promptOptions }`. Pass `{ cloud: true }` for OpenUI Cloud's managed config. |
+| `generateSystemPrompt(spec)` | Generate a system prompt from `{ library, promptOptions }`. `{ cloud: true }` writes the Autofix config block (Gateway still accepts it). |
 
 **`PromptSpec`** includes component signatures, tool definitions (`ToolSpec[]`), feature flags (`toolCalls`, `bindings`, `editMode`, `inlineMode`), examples, and custom rules.
 
