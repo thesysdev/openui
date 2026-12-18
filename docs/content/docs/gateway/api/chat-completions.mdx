@@ -57,7 +57,10 @@ The assistant message contains OpenUI Lang. When the request is configured for O
 const request = {
   model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system" as const, content: `${generateSystemPrompt({ library })}\n\nYou are a sales analyst.` },
+    {
+      role: "system" as const,
+      content: `${generateSystemPrompt({ library })}\n\nYou are a sales analyst.`,
+    },
     { role: "user" as const, content: "Compare quarterly revenue by region." },
   ],
   stream: true as const,
