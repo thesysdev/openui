@@ -6,9 +6,11 @@
   `PromptOptions`, less `tools`). `openui { promptOptions = "AppPromptOptions" }` names them (a `val`
   in any file of the module or in a top-level object, or a dependency's by its full name), and
   `openuiExportSpec` writes them into the spec file as `openui generate --spec` does. The processor
-  finds them at build time: a name it cannot find, or of another type, is a build error. `with { }`
-  changes a copy (`IntelligentUIPromptOptions.with { additionalRules += "..." }`). Not a data class,
-  so later fields do not break compiled code.
+  finds them at build time: one it cannot export (another type, a function, private, two of the
+  same name) is a build error, and a name it cannot find fails `openuiExportSpec`. `with { }`
+  changes a copy (`IntelligentUIPromptOptions.with { additionalRules += "..." }`). Not a data class:
+  no `copy` or `componentN` to change when a field is added (the class's KDoc says how to add one
+  and keep compiled code working).
 - Backends that build the prompt from the spec file should read the new `promptOptions` key
   (`const { promptOptions, ...library } = spec`); one that passes the whole file as the library
   ignores it.

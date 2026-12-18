@@ -87,11 +87,20 @@ private fun topLevelOrInObject(file: KSFile): Sequence<KSDeclaration> = file.dec
 
 private fun KSDeclaration.named(name: String): Boolean = simpleName.asString() == name || qualifiedName?.asString() == name
 
+/** `@JvmField` or `@get:JvmName` on [p]: openuiExportSpec reads the options through the getter Kotlin names. */
+private fun renamedOnJvm(p: KSPropertyDeclaration): String? = when {
+    p.annotations.any { it.shortName.asString() == "JvmField" } -> "@JvmField"
+    p.getter?.annotations?.any { it.shortName.asString() == "JvmName" } == true -> "@get:JvmName"
+    else -> null
+}
+
 /**
  * `openui { promptOptions = "AppPromptOptions" }`: the `val` of that name, top-level in any file of the module
  * or in a top-level object; with a qualified name (`com.openui.intelligentui.IntelligentUIPromptOptions`), also
- * a public one of a dependency. Each mistake is a build error naming the fix; a name found nowhere is one in
- * [finishPromptOptions].
+ * a public one of a dependency. A declaration that cannot be exported (another type, a function, private,
+ * renamed on the JVM) and two of the same name are build errors naming the fix. A name found nowhere is a
+ * warning in [finishPromptOptions], as for the library: a variant may leave the declaration to another
+ * (`src/debug`), and openuiExportSpec fails for the variant it exports.
  */
 @OptIn(KspExperimental::class)
 internal fun OpenUIProcessor.promptOptionsFromOption(resolver: Resolver) {
@@ -109,43 +118,53 @@ internal fun OpenUIProcessor.promptOptionsFromOption(resolver: Resolver) {
             if (p != null && p.containingFile == null) {
                 promptOptionsDeclared = true
                 val t = p.type.resolve()
+                val owner = resolver.getOwnerJvmClassName(p)
+                val renamed = renamedOnJvm(p)
                 when {
                     !p.isPublic() -> log.error("OpenUI: $option names `$name`, which is not public; another module's prompt options must be public.")
                     t.qn() != type -> log.error("OpenUI: $option names `$name`, which is a `${t.qn()}`, not an OpenUIPromptOptions.")
-                    else -> writeExportedPromptOptions(resolver.getOwnerJvmClassName(p)!!.replace('/', '.') + "." + p.simpleName.asString(), Dependencies(true))
+                    renamed != null -> log.error("OpenUI: $option names `$name`, which has $renamed; openuiExportSpec reads the options through their Kotlin getter. Name a `val` of your module that returns them instead.")
+                    owner == null -> log.error("OpenUI: $option names `$name`, whose class could not be worked out; name a `val` of your module that returns them instead.")
+                    else -> writeExportedPromptOptions(owner.replace('/', '.') + "." + p.simpleName.asString(), Dependencies(true))
                 }
                 return
             }
         }
     }
-    for (file in resolver.getNewFiles()) {
-        for (d in topLevelOrInObject(file)) {
-            if (!d.named(name)) continue
-            val inObject = d.parentDeclaration != null
+    val named = resolver.getNewFiles().flatMap { topLevelOrInObject(it) }.filter { it.named(name) }.toList()
+    if (named.isEmpty()) return
+    // The ones of the right type win over a same-named function or constant elsewhere in the module.
+    val typed = named.filterIsInstance<KSPropertyDeclaration>().map { it to it.type.resolve() }
+    val options = typed.filter { (_, t) -> t.qn() == type }.map { it.first }
+    if (options.size > 1) {
+        log.error("OpenUI: $option names ${options.size} declarations (${options.joinToString { "`${it.qualifiedName?.asString()}`" }}); give the full name of one.", options[1])
+        return
+    }
+    val d = options.singleOrNull() ?: named.first()
+    val simple = d.simpleName.asString()
+    when {
+        d is KSFunctionDeclaration -> log.error("OpenUI: $option names the function `$simple`; declare a `val $simple = OpenUIPromptOptions(...)` instead.", d)
+        d !is KSPropertyDeclaration -> Unit
+        Modifier.PRIVATE in d.modifiers -> log.error("OpenUI: $option names `$simple`, which is private; openuiExportSpec reads it from outside its file: make it internal or public.", d)
+        // An internal member's JVM getter has a mangled name (`get<Name>$<module>`), which openuiExportSpec cannot look up.
+        d.parentDeclaration != null && Modifier.INTERNAL in d.modifiers -> log.error("OpenUI: $option names `$simple`, an internal `val` of an object; make it public (or move it to the top level).", d)
+        renamedOnJvm(d) != null -> log.error("OpenUI: $option names `$simple`, which has ${renamedOnJvm(d)}; openuiExportSpec reads the options through their Kotlin getter: remove the annotation.", d)
+        else -> {
+            val t = typed.first { it.first === d }.second
             when {
-                d is KSFunctionDeclaration -> log.error("OpenUI: $option names the function `${d.simpleName.asString()}`; declare a `val ${d.simpleName.asString()} = OpenUIPromptOptions(...)` instead.", d)
-                Modifier.PRIVATE in d.modifiers -> log.error("OpenUI: $option names `${d.simpleName.asString()}`, which is private; openuiExportSpec reads it from outside its file: make it internal or public.", d)
-                // An internal member's JVM getter has a mangled name (`get<Name>$<module>`), which openuiExportSpec cannot look up.
-                inObject && Modifier.INTERNAL in d.modifiers -> log.error("OpenUI: $option names `${d.simpleName.asString()}`, an internal `val` of an object; make it public (or move it to the top level).", d)
-                d is KSPropertyDeclaration -> {
-                    val t = d.type.resolve()
-                    when {
-                        // Its type names a generated declaration: written in finish(), with the reference worked out now.
-                        t.isError -> pendingPromptOptions = jvmReference(d, "the prompt options")
-                        // Aggregating: after any change the file is reprocessed, so a name found nowhere is really missing.
-                        t.qn() == type -> jvmReference(d, "the prompt options")?.let {
-                            writeExportedPromptOptions(it, Dependencies(true, *listOfNotNull(d.containingFile).toTypedArray()))
-                        }
-                        else -> log.error("OpenUI: $option names `${d.simpleName.asString()}`, which is a `${t.qn()}`, not an OpenUIPromptOptions.", d)
-                    }
+                // Its type names a generated declaration: written in finish(), with the reference worked out now.
+                t.isError -> pendingPromptOptions = jvmReference(d, "the prompt options")
+                // Aggregating: after any change the file is reprocessed, so a name found nowhere is really missing.
+                t.qn() == type -> jvmReference(d, "the prompt options")?.let {
+                    writeExportedPromptOptions(it, Dependencies(true, *listOfNotNull(d.containingFile).toTypedArray()))
                 }
+                else -> log.error("OpenUI: $option names `$simple`, which is a `${t.qn()}`, not an OpenUIPromptOptions.", d)
             }
-            return
         }
     }
 }
 
-/** At the end: writes prompt options whose type resolved late, and reports a name found nowhere. */
+/** At the end: writes prompt options whose type resolved late, and warns about a name found nowhere. */
 internal fun OpenUIProcessor.finishPromptOptions() {
     val name = promptOptionsOption?.takeIf { it.isNotEmpty() } ?: return
     val option = "`openui { promptOptions = \"$name\" }`"
@@ -157,6 +176,8 @@ internal fun OpenUIProcessor.finishPromptOptions() {
     pendingPromptOptions?.let { writeExportedPromptOptions(it, Dependencies(true)); return }
     // A test compilation sees the option too, with the prompt options in main.
     if (promptOptionsDeclared || compilation != "main") return
-    log.error("OpenUI: $option: this module has no `val $name: OpenUIPromptOptions` (top-level in any file, or in a top-level object)" +
-        if ('.' in name) ", and no dependency has a public one of that name." else "; for a dependency's, give its full name, e.g. `com.openui.intelligentui.IntelligentUIPromptOptions`.")
+    // A warning, as for the library: another variant's source set may declare them (`src/debug`).
+    log.warn("OpenUI: $option: this compilation has no `val $name: OpenUIPromptOptions` (top-level in any file, or in a top-level object)" +
+        (if ('.' in name) ", and no dependency has a public one of that name" else "; for a dependency's, give its full name, e.g. `com.openui.intelligentui.IntelligentUIPromptOptions`") +
+        ". openuiExportSpec will fail for this variant.")
 }

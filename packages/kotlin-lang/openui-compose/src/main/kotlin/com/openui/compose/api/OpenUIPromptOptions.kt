@@ -25,9 +25,14 @@ import com.openui.lang.OpenUIValue
  * The backend reads `const { promptOptions, ...library } = spec` and passes both to lang-core's
  * `generateSystemPrompt`.
  *
- * Not a data class, so that a field added later (as react-lang's `PromptOptions` grows) does not
- * break code compiled against this version: there is no `copy` or `componentN` whose signature would
- * change. Change options with [with] instead.
+ * Not a data class: there is no `copy` or `componentN`, whose signatures would change with every field
+ * added later (as react-lang's `PromptOptions` grows). Change options with [with] instead.
+ *
+ * To add a field without breaking code compiled against an earlier version: add the parameter last
+ * with a default, add the `var` to [Builder], and keep the constructor as it was, defaults included,
+ * as a `@Deprecated(level = DeprecationLevel.HIDDEN)` secondary constructor that calls the new one.
+ * The JVM constructors compiled callers use (with and without defaults) then stay, and source calls
+ * resolve to the new one. The API dump (`apiCheck`) fails when one is dropped.
  */
 public class OpenUIPromptOptions(
     /** Replaces the prompt's opening line. */
