@@ -299,10 +299,10 @@ Update the `systemPrompt` passed to `createAgent`:
 
 <CopyableDiff
   code={`-systemPrompt: generateSystemPrompt({ library, promptOptions }),
-+systemPrompt: [
-+  generateSystemPrompt({ library: recipeLibrarySpec }),
-+  recipeInstructions,
-+].join("\\n\\n"),`}
++systemPrompt: generateSystemPrompt({
++  library: recipeLibrarySpec,
++  promptOptions: { additionalRules: [recipeInstructions] },
++}),`}
 />
 
 Finally, update `src/components/cloud-chat.tsx`:

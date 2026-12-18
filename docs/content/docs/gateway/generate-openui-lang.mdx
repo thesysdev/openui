@@ -91,7 +91,7 @@ Gateway reads your library from that prompt, validates the generated OpenUI Lang
 
 ### Send the library with the request
 
-If you write your own system prompt, or want Gateway to use the exact specification, send it in the `openui` request field. Gateway validates against that library whatever the prompt says:
+Gateway can also take the specification itself, in the `openui` request field, instead of reading it from the prompt. Use it when your agent framework assembles or edits the system prompt. The prompt must still describe your components; otherwise the model guesses and every reply needs repair. Send the field on every request:
 
 ```ts title="server.ts"
 // Build the request first: TypeScript accepts the extra field on a variable

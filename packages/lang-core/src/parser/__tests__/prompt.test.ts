@@ -218,3 +218,42 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
     );
   });
 });
+
+describe("generateSystemPrompt with prompt options inside the spec", () => {
+  const library = {
+    root: "Card",
+    components: { Card: { signature: "Card(title: string)" } },
+  };
+  const promptOptions = { preamble: "You build cards.", additionalRules: ["Keep titles short."] };
+
+  it("uses the spec's own prompt options, as the CLI writes them", () => {
+    const fromSpec = generateSystemPrompt({ library: { ...library, promptOptions } as never });
+    expect(fromSpec).toContain("You build cards.");
+    expect(fromSpec).toContain("Keep titles short.");
+    expect(fromSpec).toBe(generateSystemPrompt({ library, promptOptions }));
+  });
+
+  it("accepts the same options in both places, in any key order", () => {
+    const reordered = { additionalRules: ["Keep titles short."], preamble: "You build cards." };
+    expect(() =>
+      generateSystemPrompt({
+        library: { ...library, promptOptions } as never,
+        promptOptions: reordered,
+      }),
+    ).not.toThrow();
+  });
+
+  it("throws when the two differ", () => {
+    expect(() =>
+      generateSystemPrompt({
+        library: { ...library, promptOptions } as never,
+        promptOptions: { preamble: "Something else." },
+      }),
+    ).toThrow(/Different promptOptions/);
+  });
+
+  it("makes instructions without cloud a type error", () => {
+    // @ts-expect-error instructions only exist with cloud: true
+    generateSystemPrompt({ library, instructions: "Write in French." });
+  });
+});
