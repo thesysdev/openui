@@ -431,8 +431,9 @@ The file is lang-core's LibrarySpec plus `tools`; the app never sends it. To giv
 examples, declare `OpenUIPromptOptions` as a `val` (top-level in any file of the module, or in a top-level
 object) and name it: `openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }`. The file then
 holds them as `promptOptions`, as `openui generate --spec` writes them for a web library. A dependency's
-options are named in full (`promptOptions = "com.openui.intelligentui.IntelligentUIPromptOptions"`). A name
-the build cannot find, or that is not an `OpenUIPromptOptions`, fails the build with the fix.
+options are named in full (`promptOptions = "com.openui.intelligentui.IntelligentUIPromptOptions"`). A `val`
+that cannot be exported (another type, private, two of the same name) fails the build with the fix; a name
+found nowhere is a build warning and fails `openuiExportSpec`.
 
 ```kotlin
 val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf("Show orders with the get_orders tool; never make up orders."))

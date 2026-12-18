@@ -39,6 +39,7 @@ final class OpenUIAndroid {
                 }).getFiles());
                 t.getKspResources().set(project.getLayout().getBuildDirectory().dir("generated/ksp/" + variant.getName() + "/resources"));
                 t.getSpecFile().set(OpenUIPlugin.specFile(project, ext));
+                t.getPromptOptions().set(ext.getPromptOptions());
             });
             variant.getArtifacts().forScope(ScopedArtifacts.Scope.PROJECT).use(task)
                 .toGet(ScopedArtifact.CLASSES.INSTANCE, OpenUIExportSpecTask::getClassJars, OpenUIExportSpecTask::getClassDirs);

@@ -69,6 +69,14 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
     @org.gradle.api.tasks.Optional
     public abstract org.gradle.api.provider.Property<Boolean> getFailWithoutLibrary();
 
+    /**
+     * {@code openui { promptOptions = ... }} as written: the processor records where they are; without its
+     * record the task fails instead of writing a spec that silently lacks them.
+     */
+    @org.gradle.api.tasks.Input
+    @org.gradle.api.tasks.Optional
+    public abstract org.gradle.api.provider.Property<String> getPromptOptions();
+
     @TaskAction
     public void export() throws Exception {
         File marker = getKspResources().file("META-INF/openui/exported-library.txt").get().getAsFile();
@@ -83,6 +91,12 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
         // The prompt options the processor found (it fails the build for a name it cannot find).
         File options = getKspResources().file("META-INF/openui/exported-prompt-options.txt").get().getAsFile();
         String promptOptions = options.isFile() ? Files.readString(options.toPath(), StandardCharsets.UTF_8).trim() : null;
+        if (promptOptions == null && getPromptOptions().isPresent() && !getPromptOptions().get().isEmpty()) {
+            String name = getPromptOptions().get();
+            throw new GradleException("openuiExportSpec" + getVariantName().map(v -> " (variant " + v + ")").getOrElse("") + ": no prompt options `" + name
+                + "`. `openui { promptOptions = \"" + name + "\" }` names a `val " + name + ": OpenUIPromptOptions` of this module (top-level in any file, or in a"
+                + " top-level object), or a dependency's by its full name, e.g. \"com.openui.intelligentui.IntelligentUIPromptOptions\".");
+        }
         getExec().javaexec(spec -> {
             spec.classpath(getClasspath());
             for (RegularFile f : getClassJars().get()) spec.classpath(f.getAsFile());

@@ -302,8 +302,6 @@ class DevxProcessorTest {
             assertEquals(1, openui.size, run.errors.toString())
             return openui.single()
         }
-        val missing = error("AppPromptOptions", "val Other = OpenUIPromptOptions()")
-        assertTrue("has no `val AppPromptOptions: OpenUIPromptOptions`" in missing && "com.openui.intelligentui.IntelligentUIPromptOptions" in missing, missing)
         val wrong = error("AppPromptOptions", "val AppPromptOptions = listOf(\"Be brief.\")")
         assertTrue("which is a `kotlin.collections.List`, not an OpenUIPromptOptions" in wrong, wrong)
         val function = error("AppPromptOptions", "fun AppPromptOptions() = OpenUIPromptOptions()")
@@ -314,17 +312,63 @@ class DevxProcessorTest {
         assertTrue("an internal `val` of an object; make it public" in internalMember, internalMember)
         val dependency = error("com.openui.compose.LocalOpenUITextStyle", "val Other = OpenUIPromptOptions()")
         assertTrue("which is a `androidx.compose.runtime.ProvidableCompositionLocal`, not an OpenUIPromptOptions" in dependency, dependency)
-        val nowhere = error("com.example.Nope", "val Other = OpenUIPromptOptions()")
-        assertTrue("and no dependency has a public one of that name" in nowhere, nowhere)
+        val field = error("AppPromptOptions", "@JvmField val AppPromptOptions = OpenUIPromptOptions()")
+        assertTrue("which has @JvmField" in field && "remove the annotation" in field, field)
+        val getter = error("AppPromptOptions", "@get:JvmName(\"options\") val AppPromptOptions = OpenUIPromptOptions()")
+        assertTrue("which has @get:JvmName" in getter, getter)
+        val twice = error("Orders", "object A { val Orders = OpenUIPromptOptions() }\nobject B { val Orders = OpenUIPromptOptions() }")
+        assertTrue("names 2 declarations (`p.A.Orders`, `p.B.Orders`); give the full name of one" in twice, twice)
+        val notPublic = error("com.openui.ksp.fixtures.CompiledInternalPromptOptions", "val Other = OpenUIPromptOptions()")
+        assertTrue("which is not public" in notPublic, notPublic)
+        val dependencyField = error("com.openui.ksp.fixtures.CompiledFieldPromptOptions", "val Other = OpenUIPromptOptions()")
+        assertTrue("which has @JvmField" in dependencyField, dependencyField)
         val noLibrary = process(mapOf("src/p/Options.kt" to "package p\n\nval AppPromptOptions = com.openui.compose.OpenUIPromptOptions()"),
             mapOf("openui.promptOptions" to "AppPromptOptions"))
         assertTrue(noLibrary.errors.single().second.contains("needs the library they go with"), noLibrary.errors.toString())
     }
 
     @Test
+    fun aDependencysPromptOptionsAreNamedInFull() {
+        for ((name, reference) in listOf(
+            "com.openui.ksp.fixtures.CompiledPromptOptions" to "com.openui.ksp.fixtures.CompiledKt.CompiledPromptOptions",
+            "com.openui.ksp.fixtures.CompiledLazyPromptOptions" to "com.openui.ksp.fixtures.CompiledKt.CompiledLazyPromptOptions",
+            "com.openui.ksp.fixtures.CompiledPrompts.Orders" to "com.openui.ksp.fixtures.CompiledPrompts.Orders",
+        )) {
+            val run = withPromptOptions(name, "val Other = OpenUIPromptOptions()")
+            assertEquals(emptyList(), run.errors, name)
+            assertEquals("$reference\n", run.generated["exported-prompt-options.txt"], name)
+        }
+    }
+
+    @Test
+    fun theRightTypeWinsOverASameNamedDeclaration() {
+        val run = withPromptOptions("Orders", "object Routes { const val Orders = \"orders\" }\nfun Orders() = 1\nobject Prompts { val Orders = OpenUIPromptOptions() }")
+        assertEquals(emptyList(), run.errors)
+        assertEquals("p.Prompts.Orders\n", run.generated["exported-prompt-options.txt"])
+        val full = withPromptOptions("p.B.Orders", "object A { val Orders = OpenUIPromptOptions() }\nobject B { val Orders = OpenUIPromptOptions() }")
+        assertEquals(emptyList(), full.errors)
+        assertEquals("p.B.Orders\n", full.generated["exported-prompt-options.txt"])
+    }
+
+    @Test
+    fun aNameFoundNowhereIsAWarningAsForTheLibrary() {
+        // Another variant's source set may declare them (src/debug); openuiExportSpec fails for the variant it exports.
+        for ((name, text) in listOf(
+            "AppPromptOptions" to "this compilation has no `val AppPromptOptions: OpenUIPromptOptions`",
+            "com.example.Nope" to "and no dependency has a public one of that name",
+        )) {
+            val run = withPromptOptions(name, "val Other = OpenUIPromptOptions()")
+            assertEquals(emptyList(), run.errors, name)
+            assertEquals(null, run.generated["exported-prompt-options.txt"], name)
+            assertTrue(run.warnings.any { text in it && "openuiExportSpec will fail for this variant" in it }, run.warnings.toString())
+        }
+    }
+
+    @Test
     fun aTestCompilationWithoutThePromptOptionsIsNoError() {
         val run = withPromptOptions("AppPromptOptions", "val Other = OpenUIPromptOptions()", mapOf("openui.compilation" to "test"))
         assertEquals(emptyList(), run.errors)
+        assertTrue(run.warnings.none { "promptOptions" in it }, run.warnings.toString())
         assertEquals(null, run.generated["exported-prompt-options.txt"])
     }
 
