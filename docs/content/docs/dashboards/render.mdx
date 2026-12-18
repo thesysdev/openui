@@ -3,7 +3,13 @@ title: Render a dashboard
 description: Show a dashboard in your app, from its first build step to every time it opens.
 ---
 
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
 `LiveArtifactRenderer` is the React component that shows a dashboard. In this guide, you show your first dashboard, choose where it opens, and make it fit your app.
+
+<DashboardFlowDiagram focus="render" />
+
+This page covers steps 5, 6, and 9 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): the renderer gets the result, shows the dashboard, and loads its data.
 
 Before you start, wrap your app in [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser), which signs the browser in, and add the [interpreter route](/docs/dashboards/create/connect-data#add-the-interpreter-route), which loads the data.
 

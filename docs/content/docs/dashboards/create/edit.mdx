@@ -3,7 +3,13 @@ title: Edit a dashboard
 description: Change a saved dashboard with a prompt, from your own code or from a chat.
 ---
 
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
 `dashboards.edit()` changes a saved dashboard from a prompt that describes the change. It patches only the parts the prompt describes, and the rest of the dashboard stays as it is. This guide continues from [Create a dashboard](/docs/dashboards/create), and uses the same `dashboards` object.
+
+<DashboardFlowDiagram focus="edit" />
+
+This page covers steps 1 to 3 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built), this time for a change: the user asks for one, and OpenUI updates the saved dashboard.
 
 ## Make a change
 

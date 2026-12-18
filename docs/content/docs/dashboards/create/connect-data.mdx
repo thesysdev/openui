@@ -3,7 +3,13 @@ title: Connect data
 description: Write a data tool, limit it to the signed-in user, and run it when a dashboard opens.
 ---
 
-Dashboards load their data through data tools, which are functions on your server that return JSON. OpenUI never connects to your database or APIs itself. It continues from [Create a dashboard](/docs/dashboards/create), where you passed `dataTools` to `defineDashboard`.
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
+Dashboards load their data through data tools, which are functions on your server that return JSON. OpenUI never connects to your database or APIs itself. This guide continues from [Create a dashboard](/docs/dashboards/create), where you passed `dataTools` to `defineDashboard`.
+
+<DashboardFlowDiagram focus="data" />
+
+This page covers steps 6 to 9 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): an open dashboard asks for data, and your tools return it. OpenUI also calls the same tools while it builds a dashboard.
 
 ## Write a data tool
 

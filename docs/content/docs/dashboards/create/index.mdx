@@ -3,7 +3,13 @@ title: Create a dashboard
 description: Choose your components, define your dashboards, and create one from a prompt.
 ---
 
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
 This guide takes you to your first dashboard. You choose the components dashboards are made of, tell OpenUI how to build them, and then create one from a prompt.
+
+<DashboardFlowDiagram focus="create" />
+
+This page covers steps 1 to 3 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): the user asks for a dashboard in the chat, your server calls `create`, and OpenUI builds it.
 
 Before you start, you need the server package and an [API key](/docs/dashboards/authentication#api-key).
 
@@ -108,11 +114,13 @@ response = dashboards.create(
 )
 ```
 
+The model sees your prompt, but not the conversation that led to it, so the prompt has to stand on its own. See [what to put in it](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how).
+
 The second argument says who the dashboard is for. It belongs to that user, who can [share it](/docs/dashboards/manage/sharing) later. See [The user id](/docs/dashboards/authentication#the-user-id).
 
 While it builds, the model calls your data tools to look at the real data, then writes the dashboard. That often takes a minute or more, so give the route a long enough timeout.
 
-The model's provider, such as Google, gets your prompt and instructions, descriptions of your components and data tools, and the results of those calls. It never gets your `context`, or the data that loads when someone opens the dashboard. You can also [limit what the model sees](#tool-rounds) during the build.
+The model's provider, such as Google, gets your prompt and instructions, descriptions of your components and data tools, and the results of those calls. It never gets your `context`, or the data that loads when someone opens the dashboard. You can also [limit what the model sees](/docs/dashboards/best-practices#tool-rounds) during the build.
 
 When it's done, you get a response string. Pass it on unchanged:
 
@@ -147,116 +155,4 @@ for response in dashboards.create(
 
 The first response comes as soon as the dashboard has an id, and the last once it's saved or failed. Pass each one to the renderer, and return the last one to your agent. The call takes just as long, so keep the long timeout. The dashboard is also in the user's [list](/docs/dashboards/manage/list#new-dashboards) from the start.
 
-That's your first dashboard. Next, [connect your own data](/docs/dashboards/create/connect-data), or [edit the dashboard](/docs/dashboards/create/edit) with another prompt.
-
-## Improve your dashboards
-
-Your first dashboard works without these. Come back to them when you want better results, or more control over how dashboards are built.
-
-### Write the prompt
-
-The model sees your prompt, the components, and the data tools. It doesn't see the conversation that led to it, so the prompt has to stand on its own:
-
-- **Say what it's for:** The question the dashboard answers and who reads it.
-- **Name the data:** The metrics, entities, and source to use, so the model picks the right tools.
-- **Leave out the layout:** Don't list charts, tables, KPIs, or filters unless the user asked for them. The model builds what's listed, and little else.
-- **Leave out the numbers:** The dashboard loads them through your data tools every time it opens.
-
-For example, "revenue by plan for the finance team, from the `subscriptions` table" builds a better dashboard than "a revenue dashboard". If your agent writes the prompts, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how).
-
-The prompt is for this one dashboard. What's true for all of them goes in `defineDashboard`, so you don't repeat it in every prompt:
-
-- **`instructions`** explains your business: what it does, who reads the dashboards, your terms, units, and calendar.
-- **`promptOptions`** says how dashboards should be built, such as layout conventions and house rules.
-
-Both are the same for every user, so anything that differs per user stays in the prompt.
-
-```ts tab="lib/openui.ts" tab-group="instructions"
-export const dashboards = openui.defineDashboard({
-  library: spec,
-  model: "google/gemini-4-neon-free",
-  reasoningEffort: "low",
-  tools: dataTools,
-  instructions: [
-    "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
-    "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
-    "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
-  ].join("\n"),
-  promptOptions: {
-    additionalRules: [
-      "Start every dashboard with a row of KPI cards.",
-      "Add a shop filter when the data covers more than one shop.",
-    ],
-  },
-});
-```
-
-```python tab="app/openui.py" tab-group="instructions"
-dashboards = openui.define_dashboard(
-    library=library,
-    model="google/gemini-4-neon-free",
-    reasoning_effort="low",
-    tools=data_tools,
-    instructions="\n".join(
-        [
-            "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
-            "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
-            "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
-        ]
-    ),
-    prompt_options={
-        "additional_rules": [
-            "Start every dashboard with a row of KPI cards.",
-            "Add a shop filter when the data covers more than one shop.",
-        ],
-    },
-)
-```
-
-Without `promptOptions`, OpenUI's defaults apply. The dashboard library also exports its own, which you can build on. Pass its fields by name, because the whole object is refused:
-
-```ts
-import { promptOptions as library } from "@openuidev/dashboard-library";
-
-promptOptions: {
-  examples: library.examples,
-  additionalRules: [...(library.additionalRules ?? []), "Start every dashboard with a row of KPI cards."],
-},
-```
-
-### Tool rounds
-
-Before the model writes a dashboard, it explores your data and runs each query to check it against the real result. Each round of calls is a tool round, and `maxToolRounds` caps them at 20 by default. Leave this on for most apps, and always for [query tools](/docs/dashboards/data-tools#tools-with-dynamic-output-shape): without a run, the model can't know a query's columns.
-
-Builds go faster when your tools return small results or accept a limit. A call that takes more than 60 seconds during a build reaches the model as a timeout.
-
-The results of these calls go to the model's provider, so [return only what the dashboard needs](/docs/dashboards/data-tools#every-tool). To limit what the model sees further, use one of two settings:
-
-| Setting              | During the build                                                       | Use it when                                                         |
-| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `maxToolRounds: 0`   | The model calls no tools itself, but still runs the scripts it writes. | Raw tool results shouldn't go to the model, but script results can. |
-| `toolChoice: "none"` | One request. No tools or scripts run, so no results go to the model.   | Builds must be fast, or no results may go to the model.             |
-
-```ts tab="TypeScript"
-export const dashboards = openui.defineDashboard({
-  library: spec,
-  model: "google/gemini-4-neon-free",
-  reasoningEffort: "low",
-  tools: dataTools,
-  toolChoice: "none",
-});
-```
-
-```python tab="Python"
-dashboards = openui.define_dashboard(
-    library=library,
-    model="google/gemini-4-neon-free",
-    reasoning_effort="low",
-    tools=data_tools,
-    tool_choice="none",
-)
-```
-
-With `toolChoice: "none"`, the model works only from the prompt and your tools' descriptions and `output` examples, and nothing is checked on your real data before the dashboard is saved. The dashboard still calls your tools each time it opens, so a wrong query shows up there.
-
-With either setting, give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly.
+That's your first dashboard. Next, [connect your own data](/docs/dashboards/create/connect-data), or [edit the dashboard](/docs/dashboards/create/edit) with another prompt. When you want better results, or more control over how dashboards are built, see [Best practices](/docs/dashboards/best-practices).

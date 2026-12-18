@@ -42,7 +42,7 @@ A prompt that lists sections and charts sets the dashboard's scope: the dashboar
 
 The dashboard model sees only the prompt, not the chat or other dashboards. So the description also tells your agent to edit a dashboard instead of recreating it, and to describe any part of another dashboard it wants to reuse.
 
-`dashboards.tools()` already gives your agent this guidance in its create tool. When you write your own create tool, put it in the `prompt` parameter's description:
+If your own code writes the prompts, the same advice applies. `dashboards.tools()` already gives your agent this guidance in its create tool. When you write your own create tool, put it in the `prompt` parameter's description:
 
 ```ts tab="lib/agent.ts"
 const createArgs = z.object({
@@ -76,13 +76,94 @@ Help it get complex queries right:
 - **Give it your definitions.** Terms such as "active customer" or "net revenue" have one meaning in your product. Put the ones that hold for every user in `instructions`, and the ones from the conversation in the prompt.
 - **Name the data, not the query.** Tables, how they join, and which columns hold money or dates help more than SQL in the prompt.
 
-```ts tab="lib/openui.ts"
+`promptOptions` sits next to `instructions`, and holds your rules for how every dashboard should be built, such as layout conventions. Both are the same for every user, so anything that differs per user stays in the prompt:
+
+```ts tab="lib/openui.ts" tab-group="instructions"
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
   reasoningEffort: "low",
   tools: dataTools,
-  instructions:
-    "Revenue is in USD cents and excludes refunded orders. An active customer ordered in the last 30 days. Weeks start on Monday.",
+  instructions: [
+    "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+    "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+    "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+  ].join("\n"),
+  promptOptions: {
+    additionalRules: [
+      "Start every dashboard with a row of KPI cards.",
+      "Add a shop filter when the data covers more than one shop.",
+    ],
+  },
 });
 ```
+
+```python tab="app/openui.py" tab-group="instructions"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    instructions="\n".join(
+        [
+            "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+            "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+            "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+        ]
+    ),
+    prompt_options={
+        "additional_rules": [
+            "Start every dashboard with a row of KPI cards.",
+            "Add a shop filter when the data covers more than one shop.",
+        ],
+    },
+)
+```
+
+Without `promptOptions`, OpenUI's defaults apply. The dashboard library also exports its own, which you can build on. Pass its fields by name, because the whole object is refused:
+
+```ts
+import { promptOptions as library } from "@openuidev/dashboard-library";
+
+promptOptions: {
+  examples: library.examples,
+  additionalRules: [...(library.additionalRules ?? []), "Start every dashboard with a row of KPI cards."],
+},
+```
+
+## Tool rounds
+
+Before the dashboard model writes a dashboard, it explores your data and runs each query to check it against the real result. Each round of calls is a tool round, and `maxToolRounds` caps them at 20 by default. Leave this on for most apps, and always for [query tools](/docs/dashboards/data-tools#tools-with-dynamic-output-shape): without a run, it can't know a query's columns.
+
+Builds go faster when your tools return small results or accept a limit. A call that takes more than 60 seconds during a build reaches the dashboard model as a timeout.
+
+The results of these calls go to the dashboard model's provider, so [return only what the dashboard needs](/docs/dashboards/data-tools#every-tool). To limit what the model sees further, use one of two settings:
+
+| Setting              | During the build                                                       | Use it when                                                         |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `maxToolRounds: 0`   | The model calls no tools itself, but still runs the scripts it writes. | Raw tool results shouldn't go to the model, but script results can. |
+| `toolChoice: "none"` | One request. No tools or scripts run, so no results go to the model.   | Builds must be fast, or no results may go to the model.             |
+
+```ts tab="TypeScript"
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
+  tools: dataTools,
+  toolChoice: "none",
+});
+```
+
+```python tab="Python"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    tool_choice="none",
+)
+```
+
+With `toolChoice: "none"`, the dashboard model works only from the prompt and your tools' descriptions and `output` examples, and nothing is checked on your real data before the dashboard is saved. The dashboard still calls your tools each time it opens, so a wrong query shows up there.
+
+With either setting, give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly.

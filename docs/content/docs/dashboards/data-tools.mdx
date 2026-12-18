@@ -15,7 +15,7 @@ The dashboard model can plan from `output` alone, so make it a real result: ever
 
 ## Tools with dynamic output shape
 
-The output of a query tool, such as one that runs SQL, depends on the query, so the dashboard model can't know its shape from `output`. It runs each query during the build and writes the dashboard from the real result. Keep the [tool rounds](/docs/dashboards/create#tool-rounds) on for these tools. Say in the description:
+The output of a query tool, such as one that runs SQL, depends on the query, so the dashboard model can't know its shape from `output`. It runs each query during the build and writes the dashboard from the real result. Keep the [tool rounds](/docs/dashboards/best-practices#tool-rounds) on for these tools. Say in the description:
 
 - **The dialect,** with a few functions the dashboard model will need and what it rejects, such as MySQL's `ONLY_FULL_GROUP_BY`.
 - **How to pass values:** as parameters, never written into the query.
