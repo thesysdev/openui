@@ -101,16 +101,6 @@ const prompt = generateSystemPrompt({
 Send OpenUI Cloud the same prompt as above. Cloud reads your library from it, then validates and
 repairs the output against it. Every prompt option works.
 
-`cloud: true` still works. It emits Cloud's managed config block instead of the full prompt and keeps
-only `preamble`, `examples` and `additionalRules`. Without a library it uses Cloud's built-in chat
-library:
-
-```ts
-import { generateSystemPrompt } from "@openuidev/lang-core";
-
-const instructions = generateSystemPrompt({ cloud: true });
-```
-
 Enable managed slides and reports with `artifactTool` from the Cloud subpath:
 
 ```ts
@@ -155,7 +145,7 @@ const merged = mergeStatements(original, patch);
 | Export | Description |
 | :--- | :--- |
 | `generatePrompt(spec)` | Generate a system prompt from a `PromptSpec` (now deprecated) |
-| `generateSystemPrompt(spec)` | Generate a system prompt from `{ library, promptOptions }`. `{ cloud: true }` writes the Autofix config block (Gateway still accepts it). |
+| `generateSystemPrompt(spec)` | Generate a system prompt from `{ library, promptOptions }`. |
 
 **`PromptSpec`** includes component signatures, tool definitions (`ToolSpec[]`), feature flags (`toolCalls`, `bindings`, `editMode`, `inlineMode`), examples, and custom rules.
 
