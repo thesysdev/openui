@@ -1,10 +1,9 @@
-import {
-  FaqSection as MarketingFaqSection,
-  type MarketingFaq,
-} from "../../sections/FaqSection/FaqSection";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { FaqSection as MarketingFaqSection } from "../../sections/FaqSection/FaqSection";
 import styles from "../../sections/FaqSection/FaqSection.module.css";
 
-const FAQS: MarketingFaq[] = [
+const FAQS: { question: string; answer: ReactNode[] }[] = [
   {
     question: "How is OpenUI Review different from tracing tools?",
     answer: [
@@ -35,7 +34,13 @@ const FAQS: MarketingFaq[] = [
   {
     question: "What does OpenUI Review cost?",
     answer: [
-      "Nothing. You pay for ingestion, not for Review: the first 10,000 events are free, and after that it’s $10 per 100,000 events.",
+      <>
+        Nothing. You pay only for ingestion. See{" "}
+        <Link className={styles.noteLink} href="/pricing">
+          pricing
+        </Link>
+        .
+      </>,
     ],
   },
 ];

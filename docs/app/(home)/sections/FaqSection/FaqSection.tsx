@@ -82,7 +82,9 @@ export function FaqSection({
   contact,
   firstOpen = false,
 }: {
-  faqs?: MarketingFaq[];
+  /* Answers may hold links here; MarketingFaq stays plain text for the
+     pages that also emit FAQPage JSON-LD from it. */
+  faqs?: { question: string; answer: ReactNode[] }[];
   title?: string;
   titleId?: string;
   contact?: ReactNode;
