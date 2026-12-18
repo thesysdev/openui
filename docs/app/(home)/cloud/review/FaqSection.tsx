@@ -1,10 +1,9 @@
-import {
-  FaqSection as MarketingFaqSection,
-  type MarketingFaq,
-} from "../../sections/FaqSection/FaqSection";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { FaqSection as MarketingFaqSection } from "../../sections/FaqSection/FaqSection";
 import styles from "../../sections/FaqSection/FaqSection.module.css";
 
-const FAQS: MarketingFaq[] = [
+const FAQS: { question: string; answer: ReactNode[] }[] = [
   {
     question: "How is OpenUI Review different from tracing tools?",
     answer: [
@@ -19,21 +18,29 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "What does OpenUI Review capture?",
+    question: "How do I turn on OpenUI Review?",
+    answer: [
+      "Get your sessions into OpenUI: turn on capture in OpenUI Gateway, or send them through the ingestion API. Review works on every session that comes in, with nothing else to turn on.",
+      "The same sessions also power Reliability Monitoring and the other OpenUI Cloud features.",
+    ],
+  },
+  {
+    question: "What does Gateway capture?",
     answer: [
       "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
-      "Once OpenUI Sessions is on, Gateway captures every request. To leave one out, send a header with it that turns OpenUI Sessions off for that request. Finer controls over what is captured are coming with ingestion and the Observability SDK.",
+      "Once capture is on, Gateway captures every request. To leave one out, send a header with it that turns capture off for that request.",
     ],
   },
   {
     question: "What does OpenUI Review cost?",
-    answer: ["The first 10,000 events are free. After that, it’s $10 per 100,000 events."],
-  },
-  {
-    question: "Do I need OpenUI Gateway?",
     answer: [
-      "Yes, for now. OpenUI Review works through Gateway: route your app’s inference through Gateway, then turn on OpenUI Sessions in the OpenUI Console. It is off until you do.",
-      "A way to use Review without Gateway, through ingestion and the Observability SDK, is coming soon.",
+      <>
+        Nothing. You pay only for ingestion. See{" "}
+        <Link className={styles.noteLink} href="/pricing">
+          pricing
+        </Link>
+        .
+      </>,
     ],
   },
 ];
@@ -42,7 +49,7 @@ export function FaqSection() {
   return (
     <MarketingFaqSection
       faqs={FAQS}
-      titleId="observability-faq"
+      titleId="review-faq"
       firstOpen
       contact={
         <>
