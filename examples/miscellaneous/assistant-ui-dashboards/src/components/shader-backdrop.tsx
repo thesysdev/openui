@@ -2,12 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-// The "agent is working" backdrop: a field of small math symbols rippling on a wave. Same
-// look as the Asciify effect (packed 5x5 glyphs picked by density), but the field is computed
-// on the GPU every frame, so motion is continuous instead of stepping on DOM snapshots.
-// Transparent background; symbols are a subtle grey.
+// The idle backdrop: a field of small "+" glyphs rippling on slow waves, drawn on the GPU.
 
-// One symbol everywhere, so the field reads as a single flat tone: a packed 5x5 "+".
 const GLYPH = 145536;
 
 /** CSS pixels per glyph pixel. A cell is 7 glyph pixels (5 + 1 padding each side). */
@@ -46,9 +42,7 @@ void main () {
   ivec2 local = ivec2(floor((gl_FragCoord.xy - cell * cellPx) / uGlyphPx)) - 1;
   float on = glyphBit(local);
 
-  // One ink at a quiet share of the page's foreground (6% in light, a touch more in dark where
-  // low alpha reads weaker). Flat inside each blob, fading only across its edge; the high
-  // threshold leaves most of the page empty.
+  // One quiet ink, a little stronger in dark mode, where low alpha reads weaker.
   float level = smoothstep(0.66, 0.76, v);
   float alpha = on * uMax * level;
   outColor = vec4(uInk * alpha, alpha);
@@ -109,8 +103,7 @@ export function ShaderBackdrop() {
     observer.observe(canvas);
     resize();
 
-    // The ink is the page's foreground colour, resolved to sRGB through a 1px canvas (theme
-    // tokens can compute to oklab/lab strings), and re-read whenever the theme changes.
+    // The page's foreground colour as sRGB, re-read when the theme changes.
     const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     let ink: [number, number, number] = [0, 0, 0];
     const readInk = () => {

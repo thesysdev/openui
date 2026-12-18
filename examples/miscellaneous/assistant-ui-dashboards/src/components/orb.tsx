@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react";
 import styles from "./orb.module.css";
 
-// A 3×3 lattice of dots that pulses outward from the centre on a round wavefront: the
-// "assistant is working" glyph. Variant S1 of the Orb set, trimmed to that variant.
+// The "assistant is working" glyph: a 3×3 lattice of dots pulsing out from the centre.
 
 /** The stage the geometry is tuned on; --orb-k scales it to `size`. */
 const STAGE = 28;
@@ -14,10 +13,7 @@ const N = 3; // lattice is N×N
 const PITCH = 6; // centre-to-centre spacing in stage px; the dot size is CSS
 const MID = (N - 1) / 2;
 
-/**
- * Per-cell `animation-delay` in ms: distance from the centre, so the pulse radiates on a round
- * wavefront. The centre leads a beat early so the next swell doesn't sit behind the outer fade.
- */
+/** Per-cell delay in ms: distance from the centre, so the pulse radiates outward. */
 function cellDelay(x: number, y: number): number {
   const dx = x - MID;
   const dy = y - MID;

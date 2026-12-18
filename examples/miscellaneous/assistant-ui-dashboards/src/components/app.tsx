@@ -29,21 +29,17 @@ import { localThreadList } from "./threads";
 
 const token = "/api/frontend-token";
 
-// The dashboard tools run in /api/chat (`dashboards.tools()`); the chat shows a card for each call,
-// in the message rather than in the tool-call group. Other tool calls, such as get_dashboard,
-// show in the chat's tool-call group.
+// Dashboard tool calls get a card in the message; other tool calls show in the tool group.
 const dashboardCard = { type: "backend", display: "standalone", render: DashboardCard } as const;
 
 export default function App({ apiBaseUrl }: { apiBaseUrl?: string }) {
-  // Each thread posts to /api/chat, which runs the dashboard tools on the server. Threads are
-  // kept in this browser (src/components/threads.tsx), not in OpenUI Cloud.
+  // Each thread posts to /api/chat; threads are kept in this browser.
   const runtime = useRemoteThreadListRuntime({
     runtimeHook: () => useChatRuntime(),
     adapter: localThreadList,
   });
   return (
-    // The dashboards' renderers and the rail read OpenUI Cloud through this provider: it fetches
-    // the frontend token from /api/frontend-token and refreshes it before it expires.
+    // Renderers and the rail reach OpenUI Cloud with the token from /api/frontend-token.
     <OpenUICloudProvider token={token} apiBaseUrl={apiBaseUrl}>
       <AssistantRuntimeProvider runtime={runtime}>
         <Scopes />
@@ -81,9 +77,8 @@ function Layout() {
   const { open, setPanel } = useOpenDashboard();
   const emptyThread = useAuiState((state) => state.thread.isEmpty);
   const [chatCollapsed, setChatCollapsed] = useState(false);
-  // A fresh chat with nothing open is the start page: the chat takes the whole width. Chats live
-  // in localStorage, so the server can't tell; it renders the start page, which a reload opens
-  // on anyway, and the layout follows the chat once the browser takes over.
+  // A fresh chat with nothing open is the start page. The server can't read localStorage, so it
+  // renders the start page, which a reload opens on anyway.
   const inBrowser = useSyncExternalStore(noSubscribe, isBrowser, isServer);
   const start = !inBrowser || (emptyThread && !open);
 

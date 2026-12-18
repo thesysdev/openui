@@ -25,8 +25,7 @@ export async function POST(request: Request) {
 
   // The chat runs on OpenUI Gateway's Chat Completions API, with the same key as the dashboards.
   const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1` });
-  // create_dashboard, edit_dashboard and get_dashboard, as this user. Streamed, so the card opens
-  // the dashboard as soon as it has an id; the request's signal stops a build when the chat ends.
+  // Streamed, so the card opens the dashboard once it has an id; the signal stops a build.
   const tools = await dashboards.tools(
     { userId: userId() },
     { stream: true, signal: request.signal },
@@ -37,7 +36,6 @@ export async function POST(request: Request) {
     system: chatPrompt,
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    // Calls the dashboard tools the model asks for, then lets it reply.
     stopWhen: stepCountIs(4),
     abortSignal: request.signal,
   });

@@ -2,13 +2,8 @@ import { ToolExecutionError, type DataTool } from "@openuidev/server";
 import { z } from "zod";
 import { cached } from "./cache";
 
-// Our World in Data: charts on how countries change, such as GDP, population, life expectancy,
-// CO2 or internet use, most of them yearly and going back decades. Each chart's data is a public
-// CSV with no key. The tool loads a chart's whole CSV once, then filters it.
-//
-// The dashboard model builds without calling tools (toolChoice "none"), so it never sees a
-// response before it writes a dashboard's scripts: the charts are listed here, and every chart
-// comes back in the same shape, with its main column as `value`.
+// Our World in Data's public chart CSVs, no key. A chart loads once, then is filtered here.
+// The dashboard model builds without calling tools, so charts are listed and share one shape.
 
 const SITE = "https://ourworldindata.org";
 const TTL = 6 * 60 * 60_000;
@@ -42,7 +37,7 @@ async function get(path: string, signal: AbortSignal): Promise<string> {
   return response.text();
 }
 
-/** Charts checked to be yearly, by country, with one main column: slug, what it is, its unit. */
+/** Yearly, by-country charts with one main column: slug, what it is, unit. */
 const CHARTS = [
   [
     "gdp-per-capita-worldbank",
@@ -77,7 +72,7 @@ const CHARTS = [
   ],
 ] as const;
 
-/** Splits CSV into rows of fields. Names such as "Less developed regions, excluding China" are quoted. */
+/** Splits CSV into rows of fields, honouring quoted commas. */
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];

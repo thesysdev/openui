@@ -3,9 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
-// The status notch: a thin sky band across the top of its container with a pill hanging from
-// it, joined by concave fillets so band and pill read as one shape. It slides down when shown
-// and slides back up when hidden, then unmounts. Positioned absolutely; never shifts layout.
+// The status notch: a band across the top with a pill hanging from it, sliding in and out.
 
 const TINT = "color-mix(in srgb, #38bdf8 16%, var(--background))";
 const EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";

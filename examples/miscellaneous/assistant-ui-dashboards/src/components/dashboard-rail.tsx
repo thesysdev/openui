@@ -19,9 +19,7 @@ import { forwardRef, useRef, useState, type ButtonHTMLAttributes, type CSSProper
 import { useOpenDashboard } from "./dashboard";
 import { useOpenChatOf } from "./threads";
 
-// The left rail: new dashboard on top, then the user's dashboards. Collapsed it is a column of
-// 36px squares in a 56px rail; hovering opens it over the page. Icons sit 16px from the edge
-// both ways, so they don't move when it opens.
+// The left rail: 36px items in a 56px column that opens over the page on hover.
 
 const KINDS: { match: RegExp; icon: LucideIcon }[] = [
   { match: /top|best|leaderboard/i, icon: Trophy },
@@ -99,10 +97,7 @@ const RailItem = forwardRef<HTMLButtonElement, RailItemProps>(function RailItem(
   );
 });
 
-/**
- * A list's dashboards as of its last finished load. While a list reloads it shows every cached
- * dashboard, so the rail would shuffle and settle back.
- */
+/** A list's last settled rows, so the rail doesn't shuffle while it reloads. */
 function useSettled<T>({ artifacts, isLoading }: { artifacts: T[]; isLoading: boolean }): T[] {
   const settled = useRef<T[]>([]);
   if (!isLoading) settled.current = artifacts;

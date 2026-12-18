@@ -7,8 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { library } from "../library";
 import { rememberChat, rememberChatOf } from "./threads";
 
-// Dashboards open in the main area, in the renderer's own panel: each one's renderer is passed
-// the main area's element as `renderInHtmlElement`, and its card stays in the chat.
+// Dashboards open in the main area, in the renderer's own panel (`renderInHtmlElement`).
 
 const interpreter = { url: "/api/interpreter" };
 
@@ -27,8 +26,7 @@ export function OpenDashboardProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<Open | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
 
-  // A chat that starts while a dashboard picked from the rail is open becomes that dashboard's
-  // chat, so picking the dashboard again opens it. A chat gets its id when it sends its first message.
+  // A new chat started on a dashboard from the rail becomes that dashboard's chat.
   const chatId = useAuiState((state) => state.threadListItem.remoteId);
   const chatBefore = useRef(chatId);
   useEffect(() => {
@@ -50,12 +48,7 @@ const idOf = (response?: string) => response?.match(/artifact_id=(art_[A-Za-z0-9
 
 type DashboardToolProps = ToolCallMessagePartProps<{ title?: string; id?: string }, unknown>;
 
-/**
- * The chat's card for a create_dashboard or edit_dashboard call: the renderer's preview card,
- * which opens the dashboard in the main area. A call you watch opens it by itself, a new
- * dashboard as soon as the call starts (the panel shows the build until it streams), an edit
- * with its result. A card from a chat's history waits for a click.
- */
+/** The renderer's preview card for a dashboard call. A live call opens its dashboard by itself. */
 export function DashboardCard(props: DashboardToolProps) {
   const { toolName, toolCallId, result, isError, status } = props;
   const { open, setOpen, panel } = useOpenDashboard();

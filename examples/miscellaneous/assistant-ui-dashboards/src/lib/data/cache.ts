@@ -1,5 +1,4 @@
-// A small in-memory cache, so a dashboard opened again, or several queries asking for the same
-// thing, don't query the database again.
+// In-memory cache, so repeat queries don't hit the source again.
 
 const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
 

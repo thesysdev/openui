@@ -8,9 +8,8 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { useCallback, useMemo } from "react";
 
-// The chat is yours to keep: this example keeps it in the browser's localStorage. Swap these
-// helpers for your own database to keep threads on your server. OpenUI Cloud only builds and
-// stores the dashboards.
+// Chats live in localStorage; swap these helpers for your own database. OpenUI Cloud stores
+// only the dashboards.
 const PREFIX = "assistant-ui-dashboards";
 
 type StoredThread = {
@@ -52,10 +51,7 @@ export function rememberChat(response: string, remoteId: string) {
   if (artifactId) rememberChatOf(artifactId, remoteId);
 }
 
-/**
- * The chat a dashboard was made in. A dashboard from before its chat was remembered is found in
- * the stored chats, by the create_dashboard result that names it, and remembered then.
- */
+/** The chat a dashboard was made in, found in the stored chats if it wasn't remembered. */
 function chatOf(artifactId: string): string | undefined {
   const known = read<string | null>(`chat-of:${artifactId}`, null);
   if (known && threads()[known]) return known;
@@ -68,10 +64,7 @@ function chatOf(artifactId: string): string | undefined {
   return found;
 }
 
-/**
- * Opens the chat a dashboard was made in. A dashboard with no chat gets an empty one; the chat
- * becomes its chat once you send a message there (OpenDashboardProvider).
- */
+/** Opens the chat a dashboard was made in, or an empty one. */
 export function useOpenChatOf() {
   const aui = useAui();
   return useCallback(

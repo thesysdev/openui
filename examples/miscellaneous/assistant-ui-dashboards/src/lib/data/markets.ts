@@ -2,18 +2,13 @@ import { ToolExecutionError, type DataTool } from "@openuidev/server";
 import { z } from "zod";
 import { cached } from "./cache";
 
-// Market prices from biquote: live quotes and recent candles for about 280 forex pairs, crypto,
-// metals, indices and stocks, with no key. Prices are a broker feed's mid price, not an
-// exchange's official close, and candles aren't an archive: daily ones go back 500 days.
+// Market prices from biquote, no key: a broker feed's mid prices, with 500 days of daily candles.
 
 const API = "https://biquote.io/api";
 const TTL = 60_000;
 const TIMEOUT_MS = 10_000;
 
-/**
- * The symbols dashboards can use, each with the full 500 days of daily candles. The dashboard
- * model builds without calling tools (toolChoice "none"), so it can't search: they're listed.
- */
+/** Listed, since the dashboard model builds without calling tools and can't search. */
 const SYMBOLS =
   "Symbols: crypto BTCUSD, ETHUSD; metals and oil XAUUSD (gold), XAGUSD (silver), XAUEUR and XAUGBP (gold in euros and pounds), USOIL (WTI oil), UKOIL (Brent oil), USD per barrel; indices US500 (S&P 500), US30 (Dow Jones), USTEC (Nasdaq 100), DE30 (DAX), UK100 (FTSE 100), JP225 (Nikkei 225); currencies EURUSD, GBPUSD, AUDUSD (US dollars per unit), USDJPY, USDCHF, USDCAD, USDTRY, USDARS, USDBRL, USDMXN, USDZAR (units per US dollar), DXY (US dollar index); US stocks by ticker, such as AAPL, MSFT, NVDA or TSLA.";
 
