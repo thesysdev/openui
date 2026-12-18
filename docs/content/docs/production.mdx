@@ -1,88 +1,54 @@
 ---
-title: OpenUI in production
-description: Track generation failures, fix invalid OpenUI Lang, and keep model requests working in production.
+title: OpenUI Cloud
+description: Optional tools to improve your agent from what happens in production.
 ---
 
-import { GatewayReliabilityVisualization } from "@/components/gateway-reliability-visualization";
+OpenUI is free and open source, and runs anywhere. OpenUI Cloud helps you improve your agent in production.
 
-Running Generative UI reliably in production takes more than getting an interface to render once. Models can use unknown components, supply invalid properties, leave references unresolved, or stop before completing a response. Model Provider outages can also interrupt generation.
+An agent needs every interface to work, and every user to get what they came for. New models, prompt changes, and new user requests can break either. OpenUI Cloud shows you where your agent falls short and helps you fix it.
 
-In our [**reliability benchmark**](/blog/generative-ui-benchmark), OpenUI achieved the highest overall structural validity and the fewest blank screens among the tested frameworks, but no framework was error-free.
+## Connect your data
 
-Production applications need ways to track these failures, fix invalid output, and recover from provider interruptions. OpenUI provides the following tools:
+- **[Gateway](/docs/gateway):** one OpenAI-compatible endpoint to hundreds of models. Change your base URL, and Gateway tracks every error. It also captures every session for Review.
+- **[Observability SDK](/docs/observability-sdk):** tracks every request from your own setup, not only errors.
 
-<Cards>
-  <Card title="Gateway" href="/docs/gateway">
-    OpenRouter for Generative UI. Access models across providers with automatic fallbacks and
-    correction of invalid OpenUI Lang during streaming.
-  </Card>
-  <Card title="Autofix" href="/docs/autofix">
-    Fix invalid OpenUI Lang while keeping your existing model provider and inference setup.
-  </Card>
-  <Card title="Reliability Monitoring" href="/docs/reliability">
-    Track generation failures, investigate affected interfaces, and identify recurring errors.
-  </Card>
-</Cards>
+## Capabilities
 
-## Gateway
+### Reliability
 
-OpenUI Gateway provides a unified API to access models across providers through a single endpoint. It sits between your application and the LLM, validates generated OpenUI Lang, and fixes errors as the response streams to your application. It also provides automatic provider fallbacks.
+Ship OpenUI with confidence. See every error your logs miss, the request behind it, and why it keeps recurring. See [Reliability](/docs/reliability).
 
-<GatewayReliabilityVisualization />
+### Review
 
-Integrate OpenUI Gateway with your existing backend stack, including LangGraph, Vercel AI SDK, or the OpenAI SDK. Gateway provides OpenAI-compatible Chat Completions and Responses APIs:
+See how users interact with your agent. Browse sessions, annotate responses with your team, and trace each answer step by step. See [Review](/docs/review).
 
-<Tabs items={["Chat Completions", "Responses API"]}>
-  <Tab value="Chat Completions">
-    ```ts title="server.ts"
-    import OpenAI from "openai";
+## Improve your agent
 
-    const gateway = new OpenAI({
-      apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1",
-    });
+- **[Autofix](/docs/autofix):** fixes broken generations as they stream, before users see them. On by default with Gateway, or call it as an API.
+- **[Fix with your agent](/docs/reliability/debug#fix-with-your-agent):** gives your coding agent a prompt with the full context of an error.
 
-    const completion = await gateway.chat.completions.create({
-      model: "openai/gpt-6.2-sol",
-      messages: [
-        { role: "user", content: "Compare quarterly revenue by region." },
-      ],
-      stream: true,
-    });
-    ```
+## FAQ
 
-  </Tab>
-  <Tab value="Responses API">
-    ```ts title="server.ts"
-    import OpenAI from "openai";
-
-    const gateway = new OpenAI({
-      apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1",
-    });
-
-    const response = await gateway.responses.create({
-      model: "openai/gpt-6.2-sol",
-      input: "Compare quarterly revenue by region.",
-      stream: true,
-    });
-    ```
-
-  </Tab>
-</Tabs>
-
-Learn more in the [OpenUI Gateway docs](/docs/gateway).
-
-## Autofix
-
-When you call a model provider directly, invalid OpenUI Lang reaches your application without any correction. The Autofix API fixes it while you keep your existing inference setup. After generation completes, validate the output with the OpenUI Lang parser. If validation fails, send the generation, component specification, and conversation context to Autofix, which returns corrected OpenUI Lang.
-
-Learn more in the [Autofix docs](/docs/autofix).
-
-## Reliability Monitoring
-
-Fixing errors keeps interfaces working, but it doesn't tell you why they fail. Reliability Monitoring tracks how often generated interfaces fail and which errors recur, with insights into how to fix them. Inspect the affected OpenUI Lang to find the root cause, then improve your component library, system prompt, or model selection.
-
-Monitoring is automatically enabled for Gateway generations and Autofix requests. If you use neither, connect the Observability SDK to track parsing and rendering errors in your application.
-
-Learn more in the [Reliability Monitoring docs](/docs/reliability).
+<Accordions type="single">
+  <Accordion title="Do I need OpenUI Cloud to use OpenUI?">
+    No. OpenUI is free and open source, and works with any model and any framework. OpenUI Cloud is
+    optional.
+  </Accordion>
+  <Accordion title="Do I need Gateway?">
+    Not for Reliability. If you run your own inference, use [Autofix](/docs/autofix) to fix broken
+    generations and the [Observability SDK](/docs/observability-sdk) to see your full failure rate.
+    Review runs through Gateway for now.
+  </Accordion>
+  <Accordion title="Can I keep my provider credits?">
+    Yes. Use Gateway with [your own keys](/docs/gateway/byok), and your provider bills you as it
+    does today.
+  </Accordion>
+  <Accordion title="I already run a gateway such as Portkey. Can I use OpenUI Gateway?">
+    Yes. Gateway is OpenAI-compatible, so it sits behind yours, and your routing and caching stay as
+    they are.
+  </Accordion>
+  <Accordion title="How do I find out how often my output breaks?">
+    Install the [Observability SDK](/docs/observability-sdk) to track every request. Gateway alone
+    tracks errors, not the requests that worked.
+  </Accordion>
+</Accordions>

@@ -1,5 +1,5 @@
 import { createPageMetadata } from "@/lib/page-metadata";
-import { OBSERVABILITY_SETUP_PROMPT } from "@/lib/setup-prompts";
+import { REVIEW_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { ArrowUpRight } from "lucide-react";
 import { AgentPicker } from "../../components/AgentPicker/AgentPicker";
 import { BevelButton } from "../../components/Button/BevelButton";
@@ -70,11 +70,7 @@ const TRUST_ITEMS: GridFeature[] = [
 function Actions({ className = "" }: { className?: string }) {
   return (
     <div className={`${gatewayStyles.ctaGroup} ${className}`}>
-      <AgentPicker
-        command={OBSERVABILITY_SETUP_PROMPT}
-        runner={false}
-        className={styles.agentButton}
-      />
+      <AgentPicker command={REVIEW_SETUP_PROMPT} runner={false} className={styles.agentButton} />
       <BevelButton
         href={DEMO}
         external
@@ -136,7 +132,7 @@ export default function ObservabilityPage() {
               agent.
             </>
           }
-          prompt={OBSERVABILITY_SETUP_PROMPT}
+          prompt={REVIEW_SETUP_PROMPT}
           primary={{
             title: (
               <>
@@ -172,7 +168,7 @@ export default function ObservabilityPage() {
               Add <span className={styles.fixPulse}>feedback</span> in context, on any session.
             </>
           }
-          prompt={OBSERVABILITY_SETUP_PROMPT}
+          prompt={REVIEW_SETUP_PROMPT}
           primary={{
             title: (
               <>
@@ -202,7 +198,7 @@ export default function ObservabilityPage() {
               Deep dive with <span className={own.tracePulse}>traces</span>.
             </>
           }
-          prompt={OBSERVABILITY_SETUP_PROMPT}
+          prompt={REVIEW_SETUP_PROMPT}
           primary={{
             title: (
               <>
@@ -232,7 +228,7 @@ export default function ObservabilityPage() {
               Turn findings into <span className={own.agentPulse}>fixes</span>.
             </>
           }
-          prompt={OBSERVABILITY_SETUP_PROMPT}
+          prompt={REVIEW_SETUP_PROMPT}
           primary={{
             title: (
               <>

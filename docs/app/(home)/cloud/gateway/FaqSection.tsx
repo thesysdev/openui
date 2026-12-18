@@ -47,8 +47,8 @@ const FAQS: MarketingFaq[] = [
   {
     question: "What else can I turn on with Gateway?",
     answer: [
-      "Gateway already includes Autofix and Reliability Monitoring.",
-      "Turn on capture to get OpenUI Review: see every session your users had, comment on any answer with your team, and trace it back to the model call.",
+      "Gateway already includes Autofix and Reliability.",
+      "It also captures every session for OpenUI Review: see every session your users had, comment on any answer with your team, and trace it back to the model call.",
     ],
   },
 ];

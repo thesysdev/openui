@@ -141,6 +141,11 @@ const config = {
         permanent: true,
       },
       {
+        source: "/docs/reliability/optimizing",
+        destination: "/docs/reliability/debug",
+        permanent: true,
+      },
+      {
         source: "/docs/observability",
         destination: "/docs/reliability",
         permanent: false,
