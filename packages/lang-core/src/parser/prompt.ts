@@ -558,6 +558,11 @@ const RESTRICTED_SLOT = /[:|] @[A-Z]/;
 // `type?: "a" | "b" = "b"`: a default printed after an argument's type
 const DEFAULT_IN_SIGNATURE = /[^=!<>]= /;
 
+// A signature without its description and string literals: `= ` there is a default
+function argumentsOf(line: string): string {
+  return line.split(" — ")[0]!.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+}
+
 /** Heading of the component signatures section. */
 const SIGNATURES_HEADER = "## Component Signatures";
 
@@ -661,7 +666,7 @@ function generateComponentSignatures(
     ...Object.values(spec.actions ?? {}),
   ].map((c) => c.signature ?? "");
   const types = namedTypeLines(spec);
-  if ([...signatures, ...types].some((line) => DEFAULT_IN_SIGNATURE.test(line))) {
+  if ([...signatures, ...types].some((line) => DEFAULT_IN_SIGNATURE.test(argumentsOf(line)))) {
     lines.push("`= value` after an argument is the value used when it is left out.");
   }
   if (flags.usesActionExpression) {

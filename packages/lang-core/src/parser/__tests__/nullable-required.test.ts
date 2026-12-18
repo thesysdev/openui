@@ -71,6 +71,29 @@ describe("a required prop whose schema allows null", () => {
   });
 });
 
+describe("a record with enum keys and nullable values", () => {
+  const Chart = defineComponent({
+    name: "Chart",
+    description: "",
+    props: z.object({ byDay: z.record(z.enum(["mon", "tue"]), z.number().nullable()) }),
+    component: null,
+  });
+  const chartSchema = createLibrary({ root: "Chart", components: [Chart] }).toJSONSchema();
+  const parseChart = (program: string) => createParser(chartSchema, "Chart").parse(program);
+
+  it("accepts null for a key, as zod does", () => {
+    const result = parseChart("root = Chart({mon: 1, tue: null})");
+    expect(result.meta.errors).toEqual([]);
+    expect(result.root?.props).toEqual({ byDay: { mon: 1, tue: null } });
+  });
+
+  it("still requires every key, as zod does", () => {
+    expect(parseChart("root = Chart({mon: 1})").meta.errors.map((e) => e.code)).toContain(
+      "missing-required",
+    );
+  });
+});
+
 describe("allowsNull", () => {
   it("reads the ways a JSON schema allows null", () => {
     expect(allowsNull({ type: "null" })).toBe(true);

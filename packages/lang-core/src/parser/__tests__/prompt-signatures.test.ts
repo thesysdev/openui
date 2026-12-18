@@ -260,3 +260,44 @@ describe("final review cases", () => {
     expect(lib.prompt()).toContain("Opts = {t?: string}");
   });
 });
+
+describe("QA cases", () => {
+  it("leaves out a default that reads the clock, even within one millisecond", () => {
+    const C = defineComponent({
+      name: "C",
+      description: "",
+      props: z.object({
+        at: z.string().default(() => new Date().toISOString()),
+        n: z.number().default(3),
+      }),
+      component: null,
+    });
+    const lib = createLibrary({ root: "C", components: [C] });
+    expect(lib.prompt()).toContain("C(at?: string, n?: number = 3)");
+    expect(new Date().getFullYear()).toBeGreaterThan(2000);
+  });
+
+  it("prints the `= value` line only for real defaults", () => {
+    const C = defineComponent({
+      name: "C",
+      description: "Shows E = mc² and other formulas",
+      props: z.object({ f: z.enum(["a = b", "c"]) }),
+      component: null,
+    });
+    expect(createLibrary({ root: "C", components: [C] }).prompt()).not.toContain("`= value`");
+  });
+
+  it("leaves out a clock default inside a named type too", () => {
+    const opts = z.object({ at: z.string().default(() => new Date().toISOString()) });
+    tagSchemaId(opts, "Opts");
+    const C = defineComponent({
+      name: "C",
+      description: "",
+      props: z.object({ o: opts }),
+      component: null,
+    });
+    expect(createLibrary({ root: "C", components: [C] }).prompt()).toContain(
+      "Opts = {at?: string}",
+    );
+  });
+});

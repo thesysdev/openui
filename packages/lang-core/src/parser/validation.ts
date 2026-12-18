@@ -284,7 +284,9 @@ function validateObjectValue(
   if (!ctx.partial) {
     for (const key of required) {
       const present = key in obj;
-      if (present && obj[key] === null && allowsNull(props[key])) continue;
+      // A record's keys (`z.record(z.enum(...), ...)`) take their schema from additionalProperties
+      const keySchema = props[key] ?? s["additionalProperties"];
+      if (present && obj[key] === null && allowsNull(keySchema)) continue;
       if (!present || obj[key] == null) {
         const fallback = getSchemaDefaultValue(props[key]);
         if (fallback !== undefined) {
