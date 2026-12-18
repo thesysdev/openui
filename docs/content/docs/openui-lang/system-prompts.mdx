@@ -11,9 +11,9 @@ The system prompt tells the LLM how to output valid OpenUI Lang. Generate a seri
 | :----------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
 | CLI          | The prompt is the same for every request.                                       | `npx @openuidev/cli@latest generate ./src/library.ts --out system-prompt.txt`, then send the file's text. |
 | Your backend | The prompt needs tools, `editMode`, `inlineMode`, or other per-request options. | `generateSystemPrompt({ library: librarySpec, promptOptions })`                                           |
-| Gateway      | Your backend calls models through Gateway. Gateway builds the prompt.           | `generateSystemPrompt({ cloud: true, library: librarySpec })`                                             |
+| Gateway      | Your backend calls models through Gateway. The prompt is the same as above.     | `generateSystemPrompt({ library: librarySpec, promptOptions })`                                           |
 
-Gateway accepts only `preamble`, `examples`, and `additionalRules` in `promptOptions`. It drops every other option: `tools`, `toolExamples`, `toolCalls`, `bindings`, `builtinFunctions`, `editMode`, and `inlineMode`. For `Query`, `Mutation`, or edit mode, build the prompt in your backend.
+Gateway takes the same prompt you would send to any model provider. It reads your library from the prompt, then validates and repairs the model's output against it. Every prompt option works, including `tools`, `editMode`, and `inlineMode`.
 
 The sections below cover each path.
 
@@ -102,29 +102,7 @@ A React library does not declare tools, so pass them in `tools`: each is a `Tool
 
 ### Gateway and Autofix
 
-Pass `cloud: true` with the generated library specification to emit a configuration block for Gateway or Autofix. Gateway uses it to build the system prompt. Autofix uses it to validate and repair generated OpenUI Lang against your component library. The option name is kept for compatibility.
-
-For Gateway requests, `instructions` adds extra prose after the configuration block.
-
-```ts
-import { generateSystemPrompt } from "@openuidev/lang-core";
-import librarySpec from "./generated/system-prompt.spec.json";
-
-const instructions = generateSystemPrompt({
-  cloud: true,
-  library: librarySpec,
-});
-```
-
-Gateway accepts `preamble`, `examples`, and `additionalRules`:
-
-```ts
-const instructions = generateSystemPrompt({
-  cloud: true,
-  library: librarySpec,
-  promptOptions: { preamble: "You build dashboards for Acme." },
-});
-```
+Send Gateway the prompt that `generateSystemPrompt({ library, promptOptions })` returns, as you would send it to any model provider. Gateway reads your library from it, then validates and repairs the generated OpenUI Lang against it.
 
 See the [Generative UI Quickstart](/docs/gateway/generate-openui-lang) for the Gateway workflow, or the [Autofix API](/docs/autofix) to repair output from your existing model integration.
 

@@ -13,8 +13,9 @@ const STEPS: CloudIntegrationStep[] = [
       "Use the Gateway endpoint as your base URL and choose any provider/model identifier.",
   },
   {
-    title: "Enable Gateway in your prompt",
-    description: "Include your component schema so Gateway can validate each response.",
+    title: "Keep your system prompt",
+    description:
+      "Send the same prompt as before. Gateway reads your components from it and validates each response.",
   },
 ];
 
@@ -26,7 +27,7 @@ const GATEWAY_EXAMPLE = `const client = new OpenAI({
 const response = await client.chat.completions.create({
   model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system", content: generatePrompt({ cloud: true }) },
+    { role: "system", content: generateSystemPrompt({ library, promptOptions }) },
     ...messages,
   ],
 });`;

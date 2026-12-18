@@ -35,10 +35,12 @@ import library from "./openui.spec.json";
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   stream: true,
 });
 ```
+
+To validate against the specification itself instead of the library in `instructions`, add `openui: { library }` to the request, as on [Chat Completions](/docs/gateway/api/chat-completions#send-the-library-explicitly).
 
 Relay the response stream through your server route without changing its event shape. In the browser, configure the appropriate [Agent Interface adapter and message format](/docs/agent/reference/adapters-and-formats) for the Responses stream.
 
@@ -56,14 +58,14 @@ Choose one state model for each application flow:
 const first = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   store: true,
 });
 
 const followUp = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Focus on Europe and explain the change.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   previous_response_id: first.id,
   store: true,
 });

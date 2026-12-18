@@ -39,7 +39,7 @@ import library from "./openui.spec.json";
 const completion = await gateway.chat.completions.create({
   model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
+    { role: "system", content: generateSystemPrompt({ library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
   ],
   stream: true,
@@ -47,6 +47,38 @@ const completion = await gateway.chat.completions.create({
 ```
 
 The assistant message contains OpenUI Lang. When the request is configured for OpenUI generation, the Gateway validates and corrects that language while it streams.
+
+### Send the library explicitly
+
+`openui.library` takes the specification itself, the same `openui.spec.json`. Gateway validates against it instead of reading the library from your prompt. Use it when your agent framework assembles or edits the system prompt; the prompt must still describe your components. Send the field on every request, including later turns:
+
+```ts title="server.ts"
+// Build the request first: TypeScript accepts the extra field on a variable
+const request = {
+  model: "openai/gpt-6.2-sol",
+  messages: [
+    {
+      role: "system" as const,
+      content: `${generateSystemPrompt({ library })}\n\nYou are a sales analyst.`,
+    },
+    { role: "user" as const, content: "Compare quarterly revenue by region." },
+  ],
+  stream: true as const,
+  openui: { library },
+};
+const completion = await gateway.chat.completions.create(request);
+```
+
+```python title="server.py"
+completion = gateway.chat.completions.create(
+    model="openai/gpt-6.2-sol",
+    messages=messages,
+    stream=True,
+    extra_body={"openui": {"library": library}},
+)
+```
+
+The request reaches the model unchanged. An invalid specification returns `400`. Use a `provider/model` id with this field.
 
 ## Plain text requests
 

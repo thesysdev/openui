@@ -3,7 +3,7 @@ import { generateSystemPrompt } from "@openuidev/lang-core";
 import spec from "../generated/spec.json";
 import { amenities, guestRatings } from "./trivago";
 
-// Gateway expects prompt options beside the library, not inside chatLibrary.
+// generateSystemPrompt takes prompt options beside the library.
 const { promptOptions, ...library } = spec;
 
 const addDays = (date: string, days: number) =>
@@ -59,7 +59,6 @@ export function bookingPrompt(today: string) {
     timeZone: "UTC",
   });
   return generateSystemPrompt({
-    cloud: true,
     library,
     promptOptions: {
       ...promptOptions,

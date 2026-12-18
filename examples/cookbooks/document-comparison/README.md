@@ -59,7 +59,7 @@ Try:
 | `src/components/comparison-chat.tsx`  | Agent Interface, chat transport, thread storage, sidebar, and Documents route |
 | `src/components/document-library.tsx` | The Documents page                                                            |
 
-`npm run generate` creates the ignored component specification before dev/build/verify. The server passes that specification to `generateSystemPrompt({ cloud: true, library: spec, promptOptions })`, and Agent Interface renders responses with the same component library.
+`npm run generate` creates the ignored component specification before dev/build/verify. The server passes that specification to `generateSystemPrompt({ library, promptOptions })`, and Agent Interface renders responses with the same component library.
 
 ## Documents
 
