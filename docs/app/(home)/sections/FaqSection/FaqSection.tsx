@@ -51,12 +51,12 @@ export const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    /* The same answer both product pages give, so the advice does not change
-       with the door you came in through. */
-    question: "Do I need both Gateway and Observability?",
+    /* Cloud is optional: OpenUI works without it. Each feature has its own
+       page, so this names them rather than a single product. */
+    question: "What does OpenUI Cloud add?",
     answer: [
-      "No. They work independently.",
-      "We recommend using both. Gateway makes generated UI more reliable. Observability shows what users experienced and whether it worked.",
+      "OpenUI works on its own. OpenUI Cloud adds features for teams running Generative UI in production, each with its own page.",
+      "Reliability monitors every render and autofixes broken UI. Review shows every session your users had, lets your team comment on any answer, and traces it back to the model call.",
     ],
   },
   {
@@ -82,7 +82,9 @@ export function FaqSection({
   contact,
   firstOpen = false,
 }: {
-  faqs?: MarketingFaq[];
+  /* Answers may hold links here; MarketingFaq stays plain text for the
+     pages that also emit FAQPage JSON-LD from it. */
+  faqs?: { question: string; answer: ReactNode[] }[];
   title?: string;
   titleId?: string;
   contact?: ReactNode;
