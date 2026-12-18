@@ -784,32 +784,15 @@ export function generateSystemPrompt(spec: SystemPromptSpec | PromptSpec): strin
     recordSystemPromptGeneration(spec, "legacy_prompt_spec");
     return prompt;
   }
-  // `openui generate --spec` writes the library's prompt options into the spec itself
+  // `openui generate --spec` writes the library's prompt options into the spec
+  // itself; options passed as `promptOptions` override them key by key
   const { promptOptions: fromSpec, ...library } = spec.library as LibrarySpec & {
     promptOptions?: SystemPromptOptions;
   };
-  if (
-    fromSpec &&
-    spec.promptOptions &&
-    canonicalJson(fromSpec) !== canonicalJson(spec.promptOptions)
-  ) {
-    throw new Error(
-      "[generateSystemPrompt] Different promptOptions cannot be set both inside the spec (your library's `promptOptions` export) and at the root (the `promptOptions` option). Please drop one.",
-    );
-  }
-  const merged: PromptSpec = { ...library, ...(spec.promptOptions ?? fromSpec) };
+  const merged: PromptSpec = { ...library, ...fromSpec, ...spec.promptOptions };
   const prompt = generatePrompt(merged);
   recordSystemPromptGeneration(merged, "library_spec");
   return prompt;
-}
-
-// The same value however its keys are ordered
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
-      : v,
-  );
 }
 
 function isCloudSpec(
