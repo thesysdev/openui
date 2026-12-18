@@ -53,10 +53,10 @@ function Scopes() {
   const config = AuiConfig({
     tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
+      "Life expectancy and GDP per person in the G7 since 1990",
+      "Bitcoin, Ethereum and gold: live prices, and how they've moved this year",
+      "Nvidia, Apple, Microsoft and Tesla: live prices, and which is up most this year",
       "Did the lira, peso and real fall faster than prices rose at home?",
-      "Today's oil price against 160 years of oil prices, adjusted for inflation",
-      "Has gold kept up with inflation in the US, UK and Japan this year?",
-      "G7 currencies against the dollar this year, next to each country's inflation",
     ]),
   });
   return (
@@ -147,7 +147,7 @@ function Waiting() {
       <Notch
         show={running}
         icon={<LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" />}
-        label="Thinking…"
+        label="Working on it…"
       />
       <ShaderBackdrop />
     </div>
