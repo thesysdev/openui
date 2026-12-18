@@ -1,5 +1,5 @@
 ---
-title: Generate a dashboard
+title: Create a dashboard
 description: Create a dashboard from a title and a prompt with dashboards.create.
 ---
 
@@ -88,6 +88,6 @@ For example, "revenue by plan for the finance team, from the `subscriptions` tab
 
 ## When the dashboard is saved
 
-The dashboard is saved as soon as its build starts, with its title and no content yet. From then on, it's in the [dashboard list](/docs/dashboards/manage/list), and it can be [shared](/docs/dashboards/manage/sharing), renamed, or [rendered](/docs/dashboards/render) by id, which streams the build. Its content is saved when generation finishes. Until then, an [edit](/docs/dashboards/edit) is rejected with a 409.
+The dashboard is saved as soon as its build starts, with its title and no content yet. From then on, it's in the [dashboard list](/docs/dashboards/manage/list), and it can be [shared](/docs/dashboards/manage/sharing), renamed, or [rendered](/docs/dashboards/render) by id, which streams the build. Its content is saved when generation finishes. Until then, an [edit](/docs/dashboards/generate/edit) is rejected with a 409.
 
 If generation fails, `create` resolves with a response that says why, the renderer shows the error in its `Error` slot, and the new dashboard is deleted. Errors before generation starts, such as a missing `userId`, reject the `create` call with an `OpenUIApiError` that has a `code` and an HTTP `status`.

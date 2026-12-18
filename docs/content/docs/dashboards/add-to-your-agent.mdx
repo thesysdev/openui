@@ -8,7 +8,7 @@ description: Give your agent the dashboard tools with dashboards.tools(), and re
 | Tool               | What it does                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
 | `create_dashboard` | Builds a new dashboard from a title and a prompt, with [`dashboards.create()`](/docs/dashboards/generate) |
-| `edit_dashboard`   | Changes a dashboard in place, with [`dashboards.edit()`](/docs/dashboards/edit)                           |
+| `edit_dashboard`   | Changes a dashboard in place, with [`dashboards.edit()`](/docs/dashboards/generate/edit)                  |
 | `get_dashboard`    | Reads a dashboard: its name, its layout, and whether the user can edit it                                 |
 
 Their descriptions tell the model how to use them: what to put in a prompt, to edit a dashboard instead of making a new one, to say when a build fails, and to reply in one sentence. The create tool's description also lists your data tools, so the agent knows what dashboards can show. Your agent keeps its own tools and model, and never calls the data tools itself. To word the tools for your app, or add to them, [define your own](#define-your-own-tools).
@@ -560,4 +560,4 @@ With the AI SDK, pass `dashboardTools({ userId: session.user.id })` as `tools` i
 
 `get` reads as the user in `context`, so the model can only read dashboards that user can open. A dashboard that doesn't exist, or that they can't open, throws `OpenUIApiError` with status 404. Pick the fields the model needs: the full dashboard also lists who it's shared with. The get tool's result isn't a dashboard response, so the chat doesn't render it. To show the dashboard too, pass its id to `LiveArtifactRenderer` as `id`.
 
-For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Generate](/docs/dashboards/generate) and [Edit](/docs/dashboards/edit).
+For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Generate](/docs/dashboards/generate) and [Edit](/docs/dashboards/generate/edit).
