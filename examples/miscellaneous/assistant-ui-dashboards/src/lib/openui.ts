@@ -19,8 +19,7 @@ export const userId = () => process.env.DEMO_USER_ID || "assistant-ui-dashboards
 
 // One definition for every dashboard: the components it's built from, the model that builds
 // it, and where its data comes from: Our World in Data's charts, and market prices. Its
-// interpreter runs those tools for the browser. Tool rounds stay at the default, so
-// the dashboard model checks each query on the real data while it builds.
+// interpreter runs those tools for the browser.
 export const dashboards = openui.defineDashboard({
   // The specification `npm run generate` writes from src/library.ts, so the server never loads
   // the React components the browser renders with.
@@ -28,6 +27,10 @@ export const dashboards = openui.defineDashboard({
   model: process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free",
   reasoningEffort: "low",
   tools: dataTools,
+  // Build in one request, straight from the prompt, without calling the tools to look at the
+  // data first: faster, and the tools' descriptions already list every chart and symbol, with
+  // the shape each returns. The dashboard's scripts still call them when it opens.
+  toolChoice: "none",
   // What the dashboard model should know about this app: who reads the dashboards, and what the
   // data means. It goes with every build and edit; the chat's system prompt never reaches it.
   instructions: [

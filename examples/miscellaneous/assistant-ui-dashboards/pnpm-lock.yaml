@@ -39,8 +39,8 @@ importers:
         specifier: 0.20.5
         version: 0.20.5(@openuidev/react-headless@0.20.6(ai@7.0.163(zod@4.6.7))(react@19.2.4)(zustand@4.5.7(@types/react@19.3.0)(immer@11.2.10)(react@19.2.4)))(@openuidev/react-lang@1.3.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@4.6.7))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@4.6.7)(zustand@4.5.7(@types/react@19.3.0)(immer@11.2.10)(react@19.2.4))
       '@openuidev/server':
-        specifier: 0.9.1
-        version: 0.9.1(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)
+        specifier: 0.9.3
+        version: 0.9.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)
       ai:
         specifier: ^7.0.162
         version: 7.0.163(zod@4.6.7)
@@ -828,6 +828,15 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
+  '@openuidev/lang-core@1.3.1':
+    resolution: {integrity: sha512-WHUbbaW6DCOYY6Zsf9bSqfF94L9uGv5brqU/6yo1bdoeIfrSuI0S67E+yDgWI/BqYiEaT84tLtCJOQssWoFZRw==}
+    peerDependencies:
+      '@modelcontextprotocol/sdk': '>=1.0.0'
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
+
   '@openuidev/observability@0.0.4':
     resolution: {integrity: sha512-4fjIrWu3TqTlfDE/m7cG10CH1vV7wQk5GPwMOmXeF9vJtkg92dg4Bdk3AjKgud7H7Xypwwjgt52VcLGZCE2CJQ==}
 
@@ -885,8 +894,8 @@ packages:
       zod: ^3.25.0 || ^4.0.0
       zustand: ^4.5.5
 
-  '@openuidev/server@0.9.1':
-    resolution: {integrity: sha512-KkSfm8tQyTRy5Vu5/9sP4sXGsoeBukGD5f6Tlz/kwHhQa34a1SZfn/caUzh3LLU9ZYndYU9ExIfivZHnKbVsgg==}
+  '@openuidev/server@0.9.3':
+    resolution: {integrity: sha512-lW1B/qKA70Hlw1Yv18YhZ4/gKshbQ59FJsizixzJJRZKORTay1pAayWuXbMCgB6LnXyXESrzkQqAd5UgjE0jbw==}
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': ^1.2.3
@@ -3871,6 +3880,12 @@ snapshots:
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
 
+  '@openuidev/lang-core@1.3.1(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+    optionalDependencies:
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+
   '@openuidev/observability@0.0.4': {}
 
   '@openuidev/react-components@0.0.6(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@4.6.7)(zustand@4.5.7(@types/react@19.3.0)(immer@11.2.10)(react@19.2.4))':
@@ -4030,9 +4045,9 @@ snapshots:
       - csstype
       - supports-color
 
-  '@openuidev/server@0.9.1(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)':
+  '@openuidev/server@0.9.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.163(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@openuidev/lang-core': 1.3.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
+      '@openuidev/lang-core': 1.3.1(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       ai: 7.0.163(zod@4.6.7)

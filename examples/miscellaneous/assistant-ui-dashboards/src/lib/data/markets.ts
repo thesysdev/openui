@@ -10,9 +10,12 @@ const API = "https://biquote.io/api";
 const TTL = 60_000;
 const TIMEOUT_MS = 10_000;
 
-/** The symbols most dashboards want, each with the full 500 days of daily candles. */
-const MAIN =
-  "Main symbols: BTCUSD, ETHUSD; XAUUSD (gold), XAGUSD (silver), USOIL (WTI oil), UKOIL (Brent oil); US500 (S&P 500), US30 (Dow Jones), USTEC (Nasdaq 100), DE30 (DAX), UK100 (FTSE 100), JP225 (Nikkei 225); EURUSD, GBPUSD, USDJPY, DXY (US dollar index); stocks by ticker, such as AAPL, MSFT, NVDA or TSLA. Find others with market_symbols.";
+/**
+ * The symbols dashboards can use, each with the full 500 days of daily candles. The dashboard
+ * model builds without calling tools (toolChoice "none"), so it can't search: they're listed.
+ */
+const SYMBOLS =
+  "Symbols: crypto BTCUSD, ETHUSD; metals and oil XAUUSD (gold), XAGUSD (silver), XAUEUR and XAUGBP (gold in euros and pounds), USOIL (WTI oil), UKOIL (Brent oil), USD per barrel; indices US500 (S&P 500), US30 (Dow Jones), USTEC (Nasdaq 100), DE30 (DAX), UK100 (FTSE 100), JP225 (Nikkei 225); currencies EURUSD, GBPUSD, AUDUSD (US dollars per unit), USDJPY, USDCHF, USDCAD, USDTRY, USDARS, USDBRL, USDMXN, USDZAR (units per US dollar), DXY (US dollar index); US stocks by ticker, such as AAPL, MSFT, NVDA or TSLA.";
 
 const invalid = (message: string) => new ToolExecutionError(message, "invalid_query", 400);
 
@@ -31,7 +34,7 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
         504,
       );
     }
-    if (response.status === 404) throw invalid("Unknown symbol: find it with market_symbols");
+    if (response.status === 404) throw invalid("Unknown symbol: use one of the listed symbols");
     if (!response.ok) {
       throw new ToolExecutionError(
         `The market data API answered ${response.status}`,
@@ -45,9 +48,6 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 
 const symbolCode = z.string().regex(/^[A-Za-z0-9._-]{1,20}$/, "A symbol, such as XAUUSD");
 
-const symbolsSchema = z.object({
-  search: z.string().describe('A name or ticker, such as "gold", "bitcoin" or "apple"'),
-});
 const quotesSchema = z.object({
   symbols: z.array(symbolCode).min(1).max(30).describe('Such as ["EURUSD", "XAUUSD", "BTCUSD"]'),
 });
@@ -104,30 +104,9 @@ function isoDay(value: string | undefined, name: string) {
 }
 
 export const marketTools: Record<string, DataTool> = {
-  market_symbols: {
-    description:
-      "Find market symbols by name or ticker, for symbols beyond the main ones the other market tools list. Returns up to 15 { symbol, name, type }. Symbols ending in USDT are newer feeds with a few months of history; prefer the one without.",
-    parameters: z.toJSONSchema(symbolsSchema),
-    output: { symbols: [{ symbol: "XAUUSD", name: "Gold vs US Dollar", type: "Commodity" }] },
-    execute: async (args, _context, { signal }) => {
-      const parsed = symbolsSchema.safeParse(args ?? {});
-      if (!parsed.success) throw invalid('Pass `search`, such as "gold"');
-      const q = encodeURIComponent(parsed.data.search.trim());
-      const list = await get<{ name: string; description: string; type: string }[]>(
-        `/symbols/search?q=${q}&limit=30`,
-        signal,
-      );
-      // The search ranks the short-history USDT feeds first, as in XAUUSDT before XAUUSD.
-      const usdt = (name: string) => (name.endsWith("USDT") ? 1 : 0);
-      const sorted = [...list].sort((a, b) => usdt(a.name) - usdt(b.name)).slice(0, 15);
-      return {
-        symbols: sorted.map((s) => ({ symbol: s.name, name: s.description, type: s.type })),
-      };
-    },
-  },
   market_quotes: {
     description:
-      `The latest price of up to 30 symbols. ${MAIN}` +
+      `The latest price of up to 30 symbols. ${SYMBOLS}` +
       " Returns rows of { symbol, name, price, changePercent (since today's open), high, low, time, open }. When open is false the market is closed: price is the last known one, and changePercent belongs to a session that has ended, so don't show it.",
     parameters: z.toJSONSchema(quotesSchema),
     output: {
@@ -176,7 +155,7 @@ export const marketTools: Record<string, DataTool> = {
   },
   market_candles: {
     description:
-      `One symbol's price candles, oldest first. ${MAIN}` +
+      `One symbol's price candles, oldest first. ${SYMBOLS}` +
       " Returns { symbol, interval, rows: [{ time, open, high, low, close }] }. The last row is the candle still forming. Prices are a broker feed's mid price. Daily candles go back 500 days at most; map a dashboard date range to from and to.",
     parameters: z.toJSONSchema(candlesSchema),
     output: {
@@ -214,7 +193,7 @@ export const marketTools: Record<string, DataTool> = {
         signal,
       );
       if (bars.length === 0 && !from && !to) {
-        throw invalid(`No candles for ${symbol}: find the symbol with market_symbols`);
+        throw invalid(`No candles for ${symbol}: use one of the listed symbols`);
       }
       return {
         symbol: symbol.toUpperCase(),

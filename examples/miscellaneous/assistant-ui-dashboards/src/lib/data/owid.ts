@@ -2,9 +2,13 @@ import { ToolExecutionError, type DataTool } from "@openuidev/server";
 import { z } from "zod";
 import { cached } from "./cache";
 
-// Our World in Data: about 14,000 charts on how countries change, such as GDP, population,
-// life expectancy, CO2 or internet use, most of them yearly and going back decades. Each chart's
-// data is a public CSV with no key. The tool loads a chart's whole CSV once, then filters it.
+// Our World in Data: charts on how countries change, such as GDP, population, life expectancy,
+// CO2 or internet use, most of them yearly and going back decades. Each chart's data is a public
+// CSV with no key. The tool loads a chart's whole CSV once, then filters it.
+//
+// The dashboard model builds without calling tools (toolChoice "none"), so it never sees a
+// response before it writes a dashboard's scripts: the charts are listed here, and every chart
+// comes back in the same shape, with its main column as `value`.
 
 const SITE = "https://ourworldindata.org";
 const TTL = 6 * 60 * 60_000;
@@ -27,7 +31,7 @@ async function get(path: string, signal: AbortSignal): Promise<string> {
       504,
     );
   }
-  if (response.status === 404) throw invalid("No such chart: find its slug with owid_charts");
+  if (response.status === 404) throw invalid("No such chart: use one of the listed slugs");
   if (!response.ok) {
     throw new ToolExecutionError(
       `Our World in Data answered ${response.status}`,
@@ -38,12 +42,40 @@ async function get(path: string, signal: AbortSignal): Promise<string> {
   return response.text();
 }
 
-/** Every chart's slug, from the site's sitemap. */
-const slugs = (signal: AbortSignal) =>
-  cached("owid:charts", TTL, async () => {
-    const xml = await get("/sitemap.xml", signal);
-    return [...xml.matchAll(/\/grapher\/([a-z0-9-]+)</g)].map(([, slug]) => slug!);
-  });
+/** Charts checked to be yearly, by country, with one main column: slug, what it is, its unit. */
+const CHARTS = [
+  [
+    "gdp-per-capita-worldbank",
+    "GDP per person, adjusted for prices",
+    "international-$ in 2021 prices",
+  ],
+  ["gdp-per-capita-growth", "Annual growth of GDP per person", "%"],
+  ["population", "Population", "people"],
+  ["life-expectancy", "Life expectancy at birth", "years"],
+  ["child-mortality", "Child mortality before age 5", "deaths per 100 live births"],
+  ["children-per-woman-un", "Fertility rate", "births per woman"],
+  ["share-of-population-urban", "Share of people living in cities", "%"],
+  ["inflation-of-consumer-prices", "Consumer price inflation", "annual %"],
+  ["unemployment-rate", "Unemployment rate", "%"],
+  ["gross-public-sector-debt-as-a-proportion-of-gdp", "Public debt", "% of GDP"],
+  ["military-spending-as-a-share-of-gdp-sipri", "Military spending", "% of GDP"],
+  ["co-emissions-per-capita", "CO2 emissions per person", "tonnes per person"],
+  ["annual-co2-emissions-per-country", "CO2 emissions", "tonnes"],
+  ["share-electricity-renewables", "Share of electricity from renewables", "%"],
+  ["per-capita-energy-use", "Primary energy use per person", "kilowatt-hours per person"],
+  [
+    "share-of-the-population-with-access-to-electricity",
+    "Access to electricity",
+    "% of population",
+  ],
+  ["share-of-individuals-using-the-internet", "Internet use", "% of population"],
+  ["international-tourist-trips", "Tourist arrivals from abroad", "arrivals"],
+  [
+    "oil-prices-inflation-adjusted",
+    "Crude oil price, world, since 1861 (country OWID_WRL)",
+    "constant 2025 US$ per cubic metre; 1 m³ = 6.29 barrels",
+  ],
+] as const;
 
 /** Splits CSV into rows of fields. Names such as "Less developed regions, excluding China" are quoted. */
 function parseCsv(text: string): string[][] {
@@ -66,9 +98,9 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-type Column = { titleShort?: string; unit?: string; shortUnit?: string };
+type Column = { titleShort?: string; unit?: string };
 
-/** A chart's title and columns, and all of its rows: [entity, code, year or day, ...values]. */
+/** A chart's title, its main column's unit, and all of its rows: [entity, code, year, value, ...]. */
 const chart = (slug: string, signal: AbortSignal) =>
   cached(`owid:${slug}`, TTL, async () => {
     const query = "?v=1&csvType=full&useColumnShortNames=true";
@@ -81,25 +113,15 @@ const chart = (slug: string, signal: AbortSignal) =>
       chart: { title: string };
       columns: Record<string, Column>;
     };
-    const columns = header.slice(3).map((name) => ({
-      name,
-      title: meta.columns[name]?.titleShort ?? name,
-      unit: meta.columns[name]?.unit ?? "",
-    }));
-    return { title: meta.chart.title, time: header[2] ?? "year", columns, rows };
+    const main = meta.columns[header[3] ?? ""];
+    return { title: meta.chart.title, unit: main?.unit ?? "", rows };
   });
 
 /** A country: an ISO3 code. Regions and groups have no code, or an OWID_ one, except Kosovo. */
 const isCountry = (code: string) => /^[A-Z]{3}$/.test(code) || code === "OWID_KOS";
 
-const searchSchema = z.object({
-  search: z
-    .string()
-    .describe('Words in the chart\'s slug, such as "life expectancy" or "co2 per capita"'),
-});
-
 const dataSchema = z.object({
-  chart: z.string().describe('A chart slug from owid_charts, such as "life-expectancy"'),
+  chart: z.string().describe('One of the listed chart slugs, such as "life-expectancy"'),
   countries: z
     .array(z.string())
     .optional()
@@ -111,36 +133,20 @@ const dataSchema = z.object({
 });
 
 export const owidTools: Record<string, DataTool> = {
-  owid_charts: {
-    description:
-      'Find Our World in Data charts, to get the slug owid_data takes. Returns up to 30 slugs, shortest first, such as "life-expectancy" or "co-emissions-per-capita". Search with one or two plain words; slugs spell CO2 as "co" or "co2", so try both.',
-    parameters: z.toJSONSchema(searchSchema),
-    output: { charts: ["life-expectancy", "life-expectancy-vs-gdp-per-capita"] },
-    execute: async (args, _context, { signal }) => {
-      const parsed = searchSchema.safeParse(args ?? {});
-      if (!parsed.success) throw invalid('Pass `search`, such as "life expectancy"');
-      const words = parsed.data.search
-        .toLowerCase()
-        .split(/[\s-]+/)
-        .filter(Boolean);
-      const list = await slugs(signal);
-      const matches = list.filter((slug) => words.every((word) => slug.includes(word)));
-      matches.sort((a, b) => a.length - b.length);
-      return { charts: matches.slice(0, 30) };
-    },
-  },
   owid_data: {
     description: [
-      "Load an Our World in Data chart's values, by country. Returns { title, columns: [{ name, title, unit }], rows: [{ country, name, year, ...one value per column name }], truncated }, oldest year first.",
-      "country is the ISO3 code. Most charts are yearly; a few are daily, with day (an ISO date) in place of year. Countries report at different times, so take each country's latest year rather than one year for all. Map a dashboard date range to its years.",
+      "Load an Our World in Data chart's yearly values, by country. Returns { title, unit, rows: [{ country, name, year, value }], truncated }: rows grouped by country, oldest year first, at most 5,000, so pass countries or years for long charts. value is null where a country has no figure that year.",
+      "country is the ISO3 code. Countries report at different times, so take each country's latest year rather than one year for all. Map a dashboard date range to its years.",
+      "Charts (slug: what it is, unit):",
+      ...CHARTS.map(([slug, what, unit]) => `- ${slug}: ${what}, ${unit}`),
     ].join("\n"),
     parameters: z.toJSONSchema(dataSchema),
     output: {
       title: "Life expectancy",
-      columns: [{ name: "life_expectancy_0", title: "Life expectancy", unit: "years" }],
+      unit: "years",
       rows: [
-        { country: "IND", name: "India", year: 2022, life_expectancy_0: 72.0 },
-        { country: "IND", name: "India", year: 2023, life_expectancy_0: 72.0 },
+        { country: "IND", name: "India", year: 2022, value: 72.0 },
+        { country: "IND", name: "India", year: 2023, value: 72.0 },
       ],
       truncated: false,
     },
@@ -153,25 +159,16 @@ export const owidTools: Record<string, DataTool> = {
       const wanted = new Set(countries?.map((code) => code.trim().toUpperCase()));
 
       // The same chart within 6 hours, from any dashboard, loads once.
-      const { title, time, columns, rows } = await chart(slug, signal);
+      const { title, unit, rows } = await chart(slug, signal);
       const out = [];
-      for (const [name = "", code = "", when = "", ...values] of rows) {
+      for (const [name = "", code = "", when = "", raw = ""] of rows) {
         if (wanted.size ? !wanted.has(code) : !isCountry(code)) continue;
         const year = Number(when.slice(0, 4));
         if ((from !== undefined && year < from) || (to !== undefined && year > to)) continue;
-        const row: Record<string, string | number | null> = {
-          country: code,
-          name,
-          [time]: time === "year" ? year : when,
-        };
-        columns.forEach((column, i) => {
-          const value = values[i] ?? "";
-          row[column.name] =
-            value === "" ? null : Number.isNaN(Number(value)) ? value : Number(value);
-        });
-        out.push(row);
+        const value = raw === "" ? null : Number(raw);
+        out.push({ country: code, name, year, value: Number.isNaN(value) ? null : value });
       }
-      return { title, columns, rows: out.slice(0, MAX_ROWS), truncated: out.length > MAX_ROWS };
+      return { title, unit, rows: out.slice(0, MAX_ROWS), truncated: out.length > MAX_ROWS };
     },
   },
 };

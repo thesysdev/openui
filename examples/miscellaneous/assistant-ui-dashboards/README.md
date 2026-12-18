@@ -50,17 +50,18 @@ card (the tool's render) ◄─────────── streamed with the 
 
 ## Data
 
-Six tools in `src/lib/data/`, on two public sources that need no key. Each one returns rows, with numbers as numbers and times as ISO strings.
+Four tools in `src/lib/data/`, on two public sources that need no key. Each one returns rows, with numbers as numbers and times as ISO strings.
 
-**Countries: [Our World in Data](https://ourworldindata.org)** (`owid.ts`), about 14,000 charts, most of them yearly.
+The dashboard is defined with `toolChoice: "none"`: the model builds it in one request, straight from the prompt, without calling the tools to look at the data first. So it never sees a response before it writes the dashboard's scripts, and the tools are written for that. Their descriptions list every chart and symbol, and each tool returns the same shape whatever it loads. The scripts still call the tools every time the dashboard opens.
 
-- `owid_charts` finds charts by words in their slug, such as `life-expectancy`, from the site's sitemap. The dashboard model calls it while it builds, to pick a chart.
-- `owid_data` loads one chart for some countries or all of them, and a range of years: `{ title, columns, rows, truncated }`, with each column's title and unit, and at most 5,000 rows. Without `countries`, rows skip regions and groups such as "World", so a ranking holds only countries; name `OWID_WRL` for the World.
+**Countries: [Our World in Data](https://ourworldindata.org)** (`owid.ts`).
+
+- `owid_data` loads one of 19 listed charts, such as `life-expectancy` or `inflation-of-consumer-prices`, for some countries or all of them and a range of years. It returns `{ title, unit, rows: [{ country, name, year, value }], truncated }`, with at most 5,000 rows. Without `countries`, rows skip regions and groups such as "World", so a ranking holds only countries; name `OWID_WRL` for the World.
 - A chart's whole CSV loads once, stays cached for 6 hours, and is filtered on the server.
 
-**Markets: [biquote](https://biquote.io)** (`markets.ts`), live prices for about 280 currencies, crypto, metals, indices and stocks.
+**Markets: [biquote](https://biquote.io)** (`markets.ts`), with about 40 listed symbols for currencies, crypto, metals, oil, indices and US stocks.
 
-- `market_symbols` finds a symbol, such as `XAUUSD` for gold. `market_quotes` gives the latest prices, and says when a market is closed. `market_candles` gives one symbol's candles, daily ones back 500 days. `market_movers` gives today's gainers, losers or most active.
+- `market_quotes` gives the latest prices, and says when a market is closed. `market_candles` gives one symbol's candles, daily ones back 500 days. `market_movers` gives today's gainers, losers or most active.
 - Prices are a broker feed's mid price, not official closes, and responses are cached for a minute.
 
 Each request times out after 10 seconds; the interpreter route allows 15.
