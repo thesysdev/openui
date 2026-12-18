@@ -6,6 +6,7 @@ import {
   AGENT_SETUP_PROMPT,
   DASHBOARDS_SETUP_PROMPT,
   GATEWAY_SETUP_PROMPT,
+  OBSERVABILITY_SDK_SETUP_PROMPT,
   OBSERVABILITY_SETUP_PROMPT,
   RELIABILITY_SETUP_PROMPT,
 } from "@/lib/setup-prompts";
@@ -20,6 +21,7 @@ const PROMPTS = {
   dashboards: DASHBOARDS_SETUP_PROMPT,
   reliability: RELIABILITY_SETUP_PROMPT,
   review: OBSERVABILITY_SETUP_PROMPT,
+  "observability-sdk": OBSERVABILITY_SDK_SETUP_PROMPT,
 } as const;
 
 export type AgentPromptName = keyof typeof PROMPTS;

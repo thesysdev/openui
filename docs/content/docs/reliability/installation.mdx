@@ -5,13 +5,11 @@ description: Connect Reliability through Gateway, the Autofix API, or the Observ
 
 There are three ways to connect Reliability. You can use more than one.
 
-## Set up with a coding agent
-
-The prompt asks which setup you want, sets it up, and checks that requests reach the OpenUI Console.
+To set it up with a coding agent, give it this prompt. It asks which setup you want, sets it up, and checks that requests reach the OpenUI Console.
 
 <AgentPrompt name="reliability" />
 
-## Gateway
+## Gateway (recommended)
 
 Point your OpenAI client at Gateway. Errors are tracked automatically, with nothing to install, and Autofix repairs broken responses as they stream.
 
@@ -28,45 +26,11 @@ Create the server key in the [OpenUI Console](https://console.thesys.dev/keys).
 
 ## Autofix API
 
-If you run your own inference, send each generation to the [Autofix API](/docs/autofix). Every Autofix request is tracked.
+If you run your own inference, send each generation to the [Autofix API](/docs/autofix). Every Autofix request is tracked. You don't need it with Gateway, which runs Autofix by default.
 
 ## Observability SDK
 
-The Observability SDK tracks every request from your app, not only errors. Install it in the app that renders OpenUI.
-
-### 1. Create a client key
-
-Create a client key in the [OpenUI Console](https://console.thesys.dev/keys). A client key is safe to embed in browser apps. Choose the app it belongs to when you create it; you can't move it to another app later.
-
-### 2. Install the SDK
-
-```bash tab="pnpm" tab-group="pkg"
-pnpm add @openuidev/observability-cloud
-```
-
-```bash tab="bun" tab-group="pkg"
-bun add @openuidev/observability-cloud
-```
-
-```bash tab="yarn" tab-group="pkg"
-yarn add @openuidev/observability-cloud
-```
-
-```bash tab="npm" tab-group="pkg"
-npm install @openuidev/observability-cloud
-```
-
-### 3. Initialize the SDK
-
-Initialize the SDK once in your app's entry file, such as `App.tsx` or `main.tsx`:
-
-```ts title="main.tsx"
-import * as Observability from "@openuidev/observability-cloud";
-
-Observability.init({
-  apiKey: "pk-th-…", // your client key
-});
-```
+Install the Observability SDK in the app that renders OpenUI to track every request, not only errors. See [Observability SDK](/docs/observability-sdk).
 
 ## Verify the setup
 

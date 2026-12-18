@@ -20,6 +20,10 @@ export const DASHBOARDS_SETUP_PROMPT = `${INSTALL_SKILL} Ask me whether to build
    reliability. */
 export const RELIABILITY_SETUP_PROMPT = `${INSTALL_SKILL} Then set up OpenUI reliability for me. Ask me which setup I want: (A) move my app onto OpenUI Gateway, which runs Autofix in the stream, or (B) keep my existing inference and add Reliability Monitoring plus the Autofix API. Then use the skill to set up the option I pick. When it's done, run the app, send one message, and check that the server log shows it succeeded and the request shows up in the Reliability dashboard at https://console.thesys.dev/reliability before telling me it works.`;
 
+/* The Observability SDK docs page: no choice of path, just the SDK in the
+   app that renders OpenUI, for Reliability to track every request. */
+export const OBSERVABILITY_SDK_SETUP_PROMPT = `${INSTALL_SKILL} Then add the OpenUI Observability SDK to my app so OpenUI Reliability tracks every request. Install \`@openuidev/observability-cloud\` in the app that renders OpenUI, ask me for a client key from https://console.thesys.dev/keys, and call \`Observability.init\` once in the app's entry file. When it's done, run the app, send one message, and check that the request shows up in the Reliability dashboard at https://console.thesys.dev/reliability before telling me it works.`;
+
 /* The Observability page, shared by every setup button on it, in the
    reliability prompt's shape and, like it, for an existing OpenUI app.
    Observability runs on OpenUI Gateway for now, so there is one setup, and
