@@ -9,7 +9,7 @@ An agent needs every interface to work, and every user to get what they came for
 
 ## Connect your data
 
-- **[Gateway](/docs/gateway):** one OpenAI-compatible endpoint to hundreds of models. Change your base URL, and every error is tracked. Turn on Review in the OpenUI Console.
+- **[Gateway](/docs/gateway):** one OpenAI-compatible endpoint to hundreds of models. Change your base URL, and every error is tracked. Turn on OpenUI Sessions for Review.
 - **[Observability SDK](/docs/observability-sdk):** tracks every request from your own setup, not only errors.
 
 ## Capabilities
@@ -31,18 +31,24 @@ See how users interact with your agent. Browse sessions, annotate responses with
 
 <Accordions type="single">
   <Accordion title="Do I need OpenUI Cloud to use OpenUI?">
-    No. OpenUI is free and open source, and works with any model and any framework. OpenUI Cloud is optional.
+    No. OpenUI is free and open source, and works with any model and any framework. OpenUI Cloud is
+    optional.
   </Accordion>
   <Accordion title="Do I need Gateway?">
-    Not for Reliability. If you run your own inference, use [Autofix](/docs/autofix) to fix broken generations and the [Observability SDK](/docs/observability-sdk) to see your full failure rate. Review runs through Gateway for now.
+    Not for Reliability. If you run your own inference, use [Autofix](/docs/autofix) to fix broken
+    generations and the [Observability SDK](/docs/observability-sdk) to see your full failure rate.
+    Review runs through Gateway for now.
   </Accordion>
   <Accordion title="Can I keep my provider credits?">
-    Yes. Use Gateway with [your own keys](/docs/gateway/byok), and your provider bills you as it does today.
+    Yes. Use Gateway with [your own keys](/docs/gateway/byok), and your provider bills you as it
+    does today.
   </Accordion>
   <Accordion title="I already run a gateway such as Portkey. Can I use OpenUI Gateway?">
-    Yes. Gateway is OpenAI-compatible, so it sits behind yours, and your routing and caching stay as they are.
+    Yes. Gateway is OpenAI-compatible, so it sits behind yours, and your routing and caching stay as
+    they are.
   </Accordion>
   <Accordion title="How do I find out how often my output breaks?">
-    Install the [Observability SDK](/docs/observability-sdk) to track every request. Gateway alone tracks errors, not the requests that worked.
+    Install the [Observability SDK](/docs/observability-sdk) to track every request. Gateway alone
+    tracks errors, not the requests that worked.
   </Accordion>
 </Accordions>

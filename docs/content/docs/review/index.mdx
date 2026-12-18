@@ -11,7 +11,7 @@ A valid interface isn't always a helpful one. A request can succeed, with an int
 
 ## Connect your data
 
-Review works through [Gateway](/docs/gateway) for now. Route your model requests through Gateway, and every session shows up in the [OpenUI Console](https://console.thesys.dev/sessions). See [Setup](/docs/review/setup).
+Review works through [Gateway](/docs/gateway) for now. Route your model requests through Gateway and turn on OpenUI Sessions, and every session shows up in the [OpenUI Console](https://console.thesys.dev/sessions). See [Setup](/docs/review/setup).
 
 ## Understand your users
 
@@ -32,10 +32,10 @@ Review works through [Gateway](/docs/gateway) for now. Route your model requests
 ## FAQ
 
 <Accordions type="single">
-  <Accordion title="Do I need Gateway?">
-    Yes, for now. Review works through Gateway.
-  </Accordion>
+  <Accordion title="Do I need Gateway?">Yes, for now. Review works through Gateway.</Accordion>
   <Accordion title="What does Review store?">
-    Steps, tokens, timings, status, and errors are always kept. The messages and model output are stored only when you turn on storing trace content in your organization settings. A request can opt out with the `x-thesys-store-content: false` header.
+    Steps, tokens, timings, status, and errors are always kept. The messages and model output are
+    stored only when OpenUI Sessions is turned on. A request can opt out with the
+    `x-thesys-store-content: false` header.
   </Accordion>
 </Accordions>

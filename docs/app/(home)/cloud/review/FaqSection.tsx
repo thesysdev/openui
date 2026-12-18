@@ -6,9 +6,9 @@ import styles from "../../sections/FaqSection/FaqSection.module.css";
 
 const FAQS: MarketingFaq[] = [
   {
-    question: "How is OpenUI Observability different from tracing tools?",
+    question: "How is OpenUI Review different from tracing tools?",
     answer: [
-      "Tracing tools show how your agent ran. OpenUI Observability starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
+      "Tracing tools show how your agent ran. OpenUI Review starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
       "They work together. Export flagged responses as eval cases to tools such as Braintrust or LangSmith.",
     ],
   },
@@ -19,21 +19,21 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "What does OpenUI Observability capture?",
+    question: "What does OpenUI Review capture?",
     answer: [
       "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
-      "Once Observability is on, Gateway captures every request. To leave one out, send a header with it that turns Observability off for that request. Finer controls over what is captured are coming with ingestion and the UI SDK.",
+      "Once OpenUI Sessions is on, Gateway captures every request. To leave one out, send a header with it that turns OpenUI Sessions off for that request. Finer controls over what is captured are coming with ingestion and the Observability SDK.",
     ],
   },
   {
-    question: "What does OpenUI Observability cost?",
+    question: "What does OpenUI Review cost?",
     answer: ["The first 10,000 events are free. After that, it’s $10 per 100,000 events."],
   },
   {
     question: "Do I need OpenUI Gateway?",
     answer: [
-      "Yes, for now. OpenUI Observability works through Gateway: route your app’s inference through Gateway, then turn Observability on in the OpenUI Console. It is off until you do.",
-      "A way to use Observability without Gateway, through ingestion and the UI SDK, is coming soon.",
+      "Yes, for now. OpenUI Review works through Gateway: route your app’s inference through Gateway, then turn on OpenUI Sessions in the OpenUI Console. It is off until you do.",
+      "A way to use Review without Gateway, through ingestion and the Observability SDK, is coming soon.",
     ],
   },
 ];

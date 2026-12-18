@@ -1,11 +1,5 @@
 {
   "title": "Review",
   "root": true,
-  "pages": [
-    "[Introduction](/docs/review)",
-    "setup",
-    "sessions",
-    "annotations",
-    "traces"
-  ]
+  "pages": ["[Introduction](/docs/review)", "setup", "sessions", "annotations", "traces"]
 }

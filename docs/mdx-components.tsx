@@ -1,3 +1,4 @@
+import { AgentPrompt } from "@/components/agent-prompt";
 import {
   BlankScreens,
   CompletionByModel,
@@ -13,7 +14,6 @@ import {
   DgScoreboard,
   DgSpeedArc,
 } from "@/components/charts/diffusion-charts";
-import { AgentPrompt } from "@/components/agent-prompt";
 import { CodeBlockTabs } from "@/components/code-block-tabs";
 import { DocsCard } from "@/components/docs-card";
 import { FakeVisual } from "@/components/fake-visual";

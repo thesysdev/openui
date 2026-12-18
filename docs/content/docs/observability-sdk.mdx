@@ -60,12 +60,12 @@ To send a share of renders, set `sampleRate` between `0` and `1`. Sampling is pe
 
 ## Options
 
-| Option       | Type                    | Default  | Description                                                              |
-| ------------ | ----------------------- | -------- | ------------------------------------------------------------------------ |
-| `apiKey`     | `string`                | —        | Your client key (`pk-th-…`). Required.                                   |
-| `capture`    | `"full"` \| `"minimal"` | `"full"` | `"minimal"` strips event data that may include personal data.            |
-| `sampleRate` | `number`                | `1`      | Share of renders to send, from `0` to `1`.                               |
-| `debug`      | `boolean`               | `false`  | Log SDK diagnostics to the browser console.                              |
+| Option       | Type                    | Default  | Description                                                   |
+| ------------ | ----------------------- | -------- | ------------------------------------------------------------- |
+| `apiKey`     | `string`                | —        | Your client key (`pk-th-…`). Required.                        |
+| `capture`    | `"full"` \| `"minimal"` | `"full"` | `"minimal"` strips event data that may include personal data. |
+| `sampleRate` | `number`                | `1`      | Share of renders to send, from `0` to `1`.                    |
+| `debug`      | `boolean`               | `false`  | Log SDK diagnostics to the browser console.                   |
 
 Calling `init` again with the same options does nothing. Calling it with different options replaces the previous configuration.
 

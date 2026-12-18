@@ -27,4 +27,3 @@ export const OBSERVABILITY_SDK_SETUP_PROMPT = `${INSTALL_SKILL} Then add the Ope
 /* The Review page and docs, shared by every setup button: Gateway, then
    OpenUI Sessions turned on. */
 export const REVIEW_SETUP_PROMPT = `${INSTALL_SKILL} Then set up OpenUI Review for me by integrating OpenUI Gateway. Plan the integration and confirm it with me before making any changes. Then use the skill to move my app onto Gateway. Sessions only show what users asked and what they got back once OpenUI Sessions is turned on in the OpenUI Console at https://console.thesys.dev/org, so remind me to turn it on there, then run a conversation and check that it shows up at https://console.thesys.dev/sessions before telling me it works.`;
-

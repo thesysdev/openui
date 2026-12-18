@@ -70,11 +70,7 @@ const TRUST_ITEMS: GridFeature[] = [
 function Actions({ className = "" }: { className?: string }) {
   return (
     <div className={`${gatewayStyles.ctaGroup} ${className}`}>
-      <AgentPicker
-        command={REVIEW_SETUP_PROMPT}
-        runner={false}
-        className={styles.agentButton}
-      />
+      <AgentPicker command={REVIEW_SETUP_PROMPT} runner={false} className={styles.agentButton} />
       <BevelButton
         href={DEMO}
         external
