@@ -233,23 +233,14 @@ describe("generateSystemPrompt with prompt options inside the spec", () => {
     expect(fromSpec).toBe(generateSystemPrompt({ library, promptOptions }));
   });
 
-  it("accepts the same options in both places, in any key order", () => {
-    const reordered = { additionalRules: ["Keep titles short."], preamble: "You build cards." };
-    expect(() =>
-      generateSystemPrompt({
-        library: { ...library, promptOptions } as never,
-        promptOptions: reordered,
-      }),
-    ).not.toThrow();
-  });
-
-  it("throws when the two differ", () => {
-    expect(() =>
-      generateSystemPrompt({
-        library: { ...library, promptOptions } as never,
-        promptOptions: { preamble: "Something else." },
-      }),
-    ).toThrow(/Different promptOptions/);
+  it("lets promptOptions override the spec's options key by key", () => {
+    const prompt = generateSystemPrompt({
+      library: { ...library, promptOptions } as never,
+      promptOptions: { preamble: "You build reports." },
+    });
+    expect(prompt).toContain("You build reports.");
+    expect(prompt).not.toContain("You build cards.");
+    expect(prompt).toContain("Keep titles short.");
   });
 
   it("makes instructions without cloud a type error", () => {

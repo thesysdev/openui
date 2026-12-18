@@ -301,7 +301,7 @@ Update the `systemPrompt` passed to `createAgent`:
   code={`-systemPrompt: generateSystemPrompt({ library, promptOptions }),
 +systemPrompt: generateSystemPrompt({
 +  library: recipeLibrarySpec,
-+  promptOptions: { additionalRules: [recipeInstructions] },
++  promptOptions: { additionalRules: [recipeInstructions.trim()] },
 +}),`}
 />
 
