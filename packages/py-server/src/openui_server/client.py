@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from openai.types.chat import ChatCompletionMessageParam
 from .artifacts import Artifacts, AsyncArtifacts
 from .artifacts.dashboards import AsyncDashboard, Dashboard, check_options
-from .artifacts.dashboards.types import ReasoningEffort
+from .artifacts.dashboards.types import ReasoningEffort, ToolChoice
 from .conversations import (
     AsyncConversations,
     AsyncMessageConversations,
@@ -146,15 +146,18 @@ class OpenUIClient:
         tools: Mapping[str, DataTool],
         reasoning_effort: ReasoningEffort | None = None,
         max_tool_rounds: int | None = None,
+        tool_choice: ToolChoice | None = None,
         prompt_options: PromptOptions | None = None,
         instructions: str | None = None,
     ) -> Dashboard:
         """Defines live dashboards from your library and data tools; its `interpreter` runs
         them. `library` is the JSON `openui generate --spec` writes. `model` builds and edits
         dashboards, as `provider/model`. `max_tool_rounds`: rounds of tool calls before the
-        model must write the dashboard (OpenUI Cloud's default: 20). `instructions`: your business
-        context (what it does, who reads the dashboards, your terms, calendar and units), the
-        same for every user and sent with every create and edit. MCP tools need
+        model must write the dashboard (OpenUI Cloud's default: 20). `tool_choice`: `"none"`
+        builds in one request, straight from the prompt, without exploring your data first; use it
+        when the prompt already describes the data (default: `"auto"`). `instructions`: your
+        business context (what it does, who reads the dashboards, your terms, calendar and
+        units), the same for every user and sent with every create and edit. MCP tools need
         `AsyncOpenUIClient`."""
         options = check_options(
             library=library,
@@ -162,6 +165,7 @@ class OpenUIClient:
             has_tools=isinstance(tools, Mapping),
             reasoning_effort=reasoning_effort,
             max_tool_rounds=max_tool_rounds,
+            tool_choice=tool_choice,
             prompt_options=prompt_options,
             instructions=instructions,
             app_id=self._http.cloud.app_id,
@@ -222,6 +226,7 @@ class AsyncOpenUIClient:
         mcp: McpServers | None = None,
         reasoning_effort: ReasoningEffort | None = None,
         max_tool_rounds: int | None = None,
+        tool_choice: ToolChoice | None = None,
         prompt_options: PromptOptions | None = None,
         instructions: str | None = None,
     ) -> AsyncDashboard:
@@ -234,6 +239,7 @@ class AsyncOpenUIClient:
             has_tools=isinstance(tools, Mapping) or bool(mcp_servers(mcp)),
             reasoning_effort=reasoning_effort,
             max_tool_rounds=max_tool_rounds,
+            tool_choice=tool_choice,
             prompt_options=prompt_options,
             instructions=instructions,
             app_id=self._http.cloud.app_id,
