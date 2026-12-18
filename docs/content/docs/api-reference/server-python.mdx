@@ -200,11 +200,13 @@ class Artifact:
     updated_at: datetime | None
 ```
 
-- `list` is newest first. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `is_owner` needs `user_id`.
+- `list` is newest first, 100 to a page by default. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `pinned` and `is_owner` need `user_id`.
+- Acting as your org, `pinned` and `is_owner` are always `False` and `is_editable` is always `True`. `shares` is only there when the caller can edit.
 - `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
 - `pin` and `unpin` need `user_id`: each user pins their own.
 - `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
+- [Who can do what](/docs/api-reference/server#access) and the [limits](/docs/api-reference/server#limits) are the same as in TypeScript.
 
 See [Manage dashboards](/docs/dashboards/manage#server-sdk).
 

@@ -242,11 +242,43 @@ interface CloudArtifact {
 }
 ```
 
-- `list` is newest first. While `hasMore`, pass `lastId` as `after` for the next page.
+- `list` is newest first, 100 to a page by default. While `hasMore`, pass `lastId` as `after` for the next page. `pinned` and `isOwner` need `userId`.
+- Acting as your org, `pinned` and `isOwner` are always `false` and `isEditable` is always `true`. `shares` is only there when the caller can edit.
 - `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
 - `pin` and `unpin` need `userId`: each user pins their own.
 - `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
+
+#### Access
+
+| Action                              | Owner | `edit` | `view` | API key |
+| ----------------------------------- | :---: | :----: | :----: | :-----: |
+| Open and list                       |   ✓   |   ✓    |   ✓    |    ✓    |
+| Run its scripts                     |   ✓   |   ✓    |   ✓    |         |
+| Pin and unpin, for themselves       |   ✓   |   ✓    |   ✓    |         |
+| Edit with a prompt                  |   ✓   |   ✓    |        |         |
+| Rename, or save an edited program   |   ✓   |   ✓    |        |    ✓    |
+| See and change who it's shared with |   ✓   |   ✓    |        |    ✓    |
+| Delete                              |   ✓   |        |        |    ✓    |
+
+The API key column is for calls without a `userId`, which act as your org. With a `userId`, the call gets that user's column.
+
+- A user gets the highest access any of their shares gives, so an `edit` share to one of their groups beats a `view` share to them.
+- Sharing with the owner is refused.
+- Anyone who can share can remove any share, including their own, which is how an editor leaves a dashboard.
+- Removing a share also unpins the dashboard for users who pinned it only through that share.
+
+#### Limits
+
+| Limit                        | Value           | Error                     |
+| ---------------------------- | --------------- | ------------------------- |
+| Groups per user              | 10              | 400 `invalid_input`       |
+| Length of a user or group id | 1–96 characters | 400 `invalid_input`       |
+| Shares per dashboard         | 100             | 409 `share_limit_reached` |
+| Groups per dashboard         | 10              | 409 `share_limit_reached` |
+| Pins per user                | 500             | 409 `pin_limit_reached`   |
+
+OpenUI doesn't check that a user or group you share with exists.
 
 See [Manage dashboards](/docs/dashboards/manage#server-sdk).
 

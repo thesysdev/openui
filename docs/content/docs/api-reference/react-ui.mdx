@@ -349,6 +349,72 @@ const artifactRenderers = [
 
 Each tool must return the response from `create` or `edit` unchanged.
 
+## Dashboard hooks
+
+List and manage saved dashboards as the signed-in user. They must sit inside [`OpenUICloudProvider`](#openuicloudprovider), and share one cache: a change shows in every list and renderer right away, and reverts if the request fails.
+
+### `useArtifactList()`
+
+```tsx
+import { useArtifactList } from "@openuidev/react-ui/cloud";
+
+const { artifacts, hasMore, loadMore } = useArtifactList({ filter: { kind: "dashboard" } });
+```
+
+| Filter    | Description                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `kind`    | Only these kinds, such as `"dashboard"`.                                                      |
+| `name`    | Only dashboards whose name contains this, ignoring case.                                      |
+| `pinned`  | `true` for pinned dashboards only, `false` for unpinned.                                      |
+| `isOwner` | `true` for the user's own dashboards only, `false` for those shared with them. Default: both. |
+| `limit`   | Page size.                                                                                    |
+
+The older names `type` (for `kind`) and `search` (for `name`) still work.
+
+| Returns               | Description                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `artifacts`           | The dashboards loaded so far: `id`, `name`, `kind`, `conversationId`, `updatedAt`, `pinned`, `isOwner`, `isEditable`, `shares`. |
+| `isLoading`, `error`  | The load state.                                                                                                                 |
+| `hasMore`, `loadMore` | Load the next page.                                                                                                             |
+| `refresh`             | Load the list again from the first page.                                                                                        |
+
+- `isOwner` is `true` for dashboards the user created. `isEditable` is `true` when they own it, or it's shared with them to edit. Those dashboards also carry `shares`.
+- A dashboard without a name has its id as `name`. `updatedAt` falls back to when it was created.
+- When a renderer opens a dashboard that no list has loaded yet, every list refreshes to show it.
+
+See [List dashboards](/docs/dashboards/manage/list).
+
+### Action hooks
+
+| Hook                  | Returns                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                            |
+| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                        |
+| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it |
+| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`      |
+
+`isPending` and `error` are for the hook's last call. A failed call also rejects its promise.
+
+### Sharing hooks
+
+Read and change who a dashboard is shared with.
+
+```tsx
+import { useArtifactShare, useArtifactShares, useArtifactUnshare } from "@openuidev/react-ui/cloud";
+```
+
+| Hook                    | Returns                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `useArtifactShares(id)` | `{ shares, isLoading, error, refresh }`                          |
+| `useArtifactShare()`    | `{ share, isPending, error }`: `share(id, { type, id, access })` |
+| `useArtifactUnshare()`  | `{ unshare, isPending, error }`: `unshare(id, { type, id })`     |
+
+- Each share has `type` (`"user"` or `"group"`), `id`, `access` (`"view"` or `"edit"`), `createdBy`, and `createdAt` in milliseconds.
+- `shares` is empty for users who can't edit the dashboard, and their changes fail.
+- A user who removes the share that let them open a dashboard keeps seeing it in their lists until they `refresh`.
+
+See [Share dashboards](/docs/dashboards/manage/sharing).
+
 ## UI customization types
 
 Types used by customization docs:

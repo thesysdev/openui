@@ -1,13 +1,13 @@
 ---
 title: List dashboards
-description: List a user's saved dashboards, and pin, rename, or delete them, in the browser or on your server.
+description: Show users their saved dashboards, and let them open, pin, rename, and delete them.
 ---
 
-List a user's dashboards in the browser with `useArtifactList`, or on your server with `openui.artifacts.list`. Both include the dashboards [shared with them](/docs/dashboards/manage/sharing).
+Every dashboard is saved as soon as its build starts. In this guide, you show users their dashboards, open the one they pick, and let them pin, rename, and delete.
 
-## In the browser
+## Show the list
 
-`useArtifactList()` returns the signed-in user's saved dashboards and those [shared with them](/docs/dashboards/manage/sharing), newest first, page by page. Separate hooks [pin, rename, and delete](#pin-rename-and-delete) them. Every list and renderer in the app shares one cache, so a change shows everywhere at once.
+`useArtifactList` returns the signed-in user's dashboards and those [shared with them](/docs/dashboards/manage/sharing), newest first:
 
 ```tsx title="components/dashboard-list.tsx"
 "use client";
@@ -37,34 +37,11 @@ export function DashboardList({ onOpen }: { onOpen: (id: string) => void }) {
 
 The hook must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser).
 
-### Filter
-
-| Field     | Description                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `kind`    | Only these kinds, such as `"dashboard"`.                                                      |
-| `name`    | Only dashboards whose name contains this, ignoring case.                                      |
-| `pinned`  | `true` for pinned dashboards only, `false` for unpinned.                                      |
-| `isOwner` | `true` for the user's own dashboards only, `false` for those shared with them. Default: both. |
-| `limit`   | Page size.                                                                                    |
-
-The older names `type` (for `kind`) and `search` (for `name`) still work.
-
-### Returns
-
-| Field                 | Description                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `artifacts`           | The dashboards loaded so far: `id`, `name`, `kind`, `conversationId`, `updatedAt`, `pinned`, `isOwner`, `isEditable`, `shares`. |
-| `isLoading`, `error`  | The load state.                                                                                                                 |
-| `hasMore`, `loadMore` | Load the next page.                                                                                                             |
-| `refresh`             | Load the list again from the first page.                                                                                        |
-
-A dashboard without a name has its id as `name`. The field names match [the server SDK's](/docs/api-reference/server#openuiartifacts), except `updatedAt`, which falls back to when it was created.
-
-`isOwner` is `true` for dashboards the user created. `isEditable` is `true` when they can edit, rename, and share it: they own it, or it's shared with them to edit. Those dashboards also carry `shares`, who they're [shared with](/docs/dashboards/manage/sharing).
+A new dashboard joins the list while it's still being built. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
 
 ## Open a dashboard
 
-Pass the id to `LiveArtifactRenderer`:
+Pass the id the user picked to `LiveArtifactRenderer`:
 
 ```tsx
 <LiveArtifactRenderer
@@ -75,9 +52,9 @@ Pass the id to `LiveArtifactRenderer`:
 />
 ```
 
-A renderer opened by id shows the latest version, and switches when an edit finishes, like one opened from a tool response. If the dashboard is still being built, the renderer streams the build.
+It shows the latest version, and switches when an edit finishes. If the dashboard is still being built, the user sees the build. See [Render a dashboard](/docs/dashboards/render) for where it can open.
 
-## Pinned and recent
+## Filter the list
 
 Use two lists to show pinned dashboards above the rest:
 
@@ -96,22 +73,54 @@ async function setPinned(id: string, next: boolean) {
 
 Pinning moves a dashboard from one list to the other, so refresh both.
 
-## Mine and shared
+In the same way, `isOwner: true` lists only the user's own dashboards, and `isOwner: false` only those shared with them. To add a search box, filter by `name`. See [`useArtifactList`](/docs/api-reference/react-ui#useartifactlist) for every filter and field.
 
-Use `isOwner` to show the user's own dashboards apart from those shared with them:
+## Pin, rename, and delete
 
-```tsx
-const mine = useArtifactList({ filter: { kind: "dashboard", isOwner: true } });
-const shared = useArtifactList({ filter: { kind: "dashboard", isOwner: false } });
+Each action has its own hook. Anyone who can open a dashboard can pin it for themselves, but renaming needs `isEditable`, and deleting needs `isOwner`, so hide the actions a user can't take:
+
+```tsx title="components/dashboard-actions.tsx"
+"use client";
+
+import {
+  useArtifactDelete,
+  useArtifactPin,
+  useArtifactUnpin,
+  useArtifactUpdate,
+  type ArtifactListItem,
+} from "@openuidev/react-ui/cloud";
+
+export function DashboardActions({ dashboard }: { dashboard: ArtifactListItem }) {
+  const { id, name, pinned, isEditable, isOwner } = dashboard;
+  const { pin } = useArtifactPin();
+  const { unpin } = useArtifactUnpin();
+  const { update } = useArtifactUpdate();
+  const { deleteArtifact, isPending } = useArtifactDelete();
+
+  function rename() {
+    const next = window.prompt("New name", name);
+    if (next) update(id, { name: next });
+  }
+
+  return (
+    <>
+      <button onClick={() => (pinned ? unpin(id) : pin(id))}>{pinned ? "Unpin" : "Pin"}</button>
+      {isEditable && <button onClick={rename}>Rename</button>}
+      {isOwner && (
+        <button disabled={isPending} onClick={() => deleteArtifact(id)}>
+          Delete
+        </button>
+      )}
+    </>
+  );
+}
 ```
 
-## New dashboards
+A deleted dashboard can't be restored. Don't delete one while its `create` or `edit` is still running: the build fails with a 409 when it next tries to save, and the agent reports that the dashboard was deleted. Disable delete until the build finishes.
 
-A new dashboard joins the list as soon as its build starts, before it's finished. When a renderer opens a dashboard that no list has loaded yet, such as one the chat just created, every list refreshes to show it. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
+## List from your server
 
-## On your server
-
-`list` returns one page of dashboards, newest first. Pass the user from your session to see what they can see, or no user to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org):
+On your server, `openui.artifacts.list` returns one page of dashboards, newest first. Pass the user from your session to list what they can see, or no user to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org):
 
 ```ts tab="app/api/dashboards/route.ts"
 import { openui } from "@/lib/openui";
@@ -145,18 +154,7 @@ def list_dashboards(session: Session = Depends(get_session)):
     return [{"id": d.id, "name": d.name, "updated_at": d.updated_at} for d in page.data]
 ```
 
-| Param             | Description                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| `kind`            | Only these kinds, such as `"dashboard"`.                                                  |
-| `name`            | Match on the name.                                                                        |
-| `pinned`          | `true` for the user's pinned dashboards only, `false` for the rest. Needs `userId`.       |
-| `isOwner`         | `true` for the user's own dashboards, `false` for those shared with them. Needs `userId`. |
-| `conversationId`  | Only the dashboards made in this conversation.                                            |
-| `limit`           | Page size, from 1 to 100. Default: 100.                                                   |
-| `after`, `before` | The page after `lastId`, or before `firstId`.                                             |
-| `order`           | `"desc"` (newest first, the default) or `"asc"`.                                          |
-
-`list` returns `{ data, hasMore, firstId, lastId }`. Python uses snake_case for the params and the page: `is_owner`, `conversation_id`, `has_more`, `last_id`. To load every page, pass `lastId` back as `after`:
+To load every page, pass `lastId` back as `after`:
 
 ```ts tab="All pages"
 let after: string | undefined;
@@ -178,60 +176,7 @@ while True:
     after = page.last_id
 ```
 
-`get(id)` returns one dashboard, with its program as `content`. Acting as your org, `pinned` and `isOwner` are always `false` and `isEditable` is always `true`. `shares` is only there when the caller can edit. In Python, fields are snake_case, such as `updated_at`, and times are UTC `datetime`s. See the [API reference](/docs/api-reference/server#openuiartifacts) for every field.
-
-## Pin, rename, and delete
-
-### With React hooks
-
-Each action has its own hook:
-
-| Hook                  | Returns                                             |
-| --------------------- | --------------------------------------------------- |
-| `useArtifactPin()`    | `pin(id)`                                           |
-| `useArtifactUnpin()`  | `unpin(id)`                                         |
-| `useArtifactUpdate()` | `update(id, { name })`, which renames the dashboard |
-| `useArtifactDelete()` | `deleteArtifact(id)`                                |
-
-Each also returns `isPending` and `error` for its last call. The actions update every list and renderer right away, and revert if the request fails. A deleted dashboard can't be restored.
-
-Don't delete a dashboard while its `create` or `edit` is still running. The build fails with a 409 when it next tries to save, and the agent reports that the dashboard was deleted while it was being built. Disable delete until the build finishes.
-
-Pins are per user: pinning a shared dashboard pins it only for the user who pinned it. Renaming needs `isEditable`, and deleting needs `isOwner`, so hide those actions from users who can't take them:
-
-```tsx
-import {
-  useArtifactDelete,
-  useArtifactPin,
-  useArtifactUpdate,
-  type ArtifactListItem,
-} from "@openuidev/react-ui/cloud";
-
-function DashboardActions({ dashboard }: { dashboard: ArtifactListItem }) {
-  const { id, name } = dashboard;
-  const { pin } = useArtifactPin();
-  const { update } = useArtifactUpdate();
-  const { deleteArtifact, isPending } = useArtifactDelete();
-
-  return (
-    <>
-      <button onClick={() => pin(id)}>Pin</button>
-      {dashboard.isEditable && (
-        <button onClick={() => update(id, { name: `${name} (copy)` })}>Rename</button>
-      )}
-      {dashboard.isOwner && (
-        <button disabled={isPending} onClick={() => deleteArtifact(id)}>
-          Delete
-        </button>
-      )}
-    </>
-  );
-}
-```
-
-### With the server SDK
-
-`openui.artifacts` has the same actions. Pass the user from your session to act as them, or no user to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org):
+The same actions are there too. Pins belong to a user, so `pin` and `unpin` always need one:
 
 ```ts tab="Server"
 const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
@@ -251,4 +196,4 @@ openui.artifacts.update(dashboard_id, name="Orders by region", **as_user)
 openui.artifacts.delete(dashboard_id, **as_user)
 ```
 
-`pin` and `unpin` always need a user, because pins belong to a user. As a user, renaming needs edit access and deleting needs ownership. Your org can rename and delete any dashboard. As in the browser, don't delete a dashboard while it's being built or edited.
+To read one dashboard with its program, use `openui.artifacts.get`. See the API reference for [TypeScript](/docs/api-reference/server#openuiartifacts) or [Python](/docs/api-reference/server-python#openuiartifacts).
