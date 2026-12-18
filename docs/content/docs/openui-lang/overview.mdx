@@ -22,7 +22,7 @@ Four pieces make that flow work:
 - **Renderer:** The renderer maps the parsed tree to your components so the result uses your design
   system and application behavior.
 
-<GatewayCallout description="Route generation through Gateway to fix invalid OpenUI Lang as it streams, fail over between providers, and turn on Reliability Monitoring automatically." />
+<GatewayCallout description="Route generation through Gateway to fix invalid OpenUI Lang as it streams, fail over between providers, and track every error in Reliability." />
 
 `@X(...)` is either a [function](/docs/openui-lang/functions), which computes a value, or an [action](/docs/openui-lang/actions), which runs on click. The name decides which. For example, `@Count(open)` in `TextContent("Open: " + @Count(open))` is a function, and `@ToAssistant("Explain this")` in `Button("Explain", @ToAssistant("Explain this"))` is an action.
 

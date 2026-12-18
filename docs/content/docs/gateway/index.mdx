@@ -11,9 +11,9 @@ full: true
       OpenUI Gateway
     </h1>
     <div className="mt-6 text-lg leading-8 text-fd-muted-foreground">
-      One OpenAI-compatible endpoint to hundreds of models, with Autofix built in, Reliability
-      Monitoring on for every request, and Observability one switch away. It's the simplest way to
-      use OpenUI Cloud.
+      One OpenAI-compatible endpoint to hundreds of models, with Autofix on by default, every error
+      tracked in Reliability, and every session ready for Review. It's the simplest way to use
+      OpenUI Cloud.
     </div>
     <div className="mt-8 flex flex-wrap gap-3">
       <a
@@ -83,9 +83,9 @@ full: true
 <div style={{maxWidth: '900px'}}>
   ## What OpenUI Gateway provides
 
-  - **Autofix built in.** Validates generated UI during the stream and fixes malformed syntax, invalid component usage, and schema violations before forwarding the response.
-  - **Reliability Monitoring.** Every generation appears in [Reliability Monitoring](/docs/reliability) automatically, with no SDK to install.
-  - **Observability.** Turn it on in the OpenUI Console to see every session, annotate responses with your team, and trace each answer back to the model call.
+  - **Autofix built in.** Validates generated UI during the stream and fixes malformed syntax, invalid component usage, and schema violations before forwarding the response. On by default, at no extra cost.
+  - **[Reliability](/docs/reliability).** Every error is tracked automatically, with nothing to install.
+  - **[Review](/docs/review).** Turn on OpenUI Sessions to read every session, annotate responses with your team, and trace each answer step by step.
   - **Unified API.** Hundreds of models from OpenAI, Anthropic, Google, and other labs. Switch models by changing the model name.
   - **Provider failover.** Automatically retries requests with another provider for the same model if one fails.
   - **Works with your stack.** Runs behind any OpenAI-compatible gateway, such as Portkey, without changing your upstream cache configuration.

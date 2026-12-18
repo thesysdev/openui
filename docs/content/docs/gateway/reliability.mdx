@@ -9,7 +9,7 @@ description: Keep model requests working when providers are unavailable or model
   API](/docs/autofix) and get back valid OpenUI Lang, at a flat price per fix.
 </Callout>
 
-This page covers how Gateway itself keeps requests working. For how Gateway fits with Autofix, Reliability Monitoring, and Observability, see the [OpenUI Cloud overview](/docs/production).
+This page covers how Gateway itself keeps requests working. For how Gateway fits with Reliability and Review, see the [OpenUI Cloud overview](/docs/production).
 
 Applications that generate interfaces with AI face two common reliability problems. A model provider may be unavailable, or the model may return output that does not follow the OpenUI Lang instructions and component schemas. The first prevents a response; the second can produce an interface the application cannot render.
 
@@ -42,7 +42,7 @@ Gateway validates OpenUI Lang while the model produces it. It can identify eligi
 - Property values that violate a component schema
 - Structures that the renderer cannot safely construct
 
-When an error can be corrected, Gateway repairs the affected output and continues the stream. It does not wait for the complete interface or require the application to retry the entire generation.
+Autofix is on by default, at no extra cost. When an error can be corrected, Gateway repairs the affected output and continues the stream. It does not wait for the complete interface or require the application to retry the entire generation.
 
 Correction applies only to generated OpenUI Lang. Plain text, arbitrary JSON, application tool results, and component code are outside this boundary.
 
@@ -60,4 +60,4 @@ See [OpenUI Lang reliability](/docs/openui-lang/reliability) for component defin
 
 ## Track reliability
 
-Generations through Gateway automatically appear in the [Reliability Monitoring](/docs/reliability). No Observability SDK installation is required to track those requests. Use the dashboard to inspect affected generations and identify recurring errors.
+Every error through Gateway is tracked in [Reliability](/docs/reliability), with nothing to install. See what Autofix fixed, find recurring errors, and debug them.

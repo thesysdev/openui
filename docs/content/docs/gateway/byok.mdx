@@ -15,7 +15,7 @@ BYOK is available on every plan, including the free tier.
 
 A key applies only to its matching provider. For example, an OpenAI key is used for `openai/*` requests. Requests sent to another provider use managed Gateway credits unless that provider also has a configured key.
 
-A provider key pays for model inference only. Autofix, web search, and image search, including searches in [Hosted Tools](/docs/gateway/api/responses/hosted-tools), are always deducted from your Gateway credits.
+A provider key pays for model inference only. [Autofix API](/docs/autofix) calls, web search, and image search, including searches in [Hosted Tools](/docs/gateway/api/responses/hosted-tools), are always deducted from your Gateway credits.
 
 Provider keys are not exposed to application clients. Applications continue to authenticate to the Gateway with their server key.
 

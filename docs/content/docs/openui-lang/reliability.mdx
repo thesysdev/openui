@@ -27,7 +27,7 @@ There are four main ways to improve the reliability of LLM-generated interfaces:
 - **Simplify the component schema.** Use distinct component names, clear descriptions, focused properties, and unambiguous enum values. Remove overlapping components and group related ones with `componentGroups`. See [Defining Components](/docs/openui-lang/defining-components).
 - **Refine the system prompt.** Add targeted rules for recurring errors and provide valid examples for combinations the model finds difficult. In our benchmark, a single rule improved one model's completion rate by 13 percentage points, while an incorrect example caused double-digit regressions. See [System Prompts](/docs/openui-lang/system-prompts).
 - **Evaluate model selection.** Test models using your own component library and representative prompts. Run each prompt multiple times and compare reliability alongside latency and cost.
-- **Validate and correct generated output.** We recommend [Gateway](/docs/gateway) for correction during streaming, provider fallbacks, and automatic Reliability Monitoring. If you keep your existing inference setup, use [Autofix](/docs/autofix) to fix invalid generations.
+- **Validate and correct generated output.** We recommend [Gateway](/docs/gateway) for correction during streaming, provider fallbacks, and automatic error tracking in Reliability. If you keep your existing inference setup, use [Autofix](/docs/autofix) to fix invalid generations.
 
 Measure reliability before and after making these changes so you can identify the right intervention and verify that it worked.
 
@@ -62,11 +62,11 @@ Learn more in [developer tools docs](/docs/openui-lang/developer-tools).
 
 Even with a well-tuned schema, prompt, and model, some generations will still fail validation in production. Because the request succeeds, nothing alerts you, and the user sees a broken interface.
 
-[Reliability Monitoring](/docs/reliability) in OpenUI Cloud shows how often generations fail, which errors recur, and the generation behind each failure. Use it to decide whether the fix belongs in a component definition, a prompt rule, or the model choice, then check the result against the same signal. [Set it up](/docs/reliability/installation) in your app, and see [Debug](/docs/reliability/debug) for the full loop.
+[Reliability](/docs/reliability) in OpenUI Cloud shows how often generations fail, which errors recur, and the generation behind each failure. Use it to decide whether the fix belongs in a component definition, a prompt rule, or the model choice, then check the result against the same signal. [Set it up](/docs/reliability/installation) in your app, and see [Debug](/docs/reliability/debug) for the full loop.
 
 <img
   src="/images/openui-lang/reliability-dashboard.png"
-  alt="Reliability Monitoring dashboard showing generation errors and affected interfaces"
+  alt="Reliability dashboard showing generation errors and affected interfaces"
   className="w-full rounded-lg border"
 />
 
