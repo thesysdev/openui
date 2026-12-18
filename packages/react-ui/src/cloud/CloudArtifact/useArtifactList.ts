@@ -1,6 +1,10 @@
 "use client";
 
-import { useArtifactStorage, type ArtifactSummary } from "@openuidev/react-headless";
+import {
+  useArtifactStorage,
+  type ArtifactStorage,
+  type ArtifactSummary,
+} from "@openuidev/react-headless";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cacheFor } from "./artifactCache";
 
@@ -56,6 +60,8 @@ export interface ArtifactListState {
 const NO_STORAGE = new Error(
   "No artifact storage is configured: wrap your app in <OpenUICloudProvider>.",
 );
+const idsOf = (artifacts: ArtifactSummary[]) => artifacts.map((artifact) => artifact.id);
+const mergeIds = (first: string[], rest: string[]) => [...new Set([...first, ...rest])];
 const noopSubscribe = () => () => {};
 const zero = () => 0;
 
@@ -104,6 +110,19 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
   // Responses for an older filter are dropped.
   const requestRef = useRef(0);
 
+  const fetchPage = useCallback(
+    (from: ArtifactStorage, after?: string) =>
+      from.list({
+        ...(typeKey !== undefined && { type: typeKey.split(" ") }),
+        ...(pinned !== undefined && { pinned }),
+        ...(isOwner !== undefined && { isOwner }),
+        ...(search && { name: search }),
+        ...(limit !== undefined && { limit }),
+        ...(after !== undefined && { cursor: after }),
+      }),
+    [typeKey, pinned, isOwner, search, limit],
+  );
+
   const load = useCallback(
     async (after: string | undefined) => {
       if (!storage || !cache) return;
@@ -112,18 +131,10 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
       setIsLoading(true);
       setError(null);
       try {
-        const page = await storage.list({
-          ...(typeKey !== undefined && { type: typeKey.split(" ") }),
-          ...(pinned !== undefined && { pinned }),
-          ...(isOwner !== undefined && { isOwner }),
-          ...(search && { name: search }),
-          ...(limit !== undefined && { limit }),
-          ...(after !== undefined && { cursor: after }),
-        });
+        const page = await fetchPage(storage, after);
         if (request !== requestRef.current) return;
         cache.put(page.artifacts, listedAt);
-        const pageIds = page.artifacts.map((artifact) => artifact.id);
-        setIds((current) => (after === undefined ? pageIds : [...current, ...pageIds]));
+        setIds((current) => mergeIds(current, idsOf(page.artifacts)));
         setCursor(page.nextCursor);
       } catch (cause) {
         if (request !== requestRef.current) return;
@@ -132,7 +143,7 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
         if (request === requestRef.current) setIsLoading(false);
       }
     },
-    [storage, cache, typeKey, pinned, isOwner, search, limit],
+    [storage, cache, fetchPage],
   );
 
   useEffect(() => {
@@ -150,8 +161,29 @@ export function useArtifactList({ filter }: UseArtifactListOptions = {}): Artifa
     if (cursor !== undefined && !isLoading) void load(cursor);
   }, [cursor, isLoading, load]);
   const refresh = useCallback(() => setReloads((count) => count + 1), []);
-  // A renderer that opens an artifact no list has, such as one the chat just made, calls it.
-  useEffect(() => cache?.addList(refresh), [cache, refresh]);
+
+  // A renderer that opens an artifact no list has, such as one the chat just made, calls this.
+  // It adds what's new on the first page, and keeps every loaded page even when it fails.
+  useEffect(() => {
+    if (!storage || !cache) return;
+    let latest = 0;
+    const removeList = cache.addList(async () => {
+      const request = ++latest;
+      const listedAt = cache.listStarted();
+      try {
+        const page = await fetchPage(storage);
+        if (request !== latest) return;
+        cache.put(page.artifacts, listedAt);
+        setIds((current) => mergeIds(idsOf(page.artifacts), current));
+      } catch {
+        // The user didn't ask for this reload, so the list stays as it was.
+      }
+    });
+    return () => {
+      latest += 1; // Drops a response for an older filter, or from before a `refresh`.
+      removeList();
+    };
+  }, [storage, cache, fetchPage, reloads]);
 
   // Read through the cache, so pins and deletes from anywhere show here too.
   const artifacts = useMemo(() => {
