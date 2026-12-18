@@ -20,15 +20,15 @@ const FAQS: { question: string; answer: ReactNode[] }[] = [
   {
     question: "How do I turn on OpenUI Review?",
     answer: [
-      "Get your sessions into OpenUI: turn on capture in OpenUI Gateway, or send them through the ingestion API. Review works on every session that comes in, with nothing else to turn on.",
-      "The same sessions also power Reliability Monitoring and the other OpenUI Cloud features.",
+      "Route your requests through OpenUI Gateway, which captures every session automatically, or send sessions through the ingestion API. To also store the messages, model output, and tool call data, turn on Store trace content in the OpenUI Console.",
+      "The same sessions also power Reliability and the other OpenUI Cloud features.",
     ],
   },
   {
     question: "What does Gateway capture?",
     answer: [
       "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
-      "Once capture is on, Gateway captures every request. To leave one out, send a header with it that turns capture off for that request.",
+      "Gateway always keeps the steps, tokens, timings, status, and errors. It also keeps the messages, model output, and tool call data once you turn on Store trace content. To leave one request's content out, send a header that turns storing off for it.",
     ],
   },
   {

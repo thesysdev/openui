@@ -1,9 +1,9 @@
 ---
 title: Setup
-description: Connect Review through Gateway and turn on OpenUI Sessions.
+description: Connect Review through Gateway and store trace content.
 ---
 
-Review works through [Gateway](/docs/gateway) for now. Route your model requests through Gateway, then turn on OpenUI Sessions in the OpenUI Console.
+Review works through [Gateway](/docs/gateway) for now. Gateway captures every session automatically. To also store the messages, model output, and tool call data, turn on Store trace content in the OpenUI Console.
 
 To set it up with a coding agent, give it this prompt. It moves your app onto Gateway and checks that sessions reach the OpenUI Console.
 
@@ -24,9 +24,9 @@ const gateway = new OpenAI({
 
 Create the server key in the [OpenUI Console](https://console.thesys.dev/keys). Each key belongs to an app. Create one app for each product or agent you ship, so you can review each one's sessions on their own.
 
-## Turn on OpenUI Sessions
+## Store trace content
 
-Turn on OpenUI Sessions in your [organization settings](https://console.thesys.dev/org). It's off by default. Without it, Review keeps the steps, tokens, timings, status, and errors of each request, but not what users asked or what they got back.
+Turn on **Store trace content** in your [organization settings](https://console.thesys.dev/org). It's off by default. Without it, Review keeps the steps, tokens, timings, status, and errors of each request. No messages, model output, or tool call data is stored.
 
 To leave one request out, send it with the `x-thesys-store-content: false` header.
 

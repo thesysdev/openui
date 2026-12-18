@@ -47,7 +47,7 @@ const FAQS: MarketingFaq[] = [
   {
     question: "I already use OpenUI Gateway. Do I need to add Autofix?",
     answer: [
-      "No. Gateway already includes Autofix and Reliability Monitoring. Standalone Autofix is for output that doesn’t come through Gateway.",
+      "No. Gateway already includes Autofix and Reliability. Standalone Autofix is for output that doesn’t come through Gateway.",
     ],
   },
   {
