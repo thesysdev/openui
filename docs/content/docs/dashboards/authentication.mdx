@@ -83,9 +83,9 @@ const context = { userId: session.user.id, groupIds: session.user.teamIds };
 context = {"user_id": session.user_id, "group_ids": session.team_ids}
 ```
 
-`context` can carry more than the user id. Your data tools receive the whole object, which is useful for scoping data to what the user may see. See [Connect data](/docs/dashboards/connect-data#use-the-context).
+`context` can carry more than the user id. Your data tools receive the whole object, which is useful for scoping data to what the user may see. Only `userId` and `groupIds` go to OpenUI; the rest stays on your server. See [Connect data](/docs/dashboards/connect-data#use-the-context).
 
-To list, read, change, or share a user's saved dashboards from your server, pass the same `userId` and `groupIds` to `openui.artifacts`. See [Manage dashboards](/docs/dashboards/manage/overview#server-sdk).
+To list, read, change, or share a user's saved dashboards from your server, pass the same `userId` and `groupIds` to `openui.artifacts`. See [Manage dashboards](/docs/dashboards/manage#server-sdk).
 
 ## Frontend token route
 
@@ -163,11 +163,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 The provider requests a token when a renderer or list first needs one, caches it, and requests a new one shortly before it expires.
 
-| Prop           | Description                                                                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `token`        | The token route's URL, or an async function that returns a token string.                                                                                                                                              |
-| `pollInterval` | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](/docs/dashboards/render#props) wins. |
-| `apiBaseUrl`   | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](#create-the-client), set this to the same origin.                           |
+| Prop                | Description                                                                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`             | The token route's URL, or an async function that returns a token string.                                                                                                                                              |
+| `pollInterval`      | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](/docs/dashboards/render#props) wins. |
+| `apiBaseUrl`        | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](#create-the-client), set this to the same origin.                           |
+| `cacheQueryResults` | Whether OpenUI keeps each query's last result, so a dashboard can show it while it reloads. Default: `true`. See [What OpenUI stores](/docs/dashboards/manage#what-openui-stores).                                    |
 
 Use a function to call the token route with custom headers, such as an `Authorization` header for apps that don't use cookies:
 

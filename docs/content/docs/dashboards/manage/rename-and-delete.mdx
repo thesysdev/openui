@@ -56,7 +56,7 @@ The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authenticatio
 
 ## On your server
 
-`openui.artifacts` has the same actions. Pass the user from your session to act as them, or no user to [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org):
+`openui.artifacts` has the same actions. Pass the user from your session to act as them, or no user to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org):
 
 ```ts tab="Server"
 const asUser = { userId: session.user.id, groupIds: session.user.teamIds };

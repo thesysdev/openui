@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: Manage dashboards
 description: List, pin, rename, delete, and share saved dashboards with React hooks, or the server SDK.
 ---
 
@@ -59,6 +59,12 @@ With a user, also pass their groups, the same as on their frontend token, so das
   string or request body, or anyone could read another user's dashboards. User ids can appear in
   request URLs and logs, so use opaque ids, not emails.
 </Callout>
+
+## What OpenUI stores
+
+- **The dashboard:** its OpenUI Lang, scripts, owner, and shares, until it's deleted.
+- **Recent builds:** each user's messages and tool results, for a few hours after the dashboard's last build, so a follow-up edit can reuse them. One user's builds are never sent with another user's edit.
+- **Recent query results:** each user's last result for each query, for up to a day, so the dashboard can show it while it reloads. They're dropped when the dashboard changes. To turn this off, set [`cacheQueryResults`](/docs/dashboards/authentication#connect-the-browser) to `false`.
 
 ## Errors
 

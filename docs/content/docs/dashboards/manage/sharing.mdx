@@ -24,7 +24,7 @@ Each share gives `view` or `edit` access. A shared dashboard shares its layout a
 | See and change who it's shared with |   ✓   |   ✓    |        |    ✓    |
 | Delete                              |   ✓   |        |        |    ✓    |
 
-The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
+The API key column is for calls with your API key and no `userId`, which [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org). Your org manages dashboards, but making, editing with a prompt, running scripts, and pinning need a user: a dashboard's data tools run with their `context`. With a `userId`, the call is that user and gets their column.
 
 - A user gets the highest access any of their shares gives, so an `edit` share to one of their groups beats a `view` share to them.
 - Sharing with a target that's already shared changes its access. Sharing with the owner is refused.
@@ -123,7 +123,7 @@ openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_use
 openui.artifacts.unshare(dashboard_id, group="team:sales", **as_user)
 ```
 
-As a user, only the owner and `edit` shares can share. Without a `userId`, [your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org) can share any dashboard.
+As a user, only the owner and `edit` shares can share. Without a `userId`, [your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org) can share any dashboard.
 
 ## Lists
 

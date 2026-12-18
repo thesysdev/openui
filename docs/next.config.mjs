@@ -73,10 +73,16 @@ const config = {
         destination: "/docs/dashboards/manage/:page",
         permanent: true,
       },
+      // The Security page's content is now in the pages it applies to.
+      {
+        source: "/docs/dashboards/security",
+        destination: "/docs/dashboards/how-it-works",
+        permanent: true,
+      },
       // Managing dashboards from the server is now part of the Manage overview.
       {
         source: "/docs/dashboards/:path(manage-from-server|manage/manage-from-server)",
-        destination: "/docs/dashboards/manage/overview",
+        destination: "/docs/dashboards/manage",
         permanent: true,
       },
       // The GitHub dashboards demo was removed; its links open the Sales Dashboard demo.

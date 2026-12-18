@@ -3,9 +3,9 @@ title: Connect data
 description: Define the data tools dashboards call, connect MCP servers, and run queries through an interpreter route.
 ---
 
-A dashboard loads its data through data tools: functions on your server that return JSON. When it builds the dashboard, the model sees each tool's description, arguments, and an example output, and [calls the tools](/docs/dashboards/how-it-works#how-a-dashboard-is-built) to see their real results. The browser runs the tools through an interpreter route on your server every time the dashboard opens.
+A dashboard loads its data through data tools: functions on your server that return JSON. OpenUI never calls your database or APIs itself. When it builds the dashboard, the model sees each tool's description, arguments, and an example output, and [calls the tools](/docs/dashboards/how-it-works#how-a-dashboard-is-built) to see their real results. The browser runs the tools through an interpreter route on your server every time the dashboard opens.
 
-To derive data, the model can also write a script that calls several tools and combines their results. Scripts run in the [OpenUI JS interpreter](/docs/dashboards/security#the-js-interpreter) and can only call the tools passed to `defineDashboard`.
+To derive data, the model can also write a script that calls several tools and combines their results. Scripts run in the [OpenUI JS interpreter](/docs/dashboards/how-it-works#js-interpreter) and can only call the tools passed to `defineDashboard`.
 
 ## Define a data tool
 
@@ -126,7 +126,7 @@ dashboards = openui.define_dashboard(
 
 ## Use the context
 
-`execute` receives the `context` unchanged: the one passed to `create` or `edit` while a dashboard is built, and the one passed to the interpreter when it opens. Use it to return only the data the signed-in user may see:
+`execute` receives the `context` unchanged: the one passed to `create` or `edit` while a dashboard is built, and the one passed to the interpreter when it opens. The browser can call any of your data tools with any arguments, so check the arguments like any user input, and use `context` to return only the data the signed-in user may see:
 
 ```ts tab="Data tool"
 execute: async (args, context, { signal }) => {
@@ -197,7 +197,7 @@ dashboards = openui.define_dashboard(
 )
 ```
 
-The server's tools are listed on first use. By default, only the tools it marks read-only (`readOnlyHint`) are offered.
+Your server calls the MCP tools, as it does your own. They're listed on first use. By default, only the tools the MCP server marks read-only (`readOnlyHint`) are offered.
 
 | Option    | Description                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------- |
@@ -270,7 +270,7 @@ def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
     return {"result": result}
 ```
 
-`execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/security#the-js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/manage/sharing). Your tools get the viewer's `context`, so each user sees their own data.
+`execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/how-it-works#js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/manage/sharing). Your tools get the viewer's `context`, so each user sees their own data.
 
 | Option      | Description                                                     |
 | ----------- | --------------------------------------------------------------- |
