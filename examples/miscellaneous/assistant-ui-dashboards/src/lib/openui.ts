@@ -22,7 +22,6 @@ export const dashboards = openui.defineDashboard({
   model: process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free",
   reasoningEffort: "low",
   tools: dataTools,
-  // Build in one request, without calling the tools first: their descriptions list the data.
   toolChoice: "none",
   // Business context for the dashboard model, which never sees the chat's prompt.
   instructions: [
