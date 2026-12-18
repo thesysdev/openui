@@ -1,0 +1,89 @@
+/* The page borrows the reliability page's styles; these are its own. */
+
+/* Sessions follows the hero straight away, as far below its step strip as
+   the reliability page's first band sits below its own. */
+.page main > :first-child {
+  padding-top: 153px;
+}
+@media (max-width: 767px) {
+  .page main > :first-child {
+    padding-top: 89px;
+  }
+}
+
+/* The traces headline's word pulses in the trace view's teal, as each
+   reliability headline pulses in its own colour. */
+.tracePulse {
+  animation: tracePulse 6s ease-in-out infinite;
+}
+@keyframes tracePulse {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #0d9488;
+  }
+}
+:global([data-theme="dark"]) .tracePulse {
+  animation-name: tracePulseDark;
+}
+@keyframes tracePulseDark {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #2dd4bf;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tracePulse {
+    animation: none;
+  }
+}
+
+/* The fix headline's word pulses in violet, the agent's colour in the
+   trace view's stream bar, so each section keeps a colour of its own. */
+.agentPulse {
+  animation: agentPulse 6s ease-in-out infinite;
+}
+@keyframes agentPulse {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #7c3aed;
+  }
+}
+:global([data-theme="dark"]) .agentPulse {
+  animation-name: agentPulseDark;
+}
+@keyframes agentPulseDark {
+  0%,
+  100% {
+    color: var(--openui-text-neutral-primary);
+  }
+  50% {
+    color: #a78bfa;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agentPulse {
+    animation: none;
+  }
+}
+
+/* The trust grid sits on the page, between the last section and the
+   FAQ, as far below the last card as each product section sits below
+   the one before. */
+.trustSection.trustSection {
+  padding-block: 200px 0;
+  background: transparent;
+}
+@media (max-width: 767px) {
+  .trustSection.trustSection {
+    padding-top: 104px;
+  }
+}

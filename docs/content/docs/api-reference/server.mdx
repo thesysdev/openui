@@ -264,6 +264,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD. Weeks start on Monday.",
 });

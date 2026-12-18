@@ -14,6 +14,11 @@ export type DashboardOptions<Context extends ExecutionContext = ExecutionContext
    * model calls no tools directly, but its data scripts still call them.
    */
   maxToolRounds?: number;
+  /**
+   * `"none"` builds in one request, straight from the prompt, without exploring your data first.
+   * Use it when the prompt already describes the data. Default: `"auto"`.
+   */
+  toolChoice?: "auto" | "none";
   promptOptions?: ArtifactPromptOptions;
   /**
    * Your business context: what it does, who reads the dashboards, your terms,

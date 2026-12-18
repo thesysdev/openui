@@ -165,6 +165,11 @@ const config = {
         permanent: true,
       },
       {
+        source: "/docs/reliability/optimizing",
+        destination: "/docs/reliability/debug",
+        permanent: true,
+      },
+      {
         source: "/docs/observability",
         destination: "/docs/reliability",
         permanent: false,
@@ -182,6 +187,12 @@ const config = {
         source: "/cloud/:page(app)?",
         destination: "/",
         permanent: false,
+      },
+      // The Observability page is now Review, at /cloud/review.
+      {
+        source: "/cloud/:page(observability|annotations)",
+        destination: "/cloud/review",
+        permanent: true,
       },
       {
         source: "/AGENTS.md",

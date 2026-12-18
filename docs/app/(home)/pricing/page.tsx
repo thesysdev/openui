@@ -198,16 +198,10 @@ export default function PricingPage() {
           >
             <div className={layout.sectionLockup}>
               <div className={styles.productLead}>
-                <ProductLabel name="OpenUI" tag="Observability" />
+                <ProductLabel name="OpenUI" tag="Review" />
                 <h2 id="observability-pricing-title" className={layout.heading}>
                   Free while in early access.
                 </h2>
-                <BevelButton
-                  href="/cloud/observability"
-                  variant="primary"
-                  label="Join waitlist"
-                  badge={<ArrowRight size={16} />}
-                />
               </div>
               <div className={styles.productSupport}>
                 <p className={layout.lead}>

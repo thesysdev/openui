@@ -12,6 +12,7 @@ from typing import (
     Any,
     Literal,
     TypedDict,
+    cast,
 )
 
 if TYPE_CHECKING:
@@ -134,6 +135,20 @@ def _cloud_prompt_options(options: PromptOptions | None) -> dict[str, Any] | Non
     return picked or None
 
 
+def _from_spec(options: Mapping[str, Any] | None) -> PromptOptions | None:
+    """A spec's camelCase `promptOptions` as `PromptOptions`."""
+    if not options:
+        return None
+    return cast(
+        PromptOptions,
+        {
+            "examples": options.get("examples"),
+            "preamble": options.get("preamble"),
+            "additional_rules": options.get("additionalRules"),
+        },
+    )
+
+
 def cloud_config(
     library: Mapping[str, Any], prompt_options: PromptOptions | None = None
 ) -> dict[str, Any]:
@@ -143,10 +158,23 @@ def cloud_config(
     issues = validate_chat_library(library)
     if issues:
         raise ValueError(f"[generateSystemPrompt] Invalid library: {' '.join(issues)}")
+    # `openui generate --spec` writes the library's prompt options into the spec itself.
+    from_spec = _cloud_prompt_options(_from_spec(library.get("promptOptions")))
+    from_option = _cloud_prompt_options(prompt_options)
+    if from_spec and from_option and from_spec != from_option:
+        raise ValueError(
+            "[generateSystemPrompt] Different promptOptions cannot be set both inside the spec"
+            " (your library's `promptOptions` export) and at the root (`prompt_options`)."
+            " Please drop one."
+        )
     config: dict[str, Any] = {
-        "chatLibrary": {key: value for key, value in library.items() if key != "components"}
+        "chatLibrary": {
+            key: value
+            for key, value in library.items()
+            if key not in ("components", "promptOptions")
+        }
     }
-    options = _cloud_prompt_options(prompt_options)
+    options = from_option or from_spec
     if options:
         config["systemPromptOptions"] = options
     return config
