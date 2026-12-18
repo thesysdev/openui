@@ -10,7 +10,7 @@ A new dashboard is private to the user who created it. Its owner, and anyone it'
 | `{ type: "user", id }`  | One user, by the id you pass as `userId`.                                                      |
 | `{ type: "group", id }` | Every user whose `groupIds` include `id`. Groups are yours: OpenUI never stores who's in them. |
 
-Each share gives `view` or `edit` access. A shared dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/create/connect-data#use-the-context).
+Each share gives `view` or `edit` access. A shared dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/create/connect-data#limit-it-to-the-signed-in-user).
 
 ## Who can do what
 

@@ -270,6 +270,17 @@ def define_dashboard(
 
 See [Create a dashboard](/docs/dashboards/create).
 
+#### Data tools
+
+| Field         | Description                                                                              |
+| :------------ | :--------------------------------------------------------------------------------------- |
+| `description` | What the tool returns and when to use it.                                                |
+| `parameters`  | A JSON Schema for the arguments.                                                         |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data. |
+| `execute`     | `(args, context)`, which returns JSON data.                                              |
+
+See [Connect data](/docs/dashboards/create/connect-data).
+
 #### MCP servers
 
 On `AsyncOpenUIClient`, the `mcp` option offers an MCP server's tools to dashboards. Pass an `mcp.ClientSession`, an `McpConfig`, or a list of them:
@@ -284,7 +295,7 @@ dashboards = openui.define_dashboard(
 )
 ```
 
-The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/create/connect-data#mcp-servers).
+The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/create/connect-data#use-an-mcp-server).
 
 ### Dashboard methods
 

@@ -72,5 +72,6 @@ A saved dashboard calls your tools by name every time it opens, often long after
 - **Don't remove or rename a tool dashboards use.** Their queries name it, and fail once it's gone. Keep the old name working, or edit the dashboards that use it. The same goes for an MCP server that drops a tool.
 - **Use the same tools at build and open time.** Define them once in `defineDashboard`, not per request.
 - **Point tools at sources your deployed app can reach.** A tool that reads a local or development service works while you build, then fails for everyone else.
+- **Set the interpreter's timeout a little above your slowest run.** It's `timeoutMs` on `dashboards.interpreter.execute()`, or `timeout` in seconds in Python, and defaults to 60 seconds. Time whole scripts, not single queries, with any caches empty. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
 - **Give each source a timeout,** shorter than the interpreter's, and fail with a message such as "The analytics service is busy, try again". The dashboard shows it with a retry.
 - **Watch your sources' credentials.** An expired or under-scoped key fails every dashboard that reads that source, for every viewer.

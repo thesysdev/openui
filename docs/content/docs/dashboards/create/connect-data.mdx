@@ -1,26 +1,11 @@
 ---
 title: Connect data
-description: Define the data tools dashboards call, connect MCP servers, and run queries through an interpreter route.
+description: Write a data tool, limit it to the signed-in user, and run it when a dashboard opens.
 ---
 
-A dashboard loads its data through data tools: functions on your server that return JSON. OpenUI never calls your database or APIs itself. When it builds the dashboard, the model sees each tool's description, arguments, and an example output, and [calls the tools](/docs/dashboards/how-it-works#how-a-dashboard-is-built) to see their real results. The browser runs the tools through an interpreter route on your server every time the dashboard opens.
+Dashboards load their data through data tools, which are functions on your server that return JSON. OpenUI never connects to your database or APIs itself. It continues from [Create a dashboard](/docs/dashboards/create), where you passed `dataTools` to `defineDashboard`.
 
-To derive data, the model can also write a script that calls several tools and combines their results. Scripts run in the [OpenUI JS interpreter](/docs/dashboards/how-it-works#js-interpreter) and can only call the tools passed to `defineDashboard`.
-
-## Define a data tool
-
-A data tool has four fields:
-
-| Field         | Description                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| `description` | What the tool returns and when to use it.                                                |
-| `parameters`  | A JSON Schema for the arguments.                                                         |
-| `output`      | An example result. The model plans its queries from its shape. It's never shown as data. |
-| `execute`     | `(args, context, { signal })`, which returns the result. Runs on your server.            |
-
-In Python, a tool is a `DataTool` with the same fields, and `execute(args, context)` has no `signal`.
-
-For example, a tool that returns orders per day:
+## Write a data tool
 
 ```ts tab="lib/data.ts"
 import type { DataTool } from "@openuidev/server";
@@ -29,7 +14,6 @@ import { z } from "zod";
 const ordersByDay = z.object({
   from: z.string().nullish().describe("First day to include, as YYYY-MM-DD. Default: 30 days ago."),
   to: z.string().nullish().describe("Last day to include, as YYYY-MM-DD. Default: today."),
-  status: z.enum(["paid", "refunded", "all"]).optional(),
 });
 
 export const dataTools: Record<string, DataTool> = {
@@ -43,14 +27,9 @@ export const dataTools: Record<string, DataTool> = {
       ],
     },
     execute: async (args, context, { signal }) => {
-      const { from, to, status = "all" } = ordersByDay.parse(args);
+      const { from, to } = ordersByDay.parse(args);
       return {
-        days: await db.ordersByDay({
-          from: from || daysAgo(30),
-          to: to || today(),
-          status,
-          signal,
-        }),
+        days: await db.ordersByDay({ from: from || daysAgo(30), to: to || today(), signal }),
       };
     },
   },
@@ -64,8 +43,7 @@ from openui_server import DataTool
 def get_orders_by_day(args, context):
     start = args.get("from") or days_ago(30)
     end = args.get("to") or today()
-    status = args.get("status") or "all"
-    return {"days": db.orders_by_day(start=start, end=end, status=status)}
+    return {"days": db.orders_by_day(start=start, end=end)}
 
 
 data_tools = {
@@ -82,7 +60,6 @@ data_tools = {
                     "type": "string",
                     "description": "Last day to include, as YYYY-MM-DD. Default: today.",
                 },
-                "status": {"type": "string", "enum": ["paid", "refunded", "all"]},
             },
         },
         output={
@@ -96,72 +73,122 @@ data_tools = {
 }
 ```
 
-Pass the tools to `defineDashboard`:
+The model reads everything but `execute`. It picks a tool from its `description` and `parameters`, and plans its queries from `output`, an example result. Give `output` the same nesting and field names as the real one.
 
-```ts tab="lib/openui.ts"
-export const dashboards = openui.defineDashboard({
-  library: spec,
-  model: "google/gemini-4-neon-free",
-  reasoningEffort: "low",
-  tools: dataTools,
-});
+`execute` is your own code, and never leaves your server. A dashboard filter nobody has picked yet arrives as `""` or `null`, so the tool falls back to a default instead of failing.
+
+Tools run while a dashboard is built and every time it opens, without asking the user first, so use tools that only read data.
+
+## Limit it to the signed-in user
+
+To return only the user's own, read who they are from `context`, the second argument of `execute`:
+
+```ts tab="lib/data.ts"
+type Context = { userId: string; accountId: string };
+
+export const dataTools: Record<string, DataTool<Context>> = {
+  get_orders_by_day: {
+    // description, parameters, and output stay the same
+    execute: async (args, context, { signal }) => {
+      const { from, to } = ordersByDay.parse(args);
+      return {
+        days: await db.ordersByDay({
+          from: from || daysAgo(30),
+          to: to || today(),
+          accountId: context.accountId,
+          signal,
+        }),
+      };
+    },
+  },
+};
 ```
 
-```python tab="app/openui.py"
-dashboards = openui.define_dashboard(
-    library=library,
-    model="google/gemini-4-neon-free",
-    reasoning_effort="low",
-    tools=data_tools,
-)
-```
-
-### Guidelines
-
-- **Match `output` to the real shape:** Include the same nesting and field names. The model plans its queries from the example, and the build [checks them](/docs/dashboards/how-it-works#how-a-dashboard-is-built) against the real result, so a mismatch costs a repair. A query on a tool the build didn't call, such as with `maxToolRounds: 0`, isn't checked at all, and the example is all the model has.
-- **Read arguments leniently:** A filter nobody has picked yet arrives as `""` or `null`. Treat those as unset, and clamp limits instead of rejecting them.
-- **Return only what the dashboard needs:** Results go to the browser as is, and to the model while a dashboard is built.
-- **Honor `signal`:** It aborts when the dashboard's request ends or the time budget runs out.
-- **Prefer read-only tools:** The model calls tools while it builds, a dashboard runs its queries on every view, and scripts can call any tool in the list. None of these asks the user first.
-
-## Use the context
-
-`execute` receives the `context` unchanged: the one passed to `create` or `edit` while a dashboard is built, and the one passed to the interpreter when it opens. The browser can call any of your data tools with any arguments, so check the arguments like any user input, and use `context` to return only the data the signed-in user may see:
-
-```ts tab="Data tool"
-execute: async (args, context, { signal }) => {
-  const { from, to } = ordersByDay.parse(args);
-  return {
-    days: await db.ordersByDay({
-      from: from || daysAgo(30),
-      to: to || today(),
-      accountId: context.accountId,
-      signal,
-    }),
-  };
-},
-```
-
-```python tab="Data tool"
+```python tab="app/data.py"
 def get_orders_by_day(args, context):
     start = args.get("from") or days_ago(30)
     end = args.get("to") or today()
     return {"days": db.orders_by_day(start=start, end=end, account_id=context["account_id"])}
 ```
 
-Type the context with a generic so the fields are checked:
+`context` is whatever you pass to `create` and `edit`, so add the account there, next to the user id. You'll pass the same one when the dashboard opens. The model never sees it.
 
-```ts
-type Context = { userId: string; accountId: string };
+Always take the account from `context`, never from the arguments. The browser can call any of your data tools with any arguments, so check them like any user input.
 
-export const dataTools: Record<string, DataTool<Context>> = {/* … */};
+## Add the interpreter route
 
-export const dashboards = openui.defineDashboard<Context>({/* … */});
+When a dashboard opens, the browser asks your server for its data. Add a route that checks the session, runs the request with the user's `context`, and returns the result:
+
+```ts tab="app/api/interpreter/route.ts"
+import { OpenUIApiError, ToolExecutionError } from "@openuidev/server";
+import { dashboards } from "@/lib/openui";
+import { getSession } from "@/lib/auth"; // your session lookup
+
+export async function POST(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  try {
+    const result = await dashboards.interpreter.execute(
+      await request.json(),
+      { userId: session.user.id, accountId: session.user.accountId },
+      { signal: request.signal },
+    );
+    return Response.json({ result });
+  } catch (error) {
+    const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
+    return Response.json(
+      {
+        error: {
+          code: known ? error.code : "internal_error",
+          message: error instanceof Error ? error.message : String(error),
+        },
+      },
+      { status: known ? (error.status ?? 500) : 500 },
+    );
+  }
+}
 ```
 
-## MCP servers
+```python tab="app/main.py"
+from fastapi import Body, Depends, FastAPI
+from fastapi.responses import JSONResponse
+from openui_server import OpenUIApiError, ToolExecutionError
 
-`mcp` offers an MCP server's tools to dashboards alongside, or instead of, your own. Pass a connected client, such as `Client` from `@modelcontextprotocol/sdk`. In Python, `mcp` needs `AsyncOpenUIClient`: pass an MCP `ClientSession`, or `McpConfig` with the options below.
+from app.auth import Session, get_session  # your session lookup, 401 when signed out
+from app.openui import dashboards
+
+app = FastAPI()
+
+
+@app.post("/api/interpreter")
+def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
+    try:
+        context = {"user_id": session.user_id, "account_id": session.account_id}
+        result = dashboards.interpreter.execute(body, context)
+    except (ToolExecutionError, OpenUIApiError) as error:
+        return JSONResponse(
+            {"error": {"code": error.code, "message": error.message}},
+            status_code=error.status or 500,
+        )
+    except Exception as error:
+        return JSONResponse(
+            {"error": {"code": "internal_error", "message": str(error)}}, status_code=500
+        )
+    return {"result": result}
+```
+
+The route handles every request a dashboard makes. Most run one of your data tools. To derive a metric from several tools, the model can also write a script, which runs in the [OpenUI JS interpreter](/docs/dashboards/how-it-works#js-interpreter) and calls your tools through this same route. Either way, your tools get the viewer's `context`, so everyone a dashboard is [shared with](/docs/dashboards/manage/sharing) sees their own data.
+
+Return the error's `code` and `status` as above, because the renderer acts on them. It shows the message in the dashboard, loads the new version when an edit has left an open tab behind, and says so when the dashboard has been deleted.
+
+Each request has 60 seconds in total, including your tools. If yours need longer, [raise the timeout](/docs/dashboards/data-tools#keep-your-data-tools-consistent).
+
+Now [render the dashboard](/docs/dashboards/render) with this route, and it loads your data.
+
+## Use an MCP server
+
+If your data is already behind an MCP server, pass a connected client as `mcp`, with or without tools of your own. In Python, this needs `AsyncOpenUIClient`:
 
 ```ts tab="lib/openui.ts"
 export const dashboards = openui.defineDashboard({
@@ -197,88 +224,8 @@ dashboards = openui.define_dashboard(
 )
 ```
 
-Your server calls the MCP tools, as it does your own. They're listed on first use. By default, only the tools the MCP server marks read-only (`readOnlyHint`) are offered.
+Your server calls these tools, just like your own. Only the ones the MCP server marks read-only are offered, unless you pick others with `include`. MCP tools rarely come with an example result, so add one in `outputs` for each tool your dashboards use.
 
-| Option    | Description                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `client`  | The MCP client.                                                                               |
-| `include` | Tool names, or a filter function, to offer instead of the read-only default.                  |
-| `outputs` | Example outputs by tool name, so the model knows the shape of each result.                    |
-| `connect` | `(context) => client`, for a client with the signed-in user's credentials. Default: `client`. |
+If the MCP server needs each user's own credentials, pass `connect`, a function that gets the `context` and returns that user's client. See the API reference for [TypeScript](/docs/api-reference/server#mcp-servers) or [Python](/docs/api-reference/server-python#mcp-servers).
 
-Pass an array to connect several servers. Optional arguments that arrive as `""` or `null` are left out before the call, since MCP servers validate strictly.
-
-## Add the interpreter route
-
-The renderer sends each of the dashboard's data requests to an interpreter route as a POST request. The route passes the request to `dashboards.interpreter.execute()` with the signed-in user, and returns `{ result }`:
-
-```ts tab="app/api/interpreter/route.ts"
-import { OpenUIApiError, ToolExecutionError } from "@openuidev/server";
-import { dashboards } from "@/lib/openui";
-import { getSession } from "@/lib/auth"; // your session lookup
-
-export async function POST(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  try {
-    const result = await dashboards.interpreter.execute(
-      await request.json(),
-      { userId: session.user.id },
-      { signal: request.signal },
-    );
-    return Response.json({ result });
-  } catch (error) {
-    const known = error instanceof ToolExecutionError || error instanceof OpenUIApiError;
-    return Response.json(
-      {
-        error: {
-          code: known ? error.code : "internal_error",
-          message: error instanceof Error ? error.message : String(error),
-        },
-      },
-      { status: known ? (error.status ?? 500) : 500 },
-    );
-  }
-}
-```
-
-```python tab="app/main.py"
-from fastapi import Body, Depends, FastAPI
-from fastapi.responses import JSONResponse
-from openui_server import OpenUIApiError, ToolExecutionError
-
-from app.auth import Session, get_session  # your session lookup, 401 when signed out
-from app.openui import dashboards
-
-app = FastAPI()
-
-
-@app.post("/api/interpreter")
-def interpreter(body: dict = Body(), session: Session = Depends(get_session)):
-    try:
-        result = dashboards.interpreter.execute(body, {"user_id": session.user_id})
-    except (ToolExecutionError, OpenUIApiError) as error:
-        return JSONResponse(
-            {"error": {"code": error.code, "message": error.message}},
-            status_code=error.status or 500,
-        )
-    except Exception as error:
-        return JSONResponse(
-            {"error": {"code": "internal_error", "message": str(error)}}, status_code=500
-        )
-    return {"result": result}
-```
-
-`execute` runs the named data tool directly. When the name is a generated script, it runs the script in the [OpenUI JS interpreter](/docs/dashboards/how-it-works#js-interpreter). The script calls your tools on this server through the same handlers. Scripts run only for users who can open the dashboard: its owner, and anyone it's [shared with](/docs/dashboards/manage/sharing). Your tools get the viewer's `context`, so each user sees their own data.
-
-| Option      | Description                                                     |
-| ----------- | --------------------------------------------------------------- |
-| `signal`    | Cancels the call.                                               |
-| `timeoutMs` | The total time budget, including your tools. Default: `60_000`. |
-
-In Python, pass `timeout=` in seconds (default 60). There's no `signal`.
-
-It is recommended to set `timeoutMs` a little above your slowest run, timing whole scripts, not single queries, with any caches empty. Keep it above each source's own [timeout](/docs/dashboards/data-tools#keep-your-data-tools-consistent), so a slow source fails with its own message. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
-
-Errors keep a stable `code`, such as `tool_not_found` or `tool_timeout`, and an HTTP `status`. The route above returns both, which the renderer needs: it shows the message in the dashboard's error slot, and it recovers on its own when an edit leaves an open tab on an older version, loading the new one, or when the dashboard is deleted while open, showing that it's gone.
+Your dashboards now run on your own data. Next, [write better data tools](/docs/dashboards/data-tools), including one that runs SQL, or [edit a dashboard](/docs/dashboards/create/edit).

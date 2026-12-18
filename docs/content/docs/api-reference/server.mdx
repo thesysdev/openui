@@ -302,9 +302,20 @@ function defineDashboard<Context extends ExecutionContext = ExecutionContext>(op
 
 See [Create a dashboard](/docs/dashboards/create).
 
+#### Data tools
+
+| Field         | Description                                                                                                                |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------- |
+| `description` | What the tool returns and when to use it.                                                                                  |
+| `parameters`  | A JSON Schema for the arguments.                                                                                           |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data.                                   |
+| `execute`     | `(args, context, { signal })`, which returns JSON data. `signal` aborts when the request ends or the time budget runs out. |
+
+See [Connect data](/docs/dashboards/create/connect-data).
+
 #### MCP servers
 
-The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. See [Connect data](/docs/dashboards/create/connect-data#mcp-servers).
+The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. The tools are listed on first use. Optional arguments that arrive as `""` or `null` are left out of the call. See [Connect data](/docs/dashboards/create/connect-data#use-an-mcp-server).
 
 ### Dashboard methods
 
