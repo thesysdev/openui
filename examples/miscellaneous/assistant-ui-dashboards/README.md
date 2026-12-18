@@ -53,7 +53,7 @@ card (the tool's render) ◄─────────── streamed with the 
 
 Four tools in `src/lib/data/`, on two public sources that need no key. Each one returns rows, with numbers as numbers and times as ISO strings.
 
-Both models get them. The dashboard model writes its queries against them, and the dashboard calls them every time it opens. The chat model uses them for quick questions, such as today's gold price, and to check what the data covers; `src/lib/chat-tools.ts` caps each of its results at 200 rows, since the chat resends them with every message.
+Both models get them. The dashboard model writes its queries from their descriptions, without calling them first (`toolChoice: "none"`), and the dashboard calls them every time it opens. The chat model uses them for quick questions, such as today's gold price, and to check what the data covers; `src/lib/chat-tools.ts` caps each of its results at 200 rows, since the chat resends them with every message.
 
 **Countries: [Our World in Data](https://ourworldindata.org)** (`owid.ts`).
 
