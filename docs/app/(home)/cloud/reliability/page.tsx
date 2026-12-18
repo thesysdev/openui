@@ -237,7 +237,7 @@ export default function CloudPage() {
           }
           prompt={RELIABILITY_SETUP_PROMPT}
           agentLabel="Setup Debug"
-          docs="/docs/reliability/optimizing"
+          docs="/docs/reliability/debug"
           primary={{
             title: (
               <>

@@ -1,43 +1,37 @@
 ---
 title: Debug
-description: Get a prioritized list of fixes for the errors that keep recurring, with the steps to fix each one.
+description: Turn recurring errors into suggested fixes, with the cause of each and a prompt for your coding agent.
 ---
 
-The **Debug** tab on the Errors page turns recurring errors into suggested fixes. Instead of reading errors one at a time, you see what to change, why, and how many errors it removes. The count on the tab shows how many suggested fixes are open.
+Hundreds of errors usually come from a handful of causes. Debug groups recurring errors by cause and suggests one fix for each, so you change one thing instead of chasing errors one by one.
 
-Debug covers every kind of error, not only broken generations. A fix can point at a component or a prompt, but also at the request settings an API rejected, a model ID that doesn't exist, or a free-model allowance you have run out of.
+Debug covers every kind of error, not only broken generations. A fix can point at a component or a prompt, but also at a client timeout, a `max_tokens` that cuts replies short, a model ID the API rejected, or a usage limit you've reached.
 
-<Callout type="warn" title="Placeholder">
-  How Debug relates to the open-source [OpenUI Debug](/debug) tool, if it does. They share a name,
-  so say so in one line.
-</Callout>
+![Debug in the OpenUI Console: suggested fixes, and one fix with its cause and the errors behind it](/images/reliability/errors-debug.png)
 
 ## Suggested fixes
 
-The list shows one suggested fix per recurring problem, such as "Fix the model ids the API rejected on /v1/dashboard/chat/completions" or "Check your monthly free-model allowance on the Limits page". Each fix says how many errors it addresses, whether they are non-recoverable or not recovered, and the error code behind them.
+Each suggested fix says what to change, such as "Raise the 15 s timeout in your client", and how many errors it fixes. It explains the cause and what it meant for your users, and links to the errors behind it, so you can check the diagnosis before you act. Fixes for errors that are still happening come first.
 
-Use the toolbar to sort and filter the list, and to refresh it.
+## Fix with your agent
 
-<Callout type="warn" title="Screenshot needed">
-  The Debug tab: the Suggested fixes list next to one open fix.
-</Callout>
+Every suggested fix comes with a prompt for your coding agent, carrying the cause and the errors behind it.
 
-<Callout type="warn" title="Placeholder">
-  How fixes are ranked and how often the list updates.
-</Callout>
+1. Pick a suggested fix.
+2. Give its prompt to Claude Code, Cursor, or Codex.
+3. Review and ship the change your agent makes.
+4. Check that the errors stop in [Monitor](/docs/reliability/dashboard).
 
-## Read a fix
+## Fix it yourself
 
-Open a fix to see:
+Start from the suggested fix, or from the raw errors in [Monitor](/docs/reliability/dashboard). Reproduce the failure by pasting the affected OpenUI Lang into [OpenUI Debug](/debug), or by replaying the request with the same component library. Then change the right layer:
 
-- **Fix with your agent:** the numbered steps to fix the problem, each tied to the error message and how many requests it affected. **Show prompt** gives you the same steps as a prompt for your coding agent. See [Improve reliability](/docs/reliability/optimizing#fix-it-with-your-coding-agent).
-- **Summary:** the cause, and the impact: how many of the errors reached users, how many Autofix repaired, and their share of requests in the selected time range.
-- **Errors per day:** when the errors happened, so you can match them to a release or a change.
-- **Related errors:** the individual errors behind the fix, with their message, model, and outcome. Open one to inspect it, or view them all on the [Errors](/docs/reliability/dashboard) tab.
+| Failure pattern                                | First change                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Model invents a component or property          | Clarify names, descriptions, and schemas.                                             |
+| Model repeatedly chooses the wrong composition | Add a focused rule or valid example to the system prompt.                             |
+| One model fails much more often                | Evaluate a different model against the same requests.                                 |
+| Valid output fails in the browser              | Fix the component renderer or application integration.                                |
+| Provider availability interrupts streams       | Review [Gateway fallbacks](/docs/gateway/reliability#recover-from-provider-failures). |
 
-Use the link button on a fix to share it with your team.
-
-<Callout type="warn" title="Placeholder">
-  How Debug produces the cause and the steps, what data it reads (errors, generations, request
-  settings), and whether any of it leaves your Console.
-</Callout>
+Ship one focused change at a time, and compare the same errors over the same amount of traffic. Watch for new error codes, not only a lower count.

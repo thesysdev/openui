@@ -1,91 +1,52 @@
 ---
-title: Reliability Monitoring
-description: See how often OpenUI generations fail in production, fix them before users see them, and find what to change.
+title: Reliability
+description: See every OpenUI error in production, fix it before users see it, and find what to change.
 ---
 
-OpenUI already produces more structurally valid output than JSON-based formats such as Google A2UI and Vercel json-render. See the [benchmarks](/benchmarks/framework). No format is error-free, though, and production brings new reasons for a generation to fail:
+Reliability finds the errors in the interfaces your agent generates in production, repairs them before users see them, and tells you what to change.
 
-- A new model breaks what used to work.
-- A component update breaks old output.
-- A reworded prompt adds new errors.
-- A provider update changes behavior overnight.
-- New user requests hit layouts you never tested.
-- A response stops before the interface is complete.
+OpenUI is already the [most reliable format](/benchmarks/framework) for model-generated interfaces, but no format is error-free. A new model, a component update, a reworded prompt, or an untested request can break a generation. The request still succeeds, so nothing alerts you, and the user sees a broken interface.
 
-The request still succeeds, so nothing alerts you, and the user sees a broken interface. Reliability Monitoring answers one question: did the generation work?
+![Reliability in the OpenUI Console: suggested fixes, and one fix with its cause and the errors behind it](/images/reliability/errors-debug.png)
 
-Everything lives on the **Errors** page of the OpenUI Console, in three tabs: **Debug**, **Autofix**, and **Errors**.
+## Connect your data
 
-<Callout type="warn" title="Screenshot needed">
-  The Errors page in the OpenUI Console, showing the Debug, Autofix, and Errors tabs.
-</Callout>
+<Cards>
+  <Card title="Gateway" href="/docs/gateway">
+    Route your model requests through Gateway. Errors are tracked with nothing to install.
+  </Card>
+  <Card title="Autofix API" href="/docs/autofix">
+    Send generations to Autofix from your own inference.
+  </Card>
+  <Card title="Observability SDK" href="/docs/observability-sdk">
+    Install the SDK in your app to track every request.
+  </Card>
+</Cards>
 
-## Why it matters
+## Find what breaks
 
-A broken interface is worse than a slow one: the user asked for something and got nothing usable, and you only hear about it if they complain. Most never do. They just stop trusting the agent.
+### Monitor
 
-You also change your agent all the time. A new model, a cheaper model, a reworded prompt, a new component. Each change can break generations that used to work, and without monitoring you find out from users or support, days later.
+[Monitor](/docs/reliability/dashboard) records every error in the interfaces your agent generates, with the request behind it. These errors don't fail the request, so they never reach your logs or error tracking. For example, a response that uses a component you removed from your library still succeeds, and Monitor records it as `unknown-component`.
 
-Reliability Monitoring turns that into a loop you control:
+### Debug
 
-1. **See it:** know your failure rate and which errors recur, within hours of a change instead of from user reports.
-2. **Contain it:** Autofix repairs broken generations before they render, so users keep getting working interfaces while you investigate.
-3. **Understand it:** Debug tells you why an error keeps happening and what to change, so you fix the cause instead of chasing individual errors.
-4. **Fix it:** your coding agent makes the change, and the same view tells you whether it worked.
+[Debug](/docs/reliability/debug) groups recurring errors by cause and suggests a fix for each, ranked by how many errors it resolves. For example, hundreds of responses cut off at the same length become one fix: raise `max_tokens` for that model.
 
-Each pass through the loop leaves your agent with fewer failures and less to repair. It also makes change safe: you can try a cheaper model or rework a prompt and know within hours whether anything broke, instead of avoiding the change.
+## Fix it
 
-## What it gives you
+### Autofix
 
-### See every error
+[Autofix](/docs/autofix) is the line of defense between a broken generation and your users. It repairs broken generations as they stream, before they render, for any model. For example, when a model uses a component that isn't in your library, Autofix swaps in one that is.
 
-The **Errors** tab lists every error in production with its outcome: recovered by Autofix, not recovered, or non-recoverable. It covers broken generations that your logs miss, because the request itself succeeded, and failed requests such as rate limits, rejected request settings, and provider errors. Open any error to see the request behind it, step by step.
+### Fix with agent
 
-<Callout type="warn" title="Screenshot needed">
-  The Errors tab: errors per day and the error list with each error's outcome.
-</Callout>
+[Fix with agent](/docs/reliability/debug#fix-with-your-agent) gives your coding agent a prompt with the cause of a fix and the errors behind it, so it can make the change in your code. For example, the prompt for a timeout fix names the endpoint, the model, and the timeout to raise.
 
-See [Errors](/docs/reliability/dashboard).
+## FAQ
 
-### Fix errors before users see them
-
-[Autofix](/docs/autofix) repairs broken generations from any model before they render. The **Autofix** tab shows how many recoverable errors it recovered, which ones it couldn't, and which errors no fix can recover.
-
-<Callout type="warn" title="Screenshot needed">
-  The Autofix tab: the recovery rate and the flow from errors to recovered and not recovered.
-</Callout>
-
-See [Autofix results](/docs/reliability/autofix-results).
-
-### Know what to fix
-
-The **Debug** tab turns recurring errors into a prioritized list of suggested fixes. Each fix gives the cause, how many errors reached users, and the steps to fix it, whether the problem is in a prompt, a component, your request settings, or your limits.
-
-<Callout type="warn" title="Screenshot needed">
-  The Debug tab: the Suggested fixes list next to one open fix.
-</Callout>
-
-See [Debug](/docs/reliability/debug).
-
-### Fix it with your coding agent
-
-Every suggested fix comes with steps your coding agent can follow. Select **Show prompt** and give it to Claude Code, Cursor, or Codex.
-
-See [Improve reliability](/docs/reliability/optimizing#fix-it-with-your-coding-agent).
-
-## Enable monitoring
-
-How you connect depends on how you generate OpenUI Lang:
-
-| Generation path                    | Setup                                                                                                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Gateway](/docs/gateway)           | Enabled automatically for every generation. No SDK to install.                                                                                               |
-| [Autofix](/docs/autofix)           | Autofix requests are tracked automatically. Install the [SDK](/docs/reliability/installation) as well to see your full failure rate.                        |
-| Your own inference without Autofix | Install the [SDK](/docs/reliability/installation) to report errors from your application.                                                                    |
-
-## Pricing
-
-<Callout type="warn" title="Placeholder">
-  Reliability Monitoring pricing: ingestion, the Console views, Autofix, and Debug. Link to the
-  pricing page once it is final.
-</Callout>
+<Accordions type="single">
+  <Accordion title="How much does it cost?">
+    Tracking is included through Gateway and the Observability SDK. On Gateway, Autofix is on by default at no extra cost. The [Autofix API](/docs/autofix) is charged per fix, and only for responses it fixes.
+  </Accordion>
+</Accordions>

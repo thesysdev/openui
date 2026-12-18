@@ -9,7 +9,8 @@ export type NestedDocsRoot =
   | "surfaces"
   | "agent-interface"
   | "gateway"
-  | "reliability";
+  | "reliability"
+  | "review";
 
 export type SidebarMode =
   | { kind: "global" }
@@ -31,6 +32,8 @@ type NestedSection = {
   treeFolder: string;
   /** The section this one is entered from. Its sidebar's back link returns there instead of to all docs. */
   parent?: NestedDocsRoot;
+  /** Pages outside treeFolder that belong to this section and open with its sidebar. */
+  extraPaths?: string[];
 };
 
 export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
@@ -72,10 +75,18 @@ export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
     treeFolder: "gateway",
   },
   reliability: {
-    title: "Reliability Monitoring",
+    title: "Reliability",
     entryUrl: "/docs/reliability",
     pathPrefix: "/docs/reliability",
     treeFolder: "reliability",
+    // Autofix keeps its /docs/autofix URL but is part of Reliability.
+    extraPaths: ["/docs/autofix"],
+  },
+  review: {
+    title: "Review",
+    entryUrl: "/docs/review",
+    pathPrefix: "/docs/review",
+    treeFolder: "review",
   },
 };
 
@@ -93,7 +104,7 @@ const promotedGlobalUrls = new Set([
   "/docs/mcp",
   "/docs/deploy",
   "/docs/production",
-  "/docs/autofix",
+  "/docs/observability-sdk",
 ]);
 
 export const GLOBAL_DOCS_TREE: PageTree.Root = {
@@ -139,11 +150,16 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       name: NESTED_DOCS_SECTIONS.gateway.title,
       url: NESTED_DOCS_SECTIONS.gateway.entryUrl,
     },
-    { type: "page", name: "Autofix", url: "/docs/autofix" },
+    { type: "page", name: "Observability SDK", url: "/docs/observability-sdk" },
     {
       type: "page",
       name: NESTED_DOCS_SECTIONS.reliability.title,
       url: NESTED_DOCS_SECTIONS.reliability.entryUrl,
+    },
+    {
+      type: "page",
+      name: NESTED_DOCS_SECTIONS.review.title,
+      url: NESTED_DOCS_SECTIONS.review.entryUrl,
     },
   ],
 };
@@ -161,7 +177,10 @@ export function getNestedRootForEntryUrl(url: string): NestedDocsRoot | undefine
 export function getNestedRootForPathname(pathname: string): NestedDocsRoot | undefined {
   return (Object.entries(NESTED_DOCS_SECTIONS) as [NestedDocsRoot, NestedSection][])
     .sort(([, a], [, b]) => b.pathPrefix.length - a.pathPrefix.length)
-    .find(([, section]) => isPathWithin(pathname, section.pathPrefix))?.[0];
+    .find(
+      ([, section]) =>
+        isPathWithin(pathname, section.pathPrefix) || section.extraPaths?.includes(pathname),
+    )?.[0];
 }
 
 export function getDefaultSidebarMode(pathname: string): SidebarMode {

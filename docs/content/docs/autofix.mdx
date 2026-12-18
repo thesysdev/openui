@@ -423,7 +423,24 @@ Each entry in `fixed_errors` or `unfixed_errors` names one problem. `code` is al
 | `orphaned`          | A statement is defined but not reachable from `root`.                              |
 | `missing-root`      | The generation has no valid `root` statement.                                      |
 
-These are the same codes the OpenUI SDK reports in the browser, so an application can handle both with one path. See [Reliability Monitoring](/docs/reliability) for how they appear in the OpenUI Console.
+These are the same codes the OpenUI SDK reports in the browser, so an application can handle both with one path. See [Monitor](/docs/reliability/dashboard) for how they appear in the OpenUI Console.
+
+## See what Autofix fixed
+
+The [OpenUI Console](https://console.thesys.dev/reliability?tab=autofix) shows how many errors Autofix recovered before users saw them, for Autofix on Gateway and calls to this API.
+
+Every error is one of two kinds:
+
+- **Recoverable:** the model produced a generation, but it's broken. For example, it uses a component that isn't in your library, or passes a value that doesn't match a component's schema. Autofix fixes these.
+- **Non-recoverable:** there's no generation to fix. For example, the account hit a limit, or the provider failed. Fix these in your request settings, limits, or provider setup. [Debug](/docs/reliability/debug) suggests what to change.
+
+You see what share of recoverable errors Autofix recovered, how that changes day to day, and which error types it fixes most.
+
+![Autofix results in the OpenUI Console: the share of recoverable errors recovered, and how errors split into recovered, not recovered, and non-recoverable](/images/reliability/autofix-recovery.png)
+
+Autofix requests also appear in [Monitor](/docs/reliability/dashboard) under the model name `openui/autofix`, with no Observability SDK to install. A successful fix uses the same error codes as a fix made during Gateway generation.
+
+Autofix only sees the generations you send it. To see your full failure rate, including generations that never needed a fix, also install the [Observability SDK](/docs/observability-sdk).
 
 ## Framing
 
@@ -457,11 +474,3 @@ The endpoint returns the same error shape as the Chat Completions and Responses 
 | `401`  | `authentication_error`  | The API key is missing or invalid.                                                                                                                                                                                               |
 | `429`  | `rate_limit_error`      | The organization has no credits, has reached a limit, or billing is suspended. The `message` names the Console page that fixes it: [Limits](https://console.thesys.dev/limits) or [Credits](https://console.thesys.dev/credits). |
 | `500`  | `internal_server_error` | The fixing model could not be reached. Nothing is charged.                                                                                                                                                                       |
-
-## Reliability Monitoring
-
-Autofix requests automatically appear in the [Reliability Monitoring](/docs/reliability) under the model name `openui/autofix`. **No Observability SDK** installation is required to track these requests. A successful fix counts as a sanitizer correction, with the same error codes as corrections made during Gateway generation.
-
-See what Autofix fixed, and what it couldn't, in [Autofix results](/docs/reliability/autofix-results).
-
-Autofix only sees the generations you send it. To see your full failure rate, including generations that never needed a fix, also install the [Observability SDK](/docs/reliability/installation).

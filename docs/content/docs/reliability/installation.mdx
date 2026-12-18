@@ -1,21 +1,44 @@
 ---
 title: Setup
-description: Enable reliability tracking through Gateway, Autofix, or the Observability SDK.
+description: Connect Reliability through Gateway, the Autofix API, or the Observability SDK.
 ---
 
-## Using Gateway or Autofix
+There are three ways to connect Reliability. You can use more than one.
 
-Reliability tracking is automatically enabled for generations through [Gateway](/docs/gateway) and requests sent to [Autofix](/docs/autofix). Open the [Reliability dashboard](https://console.thesys.dev/reliability) to inspect those requests. No SDK installation is required for this tracking.
+## Set up with a coding agent
 
-With Autofix, only the generations you send for repair are tracked. Install the SDK as well to see your full failure rate.
+The prompt asks which setup you want, sets it up, and checks that requests reach the OpenUI Console.
 
-## Using your own model integration
+<AgentPrompt name="reliability" />
 
-If you use neither Gateway nor Autofix, install `@openuidev/observability-cloud` in the application that renders OpenUI interfaces. The Observability SDK sends supported runtime telemetry to Reliability Monitoring.
+## Gateway
 
-You can also use the SDK alongside Autofix, or alongside Gateway to capture parsing and rendering signals from your application.
+Point your OpenAI client at Gateway. Errors are tracked automatically, with nothing to install, and Autofix repairs broken responses as they stream.
 
-### 1. Install the SDK
+```ts title="server.ts"
+import OpenAI from "openai";
+
+const gateway = new OpenAI({
+  apiKey: process.env.THESYS_API_KEY,
+  baseURL: "https://api.thesys.dev/v1",
+});
+```
+
+Create the server key in the [OpenUI Console](https://console.thesys.dev/keys).
+
+## Autofix API
+
+If you run your own inference, send each generation to the [Autofix API](/docs/autofix). Every Autofix request is tracked.
+
+## Observability SDK
+
+The Observability SDK tracks every request from your app, not only errors. Install it in the app that renders OpenUI.
+
+### 1. Create a client key
+
+Create a client key in the [OpenUI Console](https://console.thesys.dev/keys). A client key is safe to embed in browser apps. Choose the app it belongs to when you create it; you can't move it to another app later.
+
+### 2. Install the SDK
 
 ```bash tab="pnpm" tab-group="pkg"
 pnpm add @openuidev/observability-cloud
@@ -33,45 +56,18 @@ yarn add @openuidev/observability-cloud
 npm install @openuidev/observability-cloud
 ```
 
-### 2. Create a client key
+### 3. Initialize the SDK
 
-Create a client key in the [OpenUI Console](https://console.thesys.dev/client-api-keys). Client keys are intended for application runtime telemetry; do not substitute a server key.
+Initialize the SDK once in your app's entry file, such as `App.tsx` or `main.tsx`:
 
-### 3. Initialize once
-
-Initialize the SDK at the root of the application before rendering OpenUI responses:
-
-```ts
+```ts title="main.tsx"
 import * as Observability from "@openuidev/observability-cloud";
 
 Observability.init({
-  apiKey: "pk-th-…",
+  apiKey: "pk-th-…", // your client key
 });
 ```
 
-Deploy the application and exercise representative generative UI flows. Runtime errors will begin appearing in the Console's reliability views.
-
-## Choose what is stored
-
-You can store the entire errored response, which makes debugging easier, or only the metadata and the error message, so your generated responses are never kept.
-
-<Callout type="warn" title="Placeholder">
-  The SDK option that switches between full and metadata-only storage, its default, and a code
-  example. Note whether the same choice applies to Gateway and Autofix requests, and where it is
-  set for them.
-</Callout>
-
-## Set up with a coding agent
-
-The OpenUI skill can set up Reliability Monitoring for you. [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended), then ask your agent to set up OpenUI Reliability Monitoring.
-
-<Callout type="warn" title="Placeholder">
-  The exact setup prompt to copy, matching the "Setup for agents" prompt on the Reliability page.
-</Callout>
-
 ## Verify the setup
 
-<Callout type="warn" title="Placeholder">
-  How to confirm events are arriving: what to trigger, where it appears in the Console, and how
-  long it takes. Include a screenshot of the first events in the Errors tab.
-</Callout>
+Deploy your app and run a generation. It shows up in the [OpenUI Console](https://console.thesys.dev/reliability) once the first request arrives.

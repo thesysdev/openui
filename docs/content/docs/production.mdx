@@ -1,104 +1,48 @@
 ---
 title: OpenUI Cloud
-description: Optional tools to keep OpenUI generations reliable and see how users respond.
+description: Optional tools to improve your agent from what happens in production.
 ---
 
-import { GatewayReliabilityVisualization } from "@/components/gateway-reliability-visualization";
+OpenUI is free and open source, and runs anywhere. OpenUI Cloud helps you improve your agent in production.
 
-OpenUI is free and open source, and runs anywhere. OpenUI Cloud adds optional tools for two questions that come up once real users arrive: did the generation work, and did the user get what they came for?
+An agent needs every interface to work, and every user to get what they came for. New models, prompt changes, and new user requests can break either. OpenUI Cloud shows you where your agent falls short and helps you fix it.
 
-## Reliable: every generation valid
+## Connect your data
 
-OpenUI is already the most reliable format for model-generated interfaces. In the [format benchmark](/benchmarks/framework), 96.9% of OpenUI generations were structurally valid, against 95.6% for Google A2UI and 82.8% for Vercel json-render, both JSON-based formats.
+- **[Gateway](/docs/gateway):** one OpenAI-compatible endpoint to hundreds of models. Change your base URL, and every error is tracked. Turn on Review in the OpenUI Console.
+- **[Observability SDK](/docs/observability-sdk):** tracks every request from your own setup, not only errors.
 
-No format is error-free, though. Models sometimes use a component that isn't in your library, pass an invalid property, leave a reference unresolved, or stop before the response is complete. The request still succeeds, so nothing alerts you, and the user sees a broken interface.
+## Capabilities
 
-How often this happens depends heavily on the model. Frontier models rarely break the format, but as traffic grows, cost pushes you toward smaller, cheaper models, and those break it more often. In the [model benchmark](/benchmarks/language), Grok 4.6 was structurally valid 99.5% of the time at about $0.02 per task, while DeepSeek V4 Flash was valid 85.8% of the time at $0.0004. The failure rate can also shift whenever you change a prompt or a component.
+### Reliability
 
-- **[Autofix](/docs/autofix)** fixes broken generations from any model before users see them, so moving to a cheaper model doesn't have to mean more broken interfaces.
-- **[Reliability Monitoring](/docs/reliability)** shows how often generations fail, which errors recur, and the generation behind each failure, so you can see whether your failure rate holds after a change.
+Ship OpenUI with confidence. See every error your logs miss, the request behind it, and why it keeps recurring. See [Reliability](/docs/reliability).
 
-## Useful: every outcome visible
+### Review
 
-A valid interface isn't always a helpful one. An agent exists to get something done for the user, and a request can succeed with a valid interface while the user still leaves without what they needed.
+See how users interact with your agent. Browse sessions, annotate responses with your team, and trace each answer step by step. See [Review](/docs/review).
 
-- **[Observability](/cloud/observability)** shows every session your users had. Your team can annotate any response, trace it back to the model call, and fix the issue with your coding agent.
+## Improve your agent
 
-## The loop: every release better
+- **[Autofix](/docs/autofix):** fixes broken generations as they stream, before users see them. On by default with Gateway, or call it as an API.
+- **Fix with your agent:** gives your coding agent a prompt with the full context of an error or an annotated session. See [Reliability](/docs/reliability/debug#fix-with-your-agent) and [Review](/docs/review/fix-with-agent).
 
-When something falls short, change what is holding the agent back. Start with the component library, then context, tools, prompts, and model choice. Ship the change, check whether it helped, and repeat. Reliability Monitoring shows whether generations still work, and Observability shows whether users are better served. See [Improve reliability](/docs/reliability/optimizing).
+## FAQ
 
-## Gateway brings it together
-
-[Gateway](/docs/gateway) is one OpenAI-compatible endpoint to hundreds of models. Autofix runs as the response streams, Reliability Monitoring is on for every request, and Observability is a switch in the OpenUI Console. Gateway also fails over between providers and works with your own provider keys.
-
-<GatewayReliabilityVisualization />
-
-Adopting Gateway is a change of base URL and model name:
-
-<Tabs items={["Chat Completions", "Responses API"]}>
-  <Tab value="Chat Completions">
-    ```ts title="server.ts"
-    import OpenAI from "openai";
-
-    const gateway = new OpenAI({
-      apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1",
-    });
-
-    const completion = await gateway.chat.completions.create({
-      model: "openai/gpt-6.2-sol",
-      messages: [
-        { role: "user", content: "Compare quarterly revenue by region." },
-      ],
-      stream: true,
-    });
-    ```
-
-  </Tab>
-  <Tab value="Responses API">
-    ```ts title="server.ts"
-    import OpenAI from "openai";
-
-    const gateway = new OpenAI({
-      apiKey: process.env.THESYS_API_KEY,
-      baseURL: "https://api.thesys.dev/v1",
-    });
-
-    const response = await gateway.responses.create({
-      model: "openai/gpt-6.2-sol",
-      input: "Compare quarterly revenue by region.",
-      stream: true,
-    });
-    ```
-
-  </Tab>
-</Tabs>
-
-## Which path should I take?
-
-- **Starting out, or want the fewest moving parts:** [Gateway](/docs/gateway).
-- **Want cheaper models without broken output, or failover between providers:** [Gateway](/docs/gateway).
-- **Have OpenAI, Anthropic, or Google credits you want to keep using:** Gateway with [your own keys](/docs/gateway/byok). Your provider bills you as it does today.
-- **Already run a gateway such as Portkey:** Gateway is OpenAI-compatible, so it sits behind yours and your routing and caching stay as they are.
-- **Run your own inference and don't want requests to go through Gateway:** [Autofix](/docs/autofix). Add the [Observability SDK](/docs/reliability/installation) to see your full failure rate.
-- **Want to know how often your output breaks before deciding:** on Gateway it's automatic. Otherwise, install the [Observability SDK](/docs/reliability/installation).
-- **Want to see what users experienced:** [Observability](/cloud/observability). It runs through Gateway for now.
-
-## Products
-
-<Cards>
-  <Card title="Gateway" href="/docs/gateway">
-    One endpoint to hundreds of models, with Autofix, Reliability Monitoring, and Observability
-    built in.
-  </Card>
-  <Card title="Autofix" href="/docs/autofix">
-    Fix broken generations from any model, while keeping your own inference.
-  </Card>
-  <Card title="Reliability Monitoring" href="/docs/reliability">
-    See how often generations fail, which errors recur, and the generation behind each failure.
-  </Card>
-  <Card title="Observability" href="/cloud/observability">
-    See every session, annotate responses with your team, and trace each answer to the model call.
-  </Card>
-</Cards>
+<Accordions type="single">
+  <Accordion title="Do I need OpenUI Cloud to use OpenUI?">
+    No. OpenUI is free and open source, and works with any model and any framework. OpenUI Cloud is optional.
+  </Accordion>
+  <Accordion title="Do I need Gateway?">
+    Not for Reliability. If you run your own inference, use [Autofix](/docs/autofix) to fix broken generations and the [Observability SDK](/docs/observability-sdk) to see your full failure rate. Review runs through Gateway for now.
+  </Accordion>
+  <Accordion title="Can I keep my provider credits?">
+    Yes. Use Gateway with [your own keys](/docs/gateway/byok), and your provider bills you as it does today.
+  </Accordion>
+  <Accordion title="I already run a gateway such as Portkey. Can I use OpenUI Gateway?">
+    Yes. Gateway is OpenAI-compatible, so it sits behind yours, and your routing and caching stay as they are.
+  </Accordion>
+  <Accordion title="How do I find out how often my output breaks?">
+    Install the [Observability SDK](/docs/observability-sdk) to track every request. Gateway alone tracks errors, not the requests that worked.
+  </Accordion>
+</Accordions>
