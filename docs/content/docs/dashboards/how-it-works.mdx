@@ -23,7 +23,7 @@ Each number matches a step in the diagram. Steps 1 to 5 build the dashboard once
    - **Looks at the data:** It calls your data tools to see real results. Each call runs on your server with the session user's `context`, and the results go to the OpenUI Gateway. For example, "orders by day for the last 30 days" calls `get_orders_by_day` with `{ "from": "2026-11-18", "to": "2026-12-17" }`, and the model reads the 30 rows.
    - **Writes the dashboard:** It writes the queries, layout, and filters from your component library. For data that has to be derived, such as a metric that combines several data tools, it also writes a script. OpenUI checks that it uses only your components and data tools, and that each script runs without an error.
    - **Checks the result:** The finished dashboard is run once on the real data to catch mistakes, such as `orders.totl` instead of `orders.total`. The model fixes what's wrong.
-3. **Response:** OpenUI Gateway returns a response once the dashboard is saved or failed. With [streaming](/docs/dashboards/generate#stream-the-build), the first response comes as soon as the dashboard has an id.
+3. **Response:** OpenUI Gateway returns a response once the dashboard is saved or failed. With [streaming](/docs/dashboards/create#stream-the-build), the first response comes as soon as the dashboard has an id.
 4. **Tool result:** The agent returns the response, unchanged, to the chat as the tool's result.
 5. **Result:** The chat passes it to `LiveArtifactRenderer` on your frontend client, which shows the dashboard.
 
@@ -54,4 +54,4 @@ No generated code runs in the browser. The model writes dashboards in [OpenUI La
 
 ### Edits
 
-A follow-up request patches only the parts it describes, and the rest of the dashboard stays as it is. The model calls the data tools that new or changed queries need. Renderers keep showing the current version until the new one is ready. See [Edit a dashboard](/docs/dashboards/generate/edit).
+A follow-up request patches only the parts it describes, and the rest of the dashboard stays as it is. The model calls the data tools that new or changed queries need. Renderers keep showing the current version until the new one is ready. See [Edit a dashboard](/docs/dashboards/create/edit).

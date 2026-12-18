@@ -256,7 +256,7 @@ def define_dashboard(
 | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                                                    |
 | `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                                                           |
-| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/connect-data).                                             |
+| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/create/connect-data).                                      |
 | `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                                    |
 | `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                                    |
 | `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                                                         |
@@ -284,7 +284,7 @@ dashboards = openui.define_dashboard(
 )
 ```
 
-The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/connect-data#mcp-servers).
+The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/create/connect-data#mcp-servers).
 
 ### Dashboard methods
 
@@ -349,7 +349,7 @@ agent_tools = [
 ]
 ```
 
-See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+See [Generate](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
 ## Search
 

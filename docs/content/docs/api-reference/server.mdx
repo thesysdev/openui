@@ -288,7 +288,7 @@ function defineDashboard<Context extends ExecutionContext = ExecutionContext>(op
 | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `library`         | The component library's spec: `openui generate --spec` JSON, or `library.toSpec()`.                                                                                        |
 | `model`           | The model that builds and edits dashboards, as `provider/model`.                                                                                                           |
-| `tools`           | Your data tools, each `{ description, parameters, output, execute }`. See [Connect data](/docs/dashboards/connect-data).                                                   |
+| `tools`           | Your data tools, each `{ description, parameters, output, execute }`. See [Connect data](/docs/dashboards/create/connect-data).                                            |
 | `mcp`             | MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                                                              |
 | `instructions`    | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                                    |
 | `promptOptions`   | `preamble`, `examples` and `additionalRules` added to the prompt.                                                                                                          |
@@ -304,7 +304,7 @@ See [Define dashboards](/docs/dashboards/define-dashboards).
 
 #### MCP servers
 
-The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. See [Connect data](/docs/dashboards/connect-data#mcp-servers).
+The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. See [Connect data](/docs/dashboards/create/connect-data#mcp-servers).
 
 ### Dashboard methods
 
@@ -367,7 +367,7 @@ interface ExecutionContext {
 - **`tools`** returns the three tools your agent needs, with descriptions tuned for models. Each is `{ name, description, inputSchema, execute }`, and `inputSchema` is both a JSON Schema and a Standard Schema. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. With `stream: true`, each `execute` is an async generator function: it yields its messages and returns the last, which the model reads. Create and edit yield each message as `create` with `stream: true` does, and get yields its one result. Use it with frameworks that support tool streaming, such as the AI SDK and LangChain (LangGraph's `tools` stream mode): they pass each message on, so the renderer shows the build at once. Leave it off for frameworks that expect `execute` to return the result. `signal` cancels every call, as well as the framework's own signal. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals throw OpenUI Cloud's `OpenUIApiError` as is.
 - **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeoutMs` covers the whole run: default 60 seconds. Failures throw `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
 
-See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+See [Generate](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
 ## Search
 

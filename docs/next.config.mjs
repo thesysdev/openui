@@ -73,10 +73,15 @@ const config = {
         destination: "/docs/dashboards/manage/:page",
         permanent: true,
       },
-      // Editing is nested under creating a dashboard.
+      // Generate is now Create, with connecting data and editing nested under it.
       {
-        source: "/docs/dashboards/edit",
-        destination: "/docs/dashboards/generate/edit",
+        source: "/docs/dashboards/generate",
+        destination: "/docs/dashboards/create",
+        permanent: true,
+      },
+      {
+        source: "/docs/dashboards/:page(connect-data|edit)",
+        destination: "/docs/dashboards/create/:page",
         permanent: true,
       },
       // The Security page's content is now in the pages it applies to.
