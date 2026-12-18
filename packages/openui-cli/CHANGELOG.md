@@ -1,5 +1,11 @@
 # @openuidev/cli
 
+## 0.6.6
+
+### Patch Changes
+
+- [#1986](https://github.com/thesysdev/openui/pull/1986) [`7391a9a`](https://github.com/thesysdev/openui/commit/7391a9a838258f6c74f9d10654955184bfc8ed60) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - When `openui create` runs from a coding agent and no API key was added, its closing message tells the agent to run `generate-api-key` itself in the background and to ask the user to approve the sign-in tab.
+
 ## 0.6.5
 
 ### Patch Changes

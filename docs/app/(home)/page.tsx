@@ -1,7 +1,8 @@
 import { SITE_OPEN_GRAPH } from "@/lib/page-metadata";
+import { AGENT_SETUP_PROMPT } from "@/lib/setup-prompts";
 import { BASE_URL } from "@/lib/site-url";
 import type { Metadata } from "next";
-import { AGENT_SETUP_PROMPT, AgentPicker } from "./components/AgentPicker/AgentPicker";
+import { AgentPicker } from "./components/AgentPicker/AgentPicker";
 import { LangShowcase } from "./components/LangShowcase/LangShowcase";
 import { RendererProofLine } from "./components/RendererProofLine/RendererProofLine";
 import {

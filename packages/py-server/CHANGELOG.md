@@ -1,5 +1,15 @@
 # openui-server
 
+## 0.9.3
+
+### Patch Changes
+
+- [#1974](https://github.com/thesysdev/openui/pull/1974) [`6f944ef`](https://github.com/thesysdev/openui/commit/6f944efdde20402dec478b871ded52349c5b81c3) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `generateSystemPrompt({ cloud: true })` and Python's `generate_system_prompt` now send a spec's own `promptOptions` (written by `openui generate --spec`) as `systemPromptOptions` instead of inside `chatLibrary`, where OpenUI Cloud rejected it. Passing prompt options in both the spec and the option now throws.
+
+## 0.9.2
+
+No changes in this release.
+
 ## 0.9.1
 
 ### Patch Changes

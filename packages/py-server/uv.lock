@@ -1023,7 +1023,7 @@ wheels = [
 
 [[package]]
 name = "openui-server"
-version = "0.9.1"
+version = "0.9.3"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

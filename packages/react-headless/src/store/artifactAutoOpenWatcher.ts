@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import { artifactViewId } from "./artifactViewId";
 import type { createChatStore } from "./createChatStore";
 import type { createDetailedViewStore } from "./createDetailedViewStore";
@@ -53,16 +53,26 @@ export function evaluateRegisteredArtifacts(
   return opened;
 }
 
+export const ArtifactAutoOpenContext = createContext<(viewId: string) => void>(() => {});
+
 /**
- * Runs inside ChatProvider: re-evaluates whenever an artifact registers in
- * the thread context, opening at most one artifact per stream.
+ * Opens `viewId`, the panel of a tool call that just started, if `artifactAutoOpen` is on, the
+ * stream runs and nothing opened yet in it. Artifact renderers call it when a live call mounts.
+ *
+ * @category Hooks
+ */
+export const useArtifactAutoOpen = () => useContext(ArtifactAutoOpenContext);
+
+/**
+ * Runs inside ChatProvider: opens at most one artifact per stream, either when its tool call
+ * starts (the returned function) or when it registers in the thread context.
  */
 export function useArtifactAutoOpenWatcher(
   artifactAutoOpen: boolean,
   chatStore: ReturnType<typeof createChatStore>,
   threadContextStore: ReturnType<typeof createThreadContextStore>,
   detailedViewStore: ReturnType<typeof createDetailedViewStore>,
-): void {
+): (viewId: string) => void {
   // "did this stream already auto-open something" — re-armed on each new stream
   const openedThisRunRef = useRef(false);
   // id:version keys that used their one auto-open chance — cleared on thread switch
@@ -102,4 +112,14 @@ export function useArtifactAutoOpenWatcher(
       unsubscribeArtifacts();
     };
   }, [artifactAutoOpen, chatStore, threadContextStore, detailedViewStore]);
+
+  return useCallback(
+    (viewId: string) => {
+      if (!artifactAutoOpen || !chatStore.getState().isRunning || openedThisRunRef.current) return;
+      // counts as this stream's open, so the artifact registering later won't re-open a closed panel
+      openedThisRunRef.current = true;
+      detailedViewStore.getState().setActiveDetailedView(viewId);
+    },
+    [artifactAutoOpen, chatStore, detailedViewStore],
+  );
 }

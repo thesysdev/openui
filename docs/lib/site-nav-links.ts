@@ -4,7 +4,7 @@ export const SITE_NAV_LINKS = {
   openui: { href: "/" },
   cloud: { href: "/cloud/reliability" },
   gateway: { href: "/cloud/gateway" },
-  observability: { href: "/cloud/observability" },
+  observability: { href: "/cloud/review" },
   dashboards: { href: "/dashboards" },
   gettingStarted: { href: "/docs/getting-started" },
   cookbooks: { href: "/cookbooks/conversational-analytics" },

@@ -159,6 +159,12 @@ const config = {
         destination: "/",
         permanent: false,
       },
+      // The Observability page is now Review, at /cloud/review.
+      {
+        source: "/cloud/:page(observability|annotations)",
+        destination: "/cloud/review",
+        permanent: true,
+      },
       {
         source: "/AGENTS.md",
         destination: "/",
