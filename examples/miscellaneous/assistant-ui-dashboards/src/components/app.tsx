@@ -15,7 +15,7 @@ import {
 } from "@assistant-ui/react";
 import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 import { LayoutDashboard, LoaderCircle, MessageSquare, PanelRight } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   DashboardCard,
   OpenDashboardProvider,
@@ -73,12 +73,19 @@ function Scopes() {
 }
 
 /** The rail on the left, the open dashboard in the middle, the chat on the right. */
+const noSubscribe = () => () => {};
+const isBrowser = () => true;
+const isServer = () => false;
+
 function Layout() {
   const { open, setPanel } = useOpenDashboard();
   const emptyThread = useAuiState((state) => state.thread.isEmpty);
   const [chatCollapsed, setChatCollapsed] = useState(false);
-  // A fresh chat with nothing open is the start page: the chat takes the whole width.
-  const start = emptyThread && !open;
+  // A fresh chat with nothing open is the start page: the chat takes the whole width. Chats live
+  // in localStorage, so the server can't tell; it renders the start page, which a reload opens
+  // on anyway, and the layout follows the chat once the browser takes over.
+  const inBrowser = useSyncExternalStore(noSubscribe, isBrowser, isServer);
+  const start = !inBrowser || (emptyThread && !open);
 
   return (
     <div className="relative flex h-dvh overflow-hidden bg-background">
