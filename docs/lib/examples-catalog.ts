@@ -468,6 +468,19 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: false,
   },
   {
+    name: "openui-gradio",
+    title: "Gradio (openui-gradio)",
+    description:
+      "Draws OpenUI Lang as native Gradio components while the answer streams, from a pure Python core that passes the 1.0 conformance fixtures, so a Hugging Face Space can answer with a live interface.",
+    category: "app-frameworks",
+    sourceUrl: "https://github.com/zkasuran/openui-gradio",
+    packageUrl: "https://pypi.org/project/openui-gradio/",
+    logo: "https://cdn.simpleicons.org/gradio",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
+  {
     name: "volcengine-chatkit",
     title: "Volcengine ChatKit",
     description:
