@@ -53,13 +53,14 @@ Define it once and import `dashboards` wherever the app creates, edits, or loads
 | `instructions`    | Your business context: what it does, who reads the dashboards, your terms and units. See [Instructions and prompt options](#instructions-and-prompt-options). |
 | `promptOptions`   | How to build dashboards: `preamble`, `examples`, and `additionalRules`. See [Instructions and prompt options](#instructions-and-prompt-options).              |
 | `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. See [Tool rounds](#tool-rounds).                                                   |
+| `toolChoice`      | `"none"` builds in one request, without calling your data tools first. Default: `"auto"`. See [Tool rounds](#tool-rounds).                                    |
 | `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                                |
 
 `create` and `edit` also take `{ stream: true }` per call. See [Stream the build](/docs/dashboards/generate#stream-the-build).
 
 `tools`, `mcp`, or both are required. While a dashboard is built, the model calls your data tools to see their real output, so have them return small results or accept a limit parameter. Tools given to a dashboard run without asking the user, while it is built and every time it opens, so register only tools that are safe for that. Each call during the build gets 60 seconds; a slower one reaches the model as a timeout.
 
-In Python the options are keyword arguments: `library`, `model`, `tools`, `instructions`, `prompt_options`, `max_tool_rounds`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
+In Python the options are keyword arguments: `library`, `model`, `tools`, `instructions`, `prompt_options`, `max_tool_rounds`, `tool_choice`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
 
 ## Component library
 
@@ -141,7 +142,7 @@ promptOptions: {
 },
 ```
 
-```ts tab="lib/openui.ts"
+```ts tab="lib/openui.ts" tab-group="instructions"
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
@@ -161,8 +162,59 @@ export const dashboards = openui.defineDashboard({
 });
 ```
 
+```python tab="app/openui.py" tab-group="instructions"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    instructions="\n".join(
+        [
+            "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+            "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+            "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+        ]
+    ),
+    prompt_options={
+        "additional_rules": [
+            "Start every dashboard with a row of KPI cards.",
+            "Add a shop filter when the data covers more than one shop.",
+        ],
+    },
+)
+```
+
 ## Tool rounds
 
-Before it writes, the dashboard model spends up to `maxToolRounds` rounds calling your data tools: it explores the data, then runs each query to check it against the real result. Leave it at the default, even when your agent has already explored. See [How a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built).
+Before it writes, the dashboard model spends up to `maxToolRounds` rounds calling your data tools: it explores the data, then runs each query to check it against the real result. See [How a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built). Leave this on for most apps, and always for [query tools](/docs/dashboards/data-tools#tools-with-dynamic-output-shape): without a run, the model can't know a query's columns.
 
-With `0`, the model calls no tools itself and sees only the results of the scripts it writes. It plans from each tool's `output` example alone, and nothing checks its queries. Set `0` only when the model must not see tool results, such as data it isn't allowed to send to the model provider. Then give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly: without a run, the model can't know a query tool's columns.
+Two settings cut it down:
+
+| Setting              | During the build                                                       | Use it when                                                         |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `maxToolRounds: 0`   | The model calls no tools itself, but still runs the scripts it writes. | Raw tool results shouldn't go to the model, but script results can. |
+| `toolChoice: "none"` | One request. No tools or scripts run, so no results go to the model.   | Builds must be fast, or no results may go to the model.             |
+
+```ts tab="TypeScript"
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
+  tools: dataTools,
+  toolChoice: "none",
+});
+```
+
+```python tab="Python"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    tool_choice="none",
+)
+```
+
+With `toolChoice: "none"`, the model works only from the prompt and your tools' descriptions and `output` examples, and nothing is checked on your real data before the dashboard is saved. The dashboard still calls your tools each time it opens, so a wrong query shows up there.
+
+With either setting, give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly.

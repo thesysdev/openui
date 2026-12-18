@@ -26,20 +26,20 @@ The renderer must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentica
 
 ## Props
 
-| Prop                                    | Description                                                                                                                               |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `response`                              | The response from `create` or `edit`, unchanged.                                                                                          |
-| `id`                                    | The dashboard's id, instead of `response`. Use it to open a saved dashboard, such as one from the list.                                   |
-| `library`                               | The component library. Use the same library the spec on the server came from.                                                             |
-| `interpreter`                           | Where queries run: `{ url, headers? }` for a route, or an async function that takes the request.                                          |
-| `preview`                               | `true` (default): a card that opens the dashboard. `false`: the dashboard renders in place.                                               |
-| `renderInHtmlElement`                   | The element the dashboard opens in, such as a side panel. Default: under the card.                                                        |
-| `isOpen`, `onOpenChange`, `defaultOpen` | Control whether the dashboard is open from its card.                                                                                      |
-| `actions`                               | Buttons in the open dashboard's bar, next to the close button.                                                                            |
-| `enableProvenance`                      | Show where the data comes from: a Sources button in the bar, inspect mode and a popover per component. See [Data sources](#data-sources). |
-| `onError`                               | Receives rendering, query, and loading errors.                                                                                            |
-| `pollInterval`                          | How often the open dashboard checks for edits and access changes, in ms (at least 3s). `false`: never.                                    |
-| `className`                             | Added to the root element.                                                                                                                |
+| Prop                                    | Description                                                                                                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `response`                              | The response from `create` or `edit`, unchanged.                                                                                                                                                 |
+| `id`                                    | The dashboard's id, instead of `response`. Use it to open a saved dashboard, such as one from the list.                                                                                          |
+| `library`                               | The component library. Use the same library the spec on the server came from.                                                                                                                    |
+| `interpreter`                           | Where queries run: `{ url, headers? }` for a route, or an async function that takes the request.                                                                                                 |
+| `preview`                               | `true` (default): a card that opens the dashboard. `false`: the dashboard renders in place.                                                                                                      |
+| `renderInHtmlElement`                   | The element the dashboard opens in, such as a side panel. Default: under the card.                                                                                                               |
+| `isOpen`, `onOpenChange`, `defaultOpen` | Control whether the dashboard is open from its card.                                                                                                                                             |
+| `actions`                               | Buttons in the open dashboard's bar, next to the close button.                                                                                                                                   |
+| `enableProvenance`                      | Show where the data comes from: a Sources button in the bar, inspect mode and a popover per component. See [Data sources](#data-sources).                                                        |
+| `onError`                               | Receives rendering, query, and loading errors.                                                                                                                                                   |
+| `pollInterval`                          | How often the open dashboard checks for edits and access changes, in ms (at least 3s). `false`: never. Default: the [provider's](/docs/dashboards/authentication#connect-the-browser), else 30s. |
+| `className`                             | Added to the root element.                                                                                                                                                                       |
 
 ## Layouts
 
@@ -94,7 +94,7 @@ The model writes the tool call's arguments before `create` runs, which can take 
 />
 ```
 
-Unmount it if the call stops or fails without a result, or it stays pending. In `AgentInterface`, `defineLiveArtifactRenderer` from `@openuidev/react-ui/cloud/agent-interface` does both.
+Unmount it if the call stops or fails without a result, or it stays pending. In `AgentInterface`, [`defineLiveArtifactRenderer`](/docs/api-reference/react-ui#defineliveartifactrenderer) does both.
 
 With streaming tools (`stream: true`), the result arrives once the dashboard has an id, while the model still calls your data tools. `Pending` then keeps showing until the dashboard starts streaming. In the middle of the area, the build's feed says what it's doing now: "Thinking…", then the calls by name ("Calling list_orders…" while it calls tools, "Writing and testing revenueByDay…" while it writes scripts), then "Building dashboard…" while it's written. Without `stream`, the result arrives only once the build ends, so `Pending` shows until then and the finished dashboard replaces it.
 
@@ -213,6 +213,55 @@ function describeSource(toolName: string, args: unknown): SourceDescription | un
 ```
 
 In a `Chrome` with your own children, place the Sources button with `ProvenanceToggle`, as with `CloseButton`.
+
+### Your own controls
+
+`useArtifactProvenance()` controls inspect mode and All sources from your own buttons. Call it inside a slot, such as in `ProvenanceToggle`'s children, which replace the Sources button:
+
+```tsx
+import { LiveArtifactRenderer, useArtifactProvenance } from "@openuidev/react-ui/cloud";
+
+function SourceControls() {
+  const { isInspecting, setInspecting, openAllSources } = useArtifactProvenance();
+  return (
+    <>
+      <button aria-pressed={isInspecting} onClick={() => setInspecting(!isInspecting)}>
+        Inspect
+      </button>
+      <button
+        onClick={(event) => {
+          event.currentTarget.focus(); // Safari doesn't focus a clicked button
+          openAllSources();
+        }}
+      >
+        All sources
+      </button>
+    </>
+  );
+}
+
+<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} enableProvenance>
+  <LiveArtifactRenderer.Chrome>
+    <LiveArtifactRenderer.ProvenanceToggle>
+      <SourceControls />
+    </LiveArtifactRenderer.ProvenanceToggle>
+    <LiveArtifactRenderer.Content />
+  </LiveArtifactRenderer.Chrome>
+</LiveArtifactRenderer>;
+```
+
+All sources opens under the focused button, and focus returns to it when the menu closes.
+
+| Field                                  | Description                                                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isInspecting`, `setInspecting(on)`    | Inspect mode. Turning it on closes All sources. Turning it off closes any popover and clears the selection.                                              |
+| `selection`                            | The component last picked in inspect mode: `{ id, prop?, element }`, or `null`. It stays after its popover closes.                                       |
+| `clearSelection()`                     | Clears the selection and closes its popover.                                                                                                             |
+| `isPopoverOpen`                        | Whether a component's popover is open.                                                                                                                   |
+| `isAllSourcesOpen`, `openAllSources()` | The All sources menu. Opening it closes any popover.                                                                                                     |
+| `sources`                              | Every component's sources and every query, with their current values. `null` unless inspect mode is on, a component is selected, or All sources is open. |
+
+Without `enableProvenance`, the hook returns the same fields, but nothing is ever on and the functions do nothing.
 
 Components are found through React's own tree, with no change to the library. Where that tree can't be read, only components marked with `bindSource()` are found (see [`defineComponent`](/docs/api-reference/react-lang#definecomponentconfig)). Pass the same `library` object on every render, such as one created at module level: a new library each render makes the whole dashboard render again.
 

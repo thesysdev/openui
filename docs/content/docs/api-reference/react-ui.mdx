@@ -100,6 +100,38 @@ const llm = fetchLLM({
   - `theme?: ThemeProps`
   - `disableThemeProvider?: boolean`
 
+## `defineLiveArtifactRenderer`
+
+Shows OpenUI Cloud [dashboards](/docs/dashboards) as `AgentInterface` artifacts: a card in the chat that opens the dashboard in the artifact panel. Create it once, outside your component, and pass it in `artifactRenderers`. It needs an [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser) above it.
+
+```tsx
+import { library } from "@openuidev/dashboard-library";
+import { AgentInterface } from "@openuidev/react-ui";
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+import { defineLiveArtifactRenderer } from "@openuidev/react-ui/cloud/agent-interface";
+
+const artifactRenderers = [
+  defineLiveArtifactRenderer({
+    library,
+    interpreter: { url: "/api/interpreter" },
+  }),
+];
+
+<OpenUICloudProvider token="/api/frontend-token">
+  <AgentInterface llm={llm} artifactRenderers={artifactRenderers} />
+</OpenUICloudProvider>;
+```
+
+| Option        | Description                                                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`     | The component library, as for [`LiveArtifactRenderer`](/docs/dashboards/render#props).                                                                                                                                                              |
+| `interpreter` | Where queries run, as for `LiveArtifactRenderer`.                                                                                                                                                                                                   |
+| `toolName`    | The tool, or an array of the tools, that create and edit dashboards. Default: `create_dashboard` and `edit_dashboard`, the names [`dashboards.tools()`](/docs/dashboards/add-to-your-agent#get-the-tools) uses. Set it if you named your own tools. |
+| `label`       | What the artifact is called on its cards and in the workspace. Default: "Dashboard".                                                                                                                                                                |
+| `icon`        | The thumbnail on the artifact browser's cards. Default: a dashboard illustration.                                                                                                                                                                   |
+
+Each tool must return the response from `create` or `edit` unchanged.
+
 ## UI customization types
 
 Types used by customization docs:

@@ -163,9 +163,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 The provider requests a token when a renderer or list first needs one, caches it, and requests a new one shortly before it expires.
 
-| Prop    | Description                                                              |
-| ------- | ------------------------------------------------------------------------ |
-| `token` | The token route's URL, or an async function that returns a token string. |
+| Prop           | Description                                                                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`        | The token route's URL, or an async function that returns a token string.                                                                                                                                              |
+| `pollInterval` | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](/docs/dashboards/render#props) wins. |
+| `apiBaseUrl`   | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](#create-the-client), set this to the same origin.                           |
 
 Use a function to call the token route with custom headers, such as an `Authorization` header for apps that don't use cookies:
 
