@@ -104,8 +104,6 @@ A React library does not declare tools, so pass them in `tools`: each is a `Tool
 
 Send Gateway the prompt that `generateSystemPrompt({ library, promptOptions })` returns, as you would send it to any model provider. Gateway reads your library from it, then validates and repairs the generated OpenUI Lang against it.
 
-`cloud: true` still works. It returns a short `]]>openui:config` block instead of the full prompt, and keeps only `preamble`, `examples`, and `additionalRules`. The [Autofix API](/docs/autofix) reads your library from that block; the `@openuidev/server` SDK builds it for you.
-
 See the [Generative UI Quickstart](/docs/gateway/generate-openui-lang) for the Gateway workflow, or the [Autofix API](/docs/autofix) to repair output from your existing model integration.
 
 The prompt lists the built-in functions (`@Count`, `@Filter`, `@Sort`, `@Each`, and the rest) when either `toolCalls` or `bindings` is enabled. For static UI libraries without data fetching, they are omitted to keep the prompt concise. Set `builtinFunctions: true` to include them anyway. A library's own [custom functions](/docs/openui-lang/functions#custom-functions) are always listed.
