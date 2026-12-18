@@ -59,7 +59,7 @@ To share with everyone, put every user in one group, such as `everyone`, and sha
 
 Groups ride on the frontend token, which lasts 15 minutes. A user you remove from a group keeps that group's dashboards until their next token. Removing a share takes effect on the next request, and unpins the dashboard for users who pinned it only through that share.
 
-## Share from the browser
+## From your browser
 
 | Hook                    | Returns                                 |
 | ----------------------- | --------------------------------------- |
@@ -105,7 +105,7 @@ A user who removes the share that let them open a dashboard keeps seeing it in t
 
 The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser).
 
-## Share from your server
+## From your server
 
 `openui.artifacts.share` and `unshare` take the same targets, with your API key, as a user or as your org. In Python, pass the target as `user=` or `group=`.
 

@@ -3,7 +3,7 @@ title: Add to your agent
 description: Give your agent the dashboard tools with dashboards.tools(), and render the dashboards in the chat.
 ---
 
-`dashboards.tools()` gives your agent three tools, acting as the signed-in user:
+`dashboards.tools()` gives your agent the three tools, acting as the signed-in user. The create and edit tools return the response unchanged, and the chat renders it with LiveArtifactRenderer.
 
 | Tool               | What it does                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
@@ -30,11 +30,11 @@ const tools = await dashboards.tools(
 tools = dashboards.tools({"user_id": session.user_id})
 ```
 
-Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so the AI SDK takes the tools as they are. Other frameworks need a small mapping, shown below.
+Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so the AI SDK takes the tools as they are. Other frameworks need a small mapping, demonstrated below.
 
 | Option   | Description                                                                                                                                                                                                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stream` | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. Use it when your framework streams tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
+| `stream` | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. It is recommended to use it when your framework can stream tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
 | `signal` | Stops the tools' builds, such as when the chat request ends. The framework's own signal stops them too.                                                                                                                                                                         |
 
 ## Call the tools from the chat route
@@ -213,7 +213,7 @@ def chat(body: ChatRequest, session: Session = Depends(get_session)):
     return {"messages": history[1:]}
 ```
 
-For LangChain, wrap each tool and pass the list to your agent:
+For other frameworks like LangChain, wrap each tool and pass the list to your agent:
 
 ```ts tab="TypeScript"
 import { tool } from "@langchain/core/tools";
@@ -346,13 +346,9 @@ export function Message({ message }: { message: UIMessage }) {
 
 An edit's result renders as a second card for the same dashboard. Both cards show the new version once it's ready.
 
-## Reload the chat
-
-The tool result holds the dashboard's reference. Save it with the rest of the message, and the card renders again when the chat loads, showing the dashboard's latest version.
-
 ## Define your own tools
 
-Define the tools yourself when `tools()` doesn't fit: to word the descriptions for your app, to take more arguments, such as a description to show in your sidebar, or to save each dashboard in your own records.
+You can define your own the tool definitions when `tools()` doesn't fit: to word the descriptions for your app, to take more arguments, call any other functions alongside the tools calls, or to save each dashboard in your own records.
 
 Keep three things from `tools()`:
 
@@ -564,4 +560,4 @@ With the AI SDK, pass `dashboardTools({ userId: session.user.id })` as `tools` i
 
 `get` reads as the user in `context`, so the model can only read dashboards that user can open. A dashboard that doesn't exist, or that they can't open, throws `OpenUIApiError` with status 404. Pick the fields the model needs: the full dashboard also lists who it's shared with. The get tool's result isn't a dashboard response, so the chat doesn't render it. To show the dashboard too, pass its id to `LiveArtifactRenderer` as `id`.
 
-For the wording of the descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Generate](/docs/dashboards/generate) and [Edit](/docs/dashboards/edit).
+For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Generate](/docs/dashboards/generate) and [Edit](/docs/dashboards/edit).

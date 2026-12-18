@@ -10,7 +10,13 @@ Every dashboard is saved once its build starts. You can list, pin, rename, delet
 | **React hooks**, from `@openuidev/react-ui/cloud`                               | The browser | The signed-in user                                   | Dashboard lists, pin buttons, and share dialogs |
 | **Server SDK**: `openui.artifacts`, from `@openuidev/server` or `openui-server` | Your server | A user, or [your org](#act-as-a-user-or-as-your-org) | Server routes, and admin tools                  |
 
-Dashboards support the following operations: get, list, rename, delete, pin/unpin and share/unshare. The content that the dashboard display can only be changed through a edit dashboard tool. See [Edit a dashboard](/docs/dashboards/edit).
+Each page shows both ways:
+
+- [List dashboards](/docs/dashboards/manage/list), and read one with its program.
+- [Pin, rename, and delete dashboards](/docs/dashboards/manage/rename-and-delete).
+- [Share dashboards](/docs/dashboards/manage/sharing) with users and groups.
+
+To change what a dashboard shows, [edit it](/docs/dashboards/edit) with a prompt.
 
 ## React hooks
 
@@ -33,6 +39,8 @@ from app.openui import openui
 
 page = openui.artifacts.list(user_id=session.user_id, kind="dashboard")
 ```
+
+Every method takes the user to act as, and a `signal` that cancels the call. In Python, methods take keyword arguments, with `user_id=` and `group_ids=`. See the [API reference](/docs/api-reference/server#openuiartifacts) ([Python](/docs/api-reference/server-python#openuiartifacts)).
 
 ## Act as a user or as your org
 

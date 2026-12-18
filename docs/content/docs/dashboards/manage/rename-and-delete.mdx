@@ -1,4 +1,79 @@
 ---
-title: Rename, Delete dashboards
-description: Rename and delete saved dashboards
+title: Pin, rename and delete dashboards
+description: Pin, rename and delete saved dashboards
 ---
+
+Pin, rename, and delete dashboards in the browser with hooks, or on your server with `openui.artifacts`.
+
+## In the browser
+
+Each action has its own hook:
+
+| Hook                  | Returns                                             |
+| --------------------- | --------------------------------------------------- |
+| `useArtifactPin()`    | `pin(id)`                                           |
+| `useArtifactUnpin()`  | `unpin(id)`                                         |
+| `useArtifactUpdate()` | `update(id, { name })`, which renames the dashboard |
+| `useArtifactDelete()` | `deleteArtifact(id)`                                |
+
+Each also returns `isPending` and `error` for its last call. The actions update every list and renderer right away, and revert if the request fails. A deleted dashboard can't be restored.
+
+Don't delete a dashboard while its `create` or `edit` is still running. The build fails with a 409 when it next tries to save, and the agent reports that the dashboard was deleted while it was being built. Disable delete until the build finishes.
+
+Pins are per user: pinning a shared dashboard pins it only for the user who pinned it. Renaming needs `isEditable`, and deleting needs `isOwner`, so hide those actions from users who can't take them:
+
+```tsx
+import {
+  useArtifactDelete,
+  useArtifactPin,
+  useArtifactUpdate,
+  type ArtifactListItem,
+} from "@openuidev/react-ui/cloud";
+
+function DashboardActions({ dashboard }: { dashboard: ArtifactListItem }) {
+  const { id, name } = dashboard;
+  const { pin } = useArtifactPin();
+  const { update } = useArtifactUpdate();
+  const { deleteArtifact, isPending } = useArtifactDelete();
+
+  return (
+    <>
+      <button onClick={() => pin(id)}>Pin</button>
+      {dashboard.isEditable && (
+        <button onClick={() => update(id, { name: `${name} (copy)` })}>Rename</button>
+      )}
+      {dashboard.isOwner && (
+        <button disabled={isPending} onClick={() => deleteArtifact(id)}>
+          Delete
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser), like the list.
+
+## On your server
+
+`openui.artifacts` has the same actions. Pass the user from your session to act as them, or no user to [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org):
+
+```ts tab="Server"
+const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
+
+await openui.artifacts.pin(id, asUser);
+await openui.artifacts.unpin(id, asUser);
+await openui.artifacts.update(id, { name: "Orders by region" }, asUser);
+await openui.artifacts.delete(id, asUser);
+```
+
+```python tab="Server"
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+openui.artifacts.pin(dashboard_id, **as_user)
+openui.artifacts.unpin(dashboard_id, **as_user)
+openui.artifacts.update(dashboard_id, name="Orders by region", **as_user)
+openui.artifacts.delete(dashboard_id, **as_user)
+```
+
+`pin` and `unpin` always need a user, because pins belong to a user. As a user, renaming needs edit access and deleting needs ownership. Your org can rename and delete any dashboard. As in the browser, don't delete a dashboard while it's being built or edited.
