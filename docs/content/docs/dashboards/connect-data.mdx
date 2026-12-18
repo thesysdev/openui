@@ -27,7 +27,8 @@ import type { DataTool } from "@openuidev/server";
 import { z } from "zod";
 
 const ordersByDay = z.object({
-  days: z.number().int().min(1).max(365).describe("How many days back to include."),
+  from: z.string().nullish().describe("First day to include, as YYYY-MM-DD. Default: 30 days ago."),
+  to: z.string().nullish().describe("Last day to include, as YYYY-MM-DD. Default: today."),
   status: z.enum(["paid", "refunded", "all"]).optional(),
 });
 
@@ -42,8 +43,15 @@ export const dataTools: Record<string, DataTool> = {
       ],
     },
     execute: async (args, context, { signal }) => {
-      const { days, status = "all" } = ordersByDay.parse(args);
-      return { days: await db.ordersByDay({ days, status, signal }) };
+      const { from, to, status = "all" } = ordersByDay.parse(args);
+      return {
+        days: await db.ordersByDay({
+          from: from || daysAgo(30),
+          to: to || today(),
+          status,
+          signal,
+        }),
+      };
     },
   },
 };
@@ -54,9 +62,10 @@ from openui_server import DataTool
 
 
 def get_orders_by_day(args, context):
-    days = max(1, min(int(args["days"]), 365))
+    start = args.get("from") or days_ago(30)
+    end = args.get("to") or today()
     status = args.get("status") or "all"
-    return {"days": db.orders_by_day(days=days, status=status)}
+    return {"days": db.orders_by_day(start=start, end=end, status=status)}
 
 
 data_tools = {
@@ -65,15 +74,16 @@ data_tools = {
         parameters={
             "type": "object",
             "properties": {
-                "days": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 365,
-                    "description": "How many days back to include.",
+                "from": {
+                    "type": "string",
+                    "description": "First day to include, as YYYY-MM-DD. Default: 30 days ago.",
+                },
+                "to": {
+                    "type": "string",
+                    "description": "Last day to include, as YYYY-MM-DD. Default: today.",
                 },
                 "status": {"type": "string", "enum": ["paid", "refunded", "all"]},
             },
-            "required": ["days"],
         },
         output={
             "days": [
@@ -92,6 +102,7 @@ Pass the tools to `defineDashboard`:
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
 });
 ```
@@ -100,6 +111,7 @@ export const dashboards = openui.defineDashboard({
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
 )
 ```
@@ -118,15 +130,23 @@ dashboards = openui.define_dashboard(
 
 ```ts tab="Data tool"
 execute: async (args, context, { signal }) => {
-  const { days } = ordersByDay.parse(args);
-  return { days: await db.ordersByDay({ days, accountId: context.accountId, signal }) };
+  const { from, to } = ordersByDay.parse(args);
+  return {
+    days: await db.ordersByDay({
+      from: from || daysAgo(30),
+      to: to || today(),
+      accountId: context.accountId,
+      signal,
+    }),
+  };
 },
 ```
 
 ```python tab="Data tool"
 def get_orders_by_day(args, context):
-    days = max(1, min(int(args["days"]), 365))
-    return {"days": db.orders_by_day(days=days, account_id=context["account_id"])}
+    start = args.get("from") or days_ago(30)
+    end = args.get("to") or today()
+    return {"days": db.orders_by_day(start=start, end=end, account_id=context["account_id"])}
 ```
 
 Type the context with a generic so the fields are checked:
@@ -147,6 +167,7 @@ export const dashboards = openui.defineDashboard<Context>({/* … */});
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   mcp: {
     client: mcpClient,
@@ -165,6 +186,7 @@ openui = AsyncOpenUIClient()
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
     mcp=McpConfig(
         client=mcp_session,

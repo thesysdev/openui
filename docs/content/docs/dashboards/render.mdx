@@ -45,7 +45,7 @@ The renderer must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentica
 
 ### Card in the chat
 
-By default, the renderer shows a card with the dashboard's title and status. Clicking it opens the dashboard under the card.
+By default, the renderer shows a card with the dashboard's title, a kind tag, and a status tag, such as Building or Ready. Clicking it opens the dashboard under the card.
 
 ```tsx
 <LiveArtifactRenderer response={response} library={library} interpreter={interpreter} />
@@ -135,6 +135,8 @@ For example, a full-height panel with its own header:
 
 Slots render only in their region: `ChromeTitle` outside `Chrome` renders nothing.
 
+Two defaults take text props: `Preview`'s `kind` sets the card's kind tag (default "Dashboard"), and `Error`'s `title` sets the alert's heading (default "Something went wrong"). The alert also has Try again and, when there's a dashboard under it, a dismiss button.
+
 When you pass your own children to `Content`, include `Pending`, `Loading`, and `Error` too, or the dashboard shows nothing while it builds, loads, or fails.
 
 ## Renderer state
@@ -219,6 +221,8 @@ For a general query tool, the Sources panel shows the input query behind each gr
 ## Theme
 
 `ThemeProvider` from `@openuidev/dashboard-library` sets the components' mode, `"light"` (default) or `"dark"`, and takes `lightTheme` and `darkTheme` overrides. It's optional.
+
+The bar's title and the error alert line up with the dashboard's side padding, set by the `--openui-artifact-inset` CSS variable (default `24px`). Change it to match your own padding.
 
 ## Interpreter as a function
 

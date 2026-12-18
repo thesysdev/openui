@@ -15,6 +15,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD cents and excludes refunded orders.",
 });
@@ -35,6 +36,7 @@ with open("generated/spec.json") as spec:
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
     instructions="An online store. Revenue is in USD cents and excludes refunded orders.",
 )
@@ -128,10 +130,22 @@ Both are the same for every user. Anything that differs per user or per request 
 
 Leave it out to use OpenUI Cloud's defaults. It takes only these three fields; anything else is refused with a `400`.
 
+`@openuidev/dashboard-library` exports a `promptOptions` of its own. To build on it, pass its fields by name: the object also carries `bindings`, so passing it whole is refused.
+
+```ts
+import { promptOptions as library } from "@openuidev/dashboard-library";
+
+promptOptions: {
+  examples: library.examples,
+  additionalRules: [...(library.additionalRules ?? []), "Start every dashboard with a row of KPI cards."],
+},
+```
+
 ```ts tab="lib/openui.ts"
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   instructions: [
     "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",

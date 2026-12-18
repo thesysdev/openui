@@ -6,7 +6,7 @@ hideFooter: true
 
 Dashboards are live artifacts, like [Claude's live artifacts](https://support.claude.com/en/articles/14729249): the agent builds one once, and the user reopens, filters, and refreshes it without another model call. OpenUI provides APIs to generate them in your own agentic application.
 
-For example, the request "compare weekly npm downloads for react, vue, and svelte over the last 6 months" produces a dashboard with a chart and a table. Each time it opens, it calls the npm downloads tool again and shows the latest numbers.
+For example, the request "how gold, silver, and oil prices moved this year" produces a dashboard with a chart and a table. Each time it opens, it calls the market prices tool again and shows the latest prices.
 
 <div className="not-prose my-6 overflow-hidden rounded-xl border border-fd-border">
   <LazyVideo
@@ -33,7 +33,7 @@ For example, the request "compare weekly npm downloads for react, vue, and svelt
 - **Analytics inside a product:** A user asks about data in their own account and gets a dashboard built from the product's components. For example, "orders and refunds by day for the last 30 days, with a status filter".
 - **Operations and support:** For example, "tickets missing SLA this week, by queue and priority".
 - **Finance and planning:** For example, "spend against budget this quarter, by team".
-- **Developer tools:** For example, "weekly npm downloads and GitHub stars for react, vue, and svelte", as in the [Quick Start](/docs/dashboards/quickstart) app.
+- **Research and markets:** For example, "GDP per person in the G7 since 1990", as in the [Quick Start](/docs/dashboards/quickstart) app.
 
 ## Get started
 
@@ -46,7 +46,7 @@ For example, the request "compare weekly npm downloads for react, vue, and svelt
   </Card>
 </Cards>
 
-Create and run a chat app whose agent builds dashboards about npm packages and GitHub repositories. The command generates an API key and starts the dev server:
+Create and run a chat app whose agent builds dashboards about countries and markets. The command generates an API key and starts the dev server:
 
 ```bash
 npx @openuidev/cli@latest create --example assistant-ui-dashboards

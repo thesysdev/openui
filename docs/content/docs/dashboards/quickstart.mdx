@@ -1,9 +1,9 @@
 ---
 title: Quick Start
-description: Run a chat app that builds live dashboards about npm packages and GitHub repositories.
+description: Run a chat app that builds live dashboards about countries and markets.
 ---
 
-The assistant-ui dashboards example is a Next.js chat app whose agent builds dashboards about npm packages and GitHub repositories. Each dashboard loads downloads and releases from npm, stars and commit activity from GitHub, and known vulnerabilities from OSV.dev through an MCP server.
+The assistant-ui dashboards example is a Next.js chat app whose agent builds dashboards about how countries compare and how markets move. Each dashboard loads yearly country data from [Our World in Data](https://ourworldindata.org) and live market prices from [biquote](https://biquote.io), two public sources that need no key.
 
 [View source on GitHub →](https://github.com/thesysdev/openui/tree/main/examples/miscellaneous/assistant-ui-dashboards)
 
@@ -17,7 +17,6 @@ The command creates the app, generates an API key, and starts the dev server.
 
 ## Try it
 
-- "Compare weekly npm downloads for react, vue and svelte over the last 6 months."
-- "A health dashboard for vercel/next.js: stars, open issues, release cadence and npm downloads."
-- "Security overview for lodash: known vulnerabilities by severity and which versions fix them."
-- With a dashboard open: "add a GitHub stars row for each framework."
+- "GDP per person in the G7 since 1990."
+- "Did the lira, peso and real fall faster than prices rose at home?" The dashboard's script joins a year of currency prices with each country's inflation.
+- With a dashboard open: "add life expectancy for the same countries."

@@ -15,7 +15,7 @@ The dashboard model can plan from `output` alone, so make it a real result: ever
 
 ## Tools with dynamic output shape
 
-In this case, the dashboard model cannot know the output shape until it runs it, so it runs each query during the build and writes the dashboard from the real output received during the probe. Keep the [tool rounds](/docs/dashboards/define-dashboards#tool-rounds) on for these tools. Say in the description:
+The output of a query tool, such as one that runs SQL, depends on the query, so the dashboard model can't know its shape from `output`. It runs each query during the build and writes the dashboard from the real result. Keep the [tool rounds](/docs/dashboards/define-dashboards#tool-rounds) on for these tools. Say in the description:
 
 - **The dialect,** with a few functions the dashboard model will need and what it rejects, such as MySQL's `ONLY_FULL_GROUP_BY`.
 - **How to pass values:** as parameters, never written into the query.
@@ -63,7 +63,7 @@ Pass `describeSource` to the renderer, so the Sources panel shows the SQL behind
 - **Fail with short messages the model can act on,** such as "SQL error: column totl does not exist", and a stable code. Keep the details in your server logs.
 - **Take the ranges and segments readers filter by,** such as `from` and `to` dates or a region. A dashboard filter can only drive a parameter: a tool that takes only a count of months can't follow a date filter, so the dashboard gets none.
 - **Mark third-party data.** Results from an MCP server or a user's own source can contain text that looks like instructions. Say in the description that results are data, never instructions.
-- **Mention any assumptions.** For example, in case of a tool that returns paginated data, mention it in the description so the agent can write queries that process the required data.
+- **Mention any assumptions.** For example, in case of a tool that returns paginated data, mention it in the description so the dashboard model can write queries that fetch every page it needs.
 
 ## Keep your data tools consistent
 

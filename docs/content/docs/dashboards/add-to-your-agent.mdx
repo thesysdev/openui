@@ -32,10 +32,10 @@ tools = dashboards.tools({"user_id": session.user_id})
 
 Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so the AI SDK takes the tools as they are. Other frameworks need a small mapping, demonstrated below.
 
-| Option   | Description                                                                                                                                                                                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Option   | Description                                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `stream` | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. It is recommended to use it when your framework can stream tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
-| `signal` | Stops the tools' builds, such as when the chat request ends. The framework's own signal stops them too.                                                                                                                                                                         |
+| `signal` | Stops the tools' builds, such as when the chat request ends. The framework's own signal stops them too.                                                                                                                                                                                                 |
 
 ## Call the tools from the chat route
 
@@ -348,7 +348,7 @@ An edit's result renders as a second card for the same dashboard. Both cards sho
 
 ## Define your own tools
 
-You can define your own the tool definitions when `tools()` doesn't fit: to word the descriptions for your app, to take more arguments, call any other functions alongside the tools calls, or to save each dashboard in your own records.
+Define your own tools when `tools()` doesn't fit: to word the descriptions for your app, to take more arguments, to run your own code alongside each call, or to save each dashboard in your own records.
 
 Keep three things from `tools()`:
 

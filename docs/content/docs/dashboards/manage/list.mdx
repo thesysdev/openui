@@ -1,82 +1,11 @@
 ---
 title: List dashboards
-description: Show the user's saved dashboards, pin and unpin them.
+description: List a user's saved dashboards, and those shared with them, in the browser or on your server.
 ---
 
-List a user's dashboards on your server with `openui.artifacts.list`, or in the browser with `useArtifactList`. Both include the dashboards [shared with them](/docs/dashboards/manage/sharing).
+List a user's dashboards in the browser with `useArtifactList`, or on your server with `openui.artifacts.list`. Both include the dashboards [shared with them](/docs/dashboards/manage/sharing).
 
-## List on your server
-
-`list` returns one page of dashboards, newest first. Pass the user from your session to see what they can see, or no user to [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org):
-
-```ts tab="app/api/dashboards/route.ts"
-import { openui } from "@/lib/openui";
-import { getSession } from "@/lib/auth"; // your session lookup
-
-export async function GET(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  const page = await openui.artifacts.list({
-    userId: session.user.id,
-    kind: "dashboard",
-    signal: request.signal,
-  });
-  return Response.json(page.data.map(({ id, name, updatedAt }) => ({ id, name, updatedAt })));
-}
-```
-
-```python tab="app/main.py"
-from fastapi import Depends, FastAPI
-
-from app.auth import Session, get_session  # your session lookup, 401 when signed out
-from app.openui import openui
-
-app = FastAPI()
-
-
-@app.get("/api/dashboards")
-def list_dashboards(session: Session = Depends(get_session)):
-    page = openui.artifacts.list(user_id=session.user_id, kind="dashboard")
-    return [{"id": d.id, "name": d.name, "updated_at": d.updated_at} for d in page.data]
-```
-
-| Param             | Description                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| `kind`            | Only these kinds, such as `"dashboard"`.                                                  |
-| `name`            | Match on the name.                                                                        |
-| `pinned`          | `true` for the user's pinned dashboards only, `false` for the rest. Needs `userId`.       |
-| `isOwner`         | `true` for the user's own dashboards, `false` for those shared with them. Needs `userId`. |
-| `conversationId`  | Only the dashboards made in this conversation.                                            |
-| `limit`           | Page size, from 1 to 100. Default: 100.                                                   |
-| `after`, `before` | The page after `lastId`, or before `firstId`.                                             |
-| `order`           | `"desc"` (newest first, the default) or `"asc"`.                                          |
-
-`list` returns `{ data, hasMore, firstId, lastId }`. Python uses snake_case for the params and the page: `is_owner`, `conversation_id`, `has_more`, `last_id`. To load every page, pass `lastId` back as `after`:
-
-```ts tab="All pages"
-let after: string | undefined;
-do {
-  const page = await openui.artifacts.list({ userId, kind: "dashboard", after });
-  for (const dashboard of page.data) console.log(dashboard.name);
-  after = page.hasMore ? page.lastId : undefined;
-} while (after);
-```
-
-```python tab="All pages"
-after = None
-while True:
-    page = openui.artifacts.list(user_id=user_id, kind="dashboard", after=after)
-    for dashboard in page.data:
-        print(dashboard.name)
-    if not page.has_more:
-        break
-    after = page.last_id
-```
-
-`get(id)` returns one dashboard, with its program as `content`. Acting as your org, `pinned` and `isOwner` are always `false` and `isEditable` is always `true`. `shares` is only there when the caller can edit. In Python, fields are snake_case, such as `updated_at`, and times are UTC `datetime`s. See the [API reference](/docs/api-reference/server#openuiartifacts) for every field.
-
-## List in the browser
+## In the browser
 
 `useArtifactList()` returns the signed-in user's saved dashboards and those [shared with them](/docs/dashboards/manage/sharing), newest first, page by page. Separate hooks pin, unpin, rename, and delete them. Every list and renderer in the app shares one cache, so a change shows everywhere at once.
 
@@ -179,3 +108,74 @@ const shared = useArtifactList({ filter: { kind: "dashboard", isOwner: false } }
 ## New dashboards
 
 A new dashboard joins the list as soon as its build starts, before it's finished. When a renderer opens a dashboard that no list has loaded yet, such as one the chat just created, every list refreshes to show it. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
+
+## On your server
+
+`list` returns one page of dashboards, newest first. Pass the user from your session to see what they can see, or no user to [act as your org](/docs/dashboards/manage/overview#act-as-a-user-or-as-your-org):
+
+```ts tab="app/api/dashboards/route.ts"
+import { openui } from "@/lib/openui";
+import { getSession } from "@/lib/auth"; // your session lookup
+
+export async function GET(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  const page = await openui.artifacts.list({
+    userId: session.user.id,
+    kind: "dashboard",
+    signal: request.signal,
+  });
+  return Response.json(page.data.map(({ id, name, updatedAt }) => ({ id, name, updatedAt })));
+}
+```
+
+```python tab="app/main.py"
+from fastapi import Depends, FastAPI
+
+from app.auth import Session, get_session  # your session lookup, 401 when signed out
+from app.openui import openui
+
+app = FastAPI()
+
+
+@app.get("/api/dashboards")
+def list_dashboards(session: Session = Depends(get_session)):
+    page = openui.artifacts.list(user_id=session.user_id, kind="dashboard")
+    return [{"id": d.id, "name": d.name, "updated_at": d.updated_at} for d in page.data]
+```
+
+| Param             | Description                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `kind`            | Only these kinds, such as `"dashboard"`.                                                  |
+| `name`            | Match on the name.                                                                        |
+| `pinned`          | `true` for the user's pinned dashboards only, `false` for the rest. Needs `userId`.       |
+| `isOwner`         | `true` for the user's own dashboards, `false` for those shared with them. Needs `userId`. |
+| `conversationId`  | Only the dashboards made in this conversation.                                            |
+| `limit`           | Page size, from 1 to 100. Default: 100.                                                   |
+| `after`, `before` | The page after `lastId`, or before `firstId`.                                             |
+| `order`           | `"desc"` (newest first, the default) or `"asc"`.                                          |
+
+`list` returns `{ data, hasMore, firstId, lastId }`. Python uses snake_case for the params and the page: `is_owner`, `conversation_id`, `has_more`, `last_id`. To load every page, pass `lastId` back as `after`:
+
+```ts tab="All pages"
+let after: string | undefined;
+do {
+  const page = await openui.artifacts.list({ userId, kind: "dashboard", after });
+  for (const dashboard of page.data) console.log(dashboard.name);
+  after = page.hasMore ? page.lastId : undefined;
+} while (after);
+```
+
+```python tab="All pages"
+after = None
+while True:
+    page = openui.artifacts.list(user_id=user_id, kind="dashboard", after=after)
+    for dashboard in page.data:
+        print(dashboard.name)
+    if not page.has_more:
+        break
+    after = page.last_id
+```
+
+`get(id)` returns one dashboard, with its program as `content`. Acting as your org, `pinned` and `isOwner` are always `false` and `isEditable` is always `true`. `shares` is only there when the caller can edit. In Python, fields are snake_case, such as `updated_at`, and times are UTC `datetime`s. See the [API reference](/docs/api-reference/server#openuiartifacts) for every field.
