@@ -6,9 +6,9 @@ import styles from "../../sections/FaqSection/FaqSection.module.css";
 
 const FAQS: MarketingFaq[] = [
   {
-    question: "How is OpenUI Observability different from tracing tools?",
+    question: "How is OpenUI Review different from tracing tools?",
     answer: [
-      "Tracing tools show how your agent ran. OpenUI Observability starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
+      "Tracing tools show how your agent ran. OpenUI Review starts from what users experienced: every session, the answers they got, and the notes your team leaves on them, with the trace behind each answer one click away.",
       "They work together. Export flagged responses as eval cases to tools such as Braintrust or LangSmith.",
     ],
   },
@@ -19,21 +19,23 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "What does OpenUI Observability capture?",
+    question: "How do I turn on OpenUI Review?",
     answer: [
-      "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
-      "Once Observability is on, Gateway captures every request. To leave one out, send a header with it that turns Observability off for that request. Finer controls over what is captured are coming with ingestion and the UI SDK.",
+      "Get your sessions into OpenUI: turn on capture in OpenUI Gateway, or send them through the ingestion API. Review works on every session that comes in, with nothing else to turn on.",
+      "The same sessions also power Reliability Monitoring and the other OpenUI Cloud features.",
     ],
   },
   {
-    question: "What does OpenUI Observability cost?",
-    answer: ["The first 10,000 events are free. After that, it’s $10 per 100,000 events."],
+    question: "What does Gateway capture?",
+    answer: [
+      "The full trace of every session that runs through OpenUI Gateway: each step, its latency, the tokens in and out, every tool call, and the generated response.",
+      "Once capture is on, Gateway captures every request. To leave one out, send a header with it that turns capture off for that request.",
+    ],
   },
   {
-    question: "Do I need OpenUI Gateway?",
+    question: "What does OpenUI Review cost?",
     answer: [
-      "Yes, for now. OpenUI Observability works through Gateway: route your app’s inference through Gateway, then turn Observability on in the OpenUI Console. It is off until you do.",
-      "A way to use Observability without Gateway, through ingestion and the UI SDK, is coming soon.",
+      "Nothing. You pay for ingestion, not for Review: the first 10,000 events are free, and after that it’s $10 per 100,000 events.",
     ],
   },
 ];
@@ -42,7 +44,7 @@ export function FaqSection() {
   return (
     <MarketingFaqSection
       faqs={FAQS}
-      titleId="observability-faq"
+      titleId="review-faq"
       firstOpen
       contact={
         <>
