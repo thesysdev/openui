@@ -3,29 +3,9 @@ title: How it works
 description: How a dashboard is generated, loads its data, and changes with an edit.
 ---
 
-## Key concepts
-
-### Dashboard model
-
-Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Define dashboards](/docs/dashboards/define-dashboards).
-
-### JS interpreter
-
-A dashboard can run a generated script that calls several data tools and computes new metrics from their results, such as revenue per customer from orders and customers. Scripts run in OpenUI's JS interpreter and never reach the browser, which only sends the script's name. Each run starts in a fresh QuickJS virtual machine, with no network or file access, and gets data only from your data tools. A run that uses too much memory or time, calls too many tools, or returns too much data stops with an error, which the dashboard shows.
-
-### Renderer
-
-The renderer shows a dashboard from the agent's tool response or from its id: as a card in the chat, in a side panel, or on its own page. Filters and refreshes load new data into the same layout, without another model call. See [Render a dashboard](/docs/dashboards/render).
-
-No generated code runs in the browser. The model writes dashboards in [OpenUI Lang](/docs/openui-lang/overview), which has no HTML or JavaScript, and the renderer only draws your components and calls your data tools. For example, a dashboard can't add a `<script>` tag, load another site, or call `fetch`.
-
-### Edits
-
-A follow-up request patches only the parts it describes, and the rest of the dashboard stays as it is. The model calls the data tools that new or changed queries need. Renderers keep showing the current version until the new one is ready. See [Edit a dashboard](/docs/dashboards/edit).
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
 ## How a dashboard is built
-
-import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
 A dashboard is generated once and loads its data every time it opens.
 
@@ -55,3 +35,23 @@ Steps 6 to 9 load the data each time the dashboard opens, refreshes, or has a fi
 9. **Results:** The results go back to the renderer, which shows them in the dashboard.
 
 An edit follows the same steps, with `edit_dashboard` in step 2. See [Edits](#edits). To control which data the model gets in step 2, see [Limit what the model sees](/docs/dashboards/define-dashboards#limit-what-the-model-sees).
+
+## Key concepts
+
+### Dashboard model
+
+Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Define dashboards](/docs/dashboards/define-dashboards).
+
+### JS interpreter
+
+A dashboard can run a generated script that calls several data tools and computes new metrics from their results, such as revenue per customer from orders and customers. Scripts run in OpenUI's JS interpreter and never reach the browser, which only sends the script's name. Each run starts in a fresh QuickJS virtual machine, with no network or file access, and gets data only from your data tools. A run that uses too much memory or time, calls too many tools, or returns too much data stops with an error, which the dashboard shows.
+
+### Renderer
+
+The renderer shows a dashboard from the agent's tool response or from its id: as a card in the chat, in a side panel, or on its own page. Filters and refreshes load new data into the same layout, without another model call. See [Render a dashboard](/docs/dashboards/render).
+
+No generated code runs in the browser. The model writes dashboards in [OpenUI Lang](/docs/openui-lang/overview), which has no HTML or JavaScript, and the renderer only draws your components and calls your data tools. For example, a dashboard can't add a `<script>` tag, load another site, or call `fetch`.
+
+### Edits
+
+A follow-up request patches only the parts it describes, and the rest of the dashboard stays as it is. The model calls the data tools that new or changed queries need. Renderers keep showing the current version until the new one is ready. See [Edit a dashboard](/docs/dashboards/edit).

@@ -1,13 +1,9 @@
 ---
 title: Quick Start
-description: The three core concepts of OpenUI dashboards in one short example.
+description: Define data tools, generate a dashboard, and render it.
 ---
 
-These snippets briefly show the three core concepts of OpenUI dashboards:
-
-- [Data tools](/docs/dashboards/connect-data)
-- [Generating](/docs/dashboards/generate)
-- [Rendering](/docs/dashboards/render)
+Three concepts make up the core of OpenUI dashboards: [Data tools](#define-data-tools), [Generating](#generate-a-dashboard), and [Rendering](#render-a-dashboard).
 
 If you're looking for a fully functioning app, create our [assistant-ui dashboards app](https://github.com/thesysdev/openui/tree/main/examples/miscellaneous/assistant-ui-dashboards):
 
@@ -15,21 +11,21 @@ If you're looking for a fully functioning app, create our [assistant-ui dashboar
 npx @openuidev/cli@latest create --example assistant-ui-dashboards
 ```
 
-<LanguageCodeTabs>
-<LanguageCodeTab value="Orders dashboard" language="TypeScript">
+## Define data tools
 
-```ts title="server.ts"
+Data tools are functions on your server that give dashboards their data:
+
+```ts tab="Server"
 import { OpenUIClient } from "@openuidev/server";
 import spec from "./generated/spec.json";
 import { getOrders } from "./my-api";
 
 const openui = new OpenUIClient();
 
-const dashboards = openui.defineDashboard({
+export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
   reasoningEffort: "low",
-  // Data tools
   tools: {
     get_orders: {
       description: "Orders and revenue per day, for the last 30 days.",
@@ -39,36 +35,9 @@ const dashboards = openui.defineDashboard({
     },
   },
 });
-
-// Generating. Send the response to the browser
-const response = await dashboards.create(
-  { title: "Orders", prompt: "Orders and revenue over the last 30 days." },
-  { userId: "user_123" },
-);
 ```
 
-```tsx title="orders.tsx"
-import { library } from "@openuidev/dashboard-library";
-import { LiveArtifactRenderer, OpenUICloudProvider } from "@openuidev/react-ui/cloud";
-
-export function Orders({ response }: { response: string }) {
-  return (
-    <OpenUICloudProvider token="/api/frontend-token">
-      {/* Rendering */}
-      <LiveArtifactRenderer
-        response={response}
-        library={library}
-        interpreter={{ url: "/api/interpreter" }}
-      />
-    </OpenUICloudProvider>
-  );
-}
-```
-
-</LanguageCodeTab>
-<LanguageCodeTab value="Orders dashboard" language="Python">
-
-```python title="main.py"
+```python tab="Server"
 import json
 
 from openui_server import DataTool, OpenUIClient
@@ -81,7 +50,6 @@ dashboards = openui.define_dashboard(
     library=json.load(open("generated/spec.json")),
     model="google/gemini-4-neon-free",
     reasoning_effort="low",
-    # Data tools
     tools={
         "get_orders": DataTool(
             description="Orders and revenue per day, for the last 30 days.",
@@ -91,14 +59,34 @@ dashboards = openui.define_dashboard(
         )
     },
 )
+```
 
-# Generating. Send the response to the browser
+See [Connect data](/docs/dashboards/connect-data).
+
+## Generate a dashboard
+
+Create a dashboard from a title and a prompt, and send the response to the browser:
+
+```ts tab="Server"
+const response = await dashboards.create(
+  { title: "Orders", prompt: "Orders and revenue over the last 30 days." },
+  { userId: "user_123" },
+);
+```
+
+```python tab="Server"
 response = dashboards.create(
     title="Orders",
     prompt="Orders and revenue over the last 30 days.",
     context={"user_id": "user_123"},
 )
 ```
+
+See [Generate a dashboard](/docs/dashboards/generate).
+
+## Render a dashboard
+
+Pass the response to the renderer, which loads fresh data each time the dashboard opens:
 
 ```tsx title="orders.tsx"
 import { library } from "@openuidev/dashboard-library";
@@ -107,7 +95,6 @@ import { LiveArtifactRenderer, OpenUICloudProvider } from "@openuidev/react-ui/c
 export function Orders({ response }: { response: string }) {
   return (
     <OpenUICloudProvider token="/api/frontend-token">
-      {/* Rendering */}
       <LiveArtifactRenderer
         response={response}
         library={library}
@@ -118,7 +105,8 @@ export function Orders({ response }: { response: string }) {
 }
 ```
 
-</LanguageCodeTab>
-</LanguageCodeTabs>
+See [Render a dashboard](/docs/dashboards/render).
 
-These three concepts make up the core of OpenUI dashboards. The next sections of the documentation will go over each of these core concepts in great detail. To run the code in your app, you also need an [API key and a token route](/docs/dashboards/authentication), the [library's spec](/docs/dashboards/define-dashboards#generate-the-spec), and an [interpreter route](/docs/dashboards/connect-data#add-the-interpreter-route).
+---
+
+The next sections of the documentation will go over each of these core concepts in great detail. To run the code in your app, you also need an [API key and a token route](/docs/dashboards/authentication), the [library's spec](/docs/dashboards/define-dashboards#generate-the-spec), and an [interpreter route](/docs/dashboards/connect-data#add-the-interpreter-route).
