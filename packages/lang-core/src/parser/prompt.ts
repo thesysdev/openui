@@ -730,7 +730,8 @@ function generateComponentSignatures(
 
 /** @deprecated Use {@link generateSystemPrompt}. */
 export function generatePrompt(spec: PromptSpec): string {
-  const rootName = spec.root ?? "Root";
+  // Without a root, a placeholder: a real-looking name such as `Root` reads as a component
+  const rootName = spec.root ?? "SomeComponent";
   const hasTools = !!spec.tools?.length;
 
   // Resolve prompt flags — defaults preserve backward compat

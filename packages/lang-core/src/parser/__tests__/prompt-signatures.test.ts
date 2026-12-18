@@ -310,4 +310,16 @@ describe("QA cases", () => {
     });
     expect(createLibrary({ root: "C", components: [C] }).prompt()).toContain("`= value`");
   });
+
+  it("uses a placeholder, not a component-like name, when the library has no root", () => {
+    const Card = defineComponent({
+      name: "Card",
+      description: "",
+      props: z.object({ t: z.string() }),
+      component: null,
+    });
+    const prompt = createLibrary({ components: [Card] } as never).prompt();
+    expect(prompt).toContain("root = SomeComponent(...)");
+    expect(prompt).not.toContain("root = Root(");
+  });
 });
