@@ -73,9 +73,9 @@ const config = {
         destination: "/docs/dashboards/manage/:page",
         permanent: true,
       },
-      // Generate is now Create, with connecting data and editing nested under it.
+      // Generate and Define dashboards are now Create, with connecting data and editing nested under it.
       {
-        source: "/docs/dashboards/generate",
+        source: "/docs/dashboards/:page(generate|define-dashboards)",
         destination: "/docs/dashboards/create",
         permanent: true,
       },

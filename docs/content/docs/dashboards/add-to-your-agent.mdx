@@ -13,7 +13,7 @@ description: Give your agent the dashboard tools with dashboards.tools(), and re
 
 Their descriptions tell the model how to use them: what to put in a prompt, to edit a dashboard instead of making a new one, to say when a build fails, and to reply in one sentence. The create tool's description also lists your data tools, so the agent knows what dashboards can show. Your agent keeps its own tools and model, and never calls the data tools itself. To word the tools for your app, or add to them, [define your own](#define-your-own-tools).
 
-This page assumes [Authentication](/docs/dashboards/authentication), [Define dashboards](/docs/dashboards/define-dashboards), and [Connect data](/docs/dashboards/create/connect-data) are set up.
+This page assumes [Authentication](/docs/dashboards/authentication), [Create a dashboard](/docs/dashboards/create), and [Connect data](/docs/dashboards/create/connect-data) are set up.
 
 ## Get the tools
 
@@ -260,7 +260,7 @@ SYSTEM_PROMPT = """You help the support team understand the store's orders, cust
 - Reply in a few sentences. Don't state numbers: dashboards load them."""
 ```
 
-Put your business's terms and definitions in [`instructions`](/docs/dashboards/define-dashboards#instructions-and-prompt-options) instead: the dashboard model never sees the system prompt. See [Best practices](/docs/dashboards/best-practices) for more on what to tell your agent.
+Put your business's terms and definitions in [`instructions`](/docs/dashboards/create#write-the-prompt) instead: the dashboard model never sees the system prompt. See [Best practices](/docs/dashboards/best-practices) for more on what to tell your agent.
 
 ## Render the tool result
 
@@ -560,4 +560,4 @@ With the AI SDK, pass `dashboardTools({ userId: session.user.id })` as `tools` i
 
 `get` reads as the user in `context`, so the model can only read dashboards that user can open. A dashboard that doesn't exist, or that they can't open, throws `OpenUIApiError` with status 404. Pick the fields the model needs: the full dashboard also lists who it's shared with. The get tool's result isn't a dashboard response, so the chat doesn't render it. To show the dashboard too, pass its id to `LiveArtifactRenderer` as `id`.
 
-For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Generate](/docs/dashboards/create) and [Edit](/docs/dashboards/create/edit).
+For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Create a dashboard](/docs/dashboards/create) and [Edit](/docs/dashboards/create/edit).

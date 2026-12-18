@@ -34,13 +34,13 @@ Steps 6 to 9 load the data each time the dashboard opens, refreshes, or has a fi
 8. **Tool calls:** The script calls the data tools it needs. They run on your server, with the viewer's `context`, and OpenUI gets their results only for that run.
 9. **Results:** The results go back to the renderer, which shows them in the dashboard.
 
-An edit follows the same steps, with `edit_dashboard` in step 2. See [Edits](#edits). To control which data the model gets in step 2, see [Limit what the model sees](/docs/dashboards/define-dashboards#limit-what-the-model-sees).
+An edit follows the same steps, with `edit_dashboard` in step 2. See [Edits](#edits). To control which data the model gets in step 2, see [Tool rounds](/docs/dashboards/create#tool-rounds).
 
 ## Key concepts
 
 ### Dashboard model
 
-Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Define dashboards](/docs/dashboards/define-dashboards).
+Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Create a dashboard](/docs/dashboards/create).
 
 ### JS interpreter
 

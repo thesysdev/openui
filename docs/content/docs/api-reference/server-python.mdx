@@ -252,23 +252,23 @@ def define_dashboard(
 ) -> Dashboard  # AsyncOpenUIClient: AsyncDashboard
 ```
 
-| Option             | Description                                                                                                                                                                |
-| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                                                    |
-| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                                                           |
-| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/create/connect-data).                                      |
-| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                                    |
-| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                                    |
-| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                                                         |
-| `reasoning_effort` | How much the model thinks, for models that can.                                                                                                                            |
-| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.                                   |
-| `tool_choice`      | `"none"` builds in one request, without calling your tools or running scripts first. Default: `"auto"`. See [Tool rounds](/docs/dashboards/define-dashboards#tool-rounds). |
+| Option             | Description                                                                                                                                                     |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                                         |
+| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                                                |
+| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/create/connect-data).                           |
+| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                         |
+| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                         |
+| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                                              |
+| `reasoning_effort` | How much the model thinks, for models that can.                                                                                                                 |
+| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.                        |
+| `tool_choice`      | `"none"` builds in one request, without calling your tools or running scripts first. Default: `"auto"`. See [Tool rounds](/docs/dashboards/create#tool-rounds). |
 
 - `tools` is required on `OpenUIClient`. On `AsyncOpenUIClient`, pass `tools`, `mcp`, or both.
 - `DataTool.execute(args, context)` gets the call's arguments and your context dict as is, and returns JSON data. On `AsyncOpenUIClient` it may be `async def`; a plain `def` runs in a worker thread there, so it doesn't block the event loop.
 - Bad options raise at once: `invalid_input` for a missing `model`, `library` or data tools, and `invalid_library` for a spec the prompt can't be built from.
 
-See [Define dashboards](/docs/dashboards/define-dashboards).
+See [Create a dashboard](/docs/dashboards/create).
 
 #### MCP servers
 
@@ -349,7 +349,7 @@ agent_tools = [
 ]
 ```
 
-See [Generate](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+See [Create a dashboard](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
 ## Search
 
