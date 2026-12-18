@@ -60,7 +60,7 @@ new OpenUIClient(options?: {
 ```
 
 - The key is read on each request, so a missing key fails the first call with `missing_api_key`, not the constructor.
-- With `appId`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it.
+- With `appId`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it. Without it, users only reach dashboards made without an app.
 - Calls act as your org, or as one of your users when you pass their `userId`, plus `groupIds` so group shares count. Take the user from your session, never from the browser. Dashboard calls always act as the user in `context`, and conversation calls by id always act as your org.
 
 ### `openui.createFrontendToken(params, options?)`

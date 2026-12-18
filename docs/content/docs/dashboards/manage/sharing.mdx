@@ -33,7 +33,7 @@ The API key column is for calls with your API key and no `userId`, which [act as
 
 ## Groups
 
-Pass the groups the user is in as `groupIds` (`group_ids` in Python), everywhere you pass `userId`: on the [frontend token](/docs/dashboards/authentication#frontend-token-route) and in the server [`context`](/docs/dashboards/authentication#the-user-id).
+Pass the groups the user is in as `groupIds` (`group_ids` in Python), everywhere you pass `userId`: on the [frontend token](/docs/dashboards/authentication#frontend-token) and in the server [`context`](/docs/dashboards/authentication#the-user-id).
 
 ```ts tab="Groups"
 const groupIds = session.user.teamIds; // from your own system

@@ -100,6 +100,40 @@ const llm = fetchLLM({
   - `theme?: ThemeProps`
   - `disableThemeProvider?: boolean`
 
+## `OpenUICloudProvider`
+
+Gives the dashboard renderers and hooks inside it the signed-in user's frontend token. It requests a token when one is first needed, caches it, and requests a new one shortly before it expires. See [Authentication](/docs/dashboards/authentication#frontend-token) for the token route.
+
+```tsx
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+
+<OpenUICloudProvider token="/api/frontend-token">{children}</OpenUICloudProvider>;
+```
+
+| Prop                | Description                                                                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`             | The token route's URL, or an async function that returns a token string.                                                                                                                                              |
+| `pollInterval`      | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](/docs/dashboards/render#props) wins. |
+| `apiBaseUrl`        | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](/docs/api-reference/server#client), set this to the same origin.            |
+| `cacheQueryResults` | Whether OpenUI keeps each query's last result, so a dashboard can show it while it reloads. Default: `true`. See [What OpenUI stores](/docs/dashboards/manage#what-openui-stores).                                    |
+
+Use a function to call the token route with custom headers, such as an `Authorization` header for apps that don't use cookies:
+
+```tsx
+<OpenUICloudProvider
+  token={async () => {
+    const res = await fetch("/api/frontend-token", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${await getAccessToken()}` },
+    });
+    const { token } = await res.json();
+    return token;
+  }}
+>
+  {children}
+</OpenUICloudProvider>
+```
+
 ## `defineLiveArtifactRenderer`
 
 Shows OpenUI Cloud [dashboards](/docs/dashboards) as `AgentInterface` artifacts: a card in the chat that opens the dashboard in the artifact panel. Create it once, outside your component, and pass it in `artifactRenderers`. It needs an [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser) above it.

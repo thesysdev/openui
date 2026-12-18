@@ -12,8 +12,7 @@ Every dashboard is saved once its build starts. You can list, pin, rename, delet
 
 Each page shows both ways:
 
-- [List dashboards](/docs/dashboards/manage/list), and read one with its program.
-- [Pin, rename, and delete dashboards](/docs/dashboards/manage/rename-and-delete).
+- [List dashboards](/docs/dashboards/manage/list), read one with its program, and [pin, rename, or delete](/docs/dashboards/manage/list#pin-rename-and-delete) it.
 - [Share dashboards](/docs/dashboards/manage/sharing) with users and groups.
 
 To change what a dashboard shows, [edit it](/docs/dashboards/edit) with a prompt.
@@ -46,10 +45,10 @@ Every method takes the user to act as, and a `signal` that cancels the call. In 
 
 With your API key, the server SDK acts as your org unless you name a user:
 
-| User           | The call acts as | It can                                                                                                                     |
-| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| None           | Your org         | Read, rename, share, and delete every user's dashboards. It has no pins.                                                   |
-| `userId` (SDK) | That user        | What their [frontend token](/docs/dashboards/authentication#frontend-token-route) can, on their own and shared dashboards. |
+| User           | The call acts as | It can                                                                                                               |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| None           | Your org         | Read, rename, share, and delete every user's dashboards. It has no pins.                                             |
+| `userId` (SDK) | That user        | What their [frontend token](/docs/dashboards/authentication#frontend-token) can, on their own and shared dashboards. |
 
 With a user, also pass their groups, the same as on their frontend token, so dashboards [shared](/docs/dashboards/manage/sharing) with those groups count: `groupIds` in the SDK (`group_ids` in Python). If your client has an `appId`, the SDK sends it too.
 
@@ -64,7 +63,7 @@ With a user, also pass their groups, the same as on their frontend token, so das
 
 - **The dashboard:** its OpenUI Lang, scripts, owner, and shares, until it's deleted.
 - **Recent builds:** each user's messages and tool results, for a few hours after the dashboard's last build, so a follow-up edit can reuse them. One user's builds are never sent with another user's edit.
-- **Recent query results:** each user's last result for each query, for up to a day, so the dashboard can show it while it reloads. They're dropped when the dashboard changes. To turn this off, set [`cacheQueryResults`](/docs/dashboards/authentication#connect-the-browser) to `false`.
+- **Recent query results:** each user's last result for each query, for up to a day, so the dashboard can show it while it reloads. They're dropped when the dashboard changes. To turn this off, set [`cacheQueryResults`](/docs/api-reference/react-ui#openuicloudprovider) to `false`.
 
 ## Errors
 

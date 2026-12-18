@@ -65,7 +65,7 @@ OpenUIClient(
 - `AsyncOpenUIClient` has the same calls, awaited. Pick it for asyncio apps such as FastAPI and LangGraph. Its dashboards can also use MCP tools and `async def` data tools.
 - Create one client and reuse it. `close()` (async: `aclose()`) closes its connections, and both clients work as context managers. Pass `http_client` for proxies or custom transports: the SDK never closes it. Its own timeout then applies instead of `timeout`, and httpx's default of 5 seconds is too short for dashboard builds, so give it a few minutes.
 - The key is read on each request, so a missing key fails the first call with `missing_api_key`, not the constructor.
-- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it.
+- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it. Without it, users only reach dashboards made without an app.
 - Calls act as your org, or as one of your users when you pass their `user_id`, plus `group_ids` so group shares count. Take the user from your session, never from the browser. Dashboard calls always act as the user in `context`, and conversation calls by id always act as your org.
 
 ### `openui.create_frontend_token(*, user_id, group_ids=None)`
