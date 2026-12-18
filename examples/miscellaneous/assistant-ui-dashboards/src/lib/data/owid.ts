@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cached } from "./cache";
 
 // Our World in Data's public chart CSVs, no key. A chart loads once, then is filtered here.
-// The dashboard model builds without calling tools, so charts are listed and share one shape.
+// Charts are listed and share one shape, so a model can pick one without searching.
 
 const SITE = "https://ourworldindata.org";
 const TTL = 6 * 60 * 60_000;

@@ -166,7 +166,7 @@ export function DashboardRail() {
                 }}
                 onClick={() => {
                   if (active) return;
-                  setOpen({ key: `rail:${artifact.id}`, id: artifact.id });
+                  setOpen({ key: `rail:${artifact.id}`, id: artifact.id, name: artifact.name });
                   openChatOf(artifact.id);
                 }}
               />

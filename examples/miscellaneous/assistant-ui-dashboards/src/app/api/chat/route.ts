@@ -7,8 +7,9 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
+import { chatDataTools } from "../../../lib/chat-tools";
 import { baseUrl, dashboards, userId } from "../../../lib/openui";
-import { chatPrompt } from "../../../lib/prompt";
+import { chatPrompt, openDashboardPrompt } from "../../../lib/prompt";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,10 @@ export const maxDuration = 300;
 
 export async function POST(request: Request) {
   // assistant-ui sends the whole thread; the browser keeps it.
-  const { messages } = (await request.json()) as { messages: UIMessage[] };
+  const { messages, dashboard } = (await request.json()) as {
+    messages: UIMessage[];
+    dashboard?: { id: string; name?: string };
+  };
   const apiKey = process.env.THESYS_API_KEY;
   // The chat shows a failed response's body as the error.
   if (!apiKey)
@@ -26,17 +30,21 @@ export async function POST(request: Request) {
   // The chat runs on OpenUI Gateway's Chat Completions API, with the same key as the dashboards.
   const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1` });
   // Streamed, so the card opens the dashboard once it has an id; the signal stops a build.
-  const tools = await dashboards.tools(
+  const dashboardTools = await dashboards.tools(
     { userId: userId() },
     { stream: true, signal: request.signal },
   );
+  const tools = {
+    ...chatDataTools(userId(), request.signal),
+    ...dashboardTools,
+  };
 
   const result = streamText({
     model: gateway.chat(process.env.OPENUI_MODEL || "google/gemini-4-neon-free"),
-    system: chatPrompt,
+    system: chatPrompt + (dashboard ? openDashboardPrompt(dashboard) : ""),
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    stopWhen: stepCountIs(4),
+    stopWhen: stepCountIs(10),
     abortSignal: request.signal,
   });
   return createUIMessageStreamResponse({

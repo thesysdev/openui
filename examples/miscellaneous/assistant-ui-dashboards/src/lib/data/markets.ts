@@ -8,7 +8,7 @@ const API = "https://biquote.io/api";
 const TTL = 60_000;
 const TIMEOUT_MS = 10_000;
 
-/** Listed, since the dashboard model builds without calling tools and can't search. */
+/** Listed, so a model can pick one without searching. */
 const SYMBOLS =
   "Symbols: crypto BTCUSD, ETHUSD; metals and oil XAUUSD (gold), XAGUSD (silver), XAUEUR and XAUGBP (gold in euros and pounds), USOIL (WTI oil), UKOIL (Brent oil), USD per barrel; indices US500 (S&P 500), US30 (Dow Jones), USTEC (Nasdaq 100), DE30 (DAX), UK100 (FTSE 100), JP225 (Nikkei 225); currencies EURUSD, GBPUSD, AUDUSD (US dollars per unit), USDJPY, USDCHF, USDCAD, USDTRY, USDARS, USDBRL, USDMXN, USDZAR (units per US dollar), DXY (US dollar index); US stocks by ticker, such as AAPL, MSFT, NVDA or TSLA.";
 

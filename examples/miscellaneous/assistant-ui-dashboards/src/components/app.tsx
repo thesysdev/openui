@@ -2,7 +2,7 @@
 
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { cn } from "@/lib/utils";
-import { useChatRuntime } from "@assistant-ui/ai-sdk";
+import { AssistantChatTransport, useChatRuntime } from "@assistant-ui/ai-sdk";
 import {
   AssistantRuntimeProvider,
   AuiConfig,
@@ -15,11 +15,13 @@ import {
 } from "@assistant-ui/react";
 import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 import { LayoutDashboard, LoaderCircle, MessageSquare, PanelRight } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   DashboardCard,
   OpenDashboardProvider,
   SavedDashboard,
+  SelectedDashboard,
+  useKeepChatOfOpen,
   useOpenDashboard,
 } from "./dashboard";
 import { DashboardRail } from "./dashboard-rail";
@@ -33,23 +35,47 @@ const token = "/api/frontend-token";
 const dashboardCard = { type: "backend", display: "standalone", render: DashboardCard } as const;
 
 export default function App({ apiBaseUrl }: { apiBaseUrl?: string }) {
-  // Each thread posts to /api/chat; threads are kept in this browser.
-  const runtime = useRemoteThreadListRuntime({
-    runtimeHook: () => useChatRuntime(),
-    adapter: localThreadList,
-  });
   return (
     // Renderers and the rail reach OpenUI Cloud with the token from /api/frontend-token.
     <OpenUICloudProvider token={token} apiBaseUrl={apiBaseUrl}>
-      <AssistantRuntimeProvider runtime={runtime}>
-        <Scopes />
-      </AssistantRuntimeProvider>
+      <OpenDashboardProvider>
+        <Chat />
+      </OpenDashboardProvider>
     </OpenUICloudProvider>
+  );
+}
+
+/** Each thread posts to /api/chat with the open dashboard; threads are kept in this browser. */
+function Chat() {
+  const { open } = useOpenDashboard();
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  const transport = useMemo(
+    () =>
+      new AssistantChatTransport({
+        body: () => {
+          const { id, name } = openRef.current ?? {};
+          return id ? { dashboard: { id, name } } : {};
+        },
+      }),
+    [],
+  );
+  const runtime = useRemoteThreadListRuntime({
+    runtimeHook: () => useChatRuntime({ transport }),
+    adapter: localThreadList,
+  });
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <Scopes />
+    </AssistantRuntimeProvider>
   );
 }
 
 function Scopes() {
   const aui = useAui();
+  useKeepChatOfOpen();
   const config = AuiConfig({
     tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
@@ -61,18 +87,16 @@ function Scopes() {
   });
   return (
     <AuiProvider extends={aui} config={config}>
-      <OpenDashboardProvider>
-        <Layout />
-      </OpenDashboardProvider>
+      <Layout />
     </AuiProvider>
   );
 }
 
-/** The rail on the left, the open dashboard in the middle, the chat on the right. */
 const noSubscribe = () => () => {};
 const isBrowser = () => true;
 const isServer = () => false;
 
+/** The rail on the left, the open dashboard in the middle, the chat on the right. */
 function Layout() {
   const { open, setPanel } = useOpenDashboard();
   const emptyThread = useAuiState((state) => state.thread.isEmpty);
@@ -120,7 +144,7 @@ function Layout() {
               <PanelRight className="size-4" />
             </button>
             <div className="min-h-0 flex-1 pt-10">
-              <Thread components={{ Welcome }} />
+              <Thread docked components={{ ComposerExtra: SelectedDashboard }} />
             </div>
           </div>
         </aside>
@@ -129,7 +153,7 @@ function Layout() {
         <button
           type="button"
           onClick={() => setChatCollapsed(false)}
-          className="absolute top-2 right-3 z-20 flex h-7 items-center gap-1.5 rounded-md border bg-background px-2.5 text-sm text-muted-foreground transition-colors duration-150 animate-in fade-in hover:bg-foreground/[0.03] hover:text-foreground"
+          className="absolute right-18 bottom-3.5 z-20 flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3 text-sm text-foreground shadow-md transition-colors duration-150 animate-in fade-in hover:bg-muted"
         >
           <MessageSquare className="size-3.5" />
           Edit with chat
