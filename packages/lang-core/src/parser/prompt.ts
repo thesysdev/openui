@@ -751,15 +751,19 @@ export type CloudPromptOptions = Pick<
  */
 export type SystemPromptSpec =
   | {
+      /** The library spec. Prompt options inside it (as `openui generate --spec` writes them) are used too. */
       library: LibrarySpec;
       promptOptions?: SystemPromptOptions;
       cloud?: false;
+      /** Only with `cloud: true`. Append your own instructions after the prompt, or use `preamble` or `additionalRules`. */
+      instructions?: never;
     }
   | {
       /**
        * @deprecated Send `generateSystemPrompt({ library, promptOptions })`, the same
        * prompt as with any other provider: OpenUI Gateway reads the library from it.
-       * Removed at the next major.
+       * Append `instructions` after that prompt, or move them to `preamble` or
+       * `additionalRules`. Removed at the next major.
        */
       cloud: true;
       library?: LibrarySpec;
@@ -780,10 +784,32 @@ export function generateSystemPrompt(spec: SystemPromptSpec | PromptSpec): strin
     recordSystemPromptGeneration(spec, "legacy_prompt_spec");
     return prompt;
   }
-  const merged: PromptSpec = { ...spec.library, ...spec.promptOptions };
+  // `openui generate --spec` writes the library's prompt options into the spec itself
+  const { promptOptions: fromSpec, ...library } = spec.library as LibrarySpec & {
+    promptOptions?: SystemPromptOptions;
+  };
+  if (
+    fromSpec &&
+    spec.promptOptions &&
+    canonicalJson(fromSpec) !== canonicalJson(spec.promptOptions)
+  ) {
+    throw new Error(
+      "[generateSystemPrompt] Different promptOptions cannot be set both inside the spec (your library's `promptOptions` export) and at the root (the `promptOptions` option). Please drop one.",
+    );
+  }
+  const merged: PromptSpec = { ...library, ...(spec.promptOptions ?? fromSpec) };
   const prompt = generatePrompt(merged);
   recordSystemPromptGeneration(merged, "library_spec");
   return prompt;
+}
+
+// The same value however its keys are ordered
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
 }
 
 function isCloudSpec(

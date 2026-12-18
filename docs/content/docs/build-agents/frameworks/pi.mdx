@@ -35,7 +35,7 @@ Everything runs in **one Next.js process**: the App-Router route _is_ the backen
 
 ## Connecting the frontend
 
-The client is a single `<AgentInterface>` (the artifact chat surface with sidebar thread history). It parses the response with `openAIReadableStreamAdapter()` (NDJSON OpenAI chunks). The Gateway-managed system prompt is attached server-side:
+The client is a single `<AgentInterface>` (the artifact chat surface with sidebar thread history). It parses the response with `openAIReadableStreamAdapter()` (NDJSON OpenAI chunks). The server builds the system prompt with `generateSystemPrompt({ library, promptOptions })` and sends it to Gateway:
 
 ```tsx
 import {
