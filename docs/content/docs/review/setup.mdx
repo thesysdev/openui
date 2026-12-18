@@ -1,8 +1,35 @@
 ---
 title: Setup
-description: Turn on Review for your OpenUI app.
+description: Connect Review through Gateway and turn on OpenUI Sessions.
 ---
 
-<Callout type="warn" title="Placeholder">
-  Page to be written.
-</Callout>
+Review works through [Gateway](/docs/gateway) for now. Route your model requests through Gateway, then turn on OpenUI Sessions in the OpenUI Console.
+
+To set it up with a coding agent, give it this prompt. It moves your app onto Gateway and checks that sessions reach the OpenUI Console.
+
+<AgentPrompt name="review" />
+
+## Route requests through Gateway
+
+Point your OpenAI client at Gateway. Every request is recorded as a step of a session, with its latency, tokens, and status.
+
+```ts title="server.ts"
+import OpenAI from "openai";
+
+const gateway = new OpenAI({
+  apiKey: process.env.THESYS_API_KEY,
+  baseURL: "https://api.thesys.dev/v1",
+});
+```
+
+Create the server key in the [OpenUI Console](https://console.thesys.dev/keys). Each key belongs to an app. Create one app for each product or agent you ship, so you can review each one's sessions on their own.
+
+## Turn on OpenUI Sessions
+
+Turn on OpenUI Sessions in your [organization settings](https://console.thesys.dev/org). It's off by default. Without it, Review keeps the steps, tokens, timings, status, and errors of each request, but not what users asked or what they got back.
+
+To leave one request out, send it with the `x-thesys-store-content: false` header.
+
+## Verify the setup
+
+Run a conversation in your app. It shows up in [Sessions](https://console.thesys.dev/sessions) once the first request arrives.

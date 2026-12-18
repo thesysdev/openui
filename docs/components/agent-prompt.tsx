@@ -7,8 +7,8 @@ import {
   DASHBOARDS_SETUP_PROMPT,
   GATEWAY_SETUP_PROMPT,
   OBSERVABILITY_SDK_SETUP_PROMPT,
-  OBSERVABILITY_SETUP_PROMPT,
   RELIABILITY_SETUP_PROMPT,
+  REVIEW_SETUP_PROMPT,
 } from "@/lib/setup-prompts";
 import { Check, Copy } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -20,7 +20,7 @@ const PROMPTS = {
   gateway: GATEWAY_SETUP_PROMPT,
   dashboards: DASHBOARDS_SETUP_PROMPT,
   reliability: RELIABILITY_SETUP_PROMPT,
-  review: OBSERVABILITY_SETUP_PROMPT,
+  review: REVIEW_SETUP_PROMPT,
   "observability-sdk": OBSERVABILITY_SDK_SETUP_PROMPT,
 } as const;
 

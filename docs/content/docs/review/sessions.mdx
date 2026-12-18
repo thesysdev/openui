@@ -1,8 +1,30 @@
 ---
 title: Sessions
-description: See how your users interact with your agent.
+description: Read every conversation your users had with your agent, turn by turn.
 ---
 
-<Callout type="warn" title="Placeholder">
-  Page to be written.
-</Callout>
+A session is one conversation between a user and your agent. Review records every session that runs through Gateway, so you can read what users asked and what your agent generated, turn by turn.
+
+![Sessions in the OpenUI Console: every conversation with its app, model, and number of messages](/images/review/sessions.png)
+
+## Find the sessions worth reading
+
+Most sessions go fine. Narrow the list to the ones that tell you something:
+
+- **By app:** each server key belongs to an app, so you can review one product or agent at a time.
+- **By time range:** look at the last day after a release, or the last month for patterns.
+- **With errors:** sessions where a request failed.
+- **High token usage:** long or expensive conversations, often a sign the agent is going in circles.
+- **Has annotations:** sessions your team has already flagged.
+
+## Read a session
+
+A session shows each turn in order: what the user sent, and what the agent returned, both as text and as the OpenUI Lang it generated. Read it the way your user experienced it. For example, a user who asks for the same thing three different ways is telling you the first answer missed.
+
+Each session also lists its messages, status, model, and tokens in and out. Open any turn's [trace](/docs/review/traces) to see the steps behind it.
+
+## Share what you find
+
+Every session and every turn has its own link. Send it to a teammate, or leave an [annotation](/docs/review/annotations) on it so the feedback stays with the response.
+
+Sessions show what users asked and what they got back only when OpenUI Sessions is turned on. See [Setup](/docs/review/setup).

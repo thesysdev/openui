@@ -1,8 +1,26 @@
 ---
 title: Traces
-description: Investigate the steps behind every response.
+description: See the steps behind each answer, with their latency, tokens, and status.
 ---
 
-<Callout type="warn" title="Placeholder">
-  Page to be written.
-</Callout>
+A trace shows how your agent produced one answer: every step, how long it took, and what went in and out. Open it from any turn of a [session](/docs/review/sessions).
+
+![The trace of one turn: each step on a timeline, with the model, latency, status, tokens, input and output](/images/review/trace.png)
+
+## Read a trace
+
+The timeline lays out each step of the request, from the request to Gateway to each model call and tool call. For each step you see:
+
+- **Model:** which model handled it.
+- **Latency:** how long it took, and where the time went.
+- **Status:** whether it succeeded or failed.
+- **Tokens:** tokens in and out.
+- **Input and output:** the messages sent and the response returned.
+
+## What to look for
+
+- **A slow answer:** find the step that took most of the time. Often it's one tool call, not the model.
+- **An expensive answer:** compare tokens in across steps to see where the context grew.
+- **A wrong answer:** read the input to the step that produced it. The model may never have had what it needed.
+
+Input and output are stored only when OpenUI Sessions is turned on. See [Setup](/docs/review/setup).

@@ -6,7 +6,6 @@
     "setup",
     "sessions",
     "annotations",
-    "traces",
-    "fix-with-agent"
+    "traces"
   ]
 }

@@ -1,8 +1,41 @@
 ---
 title: Review
-description: See every session, annotate answers, and trace model calls.
+description: See how users interact with your agent, annotate responses with your team, and trace each answer step by step.
 ---
 
-<Callout type="warn" title="Placeholder">
-  Page to be written.
-</Callout>
+Review shows how users interact with your agent: every session, the answers they got, and the steps behind each answer. Your team annotates the responses that fall short, so you know what to fix next.
+
+A valid interface isn't always a helpful one. A request can succeed, with an interface that renders, while the user still leaves without what they came for. Errors don't tell you that. Seeing the sessions does.
+
+![Review in the OpenUI Console: open a session, annotate a turn, view its trace, and track annotations](/images/review/workflow.gif)
+
+## Connect your data
+
+Review works through [Gateway](/docs/gateway) for now. Route your model requests through Gateway, and every session shows up in the [OpenUI Console](https://console.thesys.dev/sessions). See [Setup](/docs/review/setup).
+
+## Understand your users
+
+### Sessions
+
+[Sessions](/docs/review/sessions) shows every conversation your users had, turn by turn, with the app and model behind it. For example, you can read every session in your travel app from the past week and see where users rephrased the same request three times.
+
+### Traces
+
+[Traces](/docs/review/traces) shows the steps behind each answer: the model calls, the tool calls, how long each took, and the tokens in and out. For example, a slow answer turns out to be one tool call that took most of the time.
+
+## Improve your agent
+
+### Annotations
+
+[Annotations](/docs/review/annotations) let your team leave feedback on a whole session or on a single turn, and mention the teammate who should look. Feedback stays next to the response it's about, and you resolve it once it's handled.
+
+## FAQ
+
+<Accordions type="single">
+  <Accordion title="Do I need Gateway?">
+    Yes, for now. Review works through Gateway.
+  </Accordion>
+  <Accordion title="What does Review store?">
+    Steps, tokens, timings, status, and errors are always kept. The messages and model output are stored only when you turn on storing trace content in your organization settings. A request can opt out with the `x-thesys-store-content: false` header.
+  </Accordion>
+</Accordions>
