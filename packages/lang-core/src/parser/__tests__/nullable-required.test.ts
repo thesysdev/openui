@@ -94,6 +94,21 @@ describe("a record with enum keys and nullable values", () => {
   });
 });
 
+describe("a record with enum keys and defaults", () => {
+  it("fills a left-out key from the value default, as zod does", () => {
+    const Chart = defineComponent({
+      name: "Chart",
+      description: "",
+      props: z.object({ byDay: z.record(z.enum(["mon", "tue"]), z.number().default(7)) }),
+      component: null,
+    });
+    const chartSchema = createLibrary({ root: "Chart", components: [Chart] }).toJSONSchema();
+    const result = createParser(chartSchema, "Chart").parse("root = Chart({mon: 1})");
+    expect(result.meta.errors).toEqual([]);
+    expect(result.root?.props).toEqual({ byDay: { mon: 1, tue: 7 } });
+  });
+});
+
 describe("allowsNull", () => {
   it("reads the ways a JSON schema allows null", () => {
     expect(allowsNull({ type: "null" })).toBe(true);

@@ -288,7 +288,7 @@ function validateObjectValue(
       const keySchema = props[key] ?? s["additionalProperties"];
       if (present && obj[key] === null && allowsNull(keySchema)) continue;
       if (!present || obj[key] == null) {
-        const fallback = getSchemaDefaultValue(props[key]);
+        const fallback = getSchemaDefaultValue(keySchema);
         if (fallback !== undefined) {
           (out ??= { ...obj })[key] = fallback;
           continue;

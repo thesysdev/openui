@@ -15,7 +15,6 @@ import type {
 import {
   assertV4Schema,
   jsonSchemaNames,
-  readElsewhen,
   schemaSignature,
   tagPromptName,
   type SchemaRegistry,
@@ -354,7 +353,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
     try {
       const schema = buildJSONSchema();
       // A default that differs between two builds comes from a function: the prompt leaves it out
-      dropChangingDefaults(schema, readElsewhen(buildJSONSchema));
+      dropChangingDefaults(schema, buildJSONSchema());
       return { schema };
     } catch {
       return {};

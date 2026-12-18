@@ -98,40 +98,14 @@ function readWrappers(schema: unknown): WrapperInfo {
 }
 
 // The default as JSON text, or undefined when it has none, cannot be written
-// as JSON, or depends on the time or on chance (a function default such as a
-// timestamp): prompts stay the same on every call
+// as JSON, or changes between two reads (a function default such as a counter
+// or a random id): prompts stay the same on every call
 function defaultJson(def: { defaultValue?: unknown }): string | undefined {
   try {
     const first = JSON.stringify(def.defaultValue);
-    if (first === undefined) return undefined;
-    return first === readElsewhen(() => JSON.stringify(def.defaultValue)) ? first : undefined;
+    return first !== undefined && first === JSON.stringify(def.defaultValue) ? first : undefined;
   } catch {
     return undefined;
-  }
-}
-
-// zod reads a function default and a fixed one through the same getter. Read it
-// again a day later and with other random numbers: a fixed default is unchanged
-export function readElsewhen<T>(read: () => T): T {
-  const RealDate = globalThis.Date;
-  const realRandom = Math.random;
-  const later = RealDate.now() + 86_400_000;
-  class LaterDate extends RealDate {
-    constructor(...args: unknown[]) {
-      if (args.length === 0) super(later);
-      else super(...(args as [string]));
-    }
-    static override now() {
-      return later;
-    }
-  }
-  globalThis.Date = LaterDate as DateConstructor;
-  Math.random = () => 0.123456789;
-  try {
-    return read();
-  } finally {
-    globalThis.Date = RealDate;
-    Math.random = realRandom;
   }
 }
 

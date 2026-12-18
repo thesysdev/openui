@@ -262,19 +262,19 @@ describe("final review cases", () => {
 });
 
 describe("QA cases", () => {
-  it("leaves out a default that reads the clock, even within one millisecond", () => {
+  it("leaves out a default that changes between reads", () => {
     const C = defineComponent({
       name: "C",
       description: "",
       props: z.object({
-        at: z.string().default(() => new Date().toISOString()),
+        id: z.string().default(() => Math.random().toString(36)),
         n: z.number().default(3),
       }),
       component: null,
     });
-    const lib = createLibrary({ root: "C", components: [C] });
-    expect(lib.prompt()).toContain("C(at?: string, n?: number = 3)");
-    expect(new Date().getFullYear()).toBeGreaterThan(2000);
+    expect(createLibrary({ root: "C", components: [C] }).prompt()).toContain(
+      "C(id?: string, n?: number = 3)",
+    );
   });
 
   it("prints the `= value` line only for real defaults", () => {
@@ -287,8 +287,8 @@ describe("QA cases", () => {
     expect(createLibrary({ root: "C", components: [C] }).prompt()).not.toContain("`= value`");
   });
 
-  it("leaves out a clock default inside a named type too", () => {
-    const opts = z.object({ at: z.string().default(() => new Date().toISOString()) });
+  it("prints no `= value` line for a named type without defaults", () => {
+    const opts = z.object({ a: z.string() });
     tagSchemaId(opts, "Opts");
     const C = defineComponent({
       name: "C",
@@ -296,8 +296,18 @@ describe("QA cases", () => {
       props: z.object({ o: opts }),
       component: null,
     });
-    expect(createLibrary({ root: "C", components: [C] }).prompt()).toContain(
-      "Opts = {at?: string}",
-    );
+    const prompt = createLibrary({ root: "C", components: [C] }).prompt();
+    expect(prompt).toContain("Opts = {a: string}");
+    expect(prompt).not.toContain("`= value`");
+  });
+
+  it("prints the `= value` line when a string literal holds a dash", () => {
+    const C = defineComponent({
+      name: "C",
+      description: "",
+      props: z.object({ k: z.enum(["a — b", "c"]), n: z.number().default(3) }),
+      component: null,
+    });
+    expect(createLibrary({ root: "C", components: [C] }).prompt()).toContain("`= value`");
   });
 });

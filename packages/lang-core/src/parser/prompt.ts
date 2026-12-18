@@ -560,7 +560,7 @@ const DEFAULT_IN_SIGNATURE = /[^=!<>]= /;
 
 // A signature without its description and string literals: `= ` there is a default
 function argumentsOf(line: string): string {
-  return line.split(" — ")[0]!.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  return line.replace(/"(?:[^"\\]|\\.)*"/g, '""').split(" — ")[0]!;
 }
 
 /** Heading of the component signatures section. */
@@ -666,7 +666,9 @@ function generateComponentSignatures(
     ...Object.values(spec.actions ?? {}),
   ].map((c) => c.signature ?? "");
   const types = namedTypeLines(spec);
-  if ([...signatures, ...types].some((line) => DEFAULT_IN_SIGNATURE.test(argumentsOf(line)))) {
+  // A Types line is `Name = type`: only the type can hold a default
+  const typeBodies = types.map((line) => line.slice(line.indexOf(" = ") + 3));
+  if ([...signatures, ...typeBodies].some((line) => DEFAULT_IN_SIGNATURE.test(argumentsOf(line)))) {
     lines.push("`= value` after an argument is the value used when it is left out.");
   }
   if (flags.usesActionExpression) {
