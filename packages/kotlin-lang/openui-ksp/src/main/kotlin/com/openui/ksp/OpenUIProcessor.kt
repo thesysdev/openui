@@ -139,6 +139,7 @@ public class OpenUIProcessor(
     /** The JVM reference of the exported prompt options once written, of ones whose type resolves only after their round, and whether the name was looked up. */
     internal var exportedPromptOptions: String? = null
     internal var pendingPromptOptions: String? = null
+    internal var pendingPromptOptionsFile: com.google.devtools.ksp.symbol.KSFile? = null
     internal var promptOptionsDeclared: Boolean = false
     internal var promptOptionsLookedUp: Boolean = false
 

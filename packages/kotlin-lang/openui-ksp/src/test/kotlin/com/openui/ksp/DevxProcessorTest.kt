@@ -320,6 +320,12 @@ class DevxProcessorTest {
         assertTrue("names 2 declarations (`p.A.Orders`, `p.B.Orders`); give the full name of one" in twice, twice)
         val notPublic = error("com.openui.ksp.fixtures.CompiledInternalPromptOptions", "val Other = OpenUIPromptOptions()")
         assertTrue("which is not public" in notPublic, notPublic)
+        for (companion in listOf("com.openui.ksp.fixtures.CompiledHolder.Companion.Options", "com.openui.ksp.fixtures.CompiledHolder.Options")) {
+            val run = withPromptOptions(companion, "val Other = OpenUIPromptOptions()")
+            // Either an error naming the fix, or not found (a warning): never a reference the export cannot read.
+            assertEquals(null, run.generated["exported-prompt-options.txt"], companion)
+            assertTrue(run.errors.any { "not top-level or in a top-level object" in it.second } || run.warnings.any { "no dependency has a public one" in it }, companion + run.errors + run.warnings)
+        }
         val dependencyField = error("com.openui.ksp.fixtures.CompiledFieldPromptOptions", "val Other = OpenUIPromptOptions()")
         assertTrue("which has @JvmField" in dependencyField, dependencyField)
         val noLibrary = process(mapOf("src/p/Options.kt" to "package p\n\nval AppPromptOptions = com.openui.compose.OpenUIPromptOptions()"),
@@ -348,6 +354,21 @@ class DevxProcessorTest {
         val full = withPromptOptions("p.B.Orders", "object A { val Orders = OpenUIPromptOptions() }\nobject B { val Orders = OpenUIPromptOptions() }")
         assertEquals(emptyList(), full.errors)
         assertEquals("p.B.Orders\n", full.generated["exported-prompt-options.txt"])
+    }
+
+    @Test
+    fun promptOptionsWhoseTypeNeedsGeneratedCodeAreWrittenAtTheEnd() {
+        // The type is inferred from a call on the generated AppOpenUI: unresolved in the first round.
+        val late = "val Orders = AppOpenUI.let { OpenUIPromptOptions() }"
+        val run = withPromptOptions("Orders", late)
+        assertEquals(emptyList(), run.errors)
+        assertEquals("p.OptionsKt.Orders\n", run.generated["exported-prompt-options.txt"])
+        // They still win over a same-named constant or function, and two are still ambiguous.
+        val named = withPromptOptions("Orders", "object Routes { const val Orders = \"orders\" }\nfun Orders() = 1\nobject Prompts { $late }")
+        assertEquals(emptyList(), named.errors)
+        assertEquals("p.Prompts.Orders\n", named.generated["exported-prompt-options.txt"])
+        val twice = withPromptOptions("Orders", "object A { $late }\nobject B { $late }").errors.map { it.second }.filter { it.startsWith("OpenUI:") }
+        assertTrue(twice.size == 1 && "names 2 declarations" in twice[0], twice.toString())
     }
 
     @Test

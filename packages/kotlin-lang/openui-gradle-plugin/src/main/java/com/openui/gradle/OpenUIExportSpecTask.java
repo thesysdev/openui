@@ -88,7 +88,7 @@ public abstract class OpenUIExportSpecTask extends DefaultTask {
             throw new GradleException("openuiExportSpec" + getVariantName().map(v -> " (variant " + v + ")").getOrElse("") + ": no exported library. Name it in build.gradle.kts: `openui { library = \"AppLibrary\" }` for `val AppLibrary = OpenUILibrary(root = ..., components = listOf(...))`.");
         String reference = Files.readString(marker.toPath(), StandardCharsets.UTF_8).trim();
         String out = getSpecFile().get().getAsFile().getAbsolutePath();
-        // The prompt options the processor found (it fails the build for a name it cannot find).
+        // The prompt options the processor found (without its record, the task fails below).
         File options = getKspResources().file("META-INF/openui/exported-prompt-options.txt").get().getAsFile();
         String promptOptions = options.isFile() ? Files.readString(options.toPath(), StandardCharsets.UTF_8).trim() : null;
         if (promptOptions == null && getPromptOptions().isPresent() && !getPromptOptions().get().isEmpty()) {

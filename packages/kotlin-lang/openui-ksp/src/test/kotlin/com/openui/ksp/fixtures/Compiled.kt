@@ -18,6 +18,8 @@ object CompiledPrompts {
     val Orders = com.openui.compose.OpenUIPromptOptions(editMode = true)
 }
 
+class CompiledHolder { companion object { val Options = com.openui.compose.OpenUIPromptOptions() } }
+
 internal val CompiledInternalPromptOptions = com.openui.compose.OpenUIPromptOptions()
 
 @JvmField val CompiledFieldPromptOptions = com.openui.compose.OpenUIPromptOptions()
