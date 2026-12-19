@@ -120,12 +120,41 @@ _CONTENT_END = "]]>openui:end"
 _FENCE_CLOSE = "```"
 
 
+_FENCE_LINE = re.compile(r"[ \t]*```")
+
+
 _FENCE_CLOSE_WITH_END = "```\n]]>openui:end"
 
 
 def _fence_at(text: str) -> int:
     match = _OPENUI_FENCE.search(text)
     return match.start() if match else -1
+
+
+def _fence_close_at(text: str, start: int) -> int:
+    """Where the fence whose body starts at `start` closes, as lang-core's stripFences reads it:
+    at the first line that starts with ``` outside a "..." string. A ``` inside a string, such as
+    a code block in markdown text, is part of the program."""
+    in_string = False
+    while start <= len(text):
+        end = text.find("\n", start)
+        stop = len(text) if end < 0 else end
+        line = text[start:stop]
+        fence = None if in_string else _FENCE_LINE.match(line)
+        if fence:
+            return start + fence.end() - len(_FENCE_CLOSE)
+        i = 0
+        while i < len(line):
+            if in_string:
+                if line[i] == "\\":
+                    i += 1
+                elif line[i] == '"':
+                    in_string = False
+            elif line[i] == '"':
+                in_string = True
+            i += 1
+        start = stop + 1
+    return -1
 
 
 def is_ui_output(text: str) -> bool:
@@ -153,7 +182,7 @@ def split_closed_fence(text: str) -> tuple[str, str] | None:
         # The fence is open but ]]>openui:end hasn't arrived; hold a bare ``` if present.
         if fence < 0:
             return None
-    close = text.find(_FENCE_CLOSE, start)
+    close = _fence_close_at(text, start)
     return None if close < 0 else (text[:close], text[close:])
 
 
@@ -162,7 +191,7 @@ def unwrap_openui_fence(text: str) -> str:
     fence = _fence_at(text)
     if fence >= 0:
         start = text.find("\n", fence) + 1
-        close = text.find(_FENCE_CLOSE, start)
+        close = _fence_close_at(text, start)
         return (text[start:] if close < 0 else text[start:close]).strip()
     content = text.find(_CONTENT_OPEN)
     if content < 0:

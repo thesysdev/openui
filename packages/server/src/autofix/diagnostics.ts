@@ -97,11 +97,36 @@ const ROOT_ASSIGN = /(^|\n)\s*root\s*=/;
 const CONTENT_OPEN = "]]>openui:content";
 const CONTENT_END = "]]>openui:end";
 const FENCE_CLOSE = "```";
+const FENCE_LINE = /^[ \t]*```/;
 const FENCE_CLOSE_WITH_END = "```\n]]>openui:end";
 
 /** UI output: a Cloud content marker, a fenced ```openui block, or an unfenced `root =` program. */
 export function isUIOutput(text: string): boolean {
   return text.includes(CONTENT_OPEN) || text.search(OPENUI_FENCE) >= 0 || ROOT_ASSIGN.test(text);
+}
+
+/**
+ * Where the fence whose body starts at `from` closes, as lang-core's stripFences reads it: at the
+ * first line that starts with ``` outside a "..." string. A ``` inside a string, such as a code
+ * block in markdown text, is part of the program.
+ */
+function fenceCloseAt(text: string, from: number): number {
+  let inString = false;
+  for (let start = from; start <= text.length;) {
+    const end = text.indexOf("\n", start);
+    const stop = end < 0 ? text.length : end;
+    const line = text.slice(start, stop);
+    const fence = inString ? null : FENCE_LINE.exec(line);
+    if (fence) return start + fence[0].length - FENCE_CLOSE.length;
+    for (let i = 0; i < line.length; i++) {
+      if (inString) {
+        if (line[i] === "\\") i++;
+        else if (line[i] === '"') inString = false;
+      } else if (line[i] === '"') inString = true;
+    }
+    start = stop + 1;
+  }
+  return -1;
 }
 
 /** Split a closed OpenUI block from its closer (```, or ``` plus ]]>openui:end). */
@@ -123,7 +148,7 @@ export function splitClosedFence(text: string): { body: string; closing: string 
     // Fence is open but ]]>openui:end has not arrived; hold a bare ``` if present.
     if (fence < 0) return null;
   }
-  const close = text.indexOf(FENCE_CLOSE, from);
+  const close = fenceCloseAt(text, from);
   if (close < 0) return null;
   return { body: text.slice(0, close), closing: text.slice(close) };
 }
@@ -133,7 +158,7 @@ export function unwrapOpenUIFence(text: string): string {
   const fence = text.search(OPENUI_FENCE);
   if (fence >= 0) {
     const start = text.indexOf("\n", fence) + 1;
-    const close = text.indexOf("```", start);
+    const close = fenceCloseAt(text, start);
     return (close < 0 ? text.slice(start) : text.slice(start, close)).trim();
   }
   const content = text.indexOf(CONTENT_OPEN);
