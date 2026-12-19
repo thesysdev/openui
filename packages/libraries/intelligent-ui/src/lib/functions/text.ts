@@ -16,7 +16,10 @@ const CURRENCY_NAMES: Record<string, string[]> = {
 function currencyCode(code: string | undefined): string {
   const upper = (code ?? "USD").trim().toUpperCase();
   // Names first: "YEN" and "WON" are three letters too.
-  const named = Object.keys(CURRENCY_NAMES).find((c) => CURRENCY_NAMES[c]!.includes(upper));
+  const words = upper.split(/\s+/);
+  const named = Object.keys(CURRENCY_NAMES).find((c) =>
+    CURRENCY_NAMES[c]!.some((n) => words.includes(n)),
+  );
   return named ?? (/^[A-Z]{3}$/.test(upper) ? upper : "USD");
 }
 
