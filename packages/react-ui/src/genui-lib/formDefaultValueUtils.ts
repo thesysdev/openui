@@ -53,3 +53,19 @@ export function useHydrateDefaultFieldValues({
     });
   }, [fields, formName, isStreaming, setFieldValue]);
 }
+
+type CheckedItem = { props?: { name?: string; defaultChecked?: boolean } } | undefined;
+
+/**
+ * The value a CheckBoxGroup or SwitchGroup shows before it is changed: each item's name mapped
+ * to its `defaultChecked`. Undefined when no item is checked by default, so nothing is sent.
+ */
+export function checkedItemsDefault(items: CheckedItem[]): Record<string, boolean> | undefined {
+  // A model can write one item instead of a list; the group renders nothing then
+  if (!Array.isArray(items) || !items.some((item) => item?.props?.defaultChecked)) return undefined;
+  const result: Record<string, boolean> = {};
+  for (const item of items) {
+    if (item?.props?.name) result[item.props.name] = item.props.defaultChecked ?? false;
+  }
+  return result;
+}

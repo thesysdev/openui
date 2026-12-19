@@ -59,6 +59,17 @@ export interface OpenUIContextValue {
     shouldTriggerSaveCallback?: boolean,
   ) => void;
 
+  /**
+   * Register the default value a field shows. While the field has no stored value, the
+   * default is part of the form state an action sends; it is never written to the store.
+   * Returns the function that removes the registration (call it when the field unmounts).
+   */
+  registerFieldDefault: (
+    formName: string | undefined,
+    name: string,
+    getValue: () => unknown,
+  ) => () => void;
+
   /** Reactive binding store for $variables and form data. */
   store: Store;
 

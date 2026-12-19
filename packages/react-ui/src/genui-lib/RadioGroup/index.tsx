@@ -38,12 +38,19 @@ export const RadioGroup = defineComponent({
     const isStreaming = useIsStreaming();
     const formValidation = useFormValidation();
 
-    const field = useStateField(props.name, props.value);
-    const rules = React.useMemo(() => parseStructuredRules(props.rules), [props.rules]);
-    const hasRules = rules.length > 0;
     const items = (props.items ?? []) as Array<{
       props: { value: string; label?: string; description?: string };
     }>;
+    // A default that matches no item selects nothing, so it is not sent either. A model can write
+    // one item instead of a list; the group renders nothing then
+    const defaultValue =
+      Array.isArray(items) && items.some((item) => item?.props?.value === props.defaultValue)
+        ? props.defaultValue
+        : undefined;
+
+    const field = useStateField(props.name, props.value, defaultValue);
+    const rules = React.useMemo(() => parseStructuredRules(props.rules), [props.rules]);
+    const hasRules = rules.length > 0;
 
     const value = field.value ?? props.defaultValue;
 
