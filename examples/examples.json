@@ -199,7 +199,7 @@
     },
     {
       "title": "OpenUI x assistant-ui Dashboards",
-      "description": "An assistant-ui chat that builds and edits live dashboards from country statistics and market prices.",
+      "description": "An assistant-ui chat that builds and edits live dashboards of currencies, crypto, commodities and stocks.",
       "path": "miscellaneous/assistant-ui-dashboards",
       "env": {
         "file": ".env.local",

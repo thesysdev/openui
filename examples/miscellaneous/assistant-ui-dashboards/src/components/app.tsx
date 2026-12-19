@@ -79,10 +79,10 @@ function Scopes() {
   const config = AuiConfig({
     tools: Tools({ toolkit: { create_dashboard: dashboardCard, edit_dashboard: dashboardCard } }),
     suggestions: Suggestions([
-      "Life expectancy and GDP per person in the G7 since 1990",
       "Bitcoin, Ethereum and gold: live prices, and how they've moved this year",
       "Nvidia, Apple, Microsoft and Tesla: live prices, and which is up most this year",
-      "Did the lira, peso and real fall faster than prices rose at home?",
+      "The S&P 500, gold or Bitcoin: which did best this year, and which fell furthest from its peak?",
+      "How have the yen, lira and real held up against the dollar this year?",
     ]),
   });
   return (
@@ -187,8 +187,8 @@ function Welcome() {
       </span>
       <h1 className="text-2xl font-medium tracking-tight">OpenUI Dashboards</h1>
       <p className="text-sm text-muted-foreground">
-        Ask about countries or markets, and a dashboard opens beside the chat, with data from Our
-        World in Data and live prices.
+        Ask about currencies, crypto, commodities or stocks, and a dashboard opens beside the chat,
+        with live prices.
       </p>
     </div>
   );
