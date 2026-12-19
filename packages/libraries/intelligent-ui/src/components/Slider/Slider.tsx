@@ -128,7 +128,7 @@ export function Slider({
                 className={clsx(sliderStyles.mark, names.mark)}
                 data-edge={edge}
                 style={{
-                  left: `calc(${THUMB} / 2 + (100% - ${THUMB}) * ${at})`,
+                  insetInlineStart: `calc(${THUMB} / 2 + (100% - ${THUMB}) * ${at})`,
                   gridRow: crowded ? line + 1 : undefined,
                   maxWidth:
                     crowded && Number.isFinite(room)

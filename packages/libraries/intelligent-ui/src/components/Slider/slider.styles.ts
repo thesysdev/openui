@@ -106,16 +106,16 @@ export const sliderStyles = {
     &[data-crowded] > * {
       position: relative;
       grid-area: 1 / 1;
-      justify-self: left;
+      justify-self: start;
       min-width: min-content;
       white-space: normal;
       text-align: center;
     }
     &[data-crowded] > [data-edge="start"] {
-      text-align: left;
+      text-align: start;
     }
     &[data-crowded] > [data-edge="end"] {
-      text-align: right;
+      text-align: end;
     }
   `,
   mark: css`
@@ -129,6 +129,16 @@ export const sliderStyles = {
     }
     &[data-edge="end"] {
       transform: translateX(calc(-100% + 9px));
+    }
+    /* Right to left the track runs the other way, so each label centres and hangs mirrored. */
+    &:dir(rtl) {
+      transform: translateX(50%);
+    }
+    &:dir(rtl)[data-edge="start"] {
+      transform: translateX(9px);
+    }
+    &:dir(rtl)[data-edge="end"] {
+      transform: translateX(calc(100% - 9px));
     }
   `,
 };
