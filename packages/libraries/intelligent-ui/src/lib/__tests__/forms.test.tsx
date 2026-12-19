@@ -411,3 +411,22 @@ it("reads commas only as thousands separators in a number field", async () => {
   expect(await typed("2,50")).toEqual([]);
   expect(await typed("1,2,3")).toEqual([]);
 });
+
+it("shows the year a date picker holds, even before 100", async () => {
+  mount('root = Form([DatePicker("0099-01-01", "Date")])');
+  expect(document.body.textContent).toContain("Jan 1, 0099");
+  expect(document.body.textContent).not.toContain("1999");
+});
+
+it("holds back a required radio group whose chosen option was removed", async () => {
+  const ui = mount(
+    `$city = "Lyon"\n$set = "fr"\nroot = Form([RadioGroup($city, $set == "fr" ? ["Paris", "Lyon"] : ["Rome", "Milan"], "City", null, {required: true}), Button("Swap", @Set($set, "it")), Button("Send", @ToAssistant("go"))])`,
+  );
+  await ui.click("Send");
+  expect(ui.sent()).toHaveLength(1);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  later(2000);
+  await ui.click("Swap");
+  await ui.click("Send");
+  expect(ui.sent()).toHaveLength(1);
+});
