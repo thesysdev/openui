@@ -12,6 +12,14 @@ import { isElementNode, type CallDef, type ElementNode, type ParamMap } from "./
 
 // ─── Operator precedence (mirrors expressions.ts) ────────────────────────────
 
+/** Only plain ASCII identifiers that are not literals can be emitted as bare object keys. */
+const BARE_OBJECT_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RESERVED_OBJECT_KEYS = new Set(["true", "false", "null"]);
+
+function serializeObjectKey(key: string): string {
+  return BARE_OBJECT_KEY.test(key) && !RESERVED_OBJECT_KEYS.has(key) ? key : JSON.stringify(key);
+}
+
 const PRECEDENCE: Record<string, number> = {
   "||": 2,
   "&&": 3,
@@ -82,7 +90,7 @@ export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallD
         node.entries
           .map(
             ([k, v]) =>
-              `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${serializeASTNode(v, calls)}`,
+              `${serializeObjectKey(k)}: ${serializeASTNode(v, calls)}`,
           )
           .join(", ") +
         "}"
@@ -162,7 +170,7 @@ function serializeValue(value: unknown, paramMap: ParamMap, collector: Statement
   if (typeof value === "object") {
     const obj = value as Record<string, unknown>;
     const entries = Object.entries(obj).map(
-      ([k, v]) => `${k}: ${serializeValue(v, paramMap, collector)}`,
+      ([k, v]) => `${serializeObjectKey(k)}: ${serializeValue(v, paramMap, collector)}`,
     );
     return "{" + entries.join(", ") + "}";
   }
