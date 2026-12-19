@@ -14,51 +14,113 @@ export interface RawStmt {
   end?: number;
 }
 
+export interface UnterminatedStringInfo {
+  openQuote: '"' | "'";
+  closeQuote: '"' | "'";
+  openOffset: number;
+  closeOffset: number;
+  openLine: number;
+  openCol: number;
+  closeLine: number;
+  closeCol: number;
+}
+
+export interface AutoCloseResult {
+  text: string;
+  wasIncomplete: boolean;
+  unterminatedString?: UnterminatedStringInfo;
+}
+
+function isClosingQuoteBoundary(nextChar: string | undefined): boolean {
+  return nextChar === undefined || !/[A-Za-z0-9_]/.test(nextChar);
+}
+
 /**
  * Auto-close unclosed strings and brackets so that partial/streaming input
  * can be parsed without syntax errors.
  */
-export function autoClose(input: string): { text: string; wasIncomplete: boolean } {
+export function autoClose(input: string, baseLine = 1, baseCol = 1): AutoCloseResult {
   const stack: string[] = [];
   let inStr: false | '"' | "'" = false;
   let esc = false;
+  let openOffset = -1;
+  let openLine = 1;
+  let openCol = 1;
+  let mismatchedClose: { quote: '"' | "'"; offset: number; line: number; col: number } | undefined;
+
+  let line = baseLine;
+  let col = baseCol;
 
   for (let i = 0; i < input.length; i++) {
     const c = input[i];
     if (esc) {
       esc = false;
-      continue;
-    }
-    if (c === "\\" && inStr) {
+    } else if (c === "\\" && inStr) {
       esc = true;
-      continue;
-    }
-    if (inStr) {
-      if (c === inStr) inStr = false;
-      continue;
-    }
-    if (c === '"' || c === "'") {
+    } else if (inStr) {
+      if (c === inStr) {
+        inStr = false;
+        mismatchedClose = undefined;
+      } else if (
+        !mismatchedClose &&
+        (c === '"' || c === "'") &&
+        isClosingQuoteBoundary(input[i + 1])
+      ) {
+        mismatchedClose = { quote: c, offset: i, line, col };
+      }
+    } else if (c === '"' || c === "'") {
       inStr = c;
-      continue;
+      openOffset = i;
+      openLine = line;
+      openCol = col;
+      mismatchedClose = undefined;
+    } else if (c === "(" || c === "[" || c === "{") {
+      stack.push(c);
+    } else if (c === ")" && stack[stack.length - 1] === "(") {
+      stack.pop();
+    } else if (c === "]" && stack[stack.length - 1] === "[") {
+      stack.pop();
+    } else if (c === "}" && stack[stack.length - 1] === "{") {
+      stack.pop();
     }
-    if (c === "(" || c === "[" || c === "{") stack.push(c);
-    else if (c === ")" && stack[stack.length - 1] === "(") stack.pop();
-    else if (c === "]" && stack[stack.length - 1] === "[") stack.pop();
-    else if (c === "}" && stack[stack.length - 1] === "{") stack.pop();
+
+    if (c === "\n") {
+      line++;
+      col = 1;
+    } else {
+      col++;
+    }
   }
 
   const wasIncomplete = !!inStr || stack.length > 0;
   if (!wasIncomplete) return { text: input, wasIncomplete: false };
 
   let out = input;
+  let unterminatedString: UnterminatedStringInfo | undefined;
   if (inStr) {
+    if (mismatchedClose) {
+      unterminatedString = {
+        openQuote: inStr,
+        closeQuote: mismatchedClose.quote,
+        openOffset,
+        closeOffset: mismatchedClose.offset,
+        openLine,
+        openCol,
+        closeLine: mismatchedClose.line,
+        closeCol: mismatchedClose.col,
+      };
+    }
     if (esc) out += "\\";
     out += inStr; // close with matching quote
   }
   for (let j = stack.length - 1; j >= 0; j--)
     out += stack[j] === "(" ? ")" : stack[j] === "[" ? "]" : "}";
 
-  return { text: out, wasIncomplete: true };
+  return {
+    text: out,
+    wasIncomplete: true,
+    ...(unterminatedString ? { unterminatedString } : {}),
+  };
 }
 
 /**

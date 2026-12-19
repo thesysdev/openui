@@ -118,7 +118,8 @@ export type ValidationErrorCode =
   | "type-mismatch"
   | "unknown-function"
   | "query-cycle"
-  | "no-root";
+  | "no-root"
+  | "unterminated-string";
 
 /**
  * A prop validation error. Components with missing required props are
@@ -163,7 +164,8 @@ export type OpenUIErrorSource = "parser" | "runtime" | "query" | "mutation";
  * Machine-readable error codes for the openui-lang pipeline.
  *
  * - Parser: "unknown-component", "missing-required", "null-required", "inline-reserved",
- *   "excess-args", "type-mismatch", "unknown-function", "no-root", "parse-exception", "parse-failed"
+ *   "excess-args", "type-mismatch", "unknown-function", "query-cycle", "no-root",
+ *   "unterminated-string", "parse-exception", "parse-failed"
  * - Runtime: "runtime-error" (prop evaluation), "render-error" (React render)
  * - Query/Mutation: "tool-not-found", "tool-error", "mcp-error"
  */
