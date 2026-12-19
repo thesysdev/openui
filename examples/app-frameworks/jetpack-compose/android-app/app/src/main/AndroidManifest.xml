@@ -3,6 +3,9 @@
 
     <!-- The chat backend, and the images Intelligent UI loads. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 (targetSdk 37): the backend on your computer (10.0.2.2, or a LAN address) is on
+         the local network. MainActivity asks for it at launch. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:label="Orders"

@@ -1,11 +1,15 @@
 package com.openui.example.orders
 
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +32,14 @@ class MainActivity : ComponentActivity() {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
+            // Android 17 asks the user before an app reaches the local network, where the backend runs.
+            // Without it the request to the backend times out. (A backend on the internet needs neither.)
+            val askForLocalNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= 37 && checkSelfPermission(LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
+                    askForLocalNetwork.launch(LOCAL_NETWORK)
+                }
+            }
             OrdersTheme(darkTheme = dark) {
                 ChatScreen(
                     viewModel = viewModel { ChatViewModel(SseChatBackend()) },
@@ -37,3 +49,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** `Manifest.permission.ACCESS_LOCAL_NETWORK` (API 37). */
+private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

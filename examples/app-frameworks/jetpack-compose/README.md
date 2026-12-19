@@ -75,7 +75,7 @@ cd android-app
 
 then open **Orders** on the emulator.
 
-The app reaches the backend at `BACKEND_URL` in `ChatBackend.kt`, `http://10.0.2.2:3000/api/chat`. `10.0.2.2` is your computer as the Android emulator sees it, and `res/xml/network_security_config.xml` allows plain HTTP to that address only. On a device, set `BACKEND_URL` to your computer's LAN address (`http://192.168.x.x:3000/api/chat`) and add that address to `network_security_config.xml`, or serve the backend over HTTPS.
+The app reaches the backend at `BACKEND_URL` in `ChatBackend.kt`, `http://10.0.2.2:3000/api/chat`. `10.0.2.2` is your computer as the Android emulator sees it, and `res/xml/network_security_config.xml` allows plain HTTP to that address only. On Android 17 the app asks for the local network permission at launch (`ACCESS_LOCAL_NETWORK`, requested in `MainActivity.kt`): allow it, or the chat never gets an answer. On a device, set `BACKEND_URL` to your computer's LAN address (`http://192.168.x.x:3000/api/chat`) and add that address to `network_security_config.xml`, or serve the backend over HTTPS.
 
 ## What's in This Example
 
