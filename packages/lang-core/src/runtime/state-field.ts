@@ -11,6 +11,9 @@ export interface StateField<T = unknown> {
 
 export type InferStateFieldValue<T> = T extends StateField<infer U> ? U : T;
 
+/** Names a plain field has written on a store; their values are live, not old saved ones. */
+const plainNames = new WeakMap<Store, Set<string>>();
+
 export function resolveStateField<T = unknown>(
   name: string,
   bindingValue: unknown,
@@ -29,7 +32,8 @@ export function resolveStateField<T = unknown>(
     // A value saved under the field's name before item bindings moves into the item once, after
     // render; null then marks it moved, so the item is the only truth.
     // The bound variable's own entry (a field named after it) is never an old saved value.
-    const legacy = path && name !== target ? fieldGetter(name) : undefined;
+    const live = plainNames.get(store)?.has(name);
+    const legacy = path && name !== target && !live ? fieldGetter(name) : undefined;
     const saved = legacy === store.get(target) ? undefined : legacy;
     if (saved != null && store.get(target) != null) {
       queueMicrotask(() => {
@@ -53,7 +57,13 @@ export function resolveStateField<T = unknown>(
   return {
     name,
     value: (fieldGetter(name) ?? bindingValue) as T,
-    setValue: (value: T) => fieldSetter(name, value),
+    setValue: (value: T) => {
+      if (store) {
+        if (!plainNames.has(store)) plainNames.set(store, new Set());
+        plainNames.get(store)!.add(name);
+      }
+      fieldSetter(name, value);
+    },
     isReactive: false,
   };
 }

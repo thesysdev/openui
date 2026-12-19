@@ -778,6 +778,29 @@ describe("a field bound to an item of a $var", () => {
       msg.unmount();
     });
 
+    it("leaves a plain field's live value under the same name alone", async () => {
+      const saved: Record<string, unknown> = {};
+      const { msg, field, writes, store } = withSaved(
+        '$guest = {diet: "None"}\nroot = Group([Choice("a", $guest.diet)])',
+        saved,
+      );
+      const plain = resolveStateField(
+        "Diet",
+        "",
+        store(),
+        msg.view()!.evaluationContext,
+        (key) => saved[key],
+        (key, value) => (saved[key] = value),
+      );
+      plain.setValue("Vegan");
+      expect(field(0, "Diet").value).toBe("None");
+      await tick();
+      expect(store().get("$guest")).toEqual({ diet: "None" });
+      expect(saved.Diet).toBe("Vegan");
+      expect(writes).toEqual([]);
+      msg.unmount();
+    });
+
     it("wins over the item's declared value", async () => {
       const saved: Record<string, unknown> = { Diet: "Vegan" };
       const { msg, field, store } = withSaved(
