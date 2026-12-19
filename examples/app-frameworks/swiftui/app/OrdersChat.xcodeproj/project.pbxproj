@@ -394,7 +394,7 @@
 			repositoryURL = "https://github.com/thesysdev/openui";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.3.0;
+				minimumVersion = 1.3.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

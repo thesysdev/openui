@@ -20,14 +20,13 @@ A full-stack example that renders OpenUI Lang with native SwiftUI on iPhone and 
 ```
 swiftui/
 ├── backend/                          # Next.js API server
-│   ├── openui-spec.json              # The app's library, written by the OrdersChatSpecTests test
+│   ├── openui-spec.json              # The app's library and prompt options, written by the OrdersChatSpecTests test
 │   ├── src/
 │   │   ├── library.ts                # Builds the system prompt from openui-spec.json
-│   │   ├── intelligent-ui-prompt.ts  # Intelligent UI's own prompt rules and examples
 │   │   └── app/api/chat/route.ts     # Streaming chat endpoint (SSE)
 │   └── env.example
 └── app/                              # Xcode project (iOS 17, macOS 14)
-    ├── OrdersChat.xcodeproj          # Depends on https://github.com/thesysdev/openui from 1.3.0
+    ├── OrdersChat.xcodeproj          # Depends on https://github.com/thesysdev/openui from 1.3.1
     ├── Info.plist                    # iOS: plain HTTP to local hosts
     ├── OrdersChat/                   # The app target, for iPhone and Mac
     │   ├── AppLibrary.swift          # Intelligent UI extended with OrderRow and get_orders
@@ -100,10 +99,10 @@ The app reaches the backend at `http://localhost:3000/api/chat` (`backendURL` in
 
 ### The app (`app/`)
 
-`OrdersChat.xcodeproj` has one app target, `OrdersChat`, whose supported destinations are iPhone and Mac (iOS 17, macOS 14; no Mac Catalyst). It depends on the published package by URL, `https://github.com/thesysdev/openui` from `1.3.0` (Up to Next Major), and links its `OpenUI` and `OpenUIIntelligentUI` products. To do the same in your app, use **File > Add Package Dependencies** with that URL, or in a `Package.swift`:
+`OrdersChat.xcodeproj` has one app target, `OrdersChat`, whose supported destinations are iPhone and Mac (iOS 17, macOS 14; no Mac Catalyst). It depends on the published package by URL, `https://github.com/thesysdev/openui` from `1.3.1` (Up to Next Major), and links its `OpenUI` and `OpenUIIntelligentUI` products. To do the same in your app, use **File > Add Package Dependencies** with that URL, or in a `Package.swift`:
 
 ```swift
-dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")],
+dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.1")],
 // in the target's dependencies:
 .product(name: "OpenUI", package: "openui"),
 .product(name: "OpenUIIntelligentUI", package: "openui"),
@@ -146,7 +145,7 @@ A backend or network failure is shown in the chat; renderer errors are logged.
 
 ### The spec (`backend/openui-spec.json`)
 
-The backend never sees Swift code: it builds the prompt from the library's spec, and Swift has no export command, so the `OrdersChatSpecTests` test target is how the file is written and refreshed. It calls `OpenUI.checkSpec(AppLibrary.library, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. After you change a component or tool, write it again and commit the result:
+The backend never sees Swift code: it builds the prompt from the spec file, and Swift has no export command, so the `OrdersChatSpecTests` test target is how the file is written and refreshed. It calls `OpenUI.checkSpec(AppLibrary.library, promptOptions: AppLibrary.promptOptions, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. The file holds the library and, under `promptOptions`, its prompt options. After you change a component, a tool or the prompt options, write it again and commit the result:
 
 ```bash
 cd app
@@ -158,13 +157,15 @@ TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -project OrdersChat.xcodeproj -
 
 ### The backend (`backend/`)
 
-`src/library.ts` builds the system prompt from the spec with `generateSystemPrompt` from `@openuidev/lang-core`. It passes the spec's tools; React Intelligent UI's own prompt examples and rules (`src/intelligent-ui-prompt.ts`); two `toolExamples` written with this app's components, an orders card with one `OrderRow` per order and a chart, and the return form; and `additionalRules` with today's date and rules to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+`AppLibrary.promptOptions` (in `AppLibrary.swift`) holds what the prompt adds to the components: `IntelligentUI.promptOptions`, Intelligent UI's own examples and rules, as the library ships them, plus two `toolExamples` written with this app's components (an orders card with one `OrderRow` per order and a chart, and the return form) and `additionalRules` to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+
+`src/library.ts` splits the file, `const { promptOptions, ...library } = spec`, and passes both to `generateSystemPrompt` from `@openuidev/lang-core`, with the spec's tools and one rule of its own: today's date.
 
 `src/app/api/chat/route.ts` sends the prompt and the conversation to OpenUI Cloud through the OpenAI SDK (`https://api.thesys.dev/v1/embed`) and streams the reply as SSE frames, `data: {"delta": "..."}`, then `data: {"done": true}`, or `data: {"error": "..."}`. To use another OpenAI-compatible endpoint, set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env.local` (see `env.example`).
 
 ### Using the repository's Swift sources
 
-To build against the Swift packages in this repository instead of the published 1.3.0 (to try an unreleased change), replace the URL reference with a local one to the repository's root, whose `Package.swift` declares the same `OpenUI` and `OpenUIIntelligentUI` products:
+To build against the Swift packages in this repository instead of the published 1.3.1 (to try an unreleased change), replace the URL reference with a local one to the repository's root, whose `Package.swift` declares the same `OpenUI` and `OpenUIIntelligentUI` products:
 
 - **In Xcode:** select the project, open **Package Dependencies**, remove `openui`, then click **+ > Add Local...** and choose the repository's root folder. Add `OpenUI` and `OpenUIIntelligentUI` to the `OrdersChat` and `OrdersChatSpecTests` targets.
 - **In the project file:** in `OrdersChat.xcodeproj/project.pbxproj`, replace the `XCRemoteSwiftPackageReference "openui"` section with a local reference that keeps its ID, so the four product dependencies still point at it:
