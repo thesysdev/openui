@@ -7,9 +7,9 @@ import { MetricIndicatorInline } from "../MetricIndicator";
 import { Text } from "../Text";
 
 export const OverviewCardItemSchema = z.object({
-  id: z.string().optional(),
   top: z.union([IconText.ref, ImageText.ref, Text.ref]),
   bottom: z.optional(MetricIndicatorInline.ref),
+  id: z.string().optional(),
 });
 
 export const OverviewCardItem = defineComponent({
