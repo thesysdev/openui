@@ -430,3 +430,13 @@ it("holds back a required radio group whose chosen option was removed", async ()
   await ui.click("Send");
   expect(ui.sent()).toHaveLength(1);
 });
+
+it("keeps a $variable when a form is named like it", async () => {
+  const ui = mount(
+    `$profile = "guest"\nroot = Col([Form("$profile", [Input("", "Name"), Button("Send", @ToAssistant("go"))]), Text("p=" + $profile + ";")])`,
+  );
+  ui.type(ui.inputs()[0], "Ann");
+  expect(document.body.textContent).toContain("p=guest;");
+  await ui.click("Send");
+  expect(ui.sent()).toEqual([["go", { profile: { Name: { value: "Ann" } } }]]);
+});

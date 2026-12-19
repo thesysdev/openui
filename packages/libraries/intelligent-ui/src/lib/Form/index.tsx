@@ -38,7 +38,10 @@ export const Form = defineComponent({
   component: function FormBinding({ props, renderNode, statementId, componentId }) {
     const named = typeof props.children === "string";
     const content = named ? props.fields : props.children;
-    const formId = (typeof props.children === "string" && props.children.trim()) || statementId;
+    // Without its "$" a form's name cannot take the place of a $variable in the store.
+    const formId =
+      (typeof props.children === "string" && props.children.trim().replace(/^\$+/, "")) ||
+      statementId;
     const previousKeys = usePreviousKeys(formId ? undefined : componentId, "Form");
     const name = useFieldName(undefined, formId, "Form");
     const validation = useCreateFormValidation();
