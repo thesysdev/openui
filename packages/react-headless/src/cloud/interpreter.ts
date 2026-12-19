@@ -46,13 +46,13 @@ export interface InterpreterToolProviderOptions {
   /** Called when a call starts. */
   onStart?: (toolName: string) => void;
   /**
-   * Called when a call settles; `message` is `null` on success. On failure, `detail`
-   * has the error's `code`, if any, and the artifact `id` and `version` the call ran with.
+   * Called when a call settles; `message` is `null` on success. `detail` has the artifact
+   * `id` and `version` the call ran with, and on failure the error's `code`, if any.
    */
   onSettle?: (
     toolName: string,
     message: string | null,
-    detail?: { code?: string; id: string; version?: string },
+    detail: { code?: string; id: string; version?: string },
   ) => void;
 }
 
@@ -131,7 +131,7 @@ export function createInterpreterToolProvider(
                 interpreter,
                 request,
               );
-        options.onSettle?.(name, null);
+        options.onSettle?.(name, null, { id, ...(version !== undefined && { version }) });
         return { content: [], structuredContent: result ?? null };
       } catch (error) {
         const code = errorCode(error);
