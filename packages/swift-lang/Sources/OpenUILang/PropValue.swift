@@ -83,7 +83,9 @@ public struct PropValue: Sendable, Hashable, CustomStringConvertible {
     public static func list(_ items: [PropValue]) -> PropValue { PropValue(storage: .array(PropArray(items: items, origin: .host))) }
     /// Host data (inert); later duplicate keys replace earlier ones.
     public static func record(_ pairs: [(String, PropValue)]) -> PropValue { PropValue(storage: .object(PropObject(pairs))) }
-    static func array(_ items: [PropValue]) -> PropValue { PropValue(storage: .array(PropArray(items: items, origin: .program))) }
+    static func array(_ items: [PropValue], fixedPositions: Bool = false) -> PropValue {
+        PropValue(storage: .array(PropArray(items: items, origin: .program, fixedPositions: fixedPositions)))
+    }
     static func object(_ o: PropObject) -> PropValue { PropValue(storage: .object(o)) }
 
     /// Nesting height: 0 for a scalar, one more than the tallest child for a container. Stored at
@@ -145,7 +147,10 @@ public final class PropArray: Sendable, Hashable {
     public let items: [PropValue]
     let height: Int
     let origin: Origin
-    init(items: [PropValue], origin: Origin) {
+    /// Only a literal layout array has stable slots. Expression results (including @Each) can reorder.
+    let fixedPositions: Bool
+    init(items: [PropValue], origin: Origin, fixedPositions: Bool = false) {
+        self.fixedPositions = fixedPositions
         var h = 0
         for item in items { let x = item.height; if x > h { h = x } }
         self.items = items; self.height = h + 1; self.origin = origin

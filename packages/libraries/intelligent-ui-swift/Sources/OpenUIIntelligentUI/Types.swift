@@ -7,7 +7,7 @@ import OpenUI
 /// Any component, or a list of them (from @Each). Printed as `Node`.
 @OpenUIName("Node")
 @OpenUIModel
-enum OIUNode {
+public enum OIUNode {
     case entry(OpenUIEntry)
 }
 
@@ -18,7 +18,7 @@ enum OIUNode {
 /// component (`Popover(Icon("info", "sm"), ...)`), which upstream's `renderSlot` draws, is a
 /// type mismatch here: the model writes a one-item list (README, Differences from the TypeScript library).
 @OpenUIModel
-enum OIUSlot {
+package enum OIUSlot {
     case text(String)
     case nodes([OIUNode])
 }
@@ -26,7 +26,7 @@ enum OIUSlot {
 /// A token or a CSS color. Printed as `Color`.
 @OpenUIName("Color")
 @OpenUIModel
-enum OIUColor {
+public enum OIUColor {
     case value(String)
 }
 
@@ -54,7 +54,7 @@ enum OIURadius {
 /// A field's validation inside a Form. Printed as `Rules`.
 @OpenUIName("Rules")
 @OpenUIModel(.inline)
-struct OIURules {
+package struct OIURules {
     var required: Bool?
     var email: Bool?
     var url: Bool?
@@ -67,7 +67,7 @@ struct OIURules {
 }
 
 /// Cross-axis alignment of a layout.
-enum OIUAlign: String, OpenUIChoice {
+public enum OIUAlign: String, OpenUIChoice, Sendable {
     case start, center, end, stretch
 }
 

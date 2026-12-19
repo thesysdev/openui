@@ -13,7 +13,7 @@ public protocol OpenUIToolProvider: Sendable {
 /// main actor, so a handler runs up to its first suspension inside the fetch that called it, as
 /// react-lang calls a tool function synchronously inside its query effect. A provider of
 /// `.openUITools` is called through `call` (it may run elsewhere).
-protocol MainActorToolProvider: OpenUIToolProvider {
+package protocol MainActorToolProvider: OpenUIToolProvider {
     @MainActor func callOnMainActor(_ name: String, arguments: OpenUIValue) async throws -> OpenUIValue
 }
 

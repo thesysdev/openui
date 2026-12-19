@@ -13,8 +13,16 @@ struct NodeHost: View {
     @Environment(\.openUIFormScope) private var formScope
 
     var body: some View {
-        _ = node.content
-        return content
+        let _ = node.content
+        if session.isActive {
+            liveContent
+        } else {
+            content
+        }
+    }
+
+    private var liveContent: some View {
+        content
             .openUILayoutProbe(node.kind == .view && observer?.observesLayout == true, OpenUINodeID(raw: node.id), .box)
             .onAppear {
                 if node.kind != .part { observer?.didMount(OpenUINodeInfo(node)) }
@@ -41,12 +49,12 @@ struct NodeHost: View {
 
     private func render() -> AnyView {
         // Before the view reads its fields or presses: they belong to the form it is drawn in.
-        node.drawnFormScope = formScope
+        if session.isActive { node.drawnFormScope = formScope }
         let collector = observer == nil ? nil : RenderCollector()
         let reports = ComponentReports()
         let context = OpenUIComponentContext(node: node, session: session, collector: collector, reports: reports)
         let view = node.definition?.view?(context) ?? AnyView(EmptyView())
-        session.componentReported(node, reports.errors)
+        if session.isActive { session.componentReported(node, reports.errors) }
         if let observer, let collector {
             observer.didRender(OpenUIRenderedNode(info: OpenUINodeInfo(node), presses: collector.presses))
         }

@@ -14,26 +14,35 @@ iOS 17 and macOS 14 or later.
 
 ## Install
 
-From this repository's root package, add the `OpenUIIntelligentUI` product:
+Two products, both in this repository's root package:
+
+- `OpenUIIntelligentUIApp` (the main app): the full `IntelligentUI.library`. It adds the app-only
+  components Form, Input, TextArea, Select, DatePicker, Slider, Timer, Flashcard and Celebration.
+- `OpenUIIntelligentUI` (widget extensions and the app): the shared components, the functions, the
+  theme and `IntelligentUI.sharedLibrary`.
 
 ```swift
 .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
-// in the target:
+// in the app target:
+.product(name: "OpenUIIntelligentUIApp", package: "openui"),
+// in a widget extension or another snapshot host:
 .product(name: "OpenUIIntelligentUI", package: "openui"),
 ```
 
 Or depend on this package by path: `.package(path: "packages/libraries/intelligent-ui-swift")`,
-with the same product name.
+with the same product names.
 
 ## Use
 
 ```swift
-import OpenUI
-import OpenUIIntelligentUI
+import OpenUIIntelligentUIApp
 
 OpenUIView(text, isStreaming: isStreaming)
     .openUILibrary(IntelligentUI.library)
 ```
+
+`import OpenUIIntelligentUIApp` is enough in the app: it re-exports `OpenUIIntelligentUI` and
+`OpenUIApp`, and with it `OpenUI`.
 
 `IntelligentUI.library` is an `OpenUILibrary`: `extend` it to add your own components, functions,
 actions or tools. The views follow the system's light or dark setting; force one with
@@ -41,6 +50,44 @@ actions or tools. The views follow the system's light or dark setting; force one
 
 Put the view in a vertical `ScrollView`. A long table draws only the rows near the visible part of
 the scroll view; outside one it draws every row.
+
+## Widgets and snapshots
+
+A widget extension links `OpenUIIntelligentUI` and `OpenUI`, and draws an `OpenUISnapshot` of
+`IntelligentUI.sharedLibrary` (see
+[Snapshots and widgets](../../swift-lang/README.md#snapshots-and-widgets)):
+
+```swift
+import OpenUI
+import OpenUIIntelligentUI
+
+let snapshot = OpenUISnapshot(library: IntelligentUI.sharedLibrary, source: text, state: state)
+
+OpenUISnapshotView(snapshot)
+    .environment(\.intelligentTextSelectionEnabled, false)
+    .environment(\.intelligentContainerCompositingEnabled, false)
+    .contentTransition(.numericText())
+    .openUIPressDelivery(delivery)
+```
+
+- `IntelligentUI.sharedLibrary` has the components that draw a complete first frame and deliver
+  presses through `openUIPressDelivery`. Layout: Col, Row, Box, Grid, Card, Divider, Spacer. Text:
+  Title, Text, Caption, Label, Badge, List, ListItem, Markdown, Quote. Inputs: Button, IconButton,
+  Pressable, SegmentedControl, Checkbox, RadioGroup. Media and data: Icon, Chart. Drawing: all of
+  it. Its root is `Col` and its functions are the full library's.
+- `delivery` is `.view { press, label in ... }`: return a WidgetKit `Button(intent:)` that carries
+  `press.encoded`.
+- `intelligentTextSelectionEnabled` (default `true`): set it to `false` in a widget. WidgetKit
+  cannot archive the platform views behind text selection.
+- `intelligentContainerCompositingEnabled` (default `true`): set it to `false` in a widget. It
+  gates the `.compositingGroup()` in container and control clipping. WidgetKit animates between
+  timeline entries by matching archived elements, and a compositing group is archived as one
+  flattened layer, so content inside it would not animate.
+- In a widget, keep segmented controls, chart categories and legends small enough to fit. Widgets
+  clip scrollable content and wide Markdown tables, and a legend's Show more button is inert.
+  Inline links in Text, Markdown, ListItem and Quote cannot open.
+
+[DynamicWidgetKit](https://github.com/winstondu/DynamicWidgetKit) is a widget host built this way.
 
 ## Build the prompt on your backend
 

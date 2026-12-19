@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `OpenUIApp`, a new product for the main app: `OpenUIView`, the setup modifiers (`.openUILibrary`,
+  `.openUITool`, `.openUITools`, `.onOpenUIAction`, `.onOpenUIError`) and the typed action and tool
+  handlers moved to it from `OpenUI`. It re-exports `OpenUI`: an app links `OpenUIApp` and writes
+  `import OpenUIApp`. `OpenUI` keeps the runtime, the macros, `OpenUILibrary` and the spec export,
+  and links into widget extensions.
+- `OpenUI`: `OpenUISnapshot(library:source:state:onAction:onError:)` parses and evaluates a source
+  synchronously, with queries, fetches and plan tasks off; `OpenUISnapshotView` draws it.
+- `OpenUI`: `OpenUIPressDelivery` and `.openUIPressDelivery(_:)`. `.closure` (the default) runs a
+  press in the view; `.view { request, label in ... }` lets a snapshot host supply the view for
+  each press. `OpenUIPressButton` and `OpenUITrigger.press(_:_:validateForm:itemContext:)` for components.
+- `OpenUILang`: `ElementAddress` and `PressRequest`, `Codable` descriptions of a component's
+  position and of a press (`encoded`, `PressRequest(encoded:)`).
+
 ## 1.3.0 (2026-12-07)
 
 First release: OpenUI Lang rendering for SwiftUI, following `@openuidev/react-lang` 1.3.

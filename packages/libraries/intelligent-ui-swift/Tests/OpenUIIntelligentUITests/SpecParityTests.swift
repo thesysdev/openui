@@ -7,6 +7,7 @@ import Foundation
 import OpenUI
 import XCTest
 @testable import OpenUIIntelligentUI
+import OpenUIIntelligentUIApp
 
 /// Where this library's spec differs from upstream's because of the runtime (README,
 /// Differences from the TypeScript library). The fixtures stay upstream's; the parity tests check that each

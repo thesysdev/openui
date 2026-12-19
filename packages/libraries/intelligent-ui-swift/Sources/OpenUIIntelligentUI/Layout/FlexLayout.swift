@@ -11,7 +11,7 @@ let mediaPhotoRatio: CGFloat = 4 / 3
 private let cssLengthMax: CGFloat = 33_554_428
 
 private func layoutPosition(_ n: CGFloat) -> CGFloat { min(layoutMax, max(layoutMin, n)) }
-func layoutPoints(_ n: CGFloat) -> CGFloat { min(layoutMax, max(0, n)) }
+public func layoutPoints(_ n: CGFloat) -> CGFloat { min(layoutMax, max(0, n)) }
 
 extension Length {
     // An unresolved percentage still has a computed percentage size. Only

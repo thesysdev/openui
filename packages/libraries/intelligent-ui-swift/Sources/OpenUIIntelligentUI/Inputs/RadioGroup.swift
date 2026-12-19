@@ -36,7 +36,7 @@ struct OIURadioGroup: View {
                 if let label, !label.isEmpty {
                     OIUFieldLabel(text: label, required: rules.marksRequired(inForm: formName != nil))
                 }
-                let pick: (String) -> Void = { next in if field.enabled { field.value = next } }
+                let pick: (String) -> OpenUIPress = { field.press(setting: $0) }
                 Group {
                     switch variant ?? .list {
                     case .list: RadioList(items: items, chosen: field.value, pick: pick)
@@ -57,7 +57,7 @@ struct OIURadioGroup: View {
 private struct RadioList: View {
     let items: [OIUOptionItem]
     let chosen: String
-    let pick: (String) -> Void
+    let pick: (String) -> OpenUIPress
     @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
@@ -66,9 +66,7 @@ private struct RadioList: View {
                 let item = items[index]
                 let selected = item.value == chosen
                 let described = item.description?.isEmpty == false
-                Button {
-                    pick(item.value)
-                } label: {
+                OpenUIPressButton(pick(item.value)) {
                     HStack(alignment: described ? .top : .center, spacing: 9) {
                         RadioRing(selected: selected, theme: theme)
                             .padding(.top, described ? 2.5 : 0)
@@ -121,13 +119,13 @@ private struct RadioRing: View {
 private struct RadioPills: View {
     let items: [OIUOptionItem]
     let chosen: String
-    let pick: (String) -> Void
+    let pick: (String) -> OpenUIPress
     @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
         OIUWrapLayout(spacing: theme.controlGap) {
             ForEach(items.indices, id: \.self) { index in
-                RadioPill(item: items[index], selected: items[index].value == chosen) { pick(items[index].value) }
+                RadioPill(item: items[index], selected: items[index].value == chosen, pick: pick(items[index].value))
             }
         }
     }
@@ -136,12 +134,12 @@ private struct RadioPills: View {
 private struct RadioPill: View {
     let item: OIUOptionItem
     let selected: Bool
-    let pick: () -> Void
+    let pick: OpenUIPress
     @Environment(\.intelligentTheme) private var theme
     @State private var hovered = false
 
     var body: some View {
-        Button(action: pick) {
+        OpenUIPressButton(pick) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: item.label)
                     .font(.system(size: 15))
@@ -174,14 +172,14 @@ private struct RadioPill: View {
 private struct RadioCards: View {
     let items: [OIUOptionItem]
     let chosen: String
-    let pick: (String) -> Void
+    let pick: (String) -> OpenUIPress
     @Environment(\.intelligentTheme) private var theme
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: theme.controlGap, alignment: .top)],
                   alignment: .leading, spacing: theme.controlGap) {
             ForEach(items.indices, id: \.self) { index in
-                RadioCard(item: items[index], selected: items[index].value == chosen) { pick(items[index].value) }
+                RadioCard(item: items[index], selected: items[index].value == chosen, pick: pick(items[index].value))
             }
         }
     }
@@ -190,13 +188,13 @@ private struct RadioCards: View {
 private struct RadioCard: View {
     let item: OIUOptionItem
     let selected: Bool
-    let pick: () -> Void
+    let pick: OpenUIPress
     @Environment(\.intelligentTheme) private var theme
     @State private var hovered = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radiusXl, style: .circular)
-        Button(action: pick) {
+        OpenUIPressButton(pick) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: item.label)
                     .font(layoutFont(size: 15, weight: 560))

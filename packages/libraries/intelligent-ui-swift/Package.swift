@@ -1,10 +1,11 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 // The Intelligent UI component library for SwiftUI: @openuidev/intelligent-ui-library
 // (packages/libraries/intelligent-ui) as the model sees it, drawn natively on the OpenUI runtime
 // in ../../swift-lang. See README.md.
 //
 // Products:
-// - OpenUIIntelligentUI: `IntelligentUI.library`, its components, functions and theme.
+// - OpenUIIntelligentUI: components, functions and theme shared by widgets and the main iOS app.
+// - OpenUIIntelligentUIApp: the full `IntelligentUI.library`, including app-only controls.
 //
 // The components are written with the typed API (`@OpenUIComponent`), so this package links the
 // `OpenUI` product with its macro plugin.
@@ -16,11 +17,18 @@ import PackageDescription
 // break an app that depends on the library.
 let strict: [SwiftSetting] = ProcessInfo.processInfo.environment["OIU_STRICT"] == nil ? [] : [.treatAllWarnings(as: .error)]
 
+let intelligentUIAppFiles = [
+    "Inputs/Form.swift", "Inputs/Input.swift", "Inputs/TextArea.swift", "Inputs/Select.swift",
+    "Inputs/DatePicker.swift", "Inputs/Slider.swift", "Inputs/Timer.swift", "Play/Flashcard.swift",
+    "Play/Celebration.swift", "IntelligentUILibrary.swift", "OpenUIIntelligentUIAppExports.swift",
+]
+
 let package = Package(
     name: "intelligent-ui-swift",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "OpenUIIntelligentUI", targets: ["OpenUIIntelligentUI"]),
+        .library(name: "OpenUIIntelligentUIApp", targets: ["OpenUIIntelligentUIApp"]),
     ],
     dependencies: [
         .package(path: "../../swift-lang"),
@@ -28,10 +36,19 @@ let package = Package(
     targets: [
         .target(name: "OpenUIIntelligentUI", dependencies: [.product(name: "OpenUI", package: "swift-lang"),
                                                           .product(name: "OpenUILang", package: "swift-lang")],
+                exclude: intelligentUIAppFiles,
                 // The Lucide icon catalog Icon and Badge draw, with its licence (Lucide/LICENSE.txt).
                 resources: [.copy("Lucide")], swiftSettings: strict),
-        .testTarget(name: "OpenUIIntelligentUITests", dependencies: ["OpenUIIntelligentUI", .product(name: "OpenUI", package: "swift-lang"),
-                                                                 .product(name: "OpenUILang", package: "swift-lang")],
+        .target(name: "OpenUIIntelligentUIApp", dependencies: [
+                    "OpenUIIntelligentUI", .product(name: "OpenUIApp", package: "swift-lang"),
+                    .product(name: "OpenUI", package: "swift-lang"),
+                ], path: "Sources/OpenUIIntelligentUI", sources: intelligentUIAppFiles, swiftSettings: strict),
+        .testTarget(name: "OpenUIIntelligentUITests", dependencies: [
+                    "OpenUIIntelligentUI", "OpenUIIntelligentUIApp",
+                    .product(name: "OpenUI", package: "swift-lang"),
+                    .product(name: "OpenUIApp", package: "swift-lang"),
+                    .product(name: "OpenUILang", package: "swift-lang"),
+                ],
                     resources: [.copy("Fixtures")], swiftSettings: strict),
     ]
 )

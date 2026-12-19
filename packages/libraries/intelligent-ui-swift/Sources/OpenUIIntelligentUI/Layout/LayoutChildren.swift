@@ -9,14 +9,14 @@ import OpenUI
 import SwiftUI
 
 /// One flex item of a container: a component, or a run of text.
-struct LayoutChild: Identifiable {
+public struct LayoutChild: Identifiable {
     enum Content {
         case child(OpenUIChild)
         case text(String)
     }
 
     /// The item's position in the list, as upstream's `key={i}`; a text run's first position.
-    let id: Int
+    public let id: Int
     let content: Content
     /// The component before this one, skipping text and components that
     /// render nothing in place (CSS sibling selectors skip both).
@@ -29,7 +29,7 @@ struct LayoutChild: Identifiable {
     /// The flex items of a children list. Upstream renders adjacent text
     /// nodes, which CSS collects into one anonymous flex item, so adjacent
     /// strings, numbers and booleans are one text whose whitespace collapses.
-    @MainActor static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
+    @MainActor public static func items(_ nodes: [OIUNode]) -> [LayoutChild] {
         var children: [LayoutChild] = []
         var previous: OpenUIChild?
         var text = ""
@@ -84,7 +84,7 @@ extension OIUNode {
 
 extension LayoutChild {
     /// The child as a view. A text run draws as body text.
-    @MainActor func draw() -> some View {
+    @MainActor public func draw() -> some View {
         Group {
             switch content {
             case let .text(string): Text(verbatim: string)
@@ -163,7 +163,7 @@ extension OpenUIChild {
 
     /// Upstream's Celebration portals its confetti and renders nothing in
     /// place, so CSS sibling and child selectors never see it.
-    var rendersNothingInPlace: Bool { self.is(OIUCelebration.self) }
+    var rendersNothingInPlace: Bool { typeName == OIUAppComponentName.celebration }
 
     /// A Row, or a Box in the row direction.
     var isRow: Bool { self.is(OIURow.self) || box?.direction == .row }
@@ -282,17 +282,31 @@ extension EnvironmentValues {
     @Entry var insideCard = false
     /// Set by Carousel on its track: its descendants report their bounds to it.
     @Entry var insideCarousel = false
+    /// WidgetKit does not animate content inside a compositing group between timeline entries.
+    @Entry public var intelligentContainerCompositingEnabled = true
 }
 
 extension View {
     /// Apply after sizing the container, before adding any outer chrome.
     func clipContainer<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        clipShape(bounds).compositingGroup()
+        clipShape(bounds).modifier(ContainerCompositing())
     }
 
     /// `clipContainer` for a control: the whole clipped shape takes presses.
-    func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
-        clipShape(bounds).contentShape(.interaction, bounds).compositingGroup()
+    package func clipControl<S: Shape>(to bounds: S = Rectangle()) -> some View {
+        clipShape(bounds).contentShape(.interaction, bounds).modifier(ContainerCompositing())
+    }
+}
+
+private struct ContainerCompositing: ViewModifier {
+    @Environment(\.intelligentContainerCompositingEnabled) private var compositingEnabled
+
+    func body(content: Content) -> some View {
+        if compositingEnabled {
+            content.compositingGroup()
+        } else {
+            content
+        }
     }
 }
 
@@ -309,7 +323,7 @@ public extension View {
 /// The system font at a CSS weight (the system font is variable: its `wght`
 /// axis takes any weight).
 @MainActor
-func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
+package func layoutFont(size: CGFloat, weight: CGFloat) -> Font {
     Font(layoutPlatformFont(size: size, weight: weight))
 }
 
@@ -337,7 +351,7 @@ extension View {
     /// CSS `line-height` in points for text of `size`: the space beyond the
     /// font's own line height goes between lines. (CSS also puts half of it
     /// above the first line and below the last; SwiftUI's line spacing does not.)
-    func layoutLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
+    package func layoutLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
         lineSpacing(max(0, points - naturalLineHeight(size: size)))
     }
 }

@@ -10,6 +10,8 @@ import CoreML
 import Vision
 import XCTest
 @testable import OpenUIIntelligentUI
+@testable import OpenUIApp
+import OpenUIIntelligentUIApp
 
 /// What the renderer told the observer.
 @MainActor
@@ -118,7 +120,7 @@ final class Drawn {
     func visibleText() throws -> [String] {
         let view = try XCTUnwrap(window.contentView)
         view.layoutSubtreeIfNeeded()
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        let rep = try testBitmap(view)
         view.cacheDisplay(in: view.bounds, to: rep)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -126,6 +128,12 @@ final class Drawn {
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: try XCTUnwrap(rep.cgImage), orientation: .up).perform([request])
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// SwiftUI on macOS 26 uses NSTextField for selectable text. Its accessibility
+    /// value may live on the cell instead of the enclosing view.
+    private func displayedText(_ view: NSView) -> String? {
+        view.accessibilityValue() as? String ?? (view as? NSTextField)?.stringValue
     }
 
     /// The native text view (selectable text) that shows exactly `text`,
@@ -136,10 +144,10 @@ final class Drawn {
         var views: [NSView] = []
         var pending = [root]
         while let view = pending.popLast() {
-            if let value = view.accessibilityValue() as? String, value.contains(text) { views.append(view) }
+            if let value = displayedText(view), value.contains(text) { views.append(view) }
             pending.append(contentsOf: view.subviews.reversed())
         }
-        if let exact = views.first(where: { $0.accessibilityValue() as? String == text }) { return exact }
+        if let exact = views.first(where: { displayedText($0) == text }) { return exact }
         if let first = views.first { return first }
         throw LookupError(description: "no text view shows \(text)")
     }
@@ -148,6 +156,7 @@ final class Drawn {
     /// links, fonts and colours.
     func accessibleText(_ text: String) throws -> NSAttributedString {
         let view = try textView(text)
+        if let field = view as? NSTextField { return field.attributedStringValue }
         let value = view.accessibilityValue() as? String ?? text
         return try XCTUnwrap(view.accessibilityAttributedString(for: NSRange(location: 0, length: value.utf16.count)))
     }
@@ -208,7 +217,7 @@ final class Drawn {
     func bitmap() throws -> NSBitmapImageRep {
         let view = try XCTUnwrap(window.contentView)
         view.layoutSubtreeIfNeeded()
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        let rep = try testBitmap(view)
         view.cacheDisplay(in: view.bounds, to: rep)
         return rep
     }
@@ -380,17 +389,18 @@ final class Drawn {
         click(frames[index].midX, frames[index].midY)
     }
 
-    /// Puts the keyboard focus in the `index`th field of a type (Input or TextArea): clicks its
-    /// control `y` points under the top of its box (48: the middle of a labelled Input's control).
-    /// A synthesized click does not reach TextArea's text view, so there the view under that point
-    /// is made the first responder, as a click would.
+    /// To focus the `index`th Input or TextArea, hit-test `y` points below the top of its box
+    /// (48 is the middle of a labelled Input's control).
+    /// A synthesized click does not reach TextArea's text view and can block waiting for mouseUp
+    /// in Input. Make the view under that point the first responder, as a click would.
     func focus(_ typeName: String, _ index: Int = 0, y: CGFloat = 48) throws {
         let frames = placed(typeName)
         guard frames.indices.contains(index) else { throw LookupError(description: "no \(typeName) #\(index) in \(mounted)") }
-        guard typeName == "TextArea" else { return click(frames[index].midX, frames[index].minY + y) }
+        guard typeName == "TextArea" || typeName == "Input" else { return click(frames[index].midX, frames[index].minY + y) }
         let point = NSPoint(x: frames[index].midX, y: window.frame.height - frames[index].minY - y)
         let view = try XCTUnwrap(window.contentView?.hitTest(point))
         XCTAssertTrue(window.makeFirstResponder(view))
+        if typeName == "Input" { (window.firstResponder as? NSTextView)?.moveToEndOfDocument(nil) }
         settle()
     }
 
@@ -418,7 +428,7 @@ final class Drawn {
         let target = target ?? window
         let view = try XCTUnwrap(target.contentView)
         view.layoutSubtreeIfNeeded()
-        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        let rep = try testBitmap(view)
         view.cacheDisplay(in: view.bounds, to: rep)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -454,12 +464,27 @@ struct Pixel: Equatable, CustomStringConvertible {
     }
 }
 
+/// Keep thin strokes and small OCR targets measurable on 1x virtual displays.
+@MainActor
+private func testBitmap(_ view: NSView) throws -> NSBitmapImageRep {
+    let size = view.bounds.size
+    guard view.window?.backingScaleFactor == 1 else {
+        return try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    }
+    let bitmap = try XCTUnwrap(NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    bitmap.size = size
+    return bitmap
+}
+
 /// The colour at a point of a window's content (top left).
 @MainActor
 func pixelOf(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat) throws -> Pixel {
     let view = try XCTUnwrap(window.contentView)
     view.layoutSubtreeIfNeeded()
-    let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    let rep = try testBitmap(view)
     view.cacheDisplay(in: view.bounds, to: rep)
     let scale = CGFloat(rep.pixelsWide) / view.bounds.width
     let color = try XCTUnwrap(rep.colorAt(x: Int(x * scale), y: Int(y * scale))?.usingColorSpace(.sRGB))
@@ -496,7 +521,7 @@ struct LayoutLookupError: Error, CustomStringConvertible {
 func recognizedText(in window: NSWindow) throws -> [String] {
     let view = try XCTUnwrap(window.contentView)
     view.layoutSubtreeIfNeeded()
-    let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    let rep = try testBitmap(view)
     view.cacheDisplay(in: view.bounds, to: rep)
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate

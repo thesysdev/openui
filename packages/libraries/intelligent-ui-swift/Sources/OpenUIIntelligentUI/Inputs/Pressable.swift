@@ -25,11 +25,8 @@ struct OIUPressable: View {
         let look = PressableLook(selected: selected == true,
                                  checklist: LayoutChild.items(children).contains { $0.child?.is(OIURow.self) == true })
         let corner = Radius(radius).map(theme.radius) ?? theme.radiusLg
-        Button {
-            // Needs an action: without one a press does nothing.
-            guard let action else { return }
-            trigger(message, action)
-        } label: {
+        // Needs an action: without one a press does nothing.
+        OpenUIPressButton(action.map { trigger.press(message, $0) }) {
             LayoutContainer(props: PanelProps(kind: .box, children: children, gap: 0, padding: padding,
                                               background: background, radius: radius ?? .word(.lg)))
                 .environment(\.insidePressable, true)
@@ -232,14 +229,8 @@ extension OpenUIChild {
         switch self {
         case OIUButton.self: component(OIUButton.self)?.label
         case OIUCheckbox.self: component(OIUCheckbox.self)?.label
-        case OIUInput.self: component(OIUInput.self)?.label
-        case OIUTextArea.self: component(OIUTextArea.self)?.label
-        case OIUSelect.self: component(OIUSelect.self)?.label
-        case OIUSlider.self: component(OIUSlider.self)?.label
         case OIURadioGroup.self: component(OIURadioGroup.self)?.label
-        case OIUDatePicker.self: component(OIUDatePicker.self)?.label
-        case OIUTimer.self: component(OIUTimer.self)?.label
-        default: nil
+        default: OIUAppComponentName.labelled.contains(typeName) ? stringProp("label") : nil
         }
     }
 }

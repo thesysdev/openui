@@ -2,9 +2,9 @@
 // first matching delimiter wins, and code is literal. HTML is ordinary text.
 import Foundation
 
-enum InlineText {
+package enum InlineText {
     /// Token boundaries before nested styles are combined into native runs.
-    enum Event: Equatable {
+    package enum Event: Equatable {
         case text(String)
         case open(InlinePresentationIntent, target: String?)
         case close
@@ -115,7 +115,7 @@ enum InlineText {
         return cache
     }()
 
-    @MainActor static func parse(_ text: String, observe: ((Event) -> Void)? = nil) -> AttributedString {
+    @MainActor package static func parse(_ text: String, observe: ((Event) -> Void)? = nil) -> AttributedString {
         guard observe == nil, text.utf8.count <= 4096 else { return parseUncached(text, observe: observe) }
         let key = text as NSString
         if let hit = parsed.object(forKey: key) { return hit.value }

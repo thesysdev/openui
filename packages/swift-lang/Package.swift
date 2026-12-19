@@ -1,9 +1,14 @@
 // swift-tools-version:6.4
 // OpenUI for Swift: the OpenUI Lang parser (OpenUILang, a port of @openuidev/lang-core) and the
-// SwiftUI runtime with its macros (OpenUI). The repository's root Package.swift exposes the same
-// products for installs by URL.
+// SwiftUI runtime with its macros (OpenUI) and the live view (OpenUIApp). The repository's root
+// Package.swift exposes the same products for installs by URL.
 import CompilerPluginSupport
 import PackageDescription
+
+let openUIAppFiles = [
+    "API/OpenUIView.swift", "API/OpenUISetup.swift", "API/Typed/TypedActionHandlers.swift",
+    "API/Typed/TypedToolHandlers.swift", "API/OpenUIAppExports.swift",
+]
 
 let package = Package(
     name: "swift-lang",
@@ -11,6 +16,7 @@ let package = Package(
     products: [
         .library(name: "OpenUILang", targets: ["OpenUILang"]),
         .library(name: "OpenUI", targets: ["OpenUI"]),
+        .library(name: "OpenUIApp", targets: ["OpenUIApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"700.0.0"),
@@ -23,15 +29,17 @@ let package = Package(
             .product(name: "SwiftDiagnostics", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ]),
-        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"]),
+        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], exclude: openUIAppFiles),
+        .target(name: "OpenUIApp", dependencies: ["OpenUI"],
+                path: "Sources/OpenUI", sources: openUIAppFiles),
         // StreamingParityTests runs LangCore/streaming-reference.mjs (lang-core's streaming parser) with node.
         .testTarget(name: "OpenUILangTests", dependencies: ["OpenUILang"], exclude: ["LangCore"]),
         // Library and spec rules, forms, names and rendering on small test libraries.
-        .testTarget(name: "OpenUITests", dependencies: ["OpenUI"]),
+        .testTarget(name: "OpenUITests", dependencies: ["OpenUI", "OpenUIApp"]),
         // The macros' expansions and the public API compile in a module with Xcode 26's defaults for
         // new app targets (main-actor default isolation, inferred isolated conformances, member import
-        // visibility) that imports OpenUI alone.
-        .testTarget(name: "DefaultIsolationTests", dependencies: ["OpenUI"],
+        // visibility) importing OpenUI for shared APIs and OpenUIApp for the live view.
+        .testTarget(name: "DefaultIsolationTests", dependencies: ["OpenUI", "OpenUIApp"],
                     swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("InferIsolatedConformances"),
                                     .enableUpcomingFeature("MemberImportVisibility")]),
         // The cross-platform fixture: the library of Fixtures/reference.mjs (react-lang + zod) written

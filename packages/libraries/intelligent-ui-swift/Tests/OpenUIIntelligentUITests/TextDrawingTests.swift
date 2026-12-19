@@ -110,7 +110,11 @@ final class TextDrawingTests: XCTestCase {
         XCTAssert(try wide.pixel(quote.minX + 1, quote.midY).isClose(to: swatch(theme.ink, over: .white), within: 8))
         XCTAssert(try wide.pixel(quote.minX + 8, quote.maxY - 3).isClose(to: swatch(theme.surface, over: .white), within: 3))
         let words = try wide.visibleText().joined(separator: " ")
-        for word in ["In", "Season", "near", "Town", "A short quote", "Source"] { XCTAssert(words.contains(word), words) }
+        // Vision can merge short selectable fragments with the adjacent icon.
+        let intro = try wide.textFrame("In")
+        XCTAssertLessThan(intro.minX, first.minX)
+        XCTAssertTrue(try wide.hasInk(intro))
+        for word in ["Season", "near", "Town", "A short quote", "Source"] { XCTAssert(words.contains(word), words) }
     }
 
     func testAnInlineIconTakesTheParagraphsColour() throws {
@@ -222,18 +226,23 @@ final class TextDrawingTests: XCTestCase {
         let drawn = Drawn(#"""
         root = Col([List([ListItem("fruit",null,"🍎")],"none"), List([ListItem("first",null,"A"),ListItem("plain")],"none")],0)
         """#)
-        XCTAssertGreaterThan(try drawn.textBox("fruit").minY, 10, "the marker stacks above the body")
+        XCTAssertGreaterThan(try drawn.textFrame("fruit").minY, 10, "the marker stacks above the body")
         XCTAssert(try drawn.word("first", startsAt: 36))
-        XCTAssertLessThan(try drawn.textBox("pla").minX, 4, "a hidden marker leaves the body first")
+        XCTAssertLessThan(try drawn.textFrame("plain").minX, 4, "a hidden marker leaves the body first")
     }
 
     func testStringItemsAndNumbersDraw() throws {
         let drawn = Drawn(#"""
         root = Col([List(["Apples", "**Pears**"], "number")], 0)
         """#, width: 300, height: 120)
-        let text = try drawn.visibleText()
-        XCTAssert(text.contains("Apples") && text.contains("Pears"), "\(text)")
-        XCTAssert(text.contains("1") && text.contains("2"), "\(text)")
+        // Check each selectable fragment and its pixels. OCR can join a numeral to its row.
+        for (number, label) in [("1", "Apples"), ("2", "Pears")] {
+            let marker = try drawn.textFrame(number)
+            let body = try drawn.textFrame(label)
+            XCTAssertLessThan(marker.midX, body.minX)
+            XCTAssertTrue(try drawn.hasInk(marker))
+            XCTAssertTrue(try drawn.hasInk(body))
+        }
     }
 
     func testTimelinePaintsTheConnectorOnlyBetweenRows() throws {

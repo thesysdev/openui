@@ -5,18 +5,18 @@
 import SwiftUI
 
 /// `ScrollView` with its own default anchor, the top leading corner.
-struct OIUScrollView<Content: View>: View {
+package struct OIUScrollView<Content: View>: View {
     private let axes: Axis.Set
     private let showsIndicators: Bool
     private let content: Content
 
-    init(_ axes: Axis.Set, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
+    package init(_ axes: Axis.Set, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
         self.axes = axes
         self.showsIndicators = showsIndicators
         self.content = content()
     }
 
-    var body: some View {
+    package var body: some View {
         ScrollView(axes, showsIndicators: showsIndicators) { content }
             .defaultScrollAnchor(.topLeading)
     }

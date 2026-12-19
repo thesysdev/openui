@@ -5,14 +5,21 @@
 // border, a 30% border and 6% ring on focus, danger on error.
 import SwiftUI
 
-struct OIUField<Content: View>: View {
+package struct OIUField<Content: View>: View {
     let label: String?
     var required = false
     let error: String?
     @ViewBuilder let content: Content
     @Environment(\.intelligentTheme) private var theme
 
-    var body: some View {
+    package init(label: String?, required: Bool = false, error: String?, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.required = required
+        self.error = error
+        self.content = content()
+    }
+
+    package var body: some View {
         if label?.isEmpty == false || error != nil {
             VStack(alignment: .leading, spacing: 8) {
                 if let label, !label.isEmpty {
@@ -66,31 +73,40 @@ struct OIUFieldError: View {
 }
 
 /// The states a field control draws.
-struct OIUFieldState: Equatable {
+package struct OIUFieldState: Equatable {
     var focused = false
     var open = false
     var hovered = false
     var invalid = false
     var enabled = true
+
+    package init(focused: Bool = false, open: Bool = false, hovered: Bool = false, invalid: Bool = false,
+                enabled: Bool = true) {
+        self.focused = focused
+        self.open = open
+        self.hovered = hovered
+        self.invalid = invalid
+        self.enabled = enabled
+    }
 }
 
 extension View {
     /// The field look around a control (react-components' large Input).
-    func oiuFieldBox(_ state: OIUFieldState, theme: IntelligentTheme, height: CGFloat? = 40) -> some View {
+    package func oiuFieldBox(_ state: OIUFieldState, theme: IntelligentTheme, height: CGFloat? = 40) -> some View {
         modifier(OIUFieldBox(state: state, theme: theme, height: height))
     }
 }
 
-struct OIUFieldBox: ViewModifier {
+package struct OIUFieldBox: ViewModifier {
     let state: OIUFieldState
     let theme: IntelligentTheme
     let height: CGFloat?
 
-    static let font = layoutFont(size: 16, weight: 440)
+    package static let font = layoutFont(size: 16, weight: 440)
     static let horizontalPadding: CGFloat = 12
-    static let verticalPadding: CGFloat = 7
+    package static let verticalPadding: CGFloat = 7
 
-    func body(content: Content) -> some View {
+    package func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.radiusMd, style: .circular)
         let border: ThemeColor = !state.enabled ? theme.ink.mixedWithTransparent(0.06)
             : state.invalid ? theme.danger
@@ -120,7 +136,7 @@ struct OIUFieldBox: ViewModifier {
 extension View {
     /// CSS `line-height` for text of `size`: the extra space goes between lines and half of it above
     /// the first line and below the last, so a one-line text is `points` tall.
-    func oiuLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
+    package func oiuLineHeight(_ points: CGFloat, size: CGFloat) -> some View {
         let extra = max(0, points - naturalLineHeight(size: size))
         return lineSpacing(extra).padding(.vertical, extra / 2)
     }

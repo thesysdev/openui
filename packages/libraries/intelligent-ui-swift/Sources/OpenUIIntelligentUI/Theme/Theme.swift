@@ -181,7 +181,7 @@ extension IntelligentTheme {
 
     // shared/color.ts overrides the inherited text tokens. The mixes in
     // tokens.ts (including a Box's own border) resolve against that ink.
-    static func forScheme(_ scheme: ColorScheme, ink: ThemeColor?) -> IntelligentTheme {
+    package static func forScheme(_ scheme: ColorScheme, ink: ThemeColor?) -> IntelligentTheme {
         guard let ink else { return forScheme(scheme) }
         return make(scheme == .dark ? darkBase : lightBase, contrast: ink)
     }

@@ -18,10 +18,10 @@ public enum IntelligentUI {
 
     /// Inputs: upstream's lib/{Button,IconButton,Pressable,Input,TextArea,Select,SegmentedControl,
     /// Slider,Checkbox,RadioGroup,DatePicker,Timer,Form}.
-    static var inputs: [any OpenUIComponentType.Type] { [
-        OIUButton.self, OIUIconButton.self, OIUPressable.self, OIUInput.self, OIUTextArea.self, OIUSelect.self,
-        OIUSegmentedControl.self, OIUSlider.self, OIUCheckbox.self, OIURadioGroup.self, OIUDatePicker.self,
-        OIUTimer.self, OIUForm.self,
+    static func inputs(_ app: AppComponents) -> [any OpenUIComponentType.Type] { [
+        OIUButton.self, OIUIconButton.self, OIUPressable.self, app.input, app.textArea, app.select,
+        OIUSegmentedControl.self, app.slider, OIUCheckbox.self, OIURadioGroup.self, app.datePicker,
+        app.timer, app.form,
     ] }
 
     /// Media and data: upstream's lib/{Image,Icon,Table,Chart}. Upstream's YouTube is left out
@@ -31,8 +31,8 @@ public enum IntelligentUI {
     ] }
 
     /// Play: upstream's lib/{Flashcard,Celebration}.
-    static var play: [any OpenUIComponentType.Type] { [
-        OIUFlashcard.self, OIUCelebration.self,
+    static func play(_ app: AppComponents) -> [any OpenUIComponentType.Type] { [
+        app.flashcard, app.celebration,
     ] }
 
     /// Drawing: upstream's lib/Svg (Svg, the shapes, then G, in its declaration order). Upstream's
@@ -49,16 +49,25 @@ public enum IntelligentUI {
         OIUPolygon.self, OIUSvgText.self,
     ] }
 
-    /// The library: register it with `.openUILibrary(IntelligentUI.library)`, or `extend` it with
-    /// your own components.
-    public static let library = OpenUILibrary(
-        root: OIUCol.self,
-        components: layout + text + inputs + mediaAndData + play + drawing,
-        componentGroups: [
-            OpenUIGroup("Layout", layout, notes: [
-                #"- gap and padding count 4px steps. Length is px or a CSS length like "50%". Radius is "sm", "md", "lg", "xl", "full" or px."#,
-                #"- Color is "ink", "muted", "faint", "surface", "info", "success", "warning", "danger", "purple", "pink", "chart1" to "chart6", or a CSS color. As a background, status colors are soft tints."#,
-            ]),
+    static let layoutNotes = [
+        #"- gap and padding count 4px steps. Length is px or a CSS length like "50%". Radius is "sm", "md", "lg", "xl", "full" or px."#,
+        #"- Color is "ink", "muted", "faint", "surface", "info", "success", "warning", "danger", "purple", "pink", "chart1" to "chart6", or a CSS color. As a background, status colors are soft tints."#,
+    ]
+
+    /// The live components supplied by OpenUIIntelligentUIApp in the full library.
+    package typealias AppComponents = (
+        input: any OpenUIComponentType.Type, textArea: any OpenUIComponentType.Type,
+        select: any OpenUIComponentType.Type, slider: any OpenUIComponentType.Type,
+        datePicker: any OpenUIComponentType.Type, timer: any OpenUIComponentType.Type,
+        form: any OpenUIComponentType.Type, flashcard: any OpenUIComponentType.Type,
+        celebration: any OpenUIComponentType.Type
+    )
+
+    package static func makeLibrary(_ app: AppComponents) -> OpenUILibrary {
+        let inputs = inputs(app)
+        let play = play(app)
+        let groups = [
+            OpenUIGroup("Layout", layout, notes: layoutNotes),
             OpenUIGroup("Text", text),
             OpenUIGroup("Inputs", inputs, notes: [
                 "- An input's first argument is its value, usually a $variable that other statements read.",
@@ -68,6 +77,9 @@ public enum IntelligentUI {
             OpenUIGroup("Media and data", mediaAndData),
             OpenUIGroup("Play", play),
             OpenUIGroup("Drawing", drawingGroup),
-        ],
-        functions: functions)
+        ]
+        return OpenUILibrary(root: OIUCol.self,
+                             components: layout + text + inputs + mediaAndData + play + drawing,
+                             componentGroups: groups, functions: functions)
+    }
 }

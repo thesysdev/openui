@@ -9,7 +9,7 @@ import OpenUI
 import OpenUILang
 
 /// The functions' helpers.
-enum OIUFn {
+package enum OIUFn {
     /// helpers.ts `MAX_ITEMS`.
     static let maxItems = 10_000
 }
@@ -25,10 +25,10 @@ struct OIUFunctionError: Error, CustomStringConvertible, LocalizedError {
 
 extension OIUFn {
     /// `String(n)`: shortest round-trip digits, fixed notation from 1e-6 up to 1e21.
-    static func numberText(_ n: Double) -> String { OpenUIValue.number(n).toJSString().string }
+    package static func numberText(_ n: Double) -> String { OpenUIValue.number(n).toJSString().string }
 
     /// `Math.round`: the nearest integer, halves toward +∞ (-2.5 gives -2; -0.4 gives -0).
-    static func jsRound(_ x: Double) -> Double {
+    package static func jsRound(_ x: Double) -> Double {
         guard x.isFinite else { return x }
         let down = x.rounded(.down)
         let up = x - down >= 0.5 ? down + 1 : down
@@ -77,7 +77,9 @@ extension OIUFn {
     /// `Number(x.toPrecision(12))`: rounds the exact decimal expansion once (a tie away from zero).
     static func precision12(_ value: Double) -> Double {
         guard value != 0, value.isFinite else { return value }
-        let parts = String(format: "%.1074e", abs(value)).split(separator: "e")
+        // Foundation truncates formatted strings above 510 bytes on Darwin, losing
+        // the exponent. Only 13 significant digits are read for precision rounding.
+        let parts = String(format: "%.500e", abs(value)).split(separator: "e")
         guard let significand = parts.first, let exponent = parts.last.flatMap({ Int($0) }) else { return value }
         let digits = significand.utf8.filter { $0 != UInt8(ascii: ".") }
         var mantissa = digits.prefix(12).reduce(Int64(0)) { $0 * 10 + Int64($1 - UInt8(ascii: "0")) }
@@ -244,7 +246,7 @@ extension OIUFn {
 
 extension OIUFn {
     /// helpers.ts `toNum`: a finite number, or a non-blank string `Number()` reads as one.
-    static func toNum(_ value: OpenUIValue?) -> Double? {
+    package static func toNum(_ value: OpenUIValue?) -> Double? {
         guard let value else { return nil }
         if case .number(let n) = value.kind { return n.isFinite ? n : nil }
         guard let text = units(value) else { return nil }
@@ -431,7 +433,7 @@ extension OIUFn {
 
 extension OIUFn {
     /// A finite number as `toLocaleString("en-US", {maximumFractionDigits: 2})` writes it.
-    static func localeNumber(_ value: Double) -> String {
+    package static func localeNumber(_ value: Double) -> String {
         let amount = FormatAmount(value, places: 2, padded: false, compact: false)
         return amount.sign + amount.text
     }

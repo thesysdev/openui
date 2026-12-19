@@ -251,6 +251,8 @@ public struct ParseResult: Sendable {
     public let meta: Meta
     /// `$name` declarations with their default values, in declaration order.
     public let stateDeclarations: PropObject
+    /// State declared in source, before auto-declaring references as null.
+    public let explicitStateKeys: Set<String>
     public let queryStatements: [QueryStatementInfo]
     public let mutationStatements: [MutationStatementInfo]
     let library: Library

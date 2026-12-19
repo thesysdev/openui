@@ -6,6 +6,7 @@ import OpenUI
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI
+@testable import OpenUIIntelligentUIApp
 
 @MainActor
 final class TimerDrawingTests: XCTestCase {

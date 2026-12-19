@@ -27,11 +27,8 @@ struct OIUIconButton: View {
     var body: some View {
         let look = IconButtonLook(variant: variant ?? .outline)
         let enabled = !isStreaming
-        Button {
-            // Needs an action: without one a press does nothing.
-            guard let action else { return }
-            trigger(spokenLabel, action)
-        } label: {
+        // Needs an action: without one a press does nothing.
+        OpenUIPressButton(action.map { trigger.press(spokenLabel, $0) }) {
             ZStack {
                 LucideDrawing(name: icon, tint: look.glyph(theme, enabled: enabled).color)
             }

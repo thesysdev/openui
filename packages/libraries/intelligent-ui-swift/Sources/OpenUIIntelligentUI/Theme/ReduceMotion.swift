@@ -6,15 +6,15 @@ import SwiftUI
 // Reduce Motion on, so without this a test could only ever take whichever
 // path its machine's setting picks.
 //
-// Both members are internal. Only this module and `@testable` imports can
-// read or set them, and nothing public exposes them.
+// Both targets can read `reducesMotion`. Only this module and `@testable`
+// imports can read or set the override. Neither member is public.
 extension EnvironmentValues {
     /// Set only by tests. Nil, the default, follows the system.
     @Entry var reduceMotionOverride: Bool? = nil
 
     /// Whether to take the reduced path. Every Reduce Motion branch reads
     /// this and never `accessibilityReduceMotion` directly.
-    var reducesMotion: Bool {
+    package var reducesMotion: Bool {
         ReduceMotion.resolve(override: reduceMotionOverride, system: accessibilityReduceMotion)
     }
 }

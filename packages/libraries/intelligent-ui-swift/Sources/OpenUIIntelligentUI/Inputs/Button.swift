@@ -5,15 +5,15 @@
 import OpenUI
 import SwiftUI
 
-enum OIUButtonVariant: String, OpenUIChoice {
+package enum OIUButtonVariant: String, OpenUIChoice {
     case solid, outline, soft, ghost
 }
 
-enum OIUButtonColor: String, OpenUIChoice {
+package enum OIUButtonColor: String, OpenUIChoice {
     case primary, danger, success
 }
 
-enum OIUButtonSize: String, OpenUIChoice {
+package enum OIUButtonSize: String, OpenUIChoice {
     case sm, md, lg
 }
 
@@ -33,23 +33,21 @@ struct OIUButton: View {
     @Environment(\.openUIIsStreaming) private var isStreaming
 
     var body: some View {
+        // upstream's `useRunAction`: with no action it sends its label; inside a Form a send
+        // checks the fields first (the trigger validates unless the plan only sets state).
         OIUButtonView(label: label, icon: icon, look: ButtonLook(variant: variant ?? .solid, size: size ?? .md, color: color),
-                      block: block == true, enabled: disabled != true && !isStreaming) {
-            // upstream's `useRunAction`: with no action it sends its label; inside a Form a send
-            // checks the fields first (the trigger validates unless the plan only sets state).
-            trigger(label, action)
-        }
+                      block: block == true, enabled: disabled != true && !isStreaming, press: trigger.press(label, action))
     }
 }
 
 /// Button's look for one variant, size and colour (button.styles.ts).
-struct ButtonLook: Equatable {
+package struct ButtonLook: Equatable {
     var variant: OIUButtonVariant = .solid
     var size: OIUButtonSize = .md
     /// danger or success; primary, the default, is no tone.
     var tone: OIUButtonColor?
 
-    init(variant: OIUButtonVariant = .solid, size: OIUButtonSize = .md, color: OIUButtonColor? = nil) {
+    package init(variant: OIUButtonVariant = .solid, size: OIUButtonSize = .md, color: OIUButtonColor? = nil) {
         self.variant = variant
         self.size = size
         tone = color == .primary ? nil : color
@@ -127,18 +125,18 @@ struct ButtonLook: Equatable {
 }
 
 /// A Button drawn: the pill, its optional leading glyph and label.
-struct OIUButtonView: View {
+package struct OIUButtonView: View {
     let label: String
     var icon: String?
     let look: ButtonLook
     var block = false
     let enabled: Bool
-    let press: () -> Void
+    let press: OpenUIPress
     @Environment(\.intelligentTheme) private var theme
 
-    var body: some View {
+    package var body: some View {
         let ink = look.label(theme)
-        Button(action: press) {
+        OpenUIPressButton(press) {
             HStack(spacing: ButtonLook.iconGap) {
                 if let icon, !icon.isEmpty, let glyph = LucideDrawing(name: icon, tint: ink.color) {
                     glyph.frame(width: look.iconSide, height: look.iconSide)
@@ -153,6 +151,14 @@ struct OIUButtonView: View {
         .buttonStyle(OIUButtonStyle(look: look, theme: theme, block: block))
         .disabled(!enabled)
         .accessibilityLabel(Text(verbatim: label))
+    }
+}
+
+extension OIUButtonView {
+    /// Timer's controls run locally.
+    package init(label: String, icon: String? = nil, look: ButtonLook, block: Bool = false, enabled: Bool,
+         press: @escaping @MainActor () -> Void) {
+        self.init(label: label, icon: icon, look: look, block: block, enabled: enabled, press: .init(local: label, press))
     }
 }
 

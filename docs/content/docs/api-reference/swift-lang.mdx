@@ -9,16 +9,23 @@ Use this package to define SwiftUI views a model can render, export their spec f
 
 ```swift title="Package.swift"
 .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
-// target dependency:
+// target dependency, the main app:
+.product(name: "OpenUIApp", package: "openui"),
+// target dependency, a widget extension or another snapshot host:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode. The SwiftUI renderer is two products (the same package also has `OpenUIIntelligentUI`, the Intelligent UI component library):
+It requires iOS 17+ or macOS 14+ and Xcode 27 or later (Swift 6.4). When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode. The SwiftUI renderer is three products:
 
-| Product      | Contents                                                                               |
-| :----------- | :------------------------------------------------------------------------------------- |
-| `OpenUI`     | The SwiftUI runtime and the macros. Apps link this.                                    |
-| `OpenUILang` | The parser and headless runtime, matching `@openuidev/lang-core` 1.3. Foundation only. |
+| Product      | Contents                                                                                                                                 |
+| :----------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `OpenUIApp`  | `OpenUIView`, its setup modifiers, and the typed action and tool handlers. The main app links this.                                      |
+| `OpenUI`     | The SwiftUI runtime and the macros: components, `OpenUILibrary`, spec export, snapshots, and press delivery. Apps and widget extensions. |
+| `OpenUILang` | The parser and headless runtime, matching `@openuidev/lang-core` 1.3, with `ElementAddress` and `PressRequest`. Foundation only.         |
+
+`import OpenUIApp` re-exports `OpenUI`, so it is the only import a file with an `OpenUIView` needs. Files that only define components or the library can `import OpenUI`, so they compile into both the app and a widget target.
+
+The same package has the Intelligent UI component library in two products: `OpenUIIntelligentUIApp` (the full `IntelligentUI.library`; the main app) and `OpenUIIntelligentUI` (the shared components and `IntelligentUI.sharedLibrary`; apps and widget extensions).
 
 ## Macros
 
@@ -90,6 +97,8 @@ List order is prompt order. Register every component and named model the prompt 
 
 ## `OpenUIView`
 
+`OpenUIView` and the modifiers in this section are in `OpenUIApp`.
+
 ```swift
 OpenUIView(text, isStreaming: isStreaming, state: $state)
     .openUILibrary(library)
@@ -124,6 +133,62 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 ```
 
 `scope.query` is an `OpenUIQueryState` (`isLoading`, `errors`, `isRetrying`, `retry()`). `scope.content` is the message; `scope.defaultContent` is what the view shows without a closure.
+
+## Snapshots and widgets
+
+A widget extension, or any host that draws a finished message once, links `OpenUI` and draws a snapshot instead of an `OpenUIView`:
+
+```swift
+let snapshot = OpenUISnapshot(library: library, source: text, state: state)
+OpenUISnapshotView(snapshot)
+```
+
+| Export                                                   | Purpose                                                                                                                  |
+| :------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `OpenUISnapshot(library:source:state:onAction:onError:)` | `@MainActor`. Parses and evaluates the source synchronously; queries, fetches, and plan tasks do not run                 |
+| `state`, `errors`, `hasRoot`                             | The snapshot's `OpenUIState`, its `[OpenUIError]`, and whether it has a root to draw                                     |
+| `OpenUISnapshotView(_:)`                                 | Draws a snapshot, complete in its first frame; a trailing closure takes an `OpenUIViewScope`                             |
+| `.openUIPressDelivery(_:)`                               | `.closure` (the default) runs a press in the view; `.view { request, label in ... }` returns the host's view for a press |
+| `OpenUIPressButton(_:label:)`                            | In a component: a button that follows the delivery. Build its press with `trigger.press(label, action)`                  |
+| `PressRequest`                                           | A press as data: `address` (an `ElementAddress`) and `kind`, `.action(...)` or `.write(...)`                             |
+| `encoded`, `PressRequest(encoded:)`                      | The request as a JSON string, and back                                                                                   |
+| `ElementAddress`                                         | The route from the root to a component. `ElementNode.element(at:)` in `OpenUILang` resolves it                           |
+
+In a widget, return a `Button(intent:)` that carries the encoded request. The intent decodes it, and the host resolves the address and action on its current tree:
+
+```swift title="WidgetMessage.swift"
+import AppIntents
+import OpenUI
+import SwiftUI
+
+struct PressIntent: AppIntent {
+    static let title: LocalizedStringResource = "Press"
+    @Parameter(title: "Press") var press: String
+    init() {}
+    init(press: String) { self.press = press }
+
+    func perform() async throws -> some IntentResult {
+        let request = try PressRequest(encoded: press)
+        // Resolve request.address and request.kind on the current tree, store the result,
+        // and reload the widget's timeline.
+        return .result()
+    }
+}
+
+struct WidgetMessage: View {
+    var source: String
+    var state: OpenUIState
+
+    var body: some View {
+        OpenUISnapshotView(OpenUISnapshot(library: AppLibrary.library, source: source, state: state))
+            .openUIPressDelivery(.view { request, label in
+                AnyView(Button(intent: PressIntent(press: request.encoded)) { label })
+            })
+    }
+}
+```
+
+With the Intelligent UI library, use `IntelligentUI.sharedLibrary` and set `\.intelligentTextSelectionEnabled` and `\.intelligentContainerCompositingEnabled` to `false` in a widget: WidgetKit cannot archive the platform views behind text selection, and it archives a compositing group as one flattened layer, so content inside it would not animate between timeline entries. [DynamicWidgetKit](https://github.com/winstondu/DynamicWidgetKit) is a widget host built this way.
 
 ## Inside components
 

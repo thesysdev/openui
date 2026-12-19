@@ -72,11 +72,10 @@ struct PopoverSlot: View {
     /// the trigger's own button (less the two this library leaves out).
     private static let interactive: Set<String> = {
         let types: [any OpenUIComponentType.Type] = [
-            OIUButton.self, OIUIconButton.self, OIULink.self, OIUPressable.self, OIUCheckbox.self, OIUInput.self,
-            OIUTextArea.self, OIUSelect.self, OIUSlider.self, OIURadioGroup.self, OIUSegmentedControl.self,
-            OIUDatePicker.self, OIUForm.self, OIUTimer.self, OIUFlashcard.self, OIUCarousel.self, OIUPopover.self,
+            OIUButton.self, OIUIconButton.self, OIULink.self, OIUPressable.self, OIUCheckbox.self,
+            OIURadioGroup.self, OIUSegmentedControl.self, OIUCarousel.self, OIUPopover.self,
         ]
-        return Set(types.map { $0.openUIComponentName })
+        return Set(types.map { $0.openUIComponentName }).union(OIUAppComponentName.interactive)
     }()
 
     /// A trigger child as upstream's `plainTrigger` draws it: as itself, or for an interactive
@@ -266,7 +265,7 @@ extension IntelligentTheme {
     /// What an open panel (Popover, Select's menu, DatePicker's calendar) stands on: the canvas,
     /// lifted a step in dark mode, where a canvas panel would merge with the page and the cards
     /// behind it. In light mode the system's shadow sets it off.
-    @ViewBuilder func panelBackground(_ scheme: ColorScheme) -> some View {
+    @ViewBuilder package func panelBackground(_ scheme: ColorScheme) -> some View {
         ZStack {
             canvas.color
             if scheme == .dark { surfaceStrong.color }
@@ -278,10 +277,10 @@ extension IntelligentTheme {
 /// leaves from. On iOS a fixed edge keeps the panel on that side however little room there is
 /// (a field near the bottom got a panel a few rows tall), so nil lets the system place it where
 /// it fits.
-enum OIUPanelEdge {
+package enum OIUPanelEdge {
     #if os(iOS)
-    static let below: Edge? = nil
+    package static let below: Edge? = nil
     #else
-    static let below = Edge.bottom
+    package static let below = Edge.bottom
     #endif
 }

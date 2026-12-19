@@ -54,7 +54,7 @@ public struct ThemeColor: Sendable, Equatable {
 
     /// `color-mix(in srgb, self <fraction * 100>%, transparent)`: the same
     /// colour, its alpha scaled.
-    func mixedWithTransparent(_ fraction: Double) -> ThemeColor {
+    package func mixedWithTransparent(_ fraction: Double) -> ThemeColor {
         var mixed = self
         mixed.alpha = alpha * fraction
         return mixed
@@ -84,10 +84,10 @@ extension CSSPaint {
 }
 
 /// ASCII character tests shared by the colour reader and the value rules.
-enum ASCII {
+package enum ASCII {
     static func isDigit(_ s: Unicode.Scalar) -> Bool { s.value >= 0x30 && s.value <= 0x39 }
 
-    static func isDigit(_ byte: UInt8) -> Bool { byte >= UInt8(ascii: "0") && byte <= UInt8(ascii: "9") }
+    package static func isDigit(_ byte: UInt8) -> Bool { byte >= UInt8(ascii: "0") && byte <= UInt8(ascii: "9") }
 
     /// An ASCII capital lowered; anything else as it is.
     static func lowercased(_ s: Unicode.Scalar) -> Unicode.Scalar {

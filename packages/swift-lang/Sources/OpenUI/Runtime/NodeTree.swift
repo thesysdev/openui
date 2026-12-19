@@ -22,7 +22,8 @@ final class NodeTree {
         }
         let reused = root.flatMap { $0.typeName == element.typeName ? $0 : nil }
         if let old = root, old !== reused { old.detach() }
-        let next = update(reused, element, depth: 0, pass: pass)
+        let next = update(reused, element, key: Self.key(0, ChildKey(prop: "", path: [], type: element.typeName)),
+                          depth: 0, pass: pass)
         root = next
         return next
     }
@@ -34,7 +35,7 @@ final class NodeTree {
         root = nil
     }
 
-    private func update(_ existing: Node?, _ element: OpenUIElement, depth: Int, pass: LimitPass) -> Node {
+    private func update(_ existing: Node?, _ element: OpenUIElement, key: Int, depth: Int, pass: LimitPass) -> Node {
         // Identity skip (lang-core returns a static element as the same instance): the subtree is
         // unchanged, so reuse it and replay what it charged, unless that would pass the node cap.
         if let node = existing, node.element === element,
@@ -45,7 +46,7 @@ final class NodeTree {
             pass.replay(node.subtreeLimitErrors)
             return node
         }
-        let node = existing ?? makeNode(element)
+        let node = existing ?? makeNode(element, key: key)
         node.element = element
         let startEntries = pass.entries, startSteps = pass.steps, startErrors = pass.errors.count
         var children: [ChildKey: Node] = [:]
@@ -151,7 +152,7 @@ final class NodeTree {
         case .element(let element):
             guard inObject, pass.charge(component: parent.typeName) else { return }
             let key = ChildKey(prop: path, path: [], type: element.typeName)
-            children[key] = update(parent.children[key], element, depth: depth + 1, pass: pass)
+            children[key] = update(parent.children[key], element, key: Self.key(parent.key, key), depth: depth + 1, pass: pass)
         case .array(let items):
             for (i, item) in items.items.enumerated() {
                 if !pass.hasRoom(component: parent.typeName) || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
@@ -185,7 +186,8 @@ final class NodeTree {
         case .element(let element):
             guard pass.charge(component: parent.typeName) else { return }
             let key = ChildKey(prop: prop, path: path, type: element.typeName)
-            let child = update(parent.children[key], element, depth: depth + 1, pass: pass)
+            let child = update(parent.children[key], element, key: Self.key(parent.key, key), depth: depth + 1,
+                               pass: pass)
             children[key] = child
             entries.append(.child(child))
         case .array(let items):
@@ -212,11 +214,23 @@ final class NodeTree {
         return false
     }
 
-    private func makeNode(_ element: OpenUIElement) -> Node {
+    /// A node's key from its parent's key and its place there (FNV-1a, so it is the same in every
+    /// process): an earlier sibling changing shape leaves the keys of the nodes after it alone.
+    static func key(_ parent: Int, _ child: ChildKey) -> Int {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix(_ bytes: some Sequence<UInt8>) {
+            for byte in bytes { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+        }
+        withUnsafeBytes(of: parent.littleEndian) { mix($0) }
+        mix("\(child.prop)|\(child.path)|\(child.type)".utf8)
+        return Int(truncatingIfNeeded: hash)
+    }
+
+    private func makeNode(_ element: OpenUIElement, key: Int) -> Node {
         Self.nextId += 1
         let definition = library.components[element.typeName]
         let kind: NodeKind = definition != nil && definition?.view == nil ? .part : .view
-        return Node(id: Self.nextId, typeName: element.typeName, kind: kind, definition: definition, element: element,
+        return Node(id: Self.nextId, key: key, typeName: element.typeName, kind: kind, definition: definition, element: element,
                     content: NodeContent(names: [], props: []), state: state)
     }
 }

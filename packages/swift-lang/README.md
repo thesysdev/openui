@@ -5,23 +5,29 @@ Lang (`root = Screen([...])`); this package parses each partial reply, runs its 
 actions and tool queries, draws it with your components, and tells you what the user did. It
 follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.0.
 
-Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
-parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
+Products: `OpenUIApp` (the live `OpenUIView`, its setup modifiers and the typed action and tool
+handlers; the main app links this), `OpenUI` (the SwiftUI runtime and the macros: components,
+`OpenUILibrary`, spec export, snapshots and press delivery; apps and widget extensions) and
+`OpenUILang` (the parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
 SDK's; both export the same spec and prompt for one library (`Tests/SharedFixtureTests`).
 
 ## Install
 
 ```swift
 dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")],
-// target dependencies:
+// target dependencies, the main app:
+.product(name: "OpenUIApp", package: "openui"),
+// target dependencies, a widget extension or another snapshot host:
 .product(name: "OpenUI", package: "openui"),
 ```
 
 In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`. The macros are a compiler
 plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 604 up to 700); nothing
-of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
-hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
-are visible with Xcode's member import visibility on.
+of it ships in your app. `import OpenUIApp` is enough in the app: it re-exports `OpenUI`, which
+re-exports the `OpenUILang` types its API hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`,
+an action plan's steps), so their members are visible with Xcode's member import visibility on.
+Files that only define components or the library can `import OpenUI`, so they compile into both the
+app and a widget target.
 
 When you add the package by URL, the first build asks you to trust the `OpenUIMacros` macro: click
 Trust & Enable. Command-line builds (`xcodebuild`) need `-skipMacroValidation` or a prior trust in Xcode.
@@ -38,7 +44,7 @@ is skipped otherwise.
 ## Quick start
 
 ```swift
-import OpenUI
+import OpenUIApp
 import SwiftUI
 
 /// A flight between two airports.
@@ -486,6 +492,67 @@ const systemPrompt = generateSystemPrompt({
 Stream pure OpenUI Lang back (no prose, no code fences); if the backend runs its own tools, hold
 back a round's text until it ends without a tool call. When `.onOpenUIAction` gets
 `.continueConversation`, send its message (and the submitted form) as the next user turn.
+
+## Snapshots and widgets
+
+`OpenUIView` is in `OpenUIApp`, which a widget extension does not link. A widget, or any host
+that draws a finished message once, links `OpenUI` and draws a snapshot:
+
+```swift
+let snapshot = OpenUISnapshot(library: AppLibrary.library, source: text, state: state)
+OpenUISnapshotView(snapshot)
+```
+
+- `OpenUISnapshot(library:source:state:onAction:onError:)` is `@MainActor`. It parses and evaluates
+  the whole source synchronously; queries, fetches and plan tasks do not run. `snapshot.state`,
+  `snapshot.errors` and `snapshot.hasRoot` are ready when the initializer returns.
+- `OpenUISnapshotView(snapshot)` draws it, complete in its first frame. A trailing closure takes
+  the same `OpenUIViewScope` as `OpenUIView`'s.
+- Presses: `.openUIPressDelivery(_:)` sets how a press is delivered. The default, `.closure`, runs
+  it in the view (a live app). A snapshot host passes `.view { request, label in ... }` and returns
+  the view for each press, such as a WidgetKit `Button(intent:)`.
+- `request` is a `PressRequest` (`OpenUIPressRequest`): an `ElementAddress` (the route from the
+  root to the pressed component) and a `kind`, `.action(...)` for an action press or `.write(...)`
+  for a field write. Both types are `Codable` and live in `OpenUILang`. `request.encoded` is a JSON
+  string to carry in the intent; `try PressRequest(encoded:)` reads it back. The host resolves the
+  address and action on its current tree (`ElementNode.element(at:)`, `action(at:)`).
+- In your own component, draw a control with `OpenUIPressButton(trigger.press(label, action)) { ... }`
+  (`trigger` is `\.openUITrigger`): it runs the press locally or hands the host its request,
+  following the delivery. A press without a request draws an inert button under `.view`.
+
+```swift
+import AppIntents
+import OpenUI
+import SwiftUI
+
+struct PressIntent: AppIntent {
+    static let title: LocalizedStringResource = "Press"
+    @Parameter(title: "Press") var press: String
+    init() {}
+    init(press: String) { self.press = press }
+
+    func perform() async throws -> some IntentResult {
+        let request = try PressRequest(encoded: press)
+        // Resolve request.address and request.kind on the current tree, store the result,
+        // and reload the widget's timeline.
+        return .result()
+    }
+}
+
+struct WidgetMessage: View {
+    var source: String
+    var state: OpenUIState
+
+    var body: some View {
+        OpenUISnapshotView(OpenUISnapshot(library: AppLibrary.library, source: source, state: state))
+            .openUIPressDelivery(.view { request, label in
+                AnyView(Button(intent: PressIntent(press: request.encoded)) { label })
+            })
+    }
+}
+```
+
+[DynamicWidgetKit](https://github.com/winstondu/DynamicWidgetKit) is a widget host built this way.
 
 ## OpenUILang (the parser)
 

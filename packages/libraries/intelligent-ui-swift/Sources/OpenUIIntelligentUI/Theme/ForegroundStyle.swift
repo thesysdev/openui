@@ -10,7 +10,7 @@ extension EnvironmentValues {
 extension View {
     /// Sets the foreground and keeps `intelligentForeground` in step with it.
     /// nil keeps the inherited foreground.
-    func intelligentForegroundStyle(_ color: ThemeColor?) -> some View {
+    public func intelligentForegroundStyle(_ color: ThemeColor?) -> some View {
         foregroundStyle(color.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.foreground))
             .transformEnvironment(\.intelligentForeground) { foreground in
                 if let color { foreground = color }

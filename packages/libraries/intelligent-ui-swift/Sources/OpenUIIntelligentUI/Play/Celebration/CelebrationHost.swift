@@ -10,9 +10,9 @@ import SwiftUI
 extension EnvironmentValues {
     /// The clock the 2.2 s burst sleeps on before the confetti goes. Tests
     /// use a controlled clock here, as Code's copy feedback does.
-    @Entry var celebrationClock: any Clock<Duration> = ContinuousClock()
+    @Entry package var celebrationClock: any Clock<Duration> = ContinuousClock()
     /// The presses counted by the program's root container; nil outside one.
-    @Entry var celebrationActivity: CelebrationActivity? = nil
+    @Entry package var celebrationActivity: CelebrationActivity? = nil
     /// Test-only: told the bursts on screen each time they change.
     @Entry var celebrationBurstsChanged: CelebrationBurstsObserver? = nil
 }
@@ -27,8 +27,8 @@ final class CelebrationBurstsObserver: Sendable {
 /// The person's presses in the program, as upstream's capture-phase
 /// `pointerdown` and `keydown` listeners on the document count them, and the
 /// bursts its Celebrations report.
-@MainActor @Observable final class CelebrationActivity {
-    var presses = 0
+@MainActor @Observable package final class CelebrationActivity {
+    package internal(set) var presses = 0
     /// The bursts on screen: one id per Celebration that is bursting, in the order they began.
     /// Celebrations report here rather than through a preference: a preference read at the root
     /// is collected from every view of the program on every update, so it cost each streamed
@@ -36,7 +36,7 @@ final class CelebrationBurstsObserver: Sendable {
     private(set) var bursts: [UUID] = []
 
     /// A Celebration's burst changed from `old` to `new` (nil: not bursting).
-    func replace(_ old: UUID?, with new: UUID?) {
+    package func replace(_ old: UUID?, with new: UUID?) {
         guard old != new else { return }
         if let old { bursts.removeAll { $0 == old } }
         if let new, !bursts.contains(new) { bursts.append(new) }
@@ -120,10 +120,10 @@ struct ConfettiPiece: Equatable, Identifiable {
     var spin: Double { Double((id * 97) % 720) }
 }
 
-enum Confetti {
+package enum Confetti {
     static let pieces = (0..<70).map(ConfettiPiece.init(id:))
     /// How long a burst stays before it is removed.
-    static let lifetime: Duration = .milliseconds(2200)
+    package static let lifetime: Duration = .milliseconds(2200)
 }
 
 /// The pieces, each falling from just above the top to 105% of the height.

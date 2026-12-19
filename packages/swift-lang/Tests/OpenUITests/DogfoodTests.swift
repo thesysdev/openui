@@ -4,6 +4,7 @@
 #if os(macOS)
 import AppKit
 @testable import OpenUI
+@testable import OpenUIApp
 import SwiftUI
 import XCTest
 

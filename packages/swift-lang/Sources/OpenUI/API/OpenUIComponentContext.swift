@@ -116,7 +116,7 @@ public enum OpenUIEntry {
     @MainActor
     static func keyed(_ entries: [OpenUIEntry]) -> [(key: Int, entry: OpenUIEntry)] {
         entries.enumerated().map { i, entry in
-            if case .child(let c) = entry { return (c.node.id, entry) }
+            if case .child(let c) = entry { return (c.node.key, entry) }
             return (-(i + 1), entry)
         }
     }
@@ -157,7 +157,7 @@ public struct OpenUIChild: View {
 
     /// Keyed by the node, so a different node in the same place is a different view (mount/unmount).
     public var body: some View {
-        if let session { NodeHost(node: node, session: session).id(node.id) }
+        if let session { NodeHost(node: node, session: session).id(node.key) }
     }
 }
 
@@ -167,12 +167,15 @@ public struct OpenUIPress {
     /// The visible label (a button's label, a list row's title).
     public let label: String
     let run: @MainActor () -> Void
-
-    init(label: String, action: @escaping @MainActor () -> Void) {
+    /// What a host needs to deliver this press out of process; nil for a view-local press.
+    let request: (@MainActor () -> OpenUIPressRequest?)?
+    init(label: String, request: (@MainActor () -> OpenUIPressRequest?)? = nil, action: @escaping @MainActor () -> Void) {
         self.label = label
+        self.request = request
         run = action
     }
-
+    public init(local label: String = "", _ run: @escaping @MainActor () -> Void) { self.init(label: label, action: run) }
+    public static var none: OpenUIPress { OpenUIPress(local: "") {} }
     public func callAsFunction() { run() }
 }
 

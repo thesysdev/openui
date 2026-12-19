@@ -6,7 +6,7 @@ import Observation
 /// One message's runtime, owned by its `OpenUIView`. Fed with `update`.
 @MainActor
 @Observable
-final class OpenUISession {
+package final class OpenUISession {
     // MARK: Observed by views
 
     /// True until an update with `isStreaming: false`. Buttons and inputs are disabled.
@@ -69,7 +69,7 @@ final class OpenUISession {
     /// - `toolProvider`: answers Query and Mutation calls (react-lang `toolProvider`).
     /// - `initialState`: a state saved from `onStateUpdate`, to restore (react-lang `initialState`).
     /// - `onAction`, `onError`, `onStateUpdate`: react-lang's callbacks, on the main actor.
-    init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
+    package init(library: OpenUILibrary, toolProvider: (any OpenUIToolProvider)? = nil, initialState: OpenUIState? = nil,
                 onAction: @escaping @MainActor (OpenUIActionEvent) -> Void = { _ in },
                 onError: @escaping @MainActor ([OpenUIError]) -> Void = { _ in },
                 onStateUpdate: @escaping @MainActor (OpenUIState) -> Void = { _ in }) {
@@ -93,7 +93,7 @@ final class OpenUISession {
 
     /// Sets the whole text so far: text that extends the previous text is appended, anything else
     /// replaces the message (`replace`).
-    func update(source: String, isStreaming streaming: Bool) {
+    package func update(source: String, isStreaming streaming: Bool) {
         if source.utf8.count >= text.utf8.count, source.utf8.starts(with: text.utf8) {
             transaction {
                 let delta = String(source.utf8.dropFirst(text.utf8.count)) ?? ""
@@ -134,7 +134,7 @@ final class OpenUISession {
     /// The tool provider. Setting it drops every cached result and refetches from the new one
     /// (a swapped provider is a new data source). A new provider value given to
     /// `OpenUIView` on a redraw does not do this; only this setter does.
-    var toolProvider: (any OpenUIToolProvider)? {
+    package var toolProvider: (any OpenUIToolProvider)? {
         get { inputs.provider }
         set {
             inputs.provider = newValue
@@ -146,7 +146,7 @@ final class OpenUISession {
     }
 
     /// The current state (what `onStateUpdate` delivers).
-    var state: OpenUIState { OpenUIState(values.snapshot) }
+    package var state: OpenUIState { OpenUIState(values.snapshot) }
 
     /// Runs failed queries again (react-lang `retryQueries`); nothing while the message streams or
     /// when no query failed (react-lang's `invalidate([])` would refetch every query).
@@ -159,7 +159,7 @@ final class OpenUISession {
     /// The message's view is gone (its state was released, not just off screen): pending plans stop,
     /// fetches and timers stop. The cache is kept, so `activate()` shows it again without
     /// refetching (react-lang `dispose`).
-    func deactivate() {
+    package func deactivate() {
         guard isActive else { return }
         isActive = false
         moveGeneration()
@@ -168,7 +168,7 @@ final class OpenUISession {
 
     /// The view is off screen but alive (another tab, a navigation push, a lazy list): polling
     /// queries stop fetching until it is shown again; nothing else stops.
-    func setPollingPaused(_ paused: Bool) { queries.pollingPaused = paused }
+    package func setPollingPaused(_ paused: Bool) { queries.pollingPaused = paused }
 
     /// Shows a deactivated message again: queries are evaluated again (react-lang `activate`).
     func activate() {
@@ -201,7 +201,7 @@ final class OpenUISession {
     }
 
     /// Replaces the provider and callbacks without any reset (OpenUIView redraws).
-    func setInputs(provider: (any OpenUIToolProvider)?, onAction: @escaping @MainActor (OpenUIActionEvent) -> Void,
+    package func setInputs(provider: (any OpenUIToolProvider)?, onAction: @escaping @MainActor (OpenUIActionEvent) -> Void,
                    onError: @escaping @MainActor ([OpenUIError]) -> Void,
                    onStateUpdate: @escaping @MainActor (OpenUIState) -> Void) {
         inputs.provider = provider

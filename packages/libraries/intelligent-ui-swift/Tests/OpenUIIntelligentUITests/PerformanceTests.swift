@@ -9,6 +9,8 @@ import AppKit
 import SwiftUI
 import XCTest
 @testable import OpenUIIntelligentUI
+@testable import OpenUIApp
+import OpenUIIntelligentUIApp
 
 @MainActor
 final class PerformanceTests: XCTestCase {

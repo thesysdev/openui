@@ -1,8 +1,8 @@
 // With MemberImportVisibility (on in new Xcode 26 app targets) a member is visible only when its
-// defining module is imported. This file imports OpenUI alone and uses the members of the types
+// defining module is imported. This file imports OpenUIApp alone and uses the members of the types
 // OpenUI hands out that OpenUILang defines: OpenUIError's fields, OpenUIValue's constructors and
 // kind, and OpenUIState's json.
-import OpenUI
+import OpenUIApp
 import SwiftUI
 import Testing
 

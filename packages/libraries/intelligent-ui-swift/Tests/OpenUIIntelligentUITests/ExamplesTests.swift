@@ -8,6 +8,7 @@ import Foundation
 import OpenUILang
 import XCTest
 @testable import OpenUIIntelligentUI
+import OpenUIIntelligentUIApp
 
 @MainActor
 final class ExamplesTests: XCTestCase {

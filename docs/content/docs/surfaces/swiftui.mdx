@@ -11,9 +11,11 @@ The `OpenUI` Swift package renders OpenUI Lang with your SwiftUI views as the mo
 dependencies: [
     .package(url: "https://github.com/thesysdev/openui", from: "1.3.0"),
 ],
-// in your target's dependencies:
-.product(name: "OpenUI", package: "openui"),
+// in your app target's dependencies:
+.product(name: "OpenUIApp", package: "openui"),
 ```
+
+`OpenUIApp` has the live `OpenUIView` and is for the main app. A widget extension links `OpenUI` instead: see [Widgets and snapshots](#widgets-and-snapshots).
 
 In Xcode, use **File > Add Package Dependencies** with the same URL. It requires iOS 17+ or macOS 14+ and Xcode 27 (Swift 6.4). The first build asks you to trust the `OpenUIMacros` macro: click **Trust & Enable**.
 
@@ -56,6 +58,8 @@ struct Screen: View {
     }
 }
 ```
+
+Component and library files can `import OpenUI`, so they compile into both the app and a widget target. A file with an `OpenUIView` imports `OpenUIApp`, which re-exports `OpenUI`.
 
 The prompt lists `FlightCard(from: string, to: string, price?: number, onBook?: ActionExpression)`. An optional type or an initial value makes a prop optional. `OpenUIChildren` accepts any component; `[FlightCard]` accepts only that one.
 
@@ -121,7 +125,7 @@ OpenUIView(message.text, isStreaming: message.isStreaming)
 ### Full example
 
 ```swift title="AssistantMessage.swift"
-import OpenUI
+import OpenUIApp
 import SwiftUI
 
 struct ChatMessage: Identifiable {
@@ -296,6 +300,28 @@ OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state
         for error in errors { print(error.code.rawValue, error.message) }
     }
 ```
+
+## Widgets and snapshots
+
+`OpenUIView` is for the main app. A widget extension links the `OpenUI` product and draws a finished message with `OpenUISnapshot`, which parses and evaluates the source synchronously and runs no queries:
+
+```swift title="WidgetMessage.swift"
+import OpenUI
+import SwiftUI
+
+struct WidgetMessage: View {
+    var source: String
+    var state: OpenUIState
+    var delivery: OpenUIPressDelivery
+
+    var body: some View {
+        OpenUISnapshotView(OpenUISnapshot(library: AppLibrary.library, source: source, state: state))
+            .openUIPressDelivery(delivery)
+    }
+}
+```
+
+`delivery` is `.view { request, label in ... }`: return a `Button(intent:)` that carries `request.encoded`, and decode it in the intent with `PressRequest(encoded:)`. A button reaches the host when it is an `OpenUIPressButton(trigger.press(label, action)) { ... }`. See [Snapshots and widgets](/docs/api-reference/swift-lang#snapshots-and-widgets) for the API and the intent.
 
 ## Next steps
 

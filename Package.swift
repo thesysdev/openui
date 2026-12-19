@@ -9,11 +9,23 @@
 //   .package(url: "https://github.com/thesysdev/openui", from: "1.3.0")
 //   .product(name: "OpenUI", package: "openui")
 //   .product(name: "OpenUIIntelligentUI", package: "openui")
+import Foundation
 import CompilerPluginSupport
 import PackageDescription
 
 let lang = "packages/swift-lang"
 let intelligentUI = "packages/libraries/intelligent-ui-swift"
+
+let strict: [SwiftSetting] = ProcessInfo.processInfo.environment["OIU_STRICT"] == nil ? [] : [.treatAllWarnings(as: .error)]
+let openUIAppFiles = [
+    "API/OpenUIView.swift", "API/OpenUISetup.swift", "API/Typed/TypedActionHandlers.swift",
+    "API/Typed/TypedToolHandlers.swift", "API/OpenUIAppExports.swift",
+]
+let intelligentUIAppFiles = [
+    "Inputs/Form.swift", "Inputs/Input.swift", "Inputs/TextArea.swift", "Inputs/Select.swift",
+    "Inputs/DatePicker.swift", "Inputs/Slider.swift", "Inputs/Timer.swift", "Play/Flashcard.swift",
+    "Play/Celebration.swift", "IntelligentUILibrary.swift", "OpenUIIntelligentUIAppExports.swift",
+]
 
 let package = Package(
     name: "openui",
@@ -22,8 +34,10 @@ let package = Package(
         // packages/swift-lang
         .library(name: "OpenUILang", targets: ["OpenUILang"]),
         .library(name: "OpenUI", targets: ["OpenUI"]),
+        .library(name: "OpenUIApp", targets: ["OpenUIApp"]),
         // packages/libraries/intelligent-ui-swift
         .library(name: "OpenUIIntelligentUI", targets: ["OpenUIIntelligentUI"]),
+        .library(name: "OpenUIIntelligentUIApp", targets: ["OpenUIIntelligentUIApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"700.0.0"),
@@ -37,10 +51,14 @@ let package = Package(
             .product(name: "SwiftDiagnostics", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
         ], path: "\(lang)/Sources/OpenUIMacros"),
-        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI"),
+        .target(name: "OpenUI", dependencies: ["OpenUILang", "OpenUIMacros"], path: "\(lang)/Sources/OpenUI", exclude: openUIAppFiles),
+        .target(name: "OpenUIApp", dependencies: ["OpenUI"],
+                path: "\(lang)/Sources/OpenUI", sources: openUIAppFiles),
         // packages/libraries/intelligent-ui-swift
         .target(name: "OpenUIIntelligentUI", dependencies: ["OpenUI", "OpenUILang"],
                 path: "\(intelligentUI)/Sources/OpenUIIntelligentUI",
-                resources: [.copy("Lucide")]),
+                exclude: intelligentUIAppFiles, resources: [.copy("Lucide")], swiftSettings: strict),
+        .target(name: "OpenUIIntelligentUIApp", dependencies: ["OpenUIIntelligentUI", "OpenUIApp", "OpenUI"],
+                path: "\(intelligentUI)/Sources/OpenUIIntelligentUI", sources: intelligentUIAppFiles, swiftSettings: strict),
     ]
 )

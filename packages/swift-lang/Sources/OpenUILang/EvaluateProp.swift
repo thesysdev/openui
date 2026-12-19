@@ -40,7 +40,8 @@ extension Evaluator {
         case .element(let el): return .element(recurseElement(el, depth: depth + 1, recursion))
         case .plan: return value
         case .array(let a):
-            return .array(a.items.map { evaluatePropCore($0, reactive: reactive, depth: depth + 1, recursion) })
+            return .array(a.items.map { evaluatePropCore($0, reactive: reactive, depth: depth + 1, recursion) },
+                          fixedPositions: a.fixedPositions)
         case .expression, .object:
             if let b = reactiveAssignData(value, depth: depth) {
                 // lang-core isReactiveAssign: a program-built `{__reactive: "assign", target, expr}`.

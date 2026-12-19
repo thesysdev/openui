@@ -13,14 +13,14 @@ import AppKit
 #endif
 
 /// A size, a CSS line height in points (nil inherits it), a CSS weight and tracking.
-struct TextMetrics: Equatable, Sendable {
+package struct TextMetrics: Equatable, Sendable {
     var size: CGFloat
     var height: CGFloat?
     var weight: CGFloat = 400
     var tracking: CGFloat = 0
 
     /// `factor` is the CSS unitless line height.
-    init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
+    package init(_ size: CGFloat, _ factor: CGFloat? = nil, weight: CGFloat = 400, tracking: CGFloat = 0) {
         self.size = size
         height = factor.map { size * $0 }
         self.weight = weight
@@ -142,8 +142,14 @@ final class LineHeightCache {
         if heights.count >= FontCache.limit { heights.removeAll(keepingCapacity: true) }
         // One line of the font as SwiftUI's Text sets it (its own leading and rounding).
         #if canImport(UIKit)
-        let height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
-            .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+        let height: CGFloat
+        if Bundle.main.bundleURL.pathExtension == "appex" {
+            // A widget archives just one frame. Measure directly without hosting a second view.
+            height = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+        } else {
+            height = UIHostingController(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize())
+                .sizeThatFits(in: CGSize(width: 1000, height: 1000)).height
+        }
         #else
         let height = NSHostingView(rootView: SwiftUI.Text(verbatim: "A").font(Font(font)).fixedSize()).fittingSize.height
         #endif
@@ -189,12 +195,20 @@ struct ExactText: Hashable {
 
 extension ExactText {
     init(_ text: String) { self.init(text: text) }
+
+    /// The bytes of a text that is not precomposed, nil for one that is. Two equivalent
+    /// spellings differ in bytes only when one of them is not precomposed, so this differs
+    /// between them while precomposed texts (a changing number) share one identity.
+    init?(respelling text: String) {
+        guard !text.utf8.elementsEqual(text.precomposedStringWithCanonicalMapping.utf8) else { return nil }
+        self.init(text: text)
+    }
 }
 
 /// How a run of words draws: its metrics and colour, the marks the whole
 /// text has (italic, line-through, tabular figures), and the weight its
 /// `**strong**` runs take (upstream's `--_openui-intelligent-strong-weight`).
-struct WordStyle: Equatable, Sendable {
+package struct WordStyle: Equatable, Sendable {
     var metrics: TextMetrics
     var color: ThemeColor
     var italic = false
@@ -222,45 +236,62 @@ struct WordStyle: Equatable, Sendable {
     }
 }
 
+extension WordStyle {
+    package init(metrics: TextMetrics, color: ThemeColor) {
+        self.init(metrics: metrics, color: color, italic: false)
+    }
+}
+
 extension EnvironmentValues {
     /// The paragraph a component sits in (a Text with inline components):
     /// an inline Link, Math or plain text takes its type and ink.
     @Entry var paragraphType: WordStyle? = nil
+
+    /// WidgetKit cannot archive the platform views that back text selection.
+    @Entry public var intelligentTextSelectionEnabled = true
 }
 
 /// Words with inline marks, drawn in one style, selectable.
-struct StyledWords: View {
+package struct StyledWords: View {
     let words: AttributedString
     var style: WordStyle
     /// Collapse whitespace as CSS does; `true` keeps line breaks
     /// (`white-space: pre-line`); nil draws the words as they are.
     var preserveLines: Bool? = false
-    /// The words' exact bytes, so SwiftUI sees an equivalent respelling as a change.
-    private let exact: ExactText
+    /// The words' exact bytes when they are not precomposed, so SwiftUI sees an equivalent
+    /// respelling as a change.
+    private let spelling: ExactText?
     @Environment(\.intelligentTheme) private var theme
 
-    init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
+    package init(_ words: AttributedString, style: WordStyle, preserveLines: Bool? = false) {
         self.words = words
         self.style = style
         self.preserveLines = preserveLines
-        exact = ExactText(text: String(words.characters))
+        spelling = ExactText(respelling: String(words.characters))
     }
 
     init(words: AttributedString, metrics: TextMetrics, color: ThemeColor, strong: CGFloat = 640) {
         self.init(words, style: WordStyle(metrics: metrics, color: color, strong: strong))
     }
 
-    var body: some View {
+    @ViewBuilder
+    package var body: some View {
         let (text, isEmpty) = rendered(theme: theme)
-        text
+        let styled = text
             .foregroundStyle(style.color.color)
             .tint(style.color.color)
             .textLineHeight(style.metrics.height, font: style.baseFont)
             .selectableOnceComplete()
-            // Recreate the native text view when the drawn bytes change, even to an
-            // equivalent spelling that AttributedString equality treats as unchanged.
-            .id(exact)
             .frame(height: isEmpty ? 0 : nil)
+        // Recreate the native text view only when the drawn bytes are not precomposed,
+        // so an equivalent respelling that AttributedString equality treats as unchanged
+        // redraws, while precomposed text avoids an explicit custom `.id(...)` wrapper
+        // that WidgetKit cannot match across timeline archives for `.numericText()`.
+        if let spelling {
+            styled.id(spelling)
+        } else {
+            styled
+        }
     }
 
     /// The SwiftUI text and whether it draws nothing.
@@ -284,9 +315,10 @@ struct StyledWords: View {
 /// cost; while the answer streams the text is plain, and it becomes selectable when it ends.
 struct SelectableOnceComplete: ViewModifier {
     @Environment(\.openUIIsStreaming) private var isStreaming
+    @Environment(\.intelligentTextSelectionEnabled) private var selectionEnabled
 
     func body(content: Content) -> some View {
-        if isStreaming {
+        if isStreaming || !selectionEnabled {
             content
         } else {
             content.textSelection(.enabled)
