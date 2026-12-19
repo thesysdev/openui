@@ -4,18 +4,35 @@ import { list, MAX_ITEMS, read } from "./helpers";
 
 const LOCALE = "en-US";
 
+const CURRENCY_NAMES: Record<string, string[]> = {
+  USD: ["$", "DOLLAR", "DOLLARS"],
+  EUR: ["€", "EURO", "EUROS"],
+  GBP: ["£", "POUND", "POUNDS"],
+  JPY: ["¥", "YEN"],
+  INR: ["₹", "RUPEE", "RUPEES"],
+  KRW: ["₩", "WON"],
+};
+
 function currencyCode(code: string | undefined): string {
-  const upper = (code ?? "USD").toUpperCase();
-  return /^[A-Z]{3}$/.test(upper) ? upper : "USD";
+  const upper = (code ?? "USD").trim().toUpperCase();
+  // Names first: "YEN" and "WON" are three letters too.
+  const words = upper.split(/\s+/);
+  const named = Object.keys(CURRENCY_NAMES).find((c) =>
+    CURRENCY_NAMES[c]!.some((n) => words.includes(n)),
+  );
+  return named ?? (/^[A-Z]{3}$/.test(upper) ? upper : "USD");
 }
 
 /** Formats with Intl; an unknown currency code falls back to USD instead of throwing. */
 function format(value: number, options: Intl.NumberFormatOptions): string {
+  let text: string;
   try {
-    return value.toLocaleString(LOCALE, options);
+    text = value.toLocaleString(LOCALE, options);
   } catch {
-    return value.toLocaleString(LOCALE, { ...options, currency: "USD" });
+    text = value.toLocaleString(LOCALE, { ...options, currency: "USD" });
   }
+  // A value that rounds to zero shows no minus sign: "0%", not "-0%".
+  return /^-[^1-9]*$/.test(text) ? text.slice(1) : text;
 }
 
 export const Format = defineFunction({
@@ -42,7 +59,7 @@ export const Format = defineFunction({
         return format(value, {
           style: "currency",
           currency: currencyCode(currency),
-          ...digits(2, 2),
+          ...(d === undefined ? {} : digits(2, 2)),
         });
       case "percent":
         return `${format(value, digits(1))}%`;

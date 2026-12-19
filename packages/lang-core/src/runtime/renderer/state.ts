@@ -16,6 +16,17 @@ export function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
+/** A `$variable` an object of its own, `{value: 5, unit: "kg"}`, is read whole; a field's wrapper is unwrapped. */
+export function readStored(store: Store, name: string): unknown {
+  const stored = store.get(name);
+  const own =
+    /^\$[A-Za-z_]\w*$/.test(name) &&
+    !!stored &&
+    typeof stored === "object" &&
+    Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
+  return own ? stored : unwrapFieldValue(stored);
+}
+
 type GetFieldValue = (formName: string | undefined, name: string) => unknown;
 type SetFieldValue = (
   formName: string | undefined,
@@ -39,7 +50,7 @@ export function createFieldAccess(
 ): FieldAccess {
   return {
     getFieldValue(formName, name) {
-      if (!formName) return unwrapFieldValue(store.get(name));
+      if (!formName) return readStored(store, name);
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);

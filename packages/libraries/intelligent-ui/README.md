@@ -6,8 +6,14 @@ options and examples a model uses to compose them.
 ## Install
 
 ```sh
-pnpm add @openuidev/intelligent-ui-library
+pnpm add react react-dom @openuidev/intelligent-ui-library @openuidev/react-lang @openuidev/lang-core
 ```
+
+`@openuidev/react-lang` and `@openuidev/lang-core` are peer dependencies, so your app and the library
+share one copy. If your package manager does not install peers (yarn v1, `npm --legacy-peer-deps`),
+also add `zod` and `zustand@4`.
+
+Both OpenUI runtime peers must be at least 1.3.2 and below 2.0.0.
 
 ## Usage
 
@@ -42,7 +48,7 @@ import { Renderer } from "@openuidev/react-lang";
 
 export function IntelligentMessage({ response }: { response: string }) {
   return (
-    <ThemeProvider mode="dark">
+    <ThemeProvider mode="light">
       <Renderer response={response} library={library} />
     </ThemeProvider>
   );
@@ -50,9 +56,10 @@ export function IntelligentMessage({ response }: { response: string }) {
 ```
 
 `ThemeProvider` is optional. It sets the mode and takes `lightTheme` and `darkTheme` overrides.
+It paints no background, so use the mode that matches your page: `mode="dark"` needs a dark page.
 Without a mode it follows a react-components `ThemeProvider` around your app, or light without
-one. In an OpenUI chat (`@openuidev/react-ui`), wrap the chat in `ThemeProvider` with the chat's
-mode: the library can't read react-ui's theme.
+one. An OpenUI chat (`@openuidev/react-ui`) uses that same `ThemeProvider`, so answers in a dark
+chat are dark without one.
 
 `promptOptions` holds the generation rules and examples. To build your own options, spread its
 `examples` and `additionalRules`, which are also exported on their own.

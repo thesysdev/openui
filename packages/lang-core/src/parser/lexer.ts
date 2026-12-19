@@ -209,16 +209,23 @@ export function tokenize(src: string): Token[] {
         }
       }
       const rawString = src.slice(start, i);
+      // If the string is incomplete (streaming), we add a closing quote to parse what we have so far.
+      const validJsonString = isClosed ? rawString : rawString + '"';
       try {
         // Let JavaScript's native JSON parser handle all unescaping (\n, \t, \uXXXX, etc.)
-        // If the string is incomplete (streaming), we add a closing quote to parse what we have so far.
-        const validJsonString = isClosed ? rawString : rawString + '"';
         tokens.push({ t: T.Str, v: JSON.parse(validJsonString) });
       } catch {
         // Fallback if JSON.parse fails (e.g., malformed unicode escape during streaming)
         // Strip the quotes and return the raw text so the UI doesn't crash
         const stripped = rawString.replace(/^"|"$/g, "");
-        tokens.push({ t: T.Str, v: stripped });
+        // A string that spans lines keeps its escapes as written, except \"
+        const multiline = /[\n\r]/.test(stripped);
+        tokens.push({
+          t: T.Str,
+          v: multiline
+            ? stripped.replace(/\\([\s\S])/g, (m, c) => (c === '"' ? '"' : m))
+            : stripped,
+        });
       }
       continue;
     }

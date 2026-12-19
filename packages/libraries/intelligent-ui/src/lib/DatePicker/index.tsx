@@ -1,12 +1,12 @@
 "use client";
 
 import { DatePicker as RCDatePicker } from "@openuidev/react-components";
-import { defineComponent, useStateField } from "@openuidev/react-lang";
+import { defineComponent } from "@openuidev/react-lang";
 import clsx from "clsx";
 import { useState } from "react";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
-import { useFieldName, useFieldRules } from "../controls";
+import { useField, useFieldName, useFieldRules, useFormCheck } from "../controls";
 import { DatePickerSchema } from "./schema";
 
 export * from "./schema";
@@ -24,6 +24,7 @@ const toDate = (text: unknown): Date | undefined => {
   if (typeof text !== "string" || !DATE.test(text)) return undefined;
   const [y, m, d] = text.split("-").map(Number);
   const date = new Date(y, m - 1, d);
+  date.setFullYear(y); // new Date reads a year under 100 as 19xx
   return date.getMonth() === m - 1 ? date : undefined; // rejects 2026-02-30
 };
 
@@ -51,23 +52,45 @@ export const DatePicker = defineComponent({
   props: DatePickerSchema,
   description: 'Dates, min and max are "YYYY-MM-DD". rules takes only required.',
   component: function DatePickerView({ props, statementId }) {
-    const name = useFieldName(props.label, statementId);
-    const field = useStateField(name, props.value);
+    const name = useFieldName(props.label, statementId, "Date");
+    const field = useField(name, props.value);
     const rules = useFieldRules(name, props.rules, field.value);
     // react-components' DatePicker is a popover and owns no open state itself.
     const [isOpen, setIsOpen] = useState(false);
     const [rangeError, setRangeError] = useState<string>();
+    // react-components keeps its own selection while it has none from us: remount to drop a refused pick.
+    const [resets, setResets] = useState(0);
+    const stored = typeof field.value === "string" ? field.value : "";
+    const storedError =
+      stored && !toDate(stored)
+        ? `"${stored}" is not a date`
+        : outOfRange(stored, props.min, props.max);
+    useFormCheck(() => !storedError);
     return (
-      <Field label={props.label} required={rules.required} error={rangeError ?? rules.error}>
+      <Field
+        label={props.label}
+        required={rules.required}
+        error={rangeError ?? storedError ?? rules.error}
+      >
         <RCDatePicker
-          className={clsx(fieldStyles.control, fieldNames.control)}
+          key={resets}
+          className={clsx(
+            fieldStyles.control,
+            fieldNames.control,
+            (rangeError ?? storedError ?? rules.error) && fieldNames.invalid,
+          )}
           mode="single"
           selectedSingleDate={toDate(field.value)}
           setSelectedSingleDate={(date?: Date) => {
+            // A second click on the chosen day deselects it; keep the date, which is in range.
+            if (!date) return setRangeError(undefined);
             const text = toText(date);
             const problem = outOfRange(text, props.min, props.max);
             setRangeError(problem);
-            if (problem) return;
+            if (problem) {
+              if (!toDate(stored)) setResets((n) => n + 1);
+              return;
+            }
             rules.clear();
             field.setValue(text);
           }}

@@ -10,6 +10,7 @@ export * from "./schema";
 export const YouTube = defineComponent({
   name: "YouTube",
   props: YouTubeSchema,
-  description: "Embedded YouTube video by id or URL. Only a video you know exists.",
+  description:
+    "Embedded YouTube video by an id or URL the user or a tool gave; never invent or recall an id. Without one, use no YouTube: say what to search for.",
   component: ({ props }) => <YouTubeView video={str(props.video)} title={str(props.title)} />,
 });

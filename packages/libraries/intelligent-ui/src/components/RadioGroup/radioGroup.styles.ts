@@ -38,6 +38,8 @@ export const radioGroupStyles = {
       gap: 9px;
       min-height: 28px;
       padding: 0;
+      /* react-components clips here, which cut the focus ring. */
+      overflow: visible;
     }
     & .openui-radio-item {
       width: 17px;
@@ -45,8 +47,15 @@ export const radioGroupStyles = {
       margin: 0;
       --_openui-radio-item-stroke: ${tokens.muted};
       --_openui-radio-item-fill: transparent;
-      --_openui-radio-item-inner: transparent;
       --_openui-radio-item-hover-inner: ${tokens.hover};
+    }
+    /* Hover is react-components' own: the inner dot fills. */
+    & .openui-radio-item:not(:hover) {
+      --_openui-radio-item-inner: transparent;
+    }
+    & .openui-radio-item:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
     }
     & .openui-radio-item[data-state="checked"] {
       --_openui-radio-item-stroke: ${tokens.ink};
@@ -89,7 +98,13 @@ export const radioGroupStyles = {
     & .openui-option-cards-card {
       box-sizing: border-box;
       padding: 14px 16px;
+    }
+    & .openui-option-cards-card:not(:hover) {
       border-color: ${tokens.border};
+    }
+    & .openui-option-cards-card:focus-visible {
+      outline: 2px solid ${tokens.focus};
+      outline-offset: 2px;
     }
     & .openui-option-cards-card[aria-checked="true"] {
       border-color: ${tokens.ink};
@@ -152,6 +167,9 @@ export const radioGroupStyles = {
       border-color: ${tokens.ink};
       background: ${tokens.ink};
       color: ${tokens.onInk};
+    }
+    &[data-selected] .openui-intelligent-radio-group-description {
+      color: color-mix(in srgb, currentColor 72%, transparent);
     }
     &:has(:focus-visible) {
       outline: 2px solid ${tokens.focus};

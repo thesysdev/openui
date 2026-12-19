@@ -1,4 +1,5 @@
 import { css } from "@openuidev/react-components";
+import { containerSizedBody } from "../../shared/flow.styles";
 import { tokens } from "../../shared/tokens";
 
 export const names = {
@@ -16,16 +17,20 @@ export const quoteStyles = {
     gap: 4px;
     margin: 0;
     padding: 14px 16px;
-    border-left: 3px solid ${tokens.ink};
-    border-radius: 0 12px 12px 0;
+    border-inline-start: 3px solid ${tokens.ink};
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
     background: ${tokens.surface};
   `,
   text: css`
     margin: 0;
     font-size: 16px;
     line-height: 1.6;
+    overflow-wrap: anywhere;
+    ${containerSizedBody(".openui-intelligent-quote > &")}
   `,
   cite: css`
+    overflow-wrap: anywhere;
     color: ${tokens.muted};
     font-size: 13px;
     font-style: normal;

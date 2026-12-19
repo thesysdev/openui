@@ -81,3 +81,18 @@ export const cardSizedType = (scope: string) => `
     line-height: 22px;
   }
 `;
+
+const CARD = ".openui-intelligent-card";
+const FLOW_CELLS = [".openui-intelligent-grid", ".openui-intelligent-carousel-item"];
+
+/** Markdown, Quote and Label take the size Text has in a Card, Popover or Table cell. */
+export const containerSizedBody = (self: string) => `
+  ${CARD} &,
+  .openui-intelligent-popover &,
+  .openui-table-cell & {
+    font-size: inherit;
+  }
+  ${[`${CARD} > ${self}`, ...FLOW_CELLS.map((cell) => `${CARD} ${cell} > ${FLOW} > ${self}`)].join(",\n  ")} {
+    font-size: 15px;
+  }
+`;

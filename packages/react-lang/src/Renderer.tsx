@@ -248,6 +248,7 @@ function RenderNodeInner({ el, Comp }: { el: ElementNode; Comp: ComponentRendere
       props={el.props}
       renderNode={renderNode}
       statementId={el.statementId}
+      componentId={el.componentId}
       bindSource={bindSource}
     />
   );

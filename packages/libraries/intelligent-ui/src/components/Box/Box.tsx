@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
-import { onColor } from "../../shared/color";
+import { onColor, onColorClass } from "../../shared/color";
 import { names as flowNames, flowStyles } from "../../shared/flow.styles";
 import {
   type Align,
@@ -69,8 +69,13 @@ const Box = forwardRef<HTMLDivElement, BoxProps>(
         ref={ref}
         className={clsx(
           names.root,
+          flex != null && names.flex,
+          flex == null && typeof width === "number" && names.fixed,
           row ? [rowStyles.root, rowNames.root] : [colStyles.root, colNames.root],
+          !row && align === "center" && colNames.center,
+          !row && align === "end" && colNames.end,
           !row && gap == null && [flowStyles.root, flowNames.root],
+          onColorClass(background),
           className,
         )}
         style={{

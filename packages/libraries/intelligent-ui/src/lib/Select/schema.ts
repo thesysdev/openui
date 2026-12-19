@@ -4,7 +4,7 @@ import { options } from "../controls";
 import { rulesSchema } from "../schemas";
 
 export const SelectSchema = z.object({
-  value: reactive(z.string()),
+  value: reactive(z.string().optional()),
   options,
   label: z.string().optional(),
   placeholder: z.string().optional(),

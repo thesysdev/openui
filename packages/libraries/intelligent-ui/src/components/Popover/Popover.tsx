@@ -32,7 +32,7 @@ export interface PopoverProps {
  */
 export function Popover({ trigger, children }: PopoverProps) {
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const [at, setAt] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -49,18 +49,21 @@ export function Popover({ trigger, children }: PopoverProps) {
   const close = (refocus: boolean) => {
     setOpen(false);
     setAt(null);
-    if (refocus) button.current?.focus();
+    if (refocus) button.current?.focus({ preventScroll: true });
   };
 
   useBrowserLayoutEffect(() => {
     if (!open || !button.current || !panel.current) return;
     const r = button.current.getBoundingClientRect();
     const { width, height } = panel.current.getBoundingClientRect();
-    const fitsBelow = r.bottom + GAP + height <= window.innerHeight - EDGE;
-    const fitsAbove = r.top - GAP - height >= EDGE;
-    const top = !fitsBelow && fitsAbove ? r.top - GAP - height : r.bottom + GAP;
+    const below = window.innerHeight - EDGE - r.bottom - GAP;
+    const above = r.top - GAP - EDGE;
+    // When it fits on neither side, it goes where there is more room and scrolls.
+    const up = height > below && (height <= above || above > below);
+    const maxHeight = Math.max(up ? above : below, 0);
+    const top = up ? r.top - GAP - Math.min(height, maxHeight) : r.bottom + GAP;
     const left = Math.min(Math.max(EDGE, r.left), window.innerWidth - width - EDGE);
-    setAt({ left: Math.max(EDGE, left), top });
+    setAt({ left: Math.max(EDGE, left), top, maxHeight });
   }, [open]);
 
   useEffect(() => {
@@ -74,7 +77,8 @@ export function Popover({ trigger, children }: PopoverProps) {
       if (!panel.current?.contains(target) && !button.current?.contains(target)) close(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close(true);
+      // Nested calendars and menus handle Escape first.
+      if (event.key === "Escape" && !event.defaultPrevented) close(true);
     };
     const onScroll = (event: Event) => {
       // Capturing sees every scroll on the page, including a table or carousel inside the panel.
@@ -82,11 +86,11 @@ export function Popover({ trigger, children }: PopoverProps) {
       close(!!panel.current?.contains(document.activeElement));
     };
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
@@ -97,7 +101,7 @@ export function Popover({ trigger, children }: PopoverProps) {
         ref={button}
         id={triggerId}
         type="button"
-        className={clsx(popoverStyles.trigger, names.trigger)}
+        className={clsx(popoverStyles.trigger, names.trigger, unnamed && popoverStyles.iconTrigger)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -112,21 +116,38 @@ export function Popover({ trigger, children }: PopoverProps) {
             ref={panel}
             id={panelId}
             role="dialog"
+            data-openui-overlay-root=""
             aria-labelledby={triggerId}
             tabIndex={-1}
             className={clsx(popoverStyles.panel, names.panel, portalThemeClassName)}
             // Measured first (hidden), then placed: see the layout effect above.
-            style={at ? { left: at.left, top: at.top } : { left: 0, top: 0, visibility: "hidden" }}
+            style={
+              at
+                ? { left: at.left, top: at.top, maxHeight: at.maxHeight }
+                : { left: 0, top: 0, visibility: "hidden" }
+            }
             data-theme={
               button.current?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined
             }
             onKeyDown={(event) => {
-              if (event.key !== "Tab" || !panel.current) return;
+              const root = panel.current;
+              if (event.key !== "Tab" || !root) return;
+              // Only real tab stops: a radio group or segmented control is one stop, its chosen option.
               const focusable = [
-                ...panel.current.querySelectorAll<HTMLElement>(
+                ...root.querySelectorAll<HTMLElement>(
                   "a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])",
                 ),
-              ];
+              ].filter(
+                (el) =>
+                  el.tabIndex >= 0 &&
+                  !el.matches(":disabled") &&
+                  !(
+                    el instanceof HTMLInputElement &&
+                    el.type === "radio" &&
+                    !el.checked &&
+                    root.querySelector(`input[name="${CSS.escape(el.name)}"]:checked`)
+                  ),
+              );
               const first = focusable[0] ?? panel.current;
               const last = focusable[focusable.length - 1] ?? panel.current;
               const leaving = event.shiftKey

@@ -35,6 +35,22 @@ export const textStyles = {
     & > .openui-intelligent-badge {
       vertical-align: 0.1em;
     }
+    /* Text inside sits on the line's baseline; only an icon needs the offset. */
+    &:has(> .openui-intelligent-link) {
+      vertical-align: baseline;
+    }
+    &:has(> .openui-intelligent-badge) {
+      vertical-align: baseline;
+    }
+    &:has(> .openui-intelligent-popover-trigger) {
+      vertical-align: baseline;
+    }
+    &:has(> .openui-intelligent-popover-trigger[aria-label]) {
+      vertical-align: -0.15em;
+    }
+    &:has(> .openui-intelligent-math) {
+      vertical-align: baseline;
+    }
   `,
   size: {
     xs: css`
@@ -65,6 +81,12 @@ export const textStyles = {
       font-weight: 640;
     `,
   },
+  /* WebKit's line clamp can draw an ellipsis inside an inline badge. */
+  singleLine: css`
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  `,
   clamp: css`
     display: -webkit-box;
     -webkit-box-orient: vertical;

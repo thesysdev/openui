@@ -1,11 +1,15 @@
 import { css } from "@openuidev/react-components";
-import { cardSizedType } from "../../shared/flow.styles";
+import { cardSizedType, names as flowNames } from "../../shared/flow.styles";
 import { tokens } from "../../shared/tokens";
 
 const TITLES = [".openui-intelligent-title--size-sm", ".openui-intelligent-title--size-md"];
 const CTA = [
   ".openui-intelligent-button:last-child",
   ".openui-intelligent-row:last-child:has(> .openui-intelligent-button)",
+];
+const CTA_AFTER = [
+  ".openui-intelligent-button:last-child",
+  ".openui-intelligent-row:last-child > .openui-intelligent-button",
 ];
 const SUBTITLES = [".openui-intelligent-caption", ".openui-intelligent-text"];
 const OPENERS = TITLES.flatMap((title) => [
@@ -64,9 +68,11 @@ export const cardStyles = {
     ${CTA.map((cta) => `&&& > ${cta}`).join(", ")} {
       margin-top: auto;
     }
-    ${CTA.map((cta) => `&&& > :has(+ ${cta})`).join(", ")} {
+    ${CTA_AFTER.map(
+      (cta) => `&&&.${flowNames.root} > :has(+ ${cta}) {
       margin-bottom: ${tokens.spaceGroup};
-    }
+    }`,
+    ).join("\n    ")}
   `,
   variant: {
     outline: css`

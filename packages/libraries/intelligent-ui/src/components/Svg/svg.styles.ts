@@ -11,6 +11,10 @@ export const svgStyles = {
     height: auto;
     margin-inline: auto;
     overflow: visible;
+    /* Labels may hang off the sides; shapes far above or below would cover the blocks around. */
+    clip-path: inset(-24px -100vw);
     color: ${tokens.ink};
+    /* Coordinates run left to right whatever the page direction, so a label stays where it was drawn. */
+    direction: ltr;
   `,
 };

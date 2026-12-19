@@ -41,6 +41,13 @@ export const badgeStyles = {
       align-self: center;
       flex: none;
     }
+    .openui-intelligent-col--center > &.openui-tag,
+    .openui-intelligent-flashcard-face > &.openui-tag {
+      align-self: center;
+    }
+    .openui-intelligent-col--end > &.openui-tag {
+      align-self: flex-end;
+    }
   `,
   icon: css`
     margin-left: -2px;
