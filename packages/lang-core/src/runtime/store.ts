@@ -57,8 +57,11 @@ export function createStore(): Store {
   }
 
   function set(name: string, value: unknown, options?: { pristine?: boolean }): void {
-    if (options?.pristine) pristine.add(name);
-    else pristine.delete(name);
+    if (options?.pristine) {
+      pristine.add(name);
+      // A reset formula reads its inputs as they are now, not as they were at parse.
+      if (formulas?.[name]) value = formulas[name].read();
+    } else pristine.delete(name);
     const existing = state.get(name);
     if (Object.is(existing, value)) return;
     // Shallow-compare plain objects (form data)
