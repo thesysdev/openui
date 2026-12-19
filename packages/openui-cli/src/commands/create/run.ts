@@ -176,7 +176,23 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
   // thing left before the dev server can start.
   tel.trackEnvResolutionStarted({ template, ai_setup: aiSetup });
   const envResult = await resolveCloudEnv(name, options, interactive, agent, tel);
-  if (envResult.envWritten) await writeEnv(targetDir, envResult);
+  if (envResult.envWritten) {
+    try {
+      await writeEnv(targetDir, envResult);
+    } catch (err) {
+      const properties = cliErrorProperties(err, {
+        failure_stage: "environment_write",
+        error_class: "filesystem",
+        error_code: "WRITE_FAILED",
+      });
+      throw new CreateError(
+        properties.failure_stage,
+        err instanceof Error ? err.message : String(err),
+        properties.error_class,
+        properties.error_code,
+      );
+    }
+  }
   tel.trackEnvResolved({
     template,
     ai_setup: aiSetup,

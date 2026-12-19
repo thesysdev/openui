@@ -12,7 +12,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_TICK, minPlotWidth, wrappedLabelWidth } from "../../../shared/chartHelpers";
+import {
+  AXIS_TICK,
+  minPlotWidth,
+  wrappedLabelWidth,
+  yAxisWidth,
+} from "../../../shared/chartHelpers";
 import { formatValue, type ValueFormat } from "../../../shared/format";
 import { useWidth } from "../../../shared/hooks";
 import { toNumbers, toStrings } from "../../../shared/values";
@@ -210,7 +215,7 @@ export function Waterfall(props: WaterfallProps) {
               axisLine={false}
               tick={AXIS_TICK}
               tickCount={5}
-              width={56}
+              width={yAxisWidth([], [], props.format, levels)}
               domain={[domainMin, "auto"]}
               allowDataOverflow
               tickFormatter={(value: number) => formatValue(value, props.format, { axis: true })}

@@ -37,27 +37,28 @@ You define the components. The model decides how to combine them for each reques
 
 1. **Define your component library:** the components the model can use to generate UI.
 2. **Generate the system prompt:** OpenUI turns the library into instructions for the model.
-3. **Call a model:** through [OpenUI Gateway](/docs/gateway) (recommended), which validates and fixes the generation as it streams, or directly with your own provider, using [Autofix](/docs/autofix) to repair invalid output.
+3. **Call a model:** use any provider, or [OpenUI Gateway](/docs/gateway) (recommended), which keeps every generation valid as it streams.
 4. **Render the stream:** the `Renderer` draws each component as its line arrives.
 
 See it end to end in [Getting Started](/docs/getting-started).
 
 ## What's in OpenUI
 
-OpenUI gives you the tools to build Generative UI into your application and run it reliably in production.
+OpenUI is free and open source, and runs anywhere. OpenUI Cloud adds the tools to keep it reliable and to see how users respond.
 
 To build Generative UI:
 
 - **[OpenUI Lang](/docs/openui-lang):** Describes interfaces with your own components. Models generate it in less than half the tokens of JSON-based formats, and the renderer displays it progressively as it streams.
 - **[Agent Interface](/docs/agent/getting-started/introduction):** A React SDK for a complete chat interface, with threads, streaming messages, tool activity, and generated components. Connect it to your existing agent backend, or add the renderer to assistant-ui, CopilotKit, or your own chat UI instead.
 
-To run it in production:
+**OpenUI Cloud** (optional):
 
-- **[Gateway](/docs/gateway):** OpenRouter for Generative UI. One API for models across providers, with automatic failover when a provider is unavailable and Autofix built in to correct invalid OpenUI Lang as it streams.
-- **[Autofix](/docs/autofix):** Repairs invalid OpenUI Lang after generation with one API call. Keep your existing model provider, inference setup, and agent framework.
-- **[Reliability Monitoring](/docs/reliability):** Shows how often generated interfaces fail, which errors recur, and the generation behind each failure. It's enabled automatically with Gateway and Autofix, or through the Observability SDK with your own inference.
+- **[Gateway](/docs/gateway):** One OpenAI-compatible endpoint to hundreds of models. Autofix is on by default, every error is tracked in Reliability, and every session is ready for Review.
+- **[Autofix](/docs/autofix):** Fixes broken generations from any model before users see them, for teams that keep their own inference.
+- **[Reliability](/docs/reliability):** Shows how often generations fail, which errors recur, and the generation behind each failure.
+- **[Review](/docs/review):** Shows every session your users had, with annotations and traces.
 
-Learn about correction and monitoring options in [OpenUI in production](/docs/production).
+Most teams start with Gateway. See [OpenUI Cloud](/docs/production) to choose a path.
 
 ## Integrations
 

@@ -29,8 +29,8 @@ import { DEFAULT_CHART_HEIGHT } from "../../utils/constants";
 import { getDataKeys, toChartData } from "../../utils/dataUtils";
 import { buildColumnKeys } from "../../utils/heatmapUtils";
 import { parseLineHeight } from "../../utils/labelWrap";
+import { layoutNumericXTicks } from "../../utils/layoutNumericXTicks";
 import { useChartPalette } from "../../utils/paletteUtils";
-import { numberTickFormatter } from "../../utils/styleUtils";
 import { useCanvasContextForLabelSize } from "../core/useCanvasContextForLabelSize";
 import { useChartShell } from "../core/useChartShell";
 import { useSeriesVisibility } from "../core/useSeriesVisibility";
@@ -40,12 +40,9 @@ import { useSeriesVisibility } from "../core/useSeriesVisibility";
  * against the container edge. Kept SMALL — smaller than the category label's
  * left padding — so the leftmost gridline sits in the label's PADDING, never
  * through its text (the bug a bigger inset caused). Edge tick-label clipping is
- * handled by `NumericXAxis edgeAlign`, NOT by insetting the scale.
+ * handled by aligning the edge labels inward.
  */
 const AXIS_PAD = 2;
-/** Minimum px between value ticks — matched to `NumericXAxis`/`VerticalGrid` so
- *  the shared scale produces the same ticks in the grid and the bottom axis. */
-const TICK_MIN_SPACING = 60;
 
 /** One rendered bar (a whole grouped bar, or one segment of a stacked bar). */
 export interface HorizontalBar {
@@ -117,7 +114,7 @@ export interface HorizontalBarRow {
  * - `legendRef`, `containerStyle` — wire the legend + container.
  * - `dataKeys` (visible series), `colors` (parallel to `dataKeys`),
  *   `legendItems` (ALL series), `labelHeight` (measured band height).
- * - `valueScale` (zero-anchored, `.nice()`), `ticks`, `formatTick`.
+ * - `valueScale` (zero-anchored, `.nice()`), `ticks`.
  * - `rows` (one `HorizontalBarRow` per category, data order), `rowOffsets`,
  *   `groupHeight` (uniform row height, for the hover crosshair band),
  *   `snapPositions`, `contentHeight` (raw), `svgHeight` (drawn, incl. pad),
@@ -239,10 +236,10 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
     () => scaleLinear().domain([domainMin, domainMax]).nice().range([AXIS_PAD, rightEdge]),
     [domainMin, domainMax, rightEdge],
   );
-  const ticks = useMemo(() => {
-    const tickCount = Math.max(2, Math.floor(chartWidth / TICK_MIN_SPACING));
-    return valueScale.ticks(tickCount);
-  }, [valueScale, chartWidth]);
+  const ticks = useMemo(
+    () => layoutNumericXTicks(valueScale, chartWidth, context, true),
+    [valueScale, chartWidth, context],
+  );
 
   // --- Per-row layout (all delegated to the geometry module) ---
   const rowCount = data.length;
@@ -471,7 +468,6 @@ export function useHorizontalBarChartOrchestrator<T extends BarChartData>(
 
     valueScale,
     ticks,
-    formatTick: numberTickFormatter,
 
     rows,
     rowOffsets,

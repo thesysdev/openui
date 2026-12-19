@@ -11,6 +11,7 @@ import clsx from "clsx";
 import React, { memo, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { useLayoutContext } from "../../context/LayoutContext";
 import { ScrollVariant, useScrollToBottom } from "../../hooks/useScrollToBottom";
+import { safeMatchMedia } from "../../utils/browserApis";
 import {
   getLastAssistantMessageId,
   getMatchedRendererActivities,
@@ -575,7 +576,7 @@ function useUserMessageSendAnimation(
       ?.closest(".openui-agent-thread-chat-panel")
       ?.querySelector<HTMLElement>(".openui-agent-thread-composer__input-wrapper");
     if (!bubble || !composer || typeof bubble.animate !== "function") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (safeMatchMedia("(prefers-reduced-motion: reduce)")?.matches) return;
 
     // Hide now, start two frames later: the scroll anchor measures the bubble's
     // resting position in a passive effect, and a transform would skew it.

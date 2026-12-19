@@ -2,6 +2,7 @@ import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineCollections, defineConfig, defineDocs } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
+import { remarkLanguageCodeTabs } from "./lib/remark-language-code-tabs";
 
 const docsPageSchema = pageSchema.extend({
   // Search title for <title>; the H1 and sidebar keep `title`.
@@ -51,4 +52,8 @@ export const blogPosts = defineCollections({
 
 export default defineConfig({
   plugins: [lastModified()],
+  mdxOptions: {
+    // Before Fumadocs' remarkCodeTab, so TypeScript + Python tab runs get the language picker.
+    remarkPlugins: (defaults) => [remarkLanguageCodeTabs, ...defaults],
+  },
 });

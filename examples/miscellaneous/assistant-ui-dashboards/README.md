@@ -22,7 +22,7 @@ Optional settings in `.env.local` (see `.env.example`):
 
 - `GITHUB_TOKEN`: raises GitHub's limit from 60 to 5,000 requests an hour. No scopes needed.
 - `OPENUI_MODEL`: the chat model. Default `google/gemini-4-neon-free`.
-- `OPENUI_DASHBOARD_MODEL`: the model that builds dashboards. Default `google/gemini-4-neon-free`.
+- `OPENUI_DASHBOARD_MODEL`: the model that builds dashboards. Default `google/gemini-4-neon-free` with `reasoningEffort: "low"`.
 - `THESYS_BASE_URL`: another OpenUI Cloud deployment, such as a local stack at `http://localhost:3102`. Set it before `npm run dev` or `npm run build`.
 
 Try:

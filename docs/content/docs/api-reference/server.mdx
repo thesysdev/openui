@@ -11,6 +11,8 @@ description: API reference for OpenUIClient on your server, covering conversatio
 
 Import everything from `@openuidev/server`.
 
+For Python servers, [`openui-server`](/docs/api-reference/server-python) has the same calls at the same version. Its Autofix is for Chat Completions.
+
 ## Install
 
 ```bash tab="pnpm" tab-group="pkg"
@@ -89,7 +91,7 @@ function createFrontendToken(
 ```
 
 - `token` is `fct_…`, and `expires_at` is in unix seconds. `OpenUICloudProvider` reads this shape.
-- `userId` is required. A user has up to 10 `groupIds`, each up to 64 characters. A change shows on the next token.
+- `userId` is required. A user has up to 10 `groupIds`, each up to 96 characters. A change shows on the next token.
 
 See [Authentication](/docs/dashboards/authentication).
 
@@ -262,6 +264,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD. Weeks start on Monday.",
 });
@@ -356,13 +359,73 @@ interface ExecutionContext {
 }
 ```
 
-- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds. Once generation starts, they resolve with the tool response: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. Later failures show in the renderer. With `{ stream: true }`, they yield a message once the dashboard has an id, and a last one once it's saved or failed: return the last one.
+- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they resolve with a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, resolves the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, throw `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` throws `invalid_input` at once, as does a context without a `userId`. With `{ stream: true }`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one.
 - `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
-- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. Each is `{ name, description, inputSchema, execute }`, and `inputSchema` is both a JSON Schema and a Standard Schema. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. With `stream: true`, each `execute` is an async generator function: it yields its messages and returns the last, which the model reads. Create and edit yield each message as `create` with `stream: true` does, and get yields its one result. Use it with frameworks that support tool streaming, such as the AI SDK and LangChain (LangGraph's `tools` stream mode): they pass each message on, so the renderer shows the build at once. Leave it off for frameworks that expect `execute` to return the result. `signal` cancels every call, as well as the framework's own signal. A failure throws OpenUI Cloud's `OpenUIApiError` as is.
+- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. Each is `{ name, description, inputSchema, execute }`, and `inputSchema` is both a JSON Schema and a Standard Schema. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. With `stream: true`, each `execute` is an async generator function: it yields its messages and returns the last, which the model reads. Create and edit yield each message as `create` with `stream: true` does, and get yields its one result. Use it with frameworks that support tool streaming, such as the AI SDK and LangChain (LangGraph's `tools` stream mode): they pass each message on, so the renderer shows the build at once. Leave it off for frameworks that expect `execute` to return the result. `signal` cancels every call, as well as the framework's own signal. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals throw OpenUI Cloud's `OpenUIApiError` as is.
 - **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeoutMs` covers the whole run: default 60 seconds. Failures throw `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
 
 See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+
+## Search
+
+### `openui.search`
+
+Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK.
+
+```ts
+const { results } = await openui.search.web({ query: "OpenUI generative UI", numResults: 5 });
+const { results: images } = await openui.search.images({ query: "espresso cup" });
+
+// web_search and image_search, for your agent
+const tools = openui.search.tools();
+```
+
+```ts
+interface Search {
+  web(
+    params: {
+      query: string;
+      numResults?: number;
+      includeDomains?: string[];
+      userLocation?: string;
+    },
+    options?: { signal?: AbortSignal },
+  ): Promise<{ query: string; results: WebSearchResult[] }>;
+  images(
+    params: { query: string; numResults?: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<{ query: string; results: ImageSearchResult[] }>;
+  tools(options?: {
+    numResults?: number;
+    signal?: AbortSignal;
+  }): Record<"web_search" | "image_search", SearchTool>;
+}
+
+interface WebSearchResult {
+  title: string;
+  url: string;
+  text?: string;
+  publishedDate?: string;
+  author?: string;
+  image?: string;
+  favicon?: string;
+}
+
+interface ImageSearchResult {
+  title: string;
+  imageUrl: string;
+  pageUrl: string;
+  source: string;
+  width?: number;
+  height?: number;
+  thumbnailUrl?: string;
+  mimeType?: string;
+}
+```
+
+- `numResults` is 1 to 10, default 5. `includeDomains` keeps results to those sites, and `userLocation` is a two-letter country code that favours local results.
+- **`tools`** returns `web_search` and `image_search` for your agent.
 
 ## SDK integrations
 
@@ -610,13 +673,13 @@ Every error has a `code` string, and `status` when there's an HTTP status to rep
 | Class                | Thrown by                                                                      |
 | :------------------- | :----------------------------------------------------------------------------- |
 | `OpenUIApiError`     | The client, `artifacts`, `conversations`, dashboards and `createFrontendToken` |
-| `ToolExecutionError` | `interpreter.execute`, and a bad `context` on any dashboard call               |
+| `ToolExecutionError` | `interpreter.execute`                                                          |
 | `AutofixError`       | Autofix; see [Autofix errors](#autofix-errors)                                 |
 
 | `code`             | `status`      | When                                                                                     |
 | :----------------- | :------------ | :--------------------------------------------------------------------------------------- |
 | `missing_api_key`  | none          | No API key: pass `apiKey` or set `THESYS_API_KEY`                                        |
-| `invalid_input`    | none or `400` | A bad argument, caught before any request                                                |
+| `invalid_input`    | `400`         | A bad argument, caught before any request                                                |
 | `invalid_library`  | none          | `defineDashboard` couldn't build a prompt from `library`                                 |
 | `invalid_response` | `502`         | The Gateway's response couldn't be read                                                  |
 | the Gateway's      | the Gateway's | The Gateway refused the call, such as `404` for an artifact the user can't see, or `429` |
@@ -650,5 +713,6 @@ Types:
 - **Conversations:** `CloudConversation`, `CloudConversationList`, `ConversationMetadata`, `ConversationItem`, `ConversationItemInput`, `ConversationItemList`, `ConversationItemStatus`, `ConversationContentPart`, `ListConversationsParams`, `ListConversationItemsParams`.
 - **Artifacts:** `CloudArtifact`, `CloudArtifactList`, `CloudArtifactShare`, `ListArtifactsParams`, `ShareArtifactParams`, `ArtifactShareTarget`.
 - **Dashboards:** `Dashboard`, `DashboardOptions`, `DataTool`, `ExecutionContext`, `InterpreterRequest`, `McpConfig`, `McpToolClient`, `DashboardTool`, `DashboardTools`, `DashboardToolSchema`, `DashboardToolsOptions`, `DashboardStreamTool`, `DashboardStreamTools`.
+- **Search:** `Search`, `WebSearchParams`, `ImageSearchParams`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `SearchTools`, `SearchToolsOptions`.
 - **SDK integrations:** `ChatConversations`, `LangGraphConversations`, `LangGraphHistoryMessage`, `MessageConversations`, `MessageConversationItems`.
 - **Autofix:** `ChatAutofix`, `AIAutofix`, `AutofixHelpers`, `CreateAutofixParams`, `AutofixInput`, `AutofixStreamInput`, `AutofixResult`, `AutofixDiagnostic`, `AutofixStream`.

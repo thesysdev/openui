@@ -36,6 +36,7 @@ export function Row({ items, height }: RowProps) {
             key={i}
             className={`openui-dashboard-cell ${widthClass(widths[i], "half")}${mediumFill.has(i) ? " openui-dashboard-md-full" : ""}${smallFill.has(i) ? " openui-dashboard-sm-full" : ""}`}
             data-wide-span={grown ? "" : undefined}
+            data-fit={item.fit ? "" : undefined}
             style={
               grown
                 ? ({ "--openui-dashboard-wide-span": wideSpans[i] } as CSSProperties)

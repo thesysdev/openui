@@ -251,6 +251,148 @@ class DevxProcessorTest {
         assertTrue(wrong.errors.any { "not a `val` of type OpenUILibrary" in it.second }, wrong.errors.toString())
     }
 
+    private val libraryFile = """
+        package p
+
+        import androidx.compose.runtime.Composable
+        import com.openui.annotations.OpenUIComponent
+        import com.openui.compose.OpenUILibrary
+
+        @OpenUIComponent @Composable fun Card(title: String) {}
+
+        val AppLibrary: OpenUILibrary = OpenUILibrary(root = CardComponent, components = listOf(CardComponent))
+    """
+
+    /** The library in AppLibrary.kt, [options] in Options.kt, with `openui { library = "AppLibrary"; promptOptions = [name] }`. */
+    private fun withPromptOptions(name: String, options: String, extra: Map<String, String> = emptyMap()) = process(
+        mapOf("src/p/AppLibrary.kt" to libraryFile, "src/p/Options.kt" to "package p\n\nimport com.openui.compose.OpenUIPromptOptions\n\n$options"),
+        mapOf("openui.library" to "AppLibrary", "openui.promptOptions" to name) + extra,
+    )
+
+    @Test
+    fun thePromptOptionsAreFoundInAnyFileOrObjectOfTheModule() {
+        for ((name, options, reference) in listOf(
+            Triple("AppPromptOptions", "val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf(\"Be brief.\"))", "p.OptionsKt.AppPromptOptions"),
+            Triple("AppPromptOptions", "internal val AppPromptOptions: OpenUIPromptOptions by lazy { OpenUIPromptOptions() }", "p.OptionsKt.AppPromptOptions"),
+            Triple("Orders", "object Prompts { val Orders = OpenUIPromptOptions(editMode = true) }", "p.Prompts.Orders"),
+            Triple("p.AppPromptOptions", "val AppPromptOptions = OpenUIPromptOptions()", "p.OptionsKt.AppPromptOptions"),
+        )) {
+            val run = withPromptOptions(name, options)
+            assertEquals(emptyList(), run.errors, options)
+            assertEquals("p.AppLibraryKt.AppLibrary\n", run.generated["exported-library.txt"], options)
+            assertEquals("$reference\n", run.generated["exported-prompt-options.txt"], options)
+        }
+        // Another package, in a file with its own JVM class name.
+        val renamed = process(
+            mapOf("src/p/AppLibrary.kt" to libraryFile,
+                "src/q/Prompts.kt" to "@file:JvmName(\"Prompts\")\npackage q\n\nval AppPromptOptions = com.openui.compose.OpenUIPromptOptions()"),
+            mapOf("openui.library" to "AppLibrary", "openui.promptOptions" to "AppPromptOptions"),
+        )
+        assertEquals(emptyList(), renamed.errors)
+        assertEquals("q.Prompts.AppPromptOptions\n", renamed.generated["exported-prompt-options.txt"])
+    }
+
+    @Test
+    fun eachPromptOptionsMistakeIsABuildErrorNamingTheFix() {
+        fun error(name: String, options: String, extra: Map<String, String> = emptyMap()): String {
+            val run = withPromptOptions(name, options, extra)
+            assertEquals(null, run.generated["exported-prompt-options.txt"], options)
+            // KSP stops generating after an error, so the library's generated types are then missing too.
+            val openui = run.errors.map { it.second }.filter { it.startsWith("OpenUI:") }
+            assertEquals(1, openui.size, run.errors.toString())
+            return openui.single()
+        }
+        val wrong = error("AppPromptOptions", "val AppPromptOptions = listOf(\"Be brief.\")")
+        assertTrue("which is a `kotlin.collections.List`, not an OpenUIPromptOptions" in wrong, wrong)
+        val function = error("AppPromptOptions", "fun AppPromptOptions() = OpenUIPromptOptions()")
+        assertTrue("names the function `AppPromptOptions`; declare a `val AppPromptOptions" in function, function)
+        val private = error("AppPromptOptions", "private val AppPromptOptions = OpenUIPromptOptions()")
+        assertTrue("which is private" in private && "make it internal or public" in private, private)
+        val internalMember = error("Orders", "object Prompts { internal val Orders = OpenUIPromptOptions() }")
+        assertTrue("an internal `val` of an object; make it public" in internalMember, internalMember)
+        val dependency = error("com.openui.compose.LocalOpenUITextStyle", "val Other = OpenUIPromptOptions()")
+        assertTrue("which is a `androidx.compose.runtime.ProvidableCompositionLocal`, not an OpenUIPromptOptions" in dependency, dependency)
+        val field = error("AppPromptOptions", "@JvmField val AppPromptOptions = OpenUIPromptOptions()")
+        assertTrue("which has @JvmField" in field && "remove the annotation" in field, field)
+        val getter = error("AppPromptOptions", "@get:JvmName(\"options\") val AppPromptOptions = OpenUIPromptOptions()")
+        assertTrue("which has @get:JvmName" in getter, getter)
+        val twice = error("Orders", "object A { val Orders = OpenUIPromptOptions() }\nobject B { val Orders = OpenUIPromptOptions() }")
+        assertTrue("names 2 declarations (`p.A.Orders`, `p.B.Orders`); give the full name of one" in twice, twice)
+        val notPublic = error("com.openui.ksp.fixtures.CompiledInternalPromptOptions", "val Other = OpenUIPromptOptions()")
+        assertTrue("which is not public" in notPublic, notPublic)
+        for (companion in listOf("com.openui.ksp.fixtures.CompiledHolder.Companion.Options", "com.openui.ksp.fixtures.CompiledHolder.Options")) {
+            val run = withPromptOptions(companion, "val Other = OpenUIPromptOptions()")
+            // Either an error naming the fix, or not found (a warning): never a reference the export cannot read.
+            assertEquals(null, run.generated["exported-prompt-options.txt"], companion)
+            assertTrue(run.errors.any { "not top-level or in a top-level object" in it.second } || run.warnings.any { "no dependency has a public one" in it }, companion + run.errors + run.warnings)
+        }
+        val dependencyField = error("com.openui.ksp.fixtures.CompiledFieldPromptOptions", "val Other = OpenUIPromptOptions()")
+        assertTrue("which has @JvmField" in dependencyField, dependencyField)
+        val noLibrary = process(mapOf("src/p/Options.kt" to "package p\n\nval AppPromptOptions = com.openui.compose.OpenUIPromptOptions()"),
+            mapOf("openui.promptOptions" to "AppPromptOptions"))
+        assertTrue(noLibrary.errors.single().second.contains("needs the library they go with"), noLibrary.errors.toString())
+    }
+
+    @Test
+    fun aDependencysPromptOptionsAreNamedInFull() {
+        for ((name, reference) in listOf(
+            "com.openui.ksp.fixtures.CompiledPromptOptions" to "com.openui.ksp.fixtures.CompiledKt.CompiledPromptOptions",
+            "com.openui.ksp.fixtures.CompiledLazyPromptOptions" to "com.openui.ksp.fixtures.CompiledKt.CompiledLazyPromptOptions",
+            "com.openui.ksp.fixtures.CompiledPrompts.Orders" to "com.openui.ksp.fixtures.CompiledPrompts.Orders",
+        )) {
+            val run = withPromptOptions(name, "val Other = OpenUIPromptOptions()")
+            assertEquals(emptyList(), run.errors, name)
+            assertEquals("$reference\n", run.generated["exported-prompt-options.txt"], name)
+        }
+    }
+
+    @Test
+    fun theRightTypeWinsOverASameNamedDeclaration() {
+        val run = withPromptOptions("Orders", "object Routes { const val Orders = \"orders\" }\nfun Orders() = 1\nobject Prompts { val Orders = OpenUIPromptOptions() }")
+        assertEquals(emptyList(), run.errors)
+        assertEquals("p.Prompts.Orders\n", run.generated["exported-prompt-options.txt"])
+        val full = withPromptOptions("p.B.Orders", "object A { val Orders = OpenUIPromptOptions() }\nobject B { val Orders = OpenUIPromptOptions() }")
+        assertEquals(emptyList(), full.errors)
+        assertEquals("p.B.Orders\n", full.generated["exported-prompt-options.txt"])
+    }
+
+    @Test
+    fun promptOptionsWhoseTypeNeedsGeneratedCodeAreWrittenAtTheEnd() {
+        // The type is inferred from a call on the generated AppOpenUI: unresolved in the first round.
+        val late = "val Orders = AppOpenUI.let { OpenUIPromptOptions() }"
+        val run = withPromptOptions("Orders", late)
+        assertEquals(emptyList(), run.errors)
+        assertEquals("p.OptionsKt.Orders\n", run.generated["exported-prompt-options.txt"])
+        // They still win over a same-named constant or function, and two are still ambiguous.
+        val named = withPromptOptions("Orders", "object Routes { const val Orders = \"orders\" }\nfun Orders() = 1\nobject Prompts { $late }")
+        assertEquals(emptyList(), named.errors)
+        assertEquals("p.Prompts.Orders\n", named.generated["exported-prompt-options.txt"])
+        val twice = withPromptOptions("Orders", "object A { $late }\nobject B { $late }").errors.map { it.second }.filter { it.startsWith("OpenUI:") }
+        assertTrue(twice.size == 1 && "names 2 declarations" in twice[0], twice.toString())
+    }
+
+    @Test
+    fun aNameFoundNowhereIsAWarningAsForTheLibrary() {
+        // Another variant's source set may declare them (src/debug); openuiExportSpec fails for the variant it exports.
+        for ((name, text) in listOf(
+            "AppPromptOptions" to "this compilation has no `val AppPromptOptions: OpenUIPromptOptions`",
+            "com.example.Nope" to "and no dependency has a public one of that name",
+        )) {
+            val run = withPromptOptions(name, "val Other = OpenUIPromptOptions()")
+            assertEquals(emptyList(), run.errors, name)
+            assertEquals(null, run.generated["exported-prompt-options.txt"], name)
+            assertTrue(run.warnings.any { text in it && "openuiExportSpec will fail for this variant" in it }, run.warnings.toString())
+        }
+    }
+
+    @Test
+    fun aTestCompilationWithoutThePromptOptionsIsNoError() {
+        val run = withPromptOptions("AppPromptOptions", "val Other = OpenUIPromptOptions()", mapOf("openui.compilation" to "test"))
+        assertEquals(emptyList(), run.errors)
+        assertTrue(run.warnings.none { "promptOptions" in it }, run.warnings.toString())
+        assertEquals(null, run.generated["exported-prompt-options.txt"])
+    }
+
     @Test
     fun anExportedLibraryWhoseTypeNeedsTheModuleObjectIsWrittenAtTheEnd() {
         // The val's type is inferred from a call on the generated AppOpenUI, so it resolves only after the

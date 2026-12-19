@@ -62,7 +62,7 @@ const gateway = new OpenAI({
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [
     { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
@@ -77,7 +77,7 @@ Generate an API key and write it to `.env` with the command below. Keep the key 
 npx @openuidev/cli@latest generate-api-key
 ```
 
-Gateway repairs invalid OpenUI Lang as the response streams.
+Gateway fixes invalid OpenUI Lang as it streams, fails over between providers, and tracks every error in Reliability.
 
 ### 4. Render the UI
 
@@ -108,4 +108,4 @@ The renderer displays the interface progressively as the response arrives.
 - **Add a chat interface:** use [Agent Interface](/docs/agent/getting-started/introduction) for a complete chat UI, add OpenUI to [assistant-ui or CopilotKit](/docs/build-agents), or render generated UI in a [custom chat UI](/docs/build-agents/custom-chat-ui).
 - **Go deeper on OpenUI Lang:** learn about [defining components](/docs/openui-lang/defining-components), [system prompts](/docs/openui-lang/system-prompts), and the [renderer](/docs/openui-lang/renderer).
 - **Build for another platform:** render the same OpenUI Lang in [Svelte, Vue, Angular, SwiftUI, or Jetpack Compose](/docs/surfaces).
-- **Run it in production:** read [OpenUI in production](/docs/production), set up [Reliability Monitoring](/docs/reliability), and [deploy your app](/docs/deploy).
+- **Run it in production:** add [OpenUI Cloud](/docs/production) to keep generations reliable and see how users respond.

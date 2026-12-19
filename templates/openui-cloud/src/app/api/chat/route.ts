@@ -58,20 +58,28 @@ export async function POST(request: Request) {
     signal: request.signal,
   });
 
-  const stream = await graph.stream(
-    {
-      messages: [...history.map(coerceMessageLikeToMessage), question],
-      model,
-      conversationId: threadId,
-      turnStart: history.length,
-    },
-    { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },
-  );
+  try {
+    const stream = await graph.stream(
+      {
+        messages: [...history.map(coerceMessageLikeToMessage), question],
+        model,
+        conversationId: threadId,
+        turnStart: history.length,
+      },
+      { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },
+    );
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
-    },
-  });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+      },
+    });
+  } catch (error) {
+    // Show Gateway refusals in the chat, such as a paid model with no credits.
+    return Response.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status: 502 },
+    );
+  }
 }

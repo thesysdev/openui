@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, Tooltip } from "recharts";
 import { seriesColor } from "../../../shared/chartHelpers";
 import { MUTED_COLOR } from "../../../shared/colors";
 import { useCompare } from "../../../shared/compare";
-import { formatValue, isRateFormat, type ValueFormat } from "../../../shared/format";
+import { formatValue, isRateFormat, isRatioFormat, type ValueFormat } from "../../../shared/format";
 import { useWidth } from "../../../shared/hooks";
 import { foldParts, previousShareOf } from "../../../shared/parts";
 import { toNumbers, toStrings } from "../../../shared/values";
@@ -34,8 +34,13 @@ export function Donut(props: DonutProps) {
     .map((label, i) => ({ label, value: values[i] ?? 0 }))
     .filter((part) => part.value > 0);
   const dropped = labels.filter((_, i) => !((values[i] ?? 0) > 0));
-  // Values that are already shares (percent) would print the same number twice.
-  const sharesGiven = isRateFormat(props.format);
+  // Values that are already shares (percent) would print the same number twice. A rate format
+  // only means shares when the parts add up to at most a whole: dollars marked "percent" would
+  // print 612,000%, so they print as plain numbers with their shares beside them.
+  const rate = isRateFormat(props.format);
+  const whole = isRatioFormat(props.format) ? 1 : 100;
+  const sharesGiven = rate && parts.reduce((sum, part) => sum + part.value, 0) <= whole * 1.05;
+  const format: ValueFormat | undefined = rate && !sharesGiven ? "number" : props.format;
   if (!parts.length) return <Empty />;
   // Keep the given order for colour stability; past eight parts, the smallest
   // fold into "Other" so the ring never carries more than eight slices.
@@ -183,7 +188,7 @@ export function Donut(props: DonutProps) {
                     title={
                       sharesGiven
                         ? slice.label
-                        : `${slice.label} · ${formatValue(slice.value, props.format)}`
+                        : `${slice.label} · ${formatValue(slice.value, format)}`
                     }
                     rows={shareRows(
                       slice.color,
@@ -191,7 +196,7 @@ export function Donut(props: DonutProps) {
                       shareBefore(slice.label, shown),
                       compare.label,
                     )}
-                    format={sharesGiven ? props.format : "percent"}
+                    format={sharesGiven ? format : "percent"}
                   />
                 );
               }}
@@ -218,7 +223,7 @@ export function Donut(props: DonutProps) {
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {formatValue(total, props.format)}
+              {formatValue(total, format)}
             </span>
             <span style={{ fontSize: 12, color: "var(--openui-dashboard-ink-muted)" }}>
               {props.centerLabel ?? "Total"}
@@ -235,7 +240,7 @@ export function Donut(props: DonutProps) {
       >
         <PartsLegend
           parts={slices}
-          format={props.format}
+          format={format}
           sharesGiven={sharesGiven}
           active={activeIndex === null ? null : (slices[activeIndex]?.label ?? null)}
           onHover={(label) =>

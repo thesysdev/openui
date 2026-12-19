@@ -37,11 +37,13 @@ export const POST: RequestHandler = async ({ request }) => {
 
     // Wait for the first chunk, so a rejected key or rate limit returns as an HTTP error the chat
     // can show instead of failing mid-stream.
+    // The stream gets only the chunks emitted after it is made, so make it before waiting.
+    const stream = runner.toReadableStream();
     await Promise.race([runner.emitted("chunk"), runner.done()]);
 
     // Every completion's chunks, one JSON object per line. The Stop button cancels this stream,
     // which aborts the run.
-    return new Response(runner.toReadableStream(), {
+    return new Response(stream, {
       headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache, no-transform" },
     });
   } catch (error) {

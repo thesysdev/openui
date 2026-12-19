@@ -1,23 +1,26 @@
-export const DEFAULT_MODEL = "google/gemini-3.6-flash-free";
+export const DEFAULT_MODEL = "google/gemini-4-hydrogen-free";
 
 /** Model ids the Cloud Eve agent accepts via `OPENUI_MODEL`. */
 export const MODEL_IDS = [
+  "google/gemini-4-hydrogen-free",
+  "google/gemini-4-neon-free",
+  "google/gemini-4-carbon-free",
+  "openai/gpt-6.2-astra",
+  "openai/gpt-6.2-sol",
+  "openai/gpt-6.1-terra",
+  "openai/gpt-6.1-sol",
+  "openai/gpt-6-luna",
+  "openai/gpt-6-sol",
+  "openai/gpt-6-astra",
+  "anthropic/claude-haiku-5.5",
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-opus-5.5",
+  "anthropic/claude-opus-5",
   "anthropic/claude-sonnet-5",
-  "anthropic/claude-sonnet-4.6",
-  "anthropic/claude-opus-4-7",
-  "openai/gpt-5.5",
-  "openai/gpt-5.4",
-  "openai/gpt-5.4-mini",
-  "openai/gpt-5.2",
-  "openai/gpt-5.1",
-  "openai/gpt-5",
-  "google/gemini-3.6-flash",
-  "google/gemini-3.5-flash",
-  "google/gemini-3.1-pro-preview",
-  "google/gemini-3.1-pro-free",
-  "google/gemini-3.1-flash-lite-free",
-  "google/gemini-3.6-flash-free",
-  "google/gemini-3.5-flash-free",
+  "google/gemini-4-neon",
+  "google/gemini-4-hydrogen",
+  "google/gemini-4-carbon",
+  "google/gemini-4-argon",
 ] as const;
 
 const MODEL_ID_SET = new Set<string>(MODEL_IDS);

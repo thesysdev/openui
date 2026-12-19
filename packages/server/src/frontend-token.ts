@@ -7,7 +7,7 @@ export interface CreateFrontendTokenParams {
   userId: string;
   /**
    * The user's groups, from your system: artifacts shared with them are readable too.
-   * Up to 10, each up to 64 characters. A change shows on the next token.
+   * Up to 10, each up to 96 characters. A change shows on the next token.
    */
   groupIds?: string[];
 }

@@ -114,7 +114,7 @@ Only variables prefixed with `PUBLIC_` are bundled into the app. Never put the p
 
 ```
 THESYS_API_KEY=sk-th-...
-# OPENUI_MODEL=openai/gpt-5
+# OPENUI_MODEL=openai/gpt-6.2-sol
 ```
 
 The default model is `google/gemini-3.6-flash-free`. `OPENUI_GATEWAY_URL` points the route at another Gateway deployment.

@@ -27,10 +27,10 @@ includeBuild("../openui/packages/libraries/intelligent-ui-kotlin")   // the path
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("com.openui") version "1.3.1"
 }
 dependencies {
-    implementation("com.openui:openui-intelligent-ui:1.3.0")
+    implementation("com.openui:openui-intelligent-ui:1.3.1")
 }
 ```
 
@@ -120,9 +120,10 @@ with `rememberOpenUIState(saved)` and `onStateUpdate`, as the runtime's README s
 
 ## Export the spec for your backend
 
-The library exports its spec and nothing else, as any OpenUI for Kotlin library does: no prompt and
-no prompt options. The backend builds the prompt from the spec with lang-core's
-`generateSystemPrompt` (see the runtime's README, "Export the spec + backend").
+The library exports its spec with its prompt options, `IntelligentUIPromptOptions` (the
+TypeScript library's rules and examples, less the clause that names HtmlView). The backend builds the
+prompt from both with lang-core's `generateSystemPrompt` (see the runtime's README, "Export the spec +
+backend").
 
 ```sh
 ./gradlew :openui-intelligent-ui:openuiExportSpec     # writes openui-intelligent-ui/build/openui/openui-spec.json
@@ -131,11 +132,19 @@ no prompt options. The backend builds the prompt from the spec with lang-core's
 `-Popenui.specFile=...` sets the path. The Android module has the same task and writes the same
 file. In code the same JSON is `OpenUILibrary.IntelligentUI.specJson`. An app that extends the
 library exports its own: `val AppLibrary = OpenUILibrary.IntelligentUI.extend(...)` with
-`openui { library = "AppLibrary" }`, then `./gradlew :app:openuiExportSpec`.
+`openui { library = "AppLibrary" }`, then `./gradlew :app:openuiExportSpec`. To export the prompt options
+with it, name them in the same block: the library's own by their full name, or your own `val` (in any
+file of the module) that adds to them:
 
-Use this spec, not upstream's JS package, which offers YouTube and HtmlView. For prompt options,
-take upstream's `promptOptions` on the backend, less the clause naming HtmlView (see
-`fixtures/reference.mjs`).
+```kotlin
+// build.gradle.kts: openui { library = "AppLibrary"; promptOptions = "com.openui.intelligentui.IntelligentUIPromptOptions" }
+
+// Or with your own rules:
+val AppPromptOptions = IntelligentUIPromptOptions.with { additionalRules += "Never make up orders." }
+// build.gradle.kts: openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }
+```
+
+Use this spec, not upstream's JS package, which offers YouTube and HtmlView.
 
 ## Components
 

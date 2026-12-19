@@ -91,7 +91,14 @@ export const useCanvasContextForLabelSize = (scopeRef?: React.RefObject<HTMLElem
       "-0.01em";
 
     const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d")!;
+    const context = canvas.getContext("2d");
+    // No 2D canvas (jsdom): measure as zero width, like the server stub.
+    if (!context) {
+      return {
+        measureText: () => ({ width: 0 }),
+        font,
+      } as unknown as CanvasRenderingContext2D;
+    }
     context.font = font;
     // Rendered ticks also carry the theme's letter-spacing; canvas measureText
     // ignores it unless set explicitly. Supported in all evergreen browsers;

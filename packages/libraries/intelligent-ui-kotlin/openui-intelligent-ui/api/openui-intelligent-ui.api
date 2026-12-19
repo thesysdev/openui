@@ -1943,6 +1943,10 @@ public final class com/openui/intelligentui/PressableKt {
 	public static final fun OIUPressable (Ljava/util/List;Landroidx/compose/ui/Modifier;Lcom/openui/compose/OpenUIActionPlan;Ljava/lang/Boolean;Ljava/lang/Double;Lcom/openui/intelligentui/OIUColor;Lcom/openui/intelligentui/OIURadius;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/openui/intelligentui/PromptOptionsKt {
+	public static final fun getIntelligentUIPromptOptions ()Lcom/openui/compose/OpenUIPromptOptions;
+}
+
 public final class com/openui/intelligentui/QuoteKt {
 	public static final fun OIUQuote (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { RANGE, dayLabel, formatRange, presetRange } from "../dateRange";
+import { dayLabel, formatRange, readRange } from "../dateRange";
 import { Check, menuNav } from "../OptionList";
 import type { Option } from "../options";
 import { RangeCalendar } from "../RangeCalendar";
@@ -16,10 +16,7 @@ export function RangePanel({
   today: string;
   onApply: (value: string) => void;
 }) {
-  const custom = RANGE.exec(current);
-  const initial = custom
-    ? ([custom[1], custom[2]] as [string, string])
-    : presetRange(current, today);
+  const initial = readRange(current, today);
   const [from, setFrom] = useState<string | null>(initial?.[0] ?? null);
   const [to, setTo] = useState<string | null>(initial?.[1] ?? null);
   const pick = (day: string) => {
@@ -37,8 +34,7 @@ export function RangePanel({
       : from
         ? `${dayLabel(from, true)} – pick an end date`
         : "Pick a start date";
-  const unchanged =
-    draft === current || (!!initial && !custom && from === initial[0] && to === initial[1]);
+  const unchanged = draft === current || (!!initial && from === initial[0] && to === initial[1]);
   return (
     <div className="openui-dashboard-range">
       <div

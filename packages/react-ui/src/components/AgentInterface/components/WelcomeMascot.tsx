@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
+import { safeMatchMedia } from "../../../utils/browserApis";
 import { MASCOT_BODY_PATHS, MASCOT_EYES, MASCOT_VIEWBOX } from "./mascotPaths";
 
 // Width of the mascot's viewBox, used to map eye centres to screen pixels.
@@ -13,7 +14,8 @@ const EASE = 0.08;
 // The white glint drifts this much further than the eye, for a hint of depth.
 const GLINT_EXTRA = 0.35;
 
-const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion = () =>
+  safeMatchMedia("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
 /**
  * The OpenUI mascot for the welcome screen: it blinks once when it appears,

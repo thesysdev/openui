@@ -156,6 +156,20 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: true,
   },
   {
+    name: "openui-server-python",
+    title: "Python (openui-server)",
+    description:
+      "openui-server connects a Python backend to OpenUI Cloud: frontend tokens, conversations, saved artifacts, live dashboards from your own data tools, and Autofix, with sync and asyncio clients.",
+    category: "backend-frameworks",
+    sourceUrl: "https://github.com/thesysdev/openui/tree/main/packages/py-server",
+    guideUrl: "/docs/api-reference/server-python",
+    packageUrl: "https://pypi.org/project/openui-server/",
+    logo: "https://cdn.simpleicons.org/python",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
     name: "intelligent-ui-swift",
     title: "Intelligent UI for SwiftUI",
     description:

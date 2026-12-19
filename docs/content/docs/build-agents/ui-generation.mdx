@@ -62,7 +62,7 @@ The specification lists each component and its props. Regenerate it whenever the
 
 ## 4. Call the model
 
-`generateSystemPrompt` turns the specification into the instructions the agent needs to write OpenUI Lang. Send them as the system prompt and route the request through OpenUI Gateway, which corrects invalid OpenUI Lang as it streams and falls back to another provider when one is unavailable.
+`generateSystemPrompt` turns the specification into the instructions the agent needs to write OpenUI Lang. Send them as the system prompt and route the request through OpenUI Gateway, which fixes invalid OpenUI Lang as it streams, fails over between providers, and tracks every error in Reliability.
 
 ```ts title="server.ts"
 import OpenAI from "openai";
@@ -80,7 +80,7 @@ const gateway = new OpenAI({
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [{ role: "system", content: openuiInstructions }, ...messages],
   stream: true,
 });

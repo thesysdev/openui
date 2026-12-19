@@ -1,16 +1,12 @@
 import { createArtifacts } from "..";
 import { actAsFields } from "../../core/act-as";
-import { invalidInput, OpenUIApiError } from "../../core/errors";
+import { invalidInput, invalidResponse, OpenUIApiError } from "../../core/errors";
 import { isRecord } from "../../core/guards";
 import type { CloudApi } from "../../core/http";
-import { requireId, type RequestOptions } from "../../core/resource";
+import { requireId, requireText, type RequestOptions } from "../../core/resource";
 import { createInterpreter, dataToolLoader, toToolDefinitions } from "../../interpreter/execute";
 import { mcpServers } from "../../interpreter/mcp";
-import {
-  assertUserIdRequired,
-  ToolExecutionError,
-  type ExecutionContext,
-} from "../../interpreter/types";
+import { assertUser, ToolExecutionError, type ExecutionContext } from "../../interpreter/types";
 import { artifactConfig } from "./config";
 import { dashboardTools } from "./dashboard-tools";
 import { runToolRound, type ModelToolCall, type ToolMessage } from "./tool-round";
@@ -40,6 +36,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     model,
     reasoningEffort,
     maxToolRounds,
+    toolChoice,
     promptOptions,
     instructions,
     tools,
@@ -53,6 +50,9 @@ export function defineDashboard<Context extends ExecutionContext>(
   }
   if (instructions !== undefined && typeof instructions !== "string") {
     invalidInput("instructions must be a string");
+  }
+  if (toolChoice !== undefined && toolChoice !== "auto" && toolChoice !== "none") {
+    invalidInput('toolChoice must be "auto" or "none"');
   }
   if (!isRecord(tools) && mcpServers(mcp).length === 0) {
     invalidInput("Dashboards need data tools: pass `tools`, `mcp`, or both");
@@ -89,7 +89,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     call: { title?: string; id?: string },
   ): Promise<ChatMessage[]> {
     // The dashboard belongs to `context.userId`, in the client's app if it has one.
-    assertUserIdRequired(context);
+    assertUser(context);
     // The model may call these tools and openui_create_script, whose scripts runToolRound runs.
     const definitions = await toolDefinitions();
     return [
@@ -115,49 +115,19 @@ export function defineDashboard<Context extends ExecutionContext>(
     messages,
     ...(artifactId !== undefined && { artifact_id: artifactId }),
     ...(reasoningEffort !== undefined && { reasoning_effort: reasoningEffort }),
+    // A build's first request only: later ones carry tool results.
+    ...(toolChoice !== undefined && artifactId === undefined && { tool_choice: toolChoice }),
     // An edit may come through a group share; a new dashboard is the user's alone.
     ...actAsFields(api, { userId: context.userId, groupIds: edit ? context.groupIds : undefined }),
   });
 
-  /** How a round ended: the dashboard started, or the model's tool calls to run. */
+  /** How a round ended: the dashboard saved or failed, or the model's tool calls to run. */
   type Round = { done: true } | { calls: ModelToolCall[]; artifactId: string; version?: string };
   /** The dashboard's id and the build's version, as far as the build has them. */
   type Ids = { artifactId?: string; version?: string };
 
   const notStarted = () =>
     new OpenUIApiError("OpenUI Cloud didn't start a background artifact", "invalid_response", 502);
-
-  /**
-   * One round, not streamed. Once the dashboard starts, yields OpenUI Cloud's tool response
-   * while it keeps generating. Each tool-call reply names the id and version.
-   */
-  async function* readReply(
-    body: unknown,
-    _ids: Ids,
-    signal?: AbortSignal,
-  ): AsyncGenerator<string, Round> {
-    const reply = await api.send("POST", DASHBOARD_ROUTE, { body, signal });
-    const choice: unknown = Array.isArray(reply["choices"]) ? reply["choices"][0] : undefined;
-    const message = isRecord(choice) ? choice["message"] : undefined;
-    // The dashboard started: the message is the tool response for your agent's model.
-    if (
-      isRecord(choice) &&
-      choice["finish_reason"] === "stop" &&
-      isRecord(message) &&
-      typeof message["content"] === "string" &&
-      message["content"]
-    ) {
-      yield message["content"];
-      return { done: true };
-    }
-    const toolCalls = isRecord(message) ? message["tool_calls"] : undefined;
-    if (!Array.isArray(toolCalls) || !toolCalls.length) throw notStarted();
-    return {
-      calls: toolCalls,
-      artifactId: reply["artifact_id"] as string,
-      version: reply["artifact_version"] as string | undefined,
-    };
-  }
 
   /**
    * One round, streamed: yields each whole message OpenUI Cloud sends. The id and version
@@ -171,13 +141,17 @@ export function defineDashboard<Context extends ExecutionContext>(
     let { artifactId, version } = ids;
     const calls: Array<{ id: string; function: { name: string; arguments: string } }> = [];
     let finish: unknown;
+    let said = false;
     for await (const chunk of api.stream(DASHBOARD_ROUTE, body, signal)) {
       if (typeof chunk["artifact_id"] === "string") artifactId = chunk["artifact_id"];
       if (typeof chunk["artifact_version"] === "string") version = chunk["artifact_version"];
       const choice: unknown = Array.isArray(chunk["choices"]) ? chunk["choices"][0] : undefined;
       if (!isRecord(choice)) continue;
       const delta = isRecord(choice["delta"]) ? choice["delta"] : {};
-      if (typeof delta["content"] === "string" && delta["content"]) yield delta["content"];
+      if (typeof delta["content"] === "string" && delta["content"]) {
+        said = true;
+        yield delta["content"];
+      }
       if (Array.isArray(delta["tool_calls"])) {
         for (const part of delta["tool_calls"]) {
           const index = Number(part.index ?? calls.length);
@@ -189,7 +163,11 @@ export function defineDashboard<Context extends ExecutionContext>(
       }
       if (choice["finish_reason"]) finish = choice["finish_reason"];
     }
-    if (finish === "stop") return { done: true };
+    // The last round always says how the build ended; without that message there's nothing to return.
+    if (finish === "stop") {
+      if (!said) throw invalidResponse();
+      return { done: true };
+    }
     if (finish === undefined) {
       throw new OpenUIApiError(
         "OpenUI Cloud's stream ended before the build did",
@@ -201,9 +179,8 @@ export function defineDashboard<Context extends ExecutionContext>(
     return { calls, artifactId, version };
   }
 
-  /** Runs the tool rounds until the dashboard starts generating; yields what `readRound` does. */
+  /** Runs the tool rounds and the generation; yields each message OpenUI Cloud sends. */
   async function* build(
-    readRound: typeof readReply,
     context: Context,
     prompt: string,
     call: { title?: string; id?: string },
@@ -215,7 +192,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     // OpenUI Cloud ends the rounds: the model writes once it's done, or at maxToolRounds.
     for (;;) {
       const body = request(context, messages, ids.artifactId, call.id !== undefined);
-      const round = yield* readRound(body, ids, signal);
+      const round = yield* readStream(body, ids, signal);
       if ("done" in round) return;
       const { calls, artifactId, version } = round;
       ids = { artifactId, version };
@@ -233,48 +210,46 @@ export function defineDashboard<Context extends ExecutionContext>(
     }
   }
 
-  /** Runs a build plain or streamed. `args` is read inside, so bad ones fail like any error. */
+  /**
+   * Runs a build streamed, or plain: then it waits until the dashboard is saved or failed and
+   * resolves with the last message. `args` is read inside, so bad ones fail like any error.
+   */
   function run(
     options: (RequestOptions & { stream?: boolean }) | undefined,
     context: Context,
     args: () => { prompt: string; call: { title?: string; id?: string } },
   ) {
-    const signal = options?.signal;
-    if (options?.stream) {
-      return (async function* () {
-        const { prompt, call } = args();
-        yield* build(readStream, context, prompt, call, signal);
-      })();
-    }
-    return (async () => {
+    const messages = (async function* () {
       const { prompt, call } = args();
-      let started = "";
-      for await (const message of build(readReply, context, prompt, call, signal)) {
-        started = message;
-      }
-      return started;
+      yield* build(context, prompt, call, options?.signal);
+    })();
+    if (options?.stream) return messages;
+    return (async () => {
+      let last = "";
+      for await (const message of messages) last = message;
+      return last;
     })();
   }
 
   const core: Pick<Dashboard<Context>, "create" | "edit" | "get"> = {
     create(params, context, options = {}) {
       return run(options, context, () => ({
-        prompt: params.prompt,
-        call: { title: params.title },
+        prompt: requireText(params.prompt, "prompt"),
+        call: { title: requireText(params.title, "title") },
       })) as never;
     },
 
     // OpenUI Cloud edits the version it stores.
     edit(params, context, options = {}) {
       return run(options, context, () => ({
-        prompt: params.prompt,
+        prompt: requireText(params.prompt, "prompt"),
         call: { id: requireId(params.id, "id") },
       })) as never;
     },
 
     // Always as the user, never the org: the model picks the id.
     async get({ id }, context, { signal } = {}) {
-      assertUserIdRequired(context);
+      assertUser(context);
       const { userId, groupIds } = context;
       return artifacts.get(id, { userId, groupIds, signal });
     },

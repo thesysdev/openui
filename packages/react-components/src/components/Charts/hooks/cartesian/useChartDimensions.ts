@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import type { StackGroups } from "../../utils/stackGroups";
 
 import {
   CHART_MARGIN_TOP,
@@ -40,6 +41,7 @@ export interface UseChartDimensionsParams<T extends ChartData> {
   stacked?: boolean;
   /** How stacked series combine (see `StackOffset`). */
   stackOffset?: StackOffset;
+  stackGroups?: StackGroups;
   /**
    * Y-tick-count hint (the chart's `yTickCount` prop). Threaded into the
    * y-axis width measurement so the measured tick strings are the RENDERED
@@ -75,6 +77,7 @@ export function useChartDimensions<T extends ChartData>({
   density,
   stacked = false,
   stackOffset,
+  stackGroups,
   yTickCount,
   labelShare,
 }: UseChartDimensionsParams<T>) {
@@ -88,18 +91,6 @@ export function useChartDimensions<T extends ChartData>({
     height,
   );
 
-  const { yAxisWidth } = useYAxisWidth(data, dataKeys, stacked, {
-    tickCount: yTickCount,
-    scopeRef: containerRef,
-    stackOffset,
-  });
-  const effectiveYAxisWidth = showYAxis ? yAxisWidth : 0;
-  // Clamped: before the container is measured (SSR + first client render)
-  // containerWidth is 0, and 0 − yAxisWidth would propagate a negative width
-  // into the fit-mode hit rect / svg attributes (invalid SVG, console errors
-  // on every fit-mode deep link).
-  const availableWidth = Math.max(0, containerWidth - effectiveYAxisWidth);
-
   const resolvedHeight =
     typeof height === "number"
       ? height
@@ -108,6 +99,26 @@ export function useChartDimensions<T extends ChartData>({
         : DEFAULT_CHART_HEIGHT;
   const shouldFitLegend = resolveShouldFitLegend(fitLegendInHeight, height);
   const svgAvailableHeight = shouldFitLegend ? resolvedHeight - legendHeight : resolvedHeight;
+  // The plot takes what the x-axis band leaves, and the band is capped at
+  // MAX_X_AXIS_HEIGHT_SHARE of this.
+  const maxChartInnerHeight = Math.max(0, svgAvailableHeight - CHART_MARGIN_TOP);
+
+  const { yAxisWidth } = useYAxisWidth(data, dataKeys, stacked, {
+    tickCount: yTickCount,
+    chartHeightRange: {
+      min: maxChartInnerHeight * (1 - MAX_X_AXIS_HEIGHT_SHARE),
+      max: maxChartInnerHeight,
+    },
+    scopeRef: containerRef,
+    stackOffset,
+    stackGroups,
+  });
+  const effectiveYAxisWidth = showYAxis ? yAxisWidth : 0;
+  // Clamped: before the container is measured (SSR + first client render)
+  // containerWidth is 0, and 0 − yAxisWidth would propagate a negative width
+  // into the fit-mode hit rect / svg attributes (invalid SVG, console errors
+  // on every fit-mode deep link).
+  const availableWidth = Math.max(0, containerWidth - effectiveYAxisWidth);
 
   // "angled" is fit-only; the scrolling axis also drops to one line in narrow containers.
   const tickVariant: XAxisTickVariant =
