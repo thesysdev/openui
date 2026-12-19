@@ -53,7 +53,9 @@ export function Timer({
   }, [left]);
   const report = useRef(onRunChange);
   report.current = onRunChange;
-  useEffect(() => report.current?.(running, startedAt), [running, startedAt]);
+  useEffect(() => {
+    report.current?.(running, startedAt);
+  }, [running, startedAt]);
 
   useEffect(() => {
     if (!running) return;
