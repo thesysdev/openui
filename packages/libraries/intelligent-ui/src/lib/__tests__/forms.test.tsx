@@ -286,6 +286,21 @@ root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistan
       ).toEqual([]);
     });
 
+    it("submits only the nearest form, and nothing while that form is invalid", async () => {
+      const nested = (value: string) =>
+        `root = Form([Input("o", "Outer"), Form([Input("${value}", "Inner", "text", "", {required: true}), Button("InnerSend", @ToAssistant("inner"))]), Button("OuterSend", @ToAssistant("outer"))])`;
+      for (const [value, sent] of [
+        ["x", ["inner"]],
+        ["", []],
+      ] as const) {
+        const ui = mount(nested(value));
+        await ui.enter(ui.inputs()[1]);
+        expect(ui.events.map((e) => e.humanFriendlyMessage)).toEqual(sent);
+        await ui.enter(ui.inputs()[0]);
+        expect(ui.events.map((e) => e.humanFriendlyMessage)).toEqual([...sent, "outer"]);
+      }
+    });
+
     it("presses the one primary sender beside a Cancel", async () => {
       expect(
         await enter(

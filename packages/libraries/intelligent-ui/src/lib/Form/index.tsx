@@ -22,6 +22,9 @@ export * from "./schema";
 
 const TEXT_TYPES = new Set(["text", "email", "number", "search", "tel", "url", "password"]);
 
+/** Enter presses the nearest Form has taken, so a Form around it leaves them alone. */
+const takenEnters = new WeakSet<Event>();
+
 /**
  * Lays its children out freely, like a Col; the fields inside carry their own
  * labels and rules. A send inside (an @ToAssistant button) checks those rules
@@ -62,6 +65,8 @@ export const Form = defineComponent({
                 const target = event.target as HTMLInputElement;
                 if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                 if (target.tagName !== "INPUT" || !TEXT_TYPES.has(target.type)) return;
+                if (takenEnters.has(event.nativeEvent)) return;
+                takenEnters.add(event.nativeEvent);
                 const submit = enterSubmit(entry);
                 if (!submit) return;
                 event.preventDefault();
