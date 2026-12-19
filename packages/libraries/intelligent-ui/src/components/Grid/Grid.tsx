@@ -20,20 +20,21 @@ const Grid = forwardRef<HTMLDivElement, GridProps>(
   ) => {
     const columns = Math.min(12, Math.max(1, Math.round(columnsProp ?? 2)));
     const gap = space(gapProp) ?? "12px";
-    // At most `columns` columns, each at least minChildWidth wide.
-    const floor = minChildWidth
-      ? `${Math.max(0, minChildWidth)}px`
-      : "var(--_openui-intelligent-grid-min, 0px)";
-    const min = `max(${floor}, (100% - ${columns - 1} * ${gap}) / ${columns})`;
+    // Columns drop only below a floor: minChildWidth, or 240px for labelled drawings (in the styles).
+    const fill = (floor: string) =>
+      `repeat(auto-fill, minmax(min(100%, max(${floor}, (100% - ${columns - 1} * ${gap}) / ${columns})), 1fr))`;
+    const fixed = `repeat(${columns}, minmax(0, 1fr))`;
+    const template = minChildWidth
+      ? { gridTemplateColumns: fill(`${Math.max(0, minChildWidth)}px`) }
+      : {
+          "--_openui-intelligent-grid-fixed": fixed,
+          "--_openui-intelligent-grid-fill": fill("240px"),
+        };
     return (
       <div
         ref={ref}
         className={clsx(gridStyles.root, names.root, className)}
-        style={{
-          gap,
-          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))`,
-          ...style,
-        }}
+        style={{ gap, ...template, ...style }}
         {...rest}
       >
         {children}
