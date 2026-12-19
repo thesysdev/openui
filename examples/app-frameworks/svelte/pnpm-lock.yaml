@@ -40,8 +40,8 @@ importers:
         specifier: ^1.87.0
         version: 1.87.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
       '@openuidev/cli':
-        specifier: 0.6.5
-        version: 0.6.5(@types/node@24.19.4)
+        specifier: 0.6.6
+        version: 0.6.6(@types/node@24.19.4)
       '@shadcn-svelte/primitives':
         specifier: ^0.0.1
         version: 0.0.1(@sveltejs/kit@2.70.4(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.74.0))(zod@4.6.7)
@@ -550,8 +550,8 @@ packages:
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
     engines: {node: '>=8.0.0'}
 
-  '@openuidev/cli@0.6.5':
-    resolution: {integrity: sha512-cL13PwyyyanjIA53hOlqOrAaQ/71PVtp7VkmF/JZ5v6qtD+++eaBUv7IrMdN3pwKWzkU/glhdKRRj6iyW+0KsA==}
+  '@openuidev/cli@0.6.6':
+    resolution: {integrity: sha512-AzVD0C3M1OghQNa9IbV8D2glt4uicotBaoBTD3uKcSEjtacA0igGtclOPUaDgX0CIVfteltB9yMascbecTfbrw==}
     hasBin: true
 
   '@openuidev/lang-core@1.3.0':
@@ -1834,6 +1834,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -2290,7 +2291,7 @@ snapshots:
   '@opentelemetry/api@1.9.1':
     optional: true
 
-  '@openuidev/cli@0.6.5(@types/node@24.19.4)':
+  '@openuidev/cli@0.6.6(@types/node@24.19.4)':
     dependencies:
       '@inquirer/core': 11.2.1(@types/node@24.19.4)
       '@inquirer/prompts': 8.7.0(@types/node@24.19.4)
