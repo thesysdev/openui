@@ -20,10 +20,9 @@ A full-stack example that renders OpenUI Lang with native Compose UI on Android,
 ```
 jetpack-compose/
 ├── backend/                          # Next.js API server
-│   ├── openui-spec.json              # The app's library, exported by ./gradlew :app:openuiExportSpec
+│   ├── openui-spec.json              # The app's library and prompt options, exported by ./gradlew :app:openuiExportSpec
 │   ├── src/
 │   │   ├── library.ts                # Builds the system prompt from openui-spec.json
-│   │   ├── intelligent-ui-prompt.ts  # Intelligent UI's own prompt rules and examples
 │   │   └── app/api/chat/route.ts     # Streaming chat endpoint (SSE)
 │   └── env.example
 └── android-app/                      # Gradle project (minSdk 26, compileSdk 37)
@@ -34,6 +33,7 @@ jetpack-compose/
         └── src/
             ├── main/kotlin/com/openui/example/orders/
             │   ├── AppLibrary.kt     # Intelligent UI extended with the app's own library
+            │   ├── PromptOptions.kt  # Intelligent UI's prompt rules and examples plus the app's
             │   ├── OrderRow.kt       # The app's component
             │   ├── Orders.kt         # The get_orders tool and its mock data
             │   ├── ChatScreen.kt     # Chat UI, OpenUIView, actions
@@ -89,7 +89,7 @@ plugins {
     id("com.android.application") version "9.5.3" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("com.google.devtools.ksp") version "2.3.14" apply false
-    id("com.openui") version "1.3.0" apply false   // adds openui-compose, openui-ksp and openuiExportSpec
+    id("com.openui") version "1.3.1" apply false   // adds openui-compose, openui-ksp and openuiExportSpec
 }
 
 // app/build.gradle.kts
@@ -100,10 +100,11 @@ plugins {
 }
 openui {
     library = "AppLibrary"
+    promptOptions = "AppPromptOptions"
     specFile = rootProject.layout.projectDirectory.file("../backend/openui-spec.json")
 }
 dependencies {
-    implementation("com.openui:openui-intelligent-ui:1.3.0")
+    implementation("com.openui:openui-intelligent-ui:1.3.1")
 }
 ```
 
@@ -135,7 +136,7 @@ A backend or network failure is shown in the chat; renderer errors are logged.
 
 ### The spec (`backend/openui-spec.json`)
 
-The backend never sees Kotlin code: it builds the prompt from the library's spec, which the `com.openui` plugin's `openuiExportSpec` task writes. Run it after you change a component or tool, and commit the result:
+The backend never sees Kotlin code: it builds the prompt from the spec file, which the `com.openui` plugin's `openuiExportSpec` task writes. The file holds the library (`AppLibrary`) and, under `promptOptions`, the prompt options the build names (`AppPromptOptions`). Run it after you change a component, a tool or the prompt options, and commit the result:
 
 ```bash
 cd android-app
@@ -144,7 +145,9 @@ cd android-app
 
 ### The backend (`backend/`)
 
-`src/library.ts` builds the system prompt from the spec with `generateSystemPrompt` from `@openuidev/lang-core`. It passes the spec's tools; React Intelligent UI's own prompt examples and rules (`src/intelligent-ui-prompt.ts`); two `toolExamples` written with this app's components, an orders card with one `OrderRow` per order and a chart, and the return form; and `additionalRules` with today's date and rules to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+`PromptOptions.kt` holds what the prompt adds to the components: `IntelligentUIPromptOptions`, Intelligent UI's own examples and rules, as the library ships them, changed with `.with { }` to add two `toolExamples` written with this app's components (an orders card with one `OrderRow` per order and a chart, and the return form) and `additionalRules` to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+
+`src/library.ts` splits the file, `const { promptOptions, ...library } = spec`, and passes both to `generateSystemPrompt` from `@openuidev/lang-core`, with the spec's tools and one rule of its own: today's date.
 
 `src/app/api/chat/route.ts` sends the prompt and the conversation to OpenUI Cloud through the OpenAI SDK (`https://api.thesys.dev/v1/embed`) and streams the reply as SSE frames, `data: {"delta": "..."}`, then `data: {"done": true}`, or `data: {"error": "..."}`. To use another OpenAI-compatible endpoint, set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env.local` (see `env.example`).
 
@@ -167,7 +170,7 @@ includeBuild("../../../../packages/kotlin-lang")                       // openui
 includeBuild("../../../../packages/libraries/intelligent-ui-kotlin")   // openui-intelligent-ui
 ```
 
-Gradle then builds the plugin from source and substitutes the projects for `com.openui:openui-compose`, `com.openui:openui-ksp` and `com.openui:openui-intelligent-ui`; the `version "1.3.0"` lines can stay. The included builds need the Android SDK too (`ANDROID_HOME`, or `sdk.dir` in their own `local.properties`). Alternatively, `./gradlew publishToMavenLocal` in `packages/kotlin-lang` and then in `packages/libraries/intelligent-ui-kotlin`, and add `mavenLocal()` to both repository lists.
+Gradle then builds the plugin from source and substitutes the projects for `com.openui:openui-compose`, `com.openui:openui-ksp` and `com.openui:openui-intelligent-ui`; the `version "1.3.1"` lines can stay. The included builds need the Android SDK too (`ANDROID_HOME`, or `sdk.dir` in their own `local.properties`). Alternatively, `./gradlew publishToMavenLocal` in `packages/kotlin-lang` and then in `packages/libraries/intelligent-ui-kotlin`, and add `mavenLocal()` to both repository lists.
 
 ## Learn More
 

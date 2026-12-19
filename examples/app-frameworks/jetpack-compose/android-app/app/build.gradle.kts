@@ -20,16 +20,18 @@ android {
     }
 }
 
-// `./gradlew :app:openuiExportSpec` writes the library's spec (AppLibrary.kt) for the backend's prompt.
+// `./gradlew :app:openuiExportSpec` writes the library's spec (AppLibrary.kt) and the prompt options
+// (PromptOptions.kt) for the backend's prompt.
 openui {
     library = "AppLibrary"
+    promptOptions = "AppPromptOptions"
     specFile = rootProject.layout.projectDirectory.file("../backend/openui-spec.json")
 }
 
 dependencies {
-    implementation("com.openui:openui-intelligent-ui:1.3.0")
+    implementation("com.openui:openui-intelligent-ui:1.3.1")
 
-    // Compose 1.12.1 and Material 3 1.4.0, the Compose version openui-compose 1.3.0 is built with.
+    // Compose 1.12.1 and Material 3 1.4.0, the Compose version openui-compose 1.3.1 is built with.
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
