@@ -1,6 +1,6 @@
 # OpenUI SwiftUI Example
 
-A full-stack example that renders OpenUI Lang with native SwiftUI on iPhone and Mac, using [OpenUI for SwiftUI](../../../packages/swift-lang) (`OpenUI`), the [Intelligent UI library for SwiftUI](../../../packages/libraries/intelligent-ui-swift) (`OpenUIIntelligentUI`) and a Next.js API backend. It is one multiplatform app target, not two apps: the same code runs as an iPhone app in the iOS Simulator and as a native Mac app. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`, added with `IntelligentUI.library.extend`. A `Query` runs the app's `get_orders` tool, and `@OpenUrl` opens an order's tracking page in Safari on iPhone and in the default browser on the Mac, through SwiftUI's `openURL`.
+A full-stack example that renders OpenUI Lang with native SwiftUI on iPhone and Mac, using [OpenUI for SwiftUI](../../../packages/swift-lang) (`OpenUI`), the [Intelligent UI library for SwiftUI](../../../packages/libraries/intelligent-ui-swift) (`OpenUIIntelligentUI`) and a Next.js API backend. It is one multiplatform app target, not two apps: the same code runs as an iPhone app in the iOS Simulator and as a native Mac app. The model streams its reply in [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), and the app draws it with Intelligent UI's components as it arrives: cards, text, a chart, and a form whose submit sends the next turn. One component is the app's own, `OrderRow`, added with `IntelligentUI.library.extend`. A `Query` runs `get_orders`, a tool the backend describes and the app answers, and `@OpenUrl` opens an order's tracking page in Safari on iPhone and in the default browser on the Mac, through SwiftUI's `openURL`.
 
 ## Architecture
 
@@ -23,15 +23,16 @@ swiftui/
 │   ├── openui-spec.json              # The app's library and prompt options, written by the OrdersChatSpecTests test
 │   ├── src/
 │   │   ├── library.ts                # Builds the system prompt from openui-spec.json
+│   │   ├── tools.ts                  # The get_orders tool, described for the prompt
 │   │   └── app/api/chat/route.ts     # Streaming chat endpoint (SSE)
 │   └── env.example
 └── app/                              # Xcode project (iOS 17, macOS 14)
     ├── OrdersChat.xcodeproj          # Depends on https://github.com/thesysdev/openui from 1.3.1
     ├── Info.plist                    # iOS: plain HTTP to local hosts
     ├── OrdersChat/                   # The app target, for iPhone and Mac
-    │   ├── AppLibrary.swift          # Intelligent UI extended with OrderRow and get_orders
+    │   ├── AppLibrary.swift          # Intelligent UI extended with OrderRow
     │   ├── OrderRow.swift            # The app's component
-    │   ├── Orders.swift              # The get_orders tool and its mock data
+    │   ├── Orders.swift              # The mock orders and the get_orders handler
     │   ├── ChatView.swift            # Chat UI, the input, OpenUIView, actions
     │   ├── ChatModel.swift           # The conversation and each answer's state
     │   ├── ChatBackend.swift         # The backend URL and the SSE client
@@ -110,13 +111,12 @@ dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.1
 
 The package needs Xcode 27 (Swift 6.4): `@OpenUIComponent` puts a body macro on your view's `var body`, which Swift accepts from 6.4. The macros are a compiler plugin; nothing of it ships in the app. The only differences between iPhone and Mac are `#if os(...)` blocks: the inline title on iPhone and the Mac window's default size.
 
-**The library.** `AppLibrary.swift` is Intelligent UI as published, extended with the app's own component and tool:
+**The library.** `AppLibrary.swift` is Intelligent UI as published, extended with the app's own component:
 
 ```swift
 static let library: OpenUILibrary = IntelligentUI.library.extend(
     components: [OrderRow.self],
-    componentGroups: [OpenUIGroup("Orders", [OrderRow.self], notes: [...])],
-    tools: [GetOrders.self])
+    componentGroups: [OpenUIGroup("Orders", [OrderRow.self], notes: [...])])
 ```
 
 Intelligent UI brings the root, the layout, text, chart and form components and its functions, and none of them is rebuilt. The spec test compiles `AppLibrary.swift`, `Orders.swift` and `OrderRow.swift` on their own, so those three files stay free of the rest of the app.
@@ -131,7 +131,7 @@ Intelligent UI brings the root, the layout, text, chart and form components and 
 | `total`   | `Double`            | The total in USD                    |
 | `action`  | `OpenUIActionPlan?` | What a tap does                     |
 
-**The tool.** `Orders.swift` declares `get_orders` with `@OpenUITool` (an optional `status` filter), returning `@OpenUIModel(.inline)` orders. `ChatView.swift` answers it with `.openUITool(GetOrders.self) { args in try await OrdersAPI.orders(args.status) }`: five mock orders, the Jetpack Compose example's, after a short delay. A real app calls its own API there.
+**The tool.** `get_orders` is defined on the backend, as in a web app: `backend/src/tools.ts` describes it for the prompt (its name, an optional `status` filter and the fields of an order), so the exported library has no tools. `Orders.swift` answers it by name in `appTools`, which `ChatView.swift` attaches with `.openUITools(appTools)`: five mock orders, the Jetpack Compose example's, after a short delay. A real app calls its own API there. Keep the two in step: the name, the argument and the fields.
 
 **The chat.** `ChatView.swift` is a `NavigationStack` with the title, a toolbar, the messages in a `ScrollView` and `LazyVStack` that follows the reply as it grows, two suggestion buttons on an empty chat, and an input whose Send button is off while a reply streams. The input is a vertical `TextField` with the plain style, drawn in Intelligent UI's field look from its public theme: a faint ink fill and border, and on focus a slightly darker border with a soft ring rather than a solid outline. `ChatModel` is an `@Observable` that keeps the conversation in memory, one turn at a time; each assistant message is one `OpenUIView` with the app's library and keeps its own `OpenUIState`, and a spinner shows until its first text. The network is behind one protocol, `ChatBackend` (the history in, a stream of text out), so your own backend can replace `SSEChatBackend`. `onOpenUIAction` handles what the user does:
 
@@ -145,7 +145,7 @@ A backend or network failure is shown in the chat; renderer errors are logged.
 
 ### The spec (`backend/openui-spec.json`)
 
-The backend never sees Swift code: it builds the prompt from the spec file, and Swift has no export command, so the `OrdersChatSpecTests` test target is how the file is written and refreshed. It calls `OpenUI.checkSpec(AppLibrary.library, promptOptions: AppLibrary.promptOptions, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. The file holds the library and, under `promptOptions`, its prompt options. After you change a component, a tool or the prompt options, write it again and commit the result:
+The backend never sees Swift code: it builds the prompt from the spec file, and Swift has no export command, so the `OrdersChatSpecTests` test target is how the file is written and refreshed. It calls `OpenUI.checkSpec(AppLibrary.library, promptOptions: AppLibrary.promptOptions, at: <backend>/openui-spec.json)`, which writes the file when it is missing and fails with the update command when it is stale. The file holds the library and, under `promptOptions`, its prompt options. After you change a component or the prompt options, write it again and commit the result:
 
 ```bash
 cd app
@@ -157,9 +157,9 @@ TEST_RUNNER_OPENUI_UPDATE_SPEC=1 xcodebuild test -project OrdersChat.xcodeproj -
 
 ### The backend (`backend/`)
 
-`AppLibrary.promptOptions` (in `AppLibrary.swift`) holds what the prompt adds to the components: `IntelligentUI.promptOptions`, Intelligent UI's own examples and rules, as the library ships them, plus two `toolExamples` written with this app's components (an orders card with one `OrderRow` per order and a chart, and the return form) and `additionalRules` to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
+`AppLibrary.promptOptions` (in `AppLibrary.swift`) holds what the prompt adds to the components: `IntelligentUI.promptOptions`, Intelligent UI's own examples and rules, as the library ships them, plus three `toolExamples` written with this app's components (an orders card with one `OrderRow` per order and a chart, the return form, and its confirmation, which reads the order from `get_orders`) and `additionalRules` to show orders only from `get_orders`, to open each order's tracking page, and what the return form asks for.
 
-`src/library.ts` splits the file, `const { promptOptions, ...library } = spec`, and passes both to `generateSystemPrompt` from `@openuidev/lang-core`, with the spec's tools and one rule of its own: today's date.
+`src/library.ts` splits the file, `const { promptOptions, ...library } = spec`, and passes both to `generateSystemPrompt` from `@openuidev/lang-core`, with the backend's own tools (`src/tools.ts`) and one rule of its own: today's date.
 
 `src/app/api/chat/route.ts` sends the prompt and the conversation to OpenUI Cloud through the OpenAI SDK (`https://api.thesys.dev/v1/embed`) and streams the reply as SSE frames, `data: {"delta": "..."}`, then `data: {"done": true}`, or `data: {"error": "..."}`. To use another OpenAI-compatible endpoint, set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env.local` (see `env.example`).
 

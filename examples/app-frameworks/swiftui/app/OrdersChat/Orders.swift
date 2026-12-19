@@ -1,7 +1,10 @@
 import OpenUI
 
-// The app's one tool and its data. The spec test (OrdersChatSpecTests) compiles this file with
-// AppLibrary.swift and OrderRow.swift: keep it free of the rest of the app.
+// The orders the app shows, and how it answers the model's `Query("get_orders", ...)`. The tool is
+// described to the model on the backend (backend/src/tools.ts), as a web app's tools are: keep the
+// name, the `status` argument and the fields of an order the same in both places. The spec test
+// (OrdersChatSpecTests) compiles this file with AppLibrary.swift and OrderRow.swift: keep it free of
+// the rest of the app.
 
 /// An order's status, as get_orders returns and filters it.
 enum OrderStatus: String, OpenUIChoice {
@@ -9,7 +12,6 @@ enum OrderStatus: String, OpenUIChoice {
 }
 
 /// An order.
-@OpenUIModel(.inline)
 struct Order {
     /// the order ID, such as ORD-1042
     var id: String
@@ -23,13 +25,15 @@ struct Order {
     var placedOn: String
     /// the carrier's tracking page
     var trackingUrl: String
-}
 
-/// The user's orders, newest first.
-@OpenUITool(returns: [Order].self)
-struct GetOrders {
-    /// only the orders with this status; leave it out for all orders
-    var status: OrderStatus?
+    /// The order as the tool returns it: the fields backend/src/tools.ts lists.
+    var value: OpenUIValue {
+        .record([
+            ("id", .string(id)), ("item", .string(item)), ("total", .number(total)),
+            ("status", .string(status.rawValue)), ("placedOn", .string(placedOn)),
+            ("trackingUrl", .string(trackingUrl)),
+        ])
+    }
 }
 
 /// The orders get_orders answers with: the Jetpack Compose example's five. A real app calls its own
@@ -48,6 +52,13 @@ enum OrdersAPI {
               placedOn: "2026-11-03", trackingUrl: "https://www.example.com/track/ORD-1033"),
     ]
 
+    /// `get_orders` as the model calls it: `status` is optional, and a value that is not a status
+    /// means all orders.
+    static func getOrders(_ arguments: OpenUIValue) async throws -> OpenUIValue {
+        let status = arguments[key: "status"]?.stringValue.flatMap(OrderStatus.init(rawValue:))
+        return .list(try await orders(status).map(\.value))
+    }
+
     /// The orders with `status`, or all of them, after a short wait as a network call would take.
     static func orders(_ status: OrderStatus?) async throws -> [Order] {
         try await Task.sleep(for: .milliseconds(400))
@@ -55,3 +66,6 @@ enum OrdersAPI {
         return all.filter { $0.status == status }
     }
 }
+
+/// How the app answers the model's tool calls (`Query("get_orders", ...)`).
+let appTools = OpenUITools(["get_orders": { args in try await OrdersAPI.getOrders(args) }])

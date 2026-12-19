@@ -203,7 +203,7 @@ private struct AssistantMessage: View {
                 OpenUIView(message.text, isStreaming: message.isStreaming, state: $message.state)
                     .openUILibrary(AppLibrary.library)
                     // The model's Query("get_orders", ...) calls: answered from the app's data.
-                    .openUITool(GetOrders.self) { args in try await OrdersAPI.orders(args.status) }
+                    .openUITools(appTools)
                     .onOpenUIAction { event in
                         switch event {
                         case .continueConversation(let text, let context, let actionContext):
