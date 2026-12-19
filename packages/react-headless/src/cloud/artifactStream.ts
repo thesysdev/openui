@@ -98,8 +98,6 @@ const MAX_POLL_BACKOFF_MS = 5 * 60_000;
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 /** How long `justUpdated` stays on. */
 const JUST_UPDATED_MS = 10_000;
-/** An `error` event's code when the model wrote no artifact, only prose. */
-const NO_PROGRAM = "NO_PROGRAM";
 const ERROR_CODES = new Set<string>([
   "not-found",
   "generation-failed",
@@ -573,8 +571,8 @@ export class ArtifactStreamStore {
       }
       case "error": {
         const code = event.data?.code;
-        // The model wrote no artifact (OpenUI Cloud's code for it): what it said, not a failure.
-        if (code === NO_PROGRAM) {
+        // The model wrote no artifact: what it said, not a failure.
+        if (event.data?.refused) {
           this.endRead(entry);
           this.update(id, {
             program: null,
