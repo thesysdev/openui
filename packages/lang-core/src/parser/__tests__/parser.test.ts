@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStreamParser, parse } from "../parser";
-import type { ParamMap } from "../types";
+import type { ParamMap, ValidationError } from "../types";
 
 // ── Test schema ──────────────────────────────────────────────────────────────
 
@@ -82,6 +82,156 @@ describe("excess-args", () => {
 
   it("does not report when fewer args than params (handled by missing-required)", () => {
     expect(codes("root = Table([], [])")).not.toContain("excess-args");
+  });
+});
+
+// ── excess-args: severity and dropped args ───────────────────────────────────
+
+describe("excess-args severity and dropped args", () => {
+  /**
+   * Schema for the issue's repro: `Table` takes one param (columns) and `Col`
+   * is a column, so the dropped `null` lands past the signature.
+   */
+  const tableSchema: ParamMap = new Map([
+    ["Stack", { params: [{ name: "children", required: true }] }],
+    ["Table", { params: [{ name: "columns", required: true }] }],
+    [
+      "Col",
+      {
+        params: [
+          { name: "label", required: true },
+          { name: "values", required: false },
+        ],
+      },
+    ],
+  ]);
+
+  const REPRO = [
+    "root = Stack([tbl])",
+    'tbl = Table([Col("Owner", ["Ana", "Ben"]), Col("Task", ["Draft", "Review"])], null)',
+  ].join("\n");
+
+  const excessOf = (result: { meta: { errors: ValidationError[] } }) =>
+    result.meta.errors.find((e) => e.code === "excess-args");
+
+  it("marks a dropped null as a warning — nothing was lost", () => {
+    const excess = excessOf(parse(REPRO, tableSchema));
+    expect(excess).toBeDefined();
+    expect(excess!.severity).toBe("warning");
+  });
+
+  it("keeps a dropped value an error — something the model wrote is not shown", () => {
+    const excess = excessOf(
+      parse('root = Table([Col("Owner", ["Ana", "Ben"])], "Draft")', tableSchema),
+    );
+    expect(excess).toBeDefined();
+    expect(excess!.severity).toBeUndefined();
+  });
+
+  it("message distinguishes a dropped null from a dropped value", () => {
+    const nullMsg = excessOf(parse(REPRO, tableSchema))!.message;
+    const valueMsg = excessOf(
+      parse('root = Table([Col("Owner", ["Ana", "Ben"])], "Draft")', tableSchema),
+    )!.message;
+    // The existing count phrasing stays intact in both
+    expect(nullMsg).toContain("1 excess dropped");
+    expect(valueMsg).toContain("1 excess dropped");
+    // The dropped arg is named, so the two cases read differently
+    expect(nullMsg).toContain("1 excess dropped: null");
+    expect(valueMsg).toContain('1 excess dropped: "Draft"');
+    expect(nullMsg).not.toEqual(valueMsg);
+  });
+
+  it("carries the dropped args so hosts can read them without re-parsing", () => {
+    const nullExcess = excessOf(parse(REPRO, tableSchema))!;
+    expect(nullExcess.dropped).toEqual([{ k: "Null" }]);
+
+    const valueExcess = excessOf(
+      parse('root = Table([Col("Owner", ["Ana", "Ben"])], "Draft")', tableSchema),
+    )!;
+    expect(valueExcess.dropped).toEqual([{ k: "Str", v: "Draft" }]);
+  });
+
+  it("renders the element in full when the dropped arg is null", () => {
+    const result = parse(REPRO, tableSchema);
+    expect(result.root).not.toBeNull();
+    expect(result.root?.typeName).toBe("Stack");
+
+    const children = result.root?.props?.children as any[];
+    const table = children?.[0];
+    expect(table?.typeName).toBe("Table");
+    const columns = table?.props?.columns as any[];
+    expect(columns).toHaveLength(2);
+    expect(columns[0].props.label).toBe("Owner");
+    expect(columns[0].props.values).toEqual(["Ana", "Ben"]);
+    expect(columns[1].props.label).toBe("Task");
+    expect(columns[1].props.values).toEqual(["Draft", "Review"]);
+  });
+
+  it('regression: the "2 excess dropped" phrasing survives', () => {
+    const excess = errors('root = Title("hello", "extra", "more")').find(
+      (e: { code: string }) => e.code === "excess-args",
+    );
+    expect(excess).toBeDefined();
+    expect(excess!.message).toContain("2 excess dropped");
+  });
+
+  it("treats an unresolved placeholder as a real value, not a null", () => {
+    // `Ph` is not a literal null — the program could not evaluate it
+    const excess = excessOf(parse('root = Title("hello", missing)', schema))!;
+    expect(excess.severity).toBeUndefined();
+    expect(excess.dropped).toEqual([{ k: "Ph", n: "missing" }]);
+  });
+
+  it("treats a ref that resolves to null as null", () => {
+    const excess = excessOf(parse('root = Title("hello", nil)\nnil = null', schema))!;
+    expect(excess.severity).toBe("warning");
+    expect(excess.dropped).toEqual([{ k: "Null" }]);
+  });
+
+  it("materializing the dropped args reports no extra errors", () => {
+    // `Ghost` is unknown and `missing` unresolved — both only live in the
+    // dropped arg, so neither may surface as an error of its own
+    const errs = errors('root = Title("hello", Ghost("x"), missing)');
+    expect(errs.map((e) => e.code)).toEqual(["excess-args"]);
+    expect(errs[0]!.severity).toBeUndefined();
+  });
+});
+
+// ── excess-args on library calls ──────────────────────────────────────────────
+
+describe("excess-args on library calls", () => {
+  /** `Title` plus a two-param library function, so a third arg is excess. */
+  const fnSchema: ParamMap = new Map([["Title", { params: [{ name: "text", required: true }] }]]);
+  fnSchema.callDefs = new Map([
+    [
+      "Format",
+      {
+        kind: "function",
+        params: [
+          { name: "value", required: true },
+          { name: "label", required: false },
+        ],
+      },
+    ],
+  ]);
+
+  const excessOf = (src: string) =>
+    parse(src, fnSchema).meta.errors.find((e) => e.code === "excess-args");
+
+  it("marks a dropped null as a warning", () => {
+    const excess = excessOf('root = Title(@Format(25, "label", null))');
+    expect(excess).toBeDefined();
+    expect(excess!.severity).toBe("warning");
+    expect(excess!.dropped).toEqual([{ k: "Null" }]);
+  });
+
+  it("keeps a dropped value an error and names it", () => {
+    const excess = excessOf('root = Title(@Format(25, "label", 3))');
+    expect(excess).toBeDefined();
+    expect(excess!.severity).toBeUndefined();
+    expect(excess!.dropped).toEqual([{ k: "Num", v: 3 }]);
+    expect(excess!.message).toContain("1 excess dropped: 3");
   });
 });
 
