@@ -21,7 +21,10 @@ const FloatingDateInput = () => {
       : !!(selectedRange && selectedRange.from && selectedRange.to);
 
   return (
-    <div
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
       className={clsx(styles.trigger, names.trigger)}
       data-state={isOpen ? "open" : "closed"}
       data-placeholder={!hasSelectedDate || undefined}
@@ -34,7 +37,7 @@ const FloatingDateInput = () => {
         {mode === "single" ? formatSingleDate(selectedDate) : formatDateRange(selectedRange)}
       </span>
       <ChevronDown size={16} className={clsx(styles.icon, names.icon)} />
-    </div>
+    </button>
   );
 };
 
