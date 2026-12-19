@@ -102,3 +102,9 @@ it("embeds only YouTube addresses and whole video ids", () => {
   ])
     expect(src(video)).toBeNull();
 });
+
+it("keeps the cells of a Markdown table row that is wider than its header", () => {
+  const host = render('Markdown("|A|B|\\n|---|---|\\n|1|2|3|")');
+  expect([...host.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["1", "2", "3"]);
+  expect(host.querySelectorAll("th")).toHaveLength(3);
+});
