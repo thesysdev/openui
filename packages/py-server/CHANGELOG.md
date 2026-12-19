@@ -1,5 +1,13 @@
 # openui-server
 
+## 0.9.4
+
+### Patch Changes
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `dashboards.tools()` gives the agent new guidance, modeled on a production dashboards app: the create prompt describes what the user wants to see, who it's for and which data to use. It doesn't list sections, charts or filters, and leaves the queries and date ranges to the dashboard model, which explores the data itself. The descriptions also tell the agent to say when a build fails, never describe a change that didn't happen, and wait when a dashboard is still being built.
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `define_dashboard` takes `tool_choice="none"` to build each dashboard in one request, without calling your tools or running scripts first, as `toolChoice` does in `@openuidev/server`.
+
 ## 0.9.3
 
 ### Patch Changes
