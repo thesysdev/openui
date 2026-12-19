@@ -128,7 +128,13 @@ export const Chart = defineComponent({
           categoryKey={category}
           dataKey={value}
           variant={props.type}
-          format={props.format === "percent" ? "percentage" : "number"}
+          format={
+            props.format === "percent"
+              ? "percentage"
+              : props.format === "number"
+                ? "number"
+                : undefined
+          }
           customPalette={seriesColours(theme, rows.length)}
           isAnimationActive={false}
         />

@@ -25,7 +25,7 @@ export const formatStackedValue = (
   missing = false,
 ): string => {
   if (missing) return MISSING_VALUE_LABEL;
-  if (format === "number") return `${value}`;
+  if (format === "number") return value.toLocaleString("en-US");
   const pct = total > 0 ? (value / total) * 100 : 0;
   return `${pct.toFixed(1)}%`;
 };
