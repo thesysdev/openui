@@ -1,8 +1,11 @@
+import { noteApplies, type PromptFeature, type PromptNote, type PromptRule } from "../library";
 import { schemaSignature } from "../signature";
 import { recordSystemPromptGeneration } from "../telemetry/runtime";
 import { BUILTIN_STEPS, BUILTINS, type BuiltinStep } from "./builtins";
 import { generateCloudConfig } from "./cloud-config";
 import type { LibraryJSONSchema } from "./types";
+
+export type { PromptFeature, PromptNote, PromptRule };
 
 // ─── PromptSpec types (JSON-serializable, no Zod deps) ──────────────────────
 
@@ -26,7 +29,8 @@ export interface ComponentPromptSpec {
 export interface ComponentGroup {
   name: string;
   components: string[];
-  notes?: string[];
+  /** A note can name the prompt feature it assumes; it is skipped when that feature is off. */
+  notes?: (string | PromptNote)[];
 }
 
 export interface BaseSpec {
@@ -55,7 +59,7 @@ export interface PromptSpec extends BaseSpec {
   examples?: string[];
   /** Tool-specific examples (Query/Mutation patterns). Both `examples` and `toolExamples` are included when present. */
   toolExamples?: string[];
-  additionalRules?: string[];
+  additionalRules?: PromptRule[];
 }
 
 export interface LibrarySpec extends BaseSpec {
@@ -555,7 +559,12 @@ const RESTRICTED_SLOT = /[:|] @[A-Z]/;
 
 function generateComponentSignatures(
   spec: PromptSpec,
-  flags: { toolCalls: boolean; bindings: boolean; usesActionExpression: boolean },
+  flags: {
+    toolCalls: boolean;
+    bindings: boolean;
+    builtinFunctions: boolean;
+    usesActionExpression: boolean;
+  },
 ): string {
   const lines = [
     "## Component Signatures",
@@ -595,7 +604,11 @@ function generateComponentSignatures(
         lines.push(formatSig(comp));
       }
       if (group.notes?.length) {
-        for (const note of group.notes) lines.push(note);
+        for (const note of group.notes) {
+          if (noteApplies(note, flags)) {
+            lines.push(typeof note === "string" ? note : note.text);
+          }
+        }
       }
     }
     const ungrouped = Object.keys(spec.components).filter((n) => !grouped.has(n));
@@ -634,11 +647,27 @@ export function generatePrompt(spec: PromptSpec): string {
 
   const parts: string[] = [];
 
+  // Which optional prompt features this prompt advertises. Notes and extra rules
+  // that name one are printed only when it is on, so a static prompt does not
+  // carry guidance for features it does not explain.
+  const enabledFeatures: Record<PromptFeature, boolean> = {
+    toolCalls,
+    bindings,
+    builtinFunctions: spec.builtinFunctions ?? supportsExpressions,
+  };
+
   parts.push(spec.preamble ?? PREAMBLE);
   parts.push("");
   parts.push(syntaxRules(rootName, { supportsExpressions, bindings }));
   parts.push("");
-  parts.push(generateComponentSignatures(spec, { toolCalls, bindings, usesActionExpression }));
+  parts.push(
+    generateComponentSignatures(spec, {
+      toolCalls,
+      bindings,
+      builtinFunctions: enabledFeatures.builtinFunctions,
+      usesActionExpression,
+    }),
+  );
 
   // Library functions get the section alone when built-ins are not listed
   const customFunctions = Object.values(spec.functions ?? {}).map(functionLine);
@@ -720,7 +749,9 @@ export function generatePrompt(spec: PromptSpec): string {
   if (spec.additionalRules?.length) {
     parts.push("");
     for (const rule of spec.additionalRules) {
-      parts.push(`- ${rule}`);
+      if (noteApplies(rule, enabledFeatures)) {
+        parts.push(`- ${typeof rule === "string" ? rule : rule.text}`);
+      }
     }
   }
 

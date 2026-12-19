@@ -10,7 +10,10 @@ export type {
   Library,
   LibraryDefinition,
   LibraryExtension,
+  PromptFeature,
+  PromptNote,
   PromptOptions,
+  PromptRule,
   SubComponentOf,
   ToolDescriptor,
 } from "./library";
