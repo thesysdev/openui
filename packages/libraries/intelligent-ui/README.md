@@ -13,10 +13,7 @@ pnpm add react react-dom @openuidev/intelligent-ui-library @openuidev/react-lang
 share one copy. If your package manager does not install peers (yarn v1, `npm --legacy-peer-deps`),
 also add `zod` and `zustand@4`.
 
-Both OpenUI runtime peers must be at least 1.3.1 and below 2.0.0. When testing an
-unreleased checkout, build the workspace together. For a strict install from tarballs,
-apply the pending Changesets in a disposable checkout before packing. The unversioned
-1.3.0 tarballs do not satisfy the runtime requirement.
+Both OpenUI runtime peers must be at least 1.3.2 and below 2.0.0.
 
 ## Usage
 
