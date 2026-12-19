@@ -12,6 +12,7 @@ import {
   useFormName,
   useFormValidation,
   useGetFieldValue,
+  useParseResult,
   useStateField,
   useTriggerAction,
   type ParsedRule,
@@ -180,6 +181,7 @@ export function useRunAction() {
   const entry = useContext(FormEntryContext);
   const getFieldValue = useGetFieldValue();
   const lastSend = useRef({ at: 0, sent: "" });
+  const declared = useParseResult()?.stateDeclarations;
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
@@ -197,7 +199,14 @@ export function useRunAction() {
             name,
             getFieldValue(formName, name) ?? value(),
           ]);
-        sent = JSON.stringify([message, plan, fields, bindings]);
+        // Outside a Form the page's own fields and $variables tell two sends apart.
+        const page = entry
+          ? undefined
+          : [
+              ...[...keysOf(getFieldValue).values()].map((key) => key.held ?? key.want),
+              ...Object.keys(declared ?? {}),
+            ].map((name) => [name, getFieldValue(undefined, name)]);
+        sent = JSON.stringify([message, plan, fields, bindings, page]);
       } catch {
         sent = String(now);
       }
