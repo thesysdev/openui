@@ -117,3 +117,12 @@ it("reads dollar signs in ranges, paths and lists as text, not math", () => {
   const host = render('Text("the $n$th term and $x^2$.")');
   expect(host.textContent).not.toContain("$");
 });
+
+it("keeps a formula and code readable in static HTML, before their engines load", () => {
+  const host = render(
+    'Col([Text("Area is $x^2$ here"), Math("E = mc^2"), Code("const a = 1;", "js")])',
+  );
+  expect(host.textContent).toContain("Area is x^2 here");
+  expect(host.textContent).toContain("E = mc^2");
+  expect(host.textContent).toContain("const a = 1;");
+});
