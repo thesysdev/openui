@@ -440,3 +440,20 @@ it("keeps a $variable when a form is named like it", async () => {
   await ui.click("Send");
   expect(ui.sent()).toEqual([["go", { profile: { Name: { value: "Ann" } } }]]);
 });
+
+it("resets a timer to the duration set after it started", async () => {
+  vi.useFakeTimers();
+  const ui = mount(
+    `$mode = "Focus"\n$secs = 1500\nroot = Col([Button("Break", Action([@Set($mode, "Break"), @Set($secs, 300)])), Timer($secs, $mode), Text("s=" + $secs + ";")])`,
+  );
+  await ui.click("Start");
+  await act(async () => void vi.advanceTimersByTime(2000));
+  await ui.click("Pause");
+  expect(document.body.textContent).toContain("s=1498;");
+  await ui.click("Break");
+  await ui.click("Start");
+  await act(async () => void vi.advanceTimersByTime(3000));
+  expect(document.body.textContent).toContain("s=297;");
+  await ui.click("Reset");
+  expect(document.body.textContent).toContain("s=300;");
+});
