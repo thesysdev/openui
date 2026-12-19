@@ -1,0 +1,169 @@
+---
+title: Best practices
+description: Help your agent ask for good dashboards, and get the most out of the dashboard model.
+---
+
+Your agent asks for dashboards, and the [dashboard model](/docs/dashboards/how-it-works#dashboard-model) writes them. Each does better with a clear job:
+
+| Your agent                                             | The dashboard model                                             |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| Knows the user, the conversation, and what data exists | Writes the queries, layout, and filters                         |
+| Decides when to create, edit, or explain a dashboard   | Calls your data tools to explore the data and check its queries |
+
+The practices below follow from that split.
+
+## Let your agent look at the data first
+
+The dashboard model sees only the prompt your agent writes and your data tools, not the chat. An agent that has looked at the data writes a better prompt: it names the right tables and fields, and asks only for what the data can show.
+
+Give your agent tools to explore the data, such as tools that list the tables, fields, or events, and one that runs a small query. Tools that only describe the data, such as a table list, can go to your agent alone. Tools that load data go to dashboards too.
+
+The dashboard model still calls your data tools while it builds, and that's expected: none of your agent's results reach it, and it runs each query the dashboard will have, so it uses only fields it has seen. A better prompt makes that shorter. For example, with the table names and how they join in the prompt, the dashboard model goes straight to running its queries instead of looking for the data first.
+
+## Teach your agent to describe what to show, not how
+
+Your agent writes the prompt for each dashboard, so this practice is something you teach it, in two places: the `prompt` parameter's description on your create tool, and your system prompt.
+
+A good prompt is intent. It says what the user wants to see, who it's for, and which data to use, and leaves the queries, date ranges, and filters to the dashboard model: it checks each query on the real data and picks filters the data can follow.
+
+| Include                                                | Leave out                                               |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| The question the dashboard answers                     | Queries and SQL                                         |
+| Who reads it, such as the support team or an executive | Date ranges and filters, unless the user asked for them |
+| Which source, tables, or events hold the data          | Numbers: the dashboard loads them                       |
+| Names, ids, and preferences from the conversation      | The title, if your app shows it above the dashboard     |
+
+For example:
+
+- **Better:** "Refund trends for the support team. Orders and refunds are in the `orders` and `refunds` tables; refunds link to orders by `order_id`. They care most about refunds by reason."
+- **Worse:** "A line chart of refunds per day for the last 30 days, a pie chart by reason, and a date filter."
+
+A prompt that lists sections and charts sets the dashboard's scope: the dashboard model builds what's listed and little else. So unless the user asked for a layout, tell your agent not to list sections, charts, or filters.
+
+The dashboard model sees only the prompt, not the chat or other dashboards. So the description also tells your agent to edit a dashboard instead of recreating it, and to describe any part of another dashboard it wants to reuse.
+
+If your own code writes the prompts, the same advice applies. `dashboards.tools()` already gives your agent this guidance in its create tool. When you write your own create tool, put it in the `prompt` parameter's description:
+
+```ts tab="lib/agent.ts"
+const createArgs = z.object({
+  title: z.string().describe('A short title the user will recognise, such as "Refunds by reason".'),
+  prompt: z
+    .string()
+    .describe(
+      "What the user wants to see and who it's for, and which data to use: the source, tables or events, and how they join. " +
+        "Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. " +
+        "The dashboard model sees only this prompt and your data, not the chat or other dashboards: to change a dashboard, " +
+        "use edit_dashboard instead; to reuse parts of one, describe them here. No numbers: the dashboard loads them.",
+    ),
+});
+```
+
+## Let the dashboard model write the queries
+
+This applies to [query tools](/docs/dashboards/data-tools#tools-with-dynamic-output-shape), such as one that runs SQL, whose output depends on the query. With them, writing the queries is the dashboard model's job, and it handles complex ones. From "which products are growing fastest this quarter?", it works out the query itself: it joins the tables, compares this quarter with the last, ranks the top 10, and turns the filters it adds into query parameters.
+
+It also finds the data on its own. Before it writes, it calls your tools to find the tables, fields, and values it needs, such as the statuses an `orders` table uses. Then it runs each query on your data and fixes the ones that fail. A thin prompt still works; the dashboard model just spends more of the build looking for the data.
+
+With [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), there's no query to write: the dashboard model picks the tools and their arguments. Dashboards can answer only what those tools return, though the dashboard model can write a script that combines several of them, such as a refund rate from an orders tool and a refunds tool. If users ask for data your tools don't return, add a query tool alongside them.
+
+How the dashboard model uses the request:
+
+- **Requirements in the prompt are followed.** "Weekly, last quarter, without test accounts" is what the dashboard shows.
+- **Anything left open, the dashboard model decides.** It picks the time range, the grouping, the breakdowns and filters the data supports, and the charts.
+
+Help it get complex queries right:
+
+- **Give it your definitions.** Terms such as "active customer" or "net revenue" have one meaning in your product. Put the ones that hold for every user in `instructions`, and the ones from the conversation in the prompt.
+- **Name the data, not the query.** Tables, how they join, and which columns hold money or dates help more than SQL in the prompt.
+
+`promptOptions` sits next to `instructions`, and holds your rules for how every dashboard should be built, such as layout conventions. Both are the same for every user, so anything that differs per user stays in the prompt:
+
+```ts tab="lib/openui.ts" tab-group="instructions"
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
+  tools: dataTools,
+  instructions: [
+    "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+    "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+    "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+  ].join("\n"),
+  promptOptions: {
+    additionalRules: [
+      "Start every dashboard with a row of KPI cards.",
+      "Add a shop filter when the data covers more than one shop.",
+    ],
+  },
+});
+```
+
+```python tab="app/openui.py" tab-group="instructions"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    instructions="\n".join(
+        [
+            "Acme runs 12 coffee shops in the UK. Dashboards are read by shop managers and the head office.",
+            "Revenue is in GBP pence and excludes refunded orders. An active customer ordered in the last 30 days.",
+            "Weeks start on Monday. Shops close on public holidays, so those days have no orders.",
+        ]
+    ),
+    prompt_options={
+        "additional_rules": [
+            "Start every dashboard with a row of KPI cards.",
+            "Add a shop filter when the data covers more than one shop.",
+        ],
+    },
+)
+```
+
+Without `promptOptions`, OpenUI's defaults apply. The dashboard library also exports its own, which you can build on. Pass its fields by name, because the whole object is refused:
+
+```ts
+import { promptOptions as library } from "@openuidev/dashboard-library";
+
+promptOptions: {
+  examples: library.examples,
+  additionalRules: [...(library.additionalRules ?? []), "Start every dashboard with a row of KPI cards."],
+},
+```
+
+## Tool rounds
+
+Before the dashboard model writes a dashboard, it explores your data and runs each query to check it against the real result. Each round of calls is a tool round, and `maxToolRounds` caps them at 20 by default. Leave this on for most apps, and always for [query tools](/docs/dashboards/data-tools#tools-with-dynamic-output-shape): without a run, it can't know a query's columns.
+
+Builds go faster when your tools return small results or accept a limit. A call that takes more than 60 seconds during a build reaches the dashboard model as a timeout.
+
+The results of these calls go to the dashboard model's provider, so [return only what the dashboard needs](/docs/dashboards/data-tools#every-tool). To limit what the model sees further, use one of two settings:
+
+| Setting              | During the build                                                       | Use it when                                                         |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `maxToolRounds: 0`   | The model calls no tools itself, but still runs the scripts it writes. | Raw tool results shouldn't go to the model, but script results can. |
+| `toolChoice: "none"` | One request. No tools or scripts run, so no results go to the model.   | Builds must be fast, or no results may go to the model.             |
+
+```ts tab="TypeScript"
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
+  tools: dataTools,
+  toolChoice: "none",
+});
+```
+
+```python tab="Python"
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    tool_choice="none",
+)
+```
+
+With `toolChoice: "none"`, the dashboard model works only from the prompt and your tools' descriptions and `output` examples, and nothing is checked on your real data before the dashboard is saved. The dashboard still calls your tools each time it opens, so a wrong query shows up there.
+
+With either setting, give dashboards only [tools with a fixed output](/docs/dashboards/data-tools#tools-with-a-fixed-output), with `output` examples that match the real result exactly.

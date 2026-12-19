@@ -1,0 +1,108 @@
+---
+title: Share dashboards
+description: Let users share a dashboard with another user or a group, to view or edit it.
+---
+
+A new dashboard is private to the user who created it. In this guide, you let users share their dashboards from your app, with one person or a whole group.
+
+Sharing a dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/create/connect-data#limit-it-to-the-signed-in-user). Each share gives one of two levels of access:
+
+- **`view`:** Open the dashboard, see it with their own data, and pin it for themselves.
+- **`edit`:** Also change it with a prompt, rename it, and share it with others.
+
+Only the owner can delete it. See [Access](/docs/api-reference/server#access) for every action.
+
+## Add a share dialog
+
+`useArtifactShares` returns who a dashboard is shared with, and `useArtifactShare` and `useArtifactUnshare` change it. Pass the dialog the people and teams from your own app:
+
+```tsx title="components/share-dialog.tsx"
+"use client";
+
+import {
+  useArtifactShare,
+  useArtifactShares,
+  useArtifactUnshare,
+  type ArtifactShareTarget,
+} from "@openuidev/react-ui/cloud";
+
+type Target = ArtifactShareTarget & { name: string };
+
+export function ShareDialog({ id, targets }: { id: string; targets: Target[] }) {
+  const { shares, error } = useArtifactShares(id);
+  const { share } = useArtifactShare();
+  const { unshare } = useArtifactUnshare();
+
+  if (error) return <p>Couldn't load who this dashboard is shared with.</p>;
+
+  return (
+    <ul>
+      {targets.map(({ name, ...target }) => {
+        const current = shares.find((s) => s.type === target.type && s.id === target.id);
+        return (
+          <li key={`${target.type}:${target.id}`}>
+            {name} {current && `can ${current.access}`}
+            {current ? (
+              <button onClick={() => unshare(id, target)}>Remove</button>
+            ) : (
+              <button onClick={() => share(id, { ...target, access: "view" })}>Share</button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+```
+
+For a person, the target is `{ type: "user", id }`, with the same id you pass as `userId`. To change someone's access, share with them again.
+
+Only users who can edit a dashboard can see and change its shares, so show the dialog only when the dashboard's [`isEditable`](/docs/api-reference/react-ui#useartifactlist) is `true`. Once it's shared, the dashboard shows in the other person's lists. To keep those apart from their own, see [Filter the list](/docs/dashboards/manage/list#filter-the-list).
+
+The hooks must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser). For what each one returns, see [Sharing hooks](/docs/api-reference/react-ui#sharing-hooks).
+
+## Share with a group
+
+To share with a whole team at once, use a group as the target: `{ type: "group", id: "team:sales" }`. You choose the ids, and OpenUI never stores who's in a group. Instead, pass the groups a user is in everywhere you pass their `userId`:
+
+```ts tab="Groups"
+const groupIds = session.user.teamIds; // from your own system
+
+await openui.createFrontendToken({ userId: session.user.id, groupIds });
+await dashboards.edit({ id, prompt }, { userId: session.user.id, groupIds });
+```
+
+```python tab="Groups"
+group_ids = session.team_ids  # from your own system
+
+openui.create_frontend_token(user_id=session.user_id, group_ids=group_ids)
+dashboards.edit(
+    id=dashboard_id,
+    prompt=prompt,
+    context={"user_id": session.user_id, "group_ids": group_ids},
+)
+```
+
+To share with everyone, put every user in one group, such as `everyone`.
+
+Removing a share takes effect on the next request. A user you remove from a group keeps its dashboards until their next [frontend token](/docs/dashboards/authentication#frontend-token), up to 15 minutes later.
+
+## Share from your server
+
+You can also share without a dialog, such as from a server route or an admin tool:
+
+```ts tab="Server"
+const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
+
+await openui.artifacts.share(id, { type: "group", id: "team:sales", access: "view" }, asUser);
+await openui.artifacts.unshare(id, { type: "group", id: "team:sales" }, asUser);
+```
+
+```python tab="Server"
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_user)
+openui.artifacts.unshare(dashboard_id, group="team:sales", **as_user)
+```
+
+This acts as the signed-in user, who needs to be able to edit the dashboard. Leave the user out to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org), which can share any dashboard.

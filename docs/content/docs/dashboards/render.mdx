@@ -1,9 +1,21 @@
 ---
 title: Render a dashboard
-description: Show a dashboard with LiveArtifactRenderer, from a tool response or an id.
+description: Show a dashboard in your app, from its first build step to every time it opens.
 ---
 
-`LiveArtifactRenderer` shows a dashboard in the browser. It sends the dashboard's data requests to your interpreter route, and switches to the new version after an edit.
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
+`LiveArtifactRenderer` is the React component that shows a dashboard. In this guide, you show your first dashboard, choose where it opens, and make it fit your app.
+
+<DashboardFlowDiagram focus="render" />
+
+This page covers steps 5, 6, and 9 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): the renderer gets the result, shows the dashboard, and loads its data.
+
+Before you start, wrap your app in [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser), which signs the browser in, and add the [interpreter route](/docs/dashboards/create/connect-data#add-the-interpreter-route), which loads the data.
+
+## Show the dashboard
+
+Pass the renderer the response from `create`, your component library, and the route:
 
 ```tsx title="components/dashboard.tsx"
 "use client";
@@ -22,38 +34,17 @@ export function Dashboard({ response }: { response: string }) {
 }
 ```
 
-The renderer must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser), which supplies the user's frontend token.
+Use the same library you generated the server's spec from, so the browser has every component the model can use.
 
-## Props
+The renderer loads the dashboard and its data, and switches to the new version after an edit. To open a saved dashboard, such as one from a [list](/docs/dashboards/manage/list), pass its `id` instead of `response`.
 
-| Prop                                    | Description                                                                                                                               |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `response`                              | The response from `create` or `edit`, unchanged.                                                                                          |
-| `id`                                    | The dashboard's id, instead of `response`. Use it to open a saved dashboard, such as one from the list.                                   |
-| `library`                               | The component library. Use the same library the spec on the server came from.                                                             |
-| `interpreter`                           | Where queries run: `{ url, headers? }` for a route, or an async function that takes the request.                                          |
-| `preview`                               | `true` (default): a card that opens the dashboard. `false`: the dashboard renders in place.                                               |
-| `renderInHtmlElement`                   | The element the dashboard opens in, such as a side panel. Default: under the card.                                                        |
-| `isOpen`, `onOpenChange`, `defaultOpen` | Control whether the dashboard is open from its card.                                                                                      |
-| `actions`                               | Buttons in the open dashboard's bar, next to the close button.                                                                            |
-| `enableProvenance`                      | Show where the data comes from: a Sources button in the bar, inspect mode and a popover per component. See [Data sources](#data-sources). |
-| `onError`                               | Receives rendering, query, and loading errors.                                                                                            |
-| `pollInterval`                          | How often the open dashboard checks for edits and access changes, in ms (at least 3s). `false`: never.                                    |
-| `className`                             | Added to the root element.                                                                                                                |
+## Choose where it opens
 
-## Layouts
+In a chat, you usually don't want a whole dashboard between two messages. So by default, the renderer shows a small card with the dashboard's title and status, and clicking it opens the dashboard underneath.
 
-### Card in the chat
+### In a side panel
 
-By default, the renderer shows a card with the dashboard's title and status. Clicking it opens the dashboard under the card.
-
-```tsx
-<LiveArtifactRenderer response={response} library={library} interpreter={interpreter} />
-```
-
-### Side panel
-
-Pass the panel's element as `renderInHtmlElement`. The card stays in the chat, and the dashboard opens in the panel:
+To keep the chat and the dashboard side by side, pass the panel's element as `renderInHtmlElement`. The card stays in the chat, and the dashboard opens in the panel:
 
 ```tsx
 const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -71,19 +62,19 @@ const [panel, setPanel] = useState<HTMLElement | null>(null);
 </>;
 ```
 
-### In place
+### On its own page
 
-With `preview={false}`, the dashboard renders where the renderer is, without a card. Use it for a full page or a panel the app manages itself:
+Outside a chat, you don't need the card. With `preview={false}`, the dashboard shows right where you put the renderer:
 
 ```tsx
 <LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false} />
 ```
 
-In this mode the renderer draws no frame unless a `Chrome` slot is passed. See [Slots](#slots).
+There's no bar around the dashboard in this mode. To add one, see [Make it fit your app](#make-it-fit-your-app).
 
-### Before the tool returns
+## Show the build
 
-The model writes the tool call's arguments before `create` runs, which can take a while. Mount the renderer as soon as the call starts, without `response` or `id`. Until the result arrives it shows the `Pending` slot, a sketch of a dashboard, and then the same renderer shows the dashboard:
+When a user asks for a dashboard, the agent's model first writes the tool call, which can take a while. To show something right away, mount the renderer as soon as the call starts, before there's a response:
 
 ```tsx
 <LiveArtifactRenderer
@@ -94,53 +85,28 @@ The model writes the tool call's arguments before `create` runs, which can take 
 />
 ```
 
-Unmount it if the call stops or fails without a result, or it stays pending. In `AgentInterface`, `defineLiveArtifactRenderer` from `@openuidev/react-ui/cloud/agent-interface` does both.
+The user sees a sketch of a dashboard until the result arrives. If you [stream the build](/docs/dashboards/create#stream-the-build), it arrives early, and the sketch says what the model is doing, such as "Calling list_orders…", until the dashboard appears. Otherwise, the sketch stays until the dashboard is finished.
 
-With streaming tools (`stream: true`), the result arrives once the dashboard has an id, while the model still calls your data tools. `Pending` then keeps showing until the dashboard starts streaming. In the middle of the area, the build's feed says what it's doing now: "Thinking…", then the calls by name ("Calling list_orders…" while it calls tools, "Writing and testing revenueByDay…" while it writes scripts), then "Building dashboard…" while it's written. Without `stream`, the result arrives only once the build ends, so `Pending` shows until then and the finished dashboard replaces it.
+If the call stops or fails without a result, unmount the renderer, or it keeps waiting. If your chat is `AgentInterface`, [`defineLiveArtifactRenderer`](/docs/api-reference/react-ui#defineliveartifactrenderer) handles all of this for you.
 
-## Slots
+## Make it fit your app
 
-Each part of the renderer is a slot, passed as a child. A slot can be left out to keep the default, given props to change the default's values, or given children to replace its look.
-
-| Slot                                                                          | Region  | What it is                                                                                                 |
-| ----------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `Preview`                                                                     | Preview | The card that opens the dashboard.                                                                         |
-| `PreviewTitle`, `PreviewDescription`, `PreviewLoader`, `PreviewError`         | Preview | The card's parts.                                                                                          |
-| `Chrome`                                                                      | Chrome  | The frame around the open dashboard: a bar, then the content.                                              |
-| `ChromeTitle`, `ChromeLoader`, `EditedNotice`, `ChromeActions`, `CloseButton` | Chrome  | The bar's parts.                                                                                           |
-| `ProvenanceToggle`                                                            | Chrome  | The Sources button. Only with `enableProvenance`.                                                          |
-| `Content`                                                                     | Chrome  | The dashboard itself.                                                                                      |
-| `Pending`, `Loading`, `Error`                                                 | Content | Shown only before the dashboard has content, while it loads, or after it fails, even with custom children. |
-| `Provenance`                                                                  | Content | Takes `describeSource`. Only with `enableProvenance`.                                                      |
-
-For example, a full-height panel with its own header:
+The prebuilt library is light by default. To switch it to dark mode, or change its colors, wrap the renderer in the library's `ThemeProvider`:
 
 ```tsx
-<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false}>
-  <LiveArtifactRenderer.Chrome>
-    <header className="panel-header">
-      <LiveArtifactRenderer.ChromeTitle />
-      <StatusBadge />
-    </header>
-    <LiveArtifactRenderer.Content className="panel-body">
-      <LiveArtifactRenderer.Pending color="#2c59f5" />
-      <LiveArtifactRenderer.Loading label="Loading live data…" />
-      <LiveArtifactRenderer.Error>
-        <DashboardError />
-      </LiveArtifactRenderer.Error>
-    </LiveArtifactRenderer.Content>
-  </LiveArtifactRenderer.Chrome>
-</LiveArtifactRenderer>
+import { library, ThemeProvider } from "@openuidev/dashboard-library";
+
+<ThemeProvider mode="dark">
+  <LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false} />
+</ThemeProvider>;
 ```
 
-Slots render only in their region: `ChromeTitle` outside `Chrome` renders nothing.
+It also takes `lightTheme` and `darkTheme`, which override the default themes.
 
-## Renderer state
-
-`useArtifactRenderer()` returns the renderer's state inside any slot:
+You can replace the parts around the dashboard too, such as its header or error message. Each part is a slot that you pass as a child. A slot shows its default until you give it children, and then it shows only those. For example, this frame has a header with the dashboard's title and a live status:
 
 ```tsx
-import { useArtifactRenderer } from "@openuidev/react-ui/cloud";
+import { LiveArtifactRenderer, useArtifactRenderer } from "@openuidev/react-ui/cloud";
 
 function StatusBadge() {
   const { isStreaming, isFetching, error } = useArtifactRenderer();
@@ -150,44 +116,24 @@ function StatusBadge() {
   return <span>Live</span>;
 }
 
-function DashboardError() {
-  const { error, retry } = useArtifactRenderer();
-  return (
-    <div role="alert">
-      <p>
-        {error?.source === "query" ? "Some data didn't load." : "This dashboard couldn't be shown."}
-      </p>
-      {retry && <button onClick={retry}>Try again</button>}
-    </div>
-  );
-}
+<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false}>
+  <LiveArtifactRenderer.Chrome>
+    <header className="panel-header">
+      <LiveArtifactRenderer.ChromeTitle />
+      <StatusBadge />
+    </header>
+    <LiveArtifactRenderer.Content className="panel-body" />
+  </LiveArtifactRenderer.Chrome>
+</LiveArtifactRenderer>;
 ```
 
-| Field                     | Description                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `id`, `title`             | The dashboard's id and title.                                                                               |
-| `isOwner`, `isEditable`   | Whether the user owns it, and whether they can edit, rename, and share it. Kept current while it's open.    |
-| `isPending`               | Nothing to show yet: the tool call that makes it is running, or the build hasn't started writing it.        |
-| `isStreaming`             | The dashboard is being generated.                                                                           |
-| `isEditing`               | A new version is streaming in over the one on screen (an edit).                                             |
-| `isFetching`              | Its queries are running.                                                                                    |
-| `isLoading`               | Any of the three.                                                                                           |
-| `step`                    | During a build, `{ tools, scripts }`: the data tools it's calling and scripts it's writing, empty at first. |
-| `justUpdated`             | A newer version replaced the one on screen in the last few seconds.                                         |
-| `error`                   | A loading error (`source: "artifact"`) or a query error (`source: "query"`).                                |
-| `retry`                   | Retries what failed. Undefined when there's nothing to retry.                                               |
-| `isOpen`, `open`, `close` | The open state, when the dashboard has a card.                                                              |
-| `preview`                 | Whether the renderer has a card.                                                                            |
+`Chrome` is the frame around the dashboard, and `Content` is the dashboard itself. `useArtifactRenderer()` tells any component inside the renderer what it's doing. See [every slot](/docs/api-reference/react-ui#slots) and [every field](/docs/api-reference/react-ui#useartifactrenderer).
 
-## Data sources
+## Show where the data comes from
 
-With `enableProvenance`, the bar gets a Sources button. It turns on inspect mode, which outlines every component that reads a query; clicking one opens a popover with its queries, formula and results. The chevron beside it opens All sources, which lists every query in the dashboard.
+People trust a number more when they can check it. Add `enableProvenance`, and the dashboard's bar gets a Sources button. Users can then click any chart to see its queries and results, or list every query in the dashboard.
 
-```tsx
-<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} enableProvenance />
-```
-
-Pass `describeSource` to `Provenance` to name your tools and show the code they ran:
+By default, a source shows your tool's name and arguments. Pass `describeSource` to give it a better name, and to show the code it ran, such as the SQL:
 
 ```tsx
 import type { SourceDescription } from "@openuidev/react-ui/cloud";
@@ -200,32 +146,22 @@ function describeSource(toolName: string, args: unknown): SourceDescription | un
 
 <LiveArtifactRenderer id={id} library={library} interpreter={interpreter} enableProvenance>
   <LiveArtifactRenderer.Chrome>
-    <LiveArtifactRenderer.ChromeActions />
+    <header className="panel-header">
+      <LiveArtifactRenderer.ChromeTitle />
+      <LiveArtifactRenderer.ChromeActions />
+    </header>
     <LiveArtifactRenderer.Content>
+      <LiveArtifactRenderer.Pending />
+      <LiveArtifactRenderer.Loading />
+      <LiveArtifactRenderer.Error />
       <LiveArtifactRenderer.Provenance describeSource={describeSource} />
     </LiveArtifactRenderer.Content>
   </LiveArtifactRenderer.Chrome>
 </LiveArtifactRenderer>;
 ```
 
-In a `Chrome` with your own children, place the Sources button with `ProvenanceToggle`, as with `CloseButton`.
+`ChromeActions` holds the Sources button. Keep `Pending`, `Loading`, and `Error` in `Content`, or the dashboard shows nothing while it builds, loads, or fails.
 
-Components are found through React's own tree, with no change to the library. Where that tree can't be read, only components marked with `bindSource()` are found (see [`defineComponent`](/docs/api-reference/react-lang#definecomponentconfig)). Pass the same `library` object on every render, such as one created at module level: a new library each render makes the whole dashboard render again.
+To control this from your own buttons, see [`useArtifactProvenance()`](/docs/api-reference/react-ui#useartifactprovenance).
 
-## Theme
-
-`ThemeProvider` from `@openuidev/dashboard-library` sets the components' mode, `"light"` (default) or `"dark"`, and takes `lightTheme` and `darkTheme` overrides. It's optional.
-
-## Interpreter as a function
-
-`interpreter` also takes an async function, such as a server action. It receives the request and returns the result:
-
-```tsx
-<LiveArtifactRenderer
-  response={response}
-  library={library}
-  interpreter={(request) => runQuery(request)}
-/>
-```
-
-The request has `id`, `version`, `name`, and `arguments`. Pass it to `dashboards.interpreter.execute()` on the server, as in the [interpreter route](/docs/dashboards/connect-data#add-the-interpreter-route).
+Your dashboard now works from its first build step to every time it's opened. For every prop, see the [API reference](/docs/api-reference/react-ui#liveartifactrenderer). Next, let users [list](/docs/dashboards/manage/list) and [share](/docs/dashboards/manage/sharing) their dashboards.

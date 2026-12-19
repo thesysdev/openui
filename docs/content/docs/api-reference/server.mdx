@@ -60,7 +60,7 @@ new OpenUIClient(options?: {
 ```
 
 - The key is read on each request, so a missing key fails the first call with `missing_api_key`, not the constructor.
-- With `appId`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it.
+- With `appId`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it. Without it, users only reach dashboards made without an app.
 - Calls act as your org, or as one of your users when you pass their `userId`, plus `groupIds` so group shares count. Take the user from your session, never from the browser. Dashboard calls always act as the user in `context`, and conversation calls by id always act as your org.
 
 ### `openui.createFrontendToken(params, options?)`
@@ -242,13 +242,45 @@ interface CloudArtifact {
 }
 ```
 
-- `list` is newest first. While `hasMore`, pass `lastId` as `after` for the next page.
+- `list` is newest first, 100 to a page by default. While `hasMore`, pass `lastId` as `after` for the next page. `pinned` and `isOwner` need `userId`.
+- Acting as your org, `pinned` and `isOwner` are always `false` and `isEditable` is always `true`. `shares` is only there when the caller can edit.
 - `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
 - `pin` and `unpin` need `userId`: each user pins their own.
 - `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
 
-See [Manage from your server](/docs/dashboards/manage-from-server).
+#### Access
+
+| Action                              | Owner | `edit` | `view` | API key |
+| ----------------------------------- | :---: | :----: | :----: | :-----: |
+| Open and list                       |   ✓   |   ✓    |   ✓    |    ✓    |
+| Run its scripts                     |   ✓   |   ✓    |   ✓    |         |
+| Pin and unpin, for themselves       |   ✓   |   ✓    |   ✓    |         |
+| Edit with a prompt                  |   ✓   |   ✓    |        |         |
+| Rename, or save an edited program   |   ✓   |   ✓    |        |    ✓    |
+| See and change who it's shared with |   ✓   |   ✓    |        |    ✓    |
+| Delete                              |   ✓   |        |        |    ✓    |
+
+The API key column is for calls without a `userId`, which act as your org. With a `userId`, the call gets that user's column.
+
+- A user gets the highest access any of their shares gives, so an `edit` share to one of their groups beats a `view` share to them.
+- Sharing with the owner is refused.
+- Anyone who can share can remove any share, including their own, which is how an editor leaves a dashboard.
+- Removing a share also unpins the dashboard for users who pinned it only through that share.
+
+#### Limits
+
+| Limit                        | Value           | Error                     |
+| ---------------------------- | --------------- | ------------------------- |
+| Groups per user              | 10              | 400 `invalid_input`       |
+| Length of a user or group id | 1–96 characters | 400 `invalid_input`       |
+| Shares per dashboard         | 100             | 409 `share_limit_reached` |
+| Groups per dashboard         | 10              | 409 `share_limit_reached` |
+| Pins per user                | 500             | 409 `pin_limit_reached`   |
+
+OpenUI doesn't check that a user or group you share with exists.
+
+See [Manage dashboards](/docs/dashboards/manage#server-sdk).
 
 ### `openui.defineDashboard(options)`
 
@@ -280,29 +312,42 @@ function defineDashboard<Context extends ExecutionContext = ExecutionContext>(op
   promptOptions?: { preamble?: string; examples?: string[]; additionalRules?: string[] };
   reasoningEffort?: "minimal" | "low" | "medium" | "high";
   maxToolRounds?: number;
+  toolChoice?: "auto" | "none";
 }): Dashboard<Context>;
 ```
 
-| Option            | Description                                                                                                                              |
-| :---------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`         | The component library's spec: `openui generate --spec` JSON, or `library.toSpec()`.                                                      |
-| `model`           | The model that builds and edits dashboards, as `provider/model`.                                                                         |
-| `tools`           | Your data tools, each `{ description, parameters, output, execute }`. See [Connect data](/docs/dashboards/connect-data).                 |
-| `mcp`             | MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                            |
-| `instructions`    | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                  |
-| `promptOptions`   | `preamble`, `examples` and `additionalRules` added to the prompt.                                                                        |
-| `reasoningEffort` | How much the model thinks, for models that can.                                                                                          |
-| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do. |
+| Option            | Description                                                                                                                                                             |
+| :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`         | The component library's spec: `openui generate --spec` JSON, or `library.toSpec()`.                                                                                     |
+| `model`           | The model that builds and edits dashboards, as `provider/model`.                                                                                                        |
+| `tools`           | Your data tools, each `{ description, parameters, output, execute }`. See [Connect data](/docs/dashboards/create/connect-data).                                         |
+| `mcp`             | MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                                                           |
+| `instructions`    | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                                 |
+| `promptOptions`   | `preamble`, `examples` and `additionalRules` added to the prompt.                                                                                                       |
+| `reasoningEffort` | How much the model thinks, for models that can.                                                                                                                         |
+| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.                                |
+| `toolChoice`      | `"none"` builds in one request, without calling your tools or running scripts first. Default: `"auto"`. See [Tool rounds](/docs/dashboards/best-practices#tool-rounds). |
 
 - `tools`, `mcp`, or both are required.
 - Bad options throw at once: `invalid_input` for a missing `model`, `library` or data tools, and `invalid_library` for a spec the prompt can't be built from.
 - Add your own fields to the context with the generic: `openui.defineDashboard<{ userId: string; accountId: string }>(…)`. Your tools then get them typed.
 
-See [Define dashboards](/docs/dashboards/define-dashboards).
+See [Create a dashboard](/docs/dashboards/create).
+
+#### Data tools
+
+| Field         | Description                                                                                                                |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------- |
+| `description` | What the tool returns and when to use it.                                                                                  |
+| `parameters`  | A JSON Schema for the arguments.                                                                                           |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data.                                   |
+| `execute`     | `(args, context, { signal })`, which returns JSON data. `signal` aborts when the request ends or the time budget runs out. |
+
+See [Connect data](/docs/dashboards/create/connect-data).
 
 #### MCP servers
 
-The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. See [Connect data](/docs/dashboards/connect-data#mcp-servers).
+The `mcp` option offers an MCP server's tools to dashboards. Pass a client with `listTools` and `callTool`, such as `Client` from `@modelcontextprotocol/sdk`, or `{ client, include, outputs, connect }`, or an array of them. The tools the server marks read-only (`readOnlyHint`) are offered by default. `include` picks others, `outputs` gives example results, and `connect(context)` returns a client with the user's credentials. The tools are listed on first use. Optional arguments that arrive as `""` or `null` are left out of the call. See [Connect data](/docs/dashboards/create/connect-data#use-an-mcp-server).
 
 ### Dashboard methods
 
@@ -360,12 +405,12 @@ interface ExecutionContext {
 ```
 
 - **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they resolve with a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, resolves the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, throw `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` throws `invalid_input` at once, as does a context without a `userId`. With `{ stream: true }`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one.
-- `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
+- `prompt` is all the dashboard model sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
 - **`tools`** returns the three tools your agent needs, with descriptions tuned for models. Each is `{ name, description, inputSchema, execute }`, and `inputSchema` is both a JSON Schema and a Standard Schema. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. With `stream: true`, each `execute` is an async generator function: it yields its messages and returns the last, which the model reads. Create and edit yield each message as `create` with `stream: true` does, and get yields its one result. Use it with frameworks that support tool streaming, such as the AI SDK and LangChain (LangGraph's `tools` stream mode): they pass each message on, so the renderer shows the build at once. Leave it off for frameworks that expect `execute` to return the result. `signal` cancels every call, as well as the framework's own signal. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals throw OpenUI Cloud's `OpenUIApiError` as is.
 - **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeoutMs` covers the whole run: default 60 seconds. Failures throw `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
 
-See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+See [Create a dashboard](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
 ## Search
 

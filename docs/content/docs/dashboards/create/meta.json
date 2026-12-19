@@ -1,0 +1,5 @@
+{
+  "title": "Create a dashboard",
+  "collapsible": false,
+  "pages": ["connect-data", "edit"]
+}

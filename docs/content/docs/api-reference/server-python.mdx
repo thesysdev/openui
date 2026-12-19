@@ -65,7 +65,7 @@ OpenUIClient(
 - `AsyncOpenUIClient` has the same calls, awaited. Pick it for asyncio apps such as FastAPI and LangGraph. Its dashboards can also use MCP tools and `async def` data tools.
 - Create one client and reuse it. `close()` (async: `aclose()`) closes its connections, and both clients work as context managers. Pass `http_client` for proxies or custom transports: the SDK never closes it. Its own timeout then applies instead of `timeout`, and httpx's default of 5 seconds is too short for dashboard builds, so give it a few minutes.
 - The key is read on each request, so a missing key fails the first call with `missing_api_key`, not the constructor.
-- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it.
+- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it. Without it, users only reach dashboards made without an app.
 - Calls act as your org, or as one of your users when you pass their `user_id`, plus `group_ids` so group shares count. Take the user from your session, never from the browser. Dashboard calls always act as the user in `context`, and conversation calls by id always act as your org.
 
 ### `openui.create_frontend_token(*, user_id, group_ids=None)`
@@ -200,13 +200,15 @@ class Artifact:
     updated_at: datetime | None
 ```
 
-- `list` is newest first. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `is_owner` needs `user_id`.
+- `list` is newest first, 100 to a page by default. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `pinned` and `is_owner` need `user_id`.
+- Acting as your org, `pinned` and `is_owner` are always `False` and `is_editable` is always `True`. `shares` is only there when the caller can edit.
 - `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
 - `pin` and `unpin` need `user_id`: each user pins their own.
 - `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
+- [Who can do what](/docs/api-reference/server#access) and the [limits](/docs/api-reference/server#limits) are the same as in TypeScript.
 
-See [Manage from your server](/docs/dashboards/manage-from-server).
+See [Manage dashboards](/docs/dashboards/manage#server-sdk).
 
 ### `openui.define_dashboard(...)`
 
@@ -248,25 +250,38 @@ def define_dashboard(
     prompt_options: PromptOptions | None = None,
     reasoning_effort: "minimal" | "low" | "medium" | "high" | None = None,
     max_tool_rounds: int | None = None,
+    tool_choice: "auto" | "none" | None = None,
 ) -> Dashboard  # AsyncOpenUIClient: AsyncDashboard
 ```
 
-| Option             | Description                                                                                                                              |
-| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                  |
-| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                         |
-| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/connect-data).           |
-| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                  |
-| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                  |
-| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                       |
-| `reasoning_effort` | How much the model thinks, for models that can.                                                                                          |
-| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do. |
+| Option             | Description                                                                                                                                                             |
+| :----------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                                                 |
+| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                                                        |
+| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/create/connect-data).                                   |
+| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                                 |
+| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                                 |
+| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                                                      |
+| `reasoning_effort` | How much the model thinks, for models that can.                                                                                                                         |
+| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.                                |
+| `tool_choice`      | `"none"` builds in one request, without calling your tools or running scripts first. Default: `"auto"`. See [Tool rounds](/docs/dashboards/best-practices#tool-rounds). |
 
 - `tools` is required on `OpenUIClient`. On `AsyncOpenUIClient`, pass `tools`, `mcp`, or both.
 - `DataTool.execute(args, context)` gets the call's arguments and your context dict as is, and returns JSON data. On `AsyncOpenUIClient` it may be `async def`; a plain `def` runs in a worker thread there, so it doesn't block the event loop.
 - Bad options raise at once: `invalid_input` for a missing `model`, `library` or data tools, and `invalid_library` for a spec the prompt can't be built from.
 
-See [Define dashboards](/docs/dashboards/define-dashboards).
+See [Create a dashboard](/docs/dashboards/create).
+
+#### Data tools
+
+| Field         | Description                                                                              |
+| :------------ | :--------------------------------------------------------------------------------------- |
+| `description` | What the tool returns and when to use it.                                                |
+| `parameters`  | A JSON Schema for the arguments.                                                         |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data. |
+| `execute`     | `(args, context)`, which returns JSON data.                                              |
+
+See [Connect data](/docs/dashboards/create/connect-data).
 
 #### MCP servers
 
@@ -282,7 +297,7 @@ dashboards = openui.define_dashboard(
 )
 ```
 
-The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/connect-data#mcp-servers).
+The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/create/connect-data#use-an-mcp-server).
 
 ### Dashboard methods
 
@@ -325,7 +340,7 @@ class DashboardTool:  # AsyncDashboardTool: execute is async
 ```
 
 - **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they return a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, returns the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, raise `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` raises `invalid_input` at once, as does a context without a `user_id`. With `stream=True`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
-- `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
+- `prompt` is all the dashboard model sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
 - **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, every `execute` yields: create and edit each message as `create` with `stream=True` does, and get its one result, so all three tools share a type. Use it for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message: for create and edit, the one with the reminder. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals raise OpenUI Cloud's `OpenUIApiError` as is.
@@ -347,7 +362,7 @@ agent_tools = [
 ]
 ```
 
-See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+See [Create a dashboard](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
 
 ## Search
 

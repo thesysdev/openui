@@ -100,6 +100,321 @@ const llm = fetchLLM({
   - `theme?: ThemeProps`
   - `disableThemeProvider?: boolean`
 
+## `OpenUICloudProvider`
+
+Gives the dashboard renderers and hooks inside it the signed-in user's frontend token. It requests a token when one is first needed, caches it, and requests a new one shortly before it expires. See [Authentication](/docs/dashboards/authentication#frontend-token) for the token route.
+
+```tsx
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+
+<OpenUICloudProvider token="/api/frontend-token">{children}</OpenUICloudProvider>;
+```
+
+| Prop                | Description                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`             | The token route's URL, or an async function that returns a token string.                                                                                                                                      |
+| `pollInterval`      | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](#liveartifactrenderer) wins. |
+| `apiBaseUrl`        | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](/docs/api-reference/server#client), set this to the same origin.    |
+| `cacheQueryResults` | Whether OpenUI keeps each query's last result, so a dashboard can show it while it reloads. Default: `true`. See [What OpenUI stores](/docs/dashboards/manage#what-openui-stores).                            |
+
+Use a function to call the token route with custom headers, such as an `Authorization` header for apps that don't use cookies:
+
+```tsx
+<OpenUICloudProvider
+  token={async () => {
+    const res = await fetch("/api/frontend-token", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${await getAccessToken()}` },
+    });
+    const { token } = await res.json();
+    return token;
+  }}
+>
+  {children}
+</OpenUICloudProvider>
+```
+
+## `LiveArtifactRenderer`
+
+Shows a dashboard from its response or id, and loads its data through your interpreter. It needs an [`OpenUICloudProvider`](#openuicloudprovider) above it. For a walkthrough, see [Render a dashboard](/docs/dashboards/render).
+
+```tsx
+import { LiveArtifactRenderer } from "@openuidev/react-ui/cloud";
+
+<LiveArtifactRenderer
+  response={response}
+  library={library}
+  interpreter={{ url: "/api/interpreter" }}
+/>;
+```
+
+| Prop                                    | Description                                                                                                                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response`                              | The response from `create` or `edit`, unchanged.                                                                                                                                                     |
+| `id`                                    | The dashboard's id, instead of `response`. Use it to open a saved dashboard, such as one from the list.                                                                                              |
+| `library`                               | The component library. Use the same library the spec on the server came from.                                                                                                                        |
+| `interpreter`                           | Where queries run: `{ url, headers? }` for a route, or an async function that takes the request.                                                                                                     |
+| `preview`                               | `true` (default): a card that opens the dashboard. `false`: the dashboard renders in place.                                                                                                          |
+| `renderInHtmlElement`                   | The element the dashboard opens in, such as a side panel. Default: under the card.                                                                                                                   |
+| `isOpen`, `onOpenChange`, `defaultOpen` | Control whether the dashboard is open from its card.                                                                                                                                                 |
+| `actions`                               | Buttons in the open dashboard's bar, next to the close button.                                                                                                                                       |
+| `enableProvenance`                      | Show where the data comes from: a Sources button in the bar, inspect mode and a popover per component. See [Show where the data comes from](/docs/dashboards/render#show-where-the-data-comes-from). |
+| `onError`                               | Receives rendering, query, and loading errors.                                                                                                                                                       |
+| `pollInterval`                          | How often the open dashboard checks for edits and access changes, in ms (at least 3s). `false`: never. Default: the [provider's](#openuicloudprovider), else 30s.                                    |
+| `className`                             | Added to the root element.                                                                                                                                                                           |
+
+`interpreter` also takes an async function, such as a server action. It receives the request and returns the result:
+
+```tsx
+<LiveArtifactRenderer
+  response={response}
+  library={library}
+  interpreter={(request) => runQuery(request)}
+/>
+```
+
+The request has `id`, `version`, `name`, and `arguments`. Pass it to `dashboards.interpreter.execute()` on the server, as in the [interpreter route](/docs/dashboards/create/connect-data#add-the-interpreter-route).
+
+Pass the same `library` object on every render, such as one created at module level: a new library each render makes the whole dashboard render again.
+
+The bar's title and the error alert line up with the dashboard's side padding, set by the `--openui-artifact-inset` CSS variable (default `24px`). Change it to match your own padding.
+
+### Slots
+
+Each part of the renderer is a slot, passed as a child. A slot can be left out to keep the default, given props to change the default's values, or given children to replace its look.
+
+| Slot                                                                          | Region  | What it is                                                                                                 |
+| ----------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `Preview`                                                                     | Preview | The card that opens the dashboard.                                                                         |
+| `PreviewTitle`, `PreviewDescription`, `PreviewLoader`, `PreviewError`         | Preview | The card's parts.                                                                                          |
+| `Chrome`                                                                      | Chrome  | The frame around the open dashboard: a bar, then the content.                                              |
+| `ChromeTitle`, `ChromeLoader`, `EditedNotice`, `ChromeActions`, `CloseButton` | Chrome  | The bar's parts.                                                                                           |
+| `ProvenanceToggle`                                                            | Chrome  | The Sources button. Only with `enableProvenance`.                                                          |
+| `Content`                                                                     | Chrome  | The dashboard itself.                                                                                      |
+| `Pending`, `Loading`, `Error`                                                 | Content | Shown only before the dashboard has content, while it loads, or after it fails, even with custom children. |
+| `Provenance`                                                                  | Content | Takes `describeSource`. Only with `enableProvenance`.                                                      |
+
+For example, a full-height panel with its own header:
+
+```tsx
+<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false}>
+  <LiveArtifactRenderer.Chrome>
+    <header className="panel-header">
+      <LiveArtifactRenderer.ChromeTitle />
+      <StatusBadge />
+    </header>
+    <LiveArtifactRenderer.Content className="panel-body">
+      <LiveArtifactRenderer.Pending color="#2c59f5" />
+      <LiveArtifactRenderer.Loading label="Loading live data…" />
+      <LiveArtifactRenderer.Error>
+        <DashboardError />
+      </LiveArtifactRenderer.Error>
+    </LiveArtifactRenderer.Content>
+  </LiveArtifactRenderer.Chrome>
+</LiveArtifactRenderer>
+```
+
+Slots render only in their region: `ChromeTitle` outside `Chrome` renders nothing.
+
+Two defaults take text props: `Preview`'s `kind` sets the card's kind tag (default "Dashboard"), and `Error`'s `title` sets the alert's heading (default "Something went wrong"). The alert also has Try again and, when there's a dashboard under it, a dismiss button.
+
+When you pass your own children to `Content`, include `Pending`, `Loading`, and `Error` too, or the dashboard shows nothing while it builds, loads, or fails.
+
+### `useArtifactRenderer()`
+
+`useArtifactRenderer()` returns the renderer's state inside any slot:
+
+```tsx
+import { useArtifactRenderer } from "@openuidev/react-ui/cloud";
+
+function StatusBadge() {
+  const { isStreaming, isFetching, error } = useArtifactRenderer();
+  if (error) return <span>Couldn't load</span>;
+  if (isStreaming) return <span>Generating</span>;
+  if (isFetching) return <span>Loading data</span>;
+  return <span>Live</span>;
+}
+
+function DashboardError() {
+  const { error, retry } = useArtifactRenderer();
+  return (
+    <div role="alert">
+      <p>
+        {error?.source === "query" ? "Some data didn't load." : "This dashboard couldn't be shown."}
+      </p>
+      {retry && <button onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+```
+
+| Field                     | Description                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `id`, `name`              | The dashboard's id and name. `title`, the older name, still works.                                          |
+| `isOwner`, `isEditable`   | Whether the user owns it, and whether they can edit, rename, and share it. Kept current while it's open.    |
+| `isPending`               | Nothing to show yet: the tool call that makes it is running, or the build hasn't started writing it.        |
+| `isStreaming`             | The dashboard is being generated.                                                                           |
+| `isEditing`               | A new version is streaming in over the one on screen (an edit).                                             |
+| `isFetching`              | Its queries are running.                                                                                    |
+| `isLoading`               | Any of the three.                                                                                           |
+| `step`                    | During a build, `{ tools, scripts }`: the data tools it's calling and scripts it's writing, empty at first. |
+| `justUpdated`             | A newer version replaced the one on screen in the last few seconds.                                         |
+| `error`                   | A loading error (`source: "artifact"`) or a query error (`source: "query"`).                                |
+| `retry`                   | Retries what failed. Undefined when there's nothing to retry.                                               |
+| `isOpen`, `open`, `close` | The open state, when the dashboard has a card.                                                              |
+| `preview`                 | Whether the renderer has a card.                                                                            |
+
+### `useArtifactProvenance()`
+
+`useArtifactProvenance()` controls inspect mode and All sources from your own buttons. Call it inside a slot, such as in `ProvenanceToggle`'s children, which replace the Sources button:
+
+```tsx
+import { LiveArtifactRenderer, useArtifactProvenance } from "@openuidev/react-ui/cloud";
+
+function SourceControls() {
+  const { isInspecting, setInspecting, openAllSources } = useArtifactProvenance();
+  return (
+    <>
+      <button aria-pressed={isInspecting} onClick={() => setInspecting(!isInspecting)}>
+        Inspect
+      </button>
+      <button
+        onClick={(event) => {
+          event.currentTarget.focus(); // Safari doesn't focus a clicked button
+          openAllSources();
+        }}
+      >
+        All sources
+      </button>
+    </>
+  );
+}
+
+<LiveArtifactRenderer id={id} library={library} interpreter={interpreter} enableProvenance>
+  <LiveArtifactRenderer.Chrome>
+    <LiveArtifactRenderer.ProvenanceToggle>
+      <SourceControls />
+    </LiveArtifactRenderer.ProvenanceToggle>
+    <LiveArtifactRenderer.Content />
+  </LiveArtifactRenderer.Chrome>
+</LiveArtifactRenderer>;
+```
+
+All sources opens under the focused button, and focus returns to it when the menu closes.
+
+| Field                                  | Description                                                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isInspecting`, `setInspecting(on)`    | Inspect mode. Turning it on closes All sources. Turning it off closes any popover and clears the selection.                                              |
+| `selection`                            | The component last picked in inspect mode: `{ id, prop?, element }`, or `null`. It stays after its popover closes.                                       |
+| `clearSelection()`                     | Clears the selection and closes its popover.                                                                                                             |
+| `isPopoverOpen`                        | Whether a component's popover is open.                                                                                                                   |
+| `isAllSourcesOpen`, `openAllSources()` | The All sources menu. Opening it closes any popover.                                                                                                     |
+| `sources`                              | Every component's sources and every query, with their current values. `null` unless inspect mode is on, a component is selected, or All sources is open. |
+
+Without `enableProvenance`, the hook returns the same fields, but nothing is ever on and the functions do nothing.
+
+Components are found through React's own tree, with no change to the library. Where that tree can't be read, only components marked with `bindSource()` are found (see [`defineComponent`](/docs/api-reference/react-lang#definecomponentconfig)).
+
+In a `Chrome` with your own children, place the Sources button with `ProvenanceToggle`, as with `CloseButton`.
+
+## `defineLiveArtifactRenderer`
+
+Shows OpenUI Cloud [dashboards](/docs/dashboards) as `AgentInterface` artifacts: a card in the chat that opens the dashboard in the artifact panel. Create it once, outside your component, and pass it in `artifactRenderers`. It needs an [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser) above it.
+
+```tsx
+import { library } from "@openuidev/dashboard-library";
+import { AgentInterface } from "@openuidev/react-ui";
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+import { defineLiveArtifactRenderer } from "@openuidev/react-ui/cloud/agent-interface";
+
+const artifactRenderers = [
+  defineLiveArtifactRenderer({
+    library,
+    interpreter: { url: "/api/interpreter" },
+  }),
+];
+
+<OpenUICloudProvider token="/api/frontend-token">
+  <AgentInterface llm={llm} artifactRenderers={artifactRenderers} />
+</OpenUICloudProvider>;
+```
+
+| Option        | Description                                                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`     | The component library, as for [`LiveArtifactRenderer`](#liveartifactrenderer).                                                                                                                                                                      |
+| `interpreter` | Where queries run, as for `LiveArtifactRenderer`.                                                                                                                                                                                                   |
+| `toolName`    | The tool, or an array of the tools, that create and edit dashboards. Default: `create_dashboard` and `edit_dashboard`, the names [`dashboards.tools()`](/docs/dashboards/add-to-your-agent#get-the-tools) uses. Set it if you named your own tools. |
+| `label`       | What the artifact is called on its cards and in the workspace. Default: "Dashboard".                                                                                                                                                                |
+| `icon`        | The thumbnail on the artifact browser's cards. Default: a dashboard illustration.                                                                                                                                                                   |
+
+Each tool must return the response from `create` or `edit` unchanged.
+
+## Dashboard hooks
+
+List and manage saved dashboards as the signed-in user. They must sit inside [`OpenUICloudProvider`](#openuicloudprovider), and share one cache: a change shows in every list and renderer right away, and reverts if the request fails.
+
+### `useArtifactList()`
+
+```tsx
+import { useArtifactList } from "@openuidev/react-ui/cloud";
+
+const { artifacts, hasMore, loadMore } = useArtifactList({ filter: { kind: "dashboard" } });
+```
+
+| Filter    | Description                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `kind`    | Only these kinds, such as `"dashboard"`.                                                      |
+| `name`    | Only dashboards whose name contains this, ignoring case.                                      |
+| `pinned`  | `true` for pinned dashboards only, `false` for unpinned.                                      |
+| `isOwner` | `true` for the user's own dashboards only, `false` for those shared with them. Default: both. |
+| `limit`   | Page size.                                                                                    |
+
+The older names `type` (for `kind`) and `search` (for `name`) still work.
+
+| Returns               | Description                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `artifacts`           | The dashboards loaded so far: `id`, `name`, `kind`, `conversationId`, `updatedAt`, `pinned`, `isOwner`, `isEditable`, `shares`. |
+| `isLoading`, `error`  | The load state.                                                                                                                 |
+| `hasMore`, `loadMore` | Load the next page.                                                                                                             |
+| `refresh`             | Load the list again from the first page.                                                                                        |
+
+- `isOwner` is `true` for dashboards the user created. `isEditable` is `true` when they own it, or it's shared with them to edit. Those dashboards also carry `shares`.
+- A dashboard without a name has its id as `name`. `updatedAt` falls back to when it was created.
+- When a renderer opens a dashboard that no list has loaded yet, every list refreshes to show it.
+
+See [List dashboards](/docs/dashboards/manage/list).
+
+### Action hooks
+
+| Hook                  | Returns                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                            |
+| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                        |
+| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it |
+| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`      |
+
+`isPending` and `error` are for the hook's last call. A failed call also rejects its promise.
+
+### Sharing hooks
+
+Read and change who a dashboard is shared with.
+
+```tsx
+import { useArtifactShare, useArtifactShares, useArtifactUnshare } from "@openuidev/react-ui/cloud";
+```
+
+| Hook                    | Returns                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `useArtifactShares(id)` | `{ shares, isLoading, error, refresh }`                          |
+| `useArtifactShare()`    | `{ share, isPending, error }`: `share(id, { type, id, access })` |
+| `useArtifactUnshare()`  | `{ unshare, isPending, error }`: `unshare(id, { type, id })`     |
+
+- Each share has `type` (`"user"` or `"group"`), `id`, `access` (`"view"` or `"edit"`), `createdBy`, and `createdAt` in milliseconds.
+- `shares` is empty for users who can't edit the dashboard, and their changes fail.
+- A user who removes the share that let them open a dashboard keeps seeing it in their lists until they `refresh`.
+
+See [Share dashboards](/docs/dashboards/manage/sharing).
+
 ## UI customization types
 
 Types used by customization docs:

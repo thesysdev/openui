@@ -1,0 +1,158 @@
+---
+title: Create a dashboard
+description: Choose your components, define your dashboards, and create one from a prompt.
+---
+
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
+This guide takes you to your first dashboard. You choose the components dashboards are made of, tell OpenUI how to build them, and then create one from a prompt.
+
+<DashboardFlowDiagram focus="create" />
+
+This page covers steps 1 to 3 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): the user asks for a dashboard in the chat, your server calls `create`, and OpenUI builds it.
+
+Before you start, you need the server package and an [API key](/docs/dashboards/authentication#api-key).
+
+## Choose your components
+
+A dashboard is made of components, such as cards, charts, tables, and filters. The quickest way to start is the prebuilt library:
+
+```bash
+npm install @openuidev/dashboard-library
+```
+
+Your browser renders dashboards with the library itself, while your server only needs its spec, a JSON description of the components. To generate the spec, re-export the library from a file in your app:
+
+```ts title="lib/dashboard-library.ts"
+export { library } from "@openuidev/dashboard-library";
+```
+
+Then run the CLI on that file:
+
+```bash
+npx @openuidev/cli generate lib/dashboard-library.ts --spec --out generated/spec.json
+```
+
+Generate it again whenever the library changes. See [Generate the spec](/docs/openui-lang/defining-components#generate-the-spec) to do that automatically.
+
+To use your design system's components instead, [define your own library](/docs/openui-lang/defining-components) and export it from that file. Render with the same library in the browser.
+
+## Define your dashboards
+
+Next, tell OpenUI what to build dashboards with: the spec you just generated, a model, your data tools, and a few words about your business.
+
+```ts tab="lib/openui.ts"
+import { OpenUIClient } from "@openuidev/server";
+import spec from "../generated/spec.json";
+import { dataTools } from "./data";
+
+export const openui = new OpenUIClient();
+
+export const dashboards = openui.defineDashboard({
+  library: spec,
+  model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
+  tools: dataTools,
+  instructions: "An online store. Revenue is in USD cents and excludes refunded orders.",
+});
+```
+
+```python tab="app/openui.py"
+import json
+
+from openui_server import OpenUIClient
+
+from app.data import data_tools
+
+openui = OpenUIClient()
+
+with open("generated/spec.json") as spec:
+    library = json.load(spec)
+
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    instructions="An online store. Revenue is in USD cents and excludes refunded orders.",
+)
+```
+
+The [data tools](/docs/dashboards/create/connect-data) are functions on your server that load your data, which the next page covers. `instructions` holds what the model can't guess from that data, such as the currency. You define this once, and import `dashboards` wherever your app needs it.
+
+For every option, see the API reference for [TypeScript](/docs/api-reference/server#openuidefinedashboardoptions) or [Python](/docs/api-reference/server-python#openuidefine_dashboard).
+
+## Create the dashboard
+
+Now call `create` with a title and a prompt that says what to show and who it's for:
+
+```ts tab="Server"
+import { dashboards } from "@/lib/openui";
+
+const response = await dashboards.create(
+  {
+    title: "Orders, last 30 days",
+    prompt:
+      "Orders and revenue over the last 30 days for the operations team, from the `orders` table. " +
+      "They watch refunds and the largest orders.",
+  },
+  { userId: session.user.id },
+  { signal: request.signal },
+);
+```
+
+```python tab="Server"
+from app.openui import dashboards
+
+response = dashboards.create(
+    title="Orders, last 30 days",
+    prompt=(
+        "Orders and revenue over the last 30 days for the operations team, from the `orders` table. "
+        "They watch refunds and the largest orders."
+    ),
+    context={"user_id": session.user_id},
+)
+```
+
+The model sees your prompt, but not the conversation that led to it, so the prompt has to stand on its own. See [what to put in it](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how).
+
+The second argument says who the dashboard is for. It belongs to that user, who can [share it](/docs/dashboards/manage/sharing) later. See [The user id](/docs/dashboards/authentication#the-user-id).
+
+While it builds, the model calls your data tools to look at the real data, then writes the dashboard. That often takes a minute or more, so give the route a long enough timeout.
+
+The model's provider, such as Google, gets your prompt and instructions, descriptions of your components and data tools, and the results of those calls. It never gets your `context`, or the data that loads when someone opens the dashboard. You can also [limit what the model sees](/docs/dashboards/best-practices#tool-rounds) during the build.
+
+When it's done, you get a response string. Pass it on unchanged:
+
+- **To your agent**, as the tool result, so it knows the dashboard's id and can edit it later. See [Add to your agent](/docs/dashboards/add-to-your-agent).
+- **To the browser**, where `LiveArtifactRenderer` shows the dashboard. See [Render a dashboard](/docs/dashboards/render).
+
+If the build fails, the response says why, and the new dashboard is deleted. Errors before the build starts, such as a missing user id, throw an `OpenUIApiError`.
+
+## Stream the build
+
+A minute is a long time to look at a spinner. With streaming, the dashboard opens at once and shows its build steps:
+
+```ts tab="Server"
+for await (const response of dashboards.create(
+  { title, prompt },
+  { userId: session.user.id },
+  { stream: true, signal: request.signal },
+)) {
+  // pass each response to the renderer
+}
+```
+
+```python tab="Server"
+for response in dashboards.create(
+    title=title,
+    prompt=prompt,
+    context={"user_id": session.user_id},
+    stream=True,
+):
+    ...  # pass each response to the renderer
+```
+
+The first response comes as soon as the dashboard has an id, and the last once it's saved or failed. Pass each one to the renderer, and return the last one to your agent. The call takes just as long, so keep the long timeout. The dashboard is also in the user's [list](/docs/dashboards/manage/list#show-the-list) from the start.
+
+That's your first dashboard. Next, [connect your own data](/docs/dashboards/create/connect-data), or [edit the dashboard](/docs/dashboards/create/edit) with another prompt. When you want better results, or more control over how dashboards are built, see [Best practices](/docs/dashboards/best-practices).

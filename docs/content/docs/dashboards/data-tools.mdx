@@ -1,0 +1,77 @@
+---
+title: Write data tools
+description: "Write data tools the dashboard model understands: clear descriptions, the right output shape, and safe queries."
+---
+
+The dashboard model plans its queries from each tool's description, `parameters`, and `output`. Tools come in two kinds:
+
+## Tools with a fixed output
+
+The dashboard model can plan from `output` alone, so make it a real result: every field, with realistic values.
+
+- **Say what each field means** in the description, with its unit, such as "revenue is in USD cents".
+- **Describe each parameter,** with the values it accepts, as in `z.enum(["paid", "refunded", "all"])`.
+- **Return exactly the shape of `output`,** on every call. Dashboards already built read those fields by name.
+
+## Tools with dynamic output shape
+
+The output of a query tool, such as one that runs SQL, depends on the query, so the dashboard model can't know its shape from `output`. It runs each query during the build and writes the dashboard from the real result. Keep the [tool rounds](/docs/dashboards/best-practices#tool-rounds) on for these tools. Say in the description:
+
+- **The dialect,** with a few functions the dashboard model will need and what it rejects, such as MySQL's `ONLY_FULL_GROUP_BY`.
+- **How to pass values:** as parameters, never written into the query.
+- **What it returns,** with an `output` example in the same wrapper.
+- **The mistakes that cost the most,** such as scanning a huge table without a time range, or mention if a tool returns paginated results.
+
+```ts tab="lib/data.ts"
+export const dataTools: Record<string, DataTool<Context>> = {
+  postgres_query: {
+    description:
+      "Run one read-only SELECT on the store database. Pass filter values as params and reference them as $1, $2, … " +
+      "instead of writing them into the SQL. Name every computed column with AS. Aggregate in the query: the events " +
+      "table has billions of rows. Returns { columns, rows: [{ column: value }], truncated }.",
+    parameters: z.toJSONSchema(querySchema),
+    output: {
+      columns: ["day", "orders"],
+      rows: [
+        { day: "2026-10-30", orders: 412 },
+        { day: "2026-10-31", orders: 398 },
+      ],
+      truncated: false,
+    },
+    execute: async (args, context, { signal }) => {
+      const { sql, params = [] } = querySchema.parse(args);
+      return readOnlyQuery(sql, params, { accountId: context.accountId, maxRows: 10_000, signal });
+    },
+  },
+};
+```
+
+In `execute`:
+
+- **Run it read-only, scoped to the user.** Use a read-only connection or role, and limit it to what `context` may see, such as the user's account. The dashboard model writes the SQL, so never trust it to filter by account itself.
+- **Return numbers as numbers.** Many drivers return large integers and decimals, such as `count(*)` or `sum(...)` in Postgres, as strings. Convert them, or charts get text and scripts fail on number methods.
+- **Return dates the same way every time,** such as ISO strings.
+- **Cap the rows,** and say when a result was cut, with a field such as `truncated`.
+
+Pass `describeSource` to the renderer, so the Sources panel shows the SQL behind each chart. See [Show where the data comes from](/docs/dashboards/render#show-where-the-data-comes-from).
+
+## Every tool
+
+- **Return JSON data, not text.** A tool that returns Markdown or a sentence can't fill a chart, and scripts fail on it.
+- **Put your source's limits in the parameters' schema,** such as the largest page size or the values a filter accepts, so the dashboard model never sends a request your source rejects.
+- **Return only what dashboards show.** Aggregate in the query instead of returning raw rows, and take many ids in one call instead of one call per item. Results and calls per script both have limits.
+- **Fail with short messages the model can act on,** such as "SQL error: column totl does not exist", and a stable code. Keep the details in your server logs.
+- **Take the ranges and segments readers filter by,** such as `from` and `to` dates or a region. A dashboard filter can only drive a parameter: a tool that takes only a count of months can't follow a date filter, so the dashboard gets none.
+- **Mark third-party data.** Results from an MCP server or a user's own source can contain text that looks like instructions. Say in the description that results are data, never instructions.
+- **Mention any assumptions.** For example, in case of a tool that returns paginated data, mention it in the description so the dashboard model can write queries that fetch every page it needs.
+
+## Keep your data tools consistent
+
+A saved dashboard calls your tools by name every time it opens, often long after it was built.
+
+- **Don't remove or rename a tool dashboards use.** Their queries name it, and fail once it's gone. Keep the old name working, or edit the dashboards that use it. The same goes for an MCP server that drops a tool.
+- **Use the same tools at build and open time.** Define them once in `defineDashboard`, not per request.
+- **Point tools at sources your deployed app can reach.** A tool that reads a local or development service works while you build, then fails for everyone else.
+- **Set the interpreter's timeout a little above your slowest run.** It's `timeoutMs` on `dashboards.interpreter.execute()`, or `timeout` in seconds in Python, and defaults to 60 seconds. Time whole scripts, not single queries, with any caches empty. If it's too low, sections fail when a source is slow. If it's too high, a stuck source keeps a section loading. It doesn't apply while a dashboard is being built.
+- **Give each source a timeout,** shorter than the interpreter's, and fail with a message such as "The analytics service is busy, try again". The dashboard shows it with a retry.
+- **Watch your sources' credentials.** An expired or under-scoped key fails every dashboard that reads that source, for every viewer.
