@@ -8,25 +8,38 @@ import java.io.File
  * a library's LibrarySpec JSON ([OpenUILibrary.specJson]) to a file, for the backend that builds the
  * system prompt from it (lang-core `generateSystemPrompt`, or the openui CLI).
  *
- * Arguments: `<class>.<property> <output file>`, where the property is a top-level `val` (class
+ * Arguments: `<class>.<property> <output file> [<prompt options>]`, where the property is a top-level `val` (class
  * `<File>Kt`, e.g. `com.example.AppLibraryKt.AppLibrary`), a `val` of an `object`
  * (`com.example.Libraries.App`), a function without arguments of either, or an extension property
  * on [OpenUILibrary.Companion] (`com.example.components.StandardLibraryKt.Standard`) giving an
- * [OpenUILibrary]. The OpenUI Gradle plugin passes the module's exported library (`openui { library = "AppLibrary" }`). Not used at runtime.
+ * [OpenUILibrary]. The OpenUI Gradle plugin passes the module's exported library (`openui { library = "AppLibrary" }`).
+ * The optional third argument names [OpenUIPromptOptions] declared next to the library, a top-level
+ * `val` in the same file or a `val` of the same object (`openui { promptOptions = "AppPromptOptions" }`):
+ * the file is then `{...spec, promptOptions}`, as `openui generate --spec` writes it. Not used at runtime.
  */
 @OpenUIInternalApi
 public object OpenUISpecExport {
     @JvmStatic
     public fun main(args: Array<String>) {
-        require(args.size == 2) { "usage: OpenUISpecExport <class>.<property> <output file>" }
-        val library = load(args[0])
+        require(args.size == 2 || args.size == 3) {
+            "usage: OpenUISpecExport <class>.<property> <output file> [<prompt options>]"
+        }
+        val loaded = load(args[0])
+        val library = loaded as? OpenUILibrary
+            ?: throw IllegalArgumentException("openuiExportSpec: ${args[0]} is not an OpenUILibrary (${loaded?.javaClass?.name})")
+        val promptOptions = args.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { name ->
+            val reference = args[0].substringBeforeLast('.') + "." + name
+            load(reference, "the prompt options `$name` must be next to the library (the same file or object)")
+                as? OpenUIPromptOptions
+                ?: throw IllegalArgumentException("openuiExportSpec: $reference is not an OpenUIPromptOptions")
+        }
         val out = File(args[1])
         out.absoluteFile.parentFile?.mkdirs()
-        out.writeText(library.specJson + "\n")
-        println("openuiExportSpec: ${library.componentNames.size} components -> ${out.path}")
+        out.writeText(specFile(library, promptOptions))
+        println("openuiExportSpec: ${library.componentNames.size} components" + (if (promptOptions != null) " and prompt options" else "") + " -> ${out.path}")
     }
 
-    private fun load(reference: String): OpenUILibrary {
+    private fun load(reference: String, hint: String? = null): Any? {
         val dot = reference.lastIndexOf('.')
         require(dot > 0) { "openuiExportSpec: \"$reference\" is not <class>.<property>" }
         val className = reference.substring(0, dot)
@@ -42,10 +55,8 @@ public object OpenUISpecExport {
         // A companion extension (`OpenUILibrary.Standard`) takes the companion as its one argument.
         val method = named.firstOrNull { it.parameterCount == 0 }
             ?: named.firstOrNull { it.parameterCount == 1 && it.parameterTypes[0] == OpenUILibrary.Companion::class.java }
-            ?: throw IllegalArgumentException("openuiExportSpec: $className has no property $property")
+            ?: throw IllegalArgumentException("openuiExportSpec: $className has no property $property" + (hint?.let { ": $it" } ?: ""))
         val receiver = if (java.lang.reflect.Modifier.isStatic(method.modifiers)) null else instance
-        val value = if (method.parameterCount == 1) method.invoke(receiver, OpenUILibrary.Companion) else method.invoke(receiver)
-        return value as? OpenUILibrary
-            ?: throw IllegalArgumentException("openuiExportSpec: $reference is not an OpenUILibrary (${value?.javaClass?.name})")
+        return if (method.parameterCount == 1) method.invoke(receiver, OpenUILibrary.Companion) else method.invoke(receiver)
     }
 }

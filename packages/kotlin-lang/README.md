@@ -26,7 +26,7 @@ With the plugin, in an Android app or library module:
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.openui") version "1.3.0"
+    id("com.openui") version "1.3.1"
 }
 openui { library = "AppLibrary" }   // the library openuiExportSpec writes
 ```
@@ -41,8 +41,8 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.14"
 }
 dependencies {
-    implementation("com.openui:openui-compose:1.3.0")
-    ksp("com.openui:openui-ksp:1.3.0")
+    implementation("com.openui:openui-compose:1.3.1")
+    ksp("com.openui:openui-ksp:1.3.1")
     ksp("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")   // your Kotlin version
 }
 ```
@@ -427,15 +427,23 @@ those. In CI, export and `git diff --exit-code` the file. In your own code the s
 The export loads the library on the JVM: keep top-level declarations in its file Android-free, or it fails with
 `NoClassDefFoundError: android/...`.
 
-The file is lang-core's LibrarySpec plus `tools`; the app never sends it. On the backend, build the system
-prompt with lang-core:
+The file is lang-core's LibrarySpec plus `tools`; the app never sends it. To give the model your own rules and
+examples, declare `OpenUIPromptOptions` next to the library (the same file or object) and name it:
+`openui { library = "AppLibrary"; promptOptions = "AppPromptOptions" }`. The file then holds them as
+`promptOptions`, as `openui generate --spec` writes them for a web library.
 
-```ts
-const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({ library: spec, promptOptions: { tools: spec.tools ?? [] } });
+```kotlin
+val AppPromptOptions = OpenUIPromptOptions(additionalRules = listOf("Show orders with the get_orders tool; never make up orders."))
 ```
 
-`promptOptions.tools` replaces the spec's `tools`: add server tools as `[...(spec.tools ?? []), ...serverTools]`.
+On the backend, build the system prompt with lang-core:
+
+```ts
+const { promptOptions, ...library } = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({ library, promptOptions });
+```
+
+`promptOptions.tools` replaces the spec's `tools`: add server tools as `[...(library.tools ?? []), ...serverTools]`.
 The spec has no `tools` key when the library declares none.
 
 The backend gets the history (assistant turns as their OpenUI Lang, a press's `formState`),
