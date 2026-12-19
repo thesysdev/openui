@@ -38,6 +38,8 @@ openui {
     moduleName.set("IntelligentUI")
     // The library openuiExportSpec writes: OpenUILibrary.IntelligentUI (IntelligentUI.kt).
     library.set("IntelligentUI")
+    // Its prompt options, written into the spec next to it: IntelligentUIPromptOptions (PromptOptions.kt).
+    promptOptions.set("IntelligentUIPromptOptions")
 }
 
 dependencies {

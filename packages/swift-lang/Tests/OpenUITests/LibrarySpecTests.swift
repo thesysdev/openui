@@ -130,6 +130,26 @@ struct MakeLeg {
         try OpenUI.checkSpec(other, at: url)
     }
 
+    /// With prompt options, the file is `{...spec, promptOptions}`, as `openui generate --spec` writes
+    /// it: unset options are left out, the rest in lang-core's field order.
+    @Test func specFileCarriesThePromptOptions() throws {
+        let library = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
+        let options = OpenUIPromptOptions(
+            preamble: "You help with orders.", additionalRules: ["Never make up orders."],
+            examples: [#"root = Box([Label("Hi")])"#], bindings: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("openui-spec-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try OpenUI.exportSpec(library, promptOptions: options, to: url)
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text == String(library.specJSON.dropLast())
+            + #","promptOptions":{"bindings":true,"preamble":"You help with orders.","#
+            + #""examples":["root = Box([Label(\"Hi\")])"],"additionalRules":["Never make up orders."]}}"# + "\n")
+        try OpenUI.checkSpec(library, promptOptions: options, at: url)  // the same file: passes
+        #expect(throws: OpenUISpecChanged.self) { try OpenUI.checkSpec(library, at: url) }  // options dropped
+        #expect(OpenUIPromptOptions().value.jsonString == "{}")
+    }
+
     @Test func checkSpecDefaultsToAFileNextToTheTest() throws {
         let library = try OpenUILibrary(components: [Self.box, Self.label], root: "Box")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

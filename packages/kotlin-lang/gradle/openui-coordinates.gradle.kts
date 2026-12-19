@@ -7,5 +7,5 @@
 // libraries at the same coordinates); the plugin compiles the group and version in, so it adds the
 // runtime and the processor at its own coordinates.
 group = providers.gradleProperty("openui.group").getOrElse("com.openui")
-version = "1.3.0"   // follows the openui-lang spec version (1.3); fixes are 1.3.x patch releases
+version = "1.3.1"   // follows the openui-lang spec version (1.3); fixes are 1.3.x patch releases
 extra["openui.pluginId"] = providers.gradleProperty("openui.pluginId").getOrElse("com.openui")
