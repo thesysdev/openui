@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { Renderer } from "@openuidev/react-lang";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { onColor } from "../../shared/color";
 import { bg, fgText } from "../../shared/props";
 import { library } from "../library";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it("uses the same table cells and measurement alignment in Markdown and Table", () => {
   const markdown = "|Name|Time|\\n|---|---|\\n|A|35 min|";
@@ -34,4 +38,26 @@ it("reserves the surface tint for fills and gives info its own accent", () => {
 it("chooses the higher contrast ink on medium blue and deep teal", () => {
   expect(onColor("chart1").color).toBe("#000000");
   expect(onColor("#0f766e").color).toBe("#ffffff");
+});
+
+it("shows pie legend shares unless the chart asks for numbers", async () => {
+  const legend = async (format: string) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const data = '[{name:"A",v:1},{name:"B",v:3.14159}]';
+    await act(async () =>
+      root.render(
+        <Renderer library={library} response={`root = Chart("pie", ${data}${format})`} />,
+      ),
+    );
+    const text = host.textContent ?? "";
+    await act(async () => root.unmount());
+    host.remove();
+    return text;
+  };
+  expect(await legend("")).toContain("24.1%");
+  expect(await legend(', "name", ["v"], "percent")')).toContain("75.9%");
+  const numbers = await legend(', "name", ["v"], "number")');
+  expect(numbers).toContain("3.142");
+  expect(numbers).not.toContain("%");
 });
