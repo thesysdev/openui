@@ -95,6 +95,11 @@ final class NodeTree {
             }
             if declared?.type.isAny == true {
                 anyChildren(value, path: name, inObject: false, parent: node, depth: depth + 1, children: &children, pass: pass)
+            } else if let declared {
+                // An `any` part inside a typed prop (an inline object's `child: OpenUIEntry` in
+                // `tabs: [{title, child}]`): follow the declared type to it, as an `any` prop above.
+                typedAnyChildren(value, type: declared.type, path: name, inObject: false, parent: node, depth: depth + 1,
+                                 children: &children, pass: pass)
             }
         }
         for (key, old) in node.children where children[key] !== old { old.detach() }
@@ -151,7 +156,8 @@ final class NodeTree {
         case .element(let element):
             guard inObject, pass.charge(component: parent.typeName) else { return }
             let key = ChildKey(prop: path, path: [], type: element.typeName)
-            children[key] = update(parent.children[key], element, depth: depth + 1, pass: pass)
+            // A node already made this pass at this key (a typed field reached twice) is reused.
+            children[key] = update(children[key] ?? parent.children[key], element, depth: depth + 1, pass: pass)
         case .array(let items):
             for (i, item) in items.items.enumerated() {
                 if !pass.hasRoom(component: parent.typeName) || !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
@@ -167,6 +173,104 @@ final class NodeTree {
         default:
             return
         }
+    }
+
+    /// Components inside the `any` parts of a typed prop: the prop's value followed through its
+    /// declared arrays, object fields, records and unions to each `any` part (an inline object's
+    /// `child: OpenUIEntry` in `tabs: [{title, child}]`), walked as an `any` prop is above, with
+    /// nodes keyed by path (`tabs[0].child`). A typed component field is not an `any` part: the
+    /// slot and object walks already made its nodes. Every container followed is charged
+    /// (`walkSteps`), as are the values of the `any` parts themselves (in `anyChildren`), so a
+    /// shared value cannot multiply the walk.
+    private func typedAnyChildren(_ value: OpenUIValue, type: OpenUIPropType, path: String, inObject: Bool, parent: Node,
+                                  depth: Int, children: inout [ChildKey: Node], pass: LimitPass) {
+        guard type.containsAny else { return }
+        guard depth < OpenUILimits.nestingLimit else {
+            pass.depthExceeded(component: parent.typeName, prop: path)
+            return
+        }
+        switch type.unnamed {
+        case .any:
+            anyChildren(value, path: path, inObject: inObject, parent: parent, depth: depth, children: &children, pass: pass)
+        case .array(let item):
+            guard let items = value.arrayValue,
+                  pass.step(component: parent.typeName, prop: ChildKey.root(path)) else { return }
+            for (i, itemValue) in items.enumerated() {
+                // Not in an object, an `any` item's elements are already the slot's nodes:
+                // walking them again would only re-charge the same values.
+                if !inObject, case .any = item.unnamed { continue }
+                if !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
+                typedAnyChildren(itemValue, type: item, path: "\(path)[\(i)]", inObject: inObject, parent: parent,
+                                 depth: depth + 1, children: &children, pass: pass)
+            }
+        case .object(let fields):
+            guard case .object = value.kind,
+                  pass.step(component: parent.typeName, prop: ChildKey.root(path)) else { return }
+            for field in fields where field.type.containsAny {
+                if !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
+                guard let fieldValue = value[key: field.name], !fieldValue.isAbsent else { continue }
+                typedAnyChildren(fieldValue, type: field.type, path: path + "." + field.name, inObject: true,
+                                 parent: parent, depth: depth + 1, children: &children, pass: pass)
+            }
+        case .record(let item):
+            guard case .object(let object) = value.kind,
+                  pass.step(component: parent.typeName, prop: ChildKey.root(path)) else { return }
+            for (key, itemValue) in object.entries {
+                if !pass.hasSteps(component: parent.typeName, prop: ChildKey.root(path)) { return }
+                typedAnyChildren(itemValue, type: item, path: path + "." + key, inObject: true, parent: parent,
+                                 depth: depth + 1, children: &children, pass: pass)
+            }
+        case .union(let cases):
+            // The first case that fits the value, as a union decodes it; a later `any` case
+            // would only make the same nodes again.
+            for fit in cases where fit.containsAny && Self.fits(value, fit) {
+                typedAnyChildren(value, type: fit, path: path, inObject: inObject, parent: parent,
+                                 depth: depth + 1, children: &children, pass: pass)
+                break
+            }
+        default:
+            return
+        }
+    }
+
+    /// Whether a value can be of `type`, by kind (a union's first fitting case, as a union decodes
+    /// it). An object fits only when every required field is there and fits: two object cases of a
+    /// union (`{label, target}` and `{caption, media}`) are told apart by which fields the value
+    /// holds, and a case whose required field is absent decodes to nothing. The check follows the
+    /// declared fields only, never array items, so a shared value cannot multiply it.
+    private static func fits(_ value: OpenUIValue, _ type: OpenUIPropType) -> Bool {
+        switch type.unnamed {
+        case .any:
+            return true
+        case .string, .choice:
+            if case .string = value.kind { return true }
+        case .number:
+            if case .number = value.kind { return true }
+        case .bool:
+            if case .bool = value.kind { return true }
+        case .literal(let literal):
+            return value == literal
+        case .component:
+            if case .element = value.kind { return true }
+        case .array:
+            if case .array = value.kind { return true }
+        case .object(let fields):
+            guard case .object = value.kind else { return false }
+            return fields.allSatisfy { field in
+                guard field.isRequired else { return true }
+                guard let fieldValue = value[key: field.name], !fieldValue.isAbsent, !fieldValue.isNull else { return false }
+                return fits(fieldValue, field.type)
+            }
+        case .record:
+            if case .object = value.kind { return true }
+        case .action:
+            if case .action = value.kind { return true }
+        case .union(let cases):
+            return cases.contains { fits(value, $0) }
+        case .named:
+            return false
+        }
+        return false
     }
 
     /// Rule 4: a component is a child, a scalar is text, a nested array is walked in place, anything

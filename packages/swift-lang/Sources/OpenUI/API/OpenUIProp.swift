@@ -99,6 +99,20 @@ public indirect enum OpenUIPropType: Sendable {
         return self
     }
 
+    /// An `any` part can occur in a value of this type (through arrays, unions, object fields
+    /// and records). A top-level `any` is one too; callers that already walk it say so.
+    var containsAny: Bool {
+        switch self {
+        case .any: return true
+        case .array(let item): return item.containsAny
+        case .object(let fields): return fields.contains { $0.type.containsAny }
+        case .union(let types): return types.contains { $0.containsAny }
+        case .record(let value): return value.containsAny
+        case .named(_, let inner): return inner.containsAny
+        default: return false
+        }
+    }
+
     /// `any` (`OpenUIValue`), named or not.
     var isAny: Bool {
         switch self {
