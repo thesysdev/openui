@@ -28,7 +28,11 @@ type SetFieldValue = (
 interface FieldAccess {
   getFieldValue: GetFieldValue;
   setFieldValue: SetFieldValue;
-  /** The form state an action event carries: the named form, or the whole store. */
+  /**
+   * The form state an action event carries: the named form's entry, or only the page's
+   * `$variables` while that form has none (its fields may all be bound to variables).
+   * Without a form name, the whole store.
+   */
   getFormPayload(formName?: string): Record<string, unknown> | undefined;
 }
 
@@ -63,13 +67,11 @@ export function createFieldAccess(
     },
 
     getFormPayload(formName) {
-      if (formName) {
-        const raw = store.get(formName);
-        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-          return { [formName]: raw };
-        }
-      }
-      return store.getSnapshot();
+      const snapshot = store.getSnapshot();
+      if (!formName) return snapshot;
+      const raw = snapshot[formName];
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) return { [formName]: raw };
+      return Object.fromEntries(Object.entries(snapshot).filter(([key]) => key.startsWith("$")));
     },
   };
 }

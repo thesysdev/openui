@@ -255,6 +255,16 @@ describe("createHeadlessRenderer", () => {
     expect(msg.update(inputs({ response: COUNTER + "\n" }))).toBe(tree);
     expect(onParseResult).toHaveBeenCalledTimes(1);
   });
+
+  it("sends only the page's $variables while the button's form has no values", async () => {
+    const onAction = vi.fn();
+    const msg = createHeadlessRenderer({ onAction });
+    const other = { other: { note: { value: "hi", componentType: "input" } } };
+    msg.update(inputs({ initialState: other }));
+    await msg.view()!.triggerAction("Submit", "plan");
+    expect(onAction.mock.calls[0]![0].formState).toEqual({ $count: 0 });
+    msg.unmount();
+  });
 });
 
 describe("applyDefault", () => {
@@ -617,6 +627,30 @@ describe("a $var-bound field", () => {
     );
     expect(field.isReactive).toBe(true);
     expect(field.value).toEqual(stored);
+    msg.unmount();
+  });
+
+  it("sends its $variable from a form that has no entry", async () => {
+    const onAction = vi.fn();
+    const msg = createHeadlessRenderer({ onAction });
+    const tree = msg.update({
+      response: `$pace = "Relaxed"\nroot = Choice("pace", $pace)`,
+      isStreaming: false,
+      library: lib,
+      initialState: { other: { note: { value: "hi", componentType: "input" } } },
+    });
+    const view = msg.view()!;
+    const field = resolveStateField(
+      "pace",
+      tree.root!.props.value,
+      view.store,
+      view.evaluationContext,
+      (name) => view.getFieldValue("trip", name),
+      (name, value) => view.setFieldValue("trip", undefined, name, value),
+    );
+    field.setValue("Packed");
+    await view.triggerAction("Plan my trip", "trip");
+    expect(onAction.mock.calls[0]![0].formState).toEqual({ $pace: "Packed" });
     msg.unmount();
   });
 });
