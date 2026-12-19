@@ -102,14 +102,15 @@ export const calculateScatterDomain = (
   // Flatten all data points from all datasets
   const allPoints = data.flatMap((dataset) => dataset.data);
 
-  const values = allPoints.map((point) => Number(point[axis])).filter((val) => !isNaN(val));
+  const values = allPoints.map((point) => Number(point[axis])).filter((val) => Number.isFinite(val));
   if (!values.length) return [0, 100];
 
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const padding = (max - min) * 0.1; // 10% padding
+  const padding = (max - min) * 0.1 || Math.abs(min) * 0.1 || 1; // 10% padding, non-zero for flat domains
+  const lower = min >= 0 ? Math.max(0, min - padding) : min - padding;
 
-  return [Math.max(0, min - padding), max + padding];
+  return [lower, max + padding];
 };
 
 /**
