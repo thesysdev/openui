@@ -94,6 +94,13 @@ function toInputMessage(message: UserMessage): EasyInputMessage {
         const url = part.url ?? `data:${part.mimeType};base64,${part.data ?? ""}`;
         return { type: "input_image" as const, image_url: url, detail: "auto" as const };
       }
+      if (part.type === "image") {
+        const url =
+          part.source.type === "url"
+            ? part.source.value
+            : `data:${part.source.mimeType};base64,${part.source.value}`;
+        return { type: "input_image" as const, image_url: url, detail: "auto" as const };
+      }
       return { type: "input_text" as const, text: "" };
     }) ?? [];
 
