@@ -21,28 +21,27 @@ breakdown = Section("Where tickets come from", [Row([Card("Tickets by product ar
 detail = Section("Detail", [Row([Card("Agents", [Table([Column("Agent", ["Priya", "Marco", "Aiko", "Sam"], "primary"), Column("Resolved", [31, 27, 22, 16], "number", "number"), Column("Satisfaction", [97.1, 94.8, 93.2, 90.4], "number", "percent"), Column("Status", ["On track", "On track", "On track", "Behind"], "badge", null, {"On track": "good", "Behind": "warning"})])], "full")])])`;
 
 /**
- * Live data from a tool that only takes a query string: the date filter's $variable becomes
- * the query's date bounds, for a preset key and for a custom "from..to" range alike, and the
- * period before is loaded for the Kpis' previous. A tool that takes the range itself gets the
- * $variable as an argument. The tool names and the SQL stand in for the host's own.
+ * Live data: @DateRange turns the date filter's value, a preset key or a custom "from..to"
+ * range alike, into dates for a tool's arguments and a query string's bounds, and gives the
+ * period before for the Kpis' previous. A SearchFilter's $variable searches the Table. The tool
+ * names and the SQL stand in for the host's own.
  */
 const LIVE_EXAMPLE = `root = Dashboard([filters, lead, trends, detail])
 $range = "30d"
-start = days[$range] ? "(current_date - " + days[$range] + ")" : "split_part('" + $range + "', '..', 1)::date"
-end = days[$range] ? "current_date" : "split_part('" + $range + "', '..', 2)::date"
-during = "day >= " + start + " AND day <= " + end
-before = "day >= " + start + " - (" + end + " - " + start + ") - 1 AND day < " + start
+$q = ""
+r = @DateRange($range)
+during = "day BETWEEN '" + r.start + "' AND '" + r.end + "'"
+before = "day BETWEEN '" + r.previousStart + "' AND '" + r.previousEnd + "'"
 totals = Query("run_sql", {query: "SELECT sum(revenue) AS revenue, sum(orders) AS orders FROM daily_sales WHERE " + during}, {rows: []})
 earlier = Query("run_sql", {query: "SELECT sum(revenue) AS revenue, sum(orders) AS orders FROM daily_sales WHERE " + before}, {rows: []})
 byDay = Query("run_sql", {query: "SELECT day, revenue FROM daily_sales WHERE " + during + " ORDER BY day"}, {rows: []})
-byChannel = Query("sales_by_channel", {range: $range}, {rows: []})
+byChannel = Query("sales_by_channel", {from: r.start, to: r.end}, {rows: []})
 now = @First(totals.rows)
 prev = @First(earlier.rows)
-filters = FilterBar([DateRangeFilter($range, [{value: "7d", label: "Last 7 days"}, {value: "30d", label: "Last 30 days"}, {value: "90d", label: "Last 90 days"}]), CompareToggle("Previous period", true)])
+filters = FilterBar([DateRangeFilter($range, [{value: "7d", label: "Last 7 days"}, {value: "30d", label: "Last 30 days"}, {value: "90d", label: "Last 90 days"}]), SearchFilter($q, "Search channels…")])
 lead = Section("", [Kpis([Kpi("Revenue", now.revenue, "currency-compact", prev.revenue), Kpi("Orders", now.orders, "number", prev.orders)])])
 trends = Section("Trends", [Row([Card("Revenue by day", [TimeSeries(byDay.rows.day, [Series("Revenue", byDay.rows.revenue)], "area", "currency-compact")], "full", "USD")])])
-detail = Section("Detail", [Row([Card("Channels", [Table([Column("Channel", byChannel.rows.channel, "primary"), Column("Revenue", byChannel.rows.revenue, "number", "currency"), Column("Orders", byChannel.rows.orders, "number", "number")], 10, false)], "full")])])
-days = {"7d": 7, "30d": 30, "90d": 90}`;
+detail = Section("Detail", [Row([Card("Channels", [Table([Column("Channel", byChannel.rows.channel, "primary"), Column("Revenue", byChannel.rows.revenue, "number", "currency"), Column("Orders", byChannel.rows.orders, "number", "number")], 10, false, $q)], "full")])])`;
 
 /**
  * One list, live data first. The prompt builder appends `examples` and `toolExamples` alike, and

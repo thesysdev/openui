@@ -9,7 +9,7 @@ export const PeriodPickerComponent = defineComponent({
   name: "PeriodPicker",
   props: periodPickerPropsSchema,
   description:
-    'Segmented control for a few date presets, e.g. [{value: "7d", label: "7D"}, {value: "30d", label: "30D"}]. value takes the $variable that holds the selected option\'s value ($period = "30d"). Pass that $variable into query arguments (live data), or key written-in data by it.',
+    'Segmented control for a few date presets, e.g. [{value: "7d", label: "7D"}, {value: "30d", label: "30D"}]. value takes the $variable that holds the selected option\'s value ($period = "30d"). With live data, pass its dates from @DateRange($period) into query arguments (it reads "7d", "30d", "90d", "12m" and "ytd"); with written-in data, key the data by the $variable.',
   component: PeriodPickerView,
 });
 function PeriodPickerView({ props }: ComponentRenderProps<PeriodPickerSchemaProps>) {

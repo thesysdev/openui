@@ -3,9 +3,9 @@ title: Define dashboards
 description: Choose the component library, the model, and the data tools that every dashboard is built from.
 ---
 
-`openui.defineDashboard()` sets up how every dashboard in the app is built: the components it's made of, the model that builds it, and the data tools it can call. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
+`openui.defineDashboard()` (`openui.define_dashboard()` in Python) sets up how every dashboard in the app is built: the components it's made of, the model that builds it, and the data tools it can call. It returns an object with `create`, `edit`, `get`, and `interpreter`, which the rest of the integration uses.
 
-```ts title="lib/openui.ts"
+```ts tab="lib/openui.ts"
 import { promptOptions } from "@openuidev/dashboard-library";
 import { OpenUIClient } from "@openuidev/server";
 import spec from "../generated/spec.json";
@@ -16,6 +16,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -25,17 +26,46 @@ export const dashboards = openui.defineDashboard({
 });
 ```
 
+```python tab="app/openui.py"
+import json
+
+from openui_server import OpenUIClient
+
+from app.data import data_tools
+
+openui = OpenUIClient()
+
+with open("generated/spec.json") as spec:
+    library = json.load(spec)
+
+dashboards = openui.define_dashboard(
+    library=library,
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools=data_tools,
+    prompt_options={
+        "preamble": "You build dashboards about the store's orders, customers, and refunds.",
+    },
+)
+```
+
 Define it once and import `dashboards` wherever the app creates, edits, or loads dashboards.
 
-| Option          | Description                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`       | The component library's spec. See [Component library](#component-library).                                                                     |
-| `model`         | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models). |
-| `tools`         | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                            |
-| `mcp`           | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
-| `promptOptions` | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
+| Option            | Description                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`         | The component library's spec. See [Component library](#component-library).                                                                     |
+| `model`           | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models). |
+| `tools`           | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                            |
+| `mcp`             | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
+| `promptOptions`   | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
+| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.       |
+| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                 |
 
-`tools`, `mcp`, or both are required.
+`create` and `edit` also take `{ stream: true }` per call. See [Stream the build](/docs/dashboards/generate#stream-the-build).
+
+`tools`, `mcp`, or both are required. While a dashboard is built, the model calls your data tools to see their real output, so have them return small results or accept a limit parameter. Tools given to a dashboard run without asking the user, while it is built and every time it opens, so register only tools that are safe for that. Each call during the build gets 60 seconds; a slower one reaches the model as a timeout.
+
+In Python the options are keyword arguments: `library`, `model`, `tools`, `prompt_options`, `max_tool_rounds`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
 
 ## Component library
 
@@ -86,6 +116,8 @@ Passing the JSON spec keeps the React components out of the server. `library.toS
 - `additionalRules`: extra rules for the model. The library exports its own as `promptOptions.additionalRules`.
 
 Describe the domain in the `preamble`, and keep the library's examples and rules unless the dashboards need a different style.
+
+In Python, `prompt_options` is a dict with `preamble`, `examples`, and `additional_rules`. The library's own examples and rules are a JavaScript export, so a Python server passes its own or none.
 
 ## Bring your own library
 

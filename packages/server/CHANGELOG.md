@@ -1,5 +1,42 @@
 # @openuidev/server
 
+## 0.9.3
+
+### Patch Changes
+
+- Updated dependencies [[`6f944ef`](https://github.com/thesysdev/openui/commit/6f944efdde20402dec478b871ded52349c5b81c3)]:
+  - @openuidev/lang-core@1.3.1
+
+## 0.9.2
+
+### Patch Changes
+
+- [#1730](https://github.com/thesysdev/openui/pull/1730) [`760f25f`](https://github.com/thesysdev/openui/commit/760f25fabadb57c8467f754ab72f43277840d95c) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `defineDashboard` takes `toolChoice: "none"` to build each dashboard in one request, without calling your tools or running scripts first. For apps whose own agent has already looked at the data.
+
+## 0.9.1
+
+### Patch Changes
+
+- [#1958](https://github.com/thesysdev/openui/pull/1958) [`29d1ffa`](https://github.com/thesysdev/openui/commit/29d1ffaf6eaa7dde13b033b2b8bfc95348cdd2be) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `OpenUIApiError.code` falls back to the error's `type` when `code` is missing or only holds the HTTP status, so more failures carry a named reason instead of `http_error`.
+
+## 0.9.0
+
+### Minor Changes
+
+- [#1794](https://github.com/thesysdev/openui/pull/1794) [`d89a765`](https://github.com/thesysdev/openui/commit/d89a765653f372a0ec1e673681d43a44ee238f61) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboards: a plain `create` or `edit` (and the dashboard tools without `stream`) now waits until the dashboard is saved or failed, and returns the message saying which, instead of returning once generation starts. A failed build is no longer missed. A plain `create` refused once it has started (no credits, or an unknown model) now returns "Couldn't create the dashboard: …" instead of throwing. The call often takes a minute or more, so give the route that makes it a long enough timeout. The tools' reply reminder now asks the model to name the dashboard only if it was built, so a failed build isn't reported as ready.
+
+### Patch Changes
+
+- [#1915](https://github.com/thesysdev/openui/pull/1915) [`cb7413a`](https://github.com/thesysdev/openui/commit/cb7413a67678fe60e15bc679c38d7d163f701c7b) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboard calls (`create`, `edit`, `get` and their tools) now throw `OpenUIApiError` with `invalid_input` for a missing user id or bad group ids, like their other bad arguments. `interpreter.execute` still throws `ToolExecutionError`.
+
+  `create` and `edit` now refuse an empty or blank `title` (create) or `prompt` with `invalid_input`, instead of building a dashboard with a blank or missing title.
+
+## 0.8.0
+
+### Minor Changes
+
+- [#1894](https://github.com/thesysdev/openui/pull/1894) [`5a35151`](https://github.com/thesysdev/openui/commit/5a351515c0d6eb41e90b3c19d01b6520995c97e9) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Add `openui.search`: web and image search through the Gateway, plus `search.tools()` (`web_search`, `image_search`) for your agent.
+
 ## 0.7.0
 
 ### Minor Changes

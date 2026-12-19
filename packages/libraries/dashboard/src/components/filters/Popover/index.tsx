@@ -1,5 +1,6 @@
 "use client";
 import {
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -33,27 +34,39 @@ export function Popover({
   const [open, setOpen] = useState(false);
   const theme = useContext(ThemeContext);
   const portalStyles = useStyleClasses("filters", "shared");
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [position, setPosition] = useState<{
+    top: number | "auto";
+    bottom?: number;
+    left: number;
+    maxHeight?: number;
+  }>({ top: 0, left: 0 });
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  // Measured before opening so the first paint is already placed: a panel that
-  // would run past the dashboard's (or window's) right edge anchors to the
-  // trigger's right side instead.
-  const toggle = () => {
-    if (!open && ref.current) {
-      const box = ref.current.getBoundingClientRect();
-      const edge = Math.min(
-        ref.current.closest(".openui-dashboard-root")?.getBoundingClientRect().right ??
-          window.innerWidth,
+  // A panel that would run past the dashboard's (or window's) right edge anchors to the
+  // trigger's right side instead. It opens above when there's more room there (a trigger low
+  // in the phone Filters sheet), and scrolls inside whatever room it gets.
+  const place = useCallback(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box) return;
+    const edge = Math.min(
+      ref.current?.closest(".openui-dashboard-root")?.getBoundingClientRect().right ??
         window.innerWidth,
-      );
-      setPosition({
-        top: box.bottom + 6,
-        left: Math.max(8, box.left + width > edge - 8 ? box.right - width : box.left),
-      });
-    }
+      window.innerWidth,
+    );
+    const left = Math.max(8, box.left + width > edge - 8 ? box.right - width : box.left);
+    const below = window.innerHeight - box.bottom - 14;
+    const above = box.top - 14;
+    setPosition(
+      below < 240 && above > below
+        ? { top: "auto", bottom: window.innerHeight - box.top + 6, left, maxHeight: above }
+        : { top: box.bottom + 6, left, maxHeight: below },
+    );
+  }, [width]);
+  // Measured before opening so the first paint is already placed.
+  const toggle = () => {
+    if (!open) place();
     setOpen((value) => !value);
   };
   useEffect(() => {
@@ -81,31 +94,18 @@ export function Popover({
         trigger.current?.focus();
       }
     };
-    const reposition = () => {
-      const box = ref.current?.getBoundingClientRect();
-      if (!box) return;
-      const edge = Math.min(
-        ref.current?.closest(".openui-dashboard-root")?.getBoundingClientRect().right ??
-          window.innerWidth,
-        window.innerWidth,
-      );
-      setPosition({
-        top: box.bottom + 6,
-        left: Math.max(8, box.left + width > edge - 8 ? box.right - width : box.left),
-      });
-    };
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     // Capture phase: hosts often stop keyboard events from bubbling to the document.
     document.addEventListener("mousedown", onDown, true);
     document.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
       document.removeEventListener("mousedown", onDown, true);
       document.removeEventListener("keydown", onKey, true);
     };
-  }, [open, width]);
+  }, [open, place]);
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -152,6 +152,7 @@ export function Popover({
                   position: "fixed",
                   width,
                   maxWidth: "calc(100vw - 16px)",
+                  overflowY: "auto",
                   ...position,
                   zIndex: 70,
                 }}

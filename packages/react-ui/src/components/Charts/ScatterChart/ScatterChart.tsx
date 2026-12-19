@@ -136,8 +136,7 @@ export function ScatterChart(props: ScatterChartProps) {
 
               {showVerticalGrid && (
                 <VerticalGrid
-                  xScale={xScale}
-                  chartWidth={chartAreaWidth}
+                  ticks={orch.xTicks}
                   chartHeight={chartInnerHeight}
                   className={`${CHART_CLASS_PREFIX}-scatter-chart-grid-vertical`}
                 />
@@ -156,8 +155,7 @@ export function ScatterChart(props: ScatterChartProps) {
 
             <g transform={`translate(${effectiveYAxisWidth}, ${chartInnerHeight + marginTop})`}>
               <NumericXAxis
-                scale={xScale}
-                chartWidth={chartAreaWidth}
+                ticks={orch.xTicks}
                 height={xAxisHeight}
                 className={`${CHART_CLASS_PREFIX}-scatter-chart-x-axis`}
                 tickClassName={`${CHART_CLASS_PREFIX}-scatter-chart-x-tick`}

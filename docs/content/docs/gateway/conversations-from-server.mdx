@@ -5,14 +5,14 @@ description: Create, read, and store conversation turns on your server with open
 
 `openui.conversations` reads and writes conversations with your API key, as your org. Use it in a server route or a background job: for example, to check a thread is the signed-in user's and store each new turn, without minting a [frontend token](/docs/gateway/authentication#frontend-tokens).
 
-```ts title="lib/openui.ts"
+```ts title="lib/openui.ts" tab="Next.js"
 import { OpenUIClient } from "@openuidev/server";
 
 // Reads THESYS_API_KEY. Pass appId when one key serves several apps.
 export const openui = new OpenUIClient();
 ```
 
-```ts title="app/api/chat/route.ts"
+```ts title="app/api/chat/route.ts" tab="Next.js"
 import { getSession } from "@/lib/auth"; // your session lookup
 import { openui } from "@/lib/openui";
 
@@ -40,6 +40,56 @@ export async function POST(request: Request) {
   ]);
   return Response.json({ conversationId: conversation.id, reply });
 }
+```
+
+```python title="app/openui.py" tab="FastAPI"
+from openui_server import OpenUIClient
+
+# Reads THESYS_API_KEY. Pass app_id when one key serves several apps.
+openui = OpenUIClient()
+```
+
+```python title="app/main.py" tab="FastAPI"
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel
+
+from app.auth import Session, get_session  # your session lookup
+from app.openui import openui
+
+app = FastAPI()
+
+
+class ChatRequest(BaseModel):
+    conversation_id: str | None = None
+    message: str
+
+
+@app.post("/api/chat")
+def chat(body: ChatRequest, session: Session = Depends(get_session)):
+    conversations = openui.chat.conversations
+
+    conversation = (
+        conversations.get(body.conversation_id)
+        if body.conversation_id
+        else conversations.create(user_id=session.user_id, title=body.message[:60])
+    )
+    # A thread id from the browser isn't proof: check it's the signed-in user's.
+    if conversation.user_id != session.user_id:
+        raise HTTPException(404)
+
+    # The thread so far, oldest first, as Chat Completions messages.
+    history = conversations.items.list(conversation.id)
+    reply = run_your_model([*history, {"role": "user", "content": body.message}])
+
+    # Store only the new turn: earlier messages are already there.
+    conversations.items.create(
+        conversation.id,
+        [
+            {"role": "user", "content": body.message},
+            {"role": "assistant", "content": reply},
+        ],
+    )
+    return {"conversation_id": conversation.id, "reply": reply}
 ```
 
 ## Owners
@@ -77,7 +127,7 @@ For a background job with no signed-in user, create with an id of your own, such
 
 `list` and `items.list` return `{ data, hasMore, firstId, lastId }`. To read a whole thread, pass `lastId` back as `after`:
 
-```ts
+```ts tab="Read a whole thread"
 const thread = [];
 let after: string | undefined;
 do {
@@ -86,6 +136,19 @@ do {
   after = page.hasMore ? page.lastId : undefined;
 } while (after);
 ```
+
+```python tab="Read a whole thread"
+thread = []
+after = None
+while True:
+    page = openui.conversations.items.list(id, order="asc", after=after)
+    thread.extend(page.data)
+    if not page.has_more:
+        break
+    after = page.last_id
+```
+
+In Python the methods take snake_case keyword arguments, such as `create(user_id=…, title=…)`, pages have `has_more` and `last_id`, and a conversation's `created_at` is a UTC `datetime`. See the [Python reference](/docs/api-reference/server-python#conversations).
 
 ## Chat Completions and LangGraph messages
 
@@ -99,7 +162,7 @@ do {
 
 System messages are skipped: they're instructions, not history. A tool call is stored only with its result, so a turn stopped mid tool call leaves the thread valid for the next request. What's skipped isn't stored, so `items.create` doesn't return it. The message types come from `openai` and `@langchain/core`: install the one you use.
 
-```ts title="LangGraph"
+```ts tab="LangGraph"
 import { HumanMessage } from "@langchain/core/messages";
 
 const history = await openui.langgraph.conversations.items.list(threadId);
@@ -107,6 +170,16 @@ const { messages } = await graph.invoke({ messages: [...history, new HumanMessag
 
 // Store only the new turn: the user's message and what the graph added after it.
 await openui.langgraph.conversations.items.create(threadId, messages.slice(history.length));
+```
+
+```python tab="LangGraph"
+from langchain_core.messages import HumanMessage
+
+history = openui.langgraph.conversations.items.list(thread_id)
+state = graph.invoke({"messages": [*history, HumanMessage(message)]})
+
+# Store only the new turn: the user's message and what the graph added after it.
+openui.langgraph.conversations.items.create(thread_id, state["messages"][len(history) :])
 ```
 
 `items.list` and `items.create` return plain objects, such as `{ role: "ai", content, tool_calls }`, so they never load LangChain themselves. LangGraph's `messages` reducer turns them into LangChain messages; elsewhere, use `coerceMessageLikeToMessage` from `@langchain/core/messages`. `items.create` takes them back as is, next to LangChain messages.

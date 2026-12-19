@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FC } from "react";
 import { createDefaultInMemoryStorage } from "../adapters/_defaultStorage";
-import { useArtifactAutoOpenWatcher } from "./artifactAutoOpenWatcher";
+import { ArtifactAutoOpenContext, useArtifactAutoOpenWatcher } from "./artifactAutoOpenWatcher";
 import { ArtifactCategoriesContext } from "./ArtifactCategoriesContext";
 import {
   ArtifactRenderersContext,
@@ -68,7 +68,7 @@ export const ChatProvider: FC<ChatProviderProps> = ({
     return unsubscribe;
   }, [chatStore, detailedViewStore, threadContextStore]);
 
-  useArtifactAutoOpenWatcher(
+  const openOnCall = useArtifactAutoOpenWatcher(
     artifactAutoOpen ?? true,
     chatStore,
     threadContextStore,
@@ -82,7 +82,9 @@ export const ChatProvider: FC<ChatProviderProps> = ({
           <ArtifactRenderersContext.Provider value={artifactRendererRegistry}>
             <ArtifactStorageContext.Provider value={resolvedStorage.artifact ?? null}>
               <ArtifactCategoriesContext.Provider value={artifactCategories ?? EMPTY_CATEGORIES}>
-                {children}
+                <ArtifactAutoOpenContext.Provider value={openOnCall}>
+                  {children}
+                </ArtifactAutoOpenContext.Provider>
               </ArtifactCategoriesContext.Provider>
             </ArtifactStorageContext.Provider>
           </ArtifactRenderersContext.Provider>

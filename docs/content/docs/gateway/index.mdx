@@ -11,9 +11,9 @@ full: true
       OpenUI Gateway
     </h1>
     <div className="mt-6 text-lg leading-8 text-fd-muted-foreground">
-      OpenUI Gateway provides a unified API to access models across different providers through a
-      single endpoint. It adds reliability to OpenUI Lang generation with automatic failover and
-      model-output correction.
+      One OpenAI-compatible endpoint to hundreds of models, with Autofix on by default, every error
+      tracked in Reliability, and every session ready for Review. It's the simplest way to use
+      OpenUI Cloud.
     </div>
     <div className="mt-8 flex flex-wrap gap-3">
       <a
@@ -36,7 +36,7 @@ full: true
       });
 
       const completion = await gateway.chat.completions.create({
-        model: "openai/gpt-5",
+        model: "openai/gpt-6.2-sol",
         messages: [
           { role: "user", content: "Compare quarterly revenue by region." },
         ],
@@ -54,7 +54,7 @@ full: true
       });
 
       const response = await gateway.responses.create({
-        model: "openai/gpt-5",
+        model: "openai/gpt-6.2-sol",
         input: "Compare quarterly revenue by region.",
         stream: true,
       });
@@ -83,11 +83,15 @@ full: true
 <div style={{maxWidth: '900px'}}>
   ## What OpenUI Gateway provides
 
-  - **Validated generated UI.** Validates generated UI during the stream and fixes malformed syntax, invalid component usage, and schema violations before forwarding the response.
-  - **Unified API.** Switch between providers and models with minimal code changes.
-  - **High reliability.** Automatically retries requests with other providers if one fails.
-  - **Reliability tracking.** Generations through Gateway automatically appear in the [Reliability Monitoring](/docs/reliability).
+  - **Autofix built in.** Validates generated UI during the stream and fixes malformed syntax, invalid component usage, and schema violations before forwarding the response. On by default, at no extra cost.
+  - **[Reliability](/docs/reliability).** Every error is tracked automatically, with nothing to install.
+  - **[Review](/docs/review).** Gateway also captures every session. Read each one, annotate responses with your team, and trace each answer step by step.
+  - **Unified API.** Hundreds of models from OpenAI, Anthropic, Google, and other labs. Switch models by changing the model name.
+  - **Provider failover.** Automatically retries requests with another provider for the same model if one fails.
+  - **Works with your stack.** Runs behind any OpenAI-compatible gateway, such as Portkey, without changing your upstream cache configuration.
   - **No markup on tokens.** Tokens cost the same as they would from the provider directly, with zero markup, including with Bring Your Own Key (BYOK).
 </div>
+
+**Who it's for:** teams running Generative UI who want valid output without building their own repair, failover, and monitoring, including teams moving to smaller, cheaper models.
 
 Calling a model through your own integration? Use [Autofix](/docs/autofix) to repair completed OpenUI Lang without moving inference to Gateway.

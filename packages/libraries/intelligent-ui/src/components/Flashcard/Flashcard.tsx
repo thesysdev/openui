@@ -31,7 +31,12 @@ export function Flashcard({ front, back, hint }: FlashcardProps) {
     >
       <span className={clsx(flashcardStyles.inner, names.inner)}>
         <span
-          className={clsx(flashcardStyles.face, names.face, names.side.front)}
+          className={clsx(
+            flashcardStyles.face,
+            names.face,
+            flashcardStyles.front,
+            names.side.front,
+          )}
           aria-hidden={flipped}
         >
           {face(front)}

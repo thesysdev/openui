@@ -1,5 +1,5 @@
 "use client";
-import { formatRange, isoDay } from "../dateRange";
+import { formatRange, isoDay, readRange } from "../dateRange";
 import type { Option } from "../options";
 import { Popover } from "../Popover";
 import { RangePanel } from "../RangePanel";
@@ -48,8 +48,12 @@ export function DateRangeFilter(props: DateRangeFilterProps) {
   const presets = props.options.length ? props.options : DEFAULT_PRESETS;
   const current = props.value ?? presets[1]?.value ?? presets[0]?.value ?? "";
   const today = isoDay(new Date());
+  // A value that is no range (a starting value @DateRange can't read) names no dates, so the
+  // button asks for some instead of printing it.
   const text =
-    presets.find((preset) => preset.value === current)?.label ?? formatRange(current) ?? current;
+    presets.find((preset) => preset.value === current)?.label ??
+    formatRange(current) ??
+    (readRange(current, today) ? current : "Pick dates");
   return (
     <Popover
       width={432}

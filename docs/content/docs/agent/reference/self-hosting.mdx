@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   return await openai.chat.completions
     .create(
       {
-        model: "gpt-4o",
+        model: "gpt-6.2-sol",
         stream: true, // ← the part that makes it stream
         messages, // already OpenAI-shaped via openAIMessageFormat
       },
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     },
-    body: JSON.stringify({ model: "gpt-4o", stream: true, messages }),
+    body: JSON.stringify({ model: "gpt-6.2-sol", stream: true, messages }),
   });
   return new Response(upstream.body, { headers: { "Content-Type": "text/event-stream" } });
 }
@@ -429,7 +429,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY }); // server-sid
 export async function handleChat(req: Request): Promise<Response> {
   const { threadId, messages } = await req.json();
   const stream = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-6.2-sol",
     stream: true,
     messages,
   });

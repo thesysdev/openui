@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { observeResize } from "../../../../../utils/browserApis";
 import { Button } from "../../../../Button";
 import { IconButton } from "../../../../IconButton";
 import { Separator } from "../../../../Separator";
@@ -77,11 +78,10 @@ export const StackedLegendView = ({
     checkScroll();
     if (!el) return;
     el.addEventListener("scroll", checkScroll);
-    const ro = new ResizeObserver(checkScroll);
-    ro.observe(el);
+    const stopObserving = observeResize(el, checkScroll);
     return () => {
       el.removeEventListener("scroll", checkScroll);
-      ro.disconnect();
+      stopObserving();
     };
   }, [isShowMore, items.length]);
 

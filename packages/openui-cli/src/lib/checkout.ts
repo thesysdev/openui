@@ -10,6 +10,8 @@ import { type RetryAttemptInfo, withRetry } from "./retry";
 
 const GIT_TIMEOUT_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
+const PERMANENT_GIT_ERROR =
+  /repository not found|couldn't find remote ref|authentication failed|terminal prompts disabled|bad config line|bad config variable/i;
 
 const SOURCE_OWNER = "thesysdev";
 const SOURCE_REPO = "openui";
@@ -74,16 +76,31 @@ function posixRepoPath(repoPath: string): string {
   return repoPath.replace(/\\/g, "/").replace(/^\/+/, "");
 }
 
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+function isPermanentGitError(stderr: string): boolean {
+  const status = /returned error:\s*(4\d\d)\b/i.exec(stderr)?.[1];
+  return (
+    PERMANENT_GIT_ERROR.test(stderr) ||
+    (status !== undefined && !isRetryableHttpStatus(Number(status)))
+  );
+}
+
 function runGit(
   args: string[],
   options: { cwd?: string; timeoutMs?: number } = {},
 ): Promise<string> {
+  const command = args[0];
+  const mayAccessNetwork = command === "fetch" || command === "checkout";
   return new Promise((resolve, reject) => {
     const child = spawn("git", args, {
       cwd: options.cwd,
       env: {
         ...process.env,
         GIT_TERMINAL_PROMPT: "0",
+        LC_ALL: "C",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -94,9 +111,9 @@ function runGit(
       reject(
         new CreateError(
           "source_checkout",
-          `git ${args[0]} timed out.`,
-          "network",
-          "CHECKOUT_FAILED",
+          `git ${command} timed out.`,
+          mayAccessNetwork ? "network" : "process",
+          mayAccessNetwork ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
         ),
       );
     }, options.timeoutMs ?? GIT_TIMEOUT_MS);
@@ -121,13 +138,14 @@ function runGit(
         resolve(stdout.trim());
         return;
       }
-      const detail = stderr.trim().split("\n").at(-1) ?? `exit ${code}`;
+      const detail = stderr.trim().split("\n").at(-1) || `exit ${code}`;
+      const networkFailure = mayAccessNetwork && !isPermanentGitError(stderr);
       reject(
         new CreateError(
           "source_checkout",
-          `git ${args[0]} failed: ${detail}. Check your network connection and try again.`,
-          "network",
-          "CHECKOUT_FAILED",
+          `git ${command} failed: ${detail}${networkFailure ? ". Check your network connection and try again." : ""}`,
+          networkFailure ? "network" : "process",
+          networkFailure ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
         ),
       );
     });
@@ -154,11 +172,14 @@ export async function fetchSourceFile(
         signal: controller.signal,
       });
       if (!response.ok) {
+        const { status } = response;
+        const retryable = isRetryableHttpStatus(status);
         throw new CreateError(
           "source_checkout",
-          `Failed to fetch ${normalizedPath} (${response.status}).`,
-          response.status === 404 ? "filesystem" : "network",
-          response.status === 404 ? "SOURCE_MISSING" : "CHECKOUT_FAILED",
+          `Failed to fetch ${normalizedPath} (${status}).`,
+          status === 404 ? "filesystem" : retryable ? "network" : "process",
+          status === 404 ? "SOURCE_MISSING" : "CHECKOUT_FAILED",
+          { http_status: status },
         );
       }
       return { content: await response.text() };

@@ -25,6 +25,10 @@ const getWeather = tool(
   },
 );
 
+const searchTools = Object.values(openui.search.tools()).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
+);
+
 const CloudAgentState = new StateSchema({
   conversationId: z.string(),
   turnStart: z.number().int().nonnegative(),
@@ -36,6 +40,7 @@ function cloudModel(model: string) {
     model,
     apiKey: requiredEnv("THESYS_API_KEY"),
     streaming: true,
+    modelKwargs: { reasoning_effort: "low" },
     useResponsesApi: false,
     configuration: { baseURL: "https://api.thesys.dev/v1" },
   });
@@ -66,7 +71,7 @@ const persistTurn = createMiddleware({
 /** LangGraph owns the tool loop; OpenUI Cloud provides Chat Completions. */
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
-  tools: [getWeather],
+  tools: [getWeather, ...searchTools],
   systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],

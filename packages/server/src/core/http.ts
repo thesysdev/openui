@@ -55,14 +55,19 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-/** The error a failed OpenUI Cloud response describes. */
+/** A named reason: a non-empty string that isn't only a status number. */
+const reasonOf = (value: unknown): string | undefined =>
+  typeof value === "string" && value && !/^\d+$/.test(value) ? value : undefined;
+
+/** The error a failed OpenUI Cloud response describes. Its code is `code`,
+ *  else `type` (some errors carry the status in `code`, the reason in `type`). */
 export async function apiError(response: Response): Promise<OpenUIApiError> {
   const result = await readJson(response);
   const error = isRecord(result) && isRecord(result["error"]) ? result["error"] : undefined;
   const message = error?.["message"] ?? (isRecord(result) ? result["message"] : undefined);
   return new OpenUIApiError(
     typeof message === "string" ? message : `OpenUI Cloud request failed: HTTP ${response.status}`,
-    typeof error?.["code"] === "string" ? error["code"] : "http_error",
+    reasonOf(error?.["code"]) ?? reasonOf(error?.["type"]) ?? "http_error",
     response.status,
   );
 }

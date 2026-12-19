@@ -38,9 +38,12 @@ export const kpisRules = [
   }`,
   String.raw`
   .openui-dashboard-kpi-compact-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
     color: var(--openui-dashboard-ink-secondary);
   }`,
   String.raw`

@@ -1,5 +1,6 @@
 import type { ChartData } from "../types";
-import { stackValues } from "./chartValue";
+import { stackValues, toChartNumber } from "./chartValue";
+import { getBarSlots, type StackGroups } from "./stackGroups";
 
 /**
  * How stacked series combine — the values mirror Recharts' `stackOffset`:
@@ -30,12 +31,15 @@ export const computeYDomain = (
   dataKeys: string[],
   stacked: boolean,
   stackOffset: StackOffset = "sign",
+  stackGroups?: StackGroups,
 ): [number, number] => {
   let min = 0;
   let max = 0;
 
   // Area stacks: count only the totals that are drawn.
   const area = stacked && stackOffset === "none" ? stackValues(data, dataKeys) : null;
+
+  const slots = !stacked && stackGroups ? getBarSlots(dataKeys, stackGroups) : undefined;
 
   data.forEach((row, rowIndex) => {
     if (area) {
@@ -56,6 +60,18 @@ export const computeYDomain = (
       }
       if (positiveSum > max) max = positiveSum;
       if (negativeSum < min) min = negativeSum;
+    } else if (slots) {
+      for (const slot of slots) {
+        let positiveSum = 0;
+        let negativeSum = 0;
+        for (const key of slot) {
+          const value = slot.length === 1 ? Number(row[key]) || 0 : (toChartNumber(row[key]) ?? 0);
+          if (value >= 0) positiveSum += value;
+          else negativeSum += value;
+        }
+        if (positiveSum > max) max = positiveSum;
+        if (negativeSum < min) min = negativeSum;
+      }
     } else {
       for (const key of dataKeys) {
         const value = Number(row[key]) || 0;
