@@ -303,7 +303,6 @@ function buildResult(
   stmtMap: Map<string, Statement>,
   typedStmts: Statement[],
   wasIncomplete: boolean,
-  stmtCount: number,
   cat: ParamMap | undefined,
   rootName?: string,
   partialRef?: PartialRef,
@@ -388,7 +387,7 @@ function buildResult(
       incomplete: wasIncomplete,
       unresolved: unres,
       orphaned,
-      statementCount: stmtCount,
+      statementCount: stmtMap.size,
       errors: errors,
     },
     stateDeclarations,
@@ -537,7 +536,7 @@ export function parse(input: string, cat: ParamMap, rootName?: string): ParseRes
   // Derive from map to deduplicate — Map.set overwrites duplicates
   const typedStmts = [...stmtMap.values()];
 
-  return buildResult(stmtMap, typedStmts, wasIncomplete, stmtMap.size, cat, rootName);
+  return buildResult(stmtMap, typedStmts, wasIncomplete, cat, rootName);
 }
 
 export interface StreamParser {
@@ -562,8 +561,6 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
   let completedEnd = 0; // watermark: how far into `cleaned` is already completed
   const completedStmtMap = new Map<string, Statement>();
 
-  let completedCount = 0;
-
   function addStmt(text: string) {
     // `text` is sliced from `cleaned`, so it's already fence/comment-free.
     const t = text.trim();
@@ -572,7 +569,6 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       const expr = parseExpression(s.tokens);
       const stmt = classifyStatement(s, expr);
       completedStmtMap.set(s.id, stmt);
-      completedCount++;
     }
   }
 
@@ -586,7 +582,6 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     if (!next.startsWith(cleaned.slice(0, completedEnd))) {
       completedEnd = 0;
       completedStmtMap.clear();
-      completedCount = 0;
     }
     cleaned = next;
   }
@@ -658,15 +653,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
 
     // No pending text — all statements are complete
     if (!pendingText) {
-      if (completedCount === 0) return emptyResult();
-      return buildResult(
-        completedStmtMap,
-        [...completedStmtMap.values()],
-        false,
-        completedCount,
-        cat,
-        rootName,
-      );
+      if (completedStmtMap.size === 0) return emptyResult();
+      return buildResult(completedStmtMap, [...completedStmtMap.values()], false, cat, rootName);
     }
 
     // `cleaned` is already preprocessed (fences + comments stripped); just
@@ -675,12 +663,11 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     const stmts = split(tokenize(closed));
 
     if (!stmts.length) {
-      if (completedCount === 0) return emptyResult(wasIncomplete);
+      if (completedStmtMap.size === 0) return emptyResult(wasIncomplete);
       return buildResult(
         completedStmtMap,
         [...completedStmtMap.values()],
         wasIncomplete,
-        completedCount,
         cat,
         rootName,
       );
@@ -713,7 +700,6 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       allStmtMap,
       allTypedStmts,
       wasIncomplete,
-      completedCount + stmts.length,
       cat,
       rootName,
       tailName ? { name: tailName, stmts: pendingStmts } : undefined,
@@ -725,7 +711,6 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     cleaned = "";
     completedEnd = 0;
     completedStmtMap.clear();
-    completedCount = 0;
   }
 
   return {
