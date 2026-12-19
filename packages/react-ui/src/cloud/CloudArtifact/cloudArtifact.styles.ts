@@ -3,6 +3,7 @@ import { easeOut, phone, typography } from "../shared.styles";
 
 const bodyHeavy = typography("openui-text-body-default-heavy", "medium");
 const bodySmall = typography("openui-text-body-sm", "regular");
+const bodySmallHeavy = typography("openui-text-body-sm-heavy", "medium");
 const labelSmall = typography("openui-text-label-sm", "regular");
 
 const spin = keyframes`
@@ -29,6 +30,9 @@ export const names = {
   previewDescription: "openui-artifact-preview-description",
   previewError: "openui-artifact-preview-error",
   previewRefusal: "openui-artifact-preview-refusal",
+  previewTags: "openui-artifact-preview-tags",
+  previewSpinner: "openui-artifact-preview-spinner",
+  tag: "openui-artifact-tag",
   loader: "openui-artifact-loader",
   loaderText: "openui-artifact-loader-text",
   spinner: "openui-artifact-spinner",
@@ -55,19 +59,17 @@ export const styles = {
   root: css`
     position: relative;
   `,
-  // A build's feed wraps onto its own line under the title; a loader pill stays beside it.
+  // The title and tags on the left, the spinner on the right.
   preview: css`
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--openui-space-xs) var(--openui-space-s);
+    gap: var(--openui-space-m);
     box-sizing: border-box;
     width: 100%;
     margin: var(--openui-space-xs) 0;
-    padding: var(--openui-space-s) var(--openui-space-m);
+    padding: var(--openui-space-m);
     border: 1px solid var(--openui-border-default);
-    border-radius: var(--openui-radius-m);
+    border-radius: var(--openui-radius-xl);
     background: transparent;
     color: var(--openui-text-neutral-primary);
     text-align: left;
@@ -77,14 +79,74 @@ export const styles = {
       background: var(--openui-elevated-light);
     }
   `,
-  previewFeed: css`
-    flex-basis: 100%;
-  `,
   previewText: css`
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: var(--openui-space-3xs);
+    gap: var(--openui-space-xs);
     min-width: 0;
+  `,
+  previewTags: css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--openui-space-xs);
+    min-width: 0;
+  `,
+  // A small grey tag: the kind, or the status with a dot.
+  tag: css`
+    display: inline-flex;
+    align-items: center;
+    gap: var(--openui-space-2xs);
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 var(--openui-space-xs);
+    border-radius: var(--openui-radius-s);
+    ${labelSmall}
+  `,
+  // Each fill in its own class, so none depends on the order goober inserts the rules in.
+  tagNeutral: css`
+    background: var(--openui-sunk);
+    color: var(--openui-text-neutral-secondary);
+  `,
+  dot: css`
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--openui-radius-full);
+  `,
+  // The status tag in the theme's alert (amber) or danger (red) tint, as Tag's `warning` and `danger`.
+  tagAlert: css`
+    background: var(--openui-alert-background);
+    color: var(--openui-text-alert-primary);
+  `,
+  tagDanger: css`
+    background: var(--openui-danger-background);
+    color: var(--openui-text-danger-primary);
+  `,
+  tagSuccess: css`
+    background: var(--openui-success-background);
+    color: var(--openui-text-success-primary);
+  `,
+  dotSuccess: css`
+    background: var(--openui-border-success-emphasis);
+  `,
+  dotAlert: css`
+    background: var(--openui-border-alert-emphasis);
+  `,
+  dotDanger: css`
+    background: var(--openui-text-danger-primary);
+  `,
+  previewSpinner: css`
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--openui-radius-full);
+    background: var(--openui-sunk);
+    color: var(--openui-text-neutral-secondary);
   `,
   previewTitle: css`
     ${bodyHeavy}
@@ -112,25 +174,6 @@ export const styles = {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  `,
-  // The preview card's status as a pill, in the theme's colors (as Tag's `info` and `danger`).
-  pill: css`
-    box-sizing: border-box;
-    height: 24px;
-    padding: 0 var(--openui-space-xs);
-    border-radius: var(--openui-radius-full);
-  `,
-  pillInfo: css`
-    background: var(--openui-info-background);
-    color: var(--openui-text-info-primary);
-  `,
-  pillDanger: css`
-    background: var(--openui-danger-background);
-    color: var(--openui-text-danger-primary);
-  `,
-  pillNeutral: css`
-    border: 1px solid var(--openui-border-default);
-    color: var(--openui-text-neutral-secondary);
   `,
   spinner: css`
     animation: ${spin} 0.9s linear infinite;
@@ -164,14 +207,16 @@ export const styles = {
     overflow: hidden;
     border: 1px solid var(--openui-border-default);
     border-radius: var(--openui-radius-m);
-    background: var(--openui-background);
+    background: var(--openui-foreground);
     color: var(--openui-text-neutral-primary);
   `,
+  // `--openui-artifact-inset` is the content's side padding, so the title lines up with a
+  // dashboard's heading (and the error alert with its edges). Set it to your dashboard's padding.
   chromeBar: css`
     display: flex;
     align-items: center;
     gap: var(--openui-space-s);
-    padding: var(--openui-space-xs) var(--openui-space-m);
+    padding: var(--openui-space-xs) var(--openui-artifact-inset, var(--openui-space-xl));
     border-bottom: 1px solid var(--openui-border-default);
   `,
   chromeTitle: css`
@@ -243,22 +288,22 @@ export const styles = {
       outline-offset: var(--openui-inspect-outline-offset, 4px);
     }
   `,
-  // The content's full width. A long message wraps, so it never pushes past the edge.
+  // The content's full width: a red icon, the message, then Try again. A soft tint of the theme's
+  // danger fill. A long message wraps, so it never pushes past the edge.
   error: css`
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--openui-space-s);
     box-sizing: border-box;
-    margin: var(--openui-space-s);
-    padding: var(--openui-space-s) var(--openui-space-m);
-    border: 1px solid var(--openui-border-danger);
+    margin: var(--openui-space-s) var(--openui-artifact-inset, var(--openui-space-xl));
+    padding: var(--openui-space-xs) var(--openui-space-xs) var(--openui-space-xs)
+      var(--openui-space-m);
     border-radius: var(--openui-radius-m);
     background: var(--openui-danger-background);
+    color: var(--openui-text-danger-primary);
     ${bodySmall}
-    & > span {
-      min-width: 0;
-      overflow-wrap: anywhere;
+    & > svg {
+      flex-shrink: 0;
     }
     & > button {
       flex-shrink: 0;
@@ -271,6 +316,32 @@ export const styles = {
     border-radius: var(--openui-radius-m);
     color: var(--openui-text-neutral-secondary);
     ${bodySmall}
+  `,
+  errorText: css`
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  `,
+  errorTitle: css`
+    ${bodySmallHeavy}
+  `,
+  // Try again as an underlined link, in the page's text color.
+  errorRetry: css`
+    margin: 0;
+    padding: 0 var(--openui-space-2xs);
+    border: 0;
+    background: none;
+    color: var(--openui-text-neutral-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    ${labelSmall}
+    font-weight: 500;
+    &:focus-visible {
+      outline: 2px solid var(--openui-interactive-accent-default);
+      outline-offset: 2px;
+      border-radius: var(--openui-radius-xs);
+    }
   `,
   errorEmpty: css`
     position: absolute;

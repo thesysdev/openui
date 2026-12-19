@@ -13,9 +13,10 @@
     "demos",
     "production",
     "gateway",
+    "observability-sdk",
     "autofix",
     "reliability",
-    "deploy",
+    "review",
     "api-reference"
   ]
 }

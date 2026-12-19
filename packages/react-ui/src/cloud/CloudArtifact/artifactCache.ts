@@ -17,6 +17,8 @@ export class ArtifactCache {
   private readonly listeners = new Set<() => void>();
   private version = 0;
   private lists = 0;
+  /** Each mounted `useArtifactList`'s background refresh. */
+  private readonly refreshers = new Set<() => void>();
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -37,6 +39,17 @@ export class ArtifactCache {
 
   isDeleted(id: string): boolean {
     return this.deleted.has(id);
+  }
+
+  /** A mounted list's background refresh, for `refreshLists`. Returns a function that removes it. */
+  addList(refresh: () => void): () => void {
+    this.refreshers.add(refresh);
+    return () => this.refreshers.delete(refresh);
+  }
+
+  /** Adds what's new to every mounted list, as when a renderer opens an artifact none of them has. */
+  refreshLists(): void {
+    this.refreshers.forEach((refresh) => refresh());
   }
 
   /** Call as a list request starts, and pass the result to `put` with its page. */

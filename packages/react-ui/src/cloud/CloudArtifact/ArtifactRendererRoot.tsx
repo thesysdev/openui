@@ -317,6 +317,10 @@ export function ArtifactRendererRoot({
   const cachedTitle = useCachedField(cache, id, "title");
   const cachedIsOwner = useCachedField(cache, id, "isOwner");
   const cachedIsEditable = useCachedField(cache, id, "isEditable");
+  // An artifact no list has, such as one the chat just made: the lists reload to show it.
+  useEffect(() => {
+    if (cache && id && !cache.get(id)) cache.refreshLists();
+  }, [cache, id]);
 
   // ── Live data: in-flight calls and failures, from the interpreter ──
   const [inFlight, setInFlight] = useState(0);
@@ -444,10 +448,12 @@ export function ArtifactRendererRoot({
   // A refused artifact's stream replays its start for a moment: that's not a build.
   const isStreaming = refusal === null && stream.isStreaming;
   const isFetching = inFlight > 0;
+  // A rename from useArtifactUpdate reaches the cache before the stream.
+  const name = cachedTitle ?? stream.title ?? reference?.title;
   const state = useShallowStable<ArtifactRendererState>({
     id,
-    // A rename from useArtifactUpdate reaches the cache before the stream.
-    title: cachedTitle ?? stream.title ?? reference?.title,
+    name,
+    title: name,
     isOwner: cachedIsOwner ?? stream.isOwner,
     isEditable: cachedIsEditable ?? stream.isEditable,
     isPending,
