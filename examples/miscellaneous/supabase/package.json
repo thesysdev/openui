@@ -16,10 +16,10 @@
   },
   "dependencies": {
     "@openuidev/intelligent-ui-library": "0.0.6",
-    "@openuidev/lang-core": "1.3.0",
-    "@openuidev/react-headless": "0.20.6",
-    "@openuidev/react-lang": "1.3.0",
-    "@openuidev/react-ui": "0.20.5",
+    "@openuidev/lang-core": "1.3.1",
+    "@openuidev/react-headless": "0.20.7",
+    "@openuidev/react-lang": "1.3.1",
+    "@openuidev/react-ui": "0.20.6",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.49.4",
     "next": "16.4.6",
@@ -30,7 +30,7 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
-    "@openuidev/cli": "0.6.5",
+    "@openuidev/cli": "0.6.6",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.15.32",
     "@types/react": "^19",

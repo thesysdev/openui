@@ -41,7 +41,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@openuidev/cli": "0.6.5",
+    "@openuidev/cli": "0.6.6",
     "@tailwindcss/postcss": "^4.3.5",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.16.0",

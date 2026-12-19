@@ -24,7 +24,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@lucide/svelte": "^1.87.0",
-    "@openuidev/cli": "0.6.5",
+    "@openuidev/cli": "0.6.6",
     "@shadcn-svelte/primitives": "^0.0.1",
     "@sveltejs/adapter-auto": "^7.0.1",
     "@sveltejs/kit": "^2.70.4",
