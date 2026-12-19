@@ -77,9 +77,17 @@ const unescapeControls = (tex: string) => {
 
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
-  const { katex, failed } = useKatex();
+  const { katex } = useKatex();
   const lastGood = useRef("");
-  if (!katex) return failed ? <code>{tex}</code> : null;
+  // Until KaTeX loads (and in static HTML, or if it fails) the formula reads as its source.
+  if (!katex)
+    return inline ? (
+      <code>{tex}</code>
+    ) : (
+      <div>
+        <code>{tex}</code>
+      </div>
+    );
   const render = (throwOnError: boolean) =>
     katex.renderToString(unescapeControls(tex), {
       displayMode: !inline,
