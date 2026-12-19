@@ -1,8 +1,14 @@
 import clsx from "clsx";
 import { names, youTubeStyles } from "./youTube.styles";
 
-const YT =
-  /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([\w-]{11})|^([\w-]{11})(?:[?&#]|$)/;
+const HOST =
+  /^(?:https?:)?(?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be)(?=[/?#]|$)/i;
+const PATH = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([\w-]{11})(?![\w-])/;
+const BARE = /^([\w-]{11})(?:[?&#]|$)/;
+
+/** The 11-character id of a bare id or a YouTube address; nothing for another site. */
+const idOf = (video: string) =>
+  BARE.exec(video)?.[1] ?? (HOST.test(video) ? PATH.exec(video)?.[1] : undefined);
 // t=90, t=90s, t=1m30s, t=1h2m3s or start=90
 const START = /[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:[&#]|$)/;
 
@@ -20,8 +26,7 @@ export interface YouTubeProps {
 
 /** An embedded YouTube video, played from youtube-nocookie.com. */
 export function YouTube({ video, title }: YouTubeProps) {
-  const m = YT.exec(video.trim());
-  const id = m?.[1] ?? m?.[2];
+  const id = idOf(video.trim());
   if (!id) return null;
   return (
     <div className={clsx(youTubeStyles.root, names.root)}>

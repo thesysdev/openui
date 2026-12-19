@@ -76,3 +76,29 @@ it("sends only explicit numeric updates to a sandboxed page without reloading it
     vi.unstubAllGlobals();
   }
 });
+
+it("embeds only YouTube addresses and whole video ids", () => {
+  const src = (video: string) =>
+    render(`YouTube("${video}")`).querySelector("iframe")?.getAttribute("src") ?? null;
+  const embed = "https://www.youtube-nocookie.com/embed/abcdefghijk";
+  for (const video of [
+    "abcdefghijk",
+    "https://youtu.be/abcdefghijk",
+    "youtube.com/watch?v=abcdefghijk",
+    "https://m.youtube.com/shorts/abcdefghijk",
+    "https://www.youtube.com/live/abcdefghijk",
+    "https://www.youtube-nocookie.com/embed/abcdefghijk",
+  ])
+    expect(src(video)).toBe(embed);
+  expect(src("https://www.youtube.com/live/abcdefghijk?t=90")).toBe(embed + "?start=90");
+  for (const video of [
+    "https://example.org/live/abcdefghijk",
+    "https://example.org/v/abcdefghijk",
+    "https://example.org/embed/abcdefghijk",
+    "https://example.org/?v=abcdefghijk",
+    "https://notyoutube.com/embed/abcdefghijk",
+    "https://youtube.com.example.org/embed/abcdefghijk",
+    "https://youtu.be/abcdefghijkLMNOP",
+  ])
+    expect(src(video)).toBeNull();
+});
