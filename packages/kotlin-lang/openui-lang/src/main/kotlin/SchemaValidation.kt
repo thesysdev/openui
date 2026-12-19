@@ -139,10 +139,13 @@ internal object SchemaValidation {
      * A union in a component prop (native; lang-core passes any value through): the first case the
      * value fits whole gives it. A number or boolean that fits no case becomes its JavaScript text when a case
      * is a plain `string`; any other value that fits no case is a `type-mismatch` and invalid (nothing is
-     * reported while the element streams). A named type alone (`$ref`) is not checked.
+     * reported while the element streams). A named type alone (`$ref`) is not checked. A plain list of
+     * actions is data the component receives as it is, even in an `ActionExpression` prop it does not
+     * match (spec 1.0, section 6.3; lang-core checks no union).
      */
     private fun validateUnion(value: Lowered, s: OpenUIObject, component: String, path: String, sink: IssueSink, depth: Int): Checked {
         val options = unionOptions(s) ?: return value
+        if (isActionList(value, sink)) return value
         for (o in options.array) {
             // A case fits when its check reports nothing: one that only keeps a value by dropping some of
             // it (the items of `[1, 2]` checked as `string[]`) does not fit (zod).
@@ -157,6 +160,20 @@ internal object SchemaValidation {
         if (sink.partial) return value
         typeMismatch(sink, component, path, options.array.joinToString(" | ") { typeFromSchema(it) ?: "unknown" }, JsCoercion.jsType(value))
         return Invalid
+    }
+
+    /** A non-empty list whose every item is an action: a call to a step, `Action` or a library action, or a plan. */
+    private fun isActionList(value: Lowered, sink: IssueSink): Boolean {
+        fun isAction(item: Lowered): Boolean = when (item) {
+            is Lowered.Expr -> (item.ast as? AstNode.Comp)?.let { sink.cat?.callDefs?.get(it.name)?.kind == CallDef.Kind.Action } == true
+            is Lowered.Value -> item.pv is OpenUIActionPlanValue
+            else -> false
+        }
+        return when (value) {
+            is LArr -> value.items.isNotEmpty() && value.items.all(::isAction)
+            is Lowered.Value -> (value.pv as? OpenUIArray)?.array?.let { a -> a.isNotEmpty() && a.all { it is OpenUIActionPlanValue } } == true
+            else -> false
+        }
     }
 
     private fun elementTypeName(v: Lowered): String = (v as? LElement)?.typeName ?: (v.pv as? OpenUIElement)?.typeName ?: ""

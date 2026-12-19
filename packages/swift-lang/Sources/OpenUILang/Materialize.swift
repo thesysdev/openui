@@ -78,7 +78,8 @@ final class Materializer {
 
     var validator: SchemaValidator {
         SchemaValidator(components: schema.components, partial: partial,
-                        report: { [unowned self] c, p, i in self.issue(c, p, i) }, depthLimit: { [unowned self] in self.depthFailure() })
+                        report: { [unowned self] c, p, i in self.issue(c, p, i) }, depthLimit: { [unowned self] in self.depthFailure() },
+                        actions: schema.actions)
     }
 
     private func isRuntimeCall(_ name: String) -> Bool { schema.callDefs[name] != nil || isReservedCall(name) }
