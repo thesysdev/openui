@@ -48,7 +48,7 @@ internal object EvaluateProp {
 
     private fun coreOnce(value: Lowered, reactive: Boolean, tree: Boolean, scope: Scope, depth: Int, s: EvalScratch): Lowered {
         val r = propValue(value, reactive, tree, scope, depth, s)
-        val p = if (Plans.isProgramPlan(r)) Plans.toPlan(r, depth).lw() else r
+        val p = Plans.ownSteps(r, depth)
         return if (tree) Evaluator.finalize(p, depth).lw() else p
     }
 

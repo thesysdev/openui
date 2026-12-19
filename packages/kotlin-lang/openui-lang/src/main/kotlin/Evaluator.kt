@@ -739,6 +739,48 @@ internal object Plans {
         is Lowered.Expr, is LArr, is LElement -> false
     }
 
+    /** A program object whose only field is `steps`: the shape converted to a typed plan. */
+    private fun isOwnPlan(v: Lowered): Boolean = when (v) {
+        is LObj -> v.keys.size == 1
+        is Lowered.Value -> (v.pv as? OpenUIObject)?.let { !it.isHost && it.size == 1 } == true
+        is Lowered.Expr, is LArr, is LElement -> false
+    }
+
+    /** A program object (not host data). */
+    private fun isProgramObject(v: Lowered): Boolean = when (v) {
+        is LObj -> true
+        is Lowered.Value -> (v.pv as? OpenUIObject)?.isHost == false
+        is Lowered.Expr, is LArr, is LElement -> false
+    }
+
+    /** A custom step read from program data: no real call made it (`ownSteps` drops it). */
+    private fun isForgedCustomStep(v: Lowered): Boolean =
+        isProgramObject(v) && str(OwnProperties.get(v, "type")) == "custom_action"
+
+    /**
+     * lang-core ownSteps: a plan read from data becomes a typed plan only in a plan's own shape, an
+     * object whose only field is `steps`. An object with other fields stays data and keeps them
+     * (lang-core `{ ...plan, steps }`), less forged custom steps, so a data model with a `steps` list
+     * still decodes, as in swift-lang.
+     */
+    fun ownSteps(v: Lowered, depth: Int): Lowered {
+        if (v.pv is OpenUIActionPlanValue || !isProgramPlan(v)) return v
+        if (isOwnPlan(v)) return toPlan(v, depth).lw()
+        val steps = OwnProperties.get(v, "steps")!!
+        val n = JsCoercion.arrayLength(steps)
+        var forged = false
+        val kept = ArrayList<Lowered>(n)
+        for (i in 0 until n) {
+            val item = JsCoercion.arrayItem(steps, i)
+            if (isForgedCustomStep(item)) forged = true else kept.add(item)
+        }
+        if (!forged) return v
+        val keys = OwnProperties.keys(v)
+        val b = LoweredObjectBuilder(keys.size)
+        for (k in keys) b.set(k, if (k == "steps") Values.array(kept) else OwnProperties.get(v, k)!!)
+        return b.build()
+    }
+
     /** A plan-shaped program value as a typed plan; custom steps read from data are dropped (ownSteps). */
     fun toPlan(v: Lowered, depth: Int): OpenUIActionPlanValue {
         val plan = v.pv as? OpenUIActionPlanValue

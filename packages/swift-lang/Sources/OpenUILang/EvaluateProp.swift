@@ -86,11 +86,21 @@ extension Evaluator {
     }
 
     /// lang-core evaluator.ts: ownSteps on a plan read from data (`{steps: [...]}` built by the program):
-    /// steps typed `custom_action` were not made by a call and are dropped. The plan becomes a typed
-    /// `ActionPlan` (data steps of known kinds typed, others `.unknown`).
+    /// steps typed `custom_action` were not made by a call and are dropped. A plan's own shape, an object
+    /// whose only field is `steps`, becomes a typed `ActionPlan` (data steps of known kinds typed, others
+    /// `.unknown`). An object with other fields stays data and keeps them (lang-core `{ ...plan, steps }`),
+    /// so a data model with a `steps` list still decodes.
     func ownSteps(_ value: PropValue, depth: Int) -> PropValue {
         guard let o = value.objectValue, o.origin == .program, let steps = o.get("steps")?.arrayValue else { return value }
-        return .plan(steps.items.compactMap { stepFromData($0, depth: depth) })
+        if o.count == 1 { return .plan(steps.items.compactMap { stepFromData($0, depth: depth) }) }
+        func forged(_ step: PropValue) -> Bool {
+            guard let s = step.objectValue, s.origin == .program else { return false }
+            return s.get("type")?.stringValue?.string == "custom_action"
+        }
+        guard steps.items.contains(where: forged) else { return value }
+        var b = ObjectBuilder()
+        for (k, v) in o.pairs { b.set(k, k == "steps" ? .array(steps.items.filter { !forged($0) }) : v) }
+        return .object(b.build())
     }
 
     /// lang-core evaluator.ts: evaluateElementInline (props evaluated in the enclosing error scope).
