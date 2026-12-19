@@ -3,16 +3,14 @@ title: Authentication
 description: Set up the API key on the server and a per-user frontend token in the browser.
 ---
 
-There are two ways to authenticate, depending on where you're calling from:
+Every dashboard belongs to the user who created it. Users can share their [dashboards](/docs/dashboards/manage/sharing) to allow other users to view or edit them. There are two ways to authenticate, depending on where you're calling from:
 
 - **From your server, use an [API key](#api-key).** It works for every user in your app, so keep it out of the browser.
 - **From the browser, use a [frontend token](#frontend-token).** It's short-lived and works only for the signed-in user.
 
-Every dashboard belongs to the user who created it. Users can share their [dashboards](/docs/dashboards/manage/sharing) to allow other users to view or edit them.
-
 ## API key
 
-Create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to your server's environment as `THESYS_API_KEY` in the OpenUI Server SDK:
+Create a key in the [Thesys Console](https://console.thesys.dev/keys) and add it to your server's environment as `THESYS_API_KEY` in the [OpenUI Server SDK](/docs/api-reference/server):
 
 ```bash tab-group="pkg-install"
 # Generate a THESYS_API_KEY
@@ -39,12 +37,23 @@ from openui_server import OpenUIClient
 openui = OpenUIClient()
 ```
 
+You can also pass the client these options:
+
+- **`apiKey`:** Your key, when it isn't in `THESYS_API_KEY`.
+- **`baseUrl`:** The API's address, `https://api.thesys.dev` by default. If you change it, set the same address as `apiBaseUrl` on the [browser's provider](/docs/api-reference/react-ui#openuicloudprovider).
+- **`appId`:** Your app, when one API key serves several. Each app then has its own dashboards.
+
+In Python, they're `api_key`, `base_url`, and `app_id`. See the API reference for [TypeScript](/docs/api-reference/server#client) or [Python](/docs/api-reference/server-python#client).
+
 ### The user id
 
 The API key doesn't say which user is asking, so pass their id to each dashboard call in a `context`. Take it from your session, never from the request body:
 
 ```ts tab="Context"
-const context = { userId: session.user.id };
+const context = {
+  userId: session.user.id,
+  groupIds: session.user.teamIds, // only if you share with groups
+};
 
 await dashboards.create({ title, prompt }, context);
 await dashboards.edit({ id, prompt }, context);
@@ -52,14 +61,17 @@ await dashboards.interpreter.execute(request, context);
 ```
 
 ```python tab="Context"
-context = {"user_id": session.user_id}
+context = {
+    "user_id": session.user_id,
+    "group_ids": session.team_ids,  # only if you share with groups
+}
 
 dashboards.create(title=title, prompt=prompt, context=context)
 ```
 
 The new dashboard belongs to that user, who can [share it](/docs/dashboards/manage/sharing) with others. Pass the same `context` when you edit a dashboard or run its queries, so OpenUI can check that the user has access.
 
-You can add anything else your data tools need to `context`, such as the user's team or region. Only the user id and their [groups](/docs/dashboards/manage/sharing#share-with-a-group) go to OpenUI, and the rest stays on your server. See [Connect data](/docs/dashboards/create/connect-data#limit-it-to-the-signed-in-user).
+You can add anything else your data tools need to `context`, such as the user's team or region. Only the user id and their [groups](/docs/dashboards/manage/sharing#share-with-a-group) go to OpenUI, and the rest stays on your server. See [Connect data](/docs/dashboards/create/connect-data#define-a-data-tool).
 
 ## Frontend token
 
@@ -118,7 +130,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 ```
 
-The provider gets a token when it first needs one, and a new one before it expires. If your route expects an `Authorization` header instead of cookies, [pass a function as `token`](/docs/api-reference/react-ui#openuicloudprovider). You can configure other options such as [polling interval](/docs/api-reference/react-ui#openuicloudprovider) and [caching query results](/docs/api-reference/react-ui#openuicloudprovider).
+The provider gets a token when it first needs one, and a new one before it expires. If your route expects an `Authorization` header instead of cookies, [pass a function as `token`](/docs/api-reference/react-ui#openuicloudprovider). You can also configure other options, such as the [polling interval](/docs/api-reference/react-ui#openuicloudprovider) and [caching query results](/docs/api-reference/react-ui#openuicloudprovider).
 
 ---
 

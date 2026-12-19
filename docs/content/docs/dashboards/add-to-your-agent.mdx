@@ -30,7 +30,7 @@ const tools = await dashboards.tools(
 tools = dashboards.tools({"user_id": session.user_id})
 ```
 
-Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so the AI SDK takes the tools as they are. Other frameworks need a small mapping, demonstrated below.
+Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so frameworks like the AI SDK take the tools as they are. Other frameworks may require a small mapping, demonstrated below.
 
 | Option   | Description                                                                                                                                                                                                                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +53,6 @@ import {
 } from "ai";
 import { dashboards } from "@/lib/openui";
 import { getSession } from "@/lib/auth"; // your session lookup
-import { systemPrompt } from "@/lib/prompt";
 
 const gateway = createOpenAI({
   apiKey: process.env.THESYS_API_KEY,
@@ -75,7 +74,7 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: gateway.chat("google/gemini-4-neon-free"),
-    system: systemPrompt,
+    system: "You help the support team understand the store's orders, customers, and refunds.",
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: stepCountIs(4),
@@ -91,7 +90,6 @@ export async function POST(request: Request) {
 import OpenAI from "openai";
 import { dashboards } from "@/lib/openui";
 import { getSession } from "@/lib/auth"; // your session lookup
-import { systemPrompt } from "@/lib/prompt";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
@@ -115,7 +113,10 @@ export async function POST(request: Request) {
     messages: OpenAI.ChatCompletionMessageParam[];
   };
   const history: OpenAI.ChatCompletionMessageParam[] = [
-    { role: "system", content: systemPrompt },
+    {
+      role: "system",
+      content: "You help the support team understand the store's orders, customers, and refunds.",
+    },
     ...messages,
   ];
 
@@ -159,13 +160,14 @@ from pydantic import BaseModel
 
 from app.auth import Session, get_session  # your session lookup
 from app.openui import dashboards
-from app.prompt import SYSTEM_PROMPT
 
 app = FastAPI()
 gateway = OpenAI(
     api_key=os.environ["THESYS_API_KEY"],
     base_url="https://api.thesys.dev/v1",
 )
+
+SYSTEM_PROMPT = "You help the support team understand the store's orders, customers, and refunds."
 
 
 class ChatRequest(BaseModel):
@@ -244,23 +246,9 @@ A failed build, or one refused as it starts, returns a message that says why, fo
 
 ## Instruct the agent
 
-The tools' descriptions carry the rules for using them, and the create tool lists your data tools. Your system prompt only adds what's particular to your app, such as who the users are and what they ask about:
+The tools' descriptions already tell your agent how to use them, and which data dashboards can show. So your system prompt only needs what's particular to your app, such as who the users are and what they ask about.
 
-```ts tab="lib/prompt.ts"
-export const systemPrompt = `You help the support team understand the store's orders, customers, and refunds.
-
-- If the data dashboards can show can't answer what the user asks, say so, and say what kind of data could.
-- Reply in a few sentences. Don't state numbers: dashboards load them.`;
-```
-
-```python tab="app/prompt.py"
-SYSTEM_PROMPT = """You help the support team understand the store's orders, customers, and refunds.
-
-- If the data dashboards can show can't answer what the user asks, say so, and say what kind of data could.
-- Reply in a few sentences. Don't state numbers: dashboards load them."""
-```
-
-Put your business's terms and definitions in [`instructions`](/docs/dashboards/best-practices#let-the-dashboard-model-write-the-queries) instead: the dashboard model never sees the system prompt. See [Best practices](/docs/dashboards/best-practices) for more on what to tell your agent.
+Put your business's terms and definitions in [`instructions`](/docs/dashboards/best-practices#instructions-and-prompt-options) instead: the dashboard model never sees the system prompt. See [Best practices](/docs/dashboards/best-practices) for more on what to tell your agent.
 
 ## Render the tool result
 

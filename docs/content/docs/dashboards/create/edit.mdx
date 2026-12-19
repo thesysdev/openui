@@ -5,15 +5,21 @@ description: Change a saved dashboard with a prompt, from your own code or from 
 
 import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
-`dashboards.edit()` changes a saved dashboard from a prompt that describes the change. It patches only the parts the prompt describes, and the rest of the dashboard stays as it is. This guide continues from [Create a dashboard](/docs/dashboards/create), and uses the same `dashboards` object.
+`dashboards.edit()` changes a saved dashboard from a prompt that describes the change. It patches only the parts the prompt describes, and the rest of the dashboard stays as it is. Call it on the same `dashboards` object you [create dashboards](/docs/dashboards/create) with.
 
 <DashboardFlowDiagram focus="edit" />
 
 This page covers steps 1 to 3 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built), this time for a change: the user asks for one, and OpenUI updates the saved dashboard.
 
+## Get the dashboard's id
+
+To change a dashboard, you need its id. In a chat, it's in the response from `create`. Your agent reads it there, and passes it on when the user asks for a change.
+
+Outside a chat, or for a dashboard from an earlier one, get the id from the user's [list of dashboards](/docs/dashboards/manage/list). To let users ask for older dashboards in the chat, give your agent a tool that returns that list.
+
 ## Make a change
 
-Call `edit` with the dashboard's id and a prompt that describes the change:
+Call `edit` with the id and a prompt that describes the change:
 
 ```ts tab="Server"
 import { dashboards } from "@/lib/openui";
@@ -49,12 +55,6 @@ Make one change at a time, and name the parts it touches by their titles, so the
 Like `create`, `edit` returns a response for your agent or the renderer. Give the route a long enough timeout, or [stream it](/docs/dashboards/create#stream-the-build) the same way.
 
 Meanwhile, the current version stays on screen. Once the edit is saved, the dashboard switches to the new version and loads its data again, everywhere it's open. If the edit fails, the response says why, and the dashboard stays as it was.
-
-## Find the dashboard's id
-
-In a chat, the id is in the response from `create`. Your agent reads it there, and passes it on when the user asks for a change.
-
-Outside a chat, or for a dashboard from an earlier one, get the id from the user's [list of dashboards](/docs/dashboards/manage/list). To let users ask for older dashboards in the chat, give your agent a tool that returns that list.
 
 ## Let your agent edit
 

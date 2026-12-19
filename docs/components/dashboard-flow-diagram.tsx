@@ -79,9 +79,15 @@ function StepLabel({
   );
 }
 
+const PLAIN_STEPS =
+  "1. The user asks for a dashboard in the chat, and the agent on your server receives the message. 2. The agent asks OpenUI for the dashboard, and OpenUI's generator starts building it. The generator first asks your server to run your data tools, as the signed-in user, to see real data. 3. OpenUI returns a response once the dashboard is saved or failed. 4. The agent returns the response as the tool result. 5. The chat passes the result to the renderer. 6. The renderer sends the dashboard's queries to your server. 7. A generated script runs in OpenUI's JS interpreter. 8. The script calls your data tools on your server. 9. The results return to the renderer.";
+
+const CODE_STEPS =
+  "1. The user asks for a dashboard in the chat, and the agent on your server receives the message. 2. The agent's create_dashboard or edit_dashboard tool calls dashboards.create() or dashboards.edit(), and OpenUI's generator starts building the dashboard. The generator first asks your server to run your data tools, with the creator's context, to see real data. 3. The call returns a response once the dashboard is saved or failed. 4. The agent returns the response as the tool result. 5. The chat passes the result to LiveArtifactRenderer. 6. The dashboard's Query() calls go to the interpreter route on your server. 7. A generated script runs in OpenUI's JS interpreter. 8. The script calls your data tools on your server. 9. The results return to the renderer.";
+
 /**
  * How a dashboard is generated, rendered, and loads its data. dashboards/how-it-works shows all of
- * it; each guide passes `focus` to single out the part it covers.
+ * it in plain words; each guide passes `focus` to single out the part it covers, with code names.
  */
 export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) {
   const m = focus ? `dashboard-flow-${focus}` : "dashboard-flow";
@@ -92,7 +98,7 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
     <DiagramFrame
       id={m}
       title="How dashboards work"
-      description={`${focus ? `This page covers ${FOCUS[focus].covers}. ` : ""}1. The user asks for a dashboard in the chat, and the agent on your server receives the message. 2. The agent's create_dashboard or edit_dashboard tool calls dashboards.create() or dashboards.edit(), and OpenUI's generator starts building the dashboard. The generator first asks your server to run your data tools, with the creator's context, to see real data. 3. The call returns a response once the dashboard is saved or failed. 4. The agent returns the response as the tool result. 5. The chat passes the result to LiveArtifactRenderer. 6. The dashboard's Query() calls go to the interpreter route on your server. 7. A generated script runs in OpenUI's JS interpreter. 8. The script calls your data tools on your server. 9. The results return to the renderer.`}
+      description={focus ? `This page covers ${FOCUS[focus].covers}. ${CODE_STEPS}` : PLAIN_STEPS}
       width={1020}
       height={520}
       minWidth={640}
@@ -125,7 +131,9 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
               ? ["create_dashboard", "tool"]
               : focus === "edit"
                 ? ["edit_dashboard", "tool"]
-                : ["create_dashboard", "and edit_dashboard", "tools"]
+                : focus
+                  ? ["create_dashboard", "and edit_dashboard", "tools"]
+                  : ["Asks for dashboards", "and changes"]
           }
         />
       </Part>
@@ -152,9 +160,9 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
           width={210}
           height={170}
           icon={PanelsTopLeft}
-          title="LiveArtifactRenderer"
+          title={focus ? "LiveArtifactRenderer" : "Renderer"}
           lines={["Renders the", "dashboard"]}
-          codeTitle
+          codeTitle={Boolean(focus)}
         />
       </Part>
       <Part lit={lit("tools")}>
@@ -165,7 +173,7 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
           height={170}
           icon={Database}
           title="Data tools"
-          lines={["/api/interpreter", "runs your tools"]}
+          lines={focus ? ["/api/interpreter", "runs your tools"] : ["Load your data"]}
         />
       </Part>
       <Part lit={lit("interpreter")}>
@@ -198,8 +206,14 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
       {/* Agent and generator. */}
       <Part lit={lit(2)}>
         <Arrow marker={m} x1={614} y1={120} x2={804} y2={120} />
-        <StepLabel x={710} y={108} n={2} solid={solid(2)} code>
-          {focus === "create" ? "create()" : focus === "edit" ? "edit()" : "create() / edit()"}
+        <StepLabel x={710} y={108} n={2} solid={solid(2)} code={Boolean(focus)}>
+          {!focus
+            ? "Request"
+            : focus === "create"
+              ? "create()"
+              : focus === "edit"
+                ? "edit()"
+                : "create() / edit()"}
         </StepLabel>
       </Part>
       <Part lit={lit(3)}>
@@ -220,8 +234,8 @@ export function DashboardFlowDiagram({ focus }: { focus?: keyof typeof FOCUS }) 
       {/* Renderer and the interpreter route on your server. */}
       <Part lit={lit(6)}>
         <Arrow marker={m} x1={244} y1={360} x2={394} y2={360} />
-        <StepLabel x={320} y={348} n={6} solid={solid(6)} code>
-          Query()
+        <StepLabel x={320} y={348} n={6} solid={solid(6)} code={Boolean(focus)}>
+          {focus ? "Query()" : "Query"}
         </StepLabel>
       </Part>
       <Part lit={lit(9)}>

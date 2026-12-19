@@ -5,7 +5,7 @@ description: Show a dashboard in your app, from its first build step to every ti
 
 import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
-`LiveArtifactRenderer` is the React component that shows a dashboard. In this guide, you show your first dashboard, choose where it opens, and make it fit your app.
+`LiveArtifactRenderer` is the React component that shows a dashboard. Give it a dashboard, choose where it opens, and make it fit your app.
 
 <DashboardFlowDiagram focus="render" />
 
@@ -37,6 +37,20 @@ export function Dashboard({ response }: { response: string }) {
 Use the same library you generated the server's spec from, so the browser has every component the model can use.
 
 The renderer loads the dashboard and its data, and switches to the new version after an edit. To open a saved dashboard, such as one from a [list](/docs/dashboards/manage/list), pass its `id` instead of `response`.
+
+### Use a function as the interpreter
+
+`interpreter` says where the dashboard's queries run. Instead of a route's URL, you can pass an async function, such as a server action. It receives each request and returns the result:
+
+```tsx
+<LiveArtifactRenderer
+  response={response}
+  library={library}
+  interpreter={(request) => runQuery(request)}
+/>
+```
+
+On your server, check the session and pass the request to `dashboards.interpreter.execute()` with the user's `context`, as the [interpreter route](/docs/dashboards/create/connect-data#add-the-interpreter-route) does.
 
 ## Choose where it opens
 
@@ -72,7 +86,7 @@ Outside a chat, you don't need the card. With `preview={false}`, the dashboard s
 
 There's no bar around the dashboard in this mode. To add one, see [Make it fit your app](#make-it-fit-your-app).
 
-## Show the build
+## Before the tool returns
 
 When a user asks for a dashboard, the agent's model first writes the tool call, which can take a while. To show something right away, mount the renderer as soon as the call starts, before there's a response:
 
@@ -103,19 +117,9 @@ import { library, ThemeProvider } from "@openuidev/dashboard-library";
 
 It also takes `lightTheme` and `darkTheme`, which override the default themes.
 
-You can replace the parts around the dashboard too, such as its header or error message. Each part is a slot that you pass as a child. A slot shows its default until you give it children, and then it shows only those. For example, this frame has a header with the dashboard's title and a live status:
+You can replace the parts around the dashboard too, such as its header or error message. Each part is a slot that you pass as a child. A slot shows its default until you give it children, and then it shows only those. For example, this frame has its own header, with the dashboard's title and a status badge:
 
 ```tsx
-import { LiveArtifactRenderer, useArtifactRenderer } from "@openuidev/react-ui/cloud";
-
-function StatusBadge() {
-  const { isStreaming, isFetching, error } = useArtifactRenderer();
-  if (error) return <span>Couldn't load</span>;
-  if (isStreaming) return <span>Generating</span>;
-  if (isFetching) return <span>Loading data</span>;
-  return <span>Live</span>;
-}
-
 <LiveArtifactRenderer id={id} library={library} interpreter={interpreter} preview={false}>
   <LiveArtifactRenderer.Chrome>
     <header className="panel-header">
@@ -124,10 +128,28 @@ function StatusBadge() {
     </header>
     <LiveArtifactRenderer.Content className="panel-body" />
   </LiveArtifactRenderer.Chrome>
-</LiveArtifactRenderer>;
+</LiveArtifactRenderer>
 ```
 
-`Chrome` is the frame around the dashboard, and `Content` is the dashboard itself. `useArtifactRenderer()` tells any component inside the renderer what it's doing. See [every slot](/docs/api-reference/react-ui#slots) and [every field](/docs/api-reference/react-ui#useartifactrenderer).
+`Chrome` is the frame around the dashboard, and `Content` is the dashboard itself. See [every slot](/docs/api-reference/react-ui#slots).
+
+## Read the renderer's state
+
+Any component inside a slot can call `useArtifactRenderer()` to see what the renderer is doing. This is the `StatusBadge` from the header above:
+
+```tsx
+import { useArtifactRenderer } from "@openuidev/react-ui/cloud";
+
+function StatusBadge() {
+  const { isStreaming, isFetching, error } = useArtifactRenderer();
+  if (error) return <span>Couldn't load</span>;
+  if (isStreaming) return <span>Generating</span>;
+  if (isFetching) return <span>Loading data</span>;
+  return <span>Live</span>;
+}
+```
+
+It also tells you when an edit is streaming in (`isEditing`), what the build is doing (`step`), and whether the user can edit the dashboard (`isEditable`). After an error, `retry` tries again. See [every field](/docs/api-reference/react-ui#useartifactrenderer).
 
 ## Show where the data comes from
 

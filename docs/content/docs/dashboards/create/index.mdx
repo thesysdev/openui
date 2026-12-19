@@ -5,7 +5,7 @@ description: Choose your components, define your dashboards, and create one from
 
 import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
-This guide takes you to your first dashboard. You choose the components dashboards are made of, tell OpenUI how to build them, and then create one from a prompt.
+To create your first dashboard, you choose the components dashboards are made of, tell OpenUI how to build them, and then call `create` with a prompt.
 
 <DashboardFlowDiagram focus="create" />
 
@@ -39,7 +39,7 @@ To use your design system's components instead, [define your own library](/docs/
 
 ## Define your dashboards
 
-Next, tell OpenUI what to build dashboards with: the spec you just generated, a model, your data tools, and a few words about your business.
+Next, tell OpenUI what to build dashboards with: the spec you just generated, a model, your data tools, and a few words about your business and how you want dashboards built.
 
 ```ts tab="lib/openui.ts"
 import { OpenUIClient } from "@openuidev/server";
@@ -54,6 +54,9 @@ export const dashboards = openui.defineDashboard({
   reasoningEffort: "low",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD cents and excludes refunded orders.",
+  promptOptions: {
+    additionalRules: ["Start every dashboard with a row of KPI cards."],
+  },
 });
 ```
 
@@ -75,10 +78,13 @@ dashboards = openui.define_dashboard(
     reasoning_effort="low",
     tools=data_tools,
     instructions="An online store. Revenue is in USD cents and excludes refunded orders.",
+    prompt_options={"additional_rules": ["Start every dashboard with a row of KPI cards."]},
 )
 ```
 
-The [data tools](/docs/dashboards/create/connect-data) are functions on your server that load your data, which the next page covers. `instructions` holds what the model can't guess from that data, such as the currency. You define this once, and import `dashboards` wherever your app needs it.
+The [data tools](/docs/dashboards/create/connect-data) are functions on your server that load your data, which the next page covers. You define this once, and import `dashboards` wherever your app needs it.
+
+Two options shape every dashboard. `instructions` explains your business: what the model can't guess from the data, such as the currency. `promptOptions` says how to build dashboards, such as your layout rules. Both are optional. See [Instructions and prompt options](/docs/dashboards/best-practices#instructions-and-prompt-options).
 
 For every option, see the API reference for [TypeScript](/docs/api-reference/server#openuidefinedashboardoptions) or [Python](/docs/api-reference/server-python#openuidefine_dashboard).
 
@@ -120,7 +126,7 @@ The second argument says who the dashboard is for. It belongs to that user, who 
 
 While it builds, the model calls your data tools to look at the real data, then writes the dashboard. That often takes a minute or more, so give the route a long enough timeout.
 
-The model's provider, such as Google, gets your prompt and instructions, descriptions of your components and data tools, and the results of those calls. It never gets your `context`, or the data that loads when someone opens the dashboard. You can also [limit what the model sees](/docs/dashboards/best-practices#tool-rounds) during the build.
+The model's provider, such as Google, gets your prompt and instructions, descriptions of your components and data tools, and the results of those calls. It never gets your `context`, or the data that loads when someone opens the dashboard. You can also [limit what the model sees](/docs/dashboards/data-tools#tool-rounds) during the build.
 
 When it's done, you get a response string. Pass it on unchanged:
 

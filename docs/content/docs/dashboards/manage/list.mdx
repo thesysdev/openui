@@ -3,7 +3,7 @@ title: List dashboards
 description: Show users their saved dashboards, and let them open, pin, rename, and delete them.
 ---
 
-Every dashboard is saved as soon as its build starts. In this guide, you show users their dashboards, open the one they pick, and let them pin, rename, and delete.
+Every dashboard is saved as soon as its build starts. Show users their dashboards, open the one they pick, and let them pin, rename, and delete.
 
 ## Show the list
 
@@ -36,6 +36,8 @@ export function DashboardList({ onOpen }: { onOpen: (id: string) => void }) {
 ```
 
 The hook must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser).
+
+With `filter`, you can also narrow the list to pinned dashboards, the user's own, or a name. See [Filter the list](#filter-the-list) for an example, and [`useArtifactList`](/docs/api-reference/react-ui#useartifactlist) for every filter.
 
 A new dashboard joins the list while it's still being built. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
 
@@ -73,7 +75,7 @@ async function setPinned(id: string, next: boolean) {
 
 Pinning moves a dashboard from one list to the other, so refresh both.
 
-In the same way, `isOwner: true` lists only the user's own dashboards, and `isOwner: false` only those shared with them. To add a search box, filter by `name`. See [`useArtifactList`](/docs/api-reference/react-ui#useartifactlist) for every filter and field.
+In the same way, `isOwner: true` lists only the user's own dashboards, and `isOwner: false` only those shared with them. To add a search box, filter by `name`.
 
 ## Pin, rename, and delete
 

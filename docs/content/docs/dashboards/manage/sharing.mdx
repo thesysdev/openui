@@ -3,9 +3,12 @@ title: Share dashboards
 description: Let users share a dashboard with another user or a group, to view or edit it.
 ---
 
-A new dashboard is private to the user who created it. In this guide, you let users share their dashboards from your app, with one person or a whole group.
+A new dashboard is private to the user who created it. Users can share their dashboards from your app, with individual users or a whole group:
 
-Sharing a dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/create/connect-data#limit-it-to-the-signed-in-user). Each share gives one of two levels of access:
+- **A user:** Only that person, by the id you pass as their `userId`.
+- **A group:** Everyone in it, such as a team or the whole company. You choose the group ids and who's in each one. See [Share with a group](#share-with-a-group).
+
+Sharing a dashboard shares its layout and queries, never the sharer's data: its data tools always run with the viewer's own [`context`](/docs/dashboards/create/connect-data#define-a-data-tool). Each share gives one of two levels of access:
 
 - **`view`:** Open the dashboard, see it with their own data, and pin it for themselves.
 - **`edit`:** Also change it with a prompt, rename it, and share it with others.

@@ -1,17 +1,19 @@
 ---
 title: Connect data
-description: Write a data tool, limit it to the signed-in user, and run it when a dashboard opens.
+description: Define a data tool, limit it to the signed-in user, and run it when a dashboard opens.
 ---
 
 import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
-Dashboards load their data through data tools, which are functions on your server that return JSON. OpenUI never connects to your database or APIs itself. This guide continues from [Create a dashboard](/docs/dashboards/create), where you passed `dataTools` to `defineDashboard`.
+Dashboards load their data through data tools, which are functions on your server that return JSON. OpenUI never connects to your database or APIs itself. You pass your tools to `defineDashboard`, as in [Create a dashboard](/docs/dashboards/create#define-your-dashboards).
 
 <DashboardFlowDiagram focus="data" />
 
 This page covers steps 6 to 9 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built): an open dashboard asks for data, and your tools return it. OpenUI also calls the same tools while it builds a dashboard.
 
-## Write a data tool
+## Define a data tool
+
+A data tool has a description, its parameters, an example of its output, and the function that loads the data:
 
 ```ts tab="lib/data.ts"
 import type { DataTool } from "@openuidev/server";
@@ -22,7 +24,9 @@ const ordersByDay = z.object({
   to: z.string().nullish().describe("Last day to include, as YYYY-MM-DD. Default: today."),
 });
 
-export const dataTools: Record<string, DataTool> = {
+type Context = { userId: string; accountId: string };
+
+export const dataTools: Record<string, DataTool<Context>> = {
   get_orders_by_day: {
     description: "Order count and revenue per day, newest last. Revenue is in USD cents.",
     parameters: z.toJSONSchema(ordersByDay),
@@ -35,7 +39,12 @@ export const dataTools: Record<string, DataTool> = {
     execute: async (args, context, { signal }) => {
       const { from, to } = ordersByDay.parse(args);
       return {
-        days: await db.ordersByDay({ from: from || daysAgo(30), to: to || today(), signal }),
+        days: await db.ordersByDay({
+          from: from || daysAgo(30),
+          to: to || today(),
+          accountId: context.accountId,
+          signal,
+        }),
       };
     },
   },
@@ -49,7 +58,7 @@ from openui_server import DataTool
 def get_orders_by_day(args, context):
     start = args.get("from") or days_ago(30)
     end = args.get("to") or today()
-    return {"days": db.orders_by_day(start=start, end=end)}
+    return {"days": db.orders_by_day(start=start, end=end, account_id=context["account_id"])}
 
 
 data_tools = {
@@ -83,43 +92,19 @@ The model reads everything but `execute`. It picks a tool from its `description`
 
 `execute` is your own code, and never leaves your server. A dashboard filter nobody has picked yet arrives as `""` or `null`, so the tool falls back to a default instead of failing.
 
+`context`, the second argument of `execute`, says who the tool runs for. It's whatever you pass to `create` and `edit`, so add the account there, next to the user id. You'll pass the same one when the dashboard opens. The model never sees it.
+
 Tools run while a dashboard is built and every time it opens, without asking the user first, so use tools that only read data.
 
-## Limit it to the signed-in user
+We recommend certain guidelines when you define your tools:
 
-To return only the user's own, read who they are from `context`, the second argument of `execute`:
+- **Limit results to the signed-in user.** Always take the account from `context`, never from the arguments. The browser can call any of your data tools with any arguments, so check them like any user input.
+- **Say what each field means** in the description, with its unit, such as "revenue is in USD cents".
+- **Take the ranges and segments readers filter by,** such as dates or a region. A dashboard filter can only drive a parameter.
+- **Return only what dashboards show,** as JSON. Aggregate in the query instead of returning raw rows.
+- **Fail with short messages the model can act on,** such as "SQL error: column totl does not exist".
 
-```ts tab="lib/data.ts"
-type Context = { userId: string; accountId: string };
-
-export const dataTools: Record<string, DataTool<Context>> = {
-  get_orders_by_day: {
-    // description, parameters, and output stay the same
-    execute: async (args, context, { signal }) => {
-      const { from, to } = ordersByDay.parse(args);
-      return {
-        days: await db.ordersByDay({
-          from: from || daysAgo(30),
-          to: to || today(),
-          accountId: context.accountId,
-          signal,
-        }),
-      };
-    },
-  },
-};
-```
-
-```python tab="app/data.py"
-def get_orders_by_day(args, context):
-    start = args.get("from") or days_ago(30)
-    end = args.get("to") or today()
-    return {"days": db.orders_by_day(start=start, end=end, account_id=context["account_id"])}
-```
-
-`context` is whatever you pass to `create` and `edit`, so add the account there, next to the user id. You'll pass the same one when the dashboard opens. The model never sees it.
-
-Always take the account from `context`, never from the arguments. The browser can call any of your data tools with any arguments, so check them like any user input.
+See [Design data tools](/docs/dashboards/data-tools) for all of them, including how to write a tool that runs SQL.
 
 ## Add the interpreter route
 
@@ -234,4 +219,4 @@ Your server calls these tools, just like your own. Only the ones the MCP server 
 
 If the MCP server needs each user's own credentials, pass `connect`, a function that gets the `context` and returns that user's client. See the API reference for [TypeScript](/docs/api-reference/server#mcp-servers) or [Python](/docs/api-reference/server-python#mcp-servers).
 
-Your dashboards now run on your own data. Next, [write better data tools](/docs/dashboards/data-tools), including one that runs SQL, or [edit a dashboard](/docs/dashboards/create/edit).
+Your dashboards now run on your own data. Next, [design better data tools](/docs/dashboards/data-tools), including one that runs SQL, or [edit a dashboard](/docs/dashboards/create/edit).

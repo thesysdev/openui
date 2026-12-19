@@ -9,38 +9,38 @@ import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
 
 A dashboard is generated once and loads its data every time it opens.
 
-<DashboardFlowDiagram />
-
-**Set up:**
+You set up two things first:
 
 - **Component library:** The charts, tables, KPIs, and filters dashboards are built from. Use the prebuilt dashboard library, or your design system's components.
 - **Data tools:** The APIs a dashboard can call for its data, such as "orders by day". They run on your server, or come from an MCP server.
 
+<DashboardFlowDiagram />
+
 Each number matches a step in the diagram. Steps 1 to 5 build the dashboard once:
 
 1. **Message:** The user asks for a dashboard in the chat, and the message goes to your agent on your server.
-2. **`create()` / `edit()`:** Your agent calls its `create_dashboard` tool, which sends OpenUI a prompt for the dashboard. The [dashboard model](#dashboard-model) then builds it:
-   - **Looks at the data:** It calls your data tools to see real results. Each call runs on your server with the session user's `context`, and the results go to the OpenUI Gateway. For example, "orders by day for the last 30 days" calls `get_orders_by_day` with `{ "from": "2026-11-18", "to": "2026-12-17" }`, and the model reads the 30 rows.
+2. **Request:** Your agent asks OpenUI for the dashboard, with a prompt that describes it. The [dashboard model](#dashboard-model) then builds it:
+   - **Looks at the data:** It calls your data tools to see real results. Each call runs on your server as the signed-in user, and the results go to the OpenUI Gateway. For example, for "orders by day for the last 30 days", it asks your orders tool for those dates and reads the 30 rows.
    - **Writes the dashboard:** It writes the queries, layout, and filters from your component library. For data that has to be derived, such as a metric that combines several data tools, it also writes a script. OpenUI checks that it uses only your components and data tools, and that each script runs without an error.
-   - **Checks the result:** The finished dashboard is run once on the real data to catch mistakes, such as `orders.totl` instead of `orders.total`. The model fixes what's wrong.
+   - **Checks the result:** The finished dashboard is run once on the real data to catch mistakes, such as a misspelled field name. The model fixes what's wrong.
 3. **Response:** OpenUI Gateway returns a response once the dashboard is saved or failed. With [streaming](/docs/dashboards/create#stream-the-build), the first response comes as soon as the dashboard has an id.
 4. **Tool result:** The agent returns the response, unchanged, to the chat as the tool's result.
-5. **Result:** The chat passes it to `LiveArtifactRenderer` on your frontend client, which shows the dashboard.
+5. **Result:** The chat passes it to the [renderer](#renderer) on your frontend client, which shows the dashboard.
 
 Steps 6 to 9 load the data each time the dashboard opens, refreshes, or has a filter changed, without a model call:
 
-6. **`Query()`:** The renderer sends each of the dashboard's queries to the interpreter route on your server. A query on a data tool runs it there and skips to step 9.
+6. **Query:** The renderer sends each of the dashboard's queries to your server. A query on a data tool runs it there and skips to step 9.
 7. **Run script:** A query on a generated script runs the script in OpenUI's [JS interpreter](#js-interpreter).
-8. **Tool calls:** The script calls the data tools it needs. They run on your server, with the viewer's `context`, and OpenUI gets their results only for that run.
+8. **Tool calls:** The script calls the data tools it needs. They run on your server, as the person viewing the dashboard, and OpenUI gets their results only for that run.
 9. **Results:** The results go back to the renderer, which shows them in the dashboard.
 
-An edit follows the same steps, with `edit_dashboard` in step 2. See [Edits](#edits). To control which data the model gets in step 2, see [Tool rounds](/docs/dashboards/best-practices#tool-rounds).
+An edit follows the same steps, except that in step 2 your agent asks for a change. See [Edits](#edits). To control which data the model gets in step 2, see [Tool rounds](/docs/dashboards/data-tools#tool-rounds).
 
 ## Key concepts
 
 ### Dashboard model
 
-Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, the `model` you set in `defineDashboard`, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Create a dashboard](/docs/dashboards/create).
+Your agent doesn't write dashboards itself. It asks for one with a tool, and the dashboard model, which you choose when you define your dashboards, writes it. Your agent knows the user and the conversation, and decides when to create, edit, or explain a dashboard. The dashboard model sees only the agent's request and your data: it calls your data tools, then writes the queries, layout, and filters. Its output is checked and repaired before it's saved. See [Create a dashboard](/docs/dashboards/create).
 
 ### JS interpreter
 
