@@ -262,11 +262,10 @@ row=Button(item.name,@Set($items,@Update($items,"id",item.id,"done",!item.done))
   expect(ui.container.textContent).toContain("done=2");
 });
 
-it("rejects unmarked tiny payment rates and nonnumeric selections", () => {
+it("reads a payment rate with no unit as a percent and rejects nonnumeric selections", () => {
   const payment = library.functions.Payment.fn;
-  expect(() => payment({ principal: 400000, rate: 0.065 / 12, periods: 360 })).toThrow(
-    /percent.*decimal/,
-  );
+  expect(payment({ principal: 10000, rate: 0.1 / 12, periods: 12 })).toBeCloseTo(833.78, 2);
+  expect(payment({ principal: 1000, rate: 0.005, periods: 12 })).toBeCloseTo(83.36, 2);
   expect(payment({ principal: 120, rate: 0, periods: 12 })).toBe(10);
   const ui = mount('root = Text("pay=" + @Payment(400000,6.5 / 12,"360 months"))');
   expect(ui.container.textContent).toBe("pay=");
