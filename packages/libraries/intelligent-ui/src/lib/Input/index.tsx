@@ -3,7 +3,7 @@
 import { Input as RCInput } from "@openuidev/react-components";
 import { defineComponent } from "@openuidev/react-lang";
 import clsx from "clsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field } from "../../components/Field";
 import { names as fieldNames, fieldStyles } from "../../components/Field/field.styles";
 import { useField, useFieldName, useFieldRules, useFormCheck } from "../controls";
@@ -43,6 +43,13 @@ export const Input = defineComponent({
       if (unreadable) setShowUnreadable(true);
       return !unreadable;
     });
+    // A value set from outside (a reset, a formula) replaces a draft that no longer matches it.
+    const stored = field.value;
+    useEffect(() => {
+      const matches = (text: string) =>
+        text.trim() === "" ? stored == null : Object.is(readNumber(text), stored);
+      setDraft((text) => (text === null || matches(text) ? text : null));
+    }, [stored]);
     const error = rules.error ?? (unreadable && showUnreadable ? "Enter a number" : undefined);
     return (
       <Field label={props.label} required={rules.required} error={error}>
