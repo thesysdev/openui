@@ -36,13 +36,12 @@ export const toNumber = (value: unknown): number | null => {
   return toNumber(Number(text.replace("−", "-").replace(/[$€£¥₹,%kmb\s]/gi, "")) * factor);
 };
 
-/** The category key, defaulting to the first non-numeric column. */
+/** The category key, defaulting to the first text column, before one of number strings. */
 const categoryOf = (rows: Row[], x?: string): string => {
   if (x) return x;
   const first = rows[0] ?? {};
-  return (
-    Object.keys(first).find((k) => typeof first[k] === "string") ?? Object.keys(first)[0] ?? ""
-  );
+  const text = Object.keys(first).filter((k) => typeof first[k] === "string");
+  return text.find((k) => !readsAsNumbers(rows, k)) ?? text[0] ?? Object.keys(first)[0] ?? "";
 };
 
 const readsAsNumbers = (rows: Row[], key: string): boolean =>
@@ -62,7 +61,11 @@ const seriesOf = (rows: Row[], category: string, series?: string[]): string[] =>
   if (series?.length) return series;
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter((k) => k !== category);
   const numbers = keys.filter((k) => rows.some((row) => typeof row[k] === "number"));
-  if (!numbers.length) return keys.filter((k) => readsAsNumbers(rows, k));
+  if (!numbers.length) {
+    const read = keys.filter((k) => readsAsNumbers(rows, k));
+    const measures = read.filter((k) => !readsAsLabels(rows, k));
+    return measures.length ? measures : read;
+  }
   // Number strings come after the real numbers, so a pie's value and series colours stay put.
   const strings = keys.filter(
     (k) => !numbers.includes(k) && readsAsNumbers(rows, k) && !readsAsLabels(rows, k),

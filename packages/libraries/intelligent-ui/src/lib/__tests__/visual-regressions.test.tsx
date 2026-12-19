@@ -61,3 +61,22 @@ it("shows pie legend shares unless the chart asks for numbers", async () => {
   expect(numbers).toContain("3.142");
   expect(numbers).not.toContain("%");
 });
+
+it("plots the measure, not an id column or a formatted amount, when no keys are named", async () => {
+  const pie = async (args: string) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(<Renderer library={library} response={`root = Chart("pie", ${args})`} />),
+    );
+    const text = host.textContent ?? "";
+    await act(async () => root.unmount());
+    host.remove();
+    return text;
+  };
+  const ids = '[{month:"Jan",id:"00123",sales:"12"},{month:"Feb",id:"00456",sales:"13"}]';
+  expect(await pie(`${ids}, "month"`)).toContain("48.0%");
+  const amountsFirst = await pie('[{sales:"$1,200",month:"Jan"},{sales:"$1,500",month:"Feb"}]');
+  expect(amountsFirst).toContain("Jan");
+  expect(amountsFirst).toContain("44.4%");
+});
