@@ -322,4 +322,25 @@ describe("QA cases", () => {
     expect(prompt).toContain("root = SomeComponent(...)");
     expect(prompt).not.toContain("root = Root(");
   });
+
+  it("prints the values a TypeScript enum accepts, not its keys", () => {
+    enum Size {
+      Small = "sm",
+      Large = "lg",
+    }
+    enum Level {
+      Low,
+      High,
+    }
+    const C = defineComponent({
+      name: "C",
+      description: "",
+      props: z.object({ s: z.enum(Size), l: z.enum(Level) }),
+      component: null,
+    });
+    const lib = createLibrary({ root: "C", components: [C] });
+    expect(lib.toSpec().components.C!.signature).toBe('C(s: "sm" | "lg", l: 0 | 1)');
+    const parsed = createParser(lib.toJSONSchema(), "C").parse('root = C("sm", 1)');
+    expect(parsed.meta.errors).toEqual([]);
+  });
 });

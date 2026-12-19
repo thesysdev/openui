@@ -109,6 +109,15 @@ function defaultJson(def: { defaultValue?: unknown }): string | undefined {
   }
 }
 
+// The values an enum accepts, as zod reads them: a TypeScript enum's values,
+// not its keys, without the reverse entries of a numeric enum
+function enumValues(entries: Record<string, unknown>): unknown[] {
+  const numbers = Object.values(entries).filter((v) => typeof v === "number");
+  return Object.entries(entries)
+    .filter(([key]) => !numbers.includes(Number(key)))
+    .map(([, value]) => value);
+}
+
 // `a | b` at the top level, outside quotes and brackets: needs parentheses inside `T[]`.
 export function hasTopLevelUnion(type: string): boolean {
   let depth = 0;
@@ -225,9 +234,9 @@ function printStructure(inner: unknown, ctx: PrintContext): string | undefined {
       const values = Array.isArray(def.values)
         ? def.values
         : def.entries && typeof def.entries === "object"
-          ? Object.keys(def.entries)
+          ? enumValues(def.entries)
           : undefined;
-      if (values) return values.map((v: string) => `"${v}"`).join(" | ");
+      if (values) return values.map((v: unknown) => JSON.stringify(v)).join(" | ");
       break;
     }
     case "literal":
