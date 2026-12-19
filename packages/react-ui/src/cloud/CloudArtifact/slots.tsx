@@ -2,10 +2,9 @@
 
 import type { ArtifactBuildStep } from "@openuidev/react-headless";
 import clsx from "clsx";
-import { ChevronDown, CircleAlert, Layers, LoaderCircle, X } from "lucide-react";
+import { ChevronDown, CircleAlert, Layers, LoaderCircle, RotateCw, X } from "lucide-react";
 import { useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "../../components/Button";
 import { IconButton } from "../../components/IconButton";
 import { AnimatedLabel } from "./AnimatedLabel";
 import { names, styles, toggleStyles } from "./cloudArtifact.styles";
@@ -21,7 +20,7 @@ import {
 } from "./contexts";
 import { PendingLoader, type PendingLoaderProps } from "./PendingLoader";
 import { SourcesContext, SourcesProvider, type SourcesOptions } from "./SourcesProvider";
-import { BuildFeed, BuildFeedPanel, Dock, FeedPanel, stepWords } from "./StatusPill";
+import { BuildFeedPanel, Dock, FeedPanel, stepWords } from "./StatusPill";
 import { feedStyles } from "./statusPill.styles";
 
 /*
@@ -74,12 +73,17 @@ const StatusText = ({ text }: { text: string }) => (
 export interface PreviewProps {
   title?: string;
   description?: string;
+  /** The kind tag under the title. Default `"Dashboard"`. */
+  kind?: string;
   className?: string;
   children?: ReactNode;
 }
 
-/** The card in the chat that opens the artifact. */
-export function Preview({ title, description, className, children }: PreviewProps) {
+/**
+ * The card in the chat that opens the artifact: the title, then tags for its kind and status, and
+ * a spinner on the right while it loads.
+ */
+export function Preview({ title, description, kind, className, children }: PreviewProps) {
   const state = useArtifactRenderer();
   const overrides = useMemo(() => ({ title, description }), [title, description]);
   if (children !== undefined) return <>{children}</>;
@@ -94,9 +98,26 @@ export function Preview({ title, description, className, children }: PreviewProp
         <span className={clsx(styles.previewText, names.previewText)}>
           <PreviewTitle />
           <PreviewDescription />
+          <span className={clsx(styles.previewTags, names.previewTags)}>
+            <span className={clsx(styles.tag, styles.tagNeutral, names.tag)}>
+              {kind ?? "Dashboard"}
+            </span>
+            <PreviewLoader />
+            <PreviewError />
+            {/* Loaded: Ready, or Updated for a few seconds after an edit lands. */}
+            {!state.isLoading && !state.error && (
+              <span className={clsx(styles.tag, styles.tagSuccess, names.tag)} role="status">
+                <span className={clsx(styles.dot, styles.dotSuccess)} aria-hidden />
+                {state.justUpdated ? "Updated" : "Ready"}
+              </span>
+            )}
+          </span>
         </span>
-        <PreviewLoader />
-        <PreviewError />
+        {state.isLoading && !state.error && (
+          <span className={clsx(styles.previewSpinner, names.previewSpinner)} aria-hidden>
+            <RotateCw className={styles.spinner} size={14} />
+          </span>
+        )}
       </button>
     </PreviewOverridesContext.Provider>
   );
@@ -115,7 +136,7 @@ export function PreviewTitle({ className, children }: PartProps) {
   if (children !== undefined) return <>{children}</>;
   return (
     <span className={clsx(styles.previewTitle, names.previewTitle, className)}>
-      {overrides.title ?? state.title ?? "Untitled artifact"}
+      {overrides.title ?? state.name ?? "Untitled artifact"}
     </span>
   );
 }
@@ -138,46 +159,41 @@ export interface LoaderProps {
   children?: ReactNode;
 }
 
-/**
- * The card's status while the artifact loads: while it's pending or streaming, the build feed on
- * its own line; otherwise a pill. `PreviewError` takes its place after a failure.
- */
+/** The card's status tag while the artifact loads: Building, Updating or Loading data. */
 export function PreviewLoader({ label, children }: LoaderProps) {
   const inside = useInRegion("preview");
   const state = useArtifactRenderer();
   if (!inside || !state.isLoading || state.error) return null;
   if (children !== undefined) return <>{children}</>;
-  if (label === undefined && (state.isPending || state.isStreaming)) {
-    return <BuildFeed className={styles.previewFeed} />;
-  }
-  const text = label ?? statusLabel(state);
+  const text =
+    label ??
+    (state.isEditing
+      ? "Updating"
+      : state.isPending || state.isStreaming
+        ? "Building"
+        : "Loading data");
   return (
-    <span
-      className={clsx(styles.loader, styles.pill, styles.pillInfo, names.loader)}
-      role="status"
-      title={text}
-    >
-      <Spinner />
-      <StatusText text={text} />
+    <span className={clsx(styles.tag, styles.tagAlert, names.loader)} role="status" title={text}>
+      <span className={clsx(styles.dot, styles.dotAlert)} aria-hidden />
+      <span className={styles.loaderText}>{text}</span>
     </span>
   );
 }
 
-/** The card's error: why the artifact can't be shown, or which data tool failed. */
+/** The card's status tag after a failure: "Failed", with the reason on hover. */
 export function PreviewError({ message, children }: ErrorProps) {
   const inside = useInRegion("preview");
   const state = useArtifactRenderer();
   if (!inside || !state.error) return null;
   if (children !== undefined) return <>{children}</>;
-  const text = message ?? state.error.message;
   return (
     <span
-      className={clsx(styles.loader, styles.pill, styles.pillDanger, names.previewError)}
+      className={clsx(styles.tag, styles.tagDanger, names.previewError)}
       role="alert"
-      title={text}
+      title={state.error.message}
     >
-      <CircleAlert size={14} aria-hidden />
-      <span className={styles.loaderText}>{text}</span>
+      <span className={clsx(styles.dot, styles.dotDanger)} aria-hidden />
+      <span className={styles.loaderText}>{message ?? "Failed"}</span>
     </span>
   );
 }
@@ -221,7 +237,7 @@ export function ChromeTitle({ className, children }: PartProps) {
   if (children !== undefined) return <>{children}</>;
   return (
     <span className={clsx(styles.chromeTitle, names.chromeTitle, className)}>
-      {overrides.title ?? state.title ?? "Untitled artifact"}
+      {overrides.title ?? state.name ?? "Untitled artifact"}
     </span>
   );
 }
@@ -452,16 +468,24 @@ export function Loading({ label, children }: LoaderProps) {
 }
 
 export interface ErrorProps {
+  /** The alert's heading, before the message. `Error` only. Default `"Something went wrong"`. */
+  title?: string;
   message?: string;
   children?: ReactNode;
 }
 
-function ErrorSlot({ message, children }: ErrorProps) {
+/**
+ * The alert in the open artifact: a heading and the message in red, then Try again and a dismiss
+ * button. Dismissed, it comes back on the next failure.
+ */
+function ErrorSlot({ title, message, children }: ErrorProps) {
   const inside = useInRegion("content");
   const state = useArtifactRenderer();
   const config = useContext(ContentConfigContext);
-  if (!inside || !state.error) return null;
+  const [dismissed, setDismissed] = useState<object | null>(null);
+  if (!inside || !state.error || dismissed === state.error) return null;
   if (children !== undefined) return <>{children}</>;
+  const error = state.error;
   return (
     <div
       className={clsx(
@@ -472,11 +496,25 @@ function ErrorSlot({ message, children }: ErrorProps) {
       )}
       role="alert"
     >
-      <span>{message ?? state.error.message}</span>
+      <CircleAlert size={16} aria-hidden />
+      <span className={styles.errorText}>
+        <strong className={styles.errorTitle}>{title ?? "Something went wrong"}</strong>{" "}
+        {message ?? error.message}
+      </span>
       {state.retry && (
-        <Button variant="secondary" size="small" onClick={state.retry}>
+        <button type="button" className={styles.errorRetry} onClick={state.retry}>
           Try again
-        </Button>
+        </button>
+      )}
+      {/* With nothing under it, dismissing would leave an empty panel. */}
+      {!config?.isEmpty && (
+        <IconButton
+          variant="tertiary"
+          size="extra-small"
+          icon={<X size={14} />}
+          aria-label="Dismiss"
+          onClick={() => setDismissed(error)}
+        />
       )}
     </div>
   );
