@@ -89,6 +89,72 @@ describe("tagSchemaId", () => {
 
     expect(prompt).toContain("action?: MyAction");
   });
+
+  it("described action props keep ActionExpression in the signature and JSON schema", () => {
+    const Card = defineComponent({
+      name: "Card",
+      props: z.object({
+        title: z.string(),
+        onClick: action().describe("Runs on click").optional(),
+      }),
+      description: "A card",
+      component: Dummy,
+    });
+
+    const lib = createLibrary({ components: [Card], root: "Card" });
+
+    expect(lib.toSpec().components.Card.signature).toBe(
+      "Card(title: string, onClick?: ActionExpression)",
+    );
+    expect(lib.toJSONSchema().$defs?.Card.properties?.onClick).toEqual({
+      $ref: "#/$defs/ActionExpression",
+    });
+    expect(lib.prompt()).toContain("Props typed `ActionExpression` accept one @step");
+  });
+
+  it("described step refs keep their @Name in the signature", () => {
+    const Button = defineComponent({
+      name: "Button",
+      props: z.object({
+        label: z.string(),
+        share: z
+          .union([
+            steps.ToAssistant.ref.describe("Share with the assistant"),
+            steps.OpenUrl.ref.meta({ description: "Open a URL" }),
+          ])
+          .optional(),
+      }),
+      description: "A button",
+      component: Dummy,
+    });
+
+    const lib = createLibrary({ components: [Button], root: "Button" });
+    const schema = lib.toJSONSchema();
+
+    expect(lib.toSpec().components.Button.signature).toBe(
+      "Button(label: string, share?: @ToAssistant | @OpenUrl)",
+    );
+    expect(JSON.stringify(schema.$defs?.Button.properties?.share)).toContain(
+      '"#/$defs/ToAssistant"',
+    );
+    expect(JSON.stringify(schema.$defs?.Button.properties?.share)).toContain('"#/$defs/OpenUrl"');
+  });
+
+  it("described tagSchemaId types keep their name in the signature", () => {
+    const formatSchema = z.object({ format: z.enum(["markdown", "plain"]) });
+    tagSchemaId(formatSchema, "Format");
+
+    const Text = defineComponent({
+      name: "Text",
+      props: z.object({ value: formatSchema.meta({ description: "Text format" }) }),
+      description: "Some text",
+      component: Dummy,
+    });
+
+    const lib = createLibrary({ components: [Text], root: "Text" });
+
+    expect(lib.toSpec().components.Text.signature).toBe("Text(value: Format)");
+  });
 });
 
 // ─── per-library registry isolation ─────────────────────────────────────────
