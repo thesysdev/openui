@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+#
+# One-shot clean-room demo run for the illustration-assistant cookbook.
+# Purpose: prove the committed tree (not the dev machine's state) runs:
+# fresh npm install from the committed lockfile, no host node_modules, no
+# generated artifacts carried in, no cache (--no-cache at build time).
+#
+# Build + run via `npm run demo` (scripts/demo.sh), or:
+#   docker build --no-cache -f Dockerfile.demo -t illustration-assistant:demo .
+#   docker run -p 127.0.0.1:3131:3131 --add-host=host.docker.internal:host-gateway \
+#     --env-file .env.local illustration-assistant:demo
+FROM node:22-alpine AS demo
+
+# The app bakes no secret in: the LLM endpoint is injected at runtime via env
+# (OPENAI_BASE_URL / OPENAI_API_KEY / OPENUI_MODEL). The default image
+# provider is the procedural SVG, which needs no origin at all; when the
+# raster mock was the default the origin had to be a build arg — the
+# NEXT_PUBLIC_SITE_ORIGIN fallback in src/lib/text-to-image.ts covers any
+# remaining host-relative need at runtime.
+
+WORKDIR /app
+
+# Lockfile first, then install; package.json pairs with it.
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Application code (includes the committed placeholder PNG and sources;
+# generated/ is rebuilt by prebuild inside the container).
+COPY src ./src
+COPY public ./public
+COPY scripts ./scripts
+COPY next.config.ts tsconfig.json ./
+
+# Build assets here so runtime start is plain; prebuild regenerates
+# src/generated from the committed library source.
+RUN npm run build
+
+# Non-root runtime user; writes confined to /var/lib/appdata (Next 16 logs
+# and cache write under the work dir, so give it HOME there too).
+RUN addgroup -S app && adduser -S -G app app \
+ && install -d -o app -g app -m 0700 /var/lib/appdata
+ENV HOME=/var/lib/appdata
+ENV TMPDIR=/var/lib/appdata/tmp
+ENV NEXT_TELEMETRY_DISABLED=1
+USER app
+
+EXPOSE 3131
+
+CMD ["npx", "next", "start", "--hostname", "0.0.0.0", "--port", "3131"]

@@ -138,6 +138,15 @@
       }
     },
     {
+      "title": "Illustration assistant",
+      "description": "A composed answer with model-directed images: the model writes Query() tool calls mid-stream, and an illustration and a chart arrive as typed nodes beside prose.",
+      "path": "cookbooks/illustration-assistant",
+      "env": {
+        "file": ".env",
+        "key": "OPENAI_API_KEY"
+      }
+    },
+    {
       "title": "Material UI",
       "description": "A broad Material UI component library for generated interfaces.",
       "path": "design-systems/material-ui",
