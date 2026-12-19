@@ -14,9 +14,11 @@ import {
 } from "./types";
 import {
   buildParamsSignature,
+  checkStepSlot,
   INVALID,
   pushValidationIssue,
   resolveInvalidValue,
+  restrictedStepNames,
   validateSchemaValue,
 } from "./validation";
 
@@ -376,7 +378,12 @@ export function materializeValue(node: ASTNode, ctx: MaterializeCtx): unknown {
           if (param.schema === undefined) continue;
           // Single validation entry point: scalar leaf type/enum for simple
           // props, recursive key/type checks (with pruning) for nested shapes.
-          let next = validateSchemaValue(value, param.schema, name, `/${param.name}`, ctx);
+          // A restricted action slot (z.union([steps.OpenUrl.ref])) admits only its steps
+          const allowedSteps = param.refNames && restrictedStepNames(param.refNames, ctx);
+          let next =
+            allowedSteps && isASTNode(value)
+              ? checkStepSlot(value, allowedSteps, name, `/${param.name}`, ctx)
+              : validateSchemaValue(value, param.schema, name, `/${param.name}`, ctx);
           if (next === INVALID) {
             // Invalid prop value (error already reported). Same resolution rule as
             // every nested edge; propagation here means dropping the component.
