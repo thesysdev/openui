@@ -40,10 +40,17 @@ export function Timer({
   const left = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const [running, setRunning] = useState(resume?.running ?? false);
   // The ticking interval reads the latest value and setter, not the ones from when it started
-  const live = useRef({ left, setValue: onSecondsChange });
-  live.current = { left, setValue: onSecondsChange };
+  const live = useRef({ left, running, setValue: onSecondsChange });
+  live.current = { left, running, setValue: onSecondsChange };
   // What Reset goes back to: the value when the countdown first started
   const [startedAt, setStartedAt] = useState<number | null>(resume?.startedAt ?? null);
+  // A value this timer did not write (a mode switch) is a new duration, so Reset returns to it
+  const own = useRef(left);
+  useEffect(() => {
+    if (left === own.current) return;
+    own.current = left;
+    setStartedAt((at) => (at === null ? at : live.current.running ? left : null));
+  }, [left]);
   const report = useRef(onRunChange);
   report.current = onRunChange;
   useEffect(() => report.current?.(running, startedAt), [running, startedAt]);
@@ -53,6 +60,7 @@ export function Timer({
     const id = setInterval(() => {
       const next = Math.max(0, live.current.left - 1);
       live.current.left = next;
+      own.current = next;
       live.current.setValue(next);
       if (next === 0) setRunning(false);
     }, 1000);
@@ -65,7 +73,10 @@ export function Timer({
   };
   const reset = () => {
     setRunning(false);
-    if (startedAt !== null) onSecondsChange(startedAt);
+    if (startedAt !== null) {
+      own.current = startedAt;
+      onSecondsChange(startedAt);
+    }
     setStartedAt(null);
   };
   const done = left === 0 && startedAt !== null;
