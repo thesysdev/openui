@@ -24,6 +24,7 @@ const toDate = (text: unknown): Date | undefined => {
   if (typeof text !== "string" || !DATE.test(text)) return undefined;
   const [y, m, d] = text.split("-").map(Number);
   const date = new Date(y, m - 1, d);
+  date.setFullYear(y); // new Date reads a year under 100 as 19xx
   return date.getMonth() === m - 1 ? date : undefined; // rejects 2026-02-30
 };
 
