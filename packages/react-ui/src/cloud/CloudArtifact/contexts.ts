@@ -9,6 +9,9 @@ import type { ArtifactError } from "./errors";
  */
 export interface ArtifactRendererState extends Pick<ArtifactSummary, "isOwner" | "isEditable"> {
   id: string | null;
+  /** The artifact's name. */
+  name?: string;
+  /** @deprecated Use `name`. */
   title?: string;
   /** Nothing to show yet: the tool call that makes it is still running, or the build hasn't started writing it. */
   isPending: boolean;

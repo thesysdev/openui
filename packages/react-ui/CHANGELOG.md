@@ -1,5 +1,24 @@
 # @openuidev/react-ui
 
+## 0.20.7
+
+### Patch Changes
+
+- [#1982](https://github.com/thesysdev/openui/pull/1982) [`150d56f`](https://github.com/thesysdev/openui/commit/150d56f401061d995209270be91735dfe66433f5) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `artifactAutoOpen` now opens an artifact's panel as soon as its tool call starts, instead of once the result arrives. The panel shows the renderer's pending state until then. It still opens at most one per reply, and a panel closed during the call stays closed when the artifact lands. New `useArtifactAutoOpen()` in react-headless, which react-ui now needs (react-headless >=0.20.7).
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `useArtifactList` shows a new artifact, such as a dashboard the chat just made, without the app calling `refresh()`: a `LiveArtifactRenderer` that opens an artifact no mounted list has loaded refreshes every list on the same storage. The pages already loaded stay, even if that refresh fails.
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Refreshed the default look of `LiveArtifactRenderer`:
+
+  - The preview card shows the title over a row of tags: a kind tag (`Preview`'s new `kind` prop, default "Dashboard") and a status tag with a dot. The status reads Building, Updating, Loading data (amber), Failed (red, with the reason on hover), Ready, or Updated for a few seconds after an edit lands (green). A round spinner sits on the right while it loads. The build feed no longer shows in the card.
+  - The open panel uses the theme's surface color (`--openui-foreground`) instead of the page background.
+  - The error alert has a red icon, a bold heading (`Error`'s new `title` prop, default "Something went wrong") and the message in red, Try again as a text link, and a dismiss button.
+  - The bar title and the error alert line up with the content's side padding, set by the new `--openui-artifact-inset` CSS variable (default 24px).
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Cloud artifact hooks now use the server SDK's field names: `useArtifactList` filters on `kind` and `name` and returns items with `name`, `kind` and `conversationId`; `useArtifactUpdate` renames with `name`; `useArtifactRenderer()` returns `name`. The old names (`type`, `search`, `title`, `threadId`) still work and are deprecated.
+- Updated dependencies [[`150d56f`](https://github.com/thesysdev/openui/commit/150d56f401061d995209270be91735dfe66433f5)]:
+  - @openuidev/react-headless@0.20.7
+
 ## 0.20.6
 
 ### Patch Changes
