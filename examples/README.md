@@ -77,7 +77,7 @@ through `openui create --example <name>`.
 | [Autofix](./miscellaneous/autofix)                                          | Direct OpenAI generation with `@openuidev/server` Autofix repair                                    |
 | [Handsontable](./miscellaneous/handsontable)                                | Generated spreadsheet interfaces backed by Handsontable                                             |
 | [HTML artifact](./miscellaneous/html-artifact)                              | Sandboxed HTML artifacts as an OpenUI capability                                                    |
-| [OpenUI x assistant-ui Dashboards](./miscellaneous/assistant-ui-dashboards) | Dashboard artifacts in a text-only assistant-ui chat, with data from npm, GitHub, and an MCP server |
+| [OpenUI x assistant-ui Dashboards](./miscellaneous/assistant-ui-dashboards) | Live dashboards built and edited in an assistant-ui chat, with country statistics and market prices |
 | [React Email](./miscellaneous/react-email)                                  | Generating and previewing emails with the OpenUI React Email library                                |
 | [Supabase](./miscellaneous/supabase)                                        | Persisted OpenUI conversations and threads with Supabase                                            |
 

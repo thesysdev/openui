@@ -199,7 +199,7 @@
     },
     {
       "title": "OpenUI x assistant-ui Dashboards",
-      "description": "A text-only assistant-ui chat whose model builds live dashboard artifacts in OpenUI Cloud from @openuidev/dashboard-kit, with data from npm, GitHub, and an OSV.dev MCP server.",
+      "description": "An assistant-ui chat that builds and edits live dashboards from country statistics and market prices.",
       "path": "miscellaneous/assistant-ui-dashboards",
       "env": {
         "file": ".env.local",
