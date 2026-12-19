@@ -16,6 +16,9 @@ import { SelectSchema } from "./schema";
 
 export * from "./schema";
 
+/** Stands in for an option whose value is "", which Radix does not allow on an item. */
+const EMPTY = "\u0000empty";
+
 export const Select = defineComponent({
   name: "Select",
   props: SelectSchema,
@@ -28,17 +31,18 @@ export const Select = defineComponent({
     const options = optionList(props.options);
     // A held value that is not an option is listed too, so the field shows it instead of nothing.
     const stray = value !== "" && !options.some((o) => o.value === value);
+    const hasEmpty = options.some((o) => o.value === "");
     return (
       <Field label={props.label} required={rules.required} error={rules.error}>
         {/* Always a string, so Radix keeps it controlled: "" shows the placeholder. */}
         <RCSelect
-          value={value}
+          value={value === "" && hasEmpty ? EMPTY : value}
           onValueChange={(next: string) => {
             // Radix emits "" only from the hidden native <select> it adds inside
             // a <form>, never from a choice, so "" must not wipe the value.
             if (!next) return;
             rules.clear();
-            field.setValue(next);
+            field.setValue(next === EMPTY ? "" : next);
           }}
         >
           {/* Select sizes are "sm" | "md" | "lg", not Input's "small" | "medium" | "large". */}
@@ -53,7 +57,7 @@ export const Select = defineComponent({
           </SelectTrigger>
           <SelectContent className={clsx(fieldStyles.menu, fieldNames.menu)}>
             {options.map((o, i) => (
-              <SelectItem key={`${o.value}-${i}`} value={o.value}>
+              <SelectItem key={`${o.value}-${i}`} value={o.value === "" ? EMPTY : o.value}>
                 {o.label}
               </SelectItem>
             ))}
