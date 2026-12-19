@@ -19,6 +19,8 @@ Version `1.3.0` requires Svelte `^5.50.3` and Zod `^3.25.0 || ^4.0.0`. Use the `
 
 It is built on the `@openuidev/lang-core` 1.3 renderer runtime, which follows [`@openuidev/react-lang`](/docs/api-reference/react-lang)'s behavior, so expressions, `$state`, action plans, queries, mutations, custom actions, and library functions work the same way.
 
+In development, `@openuidev/svelte-lang` opens the [OpenUI Developer Tools](/docs/openui-lang/developer-tools) Inspect drawer on its own: stream events, errors, and registered libraries show up with no setup.
+
 ## Define a library
 
 `defineComponent(config)` accepts a name, description, ordered Zod object schema, and Svelte component. It returns a `DefinedComponent` whose `.ref` can be used in another component's schema, such as `z.array(Child.ref)`.

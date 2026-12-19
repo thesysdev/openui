@@ -7,6 +7,13 @@
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
   "types": "dist/index.d.cts",
+  "typesVersions": {
+    "*": {
+      "standalone": [
+        "dist/standalone.d.cts"
+      ]
+    }
+  },
   "sideEffects": false,
   "files": [
     "dist",
@@ -21,6 +28,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./standalone": {
+      "import": {
+        "types": "./dist/standalone.d.mts",
+        "default": "./dist/standalone.mjs"
+      },
+      "require": {
+        "types": "./dist/standalone.d.cts",
+        "default": "./dist/standalone.cjs"
       }
     }
   },
@@ -47,6 +64,12 @@
   },
   "peerDependenciesMeta": {
     "@openuidev/react-lang": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },
