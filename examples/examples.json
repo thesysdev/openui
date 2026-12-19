@@ -144,8 +144,7 @@
       "env": {
         "file": ".env",
         "key": "THESYS_API_KEY"
-      },
-      "featured": true
+      }
     },
     {
       "title": "ShadCN",
@@ -173,8 +172,7 @@
       "env": {
         "file": ".env",
         "key": "THESYS_API_KEY"
-      },
-      "featured": true
+      }
     },
     {
       "title": "Autofix",
@@ -206,7 +204,8 @@
       "env": {
         "file": ".env.local",
         "key": "THESYS_API_KEY"
-      }
+      },
+      "featured": true
     },
     {
       "title": "React Email",
