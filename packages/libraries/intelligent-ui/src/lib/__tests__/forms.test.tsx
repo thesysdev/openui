@@ -457,3 +457,13 @@ it("resets a timer to the duration set after it started", async () => {
   await ui.click("Reset");
   expect(document.body.textContent).toContain("s=300;");
 });
+
+it("asks for no canvas where a Slider's marks have no layout to measure", () => {
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+  mount(
+    '$v = 5\nroot = Slider($v, 0, 10, 1, "Level", null, [{value: 0, label: "Zero"}, {value: 10, label: "Ten"}])',
+  );
+  expect(document.querySelectorAll(".openui-intelligent-slider-mark")).toHaveLength(2);
+  expect(getContext).not.toHaveBeenCalled();
+  getContext.mockRestore();
+});

@@ -56,19 +56,25 @@ export function Slider({
   const markKey = marks.map((m) => `${m.value}:${m.label}`).join("|");
   useEffect(() => {
     const el = markRow.current;
-    const ctx = el && document.createElement("canvas").getContext("2d");
-    if (!el || !ctx || marks.length < 2) return;
+    if (!el || marks.length < 2) return;
+    let ctx: CanvasRenderingContext2D | null | undefined;
     const update = () => {
+      // With no layout (jsdom, or hidden) there is nothing to measure, so no canvas is asked for.
+      if (!el.getClientRects().length) return;
+      ctx ??= document.createElement("canvas").getContext("2d");
+      if (!ctx) return;
+      const rtl = getComputedStyle(el).direction === "rtl";
       const spans = [...el.children] as HTMLElement[];
       const cs = getComputedStyle(spans[0]);
       // The font shorthand reads empty once tabular-nums is set, so build it from its parts.
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const boxes = spans
         .map((span) => {
-          const x = span.offsetLeft;
-          const w = ctx.measureText(span.textContent ?? "").width;
-          const edge = span.dataset.edge;
-          const left = edge === "start" ? x - 9 : edge === "end" ? x + 9 - w : x - w / 2;
+          const x = rtl ? span.offsetLeft + span.offsetWidth : span.offsetLeft;
+          const w = ctx!.measureText(span.textContent ?? "").width;
+          // A label hangs inward from an end of the track, on the side its direction puts it.
+          const hangsRight = (span.dataset.edge === "start") !== rtl;
+          const left = !span.dataset.edge ? x - w / 2 : hangsRight ? x - 9 : x + 9 - w;
           return { left, right: left + w };
         })
         .sort((a, b) => a.left - b.left);
