@@ -296,3 +296,32 @@ root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistan
     });
   });
 });
+
+describe("a field bound to an item that shares its label with a plain field", () => {
+  const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+  const program = `$f = {name: "Ann"}
+$v = "plain"
+root = Col([$v == "plain" ? Input("", "Name") : Input($f.name, "Name"), Text("name=" + $f.name + ";"), Button("ToBound", @Set($v, "bound")), Button("ToPlain", @Set($v, "plain"))])`;
+
+  it("keeps both answers when the view switches", async () => {
+    const ui = mount(program);
+    ui.type(ui.inputs()[0], "Other");
+    await ui.click("ToBound");
+    await settle();
+    expect(ui.inputs()[0].value).toBe("Ann");
+    expect(document.body.textContent).toContain("name=Ann;");
+    await ui.click("ToPlain");
+    await settle();
+    expect(ui.inputs()[0].value).toBe("Other");
+  });
+
+  it("still moves a value restored from before item bindings into the item", async () => {
+    const ui = mount(
+      '$f = {name: "Ann"}\nroot = Col([Input($f.name, "Name"), Text("name=" + $f.name + ";")])',
+      { Name: { value: "Saved", componentType: "Input" } },
+    );
+    await settle();
+    expect(ui.inputs()[0].value).toBe("Saved");
+    expect(document.body.textContent).toContain("name=Saved;");
+  });
+});
