@@ -480,6 +480,13 @@ function stripComments(input: string): string {
   return input
     .split("\n")
     .map((line) => {
+      // A prose contraction must not open a multiline string. Also discard
+      // notes disguised as assignments whose RHS starts with adjacent words.
+      if (!inStr) {
+        const note = /^\s*\$?[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*\s+[A-Za-z_]\w*/.test(line);
+        const contraction = /^\s*[A-Za-z]+(?:\s+[A-Za-z]+)*'[A-Za-z]+/.test(line);
+        if (note || contraction) return "";
+      }
       for (let i = 0; i < line.length; i++) {
         const c = line[i];
         if (inStr) {
