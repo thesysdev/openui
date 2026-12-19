@@ -129,6 +129,9 @@ function blocks(source: string): Block[] {
       const rows: string[][] = [];
       for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++)
         rows.push(cells(lines[i]));
+      // A row wider than the header keeps its cells, under blank headings.
+      const width = Math.max(head.length, ...rows.map((row) => row.length));
+      while (head.length < width) head.push("");
       out.push({ kind: "table", head, rows });
       continue;
     }
