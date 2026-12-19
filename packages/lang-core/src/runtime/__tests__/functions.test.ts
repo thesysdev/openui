@@ -131,4 +131,39 @@ describe("library functions", () => {
       "## Built-in Functions",
     );
   });
+
+  it("returns null for member access, indexing, pluck, @Each, and @Filter on component instances", () => {
+    const parser = createParser(schema, "Text");
+    const parsed = parser.parse(`
+      root = Text([
+        card.title,
+        card.typeName,
+        card.props,
+        card.type,
+        card["props"],
+        card["typeName"],
+        cards.typeName,
+        mixed.typeName,
+        @Each(cards, "c", c.typeName),
+        @Filter(mixed, "typeName", "==", "Text")
+      ])
+      card = Text("x")
+      cards = [card, Text("y")]
+      mixed = [card, { typeName: "Text" }]
+    `);
+    const result = evalRoot(parsed.root!);
+    expect(result.errors).toEqual([]);
+    expect(result.value).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      [null, null],
+      [null, "Text"],
+      [null, null],
+      [{ typeName: "Text" }],
+    ]);
+  });
 });

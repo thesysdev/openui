@@ -13,3 +13,4 @@ These cases protect a client from computing different values than other clients 
 | 010-function-registered | The custom function @Upper runs ("HI"), and `@Count([1, 2]) + ""` gives "2". | [3.6](../../../language.md#36-custom-functions) |
 | 011-function-null-required-arg | @Upper given an unset `$variable` or an unresolved reference evaluates to null with no error, so the prop is left out. | [3.6](../../../language.md#36-custom-functions) |
 | 012-kind-query-dollar-name | `$items = Query(...)` is a query statement, and `$items.rows` reads the state store, not the result, so @Count gives 0 with no error. | [2.1](../../../language.md#21-statement-kinds) |
+| 013-component-member-null | Member access, bracket indexing, and array pluck on a component instance return null instead of internal ElementNode fields. | [3.1](../../../language.md#31-values-and-coercion), [3.3](../../../language.md#33-member-access-and-pluck) |
