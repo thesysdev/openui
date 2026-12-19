@@ -108,3 +108,12 @@ it("keeps the cells of a Markdown table row that is wider than its header", () =
   expect([...host.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["1", "2", "3"]);
   expect(host.querySelectorAll("th")).toHaveLength(3);
 });
+
+it("reads dollar signs in ranges, paths and lists as text, not math", () => {
+  for (const text of ["5$-10$ each", "$HOME/$USER", "$a,$b", "US$5 or CA$6"]) {
+    const host = render(`Text(${JSON.stringify(text)})`);
+    expect(host.textContent).toBe(text);
+  }
+  const host = render('Text("the $n$th term and $x^2$.")');
+  expect(host.textContent).not.toContain("$");
+});
