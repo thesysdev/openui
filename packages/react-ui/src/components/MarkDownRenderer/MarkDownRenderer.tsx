@@ -2,7 +2,10 @@ import clsx from "clsx";
 import { memo } from "react";
 import ReactMarkdown, { Components, type Options } from "react-markdown";
 import { oneLight, vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import { remarkCitations } from "../_shared/remark/remarkCitations";
+import { TextContentCitation } from "../Citation";
 import { CodeBlock } from "../CodeBlock";
+import { useCardSourceContext } from "../Sources/SourceContext";
 import {
   Table,
   TableBody,
@@ -45,6 +48,8 @@ export interface MarkDownRendererProps {
 
 export const MarkDownRenderer = memo((props: MarkDownRendererProps) => {
   const { mode } = useTheme();
+  const sources = useCardSourceContext();
+  const hasSources = sources.length > 0;
   const theme = mode === "dark" ? vscDarkPlus : oneLight;
   const components: Components = {
     code({ className, children, ...props }) {
@@ -83,9 +88,24 @@ export const MarkDownRenderer = memo((props: MarkDownRendererProps) => {
     td: MarkdownTableCell,
   };
 
+  const existingRemarkPlugins = props.options?.remarkPlugins ?? [];
+  const hasRemarkCitations = existingRemarkPlugins.some(
+    (plugin) =>
+      plugin === remarkCitations || (Array.isArray(plugin) && plugin[0] === remarkCitations),
+  );
+  const remarkPlugins =
+    hasSources && !hasRemarkCitations
+      ? [...existingRemarkPlugins, remarkCitations]
+      : props.options?.remarkPlugins;
+
   const markdownProps = {
     ...props.options,
-    components: { ...components, ...props.options?.components },
+    ...(remarkPlugins !== undefined ? { remarkPlugins } : {}),
+    components: {
+      ...components,
+      ...(hasSources ? { span: TextContentCitation } : {}),
+      ...props.options?.components,
+    },
   };
 
   return (

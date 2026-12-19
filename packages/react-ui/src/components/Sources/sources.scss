@@ -26,8 +26,23 @@
   }
   &__header {
     display: flex;
-    align-items: flex-start;
-    gap: cssUtils.$space-s;
+    align-items: center;
+    gap: cssUtils.$space-2xs;
+  }
+
+  &__index {
+    flex-shrink: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 cssUtils.$space-3xs;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: cssUtils.$radius-xs;
+    background-color: cssUtils.$highlight-strong;
+    color: cssUtils.$text-neutral-secondary;
+    @include cssUtils.typography(label, extra-small);
+    line-height: 1;
   }
 
   &__source-name {
