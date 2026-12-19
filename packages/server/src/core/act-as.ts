@@ -9,7 +9,7 @@ export interface ActAsOptions extends RequestOptions {
   userId?: string;
   /**
    * That user's groups, as on their frontend token, so what's shared with those groups
-   * counts too. Only with `userId`. Up to 10, each up to 64 characters.
+   * counts too. Only with `userId`. Up to 10, each up to 96 characters.
    */
   groupIds?: string[];
 }

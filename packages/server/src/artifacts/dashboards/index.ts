@@ -36,6 +36,7 @@ export function defineDashboard<Context extends ExecutionContext>(
     model,
     reasoningEffort,
     maxToolRounds,
+    toolChoice,
     promptOptions,
     instructions,
     tools,
@@ -49,6 +50,9 @@ export function defineDashboard<Context extends ExecutionContext>(
   }
   if (instructions !== undefined && typeof instructions !== "string") {
     invalidInput("instructions must be a string");
+  }
+  if (toolChoice !== undefined && toolChoice !== "auto" && toolChoice !== "none") {
+    invalidInput('toolChoice must be "auto" or "none"');
   }
   if (!isRecord(tools) && mcpServers(mcp).length === 0) {
     invalidInput("Dashboards need data tools: pass `tools`, `mcp`, or both");
@@ -111,6 +115,8 @@ export function defineDashboard<Context extends ExecutionContext>(
     messages,
     ...(artifactId !== undefined && { artifact_id: artifactId }),
     ...(reasoningEffort !== undefined && { reasoning_effort: reasoningEffort }),
+    // A build's first request only: later ones carry tool results.
+    ...(toolChoice !== undefined && artifactId === undefined && { tool_choice: toolChoice }),
     // An edit may come through a group share; a new dashboard is the user's alone.
     ...actAsFields(api, { userId: context.userId, groupIds: edit ? context.groupIds : undefined }),
   });

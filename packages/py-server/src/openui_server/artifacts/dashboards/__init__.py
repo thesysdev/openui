@@ -27,7 +27,7 @@ from .dashboard_tools import (
     dashboard_tools,
 )
 from .tool_round import round_request, tool_error_content, tool_message
-from .types import ReasoningEffort
+from .types import ReasoningEffort, ToolChoice
 
 # OpenUI Cloud's route that builds and edits dashboards, round by round.
 DASHBOARD_ROUTE = "/v1/dashboard/chat/completions"
@@ -40,6 +40,7 @@ class Options:
     model: str
     reasoning_effort: ReasoningEffort | None
     max_tool_rounds: int | None
+    tool_choice: ToolChoice | None
     config: Callable[[dict[str, Any]], str]
     app_id: str | None
 
@@ -51,6 +52,7 @@ def check_options(
     has_tools: bool,
     reasoning_effort: ReasoningEffort | None,
     max_tool_rounds: int | None,
+    tool_choice: ToolChoice | None,
     prompt_options: PromptOptions | None,
     instructions: Any,
     app_id: str | None,
@@ -65,13 +67,15 @@ def check_options(
         )
     if instructions is not None and not isinstance(instructions, str):
         raise invalid_input("instructions must be a string")
+    if tool_choice not in (None, "auto", "none"):
+        raise invalid_input('tool_choice must be "auto" or "none"')
     if not has_tools:
         raise invalid_input("Dashboards need data tools: pass `tools`, `mcp`, or both")
     try:
         config = artifact_config(library, prompt_options, instructions)
     except ValueError as error:
         raise OpenUIApiError(str(error), "invalid_library") from None
-    return Options(model, reasoning_effort, max_tool_rounds, config, app_id)
+    return Options(model, reasoning_effort, max_tool_rounds, tool_choice, config, app_id)
 
 
 def _check_build(
@@ -147,6 +151,9 @@ class Build:
             body["artifact_id"] = self.artifact_id
         if self._options.reasoning_effort is not None:
             body["reasoning_effort"] = self._options.reasoning_effort
+        # A build's first request only: later ones carry tool results.
+        if self._options.tool_choice is not None and self.artifact_id is None:
+            body["tool_choice"] = self._options.tool_choice
         user = acting_user(self.context)
         body["user_id"] = user["user_id"]
         if self._edit and "group_ids" in user:

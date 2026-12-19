@@ -92,6 +92,7 @@ Pass the tools to `defineDashboard`:
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
 });
 ```
@@ -100,6 +101,7 @@ export const dashboards = openui.defineDashboard({
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
 )
 ```
@@ -147,6 +149,7 @@ export const dashboards = openui.defineDashboard<Context>({/* … */});
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   mcp: {
     client: mcpClient,
@@ -165,6 +168,7 @@ openui = AsyncOpenUIClient()
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
     mcp=McpConfig(
         client=mcp_session,

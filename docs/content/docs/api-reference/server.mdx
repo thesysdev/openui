@@ -91,7 +91,7 @@ function createFrontendToken(
 ```
 
 - `token` is `fct_…`, and `expires_at` is in unix seconds. `OpenUICloudProvider` reads this shape.
-- `userId` is required. A user has up to 10 `groupIds`, each up to 64 characters. A change shows on the next token.
+- `userId` is required. A user has up to 10 `groupIds`, each up to 96 characters. A change shows on the next token.
 
 See [Authentication](/docs/dashboards/authentication).
 
@@ -264,6 +264,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   instructions: "An online store. Revenue is in USD. Weeks start on Monday.",
 });

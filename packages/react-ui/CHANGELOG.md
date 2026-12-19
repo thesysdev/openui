@@ -1,5 +1,53 @@
 # @openuidev/react-ui
 
+## 0.20.7
+
+### Patch Changes
+
+- [#1982](https://github.com/thesysdev/openui/pull/1982) [`150d56f`](https://github.com/thesysdev/openui/commit/150d56f401061d995209270be91735dfe66433f5) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `artifactAutoOpen` now opens an artifact's panel as soon as its tool call starts, instead of once the result arrives. The panel shows the renderer's pending state until then. It still opens at most one per reply, and a panel closed during the call stays closed when the artifact lands. New `useArtifactAutoOpen()` in react-headless, which react-ui now needs (react-headless >=0.20.7).
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `useArtifactList` shows a new artifact, such as a dashboard the chat just made, without the app calling `refresh()`: a `LiveArtifactRenderer` that opens an artifact no mounted list has loaded refreshes every list on the same storage. The pages already loaded stay, even if that refresh fails.
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Refreshed the default look of `LiveArtifactRenderer`:
+
+  - The preview card shows the title over a row of tags: a kind tag (`Preview`'s new `kind` prop, default "Dashboard") and a status tag with a dot. The status reads Building, Updating, Loading data (amber), Failed (red, with the reason on hover), Ready, or Updated for a few seconds after an edit lands (green). A round spinner sits on the right while it loads. The build feed no longer shows in the card.
+  - The open panel uses the theme's surface color (`--openui-foreground`) instead of the page background.
+  - The error alert has a red icon, a bold heading (`Error`'s new `title` prop, default "Something went wrong") and the message in red, Try again as a text link, and a dismiss button.
+  - The bar title and the error alert line up with the content's side padding, set by the new `--openui-artifact-inset` CSS variable (default 24px).
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Cloud artifact hooks now use the server SDK's field names: `useArtifactList` filters on `kind` and `name` and returns items with `name`, `kind` and `conversationId`; `useArtifactUpdate` renames with `name`; `useArtifactRenderer()` returns `name`. The old names (`type`, `search`, `title`, `threadId`) still work and are deprecated.
+- Updated dependencies [[`150d56f`](https://github.com/thesysdev/openui/commit/150d56f401061d995209270be91735dfe66433f5)]:
+  - @openuidev/react-headless@0.20.7
+
+## 0.20.6
+
+### Patch Changes
+
+- Updated dependencies [[`c3ec034`](https://github.com/thesysdev/openui/commit/c3ec034d96f42581a02dc5e407a53a7994739577)]:
+  - @openuidev/react-headless@0.20.6
+
+## 0.20.5
+
+### Patch Changes
+
+- [#1956](https://github.com/thesysdev/openui/pull/1956) [`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Let vertical grouped BarCharts display per-series stacks beside standalone bars. Fully stacked and horizontal charts are unchanged.
+
+- [#1897](https://github.com/thesysdev/openui/pull/1897) [`00f9611`](https://github.com/thesysdev/openui/commit/00f9611b783091a99cec87f258a31decd5f3f0cb) Thanks [@azelcs](https://github.com/azelcs)! - Validate each number of a `Slider` value against its rules. `numeric` no longer rejects a slider that has a value, and `min`/`max` now check both ends of a range slider instead of only the first.
+- Updated dependencies [[`2c9ebbf`](https://github.com/thesysdev/openui/commit/2c9ebbfae9ce24dba0eb2dfcc1322cd1fc039e20)]:
+  - @openuidev/react-components@0.0.8
+  - @openuidev/react-headless@0.20.5
+
+## 0.20.4
+
+### Patch Changes
+
+- [#1938](https://github.com/thesysdev/openui/pull/1938) [`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Allow charts to render in environments without `window.matchMedia`, `ResizeObserver` or a 2D canvas, such as jsdom tests, with no stubs. System theme detection falls back to light mode when `matchMedia` is unavailable. The agent interface's welcome mascot, welcome dither and send animation, and the cloud artifact's status pill, no longer throw there either.
+
+- [#1948](https://github.com/thesysdev/openui/pull/1948) [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Use tick spacing to format small decimal chart axis labels without repeating them, while preserving compact labels for large values.
+- Updated dependencies [[`143a406`](https://github.com/thesysdev/openui/commit/143a406330344833004fd14a5a574d0c7574ad5d), [`d86e74b`](https://github.com/thesysdev/openui/commit/d86e74b85c07b0fcf07363502954471493cf2c71)]:
+  - @openuidev/react-components@0.0.7
+  - @openuidev/react-headless@0.20.4
+
 ## 0.20.3
 
 ### Patch Changes

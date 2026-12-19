@@ -420,6 +420,8 @@ def chat(body: ChatRequest, session: Session = Depends(get_session)):
 
 The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. In Python, the client waits up to 10 minutes; if you pass your own `http_client`, give it a timeout of a few minutes too, since httpx's default is 5 seconds. A failed build returns a message that says why, for the model to pass on.
 
+Where your framework streams tool output, pass `{ stream: true }` (`stream=True` in Python) so the dashboard shows while it's built, and return the last response to the model. See [Stream the build](/docs/dashboards/generate#stream-the-build).
+
 ## Instruct the agent
 
 Add guidance for the dashboard tools to the agent's system prompt:

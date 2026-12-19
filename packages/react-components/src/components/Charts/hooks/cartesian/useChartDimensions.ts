@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import type { StackGroups } from "../../utils/stackGroups";
 
 import {
   CHART_MARGIN_TOP,
@@ -40,6 +41,7 @@ export interface UseChartDimensionsParams<T extends ChartData> {
   stacked?: boolean;
   /** How stacked series combine (see `StackOffset`). */
   stackOffset?: StackOffset;
+  stackGroups?: StackGroups;
   /**
    * Y-tick-count hint (the chart's `yTickCount` prop). Threaded into the
    * y-axis width measurement so the measured tick strings are the RENDERED
@@ -75,6 +77,7 @@ export function useChartDimensions<T extends ChartData>({
   density,
   stacked = false,
   stackOffset,
+  stackGroups,
   yTickCount,
   labelShare,
 }: UseChartDimensionsParams<T>) {
@@ -108,6 +111,7 @@ export function useChartDimensions<T extends ChartData>({
     },
     scopeRef: containerRef,
     stackOffset,
+    stackGroups,
   });
   const effectiveYAxisWidth = showYAxis ? yAxisWidth : 0;
   // Clamped: before the container is measured (SSR + first client render)

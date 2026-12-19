@@ -45,10 +45,10 @@ const FAQS: MarketingFaq[] = [
     ],
   },
   {
-    question: "Do I need OpenUI Observability with Gateway?",
+    question: "What else can I turn on with Gateway?",
     answer: [
-      "No. OpenUI Gateway and OpenUI Observability work independently. Gateway does not require Observability.",
-      "We recommend using both. Gateway makes generated UI more reliable. Observability shows what users experienced and whether it worked.",
+      "Gateway already includes Autofix and Reliability.",
+      "It also captures every session for OpenUI Review: see every session your users had, comment on any answer with your team, and trace it back to the model call.",
     ],
   },
 ];

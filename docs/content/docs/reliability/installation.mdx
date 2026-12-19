@@ -1,52 +1,37 @@
 ---
 title: Setup
-description: Enable reliability tracking through Gateway, Autofix, or the Observability SDK.
+description: Connect Reliability through Gateway, the Autofix API, or the Observability SDK.
 ---
 
-## Using Gateway or Autofix
+There are three ways to connect Reliability. You can use more than one.
 
-Reliability tracking is automatically enabled for generations through [Gateway](/docs/gateway) and requests sent to [Autofix](/docs/autofix). Open the [Reliability dashboard](https://console.thesys.dev/reliability) to inspect those requests. No SDK installation is required for this tracking.
+To set it up with a coding agent, give it this prompt. It asks which setup you want, sets it up, and checks that requests reach the OpenUI Console.
 
-## Using your own model integration
+<AgentPrompt name="reliability" />
 
-If you use neither Gateway nor Autofix, install `@openuidev/observability-cloud` in the application that renders OpenUI interfaces. The Observability SDK sends supported runtime telemetry to Reliability Monitoring.
+## Gateway (recommended)
 
-You can also use the SDK alongside Gateway or Autofix to capture supported parsing and rendering signals from your application.
+Point your OpenAI client at Gateway. Errors are tracked automatically, with nothing to install, and Autofix repairs broken responses as they stream.
 
-### 1. Install the SDK
+```ts title="server.ts"
+import OpenAI from "openai";
 
-```bash tab="pnpm" tab-group="pkg"
-pnpm add @openuidev/observability-cloud
-```
-
-```bash tab="bun" tab-group="pkg"
-bun add @openuidev/observability-cloud
-```
-
-```bash tab="yarn" tab-group="pkg"
-yarn add @openuidev/observability-cloud
-```
-
-```bash tab="npm" tab-group="pkg"
-npm install @openuidev/observability-cloud
-```
-
-### 2. Create a client key
-
-Create a client API key in the [Thesys Console](https://console.thesys.dev/client-api-keys). Client keys are intended for application runtime telemetry; do not substitute a Gateway server API key.
-
-### 3. Initialize once
-
-Initialize the SDK at the root of the application before rendering OpenUI responses:
-
-```ts
-import * as Observability from "@openuidev/observability-cloud";
-
-Observability.init({
-  apiKey: "pk-th-…",
+const gateway = new OpenAI({
+  apiKey: process.env.THESYS_API_KEY,
+  baseURL: "https://api.thesys.dev/v1",
 });
 ```
 
-Deploy the application and exercise representative generative UI flows. Runtime errors will begin appearing in the Console's reliability views.
+Create the server key in the [OpenUI Console](https://console.thesys.dev/keys).
 
-Continue with [Dashboard](/docs/reliability/dashboard) to interpret the data.
+## Autofix API
+
+If you run your own inference, send each generation to the [Autofix API](/docs/autofix). Every Autofix request is tracked. You don't need it with Gateway, which runs Autofix by default.
+
+## Observability SDK
+
+Install the Observability SDK in the app that renders OpenUI to track every request, not only errors. See [Observability SDK](/docs/observability-sdk).
+
+## Verify the setup
+
+Deploy your app and run a generation. It shows up in the [OpenUI Console](https://console.thesys.dev/reliability) once the first request arrives.

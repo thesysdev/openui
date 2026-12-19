@@ -12,3 +12,5 @@ if TYPE_CHECKING:
 
 
 ReasoningEffort = Literal["minimal", "low", "medium", "high"]
+
+ToolChoice = Literal["auto", "none"]

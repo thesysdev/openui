@@ -16,6 +16,7 @@ export const openui = new OpenUIClient();
 export const dashboards = openui.defineDashboard({
   library: spec,
   model: "google/gemini-4-neon-free",
+  reasoningEffort: "low",
   tools: dataTools,
   promptOptions: {
     preamble: "You build dashboards about the store's orders, customers, and refunds.",
@@ -40,6 +41,7 @@ with open("generated/spec.json") as spec:
 dashboards = openui.define_dashboard(
     library=library,
     model="google/gemini-4-neon-free",
+    reasoning_effort="low",
     tools=data_tools,
     prompt_options={
         "preamble": "You build dashboards about the store's orders, customers, and refunds.",
@@ -49,17 +51,21 @@ dashboards = openui.define_dashboard(
 
 Define it once and import `dashboards` wherever the app creates, edits, or loads dashboards.
 
-| Option          | Description                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`       | The component library's spec. See [Component library](#component-library).                                                                     |
-| `model`         | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models). |
-| `tools`         | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                            |
-| `mcp`           | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
-| `promptOptions` | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
+| Option            | Description                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library`         | The component library's spec. See [Component library](#component-library).                                                                     |
+| `model`           | The model that builds and edits dashboards, as `provider/model`. Recommended: `google/gemini-4-neon-free`. See [Models](/docs/gateway/models). |
+| `tools`           | Your data tools. See [Connect data](/docs/dashboards/connect-data).                                                                            |
+| `mcp`             | One or more MCP servers whose tools dashboards can call. See [Connect data](/docs/dashboards/connect-data#mcp-servers).                        |
+| `promptOptions`   | `preamble`, `examples`, and `additionalRules` added to the prompt the model builds dashboards from.                                            |
+| `maxToolRounds`   | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.       |
+| `reasoningEffort` | How much the model thinks, for models that can: `"minimal"`, `"low"`, `"medium"`, or `"high"`.                                                 |
 
-`tools`, `mcp`, or both are required.
+`create` and `edit` also take `{ stream: true }` per call. See [Stream the build](/docs/dashboards/generate#stream-the-build).
 
-In Python the options are keyword arguments: `library`, `model`, `tools`, and `prompt_options`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
+`tools`, `mcp`, or both are required. While a dashboard is built, the model calls your data tools to see their real output, so have them return small results or accept a limit parameter. Tools given to a dashboard run without asking the user, while it is built and every time it opens, so register only tools that are safe for that. Each call during the build gets 60 seconds; a slower one reaches the model as a timeout.
+
+In Python the options are keyword arguments: `library`, `model`, `tools`, `prompt_options`, `max_tool_rounds`, and `reasoning_effort`. `mcp` needs `AsyncOpenUIClient`, and `OpenUIClient` requires `tools`.
 
 ## Component library
 

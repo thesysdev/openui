@@ -5,9 +5,9 @@ description: Authenticate server-side generation and scoped browser access to Ga
 
 Gateway applications use two credential types with different trust boundaries. Inference API keys authenticate requests from your backend and must never be exposed to the browser. Frontend tokens are short-lived credentials scoped to a specific user, allowing the browser to access that user's conversations directly.
 
-## Inference API key
+## Server key
 
-Create an inference API key in the [Thesys Console](https://console.thesys.dev/keys) and store it in your server environment as `THESYS_API_KEY`.
+Create a server key on the [API keys page](https://console.thesys.dev/keys) of the OpenUI Console and store it in your server environment as `THESYS_API_KEY`.
 
 Server requests authenticate with a bearer token:
 
@@ -15,7 +15,7 @@ Server requests authenticate with a bearer token:
 Authorization: Bearer $THESYS_API_KEY
 ```
 
-Use the inference API key for Responses, Chat Completions, Conversations operations, and frontend-token minting. Never include it in a client bundle or send it to the browser.
+Use the server key for Responses, Chat Completions, Conversations operations, and frontend-token minting. Never include it in a client bundle or send it to the browser.
 
 ```ts tab="OpenAI SDK"
 import OpenAI from "openai";
@@ -49,7 +49,7 @@ sequenceDiagram
     participant Gateway as OpenUI Gateway
 
     Browser->>App: Request frontend token
-    App->>Gateway: Mint token with inference API key
+    App->>Gateway: Mint token with server key
     Gateway-->>App: Short-lived scoped token
     App-->>Browser: Frontend token
     Browser->>Gateway: Read allowed conversations
@@ -59,7 +59,7 @@ sequenceDiagram
 
 ### Mint a frontend token
 
-Mint the token from your backend using the inference API key:
+Mint the token from your backend using the server key:
 
 ```ts tab="@openuidev/server" tab-group="mint-token"
 import { OpenUIClient } from "@openuidev/server";

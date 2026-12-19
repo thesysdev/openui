@@ -78,8 +78,16 @@ def params(query: Query | None) -> list[tuple[str, str | int | float | bool | No
     return pairs
 
 
+def _reason(value: object) -> str | None:
+    """A named reason: a non-empty string that isn't only a status number."""
+    return value if isinstance(value, str) and value and not value.isdigit() else None
+
+
 def api_error(response: httpx.Response) -> OpenUIApiError:
-    """The error a failed OpenUI Cloud response describes. The body must be read."""
+    """The error a failed OpenUI Cloud response describes. The body must be read.
+
+    Its code is `code`, else `type` (some errors carry the status in `code`,
+    the reason in `type`)."""
     try:
         result = response.json()
     except ValueError:
@@ -89,12 +97,12 @@ def api_error(response: httpx.Response) -> OpenUIApiError:
     message = error.get("message") if error is not None else None
     if message is None:
         message = body.get("message")
-    code = error.get("code") if error is not None else None
+    code = (_reason(error.get("code")) or _reason(error.get("type"))) if error is not None else None
     return OpenUIApiError(
         message
         if isinstance(message, str)
         else f"OpenUI Cloud request failed: HTTP {response.status_code}",
-        code if isinstance(code, str) else "http_error",
+        code or "http_error",
         response.status_code,
     )
 

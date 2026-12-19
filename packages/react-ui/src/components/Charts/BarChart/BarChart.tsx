@@ -51,7 +51,8 @@ function BarChartImpl<T extends BarChartData>({
   data: rawData,
   categoryKey,
   customPalette,
-  variant = "grouped",
+  variant: variantProp,
+  stackGroups,
   tickVariant: tickVariantProp,
   barRadius = 4,
   maxBarWidth,
@@ -78,6 +79,11 @@ function BarChartImpl<T extends BarChartData>({
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 
+  // OpenUI Lang passes null for a skipped optional argument, which a
+  // destructuring default does not cover.
+  const variant = variantProp === "stacked" ? "stacked" : "grouped";
+  const isStacked = variant === "stacked";
+  const groups = isStacked ? undefined : stackGroups;
   const orch = useCartesianChartOrchestrator({
     layout: mode,
     data,
@@ -94,16 +100,23 @@ function BarChartImpl<T extends BarChartData>({
     icons,
     onClick,
     density,
-    stacked: variant === "stacked",
+    stacked: isStacked,
+    stackGroups: groups,
     yTickCount,
     // Labels are drawn under the bar's band, not across the whole category.
     labelShare: 1 - BAND_PADDING_INNER,
   });
 
-  const isStacked = variant === "stacked";
   const xScale = useXBandScale(data, orch.data.catKey, orch.dimensions.chartAreaWidth);
   const stackedData = useStackedData(data, orch.data.dataKeys, isStacked);
-  const yScale = useYScale(data, orch.data.dataKeys, orch.dimensions.chartInnerHeight, isStacked);
+  const yScale = useYScale(
+    data,
+    orch.data.dataKeys,
+    orch.dimensions.chartInnerHeight,
+    isStacked,
+    "sign",
+    groups,
+  );
 
   const findIndex = useCallback((mouseX: number) => findBandIndex(xScale, mouseX), [xScale]);
   const mouseHandlers = orch.hover.createMouseHandlers(findIndex);
@@ -162,6 +175,7 @@ function BarChartImpl<T extends BarChartData>({
             xScale={xScale}
             yScale={yScale}
             variant={variant}
+            stackGroups={groups}
             stackedData={stackedData}
             categoryKey={orch.data.catKey}
             colors={orch.data.colorMap}

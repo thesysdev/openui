@@ -33,6 +33,18 @@ async def test_reads_the_api_key_on_each_call(
             "not_found",
             "No such",
         ),
+        (
+            409,
+            {"json": {"error": {"type": "edit_conflict", "message": "Busy"}}},
+            "edit_conflict",
+            "Busy",
+        ),
+        (
+            422,
+            {"json": {"error": {"type": "NO_PROGRAM", "code": "422", "message": "No program"}}},
+            "NO_PROGRAM",
+            "No program",
+        ),
         (400, {"json": {"message": "Bad thing"}}, "http_error", "Bad thing"),
         (500, {"text": "<html>oops</html>"}, "http_error", "OpenUI Cloud request failed: HTTP 500"),
     ],

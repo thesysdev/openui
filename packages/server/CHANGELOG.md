@@ -1,5 +1,30 @@
 # @openuidev/server
 
+## 0.9.4
+
+### Patch Changes
+
+- [#2013](https://github.com/thesysdev/openui/pull/2013) [`da4693b`](https://github.com/thesysdev/openui/commit/da4693b5e0165f7380c05e2f3ff0b610000bbdaa) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `dashboards.tools()` gives the agent new guidance, modeled on a production dashboards app: the create prompt describes what the user wants to see, who it's for and which data to use. It doesn't list sections, charts or filters, and leaves the queries and date ranges to the dashboard model, which explores the data itself. The descriptions also tell the agent to say when a build fails, never describe a change that didn't happen, and wait when a dashboard is still being built.
+
+## 0.9.3
+
+### Patch Changes
+
+- Updated dependencies [[`6f944ef`](https://github.com/thesysdev/openui/commit/6f944efdde20402dec478b871ded52349c5b81c3)]:
+  - @openuidev/lang-core@1.3.1
+
+## 0.9.2
+
+### Patch Changes
+
+- [#1730](https://github.com/thesysdev/openui/pull/1730) [`760f25f`](https://github.com/thesysdev/openui/commit/760f25fabadb57c8467f754ab72f43277840d95c) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `defineDashboard` takes `toolChoice: "none"` to build each dashboard in one request, without calling your tools or running scripts first. For apps whose own agent has already looked at the data.
+
+## 0.9.1
+
+### Patch Changes
+
+- [#1958](https://github.com/thesysdev/openui/pull/1958) [`29d1ffa`](https://github.com/thesysdev/openui/commit/29d1ffaf6eaa7dde13b033b2b8bfc95348cdd2be) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `OpenUIApiError.code` falls back to the error's `type` when `code` is missing or only holds the HTTP status, so more failures carry a named reason instead of `http_error`.
+
 ## 0.9.0
 
 ### Minor Changes
