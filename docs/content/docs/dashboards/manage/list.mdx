@@ -122,7 +122,7 @@ A deleted dashboard can't be restored. Don't delete one while its `create` or `e
 
 ## List from your server
 
-On your server, `openui.artifacts.list` returns one page of dashboards, newest first. Pass the user from your session to list what they can see, or no user to [act as your org](/docs/dashboards/manage#act-as-a-user-or-as-your-org):
+On your server, `openui.artifacts.list` returns one page of dashboards, newest first. Pass the user from your session to list what they can see, or no user to [act as your org](/docs/dashboards/authentication#the-user-id):
 
 ```ts tab="app/api/dashboards/route.ts"
 import { openui } from "@/lib/openui";

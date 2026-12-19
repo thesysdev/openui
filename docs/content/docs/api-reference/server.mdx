@@ -280,7 +280,22 @@ The API key column is for calls without a `userId`, which act as your org. With 
 
 OpenUI doesn't check that a user or group you share with exists.
 
-See [Manage dashboards](/docs/dashboards/manage#server-sdk).
+#### Dashboard errors
+
+A failed call throws [`OpenUIApiError`](#errors), with one of these codes:
+
+| `status` | `code`                 | When                                                              |
+| :------- | :--------------------- | :---------------------------------------------------------------- |
+| `401`    | `invalid_api_key`      | The API key is missing or malformed.                              |
+| `404`    | `http_error`           | The dashboard doesn't exist, or the user can't open it.           |
+| `403`    | `insufficient_access`  | The user can open it, but their access doesn't allow this action. |
+| `400`    | `needs_user`           | `isOwner` or `pinned` without a user.                             |
+| `400`    | `invalid_input`        | A bad user id, group ids, or share target.                        |
+| `400`    | `invalid_share_target` | Sharing with the dashboard's owner, who already has full access.  |
+| `409`    | `pin_limit_reached`    | The user has too many pins. See [Limits](#limits).                |
+| `409`    | `share_limit_reached`  | The dashboard has too many shares. See [Limits](#limits).         |
+
+See [List dashboards](/docs/dashboards/manage/list#list-from-your-server).
 
 ### `openui.defineDashboard(options)`
 

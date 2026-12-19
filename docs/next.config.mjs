@@ -90,10 +90,10 @@ const config = {
         destination: "/docs/dashboards/how-it-works",
         permanent: true,
       },
-      // Managing dashboards from the server is now part of the Manage overview.
+      // Manage is a sidebar group without a page, and managing from the server is now part of List and Share.
       {
-        source: "/docs/dashboards/:path(manage-from-server|manage/manage-from-server)",
-        destination: "/docs/dashboards/manage",
+        source: "/docs/dashboards/:path(manage|manage-from-server|manage/manage-from-server)",
+        destination: "/docs/dashboards/manage/list",
         permanent: true,
       },
       // The GitHub dashboards demo was removed; its links open the Sales Dashboard demo.

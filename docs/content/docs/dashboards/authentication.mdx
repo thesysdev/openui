@@ -5,8 +5,12 @@ description: Set up the API key on the server and a per-user frontend token in t
 
 Every dashboard belongs to the user who created it. Users can share their [dashboards](/docs/dashboards/manage/sharing) to allow other users to view or edit them. There are two ways to authenticate, depending on where you're calling from:
 
-- **From your server, use an [API key](#api-key).** It works for every user in your app, so keep it out of the browser.
-- **From the browser, use a [frontend token](#frontend-token).** It's short-lived and works only for the signed-in user.
+| Way                                   | Runs in     | Acts as                                                                               | Use it for                                                           |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **[API key](#api-key)**               | Your server | [The user you pass](#the-user-id), or your org when you manage dashboards without one | Creating and editing dashboards, loading their data, and admin tools |
+| **[Frontend token](#frontend-token)** | The browser | The signed-in user                                                                    | Showing, listing, and sharing dashboards                             |
+
+The API key works for every user in your app, so keep it out of the browser. A frontend token is safe there because it's short-lived and works for one user only.
 
 ## API key
 
@@ -47,7 +51,7 @@ In Python, they're `api_key`, `base_url`, and `app_id`. See the API reference fo
 
 ### The user id
 
-The API key doesn't say which user is asking, so pass their id to each dashboard call in a `context`. Take it from your session, never from the request body:
+The API key doesn't say which user is asking, so pass their id to each dashboard call in a `context`. Take it from your session, never from the request, or anyone could read another user's dashboards:
 
 ```ts tab="Context"
 const context = {
@@ -72,6 +76,10 @@ dashboards.create(title=title, prompt=prompt, context=context)
 The new dashboard belongs to that user, who can [share it](/docs/dashboards/manage/sharing) with others. Pass the same `context` when you edit a dashboard or run its queries, so OpenUI can check that the user has access.
 
 You can add anything else your data tools need to `context`, such as the user's team or region. Only the user id and their [groups](/docs/dashboards/manage/sharing#share-with-a-group) go to OpenUI, and the rest stays on your server. See [Connect data](/docs/dashboards/create/connect-data#define-a-data-tool).
+
+User ids can appear in request URLs and logs, so use opaque ids, not emails.
+
+`openui.artifacts`, which lists and manages saved dashboards, also works without a user. The call then acts as your org: it can read, rename, share, and delete every user's dashboards. Use that for admin tools only, and pass the user everywhere else.
 
 ## Frontend token
 

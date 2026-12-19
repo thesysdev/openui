@@ -55,3 +55,9 @@ No generated code runs in the browser. The model writes dashboards in [OpenUI La
 ### Edits
 
 A follow-up request patches only the parts it describes, and the rest of the dashboard stays as it is. The model calls the data tools that new or changed queries need. Renderers keep showing the current version until the new one is ready. See [Edit a dashboard](/docs/dashboards/create/edit).
+
+### What OpenUI stores
+
+- **The dashboard:** its OpenUI Lang, scripts, owner, and shares, until it's deleted.
+- **Recent builds:** each user's messages and tool results, for a few hours after the dashboard's last build, so a follow-up edit can reuse them. One user's builds are never sent with another user's edit.
+- **Recent query results:** each user's last result for each query, for up to a day, so the dashboard can show it while it reloads. They're dropped when the dashboard changes. You can [turn this off](/docs/api-reference/react-ui#openuicloudprovider).

@@ -115,7 +115,7 @@ import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 | `token`             | The token route's URL, or an async function that returns a token string.                                                                                                                                      |
 | `pollInterval`      | How often every open dashboard checks for edits, renames, and access changes, in ms (at least 3 seconds). `false`: never. Default: 30 seconds. A renderer's own [`pollInterval`](#liveartifactrenderer) wins. |
 | `apiBaseUrl`        | The API origin the browser calls, without `/v1`. Default: `https://api.thesys.dev`. If you set `baseUrl` on the server's [`OpenUIClient`](/docs/api-reference/server#client), set this to the same origin.    |
-| `cacheQueryResults` | Whether OpenUI keeps each query's last result, so a dashboard can show it while it reloads. Default: `true`. See [What OpenUI stores](/docs/dashboards/manage#what-openui-stores).                            |
+| `cacheQueryResults` | Whether OpenUI keeps each query's last result, so a dashboard can show it while it reloads. Default: `true`. See [What OpenUI stores](/docs/dashboards/how-it-works#what-openui-stores).                      |
 
 Use a function to call the token route with custom headers, such as an `Authorization` header for apps that don't use cookies:
 

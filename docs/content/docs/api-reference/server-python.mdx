@@ -206,9 +206,9 @@ class Artifact:
 - `pin` and `unpin` need `user_id`: each user pins their own.
 - `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
 - Deleted artifacts can't be restored.
-- [Who can do what](/docs/api-reference/server#access) and the [limits](/docs/api-reference/server#limits) are the same as in TypeScript.
+- [Who can do what](/docs/api-reference/server#access), the [limits](/docs/api-reference/server#limits), and the [errors](/docs/api-reference/server#dashboard-errors) are the same as in TypeScript.
 
-See [Manage dashboards](/docs/dashboards/manage#server-sdk).
+See [List dashboards](/docs/dashboards/manage/list#list-from-your-server).
 
 ### `openui.define_dashboard(...)`
 
