@@ -270,3 +270,12 @@ it("reads a payment rate with no unit as a percent and rejects nonnumeric select
   const ui = mount('root = Text("pay=" + @Payment(400000,6.5 / 12,"360 months"))');
   expect(ui.container.textContent).toBe("pay=");
 });
+
+it("reads a currency written as a phrase, such as Japanese yen", () => {
+  const format = (currency: string) =>
+    library.functions.Format.fn({ value: 1250, kind: "currency", currency });
+  expect(format("Japanese yen")).toBe("¥1,250");
+  expect(format("South Korean won")).toBe("₩1,250");
+  expect(format("euros")).toBe("€1,250.00");
+  expect(format("JPY")).toBe("¥1,250");
+});
