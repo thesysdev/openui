@@ -1,12 +1,13 @@
 package com.openui.example.orders
 
-import com.openui.annotations.OpenUITool
 import com.openui.compose.OpenUITools
 import com.openui.compose.openUITools
+import com.openui.lang.get
 import kotlinx.coroutines.delay
 
-// The app's one tool and its data. The spec export loads this file's declarations on the JVM (the
-// library lists the tool): keep them free of Android classes.
+// The orders the app shows, and how it answers the model's `Query("get_orders", ...)`. The tool is
+// described to the model on the backend (backend/src/tools.ts), as a web app's tools are: keep the
+// name, the `status` argument and the fields of an order the same in both places.
 
 /** An order's status, as get_orders returns and filters it. */
 @Suppress("EnumEntryName")
@@ -30,13 +31,6 @@ data class Order(
     val trackingUrl: String,
 )
 
-/**
- * The user's orders, newest first.
- * @property status only the orders with this status; leave it out for all orders
- */
-@OpenUITool
-data class GetOrders(val status: OrderStatus? = null) : OpenUITool.Returns<List<Order>>
-
 /** The orders get_orders answers with: the SwiftUI example's five. A real app calls its own API here. */
 object OrdersApi {
     val all = listOf(
@@ -55,5 +49,19 @@ object OrdersApi {
 
 /** How the app answers the model's tool calls (`Query("get_orders", ...)`). */
 val AppTools: OpenUITools = openUITools {
-    on(GetOrdersTool) { args -> OrdersApi.orders(args.status) }
+    tool("get_orders") { args ->
+        // `status` is optional; a value that is not a status means all orders.
+        val status = args["status"]?.stringOrNull()?.let { name -> OrderStatus.entries.find { it.name == name } }
+        OrdersApi.orders(status).map { it.toValue() }
+    }
 }
+
+/** An order as the tool returns it: the fields backend/src/tools.ts lists. */
+private fun Order.toValue(): Map<String, Any> = mapOf(
+    "id" to id,
+    "item" to item,
+    "total" to total,
+    "status" to status.name,
+    "placedOn" to placedOn,
+    "trackingUrl" to trackingUrl,
+)

@@ -9,7 +9,6 @@ import com.openui.intelligentui.IntelligentUI
 
 /**
  * Intelligent UI's components and functions, as published, plus the app's own: the `OrderRow`
- * component and the `get_orders` tool, which openui-ksp generates into `AppOpenUI` from their
- * `@OpenUIComponent` and `@OpenUITool` declarations.
+ * component, which openui-ksp generates into `AppOpenUI` from its `@OpenUIComponent` declaration.
  */
 val AppLibrary: OpenUILibrary = OpenUILibrary.IntelligentUI.extend(AppOpenUI)
