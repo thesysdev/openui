@@ -120,9 +120,13 @@ internal fun OpenUIProcessor.promptOptionsFromOption(resolver: Resolver) {
                 val t = p.type.resolve()
                 val owner = resolver.getOwnerJvmClassName(p)
                 val renamed = renamedOnJvm(p)
+                // openuiExportSpec reads a top-level val or one of a top-level object (not a companion's, nor a nested object's).
+                val parent = p.parentDeclaration
+                val readable = parent == null || (parent is KSClassDeclaration && parent.classKind == ClassKind.OBJECT && !parent.isCompanionObject && parent.parentDeclaration == null)
                 when {
                     !p.isPublic() -> log.error("OpenUI: $option names `$name`, which is not public; another module's prompt options must be public.")
                     t.qn() != type -> log.error("OpenUI: $option names `$name`, which is a `${t.qn()}`, not an OpenUIPromptOptions.")
+                    !readable -> log.error("OpenUI: $option names `$name`, which is not top-level or in a top-level object; name a `val` of your module that returns them instead.")
                     renamed != null -> log.error("OpenUI: $option names `$name`, which has $renamed; openuiExportSpec reads the options through their Kotlin getter. Name a `val` of your module that returns them instead.")
                     owner == null -> log.error("OpenUI: $option names `$name`, whose class could not be worked out; name a `val` of your module that returns them instead.")
                     else -> writeExportedPromptOptions(owner.replace('/', '.') + "." + p.simpleName.asString(), Dependencies(true))
@@ -135,7 +139,8 @@ internal fun OpenUIProcessor.promptOptionsFromOption(resolver: Resolver) {
     if (named.isEmpty()) return
     // The ones of the right type win over a same-named function or constant elsewhere in the module.
     val typed = named.filterIsInstance<KSPropertyDeclaration>().map { it to it.type.resolve() }
-    val options = typed.filter { (_, t) -> t.qn() == type }.map { it.first }
+    // One whose type is not resolved yet (it names a generated declaration) may be the options too.
+    val options = typed.filter { (_, t) -> t.qn() == type }.map { it.first }.ifEmpty { typed.filter { (_, t) -> t.isError }.map { it.first } }
     if (options.size > 1) {
         log.error("OpenUI: $option names ${options.size} declarations (${options.joinToString { "`${it.qualifiedName?.asString()}`" }}); give the full name of one.", options[1])
         return
@@ -153,7 +158,7 @@ internal fun OpenUIProcessor.promptOptionsFromOption(resolver: Resolver) {
             val t = typed.first { it.first === d }.second
             when {
                 // Its type names a generated declaration: written in finish(), with the reference worked out now.
-                t.isError -> pendingPromptOptions = jvmReference(d, "the prompt options")
+                t.isError -> { pendingPromptOptions = jvmReference(d, "the prompt options"); pendingPromptOptionsFile = d.containingFile }
                 // Aggregating: after any change the file is reprocessed, so a name found nowhere is really missing.
                 t.qn() == type -> jvmReference(d, "the prompt options")?.let {
                     writeExportedPromptOptions(it, Dependencies(true, *listOfNotNull(d.containingFile).toTypedArray()))
@@ -173,7 +178,8 @@ internal fun OpenUIProcessor.finishPromptOptions() {
         return
     }
     if (exportedPromptOptions != null) return
-    pendingPromptOptions?.let { writeExportedPromptOptions(it, Dependencies(true)); return }
+    // With its file, as above: an incremental build then reprocesses the file and writes the reference again.
+    pendingPromptOptions?.let { writeExportedPromptOptions(it, Dependencies(true, *listOfNotNull(pendingPromptOptionsFile).toTypedArray())); return }
     // A test compilation sees the option too, with the prompt options in main.
     if (promptOptionsDeclared || compilation != "main") return
     // A warning, as for the library: another variant's source set may declare them (`src/debug`).
