@@ -36,7 +36,7 @@
     "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck"
   },
   "dependencies": {
-    "@openuidev/react-components": "workspace:>=0.0.6",
+    "@openuidev/react-components": "workspace:~",
     "clsx": "^2.1.1",
     "katex": "^0.16.44",
     "lucide-react": "^0.562.0"

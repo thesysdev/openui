@@ -611,7 +611,7 @@ importers:
   packages/libraries/intelligent-ui:
     dependencies:
       '@openuidev/react-components':
-        specifier: workspace:>=0.0.6
+        specifier: workspace:~
         version: link:../../react-components
       clsx:
         specifier: ^2.1.1
