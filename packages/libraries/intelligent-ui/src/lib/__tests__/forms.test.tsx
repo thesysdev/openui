@@ -217,6 +217,29 @@ root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistan
     expect(form.events).toHaveLength(1);
   });
 
+  it("sends a corrected page value a moment later, and a counted click each time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ui = mount(`root = Col([Input("", "Name"), Button("Send", @ToAssistant("go"))])`);
+    ui.type(ui.inputs()[0], "A");
+    await ui.click("Send");
+    later(100);
+    await ui.click("Send");
+    later(100);
+    ui.type(ui.inputs()[0], "B");
+    await ui.click("Send");
+    expect(ui.sent()).toEqual([
+      ["go", { Name: { value: "A" } }],
+      ["go", { Name: { value: "B" } }],
+    ]);
+    const counter = mount(
+      `$n = 0\nroot = Col([Button("Go", Action([@Set($n, $n + 1), @ToAssistant("go")]))])`,
+    );
+    await counter.click("Go");
+    later(100);
+    await counter.click("Go");
+    expect(counter.events).toHaveLength(2);
+  });
+
   it("sends every step's answers from the last step of a wizard", async () => {
     const ui = mount(
       `$step = 1\nroot = Card([$step == 1 ? Form([Input("", "Your name"), Button("Next", @Set($step, 2))]) : null, $step == 2 ? Form([Input("", "Email"), Button("Submit", @ToAssistant("done"))]) : null])`,
