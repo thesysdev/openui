@@ -72,9 +72,11 @@ import {
   PreviewDescription,
   PreviewError,
   PreviewLoader,
+  PreviewRefusal,
   PreviewTitle,
   Provenance,
   ProvenanceToggle,
+  Refusal,
   RegionProvider,
 } from "./slots";
 import { useQueryResultCache } from "./useQueryResultCache";
@@ -376,15 +378,19 @@ export function ArtifactRendererRoot({
   }, []);
 
   // ── Errors and retry ──
+  // The model wrote no artifact: what it said, from the stream, else the response says so (its
+  // stream expires, so the read that finds nothing after that isn't an error either).
+  const refusal = stream.refusal ?? (reference?.status === "refused" ? "" : null);
   // The artifact's own error is the stream's, as is, so it keeps its identity
   // across renders. It wins over a failed data tool.
-  const artifactError = noResponse
-    ? null
-    : !id && !ownStorage
-      ? NO_ID_ERROR
-      : isDeleted
-        ? DELETED_ERROR
-        : stream.error;
+  const artifactError =
+    noResponse || refusal !== null
+      ? null
+      : !id && !ownStorage
+        ? NO_ID_ERROR
+        : isDeleted
+          ? DELETED_ERROR
+          : stream.error;
   const [failedTool, failedMessage] = Object.entries(toolErrors)[0] ?? [];
   const error = useMemo<ArtifactError | OpenUIError | null>(
     () =>
@@ -432,14 +438,15 @@ export function ArtifactRendererRoot({
   const isPending = useBuildPending({
     noResponse,
     hasContent: !!program,
-    failed: artifactError !== null,
+    failed: artifactError !== null || refusal !== null,
     isStreaming: stream.isStreaming,
     hasStep: stream.step !== undefined,
   });
 
   // ── State for useArtifactRenderer() ──
   const isEditing = useIsEditing(stream.isStreaming, !!program);
-  const isStreaming = stream.isStreaming;
+  // A refused artifact's stream replays its start for a moment: that's not a build.
+  const isStreaming = refusal === null && stream.isStreaming;
   const isFetching = inFlight > 0;
   // A rename from useArtifactUpdate reaches the cache before the stream.
   const name = cachedTitle ?? stream.title ?? reference?.title;
@@ -457,6 +464,7 @@ export function ArtifactRendererRoot({
     isEditing,
     justUpdated: stream.justUpdated,
     error,
+    refusal,
     retry,
     isOpen,
     open,
@@ -825,6 +833,7 @@ export const slots = {
   PreviewDescription,
   PreviewLoader,
   PreviewError,
+  PreviewRefusal,
   Chrome,
   ChromeTitle,
   ChromeLoader,
@@ -836,5 +845,6 @@ export const slots = {
   Pending,
   Loading,
   Error: ErrorSlot,
+  Refusal,
   Provenance,
 };

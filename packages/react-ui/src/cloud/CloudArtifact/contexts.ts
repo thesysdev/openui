@@ -32,6 +32,11 @@ export interface ArtifactRendererState extends Pick<ArtifactSummary, "isOwner" |
   justUpdated: boolean;
   /** Why the artifact can't be shown (`source: "artifact"`), or a data tool's failure (`source: "query"`). */
   error: ArtifactError | OpenUIError | null;
+  /**
+   * The model wrote no artifact: what it said instead (`""` when that's no longer known). Not an
+   * error, and there's nothing to open. `null` otherwise.
+   */
+  refusal: string | null;
   /** Retries what failed. Undefined when there's nothing to retry. */
   retry?: () => void;
   /** Whether the artifact is open from its preview. */

@@ -46,9 +46,9 @@ describe("CloudApi request and send", () => {
     [{ error: { message: "Not yours", code: "not_found" } }, "Not yours", "not_found"],
     [{ error: { message: "Busy", type: "edit_conflict" } }, "Busy", "edit_conflict"],
     [
-      { error: { message: "No program", type: "NO_PROGRAM", code: "422" } },
-      "No program",
-      "NO_PROGRAM",
+      { error: { message: "No dashboard", type: "DASHBOARD_NOT_GENERATED", code: "422" } },
+      "No dashboard",
+      "DASHBOARD_NOT_GENERATED",
     ],
     [{ message: "Slow down" }, "Slow down", "http_error"],
     ["<html>", "OpenUI Cloud request failed: HTTP 404", "http_error"],

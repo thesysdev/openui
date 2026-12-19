@@ -46,6 +46,9 @@ export function RegionProvider({ region, children }: { region: Region; children:
   return <RegionContext.Provider value={value}>{children}</RegionContext.Provider>;
 }
 
+/** A refusal's text when what the model said is no longer known. */
+const NOT_CREATED = "Not created";
+
 const Spinner = () => (
   <LoaderCircle className={clsx(styles.spinner, names.spinner)} size={14} aria-hidden />
 );
@@ -94,6 +97,8 @@ export function Preview({ title, description, kind, className, children }: Previ
         className={clsx(styles.preview, names.preview, className)}
         onClick={state.isOpen ? state.close : state.open}
         aria-expanded={state.isOpen}
+        // Nothing was made, so there's nothing to open.
+        disabled={state.refusal !== null}
       >
         <span className={clsx(styles.previewText, names.previewText)}>
           <PreviewTitle />
@@ -104,8 +109,9 @@ export function Preview({ title, description, kind, className, children }: Previ
             </span>
             <PreviewLoader />
             <PreviewError />
+            <PreviewRefusal />
             {/* Loaded: Ready, or Updated for a few seconds after an edit lands. */}
-            {!state.isLoading && !state.error && (
+            {!state.isLoading && !state.error && state.refusal === null && (
               <span className={clsx(styles.tag, styles.tagSuccess, names.tag)} role="status">
                 <span className={clsx(styles.dot, styles.dotSuccess)} aria-hidden />
                 {state.justUpdated ? "Updated" : "Ready"}
@@ -194,6 +200,24 @@ export function PreviewError({ message, children }: ErrorProps) {
     >
       <span className={clsx(styles.dot, styles.dotDanger)} aria-hidden />
       <span className={styles.loaderText}>{message ?? "Failed"}</span>
+    </span>
+  );
+}
+
+/** The card's grey tag when the model wrote no artifact: what it said instead. Not an error. */
+export function PreviewRefusal({ message, children }: ErrorProps) {
+  const inside = useInRegion("preview");
+  const state = useArtifactRenderer();
+  if (!inside || state.refusal === null) return null;
+  if (children !== undefined) return <>{children}</>;
+  const text = message ?? (state.refusal || NOT_CREATED);
+  return (
+    <span
+      className={clsx(styles.tag, styles.tagNeutral, names.previewRefusal)}
+      role="status"
+      title={text}
+    >
+      <span className={styles.loaderText}>{text}</span>
     </span>
   );
 }
@@ -401,6 +425,7 @@ export function Content({ className, children }: PartProps) {
               <Pending />
               <Loading />
               <ErrorSlot />
+              <Refusal />
             </>
           ) : (
             children
@@ -521,6 +546,19 @@ function ErrorSlot({ title, message, children }: ErrorProps) {
 }
 
 export { ErrorSlot as Error };
+
+/** When the model wrote no artifact: what it said instead, in the middle. Not an error. */
+export function Refusal({ message, children }: ErrorProps) {
+  const inside = useInRegion("content");
+  const state = useArtifactRenderer();
+  if (!inside || state.refusal === null) return null;
+  if (children !== undefined) return <>{children}</>;
+  return (
+    <div className={clsx(styles.refusal, styles.errorEmpty, names.refusal)} role="status">
+      {message ?? (state.refusal || `${NOT_CREATED}.`)}
+    </div>
+  );
+}
 
 export interface ProvenanceProps extends SourcesOptions {
   children?: ReactNode;

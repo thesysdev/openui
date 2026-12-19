@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Play } from "lucide-react";
 import { Button } from "../../components/Button";
 import { useArtifactRenderer } from "../CloudArtifact/contexts";
-import { PreviewError, PreviewLoader, PreviewTitle } from "../CloudArtifact/slots";
+import { PreviewError, PreviewLoader, PreviewRefusal, PreviewTitle } from "../CloudArtifact/slots";
 import { names, styles } from "./agentInterface.styles";
 
 /** A thumbnail of a dashboard, like the slides and report ones. */
@@ -31,12 +31,18 @@ export function DashboardIllustration() {
 
 /** The card in the chat, laid out like the slides and report cards. */
 export function DashboardCard({ label }: { label: string }) {
-  const { isOpen, open, close, isPending, isStreaming } = useArtifactRenderer();
+  const { isOpen, open, close, isPending, isStreaming, refusal } = useArtifactRenderer();
   const building = isPending || isStreaming;
+  // The model wrote no dashboard: nothing to open.
+  const refused = refusal !== null;
   const toggle = isOpen ? close : open;
   return (
     <div className={styles.cardContainer}>
-      <div className={clsx(styles.card, names.card)} onClick={toggle} role="presentation">
+      <div
+        className={clsx(styles.card, names.card)}
+        onClick={refused ? undefined : toggle}
+        role="presentation"
+      >
         <DashboardIllustration />
         <div className={clsx(styles.cardBody, names.cardBody)}>
           <PreviewTitle />
@@ -45,20 +51,23 @@ export function DashboardCard({ label }: { label: string }) {
             {/* A build's feed takes its own line; a loader pill sits beside the label. */}
             {!building && <PreviewLoader />}
             <PreviewError />
+            <PreviewRefusal />
           </span>
           {building && <PreviewLoader />}
         </div>
-        <Button
-          size="small"
-          iconLeft={<Play />}
-          aria-expanded={isOpen}
-          onClick={(event) => {
-            event.stopPropagation();
-            toggle();
-          }}
-        >
-          View
-        </Button>
+        {!refused && (
+          <Button
+            size="small"
+            iconLeft={<Play />}
+            aria-expanded={isOpen}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggle();
+            }}
+          >
+            View
+          </Button>
+        )}
       </div>
     </div>
   );
