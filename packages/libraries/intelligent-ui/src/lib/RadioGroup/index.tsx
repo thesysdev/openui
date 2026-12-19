@@ -15,10 +15,13 @@ export const RadioGroup = defineComponent({
     const fieldName = useFieldName(props.label, statementId, "Choice");
     const field = useField(fieldName, props.value);
     const value = field.value == null ? "" : String(field.value);
-    const rules = useFieldRules(fieldName, props.rules, value);
+    const options = choiceList(props.options);
+    // A value whose option is gone shows nothing checked, so the rules read it as empty.
+    const shown = options.some((o) => o.value === value) ? value : "";
+    const rules = useFieldRules(fieldName, props.rules, shown);
     return (
       <RadioGroupView
-        options={choiceList(props.options)}
+        options={options}
         value={value}
         onChange={(next) => {
           rules.clear();
