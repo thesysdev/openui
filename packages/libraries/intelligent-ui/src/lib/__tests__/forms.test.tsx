@@ -396,3 +396,18 @@ it("shows and sends a number set from outside over an unreadable draft", async (
   ui.type(ui.inputs()[0], "");
   expect(ui.inputs()[0].value).toBe("");
 });
+
+it("reads commas only as thousands separators in a number field", async () => {
+  const typed = async (text: string) => {
+    const ui = mount(
+      'root = Form([Input("", "Amount", "number"), Button("Send", @ToAssistant("go"))])',
+    );
+    ui.type(ui.inputs()[0], text);
+    await ui.click("Send");
+    return ui.sent().map(([, state]) => state);
+  };
+  expect(await typed("12,345.67")).toEqual([{ root: { Amount: { value: 12345.67 } } }]);
+  expect(await typed("1,00,000")).toEqual([{ root: { Amount: { value: 100000 } } }]);
+  expect(await typed("2,50")).toEqual([]);
+  expect(await typed("1,2,3")).toEqual([]);
+});

@@ -11,8 +11,11 @@ import { InputSchema } from "./schema";
 
 export * from "./schema";
 
-/** A typed number: plain decimals and exponents, with thousands commas; not "0x40" or "Infinity". */
+const GROUPED = /^[+-]?(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d*)?$/;
+
+/** A typed number: plain decimals and exponents, with thousands commas; not "2,50", "0x40" or "Infinity". */
 const readNumber = (text: string) => {
+  if (text.includes(",") && !GROUPED.test(text.trim())) return NaN;
   const plain = text.replace(/,/g, "").trim();
   return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(plain) ? Number(plain) : NaN;
 };
