@@ -31,6 +31,25 @@ function isCompositeSchema(s: Record<string, unknown>): boolean {
   return "$ref" in s || "anyOf" in s || "oneOf" in s || "allOf" in s;
 }
 
+/**
+ * The options of an `anyOf`/`oneOf` whose members are all scalar/enum leaves
+ * or `null` (`number | null`, `string | number`); undefined for any other shape.
+ */
+function scalarUnionOptions(s: Record<string, unknown>): ScalarTypeInfo[] | undefined {
+  const options = s["anyOf"] ?? s["oneOf"];
+  if (!Array.isArray(options) || options.length === 0) return undefined;
+  const leaves: ScalarTypeInfo[] = [];
+  for (const o of options) {
+    if (!o || typeof o !== "object" || isCompositeSchema(o)) return undefined;
+    const leaf = getScalarTypeInfo(o);
+    if (leaf.expectedType == null && leaf.enumValues == null && o.type !== "null") {
+      return undefined;
+    }
+    leaves.push(leaf);
+  }
+  return leaves;
+}
+
 /** Scalar type/enum info extracted from a JSON Schema leaf, for describeTypeMismatch. */
 interface ScalarTypeInfo {
   /** Scalar leaf type, when the property is a plain string/number/boolean. */
@@ -337,6 +356,36 @@ function validateArrayValue(
 }
 
 /**
+ * Validate a value against a union of scalar leaves: it passes when any option
+ * accepts it. Enum options accept anything while streaming, as in validateLeafValue.
+ */
+function validateScalarUnionValue(
+  value: unknown,
+  options: ScalarTypeInfo[],
+  component: string,
+  path: string,
+  ctx: MaterializeCtx,
+): boolean {
+  const element = isElementNode(value);
+  const accepted =
+    !element &&
+    options.some((o) =>
+      o.enumValues ? ctx.partial || !checkTypeMismatch(value, o) : o.expectedType === typeof value,
+    );
+  if (accepted) return false;
+  pushValidationIssue(ctx, component, path, {
+    code: "type-mismatch",
+    expected: options
+      .map(
+        (o) => o.enumValues?.map((v) => JSON.stringify(v)).join(" | ") ?? o.expectedType ?? "null",
+      )
+      .join(" | "),
+    actual: element ? `component "${value.typeName}"` : jsType(value),
+  });
+  return true;
+}
+
+/**
  * Validate a scalar/enum leaf. Enum membership defers while streaming — a
  * partial literal may still complete toward a valid member; scalar type
  * checks stay on (a wrong type won't become right with more input).
@@ -388,6 +437,8 @@ export function validateSchemaValue(
   if (value == null) return value;
   // Dynamic runtime expressions ($var, builtins) resolve later — don't flag.
   if (isASTNode(value)) return value;
+  const union = scalarUnionOptions(s);
+  if (union) return validateScalarUnionValue(value, union, component, path, ctx) ? INVALID : value;
   // Child components: only their position is checked here.
   if (isElementNode(value)) {
     return validateElementPosition(value, s, component, path, ctx) ? INVALID : value;
