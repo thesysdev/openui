@@ -41,9 +41,17 @@ async def test_reads_the_api_key_on_each_call(
         ),
         (
             422,
-            {"json": {"error": {"type": "NO_PROGRAM", "code": "422", "message": "No program"}}},
-            "NO_PROGRAM",
-            "No program",
+            {
+                "json": {
+                    "error": {
+                        "type": "DASHBOARD_NOT_GENERATED",
+                        "code": "422",
+                        "message": "No dashboard",
+                    }
+                }
+            },
+            "DASHBOARD_NOT_GENERATED",
+            "No dashboard",
         ),
         (400, {"json": {"message": "Bad thing"}}, "http_error", "Bad thing"),
         (500, {"text": "<html>oops</html>"}, "http_error", "OpenUI Cloud request failed: HTTP 500"),
