@@ -7,8 +7,9 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
+import { chatDataTools } from "../../../lib/chat-tools";
 import { baseUrl, dashboards, userId } from "../../../lib/openui";
-import { chatPrompt } from "../../../lib/prompt";
+import { chatPrompt, openDashboardPrompt } from "../../../lib/prompt";
 
 export const runtime = "nodejs";
 
@@ -17,29 +18,41 @@ export const maxDuration = 300;
 
 export async function POST(request: Request) {
   // assistant-ui sends the whole thread; the browser keeps it.
-  const { messages } = (await request.json()) as { messages: UIMessage[] };
+  const { messages, dashboard } = (await request.json()) as {
+    messages: UIMessage[];
+    dashboard?: { id: string; name?: string };
+  };
   const apiKey = process.env.THESYS_API_KEY;
-  if (!apiKey) throw new Error("Set THESYS_API_KEY in .env.local, then restart.");
+  // The chat shows a failed response's body as the error.
+  if (!apiKey)
+    return new Response("Set THESYS_API_KEY in .env.local, then restart.", { status: 500 });
 
   // The chat runs on OpenUI Gateway's Chat Completions API, with the same key as the dashboards.
   const gateway = createOpenAI({ apiKey, baseURL: `${baseUrl}/v1` });
-  // create_dashboard, edit_dashboard and get_dashboard, as this user. Streamed, so the card opens
-  // the dashboard as soon as it has an id; the request's signal stops a build when the chat ends.
-  const tools = await dashboards.tools(
+  // Streamed, so the card opens the dashboard once it has an id; the signal stops a build.
+  const dashboardTools = await dashboards.tools(
     { userId: userId() },
     { stream: true, signal: request.signal },
   );
+  const tools = {
+    ...chatDataTools(userId(), request.signal),
+    ...dashboardTools,
+  };
 
   const result = streamText({
     model: gateway.chat(process.env.OPENUI_MODEL || "google/gemini-4-neon-free"),
-    system: chatPrompt,
+    system: chatPrompt + (dashboard ? openDashboardPrompt(dashboard) : ""),
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    // Calls the dashboard tools the model asks for, then lets it reply.
-    stopWhen: stepCountIs(4),
+    stopWhen: stepCountIs(10),
     abortSignal: request.signal,
   });
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream, tools }),
+    stream: toUIMessageStream({
+      stream: result.stream,
+      tools,
+      // Pass the real error (for example a rejected key) to the chat instead of the SDK's generic text.
+      onError: (error) => (error instanceof Error ? error.message : String(error)),
+    }),
   });
 }

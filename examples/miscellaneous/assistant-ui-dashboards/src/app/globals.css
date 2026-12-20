@@ -3,7 +3,10 @@
 @import "tw-shimmer";
 
 /* shadcn/ui's theme tokens (neutral) for the chat. Dashboards bring @openuidev/dashboard-library's
-   theme. Dark mode follows the system. */
+   theme. The example is light only, so Tailwind's dark: variant only applies under a .dark class,
+   which nothing sets. */
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -73,41 +76,16 @@
   --sidebar-border: oklch(0.922 0 0);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.185 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.623 0.214 259.815);
-    --sidebar: oklch(0.175 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-  }
-}
-
 @layer base {
   * {
     @apply border-border;
   }
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+  html,
+  body {
+    height: 100%;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
