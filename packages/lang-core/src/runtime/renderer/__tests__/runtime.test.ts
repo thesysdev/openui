@@ -643,6 +643,28 @@ describe("a $var holding an object with a `value` key", () => {
     msg.unmount();
   });
 
+  it("reads whole a $var declared as an object holding only a value key", () => {
+    const only = [
+      "$only = {value: 5}",
+      'root = Stack([Text("" + $only.value), Button("Set", @Set($only, {value: 7}))])',
+    ].join("\n");
+    const msg = createHeadlessRenderer({});
+    msg.update(inputs({ response: only }));
+    expect(child(msg.tree()!.root, 0).props.text).toBe("5");
+    expect(msg.view()!.getFieldValue(undefined, "$only")).toEqual({ value: 5 });
+    msg.update(inputs({ response: only, initialState: { $only: { value: 9 } } }));
+    expect(child(msg.tree()!.root, 0).props.text).toBe("9");
+    msg.unmount();
+  });
+
+  it("still unwraps a restored wrapper on a $var declared as a list", () => {
+    const msg = createHeadlessRenderer({});
+    const list = '$tags = []\nroot = Stack([Text("" + @Count($tags))])';
+    msg.update(inputs({ response: list, initialState: { $tags: { value: ["a"] } } }));
+    expect(msg.view()!.getFieldValue(undefined, "$tags")).toEqual(["a"]);
+    msg.unmount();
+  });
+
   it("still unwraps a page-level form field", () => {
     const msg = createHeadlessRenderer({});
     msg.update(inputs({ response: program, initialState: { city: { value: "Pune" } } }));

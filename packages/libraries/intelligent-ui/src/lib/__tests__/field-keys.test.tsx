@@ -279,3 +279,14 @@ it("reads a currency written as a phrase, such as Japanese yen", () => {
   expect(format("euros")).toBe("€1,250.00");
   expect(format("JPY")).toBe("¥1,250");
 });
+
+it("reads whole a $variable declared as an object with only a value key", async () => {
+  const response = `$only = {value: 5}
+root = Col([Text("got=" + $only.value), Button("Set", @Set($only, {value: 7}))])`;
+  const view = mount(response);
+  expect(view.container.textContent).toContain("got=5");
+  await view.click("Set");
+  expect(view.container.textContent).toContain("got=7");
+  const restored = mount(response, { $only: { value: 9 } });
+  expect(restored.container.textContent).toContain("got=9");
+});

@@ -38,15 +38,16 @@ function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
-/** A `$variable` an object of its own, `{value: 5, unit: "kg"}`, is read whole; a field's wrapper is unwrapped. */
-function readStored(store: Store, name: string): unknown {
+/** A `$variable` holding an object of its own is read whole; a field's wrapper is unwrapped. */
+function readStored(store: Store, name: string, declared?: unknown): unknown {
   const stored = store.get(name);
-  const own =
-    /^\$[A-Za-z_]\w*$/.test(name) &&
-    !!stored &&
-    typeof stored === "object" &&
-    Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
-  return own ? stored : unwrapFieldValue(stored);
+  if (!/^\$[A-Za-z_]\w*$/.test(name) || !stored || typeof stored !== "object") {
+    return unwrapFieldValue(stored);
+  }
+  const extra = Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
+  // `$item = {value: 5}`: declared as an object, and a live wrapper always has componentType.
+  const object = !!declared && typeof declared === "object" && !Array.isArray(declared);
+  return extra || (object && !("componentType" in stored)) ? stored : unwrapFieldValue(stored);
 }
 
 export interface UseOpenUIStateOptions {
@@ -150,6 +151,8 @@ export function useOpenUIState(
       return null;
     }
   }, [sp, bundle.program, bundle.error, isStreaming]);
+  const declaredRef = useRef(result?.stateDeclarations);
+  declaredRef.current = result?.stateDeclarations;
 
   // ─── Store (holds everything: $bindings + form fields) ───
   const store = useMemo<Store>(() => createStore(), []);
@@ -204,7 +207,7 @@ export function useOpenUIState(
             read: () =>
               evaluate(expression, {
                 functions,
-                getState: (key) => readStored(store, key),
+                getState: (key) => readStored(store, key, declaredRef.current?.[key]),
                 resolveRef: () => null,
               }),
           },
@@ -233,7 +236,7 @@ export function useOpenUIState(
   // ─── Build EvaluationContext ───
   const evaluationContext = useMemo<EvaluationContext>(
     () => ({
-      getState: (name: string) => readStored(store, name),
+      getState: (name: string) => readStored(store, name, declaredRef.current?.[name]),
       resolveRef: (name: string) => {
         const mutResult = queryManager.getMutationResult(name);
         if (mutResult) return mutResult;
@@ -308,7 +311,7 @@ export function useOpenUIState(
   // ─── getFieldValue ───
   const getFieldValue = useCallback(
     (formName: string | undefined, name: string) => {
-      if (!formName) return readStored(store, name);
+      if (!formName) return readStored(store, name, declaredRef.current?.[name]);
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);

@@ -16,15 +16,16 @@ export function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
-/** A `$variable` an object of its own, `{value: 5, unit: "kg"}`, is read whole; a field's wrapper is unwrapped. */
-export function readStored(store: Store, name: string): unknown {
+/** A `$variable` holding an object of its own is read whole; a field's wrapper is unwrapped. */
+export function readStored(store: Store, name: string, declared?: unknown): unknown {
   const stored = store.get(name);
-  const own =
-    /^\$[A-Za-z_]\w*$/.test(name) &&
-    !!stored &&
-    typeof stored === "object" &&
-    Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
-  return own ? stored : unwrapFieldValue(stored);
+  if (!/^\$[A-Za-z_]\w*$/.test(name) || !stored || typeof stored !== "object") {
+    return unwrapFieldValue(stored);
+  }
+  const extra = Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
+  // `$item = {value: 5}`: declared as an object, and a live wrapper always has componentType.
+  const object = !!declared && typeof declared === "object" && !Array.isArray(declared);
+  return extra || (object && !("componentType" in stored)) ? stored : unwrapFieldValue(stored);
 }
 
 type GetFieldValue = (formName: string | undefined, name: string) => unknown;
@@ -47,10 +48,11 @@ interface FieldAccess {
 export function createFieldAccess(
   store: Store,
   onStateUpdate: () => ((state: Record<string, unknown>) => void) | undefined,
+  declared: (name: string) => unknown = () => undefined,
 ): FieldAccess {
   return {
     getFieldValue(formName, name) {
-      if (!formName) return readStored(store, name);
+      if (!formName) return readStored(store, name, declared(name));
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);
