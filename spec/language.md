@@ -500,7 +500,6 @@ A **fatal** error means nothing renders. Any other error leaves the rest of the 
 | `inline-reserved` | parser | `Query` or `Mutation` in a value position | Expression evaluates to nothing |
 | `unknown-function` | parser | `@Name` is not a built-in, an action, or a custom function | The call evaluates to null. The statement is kept |
 | `query-cycle` | parser | Queries read each other's results (section 6.1) | The queries in the cycle do not run and keep their defaults |
-| `depth-limit` | parser | A statement nests deeper than 256 levels (arrays, unary operators, operator chains) | The statement is dropped. The rest renders |
 | `no-root` | parser, runtime | No usable entry (section 2.2), stream complete. `runtime` when a `root` expression such as a ternary gives no component | Non-fatal when the fallback entry renders. Fatal otherwise |
 | `parse-failed` | parser | The response has text but yields no statements | Fatal |
 | `parse-exception` | parser | The parser itself failed | Fatal. The client MUST catch it |

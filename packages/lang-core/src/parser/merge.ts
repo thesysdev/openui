@@ -4,7 +4,7 @@
 
 import type { ASTNode } from "./ast";
 import { walkAST } from "./ast";
-import { ExpressionDepthError, parseExpression } from "./expressions";
+import { parseExpression } from "./expressions";
 import { tokenize } from "./lexer";
 import { stripFences } from "./parser";
 import { split } from "./statements";
@@ -15,21 +15,11 @@ interface ParsedStatement {
   raw: string;
 }
 
-/** A statement nested past the depth limit has no usable AST; the merge keeps its text as is. */
-function parseOrNull(tokens: Parameters<typeof parseExpression>[0]): ASTNode {
-  try {
-    return parseExpression(tokens);
-  } catch (e) {
-    if (e instanceof ExpressionDepthError) return { k: "Null" };
-    throw e;
-  }
-}
-
 /** Split with the parser's own `split()` and keep each statement's source text. */
 function parseStatements(input: string): ParsedStatement[] {
   return split(tokenize(input)).map((stmt) => ({
     id: stmt.id,
-    ast: parseOrNull(stmt.tokens),
+    ast: parseExpression(stmt.tokens),
     raw: input.slice(stmt.start, stmt.end).trimEnd(),
   }));
 }

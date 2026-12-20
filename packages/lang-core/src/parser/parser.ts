@@ -25,7 +25,7 @@ import {
   type QueryStatementInfo,
   type ValidationError,
 } from "./types";
-import { buildValidationError, getSchemaDefaultValue, pushValidationIssue } from "./validation";
+import { getSchemaDefaultValue, pushValidationIssue } from "./validation";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Result building
@@ -137,9 +137,13 @@ function parseStatement(raw: RawStmt, dropped: ValidationError[]): Statement | u
     return classifyStatement(raw, parseExpression(raw.tokens));
   } catch (e) {
     if (!(e instanceof ExpressionDepthError)) throw e;
-    dropped.push(
-      buildValidationError("", "", { code: "depth-limit", limit: MAX_EXPRESSION_DEPTH }, raw.id),
-    );
+    dropped.push({
+      code: "depth-limit",
+      component: "",
+      path: "",
+      message: `Statement nests deeper than ${MAX_EXPRESSION_DEPTH} levels. The statement is dropped`,
+      statementId: raw.id,
+    });
     return undefined;
   }
 }

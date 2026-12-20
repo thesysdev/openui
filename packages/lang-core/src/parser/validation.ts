@@ -5,7 +5,6 @@ import {
   type MaterializeCtx,
   type ParamDef,
   type ScalarParamType,
-  type ValidationError,
 } from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -140,7 +139,6 @@ export type ValidationIssue =
   | { code: "excess-args"; declared: number; got: number }
   | { code: "unknown-function" }
   | { code: "query-cycle"; cycle: string[] }
-  | { code: "depth-limit"; limit: number }
   | { code: "no-root"; reason: "missing" | "not-component" | "fallback" };
 
 function validationMessage(component: string, path: string, issue: ValidationIssue): string {
@@ -161,8 +159,6 @@ function validationMessage(component: string, path: string, issue: ValidationIss
       return `Unknown function "@${component}": not a built-in or action step. The call evaluates to null`;
     case "query-cycle":
       return `Queries ${issue.cycle.join(", ")} read each other's results, so none of them can run first. They do not run`;
-    case "depth-limit":
-      return `Statement nests deeper than ${issue.limit} levels. The statement is dropped`;
     case "no-root":
       if (issue.reason === "not-component") return "root does not evaluate to a component";
       if (issue.reason === "fallback") {
@@ -174,24 +170,6 @@ function validationMessage(component: string, path: string, issue: ValidationIss
   }
 }
 
-/** Build a validation error, deriving its message from the structured issue. */
-export function buildValidationError(
-  component: string,
-  path: string,
-  issue: ValidationIssue,
-  statementId?: string,
-): ValidationError {
-  return {
-    code: issue.code,
-    component,
-    path,
-    message: validationMessage(component, path, issue),
-    statementId,
-    ...(issue.code === "no-root" &&
-      issue.reason === "fallback" && { severity: "warning" as const }),
-  };
-}
-
 /** Append a validation error, deriving its message from the structured issue. */
 export function pushValidationIssue(
   ctx: MaterializeCtx,
@@ -199,7 +177,15 @@ export function pushValidationIssue(
   path: string,
   issue: ValidationIssue,
 ): void {
-  ctx.errors.push(buildValidationError(component, path, issue, ctx.currentStatementId));
+  ctx.errors.push({
+    code: issue.code,
+    component,
+    path,
+    message: validationMessage(component, path, issue),
+    statementId: ctx.currentStatementId,
+    ...(issue.code === "no-root" &&
+      issue.reason === "fallback" && { severity: "warning" as const }),
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
