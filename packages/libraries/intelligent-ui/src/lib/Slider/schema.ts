@@ -2,7 +2,7 @@ import { reactive } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 
 export const SliderSchema = z.object({
-  value: reactive(z.number()),
+  value: reactive(z.number().optional()),
   min: z.number(),
   max: z.number(),
   step: z.number().optional(),
