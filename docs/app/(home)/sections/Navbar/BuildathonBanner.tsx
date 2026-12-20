@@ -8,6 +8,7 @@ import shiro from "./shiro-match.png";
 
 // 11:59 PM Pacific on Dec 20 and Dec 21, matching the buildathon config.
 const entriesClose = Date.parse("2026-12-20T23:59:00-08:00");
+const countdownStarts = entriesClose - 24 * 60 * 60 * 1000;
 const votingCloses = Date.parse("2026-12-21T23:59:00-08:00");
 const tracking = "?utm_source=openui&utm_medium=banner&utm_campaign=burn_the_chat";
 const eventUrl = "https://www.burnthechat.com/";
@@ -73,7 +74,9 @@ export function BuildathonBanner({ titleFont }: { titleFont: string }) {
       <span className={`${titleFont} ${styles.title}`}>
         Burn the <span className={styles.chat}>Chat</span>
       </span>
-      {now !== null && !closed && <TimeSlots ms={deadline - now} voting={voting} />}
+      {now !== null && now >= countdownStarts && !closed && (
+        <TimeSlots ms={deadline - now} voting={voting} />
+      )}
       <span className={styles.cta}>
         {action}
         <ArrowUpRight size={15} strokeWidth={2.5} aria-hidden />
