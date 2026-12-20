@@ -370,3 +370,32 @@ a = Title("y")`;
     expect(titleText(sp.push(`")\n`))).toBe("y");
   });
 });
+
+describe("nesting depth limit", () => {
+  const deep: Record<string, string> = {
+    brackets: "[".repeat(5000) + "]".repeat(5000),
+    unaryMinus: "-".repeat(20000) + "1",
+    plusChain: Array(50000).fill("1").join(" + "),
+  };
+
+  for (const [kind, expr] of Object.entries(deep)) {
+    it(`parse() drops a too-deep ${kind} statement and keeps the rest`, () => {
+      const result = parse(`root = Stack([t])\nt = Title("hello")\nbad = ${expr}\n`, schema);
+      expect(result.root?.typeName).toBe("Stack");
+      const err = result.meta.errors.find((e) => e.code === "depth-limit");
+      expect(err?.statementId).toBe("bad");
+    });
+
+    it(`stream push() drops a too-deep ${kind} statement and keeps the rest`, () => {
+      const sp = createStreamParser(schema);
+      const result = sp.push(`root = Stack([t])\nt = Title("hello")\nbad = ${expr}\n`, true);
+      expect(result.root?.typeName).toBe("Stack");
+      expect(result.meta.errors.some((e) => e.code === "depth-limit")).toBe(true);
+    });
+  }
+
+  it("still parses moderate nesting", () => {
+    const result = parse(`root = Stack(${"[".repeat(100)}${"]".repeat(100)})`, schema);
+    expect(result.meta.errors.some((e) => e.code === "depth-limit")).toBe(false);
+  });
+});
