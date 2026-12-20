@@ -3,7 +3,7 @@
 Render the interfaces a model writes, natively, while it streams them. The model replies in OpenUI
 Lang (`root = Screen([...])`); this package parses each partial reply, runs its state, forms,
 actions and tool queries, draws it with your components, and tells you what the user did. It
-follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.0.
+follows `@openuidev/react-lang` 1.3. iOS 17+, macOS 14+, Swift 6.4 (Xcode 27+). Version 1.3.1.
 
 Products: `OpenUI` (the SwiftUI runtime and the macros; apps link this) and `OpenUILang` (the
 parser and headless runtime, a port of `@openuidev/lang-core` 1.3). The API matches the Android
@@ -12,12 +12,12 @@ SDK's; both export the same spec and prompt for one library (`Tests/SharedFixtur
 ## Install
 
 ```swift
-dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.0")],
+dependencies: [.package(url: "https://github.com/thesysdev/openui", from: "1.3.1")],
 // target dependencies:
 .product(name: "OpenUI", package: "openui"),
 ```
 
-In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.0`. The macros are a compiler
+In Xcode: File > Add Package Dependencies, enter the URL, pick Up to Next Major from `1.3.1`. The macros are a compiler
 plugin built from swift-syntax (Apple's prebuilt for the accepted versions, 604 up to 700); nothing
 of it ships in your app. `import OpenUI` is enough: it re-exports the `OpenUILang` types its API
 hands you (`OpenUIValue`, `OpenUIError`, `OpenUIElement`, an action plan's steps), so their members
@@ -465,24 +465,31 @@ OPENUI_UPDATE_SPEC=1 swift test --filter OpenUISpecTests
 
 `checkSpec(_:at:)` takes another path; `OpenUI.exportSpec(_:to:)` writes the file every time.
 
+To give the model your own rules and examples, pass `promptOptions:` to either
+(`OpenUIPromptOptions`: `preamble`, `additionalRules`, `examples`, `toolExamples` and lang-core's
+flags). The file then holds them next to the spec, as `openui generate --spec` writes them for a web
+library:
+
+```swift
+try OpenUI.checkSpec(AppLibrary.library, promptOptions: OpenUIPromptOptions(
+    additionalRules: ["Show orders with the get_orders tool; never make up orders."]))
+```
+
 On the backend, build the system prompt with lang-core (`@openuidev/lang-core`):
 
 ```ts
 import { readFileSync } from "node:fs";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 
-const spec = JSON.parse(readFileSync("openui-spec.json", "utf8"));
-const systemPrompt = generateSystemPrompt({
-  library: spec,
-  promptOptions: { tools: spec.tools ?? [] },
-});
+const { promptOptions, ...library } = JSON.parse(readFileSync("openui-spec.json", "utf8"));
+const systemPrompt = generateSystemPrompt({ library, promptOptions });
 ```
 
-- `spec.tools` lists the library's `@OpenUITool`s as lang-core `ToolSpec`s
+- `library.tools` lists the library's `@OpenUITool`s as lang-core `ToolSpec`s
   (`{name, description, inputSchema, outputSchema}`). The spec has no `tools` key when the
   library has none.
 - `promptOptions.tools` replaces the spec's tools. To add tools the backend runs itself, list
-  both: `tools: [...(spec.tools ?? []), ...serverTools]`.
+  both: `tools: [...(library.tools ?? []), ...serverTools]`.
 Stream pure OpenUI Lang back (no prose, no code fences); if the backend runs its own tools, hold
 back a round's text until it ends without a tool call. When `.onOpenUIAction` gets
 `.continueConversation`, send its message (and the submitted form) as the next user turn.
