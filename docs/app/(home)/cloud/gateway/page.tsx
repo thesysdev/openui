@@ -89,7 +89,7 @@ const ENTERPRISE: GridFeature[] = [
   {
     icon: "shield",
     title: "Zero data retention",
-    description: "Requests to paid models use zero data retention.",
+    description: "Chat Completions requests use zero data retention.",
   },
   {
     icon: "database",

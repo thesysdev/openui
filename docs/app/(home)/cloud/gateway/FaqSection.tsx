@@ -52,9 +52,7 @@ const FAQS: MarketingFaq[] = [
   },
   {
     question: "What happens to my data?",
-    answer: [
-      "Requests to paid models use zero data retention. Free models are the exception: their request data may be used for training.",
-    ],
+    answer: ["Chat Completions requests use zero data retention."],
   },
 ];
 
