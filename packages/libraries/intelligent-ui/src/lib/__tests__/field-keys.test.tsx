@@ -1,46 +1,17 @@
 // @vitest-environment jsdom
-import type { ActionEvent } from "@openuidev/react-lang";
-import { Renderer } from "@openuidev/react-lang";
-import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { library } from "../library";
-
-(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const mounted: Array<() => void> = [];
-afterEach(() => {
-  while (mounted.length) mounted.pop()!();
-});
+import { mount as mountRenderer } from "./mount";
 
 function mount(response: string, initialState?: Record<string, unknown>) {
-  const events: ActionEvent[] = [];
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const onAction = (event: ActionEvent) => events.push(event);
-  act(() => root.render(createElement(Renderer, { response, library, initialState, onAction })));
-  mounted.push(() => {
-    act(() => root.unmount());
-    container.remove();
-  });
-  const inputs = () => [...container.querySelectorAll<HTMLInputElement>("input")];
+  const ui = mountRenderer(response, initialState);
+  const { container, events, inputs } = ui;
   return {
     container,
     payload: () => events.at(-1)?.formState,
     values: () => inputs().map((input) => input.value),
-    type: (index: number, value: string) =>
-      act(() => {
-        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-        set.call(inputs()[index], value);
-        inputs()[index]!.dispatchEvent(new Event("input", { bubbles: true }));
-      }),
-    click: (name: string) =>
-      act(async () => {
-        [...container.querySelectorAll("button")]
-          .find((button) => button.textContent?.trim() === name)!
-          .click();
-      }),
+    type: (index: number, value: string) => ui.type(inputs()[index]!, value),
+    click: ui.click,
     sent: (name = "root") => {
       const form = events.at(-1)?.formState?.[name] as Record<string, { value: unknown }>;
       return form && Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.value]));

@@ -17,7 +17,6 @@ let renderer: typeof import("katex").default | undefined;
 let loading: Promise<void> | undefined;
 function useKatex() {
   const [ready, setReady] = useState(!!renderer);
-  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (ready) return;
     let active = true;
@@ -33,14 +32,13 @@ function useKatex() {
       },
       () => {
         loading = undefined;
-        if (active) setFailed(true);
       },
     );
     return () => {
       active = false;
     };
   }, [ready]);
-  return { katex: ready ? renderer : undefined, failed };
+  return ready ? renderer : undefined;
 }
 
 // With one backslash, "\frac" arrives as a form feed and "rac", "\times" as a tab and "imes".
@@ -77,7 +75,7 @@ const unescapeControls = (tex: string) => {
 
 /** A LaTeX formula, rendered with KaTeX. */
 export function MathBlock({ tex, inline, streaming }: MathBlockProps) {
-  const { katex } = useKatex();
+  const katex = useKatex();
   const lastGood = useRef("");
   // Until KaTeX loads (and in static HTML, or if it fails) the formula reads as its source.
   if (!katex)
