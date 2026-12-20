@@ -107,8 +107,7 @@ export function split(tokens: Token[]): RawStmt[] {
     let ternaryDepth = 0;
     while (pos < tokens.length && tokens[pos].t !== T.EOF) {
       const tt = tokens[pos].t;
-      // A new assignment cannot be part of a multiline argument. Recover when
-      // the preceding statement is missing a closing bracket. Equality uses a distinct token.
+      // A new assignment inside open brackets: the statement before it is missing a closing one.
       if (tt === T.Newline && depth > 0) {
         const lhs = tokens[pos + 1]?.t;
         if (

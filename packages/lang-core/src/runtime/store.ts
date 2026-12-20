@@ -28,7 +28,6 @@ export function createStore(): Store {
   let formulas: FormulaDefaults | undefined;
 
   // A formula follows earlier declarations until its own value is edited or restored.
-  // One pass in declaration order also bounds the work for cyclic declarations.
   function refresh(changed?: Set<string>) {
     if (!formulas) return;
     for (const [key, formula] of Object.entries(formulas)) {

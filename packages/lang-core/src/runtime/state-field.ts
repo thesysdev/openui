@@ -29,9 +29,7 @@ export function resolveStateField<T = unknown>(
       const nextValue = evaluate(expr, { ...evaluationContext, extraScope });
       store.set(target, path ? setIn(store.get(target), path, nextValue) : nextValue);
     };
-    // A value saved under the field's name before item bindings moves into the item once, after
-    // render; null then marks it moved, so the item is the only truth.
-    // The bound variable's own entry (a field named after it) is never an old saved value.
+    // A value saved under the field's name before item bindings moves into the item once.
     const live = plainNames.get(store)?.has(name);
     const legacy = path && name !== target && !live ? fieldGetter(name) : undefined;
     const saved = legacy === store.get(target) ? undefined : legacy;

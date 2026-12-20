@@ -445,8 +445,7 @@ function callFunction(
 ): unknown {
   const raw = callArgs(node, context, def.params);
   if (missesRequired(raw, def.params)) return null;
-  // Choice controls store strings. Only libraries opting in can convert them,
-  // and only for unambiguous numeric parameters, never IDs or union types.
+  // Choice controls store strings; an opted-in library converts them for plain numeric parameters.
   if (def.acceptNumericStrings) {
     for (const [key, value] of Object.entries(raw)) {
       if (

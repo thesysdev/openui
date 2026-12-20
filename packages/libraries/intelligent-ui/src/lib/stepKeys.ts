@@ -29,8 +29,7 @@ function literal(value: unknown) {
   return undefined;
 }
 
-// Count fields in earlier inline steps even when restoring directly on a later step.
-// Walk mapped props only once; a conditional's raw calls also contain the same children in args.
+// Counts fields in earlier inline steps, even when restoring directly on a later step.
 export function usePreviousKeys(id: string | undefined, kind: "Form" | "Timer") {
   const result = useParseResult();
   return useMemo(() => {

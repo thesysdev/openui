@@ -76,8 +76,7 @@ function resolveRef(
       target.name === RESERVED_CALLS.Mutation ? ("mutation" as const) : ("query" as const);
     return { k: "RuntimeRef", n: name, refType };
   }
-  // A named @Each template can also be referenced outside its iterator.
-  // Cache each expansion with its lexical scope so a loop variable never becomes a placeholder.
+  // Cached with its lexical scope, so a loop variable never becomes a placeholder.
   const key = scopedRefs?.size ? JSON.stringify([mode, name, ...scopedRefs]) : `${mode}:${name}`;
   const memo = (ctx.memo ??= new Map());
   if (memo.has(key)) return memo.get(key);

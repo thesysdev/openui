@@ -9,8 +9,7 @@ import {
 } from "@openuidev/react-components";
 import type { ReactNode } from "react";
 
-// react-components keeps every cell on one line, so a narrow column pushes the rest out of view.
-// Words wrap; numbers stay whole.
+// Words wrap and numbers stay whole, so a narrow column keeps the rest in view.
 const wrapCells = css`
   /* Header labels are flex items. Keep numeric headings on the physical right
      even when the table's inline start is on the right. */
@@ -50,9 +49,7 @@ export function DataTable({
   cell: (value: unknown) => ReactNode;
   className?: string;
 }) {
-  // A column of numbers (or amounts like "$1.2k" and "45%") aligns right.
-  // Kept from the kit's own Table: react-components has the align prop but
-  // not the detection, and the schema promises this behaviour.
+  // A column of numbers, or amounts like "$1.2k" and "45%", aligns right.
   const numeric = columns.map((_, c) => {
     const cells = rows
       .map((r) => r[c])
@@ -66,8 +63,7 @@ export function DataTable({
     );
   });
 
-  // react-components' container is 100% wide with a 1px border and sets no box-sizing, so it is
-  // 2px wider than its column on a page with no reset.
+  // The container sets no box-sizing: its border made it 2px wider than its column.
   return (
     <RCTable
       className={[wrapCells, className].filter(Boolean).join(" ")}
