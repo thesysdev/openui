@@ -16,6 +16,21 @@ import { markdownStyles, names } from "./markdown.styles";
 const INLINE =
   /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|(?<![\p{L}\p{N}])__[^_\n]+?__(?![\p{L}\p{N}]))|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))|(!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))|((?<![\\$\p{L}\p{N}])\$(?![\s$])[^$\n]*?[^\s$\\,/;:]\$(?![\d$]))|(\$\$[^$\n]+\$\$|\\\([^\n]+?\\\)|\\\[[^\n]+?\\\])/u;
 
+// A model can concatenate a formula into prose without delimiters. Recover only
+// braced scripts with a recognizable math command, outside code and link targets.
+const BARE_SCRIPT =
+  /(?<![\p{L}\p{N}_\\])[a-zA-Z][_^]\{[a-zA-Z0-9 +\-]*\\(?:pi|theta|alpha|beta|gamma|omega|infty)\b[a-zA-Z0-9 +\-]*\}/gu;
+
+function appendProse(out: ReactNode[], text: string, key: string) {
+  let start = 0;
+  for (const match of text.matchAll(BARE_SCRIPT)) {
+    if (match.index > start) out.push(text.slice(start, match.index));
+    out.push(<MathBlock key={key + "-math-" + match.index} inline tex={match[0]} />);
+    start = match.index + match[0].length;
+  }
+  if (start < text.length) out.push(text.slice(start));
+}
+
 export function inline(text: string, key = "i"): ReactNode {
   const out: ReactNode[] = [];
   let rest = text;
@@ -23,10 +38,10 @@ export function inline(text: string, key = "i"): ReactNode {
   while (rest) {
     const m = INLINE.exec(rest);
     if (!m) {
-      out.push(rest);
+      appendProse(out, rest, key + "-" + n);
       break;
     }
-    if (m.index) out.push(rest.slice(0, m.index));
+    if (m.index) appendProse(out, rest.slice(0, m.index), key + "-" + n);
     const token = m[0];
     const k = `${key}-${n++}`;
     if (m[1])

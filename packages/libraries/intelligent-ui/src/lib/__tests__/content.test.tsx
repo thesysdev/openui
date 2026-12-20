@@ -126,3 +126,14 @@ it("keeps a formula and code readable in static HTML, before their engines load"
   expect(host.textContent).toContain("E = mc^2");
   expect(host.textContent).toContain("const a = 1;");
 });
+
+it("recognises a braced TeX exponent concatenated into prose and preserves code", () => {
+  const formula = JSON.stringify("e^{i\\pi}");
+  const host = render('Text("Equivalently: " + ' + formula + ' + " = -1.")');
+  // The server renders a source placeholder until KaTeX loads.
+  expect(host.querySelector("code")?.textContent).toBe("e^{i\\pi}");
+  expect(host.textContent).toBe("Equivalently: e^{i\\pi} = -1.");
+  const literal = render("Text(" + JSON.stringify("`e^{i\\pi}` and x^{draft} and $2 to $5") + ")");
+  expect(literal.querySelectorAll("code")).toHaveLength(1);
+  expect(literal.textContent).toBe("e^{i\\pi} and x^{draft} and $2 to $5");
+});

@@ -62,7 +62,7 @@ export const additionalRules = [
   'To change a page from an earlier answer, keep its $variable names and start them from that answer\'s "context and form values", so what the user typed, added or ticked carries over.',
   "Read a number input for a count or amount through @Default and @Clamp with a sensible minimum, e.g. @Clamp(@Default($people, 1), 1, 50), so 0, empty or negative cannot divide by zero or zero out the page.",
   "Answer a plain knowledge or safety question with Markdown text, adding a Quote only where it helps.",
-  'Use Math for LaTeX, e.g. Text(["Here ", Math("u(x)", true), " is the numerator."]). Title, Text and Markdown also accept inline $x^2$ formulas.',
+  'Use Math for every LaTeX formula, including in sentences. Never concatenate raw TeX into prose. For example, Text(["Here ", Math("u(x)", true), " is the numerator."]). Title, Text and Markdown also accept inline $x^2$ formulas.',
   'HtmlView can receive numeric data from outside controls. HtmlView(html, 100, "Demo", {level: $level}) sends event.data.level to a message listener in the page.',
 ];
 
