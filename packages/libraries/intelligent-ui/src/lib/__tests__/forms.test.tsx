@@ -422,3 +422,16 @@ it("holds back a send whose earlier step emptied a required field", async () => 
   expect(ui.sent().map(([message]) => message)).toEqual(["marked"]);
   expect(JSON.stringify(ui.sent()[0]![1])).toContain("Bob");
 });
+
+it("rejects a whitespace-only required field without trimming valid submissions", async () => {
+  const ui = mount(
+    'root = Form([Input("", "Name", "text", null, {required:true}), Button("Send", @ToAssistant("go"))])',
+  );
+  ui.type(ui.inputs()[0], "   ");
+  await ui.click("Send");
+  expect(ui.events).toHaveLength(0);
+  expect(ui.inputs()[0].getAttribute("aria-invalid")).toBe("true");
+  ui.type(ui.inputs()[0], " Ada ");
+  await ui.click("Send");
+  expect(ui.events[0].formState?.root).toEqual({ Name: { value: " Ada " } });
+});

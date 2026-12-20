@@ -392,6 +392,7 @@ Validation rules are an object argument on input components, for example `{ requ
 - `url` checks for an absolute URL with a scheme and a host.
 - `numeric` passes a number that is not NaN, or a string that is not blank and whose ECMAScript `parseFloat` is not NaN. So `"12abc"` passes.
 - `pattern` is a regular expression with no flags. It uses only features common to ECMAScript and ICU: character classes, quantifiers, anchors, groups, and alternation. Lookbehind and backreferences are not required.
+- `required` rejects strings that are empty after ECMAScript `trim()`. Validation preserves the original input for other rules and submission.
 - Every rule except `required` skips empty values: null, `""`, an empty array, or an object with no keys.
 - The first failing rule gives the field its error.
 - A form submits only when every field passes.

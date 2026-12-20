@@ -37,10 +37,11 @@ public fun validateRules(value: OpenUIValue, rules: List<ParsedRule>): String? =
 
 internal object RuleValidation {
     /** lang-core validation.ts: isEmpty, iterative over `{value: ...}` wrappers. */
-    fun isEmpty(value0: OpenUIValue): Boolean {
+    fun isEmpty(value0: OpenUIValue, rejectBlank: Boolean = false): Boolean {
         var value = value0
         while (true) {
-            if (value is OpenUIValue.Null || (value is OpenUIValue.Str && value.value.isEmpty())) return true
+            if (value is OpenUIValue.Null) return true
+            if (value is OpenUIValue.Str) return if (rejectBlank) JsCoercion.trim(value.value).isEmpty() else value.value.isEmpty()
             if (value is OpenUIArray && value.size == 0) return true
             if (value is OpenUIObject) {
                 val inner = value["value"]
@@ -68,7 +69,7 @@ internal object RuleValidation {
     fun check(type: String, value: OpenUIValue, arg: OpenUIValue?): String? {
         when (type) {
             "required" -> {
-                if (isEmpty(value)) return "This field is required"
+                if (isEmpty(value, rejectBlank = true)) return "This field is required"
                 if (value is OpenUIObject) {
                     val vals = value.valueArray
                     if (vals.isNotEmpty() && vals.all { it is OpenUIValue.Bool } && vals.none { (it as OpenUIValue.Bool).value }) return "At least one option is required"

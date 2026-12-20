@@ -19,6 +19,7 @@ Intelligent UI fixes from QA.
 
 **lang-core, react-lang**
 
+- Required fields reject whitespace-only strings. Other validation rules and submitted values retain the original text.
 - Item bindings (`$x[i]`, `$x.field`) read and write that item. A library can opt in to defaults that follow their inputs (`reactiveDefaults`) and to functions that read number strings (`acceptNumericStrings`). `useParseResult` returns the current parse result. A `$variable` declared as an object with only a `value` key (`$item = {value: 5}`) keeps its object.
 - A statement that starts inside an unclosed bracket ends the statement before it. In a double-quoted string that spans lines, `\"` is a quote.
 

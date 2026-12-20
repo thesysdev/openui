@@ -34,12 +34,12 @@ public func validate(_ value: PropValue, _ rules: [ParsedRule]) -> String? {
 }
 
 /// lang-core validation.ts: isEmpty (form fields stored as `{value, ...}` are unwrapped).
-private func isEmptyValue(_ value: PropValue) -> Bool {
+private func isEmptyValue(_ value: PropValue, rejectBlank: Bool = false) -> Bool {
     var v = value
     while true {
         switch v.storage {
         case .undefined, .null: return true
-        case .string(let s): return s.isEmpty
+        case .string(let s): return rejectBlank ? trimJS(s.utf16[...]).isEmpty : s.isEmpty
         case .array(let a): return a.items.isEmpty
         case .object(let o):
             if let inner = o.get("value") { v = inner; continue }
@@ -57,7 +57,7 @@ private let emailPattern = JSRegExp(LangText(#"^[^\s@]+@[^\s@]+\.[^\s@]+$"#))!
 /// lang-core validation.ts: builtInValidators.
 let builtInValidators: [String: @Sendable (PropValue, PropValue?) -> String?] = [
     "required": { value, _ in
-        if isEmptyValue(value) { return "This field is required" }
+        if isEmptyValue(value, rejectBlank: true) { return "This field is required" }
         if let o = value.objectValue, !o.values.isEmpty,
            o.values.allSatisfy({ if case .bool = $0.storage { return true }; return false }),
            !o.values.contains(where: { $0.truthy }) { return "At least one option is required" }
