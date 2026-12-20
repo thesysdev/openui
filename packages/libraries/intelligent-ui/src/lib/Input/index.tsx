@@ -26,7 +26,7 @@ export const Input = defineComponent({
   description: "Text or number field; a number field stores numbers, and null when emptied.",
   component: function InputView({ props, statementId }) {
     const name = useFieldName(props.label, statementId, props.placeholder || "Input");
-    const field = useField(name, props.value);
+    const field = useField(name, props.value ?? "");
     const numeric = props.type === "number";
     // A number field shows what is typed ("1." or "-") until it parses.
     const [draft, setDraft] = useState<string | null>(null);

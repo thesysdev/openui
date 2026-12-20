@@ -435,3 +435,31 @@ it("rejects a whitespace-only required field without trimming valid submissions"
   await ui.click("Send");
   expect(ui.events[0].formState?.root).toEqual({ Name: { value: " Ada " } });
 });
+
+it("keeps fields with null initial values visible and submits their displayed defaults", async () => {
+  const ui = mount(
+    'root = Form([Input(null, "Name"), Checkbox(null, "Updates"), RadioGroup(null, ["A", "B"], "Plan"), Slider(null, 5, 10, 1, "Level"), Timer(null, "Clock"), Button("Send", @ToAssistant("go"))])',
+  );
+  expect(ui.container.textContent).toContain("Clock0:00");
+  expect(ui.container.querySelector('input[type="range"]')?.getAttribute("value")).toBe("5");
+  expect(ui.container.textContent).toContain("Plan");
+  await ui.click("Send");
+  expect(ui.events[0].formState?.root).toEqual({
+    Name: { value: "" },
+    Updates: { value: false },
+    Plan: { value: "" },
+    Level: { value: 5 },
+    Clock: { value: 0 },
+  });
+});
+
+it("requires a value after an input starts null", async () => {
+  const ui = mount(
+    'root = Form([Input(null, "Name", "text", null, {required:true}), Button("Send", @ToAssistant("go"))])',
+  );
+  await ui.click("Send");
+  expect(ui.events).toHaveLength(0);
+  ui.type(ui.inputs()[0], "Ada");
+  await ui.click("Send");
+  expect(ui.events[0].formState?.root).toEqual({ Name: { value: "Ada" } });
+});

@@ -13,7 +13,7 @@ export const RadioGroup = defineComponent({
   description: "pills for short choices; cards for choices that need a description line.",
   component: function RadioGroupBinding({ props, statementId }) {
     const fieldName = useFieldName(props.label, statementId, "Choice");
-    const field = useField(fieldName, props.value);
+    const field = useField(fieldName, props.value ?? "");
     const value = field.value == null ? "" : String(field.value);
     const options = choiceList(props.options);
     // A value whose option is gone shows nothing checked, so the rules read it as empty.

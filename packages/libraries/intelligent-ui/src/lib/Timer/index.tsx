@@ -55,7 +55,7 @@ export const Timer = defineComponent({
 const TimerBinding: ComponentRenderer<TimerProps> = ({ props, statementId, componentId }) => {
   const previousKeys = usePreviousKeys(statementId ? undefined : componentId, "Timer");
   const name = useFieldName(props.label, statementId, "Timer", previousKeys);
-  const field = useField(name, props.seconds);
+  const field = useField(name, props.seconds ?? 0);
   const streaming = useIsStreaming();
   const seconds = typeof field.value === "number" ? field.value : Number(field.value);
   const getValue = useGetFieldValue();
