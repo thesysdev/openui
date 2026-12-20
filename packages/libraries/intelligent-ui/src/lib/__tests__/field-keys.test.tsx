@@ -261,3 +261,10 @@ root = Col([Text("got=" + $only.value), Button("Set", @Set($only, {value: 7}))])
   const restored = mount(response, { $only: { value: 9 } });
   expect(restored.container.textContent).toContain("got=9");
 });
+
+it("adds picked number strings only after * 1, and passes them to a function as they are", () => {
+  const ui = mount(
+    `$a = "30"\n$b = "5"\nroot = Text($a + $b + " " + ($a * 1 + $b * 1) + " " + @AddDays("2026-01-01", $b))`,
+  );
+  expect(ui.container.textContent).toBe("305 35 2026-01-06");
+});
