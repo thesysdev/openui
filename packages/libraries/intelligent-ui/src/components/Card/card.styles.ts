@@ -64,7 +64,9 @@ export const cardStyles = {
     ${CTA.map((cta) => `&&& > ${cta}`).join(", ")} {
       margin-top: auto;
     }
-    ${CTA.map((cta) => `&&& > :has(+ ${cta})`).join(", ")} {
+    /* Avoid nesting :has() inside :has() (invalid per Selectors Level 4). */
+    &&& > :has(+ .openui-intelligent-button:last-child),
+    &&& > :has(+ .openui-intelligent-row:last-child > .openui-intelligent-button) {
       margin-bottom: ${tokens.spaceGroup};
     }
   `,
