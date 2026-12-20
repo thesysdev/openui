@@ -50,10 +50,7 @@ const sends = (plan: unknown) => {
   return steps.some(sendsOn);
 };
 
-/**
- * What a Form's send adds to its stored values: the values its untouched plain fields show, and
- * the $variables its controls write. A check that fails stops the send.
- */
+/** What a Form's send adds to its stored values; a check that fails stops the send. */
 export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
   /** Inline forms share stored answers across wizard steps. */
@@ -65,8 +62,7 @@ export type FormEntry = {
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
-// Remember form-bound variables after a panel closes. An action outside a form
-// may send page controls, but should not implicitly submit another form.
+// Form-bound variables, kept after a panel closes: an action outside a form never sends them.
 const formBindings = new WeakMap<object, Set<string>>();
 
 function pageValues(stored: Record<string, unknown> | undefined, renderer: object) {
@@ -348,11 +344,7 @@ function freeKey(keys: FieldKeys, id: string, want: string, reserved?: ReadonlyS
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/**
- * The state key of a control: its statement name, else its label, else `fallback` (a placeholder
- * or the component's name). An inline field whose key another field in the Form (or outside any)
- * has gets the next free "Label 2", "Label 3", so each keeps its own value.
- */
+/** A control's state key: its statement name, else its label, else `fallback`; a taken key gets "Label 2". */
 export function useFieldName(
   label: unknown,
   statementId: string | undefined,
@@ -368,8 +360,7 @@ export function useFieldName(
   const want = statementId || text || id;
   const fixed = !!statementId;
   const keys = keysOf(renderer, form);
-  // Render only reads the keys. A field takes its own once mounted, after a field it replaces
-  // has let go, so a lone label keeps its plain key through a remount.
+  // Render only reads the keys; a field takes its own once mounted.
   const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want, reserved));
   const [taken, setTaken] = useState(() => ({ keys, want, key: guess }));
   const key = taken.keys === keys && taken.want === want ? taken.key : guess;

@@ -64,8 +64,7 @@ const TimerBinding: ComponentRenderer<TimerProps> = ({ props, statementId, compo
   const key = `${form ?? ""}\u0000${name}`;
   const readVar = ({ target, path = [] }: { target: string; path?: (string | number)[] }) =>
     path.reduce<any>((value, step) => value?.[step], getValue(undefined, target));
-  // A timer hidden while running counted on: take off what is left of its time away. If its
-  // value was changed meanwhile, that value wins and the timer starts afresh.
+  // A timer hidden while running counted on, unless its value was changed meanwhile.
   const [resume] = useState(() => {
     const s = saved.get(key);
     if (!s || s.left !== seconds) return undefined;

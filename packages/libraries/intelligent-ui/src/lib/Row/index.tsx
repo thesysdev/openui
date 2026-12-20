@@ -7,8 +7,7 @@ import { RowSchema } from "./schema";
 
 export * from "./schema";
 
-// Only a sequence of numbered markers uses dividers as horizontal connectors.
-// Other rows (including numeric data) keep vertical separators.
+// Only a sequence of numbered markers uses its dividers as horizontal connectors.
 function isStepRow(children: unknown) {
   if (!Array.isArray(children) || children.length < 3 || children.length % 2 === 0) return false;
   return children.every((child, index) => {
