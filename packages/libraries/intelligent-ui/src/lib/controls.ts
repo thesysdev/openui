@@ -36,16 +36,18 @@ type Plan = Parameters<ReturnType<typeof useTriggerAction>>[2];
 
 type Step = { type: string; refType?: string };
 
+const sendsOn = (s: Step) =>
+  s.type === ACTION_STEPS.ToAssistant ||
+  s.type === "custom_action" ||
+  (s.type === ACTION_STEPS.Run && s.refType === "mutation");
+
+const writes = (s: Step) => s.type === ACTION_STEPS.Set || s.type === ACTION_STEPS.Reset;
+
 /** Whether an action sends something on, as the chat kit's Button decides: to the assistant, a tool, or a mutation. */
 const sends = (plan: unknown) => {
   const steps = (plan as { steps?: Step[] }).steps;
   if (!steps) return true;
-  return steps.some(
-    (s) =>
-      s.type === ACTION_STEPS.ToAssistant ||
-      s.type === "custom_action" ||
-      (s.type === ACTION_STEPS.Run && s.refType === "mutation"),
-  );
+  return steps.some(sendsOn);
 };
 
 /**
@@ -185,8 +187,9 @@ export function useRunAction() {
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
-    if (form && sending && !form.validateForm()) return;
-    if (entry && sending && ![...entry.checks].every((check) => check())) return;
+    const valid = () =>
+      (!form || form.validateForm()) && (!entry || [...entry.checks].every((check) => check()));
+    if (sending && !valid()) return;
     // A double click, or Enter then Space, sends once; a different send a moment later still goes.
     if (sending) {
       const now = Date.now();
@@ -214,17 +217,13 @@ export function useRunAction() {
       if (now - last.at < 1000 && sent === last.sent) return;
       lastSend.current = { at: now, sent };
     }
+    const steps = (plan as { steps?: Step[] } | undefined)?.steps;
     // Read at each sending step, never stored: beside another Form, a form sends only its own values.
     const formState =
       entry && formName && sending
         ? (stored: Record<string, unknown> | undefined) => {
             // Commit preceding writes before reading computed defaults and visible fields.
-            if (
-              (plan as { steps?: Step[] } | undefined)?.steps?.some(
-                (step) => step.type === ACTION_STEPS.Set || step.type === ACTION_STEPS.Reset,
-              )
-            )
-              flushSync(() => {});
+            if (steps?.some(writes)) flushSync(() => {});
             const raw = stored?.[formName];
             const saved =
               raw && typeof raw === "object" && !Array.isArray(raw)
@@ -246,6 +245,15 @@ export function useRunAction() {
         : sending
           ? (stored: Record<string, unknown> | undefined) => pageValues(stored, getFieldValue)
           : undefined;
+    const first = steps?.findIndex(sendsOn) ?? -1;
+    if ((form || entry) && first > 0 && steps!.slice(0, first).some(writes)) {
+      // An earlier @Set or @Reset may empty a required field: check again before the send.
+      void trigger(message, formName, { steps: steps!.slice(0, first) } as Plan, formState);
+      flushSync(() => {});
+      if (!valid()) return;
+      void trigger(message, formName, { steps: steps!.slice(first) } as Plan, formState);
+      return;
+    }
     void trigger(message, formName, plan as Plan, formState);
   };
 }

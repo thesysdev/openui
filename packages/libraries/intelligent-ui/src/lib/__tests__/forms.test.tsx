@@ -467,3 +467,17 @@ it("asks for no canvas where a Slider's marks have no layout to measure", () => 
   expect(getContext).not.toHaveBeenCalled();
   getContext.mockRestore();
 });
+
+it("holds back a send whose earlier step emptied a required field", async () => {
+  const ui = mount(
+    `$name = "Ada"\n$seen = false\nroot = Form([Input($name, "Name", "text", "", {required: true}), Button("Clear", Action([@Set($name, ""), @ToAssistant("cleared")])), Button("Mark", Action([@Set($seen, true), @ToAssistant("marked")]))])`,
+  );
+  await ui.click("Clear");
+  expect(ui.sent()).toEqual([]);
+  expect(ui.inputs()[0]!.value).toBe("");
+  expect(ui.inputs()[0]!.getAttribute("aria-invalid")).toBe("true");
+  await ui.type(ui.inputs()[0]!, "Bob");
+  await ui.click("Mark");
+  expect(ui.sent().map(([message]) => message)).toEqual(["marked"]);
+  expect(JSON.stringify(ui.sent()[0]![1])).toContain("Bob");
+});
