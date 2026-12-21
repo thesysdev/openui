@@ -17,6 +17,10 @@ struct ChatView: View {
     @Environment(\.intelligentTheme) private var theme
     @Environment(\.appearanceMode) private var appearanceMode
     @State private var draft = ""
+    /// Whether the list follows the newest reply; off once the reader drags the list themself.
+    @State private var following = true
+    /// True while a reply streams and for a moment after, while its last frames and query results land.
+    @State private var settling = false
 
     var body: some View {
         NavigationStack {
@@ -62,10 +66,26 @@ struct ChatView: View {
                 }
                 .padding(16)
                 // Follow the reply as it streams in: the list grows a frame after the text does (the
-                // renderer parses once per frame), so follow its height rather than its text.
+                // renderer parses once per frame), so follow its height rather than its text. Only
+                // while a reply is landing: a lazy stack's height also changes as rows above are laid
+                // out, and following that would pull a reader who scrolls up back to the bottom.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
-                    guard !model.messages.isEmpty else { return }
+                    guard following, settling else { return }
                     list.scrollTo(Self.bottom, anchor: .bottom)
+                }
+            }
+            // A drag is the reader taking over; the next turn follows again.
+            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in following = false })
+            .onChange(of: model.messages.count) { following = true }
+            .onChange(of: model.isBusy, initial: true) { _, busy in
+                if busy {
+                    settling = true
+                } else {
+                    // The reply's last frame and its query results land just after the stream ends.
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        if !model.isBusy { settling = false }
+                    }
                 }
             }
         }
