@@ -94,7 +94,7 @@ A statement is `name = expression` (section 1.6). The name is a reference, compo
 
 A statement continues past a newline when:
 
-1. the newline is inside an unclosed `(`, `[`, or `{`;
+1. the newline is inside an unclosed `(`, `[`, or `{`, unless the next line starts a new statement (a name followed by `=`). Such a line cannot be part of an argument, so the statement ends there and its open brackets are closed as in section 4;
 2. the newline is inside an unterminated string (strings may hold raw newlines); or
 3. a ternary is open at bracket depth zero, or the next line's first non-whitespace token is `?`. A ternary is **open** from its `?` until the first complete operand after its matching `:`. A newline while either branch is still empty continues the statement.
 
@@ -354,7 +354,7 @@ openCount = @Count(tickets.rows)
 The state store is a flat map from `$name` to value, scoped to one rendered program.
 
 - A state declaration gives the default. An undeclared `$name` is declared automatically with the default null.
-- An expression default (`$total = 1 + 2`, `$tax = $price * 0.18`), including one inside a list or object default, is evaluated once, when the program is parsed, with the built-in functions. It reads the defaults of states declared before it, and plain statements it references. A state declared after it and a query result read as null. It does not update afterwards: a value that should follow other values is a plain statement (`tax = $price * 0.18`). A default that calls a library function or an action is null, since those run only in the client.
+- An expression default (`$total = 1 + 2`, `$tax = $price * 0.18`), including one inside a list or object default, is evaluated once, when the program is parsed, with the built-in functions. It reads the defaults of states declared before it, and plain statements it references. A state declared after it and a query result read as null. It does not update afterwards: a value that should follow other values is a plain statement (`tax = $price * 0.18`). A default that calls a library function or an action is null, since those run only in the client. A client whose library opts in (`reactiveDefaults`) instead evaluates a default that calls a function in the client, and evaluates it again when a state it reads changes, until the user or an action writes that state. `@Reset` returns it to following its inputs.
 - Defaults apply only when the variable has no value yet. Parsing again, while streaming or after an edit, MUST NOT overwrite a value the user produced.
 - Persisted state from the host is applied over the defaults at initialization.
 - Parsing again never deletes a key.
@@ -371,6 +371,8 @@ search = Input("search", "Search tickets", "text", null, $query)
 ```
 
 (This uses the reference library's `Input(name, placeholder, type, rules, value)`.)
+
+A bindable prop also takes one item of a state: an index or member access on a `$variable`, to any depth (`$names[0]`, `$form.guest.name`, `$items[i].done` inside `@Each`). The component shows that item and writes user changes into it. The rest of the state value is kept.
 
 Fixtures: `state/*-binding-*`
 
@@ -657,4 +659,5 @@ An interaction is `{ "click": "<statementId>" }`, `{ "type": ["<statementId>", "
 ## Appendix C. Changelog
 
 - **2026-10-12**: 1.0, released with `@openuidev/lang-core` and `@openuidev/react-lang` 1.0.0. The entry is the `root` statement, or the first value statement whose value calls the library's root component, with a real `no-root` code. Added custom functions, custom actions, one action without a wrapper, any-value `@ToAssistant` context, form state read when the action runs, the `unknown-function` code, and the fixture layout. Streaming must equal a batch parse, and edits merge with the parser's statement boundaries.
+- **2026-12-21**: a statement that starts inside an unclosed bracket ends the statement before it (section 1.4). A bindable prop takes an item of a state (section 5.2). A library may opt in to defaults that follow their inputs (section 5.1). `required` rejects whitespace-only strings (section 5.4).
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history.
