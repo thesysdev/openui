@@ -611,11 +611,14 @@ importers:
   packages/libraries/intelligent-ui:
     dependencies:
       '@openuidev/lang-core':
-        specifier: workspace:^
+        specifier: workspace:>=1.1.1
         version: link:../../lang-core
       '@openuidev/react-components':
         specifier: workspace:>=0.0.6
         version: link:../../react-components
+      '@openuidev/react-lang':
+        specifier: workspace:>=1.1.1
+        version: link:../../react-lang
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -626,9 +629,6 @@ importers:
         specifier: ^0.562.0
         version: 0.562.0(react@19.2.4)
     devDependencies:
-      '@openuidev/react-lang':
-        specifier: workspace:^
-        version: link:../../react-lang
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.1
