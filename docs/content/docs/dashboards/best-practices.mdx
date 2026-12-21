@@ -132,15 +132,11 @@ const createArgs = z.object({
 
 ## Refresh every dashboard
 
-A dashboard loads its data when it opens. Without a refresh interval, a dashboard left open keeps showing old numbers. Require one on every query by adding this line to [`instructions`](#instructions-and-prompt-options):
+A dashboard loads its data when it opens. Without a refresh interval, a dashboard left open keeps showing old numbers. When a user asks for a different interval, your agent puts it in the prompt: "Refresh every 10 seconds." To add the interval to a saved dashboard, edit it. A refresh doesn't call a model, but it runs each query again for every open dashboard. If your data tools are slow or costly, use a longer interval in the rule. Require one on every query by adding this line to [`instructions`](#instructions-and-prompt-options):
 
 ```text
 Every Query must have a refresh interval: 30 or 60 seconds, unless the request gives another.
 ```
-
-The rule applies to every build and edit, whether or not the user asks for a refresh. When a user asks for a different interval, your agent puts it in the prompt: "Refresh every 10 seconds." To add the interval to a saved dashboard, edit it.
-
-A refresh doesn't call a model, but it runs each query again for every open dashboard. If your data tools are slow or costly, use a longer interval in the rule.
 
 ## Let the dashboard model write the queries
 
