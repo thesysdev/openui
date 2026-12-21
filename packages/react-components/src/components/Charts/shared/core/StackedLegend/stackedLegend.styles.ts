@@ -165,6 +165,11 @@ export const stackedLegendStyles = {
     min-width: 0;
     @container openui-stacked-legend (max-width:199.98px) {
       white-space: normal;
+      /* A word too wide for its line ends in an ellipsis, even where a host breaks words. */
+      .${names.root} .${names.item} .${names.label} > & {
+        overflow-wrap: normal;
+        word-break: normal;
+      }
     }
   `,
   value: css`
