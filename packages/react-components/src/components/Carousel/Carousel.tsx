@@ -97,7 +97,8 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
         const containerRect = container.getBoundingClientRect();
         const visibleIndex = items.findIndex((child) => {
           const rect = child.getBoundingClientRect();
-          return rect.left >= containerRect.left;
+          // Half a pixel of rounding must not hide the slide that sits at the start
+          return rect.left >= containerRect.left - 1;
         });
 
         let currentIndex = visibleIndex;
