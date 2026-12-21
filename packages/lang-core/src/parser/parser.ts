@@ -552,6 +552,8 @@ export interface StreamParser {
   getResult(complete?: boolean): ParseResult;
 }
 
+const OPENER: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+
 export function createStreamParser(cat: ParamMap, rootName?: string): StreamParser {
   let buf = ""; // raw accumulated input (kept for set() diffing)
   // Preprocessed view of `buf` (fences + comments stripped, same as parse()'s
@@ -592,8 +594,10 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
   }
 
   function scanNewCompleted(): number {
-    let depth = 0,
-      ternaryDepth = 0,
+    // Open brackets, matched by type like autoClose(): a closer that does not match
+    // the innermost opener is skipped, so the statement stays open as in parse().
+    const stack: string[] = [];
+    let ternaryDepth = 0,
       inStr: false | '"' | "'" = false,
       esc = false;
     let stmtStart = completedEnd;
@@ -617,12 +621,15 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
         continue;
       }
 
-      if (c === "(" || c === "[" || c === "{") depth++;
-      else if (c === ")" || c === "]" || c === "}") depth = Math.max(0, depth - 1);
+      const depth = stack.length;
+      if (c === "(" || c === "[" || c === "{") stack.push(c);
+      else if (c === ")" || c === "]" || c === "}") {
+        if (stack[depth - 1] === OPENER[c]) stack.pop();
+      }
       // Track ternary ? and : at bracket depth 0 (colons inside {} are object key separators)
       else if (c === "?" && depth === 0) ternaryDepth++;
       else if (c === ":" && depth === 0 && ternaryDepth > 0) ternaryDepth--;
-      else if (c === "\n" && depth <= 0 && ternaryDepth <= 0) {
+      else if (c === "\n" && depth === 0 && ternaryDepth <= 0) {
         // Before splitting, look ahead past whitespace to see if the next
         // meaningful character is `?` or `:` — ternary continuation.
         let peek = i + 1;
@@ -691,7 +698,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     const allStmtMap = new Map(completedStmtMap);
     const pendingStmts = new Set<Statement>();
     for (const s of stmts) {
-      if (completedStmtMap.has(s.id) && wasIncomplete) continue;
+      // At stream end the pending tail becomes completed, so a redefinition wins (spec §4, rule 7).
+      if (completedStmtMap.has(s.id) && wasIncomplete && !complete) continue;
       const expr = parseExpression(s.tokens);
       const stmt = classifyStatement(s, expr);
       allStmtMap.set(s.id, stmt);
