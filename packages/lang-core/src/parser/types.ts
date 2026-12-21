@@ -315,6 +315,8 @@ export interface ParseResult {
   };
   /** $variable declarations — maps "$varName" to its materialized default value. */
   stateDeclarations: Record<string, unknown>;
+  /** Formula defaults evaluated by the renderer while the binding remains pristine. */
+  stateExpressions?: Record<string, { expression: ASTNode; deps: string[] }>;
   /** Extracted Query() calls with their positional args as AST nodes. */
   queryStatements: QueryStatementInfo[];
   /** Extracted Mutation() calls with their positional args as AST nodes. */
