@@ -52,48 +52,6 @@ describe("one form per step", () => {
     `root = Col([$step == 1 ? Form([Input("", "Your name"), one]) : null, $step == 2 ? Form([Input("", "Email"), two, ${send}]) : null])`,
   ].join("\n");
 
-  it("keeps repeated passenger labels separate across navigation and reload", async () => {
-    const passengers = program.replace("Your name", "Name").replace("Email", "Name");
-    const ui = mount(passengers);
-    ui.type(0, "Ann");
-    await ui.click("Next");
-    expect(ui.values()).toEqual([""]);
-    ui.type(0, "Bo");
-    await ui.click("Send");
-    expect(ui.sent("Form")).toEqual({ Name: "Ann", "Name 2": "Bo", $step: 2 });
-    await ui.click("Back");
-    expect(ui.values()).toEqual(["Ann"]);
-    await ui.click("Next");
-    expect(ui.values()).toEqual(["Bo"]);
-    const reopened = mount(passengers, {
-      $step: 2,
-      Form: { Name: { value: "Ann" }, "Name 2": { value: "Bo" } },
-    });
-    expect(reopened.values()).toEqual(["Bo"]);
-    await reopened.click("Back");
-    expect(reopened.values()).toEqual(["Ann"]);
-  });
-
-  it("does not transfer the running state when timers switch in place", async () => {
-    const ui = mount(
-      '$step = 1\nroot = Card([$step == 1 ? Timer(60) : Timer(300),one,two])\none = Button("Next", @Set($step, 2))\ntwo = Button("Back", @Set($step, 1))',
-    );
-    await ui.click("Start");
-    expect(ui.container.textContent).toContain("Pause");
-    await ui.click("Next");
-    expect(ui.container.textContent).toContain("5:00Start");
-    await ui.click("Back");
-    expect(ui.container.textContent).toContain("Pause");
-  });
-
-  it("starts a separate countdown on the second step", () => {
-    const ui = mount(
-      "$step = 1\nroot = Card([$step == 1 ? Card([Timer(60)]) : null, $step == 2 ? Col([Timer(300)]) : null])",
-      { $step: 2, Timer: { value: 58 } },
-    );
-    expect(ui.container.textContent).toContain("5:00");
-  });
-
   it("sends both answers, and Back shows the first", async () => {
     const ui = mount(program);
     ui.type(0, "Ann");
@@ -143,12 +101,6 @@ it("announces each Markdown heading level", () => {
   expect(levels).toEqual(["5", "6", "7"]);
 });
 
-it("renders empty controls when the initial selection is null", () => {
-  const ui = mount('root = Col([DatePicker(null,"When"), Select(null,["A","B"],"Choose")])');
-  expect(ui.container.querySelector('[aria-haspopup="dialog"]')).toBeTruthy();
-  expect(ui.container.querySelector('[role="combobox"]')).toBeTruthy();
-});
-
 it("accepts a form name before its children", async () => {
   const ui = mount(`root = Form("contact",[Input("", "Name"), ${send}])`);
   ui.type(0, "Ann");
@@ -177,60 +129,12 @@ it("names a segmented group from its options by default", () => {
   );
 });
 
-describe("calculated defaults", () => {
-  it("updates a grocery counter without replacing an explicit edit", async () => {
-    const ui = mount(`$got = []
-$total = @Count(["a", "b"])
-$remaining = $total - @Count($got)
-root = Col([Text("left=" + $remaining), Button("Tick", @Set($got, ["a"])), Button("Override", @Set($remaining, 7)), Button("Clear", @Set($got, []))])`);
-    expect(ui.container.textContent).toContain("left=2");
-    await ui.click("Tick");
-    expect(ui.container.textContent).toContain("left=1");
-    await ui.click("Override");
-    await ui.click("Clear");
-    expect(ui.container.textContent).toContain("left=7");
-  });
-  it("evaluates a library function in a default and accepts numeric choice values", async () => {
-    const ui = mount(`$term = "360"
-$amount = @Payment(400000, 6.5 / 12, $term)
-root = Col([Text("pay=" + $amount), Button("Shorter", @Set($term, "180"))])`);
-    expect(ui.container.textContent).toContain("pay=2528.27");
-    await ui.click("Shorter");
-    expect(ui.container.textContent).toContain("pay=3484.42");
-  });
-  it("recovers a following assignment without splitting an equality", () => {
-    const ui = mount('root = Col([a,b])\na = Card([Text("start")]\nb = Text("ending")');
-    expect(ui.container.textContent).toBe("startending");
-  });
-});
-
-it("keeps form fields and bindings out of a page-level send", async () => {
-  const ui = mount(`$card = ""
-pay = Form([Input("", "Account"), Input($card, "Card")])
-root = Col([pay, Input("", "Note"), ${send}])`);
-  ui.type(0, "account");
-  ui.type(1, "private");
-  ui.type(2, "hello");
-  await ui.click("Send");
-  expect(ui.payload()).toEqual({ Note: { value: "hello" } });
-});
-
 it("accepts explicit decimal and percent rates, including low rates", () => {
   const ui = mount(
     `root = Col([Text("decimal=" + @Payment(400000,0.065/12,360,"decimal")), Text("percent=" + @Payment(400000,6.5/12,360,"percent")),Text("low=" + @Payment(400000,0.065/12,360,"percent"))])`,
   );
   for (const value of ["decimal=2528.27", "percent=2528.27", "low=1122.00"])
     expect(ui.container.textContent).toContain(value);
-});
-
-it("keeps the current item when a named Each template updates a checklist", async () => {
-  const ui = mount(`$items=[{id:1,name:"Tent",done:false},{id:2,name:"Stove",done:false}]
-root=Col([Col(@Each($items,"item",row)),Text("done="+@Count(@Filter($items,"done","==",true)))])
-row=Button(item.name,@Set($items,@Update($items,"id",item.id,"done",!item.done)))`);
-  await ui.click("Stove");
-  expect(ui.container.textContent).toContain("done=1");
-  await ui.click("Tent");
-  expect(ui.container.textContent).toContain("done=2");
 });
 
 it("reads a payment rate with no unit as a percent and rejects nonnumeric selections", () => {
@@ -249,22 +153,4 @@ it("reads a currency written as a phrase, such as Japanese yen", () => {
   expect(format("South Korean won")).toBe("₩1,250");
   expect(format("euros")).toBe("€1,250.00");
   expect(format("JPY")).toBe("¥1,250");
-});
-
-it("reads whole a $variable declared as an object with only a value key", async () => {
-  const response = `$only = {value: 5}
-root = Col([Text("got=" + $only.value), Button("Set", @Set($only, {value: 7}))])`;
-  const view = mount(response);
-  expect(view.container.textContent).toContain("got=5");
-  await view.click("Set");
-  expect(view.container.textContent).toContain("got=7");
-  const restored = mount(response, { $only: { value: 9 } });
-  expect(restored.container.textContent).toContain("got=9");
-});
-
-it("adds picked number strings only after * 1, and passes them to a function as they are", () => {
-  const ui = mount(
-    `$a = "30"\n$b = "5"\nroot = Text($a + $b + " " + ($a * 1 + $b * 1) + " " + @AddDays("2026-01-01", $b))`,
-  );
-  expect(ui.container.textContent).toBe("305 35 2026-01-06");
 });

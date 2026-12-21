@@ -11,7 +11,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Timer as TimerView } from "../../components/Timer";
 import { useField, useFieldName } from "../controls";
-import { usePreviousKeys } from "../stepKeys";
 import { type TimerProps, TimerSchema } from "./schema";
 
 export * from "./schema";
@@ -48,13 +47,11 @@ export const Timer = defineComponent({
   props: TimerSchema,
   description:
     "Countdown with start, pause and reset. It counts the bound seconds down to 0, so other statements can react, e.g. $left == 0.",
-  // Switching branches at the same position must unmount the previous countdown.
-  component: (args) => <TimerBinding key={args.componentId} {...args} />,
+  component: (args) => <TimerBinding {...args} />,
 });
 
-const TimerBinding: ComponentRenderer<TimerProps> = ({ props, statementId, componentId }) => {
-  const previousKeys = usePreviousKeys(statementId ? undefined : componentId, "Timer");
-  const name = useFieldName(props.label, statementId, "Timer", previousKeys);
+const TimerBinding: ComponentRenderer<TimerProps> = ({ props, statementId }) => {
+  const name = useFieldName(props.label, statementId, "Timer");
   const field = useField(name, props.seconds ?? 0);
   const streaming = useIsStreaming();
   const seconds = typeof field.value === "number" ? field.value : Number(field.value);

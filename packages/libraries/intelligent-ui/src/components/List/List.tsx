@@ -1,7 +1,5 @@
-import { isLucideIconName } from "@openuidev/react-components";
 import clsx from "clsx";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
-import { Icon } from "../Icon";
 import { listStyles, names } from "./list.styles";
 
 export interface ListItemProps {
@@ -161,8 +159,6 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
             >
               {step ? (
                 <span className={clsx(listStyles.chip, names.chip)}>{custom}</span>
-              ) : custom && isLucideIconName(custom) ? (
-                <Icon name={custom} size="sm" role="img" aria-label={custom} />
               ) : (
                 (custom ?? (marker === "number" ? i + 1 : null))
               )}

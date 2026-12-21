@@ -12,7 +12,6 @@ import {
   useFormName,
   useFormValidation,
   useGetFieldValue,
-  useParseResult,
   useStateField,
   useTriggerAction,
   type ParsedRule,
@@ -53,48 +52,15 @@ const sends = (plan: unknown) => {
 /** What a Form's send adds to its stored values; a check that fails stops the send. */
 export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
-  /** Inline forms share stored answers across wizard steps. */
-  hiddenInStep?: Set<string>;
-  previousKeys?: ReadonlySet<string>;
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
-// Form-bound variables, kept after a panel closes: an action outside a form never sends them.
-const formBindings = new WeakMap<object, Set<string>>();
-
-function pageValues(stored: Record<string, unknown> | undefined, renderer: object) {
-  if (!stored) return undefined;
-  const bound = formBindings.get(renderer);
-  return Object.fromEntries(
-    Object.entries(stored).filter(([key, value]) => {
-      if (key.startsWith("$")) return !bound?.has(key);
-      // A page control has one value wrapper. Form entries contain a map of wrappers.
-      return (
-        !!value &&
-        typeof value === "object" &&
-        Object.hasOwn(value, "value") &&
-        Object.keys(value).every((name) => name === "value" || name === "componentType") &&
-        !fieldKeys.get(renderer)?.has(key)
-      );
-    }),
-  );
-}
-
 /** A control's state field; inside a Form, a plain field's shown value is sent even if untouched. */
 export function useField<T>(name: string, value: T) {
   const field = useStateField(name, value);
-  const renderer = useGetFieldValue();
-  const formName = useFormName();
-  const target = isReactiveAssign(value) ? value.target : undefined;
-  useBrowserLayoutEffect(() => {
-    if (!formName || !target) return;
-    let bound = formBindings.get(renderer);
-    if (!bound) formBindings.set(renderer, (bound = new Set()));
-    bound.add(target);
-  }, [renderer, formName, target]);
   const entry = useContext(FormEntryContext);
   const shown = useRef(value);
   shown.current = value;
@@ -102,12 +68,9 @@ export function useField<T>(name: string, value: T) {
   useBrowserLayoutEffect(() => {
     if (!entry || isReactive) return;
     const item = { name, value: () => shown.current };
-    entry.hiddenInStep?.delete(name);
     entry.fields.add(item);
     return () => {
       entry.fields.delete(item);
-      if (entry.hiddenInStep && ![...entry.fields].some((other) => other.name === name))
-        entry.hiddenInStep.add(name);
     };
   }, [entry, name, isReactive]);
   return field;
@@ -179,7 +142,6 @@ export function useRunAction() {
   const entry = useContext(FormEntryContext);
   const getFieldValue = useGetFieldValue();
   const lastSend = useRef({ at: 0, sent: "" });
-  const declared = useParseResult()?.stateDeclarations;
   return (message: string, plan: unknown, sendLabel: boolean) => {
     if (!plan && !sendLabel) return;
     const sending = !plan || sends(plan);
@@ -201,10 +163,9 @@ export function useRunAction() {
         // Outside a Form the page's own fields and $variables tell two sends apart.
         const page = entry
           ? undefined
-          : [
-              ...[...keysOf(getFieldValue).values()].map((key) => key.held ?? key.want),
-              ...Object.keys(declared ?? {}),
-            ].map((name) => [name, getFieldValue(undefined, name)]);
+          : [...[...keysOf(getFieldValue).values()].map((key) => key.held ?? key.want)].map(
+              (name) => [name, getFieldValue(undefined, name)],
+            );
         sent = JSON.stringify([message, plan, fields, bindings, page]);
       } catch {
         sent = String(now);
@@ -214,43 +175,16 @@ export function useRunAction() {
       lastSend.current = { at: now, sent };
     }
     const steps = (plan as { steps?: Step[] } | undefined)?.steps;
-    // Read at each sending step, never stored: beside another Form, a form sends only its own values.
-    const formState =
-      entry && formName && sending
-        ? (stored: Record<string, unknown> | undefined) => {
-            // Commit preceding writes before reading computed defaults and visible fields.
-            if (steps?.some(writes)) flushSync(() => {});
-            const raw = stored?.[formName];
-            const saved =
-              raw && typeof raw === "object" && !Array.isArray(raw)
-                ? (raw as Record<string, unknown>)
-                : {};
-            const own: Record<string, unknown> = {};
-            if (entry.hiddenInStep) {
-              for (const [key, value] of Object.entries(saved))
-                if (!entry.hiddenInStep.has(key)) own[key] = value;
-            }
-            for (const { name, value } of entry.fields) {
-              if (Object.hasOwn(saved, name)) own[name] = saved[name];
-              else if (value() != null) own[name] = { value: value() };
-            }
-            for (const name of entry.variables())
-              own[name] = { value: getFieldValue(undefined, name) };
-            return { [formName]: own };
-          }
-        : sending
-          ? (stored: Record<string, unknown> | undefined) => pageValues(stored, getFieldValue)
-          : undefined;
     const first = steps?.findIndex(sendsOn) ?? -1;
     if ((form || entry) && first > 0 && steps!.slice(0, first).some(writes)) {
       // An earlier @Set or @Reset may empty a required field: check again before the send.
-      void trigger(message, formName, { steps: steps!.slice(0, first) } as Plan, formState);
+      void trigger(message, formName, { steps: steps!.slice(0, first) } as Plan);
       flushSync(() => {});
       if (!valid()) return;
-      void trigger(message, formName, { steps: steps!.slice(first) } as Plan, formState);
+      void trigger(message, formName, { steps: steps!.slice(first) } as Plan);
       return;
     }
-    void trigger(message, formName, plan as Plan, formState);
+    void trigger(message, formName, plan as Plan);
   };
 }
 
@@ -330,29 +264,18 @@ function keysOf(renderer: object, form = "") {
 }
 
 /** `want`, or the first "want 2", "want 3" that no other field holds or is itself called. */
-function freeKey(keys: FieldKeys, id: string, want: string, reserved?: ReadonlySet<string>) {
+function freeKey(keys: FieldKeys, id: string, want: string) {
   const others = [...keys].filter(([other]) => other !== id).map(([, key]) => key);
   for (let n = 1; ; n++) {
     const key = n === 1 ? want : `${want} ${n}`;
-    if (
-      !reserved?.has(key) &&
-      !others.some((o) => o.held === key || (o.want === key && (o.fixed || n > 1)))
-    )
-      return key;
+    if (!others.some((o) => o.held === key || (o.want === key && (o.fixed || n > 1)))) return key;
   }
 }
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** A control's state key: its statement name, else its label, else `fallback`; a taken key gets "Label 2". */
-export function useFieldName(
-  label: unknown,
-  statementId: string | undefined,
-  fallback: unknown,
-  previous?: ReadonlySet<string>,
-) {
-  const entry = useContext(FormEntryContext);
-  const reserved = entry?.previousKeys ?? previous;
+export function useFieldName(label: unknown, statementId: string | undefined, fallback: unknown) {
   const id = useId();
   const renderer = useGetFieldValue();
   const form = useFormName();
@@ -361,7 +284,7 @@ export function useFieldName(
   const fixed = !!statementId;
   const keys = keysOf(renderer, form);
   // Render only reads the keys; a field takes its own once mounted.
-  const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want, reserved));
+  const guess = fixed ? want : (keys.get(id)?.held ?? freeKey(keys, id, want));
   const [taken, setTaken] = useState(() => ({ keys, want, key: guess }));
   const key = taken.keys === keys && taken.want === want ? taken.key : guess;
   // Runs for every new field before any of them takes a key, so "Name 2" knows a label says it.
@@ -374,7 +297,7 @@ export function useFieldName(
   useBrowserLayoutEffect(() => {
     const own = keys.get(id);
     if (!own) return;
-    const next = fixed ? want : freeKey(keys, id, want, reserved);
+    const next = fixed ? want : freeKey(keys, id, want);
     own.held = next;
     setTaken((prev) =>
       prev.keys === keys && prev.want === want && prev.key === next
@@ -384,7 +307,7 @@ export function useFieldName(
     return () => {
       own.held = undefined;
     };
-  }, [keys, id, want, fixed, reserved]);
+  }, [keys, id, want, fixed]);
   // State saved before unlabelled fields and inline forms had readable keys sits under the id.
   if (!statementId && !(typeof label === "string" && label) && renderer(form, id) !== undefined)
     return id;

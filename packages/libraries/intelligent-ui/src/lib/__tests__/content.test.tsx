@@ -20,16 +20,6 @@ it("renders numeric labels and a decorative image without alt text", () => {
   expect(host.querySelector("img")?.alt).toBe("");
 });
 
-it("recognises icon markers while retaining times and symbols", () => {
-  const host = render(
-    'List([ListItem("Web",null,"globe"),ListItem("Mail",null,"✓"),ListItem("Meet",null,"09:00")])',
-  );
-  expect(host.querySelector('[aria-label="globe"]')).not.toBeNull();
-  expect(host.textContent).not.toContain("globe");
-  expect(host.textContent).toContain("✓");
-  expect(host.textContent).toContain("09:00");
-});
-
 it("leaves prices alone when rendering inline math", () => {
   const escaped = JSON.stringify("\\(\\sin(x)/x\\) and $$x^3$$");
   const host = render(`Col([Title("Result: $x^2$"),Text("Prices $3 to $5"),Text(${escaped})])`);

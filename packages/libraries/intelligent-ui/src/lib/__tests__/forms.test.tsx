@@ -7,133 +7,6 @@ import { mount } from "./mount";
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 describe("what a form sends", () => {
-  it("keeps the submission scoped when the other form has been hidden", async () => {
-    const ui = mount(
-      `$show = true
-$fb = ""
-pay = Form([Input("", "Card number"), Button("Pay")])
-feedback = Form([Input($fb, "Feedback"), Button("Send")])
-root = Col([$show ? pay : null, Button("Hide", @Set($show, false)), feedback])`,
-    );
-    ui.type(ui.inputs()[0], "4242");
-    await ui.click("Hide");
-    ui.type(ui.inputs()[0], "great");
-    await ui.click("Send");
-    expect(ui.sent()).toEqual([["Send", { feedback: { $fb: { value: "great" } } }]]);
-  });
-
-  it("omits an edited conditional field while hidden and restores it when shown", async () => {
-    const ui = mount(
-      `$show = true
-root = Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Toggle", @Set($show, !$show)), Button("Send")])`,
-    );
-    ui.type(ui.inputs()[1], "old");
-    await ui.click("Toggle");
-    await ui.click("Send");
-    expect(ui.events[0].formState?.root).toEqual({
-      Name: { value: "Ann" },
-      $show: { value: false },
-    });
-    await ui.click("Toggle");
-    expect(ui.inputs()[1].value).toBe("old");
-  });
-
-  it("omits an edited field hidden by the same action in an inline form", async () => {
-    const ui = mount(
-      `$show = true
-root = Card([Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Send", Action([@Set($show, false), @ToAssistant("done")]))])])`,
-    );
-    ui.type(ui.inputs()[1], "old");
-    await ui.click("Send");
-    expect(ui.sent()).toEqual([
-      ["done", { Form: { Name: { value: "Ann" }, $show: { value: false } } }],
-    ]);
-  });
-
-  it("leaves a saved hidden answer out when reopening a named form", async () => {
-    const ui = mount(
-      `$show = false
-root = Form([Input("Ann","Name"), $show ? Input("", "Extra") : null, Button("Send")])`,
-      { root: { Extra: { value: "old" } } },
-    );
-    await ui.click("Send");
-    expect(ui.sent()).toEqual([["Send", { root: { Name: { value: "Ann" } } }]]);
-  });
-
-  it("reads the computed total and quantity together at each send", async () => {
-    const ui = mount(
-      `$n = 1
-root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistant("before"), @Set($n, 2), @ToAssistant("after")]))])`,
-    );
-    await ui.click("Go");
-    expect(ui.sent()).toEqual([
-      ["before", { root: { Total: { value: 10 }, $n: { value: 1 } } }],
-      ["after", { root: { Total: { value: 20 }, $n: { value: 2 } } }],
-    ]);
-  });
-
-  it("sends a corrected binding immediately but suppresses an identical repeat", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const ui = mount(`$v = ""\nroot = Form([Input($v, "Name"), Button("Send")])`);
-    ui.type(ui.inputs()[0], "hello");
-    await ui.click("Send");
-    later(100);
-    ui.type(ui.inputs()[0], "world");
-    await ui.click("Send");
-    later(500);
-    await ui.click("Send");
-    expect(ui.events).toHaveLength(2);
-    expect(ui.events[1].formState).toEqual({ root: { $v: { value: "world" } } });
-  });
-
-  it("sends only its own values beside another form (R01)", async () => {
-    const ui = mount(
-      `$fb = ""\npay = Form([Input("", "Card number"), Button("Pay", @ToAssistant("pay"))])\nfeedback = Form([Input($fb, "Feedback"), Button("Send feedback", @ToAssistant("feedback"))])\nroot = Col([pay, feedback])`,
-    );
-    ui.type(ui.inputs()[0], "4242");
-    ui.type(ui.inputs()[1], "great");
-    await ui.click("Send feedback");
-    expect(ui.sent()).toEqual([["feedback", { feedback: { $fb: { value: "great" } } }]]);
-  });
-
-  it("sends a $variable as an earlier @Set in the same action left it (R02)", async () => {
-    const ui = mount(
-      `$plan = "Free"\nroot = Form([Input("a@b.co", "Email"), Button("Choose Pro", Action([@ToAssistant("before"), @Set($plan, "Pro"), @ToAssistant("after")]))])`,
-    );
-    await ui.click("Choose Pro");
-    expect(ui.sent()).toEqual([
-      ["before", { root: { Email: { value: "a@b.co" }, $plan: { value: "Free" } } }],
-      ["after", { root: { Email: { value: "a@b.co" }, $plan: { value: "Pro" } } }],
-    ]);
-  });
-
-  it("keeps an untouched computed field live and drops a hidden one after a send (R03)", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const ui = mount(
-      `$n = 10\n$h = true\nroot = Form([Input($n + 2, "Calc", "number"), $h ? Input("", "Extra") : null, Button("Send", @ToAssistant("go")), Button("Twenty", @Set($n, 20)), Button("Hide", @Set($h, false))])`,
-    );
-    await ui.click("Send");
-    await ui.click("Twenty");
-    await ui.click("Hide");
-    later(2000);
-    await ui.click("Send");
-    expect(ui.inputs()[0].value).toBe("22");
-    expect(ui.sent()[1]).toEqual([
-      "go",
-      { root: { Calc: { value: 22 }, $n: { value: 20 }, $h: { value: false } } },
-    ]);
-  });
-
-  it("sends an untouched SegmentedControl's value (R12)", async () => {
-    const ui = mount(
-      `root = Form([SegmentedControl("Weekly", ["Daily", "Weekly", "Monthly"]), Input("Ann", "Name"), Button("Send", @ToAssistant("send"))])`,
-    );
-    await ui.click("Send");
-    expect(ui.sent()).toEqual([
-      ["send", { root: { Choice: { value: "Weekly" }, Name: { value: "Ann" } } }],
-    ]);
-  });
-
   it("sends each of four quick, different clicks but a double click once (R14)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const ui = mount(
@@ -156,29 +29,6 @@ root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistan
     later(500);
     await form.click("Send");
     expect(form.events).toHaveLength(1);
-  });
-
-  it("sends a corrected page value a moment later, and a counted click each time", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const ui = mount(`root = Col([Input("", "Name"), Button("Send", @ToAssistant("go"))])`);
-    ui.type(ui.inputs()[0], "A");
-    await ui.click("Send");
-    later(100);
-    await ui.click("Send");
-    later(100);
-    ui.type(ui.inputs()[0], "B");
-    await ui.click("Send");
-    expect(ui.sent()).toEqual([
-      ["go", { Name: { value: "A" } }],
-      ["go", { Name: { value: "B" } }],
-    ]);
-    const counter = mount(
-      `$n = 0\nroot = Col([Button("Go", Action([@Set($n, $n + 1), @ToAssistant("go")]))])`,
-    );
-    await counter.click("Go");
-    later(100);
-    await counter.click("Go");
-    expect(counter.events).toHaveLength(2);
   });
 
   it("sends every step's answers from the last step of a wizard", async () => {
@@ -274,49 +124,6 @@ root = Form([Input($n * 10, "Total", "number"), Button("Go", Action([@ToAssistan
       ).toEqual(["send"]);
     });
   });
-});
-
-describe("a field bound to an item that shares its label with a plain field", () => {
-  const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
-  const program = `$f = {name: "Ann"}
-$v = "plain"
-root = Col([$v == "plain" ? Input("", "Name") : Input($f.name, "Name"), Text("name=" + $f.name + ";"), Button("ToBound", @Set($v, "bound")), Button("ToPlain", @Set($v, "plain"))])`;
-
-  it("keeps both answers when the view switches", async () => {
-    const ui = mount(program);
-    ui.type(ui.inputs()[0], "Other");
-    await ui.click("ToBound");
-    await settle();
-    expect(ui.inputs()[0].value).toBe("Ann");
-    expect(document.body.textContent).toContain("name=Ann;");
-    await ui.click("ToPlain");
-    await settle();
-    expect(ui.inputs()[0].value).toBe("Other");
-  });
-
-  it("still moves a value restored from before item bindings into the item", async () => {
-    const ui = mount(
-      '$f = {name: "Ann"}\nroot = Col([Input($f.name, "Name"), Text("name=" + $f.name + ";")])',
-      { Name: { value: "Saved", componentType: "Input" } },
-    );
-    await settle();
-    expect(ui.inputs()[0].value).toBe("Saved");
-    expect(document.body.textContent).toContain("name=Saved;");
-  });
-});
-
-it("recalculates a formula default as soon as it is reset", async () => {
-  const ui = mount(
-    `$base = 3\n$sq = @Round($base * $base)\nroot = Col([Input($base, "Base", "number"), Input($sq, "Square", "number"), Text("sq=" + $sq + ";"), Button("Reset", @Reset($sq))])`,
-  );
-  ui.type(ui.inputs()[1], "100");
-  ui.type(ui.inputs()[0], "5");
-  expect(document.body.textContent).toContain("sq=100;");
-  await ui.click("Reset");
-  expect(document.body.textContent).toContain("sq=25;");
-  expect(ui.inputs()[1].value).toBe("25");
-  ui.type(ui.inputs()[0], "6");
-  expect(document.body.textContent).toContain("sq=36;");
 });
 
 it("shows and sends a number set from outside over an unreadable draft", async () => {
@@ -421,36 +228,6 @@ it("holds back a send whose earlier step emptied a required field", async () => 
   await ui.click("Mark");
   expect(ui.sent().map(([message]) => message)).toEqual(["marked"]);
   expect(JSON.stringify(ui.sent()[0]![1])).toContain("Bob");
-});
-
-it("rejects a whitespace-only required field without trimming valid submissions", async () => {
-  const ui = mount(
-    'root = Form([Input("", "Name", "text", null, {required:true}), Button("Send", @ToAssistant("go"))])',
-  );
-  ui.type(ui.inputs()[0], "   ");
-  await ui.click("Send");
-  expect(ui.events).toHaveLength(0);
-  expect(ui.inputs()[0].getAttribute("aria-invalid")).toBe("true");
-  ui.type(ui.inputs()[0], " Ada ");
-  await ui.click("Send");
-  expect(ui.events[0].formState?.root).toEqual({ Name: { value: " Ada " } });
-});
-
-it("keeps fields with null initial values visible and submits their displayed defaults", async () => {
-  const ui = mount(
-    'root = Form([Input(null, "Name"), Checkbox(null, "Updates"), RadioGroup(null, ["A", "B"], "Plan"), Slider(null, 5, 10, 1, "Level"), Timer(null, "Clock"), Button("Send", @ToAssistant("go"))])',
-  );
-  expect(ui.container.textContent).toContain("Clock0:00");
-  expect(ui.container.querySelector('input[type="range"]')?.getAttribute("value")).toBe("5");
-  expect(ui.container.textContent).toContain("Plan");
-  await ui.click("Send");
-  expect(ui.events[0].formState?.root).toEqual({
-    Name: { value: "" },
-    Updates: { value: false },
-    Plan: { value: "" },
-    Level: { value: 5 },
-    Clock: { value: 0 },
-  });
 });
 
 it("requires a value after an input starts null", async () => {
