@@ -70,17 +70,4 @@ describe("store defaults while streaming", () => {
     store.initialize({ $title: "Quarterly revenue" }, {});
     expect(store.get("$title")).toBe("Quarterly revenue");
   });
-
-  it("a formula default reset after its input changed reads the input as it is now", () => {
-    const store = createStore();
-    const square = { deps: ["$base"], read: () => (store.get("$base") as number) ** 2 };
-    store.initialize({ $base: 3, $sq: 9 }, {}, { $sq: square });
-    store.set("$sq", 100);
-    store.set("$base", 5);
-    expect(store.get("$sq")).toBe(100);
-    store.set("$sq", 9, { pristine: true });
-    expect(store.get("$sq")).toBe(25);
-    store.set("$base", 6);
-    expect(store.get("$sq")).toBe(36);
-  });
 });

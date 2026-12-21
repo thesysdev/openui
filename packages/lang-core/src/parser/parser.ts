@@ -171,37 +171,21 @@ function extractStatements(
   partialRef?: PartialRef,
 ): {
   stateDeclarations: Record<string, unknown>;
-  stateExpressions: ParseResult["stateExpressions"];
   queryStatements: QueryStatementInfo[];
   mutationStatements: MutationStatementInfo[];
 } {
   const stateDeclarations: Record<string, unknown> = {};
-  const stateExpressions: NonNullable<ParseResult["stateExpressions"]> = {};
   const queryStatements: QueryStatementInfo[] = [];
   const mutationStatements: MutationStatementInfo[] = [];
 
   for (const stmt of stmts) {
     switch (stmt.kind) {
-      case "state": {
-        const value = materializeValue(stmt.init, ctx);
-        stateDeclarations[stmt.id] = stateDefault(value, stateDeclarations);
-        // Preserve formula defaults for renderers that have the library implementations.
-        if (isASTNode(value)) {
-          const deps = new Set<string>();
-          let formula = false;
-          let valid = true;
-          walkAST(value, (node) => {
-            if (node.k === "StateRef") deps.add(node.n);
-            if (node.k === "Comp") {
-              if (BUILTIN_CALLS.get(node.name)?.kind === "function" || node.fn) formula = true;
-              else valid = false;
-            }
-          });
-          if (valid && formula && !deps.has(stmt.id))
-            stateExpressions[stmt.id] = { expression: value, deps: [...deps] };
-        }
+      case "state":
+        stateDeclarations[stmt.id] = stateDefault(
+          materializeValue(stmt.init, ctx),
+          stateDeclarations,
+        );
         break;
-      }
       case "query": {
         const args = withStatement(ctx, stmt.id, () =>
           stmt.call.args.map((arg) => materializeExpr(arg, ctx)),
@@ -263,7 +247,7 @@ function extractStatements(
     }
   }
 
-  return { stateDeclarations, stateExpressions, queryStatements, mutationStatements };
+  return { stateDeclarations, queryStatements, mutationStatements };
 }
 
 const DEFAULT_ROOT_STATEMENT_ID = "root";
@@ -374,8 +358,11 @@ function buildResult(
     }
   }
 
-  const { stateDeclarations, stateExpressions, queryStatements, mutationStatements } =
-    extractStatements(typedStmts, ctx, partialRef);
+  const { stateDeclarations, queryStatements, mutationStatements } = extractStatements(
+    typedStmts,
+    ctx,
+    partialRef,
+  );
 
   // Streaming consumers drop parser errors until the stream ends, so this reads as a stream-end check.
   ctx.currentStatementId = entry?.id;
@@ -405,7 +392,6 @@ function buildResult(
       errors: errors,
     },
     stateDeclarations,
-    ...(stateExpressions && Object.keys(stateExpressions).length ? { stateExpressions } : {}),
     queryStatements,
     mutationStatements,
   };

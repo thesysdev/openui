@@ -114,7 +114,6 @@ export const XAxis: React.FC<XAxisProps> = ({
                 key={li}
                 x={cx}
                 dy={li === 0 ? 0 : lineHeight}
-                dominantBaseline="hanging"
               >
                 {line}
               </tspan>

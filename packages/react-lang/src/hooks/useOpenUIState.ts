@@ -38,18 +38,6 @@ function unwrapFieldValue(v: unknown): unknown {
   return v;
 }
 
-/** A `$variable` holding an object of its own is read whole; a field's wrapper is unwrapped. */
-function readStored(store: Store, name: string, declared?: unknown): unknown {
-  const stored = store.get(name);
-  if (!/^\$[A-Za-z_]\w*$/.test(name) || !stored || typeof stored !== "object") {
-    return unwrapFieldValue(stored);
-  }
-  const extra = Object.keys(stored).some((key) => key !== "value" && key !== "componentType");
-  // `$item = {value: 5}`: declared as an object, and a live wrapper always has componentType.
-  const object = !!declared && typeof declared === "object" && !Array.isArray(declared);
-  return extra || (object && !("componentType" in stored)) ? stored : unwrapFieldValue(stored);
-}
-
 export interface UseOpenUIStateOptions {
   /** Raw response: openui-lang code, or a stored message with protocol markers. */
   response: string | null;
@@ -151,8 +139,6 @@ export function useOpenUIState(
       return null;
     }
   }, [sp, bundle.program, bundle.error, isStreaming]);
-  const declaredRef = useRef(result?.stateDeclarations);
-  declaredRef.current = result?.stateDeclarations;
 
   // ─── Store (holds everything: $bindings + form fields) ───
   const store = useMemo<Store>(() => createStore(), []);
@@ -175,12 +161,7 @@ export function useOpenUIState(
   const storeInitKeyRef = useRef<unknown>(Symbol());
   useEffect(() => {
     if (!result?.stateDeclarations && !initialState) return;
-    const expressions = library.reactiveDefaults ? result?.stateExpressions : undefined;
-    const key = JSON.stringify([
-      result?.stateDeclarations,
-      expressions && bundle.program,
-      initialState,
-    ]);
+    const key = `${JSON.stringify(result?.stateDeclarations)}::${JSON.stringify(initialState)}`;
     if (storeInitKeyRef.current === key) return;
     storeInitKeyRef.current = key;
 
@@ -197,33 +178,9 @@ export function useOpenUIState(
       }
     }
     initializingRef.current = true;
-    const formulas =
-      expressions &&
-      Object.fromEntries(
-        Object.entries(expressions).map(([name, { expression, deps }]) => [
-          name,
-          {
-            deps,
-            read: () =>
-              evaluate(expression, {
-                functions,
-                getState: (key) => readStored(store, key, declaredRef.current?.[key]),
-                resolveRef: () => null,
-              }),
-          },
-        ]),
-      );
-    store.initialize(result?.stateDeclarations ?? {}, bindingDefaults, formulas);
+    store.initialize(result?.stateDeclarations ?? {}, bindingDefaults);
     initializingRef.current = false;
-  }, [
-    result?.stateDeclarations,
-    result?.stateExpressions,
-    functions,
-    store,
-    initialState,
-    library.reactiveDefaults,
-    bundle.program,
-  ]);
+  }, [result?.stateDeclarations, store, initialState]);
 
   // ─── Subscribe to Store and QueryManager for re-renders ───
   const storeSnapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
@@ -236,7 +193,7 @@ export function useOpenUIState(
   // ─── Build EvaluationContext ───
   const evaluationContext = useMemo<EvaluationContext>(
     () => ({
-      getState: (name: string) => readStored(store, name, declaredRef.current?.[name]),
+      getState: (name: string) => unwrapFieldValue(store.get(name)),
       resolveRef: (name: string) => {
         const mutResult = queryManager.getMutationResult(name);
         if (mutResult) return mutResult;
@@ -311,7 +268,7 @@ export function useOpenUIState(
   // ─── getFieldValue ───
   const getFieldValue = useCallback(
     (formName: string | undefined, name: string) => {
-      if (!formName) return readStored(store, name, declaredRef.current?.[name]);
+      if (!formName) return unwrapFieldValue(store.get(name));
       const formData = store.get(formName);
       if (!formData || typeof formData !== "object" || Array.isArray(formData)) return undefined;
       return unwrapFieldValue((formData as Record<string, unknown>)[name]);
@@ -366,20 +323,13 @@ export function useOpenUIState(
       userMessage: string,
       formName?: string,
       action?: ActionPlan | { type?: string; params?: Record<string, any> },
-      formState?: (
-        stored: Record<string, unknown> | undefined,
-      ) => Record<string, unknown> | undefined,
     ) => {
       if (bundleBlocked) return;
-      const payload = () => {
-        const stored = getFormPayload(formName);
-        return formState ? formState(stored) : stored;
-      };
       const { onAction: handler } = propsRef.current;
 
       // Legacy action config path (v0.1 compat) — { type?, params? }
       if (action && !("steps" in action)) {
-        const formPayload = payload();
+        const formPayload = getFormPayload(formName);
         const actionType = action.type || BuiltinActionType.ContinueConversation;
         // Only a real call delivers a custom action; a legacy object cannot pose as one
         if (schema.actions && Object.prototype.hasOwnProperty.call(schema.actions, actionType))
@@ -424,7 +374,7 @@ export function useOpenUIState(
                 type: BuiltinActionType.ContinueConversation,
                 params: step.context !== undefined ? { context: step.context } : {},
                 humanFriendlyMessage: step.message,
-                formState: payload(),
+                formState: getFormPayload(formName),
                 formName,
               });
               break;
@@ -433,7 +383,7 @@ export function useOpenUIState(
                 type: BuiltinActionType.OpenUrl,
                 params: { url: step.url },
                 humanFriendlyMessage: "",
-                formState: payload(),
+                formState: getFormPayload(formName),
                 formName,
               });
               break;
@@ -442,7 +392,7 @@ export function useOpenUIState(
                 type: step.name,
                 params: step.params,
                 humanFriendlyMessage: "",
-                formState: payload(),
+                formState: getFormPayload(formName),
                 formName,
               });
               break;
@@ -472,7 +422,7 @@ export function useOpenUIState(
         type: BuiltinActionType.ContinueConversation,
         params: {},
         humanFriendlyMessage: userMessage,
-        formState: payload(),
+        formState: getFormPayload(formName),
         formName,
       });
     },

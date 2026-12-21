@@ -16,14 +16,7 @@ import type { ElementNode } from "../parser/types";
 import { isElementNode } from "../parser/types";
 import { isReactiveSchema } from "../reactive";
 import type { EvaluationContext, SchemaContext } from "./evaluator";
-import {
-  bindingFor,
-  evaluate,
-  isActionPlan,
-  isReactiveAssign,
-  ownSteps,
-  readBinding,
-} from "./evaluator";
+import { evaluate, isActionPlan, isReactiveAssign, ownSteps } from "./evaluator";
 
 export interface PropEvalCallbacks {
   /** How to recurse into an ElementNode (evaluator vs evaluate-tree differ here). */
@@ -63,15 +56,18 @@ function evaluatePropValue(
   if (isReactiveAssign(value)) {
     return reactiveSchema && isReactiveSchema(reactiveSchema)
       ? value
-      : (readBinding(value, (name) => context.getState(name)) ?? null);
+      : (context.getState(value.target) ?? null);
   }
 
   // AST node — evaluate with schema context
   if (isASTNode(value)) {
-    // $var (or an item of one) on reactive prop → ReactiveAssign marker
-    if (reactiveSchema && isReactiveSchema(reactiveSchema)) {
-      const binding = bindingFor(value, context);
-      if (binding) return binding;
+    // StateRef on reactive prop → ReactiveAssign marker
+    if (value.k === "StateRef" && reactiveSchema && isReactiveSchema(reactiveSchema)) {
+      return {
+        __reactive: "assign" as const,
+        target: value.n,
+        expr: { k: "StateRef" as const, n: "$value" },
+      };
     }
     const result = evaluate(value, context, schemaCtx);
     // ElementNode result (from ternary/Comp) → recurse into its props
@@ -86,7 +82,7 @@ function evaluatePropValue(
     }
     // Strip ReactiveAssign from non-reactive props
     if (isReactiveAssign(result) && !(reactiveSchema && isReactiveSchema(reactiveSchema))) {
-      return readBinding(result, (name) => context.getState(name)) ?? null;
+      return context.getState(result.target) ?? null;
     }
     return result;
   }

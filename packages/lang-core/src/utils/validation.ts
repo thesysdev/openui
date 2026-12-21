@@ -29,13 +29,12 @@ export function parseRules(rules: unknown): ParsedRule[] {
 
 export type ValidatorFn = (value: unknown, arg?: number | string) => string | undefined;
 
-function isEmpty(value: unknown, rejectBlank = false): boolean {
-  if (rejectBlank && typeof value === "string") return value.trim() === "";
+function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined || value === "") return true;
   if (Array.isArray(value) && value.length === 0) return true;
   // Form state stores { value, componentType } — extract actual value for validation
   if (value && typeof value === "object" && !Array.isArray(value) && "value" in value) {
-    return isEmpty((value as { value: unknown }).value, rejectBlank);
+    return isEmpty((value as { value: unknown }).value);
   }
   // Empty plain object (e.g. CheckBoxGroup with no selection)
   if (
@@ -51,7 +50,7 @@ function isEmpty(value: unknown, rejectBlank = false): boolean {
 
 export const builtInValidators: Record<string, ValidatorFn> = {
   required: (value) => {
-    if (isEmpty(value, true)) return "This field is required";
+    if (isEmpty(value)) return "This field is required";
     if (typeof value === "object" && !Array.isArray(value) && value !== null) {
       const vals = Object.values(value);
       if (vals.length > 0 && vals.every((v) => typeof v === "boolean") && !vals.some(Boolean)) {

@@ -78,8 +78,6 @@ export const EditableDateCell: React.FC<CellRendererProps> = (props) => {
             onNavigate("down");
             return;
           case "Escape":
-            // The calendar's month or year menu already closed on this Escape.
-            if (e.defaultPrevented) return;
             e.preventDefault();
             e.stopPropagation();
             handleCancel();

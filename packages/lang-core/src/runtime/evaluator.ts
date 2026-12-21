@@ -58,63 +58,10 @@ export interface ReactiveAssign {
   __reactive: "assign";
   target: string;
   expr: ASTNode;
-  /** Keys into the target's value, for a binding like `$list[0]` or `$obj.name`. */
-  path?: (string | number)[];
 }
 
 export function isReactiveAssign(value: unknown): value is ReactiveAssign {
   return typeof value === "object" && value !== null && (value as any).__reactive === "assign";
-}
-
-const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-
-function isStatePath(node: ASTNode): boolean {
-  while (node.k === "Index" || node.k === "Member") node = node.obj;
-  return node.k === "StateRef";
-}
-
-/** The two-way binding for `$x`, `$x[i]`, `$x.f` and chains of them; null for anything else. */
-export function bindingFor(node: ASTNode, context: EvaluationContext): ReactiveAssign | null {
-  let root = node;
-  while (root.k === "Index" || root.k === "Member") root = root.obj;
-  if (root.k !== "StateRef") return null;
-  const path: (string | number)[] = [];
-  let cur = node;
-  while (cur.k === "Index" || cur.k === "Member") {
-    const container = evaluate(cur.obj, context);
-    if (container == null || typeof container !== "object") return null;
-    if (cur.k === "Member") {
-      if (Array.isArray(container) || UNSAFE_KEYS.has(cur.field)) return null;
-      path.unshift(cur.field);
-    } else {
-      const key = evaluate(cur.index, context);
-      if (key == null) return null;
-      if (Array.isArray(container)) {
-        const i = typeof key === "number" ? key : /^\d+$/.test(String(key)) ? Number(key) : NaN;
-        if (!Number.isInteger(i) || i < 0) return null;
-        path.unshift(i);
-      } else {
-        if (UNSAFE_KEYS.has(String(key))) return null;
-        path.unshift(String(key));
-      }
-    }
-    cur = cur.obj;
-  }
-  return {
-    __reactive: "assign" as const,
-    target: root.n,
-    expr: { k: "StateRef" as const, n: "$value" },
-    ...(path.length ? { path } : {}),
-  };
-}
-
-/** The current value a binding points at. */
-export function readBinding(binding: ReactiveAssign, getState: (name: string) => unknown): unknown {
-  let value = getState(binding.target);
-  for (const key of binding.path ?? []) {
-    value = value == null ? undefined : (value as any)[key];
-  }
-  return value;
 }
 
 /**
@@ -192,17 +139,16 @@ export function evaluate(
         const props: Record<string, unknown> = {};
         for (const [key, val] of Object.entries(node.mappedProps)) {
           const propSchema = def?.props?.shape?.[key];
-          const binding =
-            propSchema && isReactiveSchema(propSchema) ? bindingFor(val, context) : null;
-          if (binding) {
-            // Reactive schema + $var (or an item of one) → emit ReactiveAssign marker
-            props[key] = binding;
+          if (val.k === "StateRef" && propSchema && isReactiveSchema(propSchema)) {
+            // Reactive schema + StateRef → emit ReactiveAssign marker
+            props[key] = {
+              __reactive: "assign" as const,
+              target: val.n,
+              expr: { k: "StateRef" as const, n: "$value" },
+            };
           } else if (val.k === "StateRef") {
             // Non-reactive StateRef or no schema context → preserve for evaluate-tree
             props[key] = schemaCtx ? context.getState(val.n) : val;
-          } else if (!schemaCtx && isStatePath(val)) {
-            // $x[i] or $x.f: kept, like $x, so a reactive prop can still bind to it
-            props[key] = val;
           } else {
             props[key] = evaluate(val, context, schemaCtx);
           }
@@ -342,7 +288,7 @@ export function evaluate(
  */
 export function stripReactiveAssign(value: unknown, context: EvaluationContext): unknown {
   if (!isReactiveAssign(value)) return value;
-  return readBinding(value, (name) => context.getState(name)) ?? null;
+  return context.getState(value.target) ?? null;
 }
 
 /**
@@ -445,19 +391,6 @@ function callFunction(
 ): unknown {
   const raw = callArgs(node, context, def.params);
   if (missesRequired(raw, def.params)) return null;
-  // Choice controls store strings; an opted-in library converts them for plain numeric parameters.
-  if (def.acceptNumericStrings) {
-    for (const [key, value] of Object.entries(raw)) {
-      if (
-        typeof value !== "string" ||
-        (def.params.properties?.[key] as JSONSchemaDef | undefined)?.type !== "number"
-      )
-        continue;
-      const text = value.trim();
-      if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) && Number.isFinite(Number(text)))
-        raw[key] = Number(text);
-    }
-  }
   const args = checkValue(raw, def.params, name, "", context);
   if (args === INVALID) return null;
   let result: unknown;

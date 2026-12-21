@@ -2,19 +2,13 @@
 // Reactive state store for openui-lang
 // ─────────────────────────────────────────────────────────────────────────────
 
-type FormulaDefaults = Record<string, { deps: string[]; read: () => unknown }>;
-
 export interface Store {
   get(name: string): unknown;
   /** `pristine: true` restores a declared default that a later parse may still replace. */
   set(name: string, value: unknown, options?: { pristine?: boolean }): void;
   subscribe(listener: () => void): () => void;
   getSnapshot(): Record<string, unknown>;
-  initialize(
-    defaults: Record<string, unknown>,
-    persisted: Record<string, unknown>,
-    formulas?: FormulaDefaults,
-  ): void;
+  initialize(defaults: Record<string, unknown>, persisted: Record<string, unknown>): void;
   dispose(): void;
 }
 
@@ -24,21 +18,6 @@ export function createStore(): Store {
   const pristine = new Set<string>();
   const listeners = new Set<() => void>();
   let snapshot: Record<string, unknown> = {};
-
-  let formulas: FormulaDefaults | undefined;
-
-  // A formula follows earlier declarations until its own value is edited or restored.
-  function refresh(changed?: Set<string>) {
-    if (!formulas) return;
-    for (const [key, formula] of Object.entries(formulas)) {
-      if (!pristine.has(key) || (changed && !formula.deps.some((dep) => changed.has(dep))))
-        continue;
-      const next = formula.read();
-      if (Object.is(next, state.get(key))) continue;
-      state.set(key, next);
-      changed?.add(key);
-    }
-  }
 
   function notify() {
     const currentListeners = [...listeners];
@@ -56,11 +35,8 @@ export function createStore(): Store {
   }
 
   function set(name: string, value: unknown, options?: { pristine?: boolean }): void {
-    if (options?.pristine) {
-      pristine.add(name);
-      // A reset formula reads its inputs as they are now, not as they were at parse.
-      if (formulas?.[name]) value = formulas[name].read();
-    } else pristine.delete(name);
+    if (options?.pristine) pristine.add(name);
+    else pristine.delete(name);
     const existing = state.get(name);
     if (Object.is(existing, value)) return;
     // Shallow-compare plain objects (form data)
@@ -87,7 +63,6 @@ export function createStore(): Store {
       }
     }
     state.set(name, value);
-    if (formulas) refresh(new Set([name]));
     rebuildSnapshot();
     notify();
   }
@@ -103,12 +78,7 @@ export function createStore(): Store {
     return snapshot;
   }
 
-  function initialize(
-    defaults: Record<string, unknown>,
-    persisted: Record<string, unknown>,
-    computed?: FormulaDefaults,
-  ): void {
-    formulas = computed;
+  function initialize(defaults: Record<string, unknown>, persisted: Record<string, unknown>): void {
     // Defaults replace a pristine value (e.g. one read from a truncated statement
     // while streaming). User-set and persisted values are never overwritten, and
     // keys are never deleted: declarations can briefly disappear while streaming.
@@ -130,8 +100,7 @@ export function createStore(): Store {
         changed = true;
       }
     }
-    if (changed || formulas) {
-      refresh();
+    if (changed) {
       rebuildSnapshot();
       notify();
     }

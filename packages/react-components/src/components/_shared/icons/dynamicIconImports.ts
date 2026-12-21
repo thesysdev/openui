@@ -131,6 +131,3 @@ export const getIconImport = (iconName: string) => {
 
   return null;
 };
-
-/** Exact Lucide names only, for slots that can also contain literal text. */
-export const isLucideIconName = (name: string) => Object.hasOwn(exactDynamicIconImports, name);

@@ -144,7 +144,6 @@ export const CondensedXAxis: React.FC<CondensedXAxisProps> = ({
                     key={li}
                     x={x}
                     dy={li === 0 ? 0 : lineHeight}
-                    dominantBaseline="hanging"
                   >
                     {line}
                   </tspan>

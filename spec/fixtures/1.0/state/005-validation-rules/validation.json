@@ -4,43 +4,6 @@
       "rules": {
         "required": true
       },
-      "value": "   ",
-      "valid": false
-    },
-    {
-      "rules": {
-        "required": true
-      },
-      "value": "\t\n\u00a0\ufeff",
-      "valid": false
-    },
-    {
-      "rules": {
-        "required": true
-      },
-      "value": {
-        "value": "  "
-      },
-      "valid": false
-    },
-    {
-      "rules": {
-        "required": true
-      },
-      "value": " Ada ",
-      "valid": true
-    },
-    {
-      "rules": {
-        "minLength": 3
-      },
-      "value": "  ",
-      "valid": false
-    },
-    {
-      "rules": {
-        "required": true
-      },
       "value": "",
       "valid": false
     },

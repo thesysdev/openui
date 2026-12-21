@@ -17,8 +17,6 @@ export interface DefinedFunction<
 > {
   name: string;
   description: string;
-  /** Accept finite decimal strings for top-level number parameters, e.g. values from a Select. */
-  acceptNumericStrings?: boolean;
   /** z.object({part, total}) -> @Percent(part, total), in key order */
   params: T;
   /** z.string() -> the return type in the prompt signature, checked at runtime */
