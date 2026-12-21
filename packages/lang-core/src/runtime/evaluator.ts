@@ -391,6 +391,19 @@ function callFunction(
 ): unknown {
   const raw = callArgs(node, context, def.params);
   if (missesRequired(raw, def.params)) return null;
+  // Choice controls store strings; an opted-in library converts them for plain numeric parameters.
+  if (def.acceptNumericStrings) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (
+        typeof value !== "string" ||
+        (def.params.properties?.[key] as JSONSchemaDef | undefined)?.type !== "number"
+      )
+        continue;
+      const text = value.trim();
+      if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) && Number.isFinite(Number(text)))
+        raw[key] = Number(text);
+    }
+  }
   const args = checkValue(raw, def.params, name, "", context);
   if (args === INVALID) return null;
   let result: unknown;
