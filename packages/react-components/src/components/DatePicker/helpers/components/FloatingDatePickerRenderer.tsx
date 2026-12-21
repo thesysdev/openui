@@ -1,9 +1,9 @@
 "use client";
 
-import { autoUpdate, flip, offset, useFloating } from "@floating-ui/react-dom";
+import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/react-dom";
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMultipleRefs } from "../../../../hooks/useMultipleRefs";
 import { useTheme } from "../../../ThemeProvider";
@@ -50,20 +50,29 @@ const FloatingDateInput = () => {
 const FloatingDatePicker = forwardRef<HTMLDivElement>((_, ref) => {
   const { isOpen } = useDatePicker();
   const styles = datePickerStyles;
-  const menuPositionDivRef = useRef<HTMLDivElement>(null);
+  // An enclosing panel owns focus and outside clicks. Keep its calendar inside that
+  // boundary, but position it against the viewport so the panel cannot clip it.
+  const [portalRoot, setPortalRoot] = useState<Element | null>(null);
+  const nested = portalRoot?.hasAttribute("data-openui-overlay-root");
   const { portalThemeClassName } = useTheme();
 
   const {
     refs: { setFloating, setReference },
     floatingStyles,
   } = useFloating({
-    strategy: "absolute",
+    strategy: nested ? "fixed" : "absolute",
     placement: "bottom-start",
     whileElementsMounted: autoUpdate,
-    middleware: [offset(5), flip()],
+    middleware: [offset(5), flip(), nested && shift({ padding: 8 })],
   });
 
-  const menuPositionDivRefs = useMultipleRefs(setReference, menuPositionDivRef);
+  const reference = useCallback(
+    (node: HTMLDivElement | null) => {
+      setReference(node);
+      setPortalRoot(node ? (node.closest("[data-openui-overlay-root]") ?? document.body) : null);
+    },
+    [setReference],
+  );
   const floatingRef = useMultipleRefs(setFloating, ref);
 
   if (!isOpen || typeof document === "undefined") {
@@ -72,19 +81,20 @@ const FloatingDatePicker = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
-      <div ref={menuPositionDivRefs} className={clsx(styles.reference, names.reference)} />
-      {createPortal(
-        <div
-          ref={floatingRef}
-          style={floatingStyles}
-          className={clsx(styles.content, names.content, portalThemeClassName)}
-        >
-          <div className={clsx(styles.menu, names.menu)}>
-            <DatepickerRenderer />
-          </div>
-        </div>,
-        document.body,
-      )}
+      <div ref={reference} className={clsx(styles.reference, names.reference)} />
+      {portalRoot &&
+        createPortal(
+          <div
+            ref={floatingRef}
+            style={floatingStyles}
+            className={clsx(styles.content, names.content, portalThemeClassName)}
+          >
+            <div className={clsx(styles.menu, names.menu)}>
+              <DatepickerRenderer />
+            </div>
+          </div>,
+          portalRoot,
+        )}
     </>
   );
 });
@@ -115,6 +125,7 @@ export const FloatingDatePickerRenderer = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       // An Escape the month or year menu already used closes only that menu.
       if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
       setIsOpen(false);
       containerRef.current?.querySelector<HTMLElement>(`.${names.trigger}`)?.focus();
     };
