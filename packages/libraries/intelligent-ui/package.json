@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@openuidev/lang-core": "workspace:>=1.1.1",
-    "@openuidev/react-components": "workspace:~",
+    "@openuidev/react-components": "workspace:>=0.0.6",
     "@openuidev/react-lang": "workspace:>=1.1.1",
     "clsx": "^2.1.1",
     "katex": "^0.16.44",
