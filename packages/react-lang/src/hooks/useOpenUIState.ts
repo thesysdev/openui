@@ -161,7 +161,12 @@ export function useOpenUIState(
   const storeInitKeyRef = useRef<unknown>(Symbol());
   useEffect(() => {
     if (!result?.stateDeclarations && !initialState) return;
-    const key = `${JSON.stringify(result?.stateDeclarations)}::${JSON.stringify(initialState)}`;
+    const expressions = library.reactiveDefaults ? result?.stateExpressions : undefined;
+    const key = JSON.stringify([
+      result?.stateDeclarations,
+      expressions && bundle.program,
+      initialState,
+    ]);
     if (storeInitKeyRef.current === key) return;
     storeInitKeyRef.current = key;
 
@@ -178,9 +183,33 @@ export function useOpenUIState(
       }
     }
     initializingRef.current = true;
-    store.initialize(result?.stateDeclarations ?? {}, bindingDefaults);
+    const formulas =
+      expressions &&
+      Object.fromEntries(
+        Object.entries(expressions).map(([name, { expression, deps }]) => [
+          name,
+          {
+            deps,
+            read: () =>
+              evaluate(expression, {
+                functions,
+                getState: (key) => unwrapFieldValue(store.get(key)),
+                resolveRef: () => null,
+              }),
+          },
+        ]),
+      );
+    store.initialize(result?.stateDeclarations ?? {}, bindingDefaults, formulas);
     initializingRef.current = false;
-  }, [result?.stateDeclarations, store, initialState]);
+  }, [
+    result?.stateDeclarations,
+    result?.stateExpressions,
+    functions,
+    store,
+    initialState,
+    library.reactiveDefaults,
+    bundle.program,
+  ]);
 
   // ─── Subscribe to Store and QueryManager for re-renders ───
   const storeSnapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);

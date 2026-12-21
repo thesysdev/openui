@@ -172,6 +172,8 @@ export interface Library<C = unknown, A extends AnyAction = AnyAction> {
   readonly functions?: Record<string, DefinedFunction<any, any>>;
   /** Custom actions keyed by name; optional like `functions`. */
   readonly actions?: { readonly [K in A as K["name"]]: K };
+  /** Keep formula defaults in sync with inputs until explicitly written. */
+  readonly reactiveDefaults?: boolean;
   readonly root: string | undefined;
   readonly id: string | undefined;
   /** Instance id minted by `createLibrary()`. Distinct from the optional public `id`. */
@@ -231,6 +233,8 @@ export interface LibraryDefinition<C = unknown, A extends AnyAction = AnyAction>
   functions?: DefinedFunction<any, any>[];
   /** Custom actions, used as `@Name(...)` steps in action props. */
   actions?: A[];
+  /** React renderers can evaluate library calls in $variable defaults and track their inputs. */
+  reactiveDefaults?: boolean;
   root?: string;
   id?: string;
 }
@@ -301,6 +305,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
 
   const library: Required<Library<C, A>> = {
     components: componentsRecord,
+    reactiveDefaults: input.reactiveDefaults ?? false,
     componentGroups: input.componentGroups,
     functions: functionsRecord,
     actions: actionsRecord as Required<Library<C, A>>["actions"],
