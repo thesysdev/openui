@@ -1,0 +1,49 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px 0;
+}
+
+.toggle {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: 9999px;
+  background: var(--openui-background);
+}
+
+.option {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-family: var(--home-font-text);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.option[aria-checked="true"] {
+  background: var(--openui-text-neutral-primary);
+  color: var(--openui-background);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--openui-border-interactive);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  font-family: var(--home-font-text);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--openui-text-neutral-primary);
+}

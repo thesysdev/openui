@@ -253,7 +253,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           },
           {
             title: "Pricing",
-            description: "OpenUI, Gateway, and Review pricing",
+            description: "OpenUI Cloud plans and usage pricing",
             ...SITE_NAV_LINKS.pricing,
             icon: CreditCard,
           },

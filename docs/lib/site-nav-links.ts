@@ -28,7 +28,7 @@ export const SITE_NAV_LINKS = {
   debug: { href: "/docs/openui-lang/developer-tools#debug" },
   inspect: { href: "/docs/openui-lang/developer-tools#inspect" },
   benchmarks: { href: "/benchmarks" },
-  pricing: { href: "/pricing" },
+  pricing: { href: "/cloud/pricing" },
   blog: { href: "/blog" },
   champions: { href: "/champions" },
   integrations: { href: "/docs/integrations" },

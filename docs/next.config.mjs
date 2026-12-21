@@ -73,6 +73,12 @@ const config = {
         destination: "/demo/sales-dashboard",
         permanent: true,
       },
+      // Pricing moved under /cloud; the old URL is already indexed.
+      {
+        source: "/pricing",
+        destination: "/cloud/pricing",
+        permanent: true,
+      },
       // The One-shot assistants page moved under /labs; the old URL is already indexed.
       {
         source: "/one-shot-assistants",

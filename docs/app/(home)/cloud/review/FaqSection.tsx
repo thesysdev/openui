@@ -36,7 +36,7 @@ const FAQS: { question: string; answer: ReactNode[] }[] = [
     answer: [
       <>
         Nothing. You pay only for ingestion. See{" "}
-        <Link className={styles.noteLink} href="/pricing">
+        <Link className={styles.noteLink} href="/cloud/pricing">
           pricing
         </Link>
         .
