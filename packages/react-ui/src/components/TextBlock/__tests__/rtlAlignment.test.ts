@@ -26,15 +26,20 @@ describe("RTL logical start alignment", () => {
       /\.openui-dashboard-table th\s*\{[\s\S]*?text-align:\s*start;/,
     );
 
-    const markdownStyles = readFileSync(
-      resolve(
-        rootDir,
-        "packages/libraries/intelligent-ui/src/components/Markdown/markdown.styles.ts",
-      ),
+    // Markdown and structured tables share their alignment rules.
+    const dataTable = readFileSync(
+      resolve(rootDir, "packages/libraries/intelligent-ui/src/components/DataTable.tsx"),
       "utf8",
     );
-    expect(markdownStyles).toMatch(/headCell:\s*css`[\s\S]*?text-align:\s*start;/);
-    expect(markdownStyles).toMatch(/cell:\s*css`[\s\S]*?text-align:\s*start;/);
+    expect(dataTable).toMatch(
+      /\.openui-table-head:not\(\.openui-table-head--align-right\)\s*\{[^}]*text-align:\s*start;[^}]*--_openui-table-head-label-justify:\s*flex-start;/,
+    );
+    expect(dataTable).toMatch(
+      /\.openui-table-cell:not\(\.openui-table-cell--align-right\)\s*\{[^}]*text-align:\s*start;/,
+    );
+    expect(dataTable).toMatch(
+      /\.openui-table-head--align-right\s*\{[^}]*--_openui-table-head-label-justify:\s*right;/,
+    );
   });
 
   it("places editable table dividers and last-cell overrides on the same logical side", () => {

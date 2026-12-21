@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
-import { type Color, fg } from "../../shared/props";
+import { autoDir } from "../../shared/dir";
+import { type Color, fgText } from "../../shared/props";
 import { names, textStyles } from "./text.styles";
 
 export interface TextProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "color"> {
@@ -40,20 +41,21 @@ const Text = forwardRef<HTMLParagraphElement, TextProps>(
     return (
       <Element
         ref={ref as never}
+        dir={autoDir(children)}
         className={clsx(
           textStyles.root,
           names.root,
           size ? [textStyles.size[size], names.size[size]] : names.size.default,
           weight && [textStyles.weight[weight], names.weight[weight]],
-          lines && [textStyles.clamp, names.clamp],
+          lines && [lines === 1 ? textStyles.singleLine : textStyles.clamp, names.clamp],
           className,
         )}
         style={{
-          color: fg(color),
+          color: fgText(color),
           fontStyle: italic ? "italic" : undefined,
           textDecoration: lineThrough ? "line-through" : undefined,
           fontVariantNumeric: tabularNums ? "tabular-nums" : undefined,
-          WebkitLineClamp: lines,
+          WebkitLineClamp: lines === 1 ? undefined : lines,
           ...style,
         }}
         {...rest}

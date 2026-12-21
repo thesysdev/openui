@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { autoDir } from "../../shared/dir";
 import { webUrl } from "../../shared/url";
 import { linkStyles, names } from "./link.styles";
 
@@ -17,6 +18,7 @@ export function Link({ url, children }: LinkProps) {
   if (!href) return <span>{children}</span>;
   return (
     <a
+      dir={children ? autoDir(children) : "auto"}
       className={clsx(linkStyles.root, names.root)}
       href={href}
       target="_blank"

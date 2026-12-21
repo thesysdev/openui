@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { listStyles, names } from "./list.styles";
 
 export interface ListItemProps {
@@ -20,7 +20,15 @@ function ListItem({ title, description, children }: ListItemProps) {
         <div className={clsx(listStyles.description, names.description)}>{description}</div>
       ) : null}
       {children !== undefined ? (
-        <div className={clsx(listStyles.children, names.children)}>{children}</div>
+        <div
+          className={clsx(
+            listStyles.children,
+            names.children,
+            Children.toArray(children).length > 1 && listStyles.stack,
+          )}
+        >
+          {children}
+        </div>
       ) : null}
     </div>
   );
@@ -33,6 +41,27 @@ const customMarker = (item: ReactNode) =>
   isListItem(item) && typeof item.props.marker === "string" && item.props.marker
     ? item.props.marker
     : null;
+
+const textOf = (node: ReactNode): string =>
+  typeof node === "string" || typeof node === "number"
+    ? String(node)
+    : Array.isArray(node)
+      ? node.map(textOf).join("")
+      : isListItem(node)
+        ? textOf(node.props.title)
+        : isValidElement<{ children?: ReactNode }>(node)
+          ? textOf(node.props.children)
+          : "";
+
+// A row reads in its text's direction, whatever its marker ("D5") says.
+const rowDir = (item: ReactNode) => {
+  const letter = /\p{L}/u.exec(textOf(item))?.[0];
+  return letter
+    ? /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(letter)
+      ? "rtl"
+      : "ltr"
+    : undefined;
+};
 
 const isStep = (marker: string | null) => !!marker && /^[0-9A-Za-z]{1,2}$/.test(marker);
 
@@ -57,12 +86,15 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
       isListItem(item) && typeof item.props.marker === "string" && item.props.marker.length > 2,
   );
   const chips = items.some((item) => isStep(customMarker(item)));
+  const pairs = items.some((item) => isStep(customMarker(item)) && customMarker(item)!.length > 1);
   const layout = wide
     ? timeline
       ? "wideTimeline"
       : "wide"
     : chips
-      ? "lane"
+      ? pairs
+        ? "pairLane"
+        : "lane"
       : marker === "none"
         ? "stack"
         : marker === "bullet" && !timeline
@@ -92,6 +124,7 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
         return (
           <li
             key={i}
+            dir={rowDir(item)}
             className={clsx(
               listStyles.row,
               names.row,

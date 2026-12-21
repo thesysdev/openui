@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
-import { type Color, fg } from "../../shared/props";
+import { autoDir } from "../../shared/dir";
+import { type Color, fgText } from "../../shared/props";
 import { names, titleStyles } from "./title.styles";
 
 export interface TitleProps extends Omit<HTMLAttributes<HTMLDivElement>, "color"> {
@@ -18,6 +19,7 @@ const Title = forwardRef<HTMLDivElement, TitleProps>(
     return (
       <div
         ref={ref}
+        dir={autoDir(children)}
         role="heading"
         aria-level={HEADING_LEVEL[sizeName] ?? 3}
         className={clsx(
@@ -27,7 +29,7 @@ const Title = forwardRef<HTMLDivElement, TitleProps>(
           names.size[sizeName],
           className,
         )}
-        style={{ color: fg(color), ...style }}
+        style={{ color: fgText(color), ...style }}
         {...rest}
       >
         {children}

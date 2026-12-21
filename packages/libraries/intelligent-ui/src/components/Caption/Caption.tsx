@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { forwardRef, type HTMLAttributes } from "react";
-import { type Color, fg } from "../../shared/props";
+import { autoDir } from "../../shared/dir";
+import { type Color, fgText } from "../../shared/props";
 import { captionStyles, names } from "./caption.styles";
 
 export interface CaptionProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "color"> {
@@ -12,8 +13,9 @@ const Caption = forwardRef<HTMLParagraphElement, CaptionProps>(
   ({ color, className, style, children, ...rest }, ref) => (
     <p
       ref={ref}
+      dir={autoDir(children)}
       className={clsx(captionStyles.root, names.root, className)}
-      style={{ color: fg(color), ...style }}
+      style={{ color: fgText(color), ...style }}
       {...rest}
     >
       {children}

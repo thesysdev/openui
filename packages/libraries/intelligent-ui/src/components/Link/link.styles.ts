@@ -9,10 +9,13 @@ export const names = {
 export const linkStyles = {
   root: css`
     font-variation-settings: normal;
+    width: fit-content;
+    max-width: 100%;
     color: inherit;
     text-decoration: underline;
-    text-decoration-color: ${tokens.borderStrong};
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
     text-underline-offset: 3px;
+    overflow-wrap: anywhere;
     &:hover {
       text-decoration-color: currentColor;
     }

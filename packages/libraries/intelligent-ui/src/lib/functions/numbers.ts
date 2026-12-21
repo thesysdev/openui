@@ -97,14 +97,20 @@ export const Allocate = defineFunction({
 export const Payment = defineFunction({
   name: "Payment",
   description:
-    "Payment per period that repays principal over periods at rate percent per period, e.g. a 30-year loan at 6% a year: @Payment(300000, 6 / 12, 360)",
-  params: z.object({ principal: z.number(), rate: z.number(), periods: z.number() }),
+    'Payment per period that repays principal over periods. Use rate per period. The rate is a percent (6.5 / 12) unless the fourth argument is "decimal" (0.065 / 12). For a $400k mortgage at 6.5% over 30 years, @Payment(400000, 6.5 / 12, 360, "percent") = 2528.27.',
+  params: z.object({
+    principal: z.number(),
+    rate: z.number(),
+    periods: z.number(),
+    rateUnit: z.enum(["percent", "decimal"]).optional(),
+  }),
   returns: z.number(),
-  fn: ({ principal, rate, periods }) => {
+  fn: ({ principal, rate, periods, rateUnit }) => {
     if (!(periods > 0)) throw new Error("periods must be positive");
-    const r = rate / 100;
+    const r = rateUnit === "decimal" ? rate : rate / 100;
+    if (r <= -1) throw new Error("rate must exceed -100%");
     return finite(
-      r === 0 ? principal / periods : (principal * r) / (1 - Math.pow(1 + r, -periods)),
+      r === 0 ? principal / periods : (principal * r) / -Math.expm1(-periods * Math.log1p(r)),
     );
   },
 });

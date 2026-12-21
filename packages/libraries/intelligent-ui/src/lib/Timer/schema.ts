@@ -2,7 +2,7 @@ import { reactive } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 
 export const TimerSchema = z.object({
-  seconds: reactive(z.number()),
+  seconds: reactive(z.number().optional()),
   label: z.string().optional(),
 });
 

@@ -1,6 +1,10 @@
 import { css } from "@openuidev/react-components";
 
-export const names = { root: "openui-intelligent-col" } as const;
+export const names = {
+  root: "openui-intelligent-col",
+  center: "openui-intelligent-col--center",
+  end: "openui-intelligent-col--end",
+} as const;
 
 export const colStyles = {
   root: css`

@@ -44,6 +44,10 @@ export const listStyles = {
     margin: 0;
     padding: 0;
     list-style: none;
+    line-height: 1.6;
+    .openui-intelligent-card & {
+      line-height: inherit;
+    }
   `,
   /* How wide the marker lane is, and what separates it from the text. */
   layout: {
@@ -58,6 +62,21 @@ export const listStyles = {
     lane: css`
       --_openui-intelligent-list-columns: 24px minmax(0, 1fr);
       --_openui-intelligent-list-column-gap: 12px;
+    `,
+    /* Two-character steps ("10", "W1") are pills on one line, in a lane wide enough for them. */
+    pairLane: css`
+      --_openui-intelligent-list-columns: 36px minmax(0, 1fr);
+      --_openui-intelligent-list-column-gap: 12px;
+      --_openui-intelligent-list-line-left: 17.5px;
+      & > li > .openui-intelligent-list-marker > .openui-intelligent-list-marker-chip {
+        white-space: nowrap;
+      }
+      & > li > .openui-intelligent-list-marker--kind-number {
+        justify-self: center;
+        width: auto;
+        min-width: 24px;
+        border-radius: 999px;
+      }
     `,
     wide: css`
       --_openui-intelligent-list-columns: 76px minmax(0, 1fr);
@@ -101,6 +120,8 @@ export const listStyles = {
     grid-template-columns: var(--_openui-intelligent-list-columns, 24px minmax(0, 1fr));
     column-gap: var(--_openui-intelligent-list-column-gap, 12px);
     align-items: start;
+    text-align: start;
+    overflow-wrap: anywhere;
   `,
   /* A rich row's titles are medium, however deep they are nested. */
   rich: css`
@@ -123,8 +144,8 @@ export const listStyles = {
       position: absolute;
       top: 1.7em;
       bottom: 0.15em;
-      left: var(--_openui-intelligent-list-line-left, 11.5px);
-      right: var(--_openui-intelligent-list-line-right, auto);
+      inset-inline-start: var(--_openui-intelligent-list-line-left, 11.5px);
+      inset-inline-end: var(--_openui-intelligent-list-line-right, auto);
       width: 1px;
       background: ${tokens.borderStrong};
     }
@@ -175,6 +196,11 @@ export const listStyles = {
       font-variant-numeric: tabular-nums;
       white-space: normal;
       overflow-wrap: anywhere;
+      /* Shares a baseline with the item's first line, whatever the List's line height. */
+      align-self: baseline;
+      & + * {
+        align-self: baseline;
+      }
     `,
   },
   /* On a timeline with a text lane, the dot sits just past the time. */
@@ -182,7 +208,7 @@ export const listStyles = {
     &::after {
       content: "";
       position: absolute;
-      left: var(--_openui-intelligent-list-time-dot-left, calc(76px + 4px));
+      inset-inline-start: var(--_openui-intelligent-list-time-dot-left, calc(76px + 4px));
       top: 0.55em;
       width: 9px;
       height: 9px;
@@ -218,5 +244,11 @@ export const listStyles = {
   `,
   children: css`
     margin-top: 8px;
+  `,
+  /* Two or more parts under an item are spaced like a nested Col. */
+  stack: css`
+    display: flex;
+    flex-direction: column;
+    gap: ${tokens.spaceGroup};
   `,
 };

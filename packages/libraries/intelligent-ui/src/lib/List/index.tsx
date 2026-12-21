@@ -25,7 +25,8 @@ const itemView = (props: ItemProps, renderNode: Render) => (
 export const ListItem = defineComponent({
   name: "ListItem",
   props: ListItemSchema,
-  description: "marker replaces the bullet or number, e.g. a time or an emoji.",
+  description:
+    'marker replaces the bullet or number with an exact lowercase Lucide icon name ("globe") or short text such as a time ("09:00"), "✓" or an emoji.',
   // Rendered by List; on its own it shows its content.
   component: ({ props, renderNode }) => itemView(props, renderNode),
 });
@@ -42,7 +43,13 @@ export const List = defineComponent({
     return (
       <ListView
         items={items.map((item) =>
-          item == null ? null : isItem(item) ? itemView(item.props, renderNode) : inline(str(item)),
+          item == null
+            ? null
+            : isItem(item)
+              ? itemView(item.props, renderNode)
+              : isElement(item)
+                ? renderNode(item)
+                : inline(str(item)),
         )}
         marker={props.marker}
         timeline={props.timeline}
