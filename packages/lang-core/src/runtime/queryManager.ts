@@ -66,6 +66,7 @@ export interface QueryManager {
   getCall?(statementId: string): { toolName: string; args: unknown } | null;
   isLoading(statementId: string): boolean;
   isAnyLoading(): boolean;
+  /** Fetch these queries again, or every query without an argument. A reader waits for what it reads. */
   invalidate(statementIds?: string[]): void;
   registerMutations(nodes: MutationNode[]): void;
   fireMutation(
@@ -93,6 +94,8 @@ interface QueryEntry {
   refreshInterval: number;
   timer?: ReturnType<typeof setInterval>;
   needsRefetch: boolean;
+  /** To be fetched once the queries it reads have settled. */
+  due?: boolean;
   /** A query in waitFor has no result yet. */
   waiting?: boolean;
   waitFor?: string[];
@@ -108,8 +111,8 @@ interface MutationEntry {
 interface CacheEntry {
   data: unknown;
   inFlight: boolean;
-  /** The last fetch failed; refetched only on invalidate or refresh. */
-  failed?: boolean;
+  /** Why the last fetch failed; refetched only on invalidate or refresh. */
+  failure?: Pick<OpenUIError, "code" | "message" | "hint">;
 }
 
 // ── Utilities ────────────────────────────────────────────────────────────────
@@ -138,6 +141,14 @@ function stableStringify(value: unknown): string {
 function buildCacheKey(toolName: string, args: unknown, deps: unknown): string {
   const depsKey = deps != null ? "::" + stableStringify(deps) : "";
   return toolName + "::" + stableStringify(args) + depsKey;
+}
+
+function queryError(
+  statementId: string,
+  toolName: string,
+  failure: NonNullable<CacheEntry["failure"]>,
+): OpenUIError {
+  return { source: "query", statementId, component: "Query", toolName, ...failure };
 }
 
 /** Evaluate a query statement with the current state and results. */
@@ -251,6 +262,9 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
       entry.inFlight = true;
     }
     q.loading = true;
+    q.due = false;
+    // The next tick is a full interval from now, so it does not repeat this fetch.
+    startTimer(q);
     rebuildSnapshot();
     notify();
 
@@ -265,7 +279,7 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
       }
 
       entry.data = data ?? null;
-      entry.failed = false;
+      entry.failure = undefined;
       current.everFetched = true;
       for (const q of queries.values()) if (q.cacheKey === fetchKey) q.error = undefined;
 
@@ -297,25 +311,55 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
       // Every query on this key shares the failure
       for (const [sid, q] of queries) {
         if (q.cacheKey !== fetchKey) continue;
-        q.error = { source: "query", statementId: sid, component: "Query", toolName, ...failure };
-        entry.failed = true;
+        entry.failure = failure;
+        q.error = queryError(sid, toolName, failure);
       }
       console.error(`Query "${toolName}" failed:`, err);
     } finally {
       entry.inFlight = false;
-      const current = queries.get(statementId);
-      if (current && current.cacheKey === fetchKey) {
-        current.loading = false;
-        if (rebuildSnapshot()) notify();
-        if (current.needsRefetch) {
-          current.needsRefetch = false;
-          executeFetch(current.cacheKey, statementId);
-        }
-      } else {
-        if (rebuildSnapshot()) notify();
+      for (const q of queries.values()) {
+        if (q.cacheKey !== fetchKey) continue;
+        q.loading = false;
+        if (q.needsRefetch) q.due = true;
+        q.needsRefetch = false;
       }
+      if (rebuildSnapshot()) notify();
       reevaluateReaders();
+      runDue();
     }
+  }
+
+  /** Fetch the due queries whose inputs have settled. */
+  function runDue() {
+    if (disposed) return;
+    for (const [sid, q] of queries) {
+      if (!q.due || readsPending(sid)) continue;
+      q.due = false;
+      // Waiting: it runs when its inputs arrive. In flight: a query with the same key started it.
+      if (!q.waiting && !cache.get(q.cacheKey)?.inFlight) executeFetch(q.cacheKey, sid);
+    }
+    if (rebuildSnapshot()) notify();
+  }
+
+  /** A query it reads, directly or through others, is loading or due. */
+  function readsPending(statementId: string, seen = new Set([statementId])): boolean {
+    return (queries.get(statementId)?.waitFor ?? []).some((id) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      const q = queries.get(id);
+      return !!q && (q.loading || !!q.due || readsPending(id, seen));
+    });
+  }
+
+  function startTimer(q: QueryEntry) {
+    if (q.timer) clearInterval(q.timer);
+    q.timer = undefined;
+    if (!(q.refreshInterval > 0)) return;
+    q.timer = setInterval(() => {
+      if (disposed || !toolProvider || q.waiting || cache.get(q.cacheKey)?.inFlight) return;
+      q.due = true;
+      runDue();
+    }, q.refreshInterval * 1000);
   }
 
   /** Remove a cache entry if no query references it. */
@@ -400,6 +444,7 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
         // Shown while the new key loads
         if (existing.cacheKey !== cacheKey) {
           existing.prevCacheKey = existing.cacheKey;
+          existing.loading = cache.get(cacheKey)?.inFlight ?? false;
         }
         existing.toolName = node.toolName;
         existing.args = node.args;
@@ -420,36 +465,26 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
 
       const q = queries.get(node.statementId)!;
 
+      const entry = cache.get(cacheKey);
+      // Only a failure of the call it makes now.
+      q.error = entry?.failure && queryError(node.statementId, node.toolName, entry.failure);
       q.waitFor = node.waitFor;
       q.waiting = node.waitFor?.some((dep) => getData(dep) === undefined) ?? false;
       if (q.waiting) continue;
 
-      const entry = cache.get(cacheKey);
-      const settled = entry && (entry.data !== undefined || entry.failed);
+      const settled = entry && (entry.data !== undefined || entry.failure);
       if (toolProvider && !settled && !entry?.inFlight) {
         executeFetch(cacheKey, node.statementId);
       }
 
       const newInterval = node.refreshInterval ?? 0;
       if (newInterval !== q.refreshInterval) {
-        if (q.timer) {
-          clearInterval(q.timer);
-          q.timer = undefined;
-        }
-        if (newInterval > 0) {
-          q.timer = setInterval(() => {
-            if (disposed || !toolProvider || q.waiting) return;
-            const entry = cache.get(q.cacheKey);
-            if (!entry?.inFlight) {
-              executeFetch(q.cacheKey, node.statementId);
-            }
-          }, newInterval * 1000);
-        }
         q.refreshInterval = newInterval;
+        startTimer(q);
       }
     }
 
-    if (rebuildSnapshot()) notify();
+    runDue();
   }
 
   // ── Query accessors ──────────────────────────────────────────────────────
@@ -467,7 +502,9 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
     const q = queries.get(statementId);
     if (!q || seen.has(statementId)) return false;
     seen.add(statementId);
-    return q.loading || (!!q.waiting && (q.waitFor ?? []).some((dep) => isPending(dep, seen)));
+    return (
+      q.loading || !!q.due || (!!q.waiting && (q.waitFor ?? []).some((dep) => isPending(dep, seen)))
+    );
   }
 
   function getResult(statementId: string): unknown {
@@ -488,7 +525,7 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
 
   function isAnyLoading(): boolean {
     for (const q of queries.values()) {
-      if (q.loading) return true;
+      if (q.loading || q.due) return true;
     }
     return false;
   }
@@ -496,21 +533,14 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
   function invalidate(statementIds?: string[]) {
     if (disposed || !toolProvider) return;
 
-    const targets = statementIds?.length
-      ? statementIds.filter((sid) => queries.has(sid))
-      : [...queries.keys()];
-
-    for (const sid of targets) {
+    for (const sid of statementIds ?? queries.keys()) {
       const q = queries.get(sid);
       // A waiting query runs when its inputs arrive
       if (!q || q.waiting) continue;
-      const entry = cache.get(q.cacheKey);
-      if (entry?.inFlight) {
-        q.needsRefetch = true;
-      } else {
-        executeFetch(q.cacheKey, sid);
-      }
+      if (cache.get(q.cacheKey)?.inFlight) q.needsRefetch = true;
+      else q.due = true;
     }
+    runDue();
   }
 
   // ── Mutation methods ─────────────────────────────────────────────────────
@@ -647,6 +677,7 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
       q.refreshInterval = 0;
       q.loading = false;
       q.needsRefetch = false;
+      q.due = false;
     }
     mutations.clear();
   }

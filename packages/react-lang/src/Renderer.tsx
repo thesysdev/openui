@@ -30,8 +30,8 @@ export interface RendererQueryState {
   errors: OpenUIError[];
   /** Runs the failed queries again. */
   retry: () => void;
-  /** Runs every query again. */
-  refresh: () => void;
+  /** Runs every query again, unless one is still loading. Undefined without a Query. */
+  refresh?: () => void;
   isRetrying: boolean;
 }
 

@@ -213,6 +213,7 @@ export const styles = {
   // `--openui-artifact-inset` is the content's side padding, so the title lines up with a
   // dashboard's heading (and the error alert with its edges). Set it to your dashboard's padding.
   chromeBar: css`
+    container-type: inline-size;
     display: flex;
     align-items: center;
     gap: var(--openui-space-s);
@@ -243,6 +244,9 @@ export const styles = {
       width: 13px;
       height: 13px;
       stroke-width: 2.4;
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
     }
   `,
   refreshOff: css`
@@ -263,6 +267,14 @@ export const styles = {
     }
     @media (prefers-reduced-motion: reduce) {
       transition: none;
+    }
+    /* No room beside the title: only for screen readers. */
+    @container (max-width: 480px) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   `,
   refreshText: css`

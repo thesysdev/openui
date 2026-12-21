@@ -10,6 +10,7 @@ import {
 } from "@openuidev/react-headless";
 import {
   readSourceTarget,
+  type DataSourceQuery,
   type McpClientLike,
   type OpenUIError,
   type SourceTarget,
@@ -27,7 +28,6 @@ import {
   type ReactElement,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
-  type RefObject,
   type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -49,7 +49,7 @@ import {
   type PopoverState,
   type ProvenanceContextValue,
 } from "./contexts";
-import { toolError, type ArtifactError } from "./errors";
+import { failedCallOf, type ArtifactError } from "./errors";
 import { hasLentTabIndex } from "./focus";
 import {
   BOUND,
@@ -134,8 +134,12 @@ export interface RenderContentArgs {
   toolProvider?: McpClientLike;
   /** Changes when live data is retried: use it as a `key` to remount and re-run queries. */
   rendererKey: number;
-  /** Filled with what re-runs the queries. */
-  refreshRef: RefObject<(() => void) | null>;
+  /** Call when the content mounts: failures from before it are over. */
+  onMount: () => void;
+  /** Report what re-runs the queries; undefined with nothing to refresh, or on unmount. */
+  onRefreshChange: (refresh: (() => void) | undefined) => void;
+  /** Report each query's result, by statement. Undefined when results aren't kept. */
+  onQueryResult?: (statementId: string, query: DataSourceQuery) => void;
   /** Report errors from rendering; they reach the renderer's `onError`. */
   onError: (errors: OpenUIError[]) => void;
 }
@@ -326,7 +330,8 @@ export function ArtifactRendererRoot({
 
   // ── Live data: in-flight calls and failures, from the interpreter ──
   const [inFlight, setInFlight] = useState(0);
-  const [toolErrors, setToolErrors] = useState<Record<string, string>>({});
+  // The first failed query or mutation `Renderer` reports: it knows which calls are still current.
+  const [failedCall, setFailedCall] = useState<OpenUIError | null>(null);
   const [rendererKey, setRendererKey] = useState(0);
   const interpreterRef = useRef(interpreter);
   interpreterRef.current = interpreter;
@@ -338,46 +343,42 @@ export function ArtifactRendererRoot({
   const reportVersionMismatchRef = useRef(stream.reportVersionMismatch);
   reportVersionMismatchRef.current = stream.reportVersionMismatch;
   const rerunForRef = useRef<{ id: typeof id; version: string } | null>(null);
+  const remount = useCallback(() => {
+    setFailedCall(null);
+    setRendererKey((key) => key + 1);
+  }, []);
 
   const toolProvider = useMemo(() => {
-    const setToolError = (toolName: string, message: string | null) =>
-      setToolErrors((current) => {
-        if (message === null) {
-          if (!(toolName in current)) return current;
-          const { [toolName]: _cleared, ...rest } = current;
-          return rest;
-        }
-        return current[toolName] === message ? current : { ...current, [toolName]: message };
-      });
-    const rerunFor = (refused: { id: typeof id; version: string }) => {
-      const last = rerunForRef.current;
-      if (last?.id === refused.id && last.version === refused.version) return;
-      rerunForRef.current = refused;
-      setToolErrors({});
-      setRendererKey((key) => key + 1);
-    };
-    return createInterpreterToolProvider({
+    const provider = createInterpreterToolProvider({
       getInterpreter: () => interpreterRef.current,
       getRequest: () => requestRef.current,
       onStart: () => setInFlight((count) => count + 1),
-      onSettle: (toolName, message, detail) => {
-        setInFlight((count) => Math.max(0, count - 1));
-        const report = reportVersionMismatchRef.current;
-        if (detail?.code !== "ARTIFACT_VERSION_MISMATCH" || !detail.version || !report) {
-          setToolError(toolName, message);
-          return;
-        }
-        // A call for the artifact this renderer showed before.
-        if (detail.id !== requestRef.current.id) return;
-        const refused = { id: detail.id, version: detail.version };
-        void report(refused.version).then((answer) => {
-          if (refused.id !== requestRef.current.id) return;
-          if (answer === "rerun") rerunFor(refused);
-          else setToolError(toolName, message);
-        });
-      },
+      onSettle: () => setInFlight((count) => Math.max(0, count - 1)),
     });
-  }, []);
+    const callTool: typeof provider.callTool = async (params) => {
+      const { id, version } = requestRef.current;
+      const lastRerun = rerunForRef.current;
+      try {
+        return await provider.callTool(params);
+      } catch (error) {
+        const report = reportVersionMismatchRef.current;
+        const { code } = (error ?? {}) as { code?: unknown };
+        const isCurrent = () => id === requestRef.current.id;
+        if (code !== "ARTIFACT_VERSION_MISMATCH" || !version || !report || !isCurrent())
+          throw error;
+        // `Renderer` hears of the refusal only if it is to be shown.
+        if ((await report(version)) !== "rerun" || !isCurrent()) throw error;
+        const last = rerunForRef.current;
+        if (last?.id !== id || last.version !== version) {
+          rerunForRef.current = { id, version };
+          remount();
+        } else if (last === lastRerun) throw error;
+        // The queries run again in a new `Renderer`; the one that made this call is gone.
+        return new Promise<never>(() => {});
+      }
+    };
+    return { callTool };
+  }, [remount]);
 
   // ── Errors and retry ──
   // The artifact's own error is the stream's, as is, so it keeps its identity
@@ -389,32 +390,32 @@ export function ArtifactRendererRoot({
       : isDeleted
         ? DELETED_ERROR
         : stream.error;
-  const [failedTool, failedMessage] = Object.entries(toolErrors)[0] ?? [];
-  const error = useMemo<ArtifactError | OpenUIError | null>(
-    () =>
-      artifactError ?? (failedTool && failedMessage ? toolError(failedTool, failedMessage) : null),
-    [artifactError, failedTool, failedMessage],
-  );
+  // Without a program there's no `Renderer`: the failure is the previous artifact's.
+  const error = artifactError ?? (stream.program ? failedCall : null);
 
   const streamRetry = stream.retry;
   const retry = useMemo(() => {
     if (!error) return undefined;
     if (error.code === "network-error") return streamRetry;
-    if (error.code === "tool-error") {
-      return () => {
-        setToolErrors({});
-        setRendererKey((key) => key + 1);
-      };
-    }
-    return undefined;
-  }, [error, streamRetry]);
+    return error === failedCall ? remount : undefined;
+  }, [error, failedCall, streamRetry, remount]);
 
   // ── Refresh: in place, not by `rendererKey`, so filters stay ──
-  const refreshRef = useRef<(() => void) | null>(null);
+  const [refreshQueries, setRefreshQueries] = useState<(() => void) | undefined>();
   const isLoadingRef = useRef(false);
-  const refresh = useCallback(() => {
-    if (!isLoadingRef.current) refreshRef.current?.();
-  }, []);
+  const refresh = useMemo(
+    () =>
+      refreshQueries &&
+      (() => {
+        if (!isLoadingRef.current) refreshQueries();
+      }),
+    [refreshQueries],
+  );
+  const handleRefreshChange = useCallback(
+    (next: (() => void) | undefined) => setRefreshQueries(() => next),
+    [],
+  );
+  const handleContentMount = useCallback(() => setFailedCall(null), []);
 
   // `onError` gets the artifact's errors merged with `Renderer`'s own.
   const onErrorRef = useRef(onError);
@@ -423,6 +424,12 @@ export function ArtifactRendererRoot({
   const artifactErrorsRef = useRef<ArtifactError[]>([]);
   const handleRendererErrors = useCallback((errors: OpenUIError[]) => {
     rendererErrorsRef.current = errors;
+    const failed = failedCallOf(errors);
+    setFailedCall((current) =>
+      current?.toolName === failed?.toolName && current?.message === failed?.message
+        ? current
+        : failed,
+    );
     onErrorRef.current?.([...artifactErrorsRef.current, ...errors]);
   }, []);
   const reportedErrorRef = useRef<ArtifactError | null>(null);
@@ -471,7 +478,7 @@ export function ArtifactRendererRoot({
     justUpdated: stream.justUpdated,
     error,
     retry,
-    refresh: interpreter && program && showsContent ? refresh : undefined,
+    refresh,
     isOpen,
     open,
     close,
@@ -488,7 +495,9 @@ export function ArtifactRendererRoot({
           toolProvider:
             interpreter && !queryResultCache.refreshing ? queryResultCache.toolProvider : undefined,
           rendererKey,
-          refreshRef,
+          onMount: handleContentMount,
+          onRefreshChange: handleRefreshChange,
+          onQueryResult: queryResultCache.onQueryResult,
           onError: handleRendererErrors,
         }),
     }),
@@ -498,7 +507,10 @@ export function ArtifactRendererRoot({
       interpreter,
       queryResultCache.refreshing,
       queryResultCache.toolProvider,
+      queryResultCache.onQueryResult,
       rendererKey,
+      handleContentMount,
+      handleRefreshChange,
       handleRendererErrors,
       renderContent,
     ],

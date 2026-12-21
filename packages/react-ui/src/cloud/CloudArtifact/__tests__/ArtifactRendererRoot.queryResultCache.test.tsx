@@ -186,7 +186,8 @@ describe("ArtifactRendererRoot query result cache", () => {
     await show(c.storage);
     calls = [];
     await show(c.storage, strict);
-    expect(shown()).toBe("7 all 0");
+    // The last result on this page, newer than the stored one.
+    expect(shown()).toBe("8 all 0");
     await answer("totals", { total: 9 });
     expect(shown()).toBe("9 all 0");
   });
