@@ -92,7 +92,9 @@ export const stackedLegendStyles = {
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    padding: 4px 8px;
+    /* The end matches the swatch's inset: 8px padding plus 11px inside its 32px column. */
+    padding-block: 4px;
+    padding-inline: 8px 19px;
     border-radius: var(--openui-radius-m, 8px);
     transition: all 0.2s ease-in-out;
     height: 32px;
