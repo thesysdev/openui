@@ -101,6 +101,12 @@ it("announces each Markdown heading level", () => {
   expect(levels).toEqual(["5", "6", "7"]);
 });
 
+it("renders empty controls when the initial selection is null", () => {
+  const ui = mount('root = Col([DatePicker(null,"When"), Select(null,["A","B"],"Choose")])');
+  expect(ui.container.querySelector('[aria-haspopup="dialog"]')).toBeTruthy();
+  expect(ui.container.querySelector('[role="combobox"]')).toBeTruthy();
+});
+
 it("accepts a form name before its children", async () => {
   const ui = mount(`root = Form("contact",[Input("", "Name"), ${send}])`);
   ui.type(0, "Ann");
