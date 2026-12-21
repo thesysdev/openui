@@ -40,6 +40,28 @@ it("chooses the higher contrast ink on medium blue and deep teal", () => {
   expect(onColor("#0f766e").color).toBe("#ffffff");
 });
 
+it("shows pie legend shares unless the chart asks for numbers", async () => {
+  const legend = async (format: string) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const data = '[{name:"A",v:1},{name:"B",v:3.14159}]';
+    await act(async () =>
+      root.render(
+        <Renderer library={library} response={`root = Chart("pie", ${data}${format})`} />,
+      ),
+    );
+    const text = host.textContent ?? "";
+    await act(async () => root.unmount());
+    host.remove();
+    return text;
+  };
+  expect(await legend("")).toContain("24.1%");
+  expect(await legend(', "name", ["v"], "percent")')).toContain("75.9%");
+  const numbers = await legend(', "name", ["v"], "number")');
+  expect(numbers).toContain("3.142");
+  expect(numbers).not.toContain("%");
+});
+
 it("plots the measure, not an id column or a formatted amount, when no keys are named", async () => {
   const pie = async (args: string) => {
     const host = document.body.appendChild(document.createElement("div"));
