@@ -111,6 +111,15 @@
       }
     },
     {
+      "title": "SwiftUI",
+      "description": "An iPhone and Mac chat app rendering streamed OpenUI Lang natively with Intelligent UI for SwiftUI.",
+      "path": "app-frameworks/swiftui",
+      "env": {
+        "file": "backend/.env.local",
+        "key": "THESYS_API_KEY"
+      }
+    },
+    {
       "title": "Vue",
       "description": "OpenUI Lang parsing and rendering in Nuxt and Vue.",
       "path": "app-frameworks/vue",
@@ -153,8 +162,7 @@
       "env": {
         "file": ".env",
         "key": "THESYS_API_KEY"
-      },
-      "featured": true
+      }
     },
     {
       "title": "ShadCN",
@@ -182,8 +190,7 @@
       "env": {
         "file": ".env",
         "key": "THESYS_API_KEY"
-      },
-      "featured": true
+      }
     },
     {
       "title": "Autofix",
@@ -210,12 +217,13 @@
     },
     {
       "title": "OpenUI x assistant-ui Dashboards",
-      "description": "A text-only assistant-ui chat whose model builds live dashboard artifacts in OpenUI Cloud from @openuidev/dashboard-kit, with data from npm, GitHub, and an OSV.dev MCP server.",
+      "description": "An assistant-ui chat that builds and edits live dashboards of currencies, crypto, commodities and stocks.",
       "path": "miscellaneous/assistant-ui-dashboards",
       "env": {
         "file": ".env.local",
         "key": "THESYS_API_KEY"
-      }
+      },
+      "featured": true
     },
     {
       "title": "React Email",

@@ -1,0 +1,201 @@
+---
+title: List dashboards
+description: Show users their saved dashboards, and let them open, pin, rename, and delete them.
+---
+
+Every dashboard is saved as soon as its build starts. Show users their dashboards, open the one they pick, and let them pin, rename, and delete.
+
+## Show the list
+
+`useArtifactList` returns the signed-in user's dashboards and those [shared with them](/docs/dashboards/manage/sharing), newest first:
+
+```tsx title="components/dashboard-list.tsx"
+"use client";
+
+import { useArtifactList } from "@openuidev/react-ui/cloud";
+
+export function DashboardList({ onOpen }: { onOpen: (id: string) => void }) {
+  const { artifacts, isLoading, error, hasMore, loadMore } = useArtifactList({
+    filter: { kind: "dashboard" },
+  });
+
+  if (error) return <p>Couldn't load dashboards.</p>;
+  if (!isLoading && artifacts.length === 0) return <p>No dashboards yet.</p>;
+
+  return (
+    <ul>
+      {artifacts.map((dashboard) => (
+        <li key={dashboard.id}>
+          <button onClick={() => onOpen(dashboard.id)}>{dashboard.name}</button>
+        </li>
+      ))}
+      {hasMore && <button onClick={loadMore}>Show more</button>}
+    </ul>
+  );
+}
+```
+
+The hook must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication#connect-the-browser).
+
+With `filter`, you can also narrow the list to pinned dashboards, the user's own, or a name. See [Filter the list](#filter-the-list) for an example, and [`useArtifactList`](/docs/api-reference/react-ui#useartifactlist) for every filter.
+
+A new dashboard joins the list while it's still being built. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
+
+## Open a dashboard
+
+Pass the id the user picked to `LiveArtifactRenderer`:
+
+```tsx
+<LiveArtifactRenderer
+  id={id}
+  library={library}
+  interpreter={{ url: "/api/interpreter" }}
+  preview={false}
+/>
+```
+
+It shows the latest version, and switches when an edit finishes. If the dashboard is still being built, the user sees the build. See [Render a dashboard](/docs/dashboards/render) for where it can open.
+
+## Filter the list
+
+Use two lists to show pinned dashboards above the rest:
+
+```tsx
+const pinned = useArtifactList({ filter: { kind: "dashboard", pinned: true } });
+const recent = useArtifactList({ filter: { kind: "dashboard", pinned: false, limit: 20 } });
+const { pin } = useArtifactPin();
+const { unpin } = useArtifactUnpin();
+
+async function setPinned(id: string, next: boolean) {
+  await (next ? pin(id) : unpin(id));
+  pinned.refresh();
+  recent.refresh();
+}
+```
+
+Pinning moves a dashboard from one list to the other, so refresh both.
+
+In the same way, `isOwner: true` lists only the user's own dashboards, and `isOwner: false` only those shared with them. To add a search box, filter by `name`.
+
+## Pin, rename, and delete
+
+Each action has its own hook. Anyone who can open a dashboard can pin it for themselves, but renaming needs `isEditable`, and deleting needs `isOwner`, so hide the actions a user can't take:
+
+```tsx title="components/dashboard-actions.tsx"
+"use client";
+
+import {
+  useArtifactDelete,
+  useArtifactPin,
+  useArtifactUnpin,
+  useArtifactUpdate,
+  type ArtifactListItem,
+} from "@openuidev/react-ui/cloud";
+
+export function DashboardActions({ dashboard }: { dashboard: ArtifactListItem }) {
+  const { id, name, pinned, isEditable, isOwner } = dashboard;
+  const { pin } = useArtifactPin();
+  const { unpin } = useArtifactUnpin();
+  const { update } = useArtifactUpdate();
+  const { deleteArtifact, isPending } = useArtifactDelete();
+
+  function rename() {
+    const next = window.prompt("New name", name);
+    if (next) update(id, { name: next });
+  }
+
+  return (
+    <>
+      <button onClick={() => (pinned ? unpin(id) : pin(id))}>{pinned ? "Unpin" : "Pin"}</button>
+      {isEditable && <button onClick={rename}>Rename</button>}
+      {isOwner && (
+        <button disabled={isPending} onClick={() => deleteArtifact(id)}>
+          Delete
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+A deleted dashboard can't be restored. Don't delete one while its `create` or `edit` is still running: the build fails with a 409 when it next tries to save, and the agent reports that the dashboard was deleted. Disable delete until the build finishes.
+
+## List from your server
+
+On your server, `openui.artifacts.list` returns one page of dashboards, newest first. Pass the user from your session to list what they can see, or no user to [act as your org](/docs/dashboards/authentication#the-user-id):
+
+```ts tab="app/api/dashboards/route.ts"
+import { openui } from "@/lib/openui";
+import { getSession } from "@/lib/auth"; // your session lookup
+
+export async function GET(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  const page = await openui.artifacts.list({
+    userId: session.user.id,
+    kind: "dashboard",
+    signal: request.signal,
+  });
+  return Response.json(page.data.map(({ id, name, updatedAt }) => ({ id, name, updatedAt })));
+}
+```
+
+```python tab="app/main.py"
+from fastapi import Depends, FastAPI
+
+from app.auth import Session, get_session  # your session lookup, 401 when signed out
+from app.openui import openui
+
+app = FastAPI()
+
+
+@app.get("/api/dashboards")
+def list_dashboards(session: Session = Depends(get_session)):
+    page = openui.artifacts.list(user_id=session.user_id, kind="dashboard")
+    return [{"id": d.id, "name": d.name, "updated_at": d.updated_at} for d in page.data]
+```
+
+To load every page, pass `lastId` back as `after`:
+
+```ts tab="All pages"
+let after: string | undefined;
+do {
+  const page = await openui.artifacts.list({ userId, kind: "dashboard", after });
+  for (const dashboard of page.data) console.log(dashboard.name);
+  after = page.hasMore ? page.lastId : undefined;
+} while (after);
+```
+
+```python tab="All pages"
+after = None
+while True:
+    page = openui.artifacts.list(user_id=user_id, kind="dashboard", after=after)
+    for dashboard in page.data:
+        print(dashboard.name)
+    if not page.has_more:
+        break
+    after = page.last_id
+```
+
+The same actions are there too. Pins belong to a user, so `pin` and `unpin` always need one:
+
+```ts tab="Server"
+const asUser = { userId: session.user.id, groupIds: session.user.teamIds };
+
+await openui.artifacts.pin(id, asUser);
+await openui.artifacts.unpin(id, asUser);
+await openui.artifacts.update(id, { name: "Orders by region" }, asUser);
+await openui.artifacts.delete(id, asUser);
+```
+
+```python tab="Server"
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+openui.artifacts.pin(dashboard_id, **as_user)
+openui.artifacts.unpin(dashboard_id, **as_user)
+openui.artifacts.update(dashboard_id, name="Orders by region", **as_user)
+openui.artifacts.delete(dashboard_id, **as_user)
+```
+
+To read one dashboard with its program, use `openui.artifacts.get`. See the API reference for [TypeScript](/docs/api-reference/server#openuiartifacts) or [Python](/docs/api-reference/server-python#openuiartifacts).

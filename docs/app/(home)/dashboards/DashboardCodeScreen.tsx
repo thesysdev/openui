@@ -2,7 +2,7 @@ import styles from "./DashboardCodeScreen.module.css";
 import screen from "./OpenDashboardsScreen.module.css";
 
 /* The API side of the fork: the `dashboards.create` example from the Generate
-   docs (content/docs/dashboards/generate.mdx), word for word. The two long
+   docs (content/docs/dashboards/create/index.mdx), word for word. The two long
    prompt lines soft-wrap, as an editor would, onto unnumbered rows. Drawn on
    the same 1200 x 760 canvas and palette as OpenDashboardsScreen so the two
    cards' windows scale and theme alike. */

@@ -1,295 +1,95 @@
 ---
 title: Add to your agent
-description: Give an agent create_dashboard, edit_dashboard, and get_dashboard tools, and render the dashboards in the chat.
+description: Give your agent the dashboard tools with dashboards.tools(), and render the dashboards in the chat.
 ---
 
-An agent creates, edits, and reads dashboards through three tools: `create_dashboard` calls [`dashboards.create()`](/docs/dashboards/generate), `edit_dashboard` calls [`dashboards.edit()`](/docs/dashboards/edit), and `get_dashboard` calls `dashboards.get()`. The create and edit tools return the response unchanged, and the chat renders it with `LiveArtifactRenderer`.
+`dashboards.tools()` gives your agent the three tools, acting as the signed-in user. The create and edit tools return the response unchanged, and the chat renders it with LiveArtifactRenderer.
 
-The agent keeps its existing tools and model. The data tools stay with the dashboard definition: the agent never calls them.
+| Tool               | What it does                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `create_dashboard` | Builds a new dashboard from a title and a prompt, with [`dashboards.create()`](/docs/dashboards/create) |
+| `edit_dashboard`   | Changes a dashboard in place, with [`dashboards.edit()`](/docs/dashboards/create/edit)                  |
+| `get_dashboard`    | Reads a dashboard: its name, its layout, and whether the user can edit it                               |
 
-This page assumes [Authentication](/docs/dashboards/authentication), [Define dashboards](/docs/dashboards/define-dashboards), and [Connect data](/docs/dashboards/connect-data) are set up.
+Their descriptions tell the model how to use them: what to put in a prompt, to edit a dashboard instead of making a new one, to say when a build fails, and to reply in one sentence. The create tool's description also lists your data tools, so the agent knows what dashboards can show. Your agent keeps its own tools and model, and never calls the data tools itself. To word the tools for your app, or add to them, [define your own](#define-your-own-tools).
 
-## Add the create tool
+This page assumes [Authentication](/docs/dashboards/authentication), [Create a dashboard](/docs/dashboards/create), and [Connect data](/docs/dashboards/create/connect-data) are set up.
 
-The tool takes a title and a prompt, and passes them to `dashboards.create()` with the signed-in user.
+## Get the tools
 
-```ts title="lib/dashboard-tools.ts" tab="OpenAI SDK" tab-group="dashboard-sdk"
-import type OpenAI from "openai";
-import { dashboards } from "./openui";
+Call `tools()` in your chat route with the signed-in user, the same context your interpreter route uses:
 
-export const createDashboardTool: OpenAI.ChatCompletionTool = {
-  type: "function",
-  function: {
-    name: "create_dashboard",
-    description:
-      "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
-    parameters: {
-      type: "object",
-      properties: {
-        title: { type: "string", description: 'A short title, such as "Orders, last 30 days".' },
-        prompt: {
-          type: "string",
-          description:
-            "What to build: the sections, metrics, charts, tables, and filters, and which data each shows.",
-        },
-      },
-      required: ["title", "prompt"],
-    },
-  },
-};
+```ts tab="TypeScript"
+const tools = await dashboards.tools(
+  { userId: session.user.id },
+  { stream: true, signal: request.signal },
+);
 ```
 
-```ts title="lib/dashboard-tools.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
-import { tool } from "ai";
-import { z } from "zod";
-import { dashboards } from "./openui";
-
-export function dashboardTools(context: { userId: string }) {
-  return {
-    create_dashboard: tool({
-      description:
-        "Create a live dashboard. It loads its data every time it opens, so describe which data to show and how, without numbers. Returns once the dashboard is built.",
-      inputSchema: z.object({
-        title: z.string().min(1).describe('A short title, such as "Orders, last 30 days".'),
-        prompt: z
-          .string()
-          .min(1)
-          .describe(
-            "What to build: the sections, metrics, charts, tables, and filters, and which data each shows.",
-          ),
-      }),
-      execute: ({ title, prompt }, { abortSignal }) =>
-        dashboards.create({ title, prompt }, context, { signal: abortSignal }),
-    }),
-    // edit_dashboard and get_dashboard: see below
-  };
-}
+```python tab="Python"
+tools = dashboards.tools({"user_id": session.user_id})
 ```
 
-```python title="app/dashboard_tools.py" tab="OpenAI SDK" tab-group="dashboard-sdk"
-from openai.types.chat import ChatCompletionToolParam
+Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so frameworks like the AI SDK take the tools as they are. Other frameworks may require a small mapping, demonstrated below.
 
-from app.openui import dashboards
-
-create_dashboard_tool: ChatCompletionToolParam = {
-    "type": "function",
-    "function": {
-        "name": "create_dashboard",
-        "description": (
-            "Create a live dashboard. It loads its data every time it opens, so describe which data "
-            "to show and how, without numbers. Returns once the dashboard is built."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "title": {
-                    "type": "string",
-                    "description": 'A short title, such as "Orders, last 30 days".',
-                },
-                "prompt": {
-                    "type": "string",
-                    "description": (
-                        "What to build: the sections, metrics, charts, tables, and filters, "
-                        "and which data each shows."
-                    ),
-                },
-            },
-            "required": ["title", "prompt"],
-        },
-    },
-}
-```
-
-## Add the edit tool
-
-The tool takes the dashboard's id and the change. The model reads the id from the earlier `create_dashboard` result.
-
-```ts title="lib/dashboard-tools.ts" tab="OpenAI SDK" tab-group="dashboard-sdk"
-export const editDashboardTool: OpenAI.ChatCompletionTool = {
-  type: "function",
-  function: {
-    name: "edit_dashboard",
-    description:
-      "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
-    parameters: {
-      type: "object",
-      properties: {
-        id: { type: "string", description: "The dashboard's id, art_…, from its tool result." },
-        prompt: { type: "string", description: "The change to make." },
-      },
-      required: ["id", "prompt"],
-    },
-  },
-};
-```
-
-```ts title="lib/dashboard-tools.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
-export function dashboardTools(context: { userId: string }) {
-  return {
-    create_dashboard: tool({/* … */}),
-    edit_dashboard: tool({
-      description:
-        "Change a dashboard in place, such as adding a chart or a section. Returns once the change is made.",
-      inputSchema: z.object({
-        id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
-        prompt: z.string().min(1).describe("The change to make."),
-      }),
-      execute: ({ id, prompt }, { abortSignal }) =>
-        dashboards.edit({ id, prompt }, context, { signal: abortSignal }),
-    }),
-    // get_dashboard: see below
-  };
-}
-```
-
-```python title="app/dashboard_tools.py" tab="OpenAI SDK" tab-group="dashboard-sdk"
-edit_dashboard_tool: ChatCompletionToolParam = {
-    "type": "function",
-    "function": {
-        "name": "edit_dashboard",
-        "description": (
-            "Change a dashboard in place, such as adding a chart or a section. "
-            "Returns once the change is made."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "id": {"type": "string", "description": "The dashboard's id, art_…, from its tool result."},
-                "prompt": {"type": "string", "description": "The change to make."},
-            },
-            "required": ["id", "prompt"],
-        },
-    },
-}
-```
-
-## Add the get tool
-
-The tool takes the dashboard's id and gives the model its name, its program, and whether the user can edit it. The model uses it to answer questions about a dashboard, or to plan a change to one from an earlier chat.
-
-```ts title="lib/dashboard-tools.ts" tab="OpenAI SDK" tab-group="dashboard-sdk"
-export const getDashboardTool: OpenAI.ChatCompletionTool = {
-  type: "function",
-  function: {
-    name: "get_dashboard",
-    description:
-      "Read a dashboard's name and layout: its sections, charts, and tables, and which data each shows. It has no numbers: the dashboard loads them when it opens.",
-    parameters: {
-      type: "object",
-      properties: {
-        id: { type: "string", description: "The dashboard's id, art_…, from its tool result." },
-      },
-      required: ["id"],
-    },
-  },
-};
-
-export const dashboardTools = [createDashboardTool, editDashboardTool, getDashboardTool];
-
-/** Runs a dashboard tool call and returns its result for the tool message. */
-export async function runDashboardTool(
-  call: OpenAI.ChatCompletionMessageFunctionToolCall,
-  context: { userId: string },
-  signal?: AbortSignal,
-): Promise<string> {
-  const args = JSON.parse(call.function.arguments);
-  switch (call.function.name) {
-    case "create_dashboard":
-      return dashboards.create({ title: args.title, prompt: args.prompt }, context, { signal });
-    case "edit_dashboard":
-      return dashboards.edit({ id: args.id, prompt: args.prompt }, context, { signal });
-    case "get_dashboard": {
-      const dashboard = await dashboards.get({ id: args.id }, context, { signal });
-      const { name, content, isEditable } = dashboard;
-      return JSON.stringify({ name, content, isEditable });
-    }
-    default:
-      throw new Error(`Unknown tool: ${call.function.name}`);
-  }
-}
-```
-
-```ts title="lib/dashboard-tools.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
-export function dashboardTools(context: { userId: string }) {
-  return {
-    create_dashboard: tool({/* … */}),
-    edit_dashboard: tool({/* … */}),
-    get_dashboard: tool({
-      description:
-        "Read a dashboard's name and layout: its sections, charts, and tables, and which data each shows. It has no numbers: the dashboard loads them when it opens.",
-      inputSchema: z.object({
-        id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
-      }),
-      execute: async ({ id }, { abortSignal }) => {
-        const dashboard = await dashboards.get({ id }, context, { signal: abortSignal });
-        const { name, content, isEditable } = dashboard;
-        return { name, content, isEditable };
-      },
-    }),
-  };
-}
-```
-
-```python title="app/dashboard_tools.py" tab="OpenAI SDK" tab-group="dashboard-sdk"
-import json
-
-from openai.types.chat import ChatCompletionMessageFunctionToolCall
-
-get_dashboard_tool: ChatCompletionToolParam = {
-    "type": "function",
-    "function": {
-        "name": "get_dashboard",
-        "description": (
-            "Read a dashboard's name and layout: its sections, charts, and tables, and which data "
-            "each shows. It has no numbers: the dashboard loads them when it opens."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "id": {"type": "string", "description": "The dashboard's id, art_…, from its tool result."},
-            },
-            "required": ["id"],
-        },
-    },
-}
-
-dashboard_tools = [create_dashboard_tool, edit_dashboard_tool, get_dashboard_tool]
-
-
-def run_dashboard_tool(call: ChatCompletionMessageFunctionToolCall, context: dict) -> str:
-    """Runs a dashboard tool call and returns its result for the tool message."""
-    args = json.loads(call.function.arguments)
-    match call.function.name:
-        case "create_dashboard":
-            return dashboards.create(title=args["title"], prompt=args["prompt"], context=context)
-        case "edit_dashboard":
-            return dashboards.edit(id=args["id"], prompt=args["prompt"], context=context)
-        case "get_dashboard":
-            dashboard = dashboards.get(id=args["id"], context=context)
-            return json.dumps(
-                {
-                    "name": dashboard.name,
-                    "content": dashboard.content,
-                    "isEditable": dashboard.is_editable,
-                }
-            )
-        case _:
-            raise ValueError(f"Unknown tool: {call.function.name}")
-```
-
-`dashboards.get()` reads as the user in `context`, so the model can only read dashboards that user can open. A dashboard that doesn't exist, or that they can't open, throws `OpenUIApiError` with status 404. Pick the fields the model needs: the full dashboard also lists who it's shared with.
-
-The get tool's result isn't a dashboard response, so the chat doesn't render it. To show the dashboard too, pass its id to `LiveArtifactRenderer` as `id`.
+| Option   | Description                                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stream` | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. It is recommended to use it when your framework can stream tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
+| `signal` | Stops the tools' builds, such as when the chat request ends. The framework's own signal stops them too.                                                                                                                                                                                                 |
 
 ## Call the tools from the chat route
 
-Pass the tools to the model with the signed-in user, and return each tool's response as its result.
+Pass the tools to the model, and return each tool's result as is: the renderer reads it.
+
+```ts title="app/api/chat/route.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
+import { createOpenAI } from "@ai-sdk/openai";
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  stepCountIs,
+  streamText,
+  toUIMessageStream,
+  type UIMessage,
+} from "ai";
+import { dashboards } from "@/lib/openui";
+import { getSession } from "@/lib/auth"; // your session lookup
+
+const gateway = createOpenAI({
+  apiKey: process.env.THESYS_API_KEY,
+  baseURL: "https://api.thesys.dev/v1",
+});
+
+// A dashboard build often takes a minute or more.
+export const maxDuration = 300;
+
+export async function POST(request: Request) {
+  const session = await getSession(request);
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  const { messages } = (await request.json()) as { messages: UIMessage[] };
+  const tools = await dashboards.tools(
+    { userId: session.user.id },
+    { stream: true, signal: request.signal },
+  );
+
+  const result = streamText({
+    model: gateway.chat("google/gemini-4-neon-free"),
+    system: "You help the support team understand the store's orders, customers, and refunds.",
+    messages: await convertToModelMessages(messages, { tools }),
+    tools,
+    stopWhen: stepCountIs(4),
+    abortSignal: request.signal,
+  });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream, tools }),
+  });
+}
+```
 
 ```ts title="app/api/chat/route.ts" tab="OpenAI SDK" tab-group="dashboard-sdk"
 import OpenAI from "openai";
-import { dashboardTools, runDashboardTool } from "@/lib/dashboard-tools";
+import { dashboards } from "@/lib/openui";
 import { getSession } from "@/lib/auth"; // your session lookup
-import { systemPrompt } from "@/lib/prompt";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
@@ -302,13 +102,21 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const session = await getSession(request);
   if (!session) return new Response("Unauthorized", { status: 401 });
-  const context = { userId: session.user.id };
+
+  const tools = await dashboards.tools({ userId: session.user.id }, { signal: request.signal });
+  const definitions = Object.values(tools).map((tool) => ({
+    type: "function" as const,
+    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+  }));
 
   const { messages } = (await request.json()) as {
     messages: OpenAI.ChatCompletionMessageParam[];
   };
   const history: OpenAI.ChatCompletionMessageParam[] = [
-    { role: "system", content: systemPrompt },
+    {
+      role: "system",
+      content: "You help the support team understand the store's orders, customers, and refunds.",
+    },
     ...messages,
   ];
 
@@ -316,7 +124,7 @@ export async function POST(request: Request) {
     const completion = await gateway.chat.completions.create({
       model: "google/gemini-4-neon-free",
       messages: history,
-      tools: dashboardTools,
+      tools: definitions,
     });
     const message = completion.choices[0].message;
     history.push(message);
@@ -324,10 +132,16 @@ export async function POST(request: Request) {
 
     for (const call of message.tool_calls) {
       if (call.type !== "function") continue;
+      const tool = tools[call.function.name as keyof typeof tools];
       history.push({
         role: "tool",
         tool_call_id: call.id,
-        content: await runDashboardTool(call, context, request.signal),
+        // A refused call's message goes to the model, which tells the user.
+        content: tool
+          ? await tool
+              .execute(JSON.parse(call.function.arguments))
+              .catch((error: Error) => error.message)
+          : `There is no tool named ${call.function.name}.`,
       });
     }
   }
@@ -336,40 +150,8 @@ export async function POST(request: Request) {
 }
 ```
 
-```ts title="app/api/chat/route.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
-import { createOpenAI } from "@ai-sdk/openai";
-import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from "ai";
-import { dashboardTools } from "@/lib/dashboard-tools";
-import { getSession } from "@/lib/auth"; // your session lookup
-import { systemPrompt } from "@/lib/prompt";
-
-const gateway = createOpenAI({
-  apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1",
-});
-
-export const maxDuration = 300;
-
-export async function POST(request: Request) {
-  const session = await getSession(request);
-  if (!session) return new Response("Unauthorized", { status: 401 });
-
-  const { messages } = (await request.json()) as { messages: UIMessage[] };
-  const tools = dashboardTools({ userId: session.user.id });
-
-  const result = streamText({
-    model: gateway.chat("google/gemini-4-neon-free"),
-    system: systemPrompt,
-    messages: await convertToModelMessages(messages, { tools }),
-    tools,
-    stopWhen: stepCountIs(4),
-    abortSignal: request.signal,
-  });
-  return result.toUIMessageStreamResponse();
-}
-```
-
 ```python title="app/main.py" tab="OpenAI SDK" tab-group="dashboard-sdk"
+import json
 import os
 
 from fastapi import Depends, FastAPI
@@ -377,14 +159,15 @@ from openai import OpenAI
 from pydantic import BaseModel
 
 from app.auth import Session, get_session  # your session lookup
-from app.dashboard_tools import dashboard_tools, run_dashboard_tool
-from app.prompt import SYSTEM_PROMPT
+from app.openui import dashboards
 
 app = FastAPI()
 gateway = OpenAI(
     api_key=os.environ["THESYS_API_KEY"],
     base_url="https://api.thesys.dev/v1",
 )
+
+SYSTEM_PROMPT = "You help the support team understand the store's orders, customers, and refunds."
 
 
 class ChatRequest(BaseModel):
@@ -394,14 +177,21 @@ class ChatRequest(BaseModel):
 # A dashboard build often takes a minute or more: allow that in any timeout in front of this route.
 @app.post("/api/chat")
 def chat(body: ChatRequest, session: Session = Depends(get_session)):
-    context = {"user_id": session.user_id}
+    tools = dashboards.tools({"user_id": session.user_id})
+    definitions = [
+        {
+            "type": "function",
+            "function": {"name": t.name, "description": t.description, "parameters": t.input_schema},
+        }
+        for t in tools.values()
+    ]
     history = [{"role": "system", "content": SYSTEM_PROMPT}, *body.messages]
 
     for _ in range(4):
         completion = gateway.chat.completions.create(
             model="google/gemini-4-neon-free",
             messages=history,
-            tools=dashboard_tools,
+            tools=definitions,
         )
         message = completion.choices[0].message
         history.append(message.model_dump(exclude_none=True))
@@ -411,56 +201,58 @@ def chat(body: ChatRequest, session: Session = Depends(get_session)):
         for call in message.tool_calls:
             if call.type != "function":
                 continue
-            history.append(
-                {"role": "tool", "tool_call_id": call.id, "content": run_dashboard_tool(call, context)}
-            )
+            tool = tools.get(call.function.name)
+            try:
+                content = (
+                    tool.execute(json.loads(call.function.arguments))
+                    if tool
+                    else f"There is no tool named {call.function.name}."
+                )
+            except Exception as error:  # a refused call: the model tells the user
+                content = str(error)
+            history.append({"role": "tool", "tool_call_id": call.id, "content": content})
 
     return {"messages": history[1:]}
 ```
 
-The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. In Python, the client waits up to 10 minutes; if you pass your own `http_client`, give it a timeout of a few minutes too, since httpx's default is 5 seconds. A failed build returns a message that says why, for the model to pass on.
+For other frameworks like LangChain, wrap each tool and pass the list to your agent:
 
-Where your framework streams tool output, pass `{ stream: true }` (`stream=True` in Python) so the dashboard shows while it's built, and return the last response to the model. See [Stream the build](/docs/dashboards/generate#stream-the-build).
+```ts tab="TypeScript"
+import { tool } from "@langchain/core/tools";
+
+const dashboardTools = Object.values(await dashboards.tools(context)).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
+);
+```
+
+```python tab="Python"
+from langchain_core.tools import StructuredTool
+
+# With AsyncOpenUIClient. LangChain passes keyword arguments.
+dashboard_tools = [
+    StructuredTool.from_function(
+        coroutine=lambda t=t, **args: t.execute(args),
+        name=t.name,
+        description=t.description,
+        args_schema=t.input_schema,
+    )
+    for t in (await dashboards.tools(context)).values()
+]
+```
+
+The create and edit tools return once the dashboard is saved or the build fails, often a minute or more, so give the route a long enough timeout. In Python, the client waits up to 10 minutes; if you pass your own `http_client`, give it a timeout of a few minutes too, since httpx's default is 5 seconds.
+
+A failed build, or one refused as it starts, returns a message that says why, for the model to pass on. Other refusals, such as an edit while the dashboard is still being built, throw `OpenUIApiError`. The AI SDK and LangChain hand the error to the model as the tool's result; in your own loop, catch it and do the same, as above.
 
 ## Instruct the agent
 
-Add guidance for the dashboard tools to the agent's system prompt:
+The tools' descriptions already tell your agent how to use them, and which data dashboards can show. So your system prompt only needs what's particular to your app, such as who the users are and what they ask about.
 
-```ts tab="lib/prompt.ts"
-export const systemPrompt = `You help the team understand the store's orders, customers, and refunds.
-
-Dashboards load their own data from these tools every time they open:
-- get_orders_by_day: order count and revenue per day
-- get_top_customers: customers ranked by revenue
-
-- When the user asks for a dashboard, call create_dashboard with a short title and a prompt describing the sections, metrics, charts, tables, and filters, and which data each shows. Don't put numbers in the prompt.
-- To change a dashboard, call edit_dashboard with the id from the tool result that created it. "It" means the latest dashboard. Create a new one only when asked.
-- To see what a dashboard shows, call get_dashboard with its id.
-- When a dashboard is built, the user sees it in the chat. Don't repeat the tool result.
-- After a tool call, if the dashboard was built or changed, reply in one or two sentences: what it shows and one change they could ask for. If the tool result says it couldn't, tell the user it failed and why, in one sentence.
-- You can't see the data, so don't state numbers.`;
-```
-
-```python tab="app/prompt.py"
-SYSTEM_PROMPT = """You help the team understand the store's orders, customers, and refunds.
-
-Dashboards load their own data from these tools every time they open:
-- get_orders_by_day: order count and revenue per day
-- get_top_customers: customers ranked by revenue
-
-- When the user asks for a dashboard, call create_dashboard with a short title and a prompt describing the sections, metrics, charts, tables, and filters, and which data each shows. Don't put numbers in the prompt.
-- To change a dashboard, call edit_dashboard with the id from the tool result that created it. "It" means the latest dashboard. Create a new one only when asked.
-- To see what a dashboard shows, call get_dashboard with its id.
-- When a dashboard is built, the user sees it in the chat. Don't repeat the tool result.
-- After a tool call, if the dashboard was built or changed, reply in one or two sentences: what it shows and one change they could ask for. If the tool result says it couldn't, tell the user it failed and why, in one sentence.
-- You can't see the data, so don't state numbers."""
-```
-
-Listing the data tools tells the agent what dashboards can show, so it can turn down requests outside that data.
+Put your business's terms and definitions in [`instructions`](/docs/dashboards/best-practices#instructions-and-prompt-options) instead: the dashboard model never sees the system prompt. See [Best practices](/docs/dashboards/best-practices) for more on what to tell your agent.
 
 ## Render the tool result
 
-Render each dashboard tool result with `LiveArtifactRenderer`, passing the result as `response`. See [Render a dashboard](/docs/dashboards/render) for layouts and slots.
+Render each dashboard tool result with `LiveArtifactRenderer`, passing the result as `response`. See [Render a dashboard](/docs/dashboards/render) for where it can open and how to customize it. If your chat is `AgentInterface`, use [`defineLiveArtifactRenderer`](/docs/api-reference/react-ui#defineliveartifactrenderer) instead.
 
 <Tabs items={["OpenAI SDK", "Vercel AI SDK"]}>
   <Tab value="OpenAI SDK">
@@ -542,6 +334,218 @@ export function Message({ message }: { message: UIMessage }) {
 
 An edit's result renders as a second card for the same dashboard. Both cards show the new version once it's ready.
 
-## Reload the chat
+## Define your own tools
 
-The tool result holds the dashboard's reference. Save it with the rest of the message, and the card renders again when the chat loads, showing the dashboard's latest version.
+Define your own tools when `tools()` doesn't fit: to word the descriptions for your app, to take more arguments, to run your own code alongside each call, or to save each dashboard in your own records.
+
+Keep three things from `tools()`:
+
+- **The names** `create_dashboard` and `edit_dashboard`, so the renderer code above finds their results.
+- **The response as is:** return what `create` and `edit` return, so the renderer can read it.
+- **The user's context:** call `create`, `edit`, and `get` with the signed-in user.
+
+```ts title="lib/dashboard-tools.ts" tab="Vercel AI SDK" tab-group="dashboard-sdk"
+import type { ExecutionContext } from "@openuidev/server";
+import { tool } from "ai";
+import { z } from "zod";
+import { dashboards } from "./openui";
+
+export function dashboardTools(context: ExecutionContext) {
+  return {
+    create_dashboard: tool({
+      description:
+        "Create a live dashboard for the user. The dashboard model explores the data, writes the queries, and chooses the layout and filters. It loads its data every time it opens. Returns once the dashboard is saved, or says why it couldn't be built.",
+      inputSchema: z.object({
+        title: z.string().min(1).describe('A short title, such as "Refunds by reason".'),
+        prompt: z
+          .string()
+          .min(1)
+          .describe(
+            "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
+          ),
+      }),
+      execute: ({ title, prompt }, { abortSignal }) =>
+        dashboards.create({ title, prompt }, context, { stream: true, signal: abortSignal }),
+    }),
+    edit_dashboard: tool({
+      description:
+        "Change what a dashboard shows, in place, such as adding a chart or a section. Returns once the change is saved, or says why it couldn't be made.",
+      inputSchema: z.object({
+        id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
+        prompt: z.string().min(1).describe("The change, written to stand alone. No numbers."),
+      }),
+      execute: ({ id, prompt }, { abortSignal }) =>
+        dashboards.edit({ id, prompt }, context, { stream: true, signal: abortSignal }),
+    }),
+    get_dashboard: tool({
+      description:
+        "Read a dashboard: its name, its layout with the data each part reads, and whether the user can edit it. It has no numbers: the dashboard loads them when it opens. Read a dashboard before explaining or changing it.",
+      inputSchema: z.object({
+        id: z.string().min(1).describe("The dashboard's id, art_…, from its tool result."),
+      }),
+      execute: async ({ id }, { abortSignal }) => {
+        const { name, content, isEditable } = await dashboards.get({ id }, context, {
+          signal: abortSignal,
+        });
+        return { name, content, isEditable };
+      },
+    }),
+  };
+}
+```
+
+```ts title="lib/dashboard-tools.ts" tab="OpenAI SDK" tab-group="dashboard-sdk"
+import type { ExecutionContext } from "@openuidev/server";
+import type OpenAI from "openai";
+import { dashboards } from "./openui";
+
+const id = { type: "string", description: "The dashboard's id, art_…, from its tool result." };
+
+export const dashboardTools: OpenAI.ChatCompletionTool[] = [
+  {
+    type: "function",
+    function: {
+      name: "create_dashboard",
+      description:
+        "Create a live dashboard for the user. The dashboard model explores the data, writes the queries, and chooses the layout and filters. It loads its data every time it opens. Returns once the dashboard is saved, or says why it couldn't be built.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: 'A short title, such as "Refunds by reason".' },
+          prompt: {
+            type: "string",
+            description:
+              "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers.",
+          },
+        },
+        required: ["title", "prompt"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "edit_dashboard",
+      description:
+        "Change what a dashboard shows, in place, such as adding a chart or a section. Returns once the change is saved, or says why it couldn't be made.",
+      parameters: {
+        type: "object",
+        properties: {
+          id,
+          prompt: {
+            type: "string",
+            description: "The change, written to stand alone. No numbers.",
+          },
+        },
+        required: ["id", "prompt"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_dashboard",
+      description:
+        "Read a dashboard: its name, its layout with the data each part reads, and whether the user can edit it. It has no numbers: the dashboard loads them when it opens. Read a dashboard before explaining or changing it.",
+      parameters: { type: "object", properties: { id }, required: ["id"] },
+    },
+  },
+];
+
+/** Runs a dashboard tool call and returns its result for the tool message. */
+export async function runDashboardTool(
+  call: OpenAI.ChatCompletionMessageFunctionToolCall,
+  context: ExecutionContext,
+  signal?: AbortSignal,
+): Promise<string> {
+  const args = JSON.parse(call.function.arguments);
+  switch (call.function.name) {
+    case "create_dashboard":
+      return dashboards.create({ title: args.title, prompt: args.prompt }, context, { signal });
+    case "edit_dashboard":
+      return dashboards.edit({ id: args.id, prompt: args.prompt }, context, { signal });
+    case "get_dashboard": {
+      const { name, content, isEditable } = await dashboards.get({ id: args.id }, context, {
+        signal,
+      });
+      return JSON.stringify({ name, content, isEditable });
+    }
+    default:
+      return `There is no tool named ${call.function.name}.`;
+  }
+}
+```
+
+```python title="app/dashboard_tools.py" tab="OpenAI SDK" tab-group="dashboard-sdk"
+import json
+
+from openai.types.chat import ChatCompletionMessageFunctionToolCall, ChatCompletionToolParam
+
+from app.openui import dashboards
+
+ID = {"type": "string", "description": "The dashboard's id, art_…, from its tool result."}
+
+dashboard_tools: list[ChatCompletionToolParam] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "create_dashboard",
+            "description": "Create a live dashboard for the user. The dashboard model explores the data, writes the queries, and chooses the layout and filters. It loads its data every time it opens. Returns once the dashboard is saved, or says why it couldn't be built.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": 'A short title, such as "Refunds by reason".'},
+                    "prompt": {"type": "string", "description": "What the user wants to see and who it's for, and which data to use. Don't list sections, charts or filters, and leave the queries and date ranges to the dashboard model, unless the user asked for them. The dashboard model sees only this, not the chat. No numbers."},
+                },
+                "required": ["title", "prompt"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "edit_dashboard",
+            "description": "Change what a dashboard shows, in place, such as adding a chart or a section. Returns once the change is saved, or says why it couldn't be made.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "id": ID,
+                    "prompt": {"type": "string", "description": "The change, written to stand alone. No numbers."},
+                },
+                "required": ["id", "prompt"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_dashboard",
+            "description": "Read a dashboard: its name, its layout with the data each part reads, and whether the user can edit it. It has no numbers: the dashboard loads them when it opens. Read a dashboard before explaining or changing it.",
+            "parameters": {"type": "object", "properties": {"id": ID}, "required": ["id"]},
+        },
+    },
+]
+
+
+def run_dashboard_tool(call: ChatCompletionMessageFunctionToolCall, context: dict) -> str:
+    """Runs a dashboard tool call and returns its result for the tool message."""
+    args = json.loads(call.function.arguments)
+    match call.function.name:
+        case "create_dashboard":
+            return dashboards.create(title=args["title"], prompt=args["prompt"], context=context)
+        case "edit_dashboard":
+            return dashboards.edit(id=args["id"], prompt=args["prompt"], context=context)
+        case "get_dashboard":
+            dashboard = dashboards.get(id=args["id"], context=context)
+            return json.dumps(
+                {"name": dashboard.name, "content": dashboard.content, "isEditable": dashboard.is_editable}
+            )
+        case _:
+            return f"There is no tool named {call.function.name}."
+```
+
+With the AI SDK, pass `dashboardTools({ userId: session.user.id })` as `tools` in the route above. With the OpenAI SDK, pass `dashboardTools` as `tools`, and run each call with `runDashboardTool` instead of `execute`.
+
+`get` reads as the user in `context`, so the model can only read dashboards that user can open. A dashboard that doesn't exist, or that they can't open, throws `OpenUIApiError` with status 404. Pick the fields the model needs: the full dashboard also lists who it's shared with. The get tool's result isn't a dashboard response, so the chat doesn't render it. To show the dashboard too, pass its id to `LiveArtifactRenderer` as `id`.
+
+For instructions on how to write the tool descriptions, see [Teach your agent to describe what to show](/docs/dashboards/best-practices#teach-your-agent-to-describe-what-to-show-not-how). For the calls, see [Create a dashboard](/docs/dashboards/create) and [Edit](/docs/dashboards/create/edit).

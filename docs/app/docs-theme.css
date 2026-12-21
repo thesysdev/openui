@@ -149,6 +149,11 @@
   letter-spacing: -0.01em;
 }
 
+/* A page that opens with a heading needs no section gap above it. */
+#nd-page .prose > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+
 #nd-page .prose a:not([data-card]):not(.not-prose *) {
   font-weight: 500;
   color: var(--docs-text-heading);

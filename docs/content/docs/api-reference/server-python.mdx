@@ -1,17 +1,22 @@
 ---
 title: "openui-server (Python)"
-description: "API reference for OpenUIClient and AsyncOpenUIClient on your Python server, covering conversations, artifacts and dashboards, and SDK integrations with Autofix."
+description: "API reference for OpenUIClient and AsyncOpenUIClient on your Python server, covering setup, chat, conversations, artifacts and dashboards."
 ---
 
-`openui-server` connects your Python server to OpenUI Gateway. It has two clients, `OpenUIClient` and `AsyncOpenUIClient` for asyncio, and both hold your API key, so use them only on the server. This reference covers them in three parts:
+`openui-server` connects your Python server to OpenUI Gateway. It has two clients, `OpenUIClient` and `AsyncOpenUIClient` for asyncio, and both hold your API key, so use them only on the server. This reference follows the order you build in:
 
-- [Conversations](#conversations): your users' conversations and their items.
-- [Artifacts](#artifacts): saved dashboards, slides and reports, and building dashboards.
-- [SDK integrations](#sdk-integrations): conversations in your SDK's messages, and Autofix for its output.
+1. [Setup](#setup): install the package, create the client, and give the browser a token.
+2. [Chat](#chat): the system prompt, search tools, and [SDK integrations](#sdk-integrations) such as Autofix.
+3. [Conversations](#conversations): store your users' conversations and read them back.
+4. [Artifacts](#artifacts): build and run [dashboards](#dashboards), and manage saved artifacts.
+
+[Errors](#errors) lists what each call raises, and what to return from your routes.
 
 It's [`@openuidev/server`](/docs/api-reference/server) in Python: the same calls, with Python names, such as `user_id` for `userId` and keyword arguments for option objects. Both are released together, always at the same version. Import everything from `openui_server`.
 
-## Install
+## Setup
+
+### Install
 
 ```bash tab="pip" tab-group="py-pkg"
 pip install openui-server
@@ -35,9 +40,7 @@ Python 3.11 or later. The package needs only `httpx`. Some parts use another pac
 
 `openai` and `langchain-core` are only for type checkers: the SDK never imports them.
 
-## Client
-
-### `OpenUIClient(...)` and `AsyncOpenUIClient(...)`
+### Client
 
 ```python title="app/openui.py" tab="Sync" tab-group="py-client"
 from openui_server import OpenUIClient
@@ -65,7 +68,7 @@ OpenUIClient(
 - `AsyncOpenUIClient` has the same calls, awaited. Pick it for asyncio apps such as FastAPI and LangGraph. Its dashboards can also use MCP tools and `async def` data tools.
 - Create one client and reuse it. `close()` (async: `aclose()`) closes its connections, and both clients work as context managers. Pass `http_client` for proxies or custom transports: the SDK never closes it. Its own timeout then applies instead of `timeout`, and httpx's default of 5 seconds is too short for dashboard builds, so give it a few minutes.
 - The key is read on each request, so a missing key fails the first call with `missing_api_key`, not the constructor.
-- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it.
+- With `app_id`, frontend tokens, conversations and artifacts belong to that app, and scripts run only from it. Without it, users only reach dashboards made without an app.
 - Calls act as your org, or as one of your users when you pass their `user_id`, plus `group_ids` so group shares count. Take the user from your session, never from the browser. Dashboard calls always act as the user in `context`, and conversation calls by id always act as your org.
 
 ### `openui.create_frontend_token(*, user_id, group_ids=None)`
@@ -92,304 +95,11 @@ def create_frontend_token(
 
 See [Authentication](/docs/dashboards/authentication).
 
-## Conversations
+## Chat
 
-`openui.conversations` manages your users' conversations and their items, in OpenAI's Conversations API item shape, as plain dicts. To store and read your SDK's messages instead, use [`openui.chat` or `openui.langgraph`](#conversation-messages).
+The parts of a chat turn, in the order your route uses them: the system prompt, the tools your agent can call, and a check on what the model writes.
 
-```python
-# A conversation id from the browser isn't proof: check it's the user's
-conversation = openui.conversations.get(thread_id)
-if conversation.user_id != session.user_id:
-    raise HTTPException(404)
-
-created = openui.conversations.create(user_id=session.user_id, title="Q3 planning")
-page = openui.conversations.items.list(created.id, order="asc")
-```
-
-```python
-class Conversations:  # the same, awaited, on AsyncOpenUIClient
-    def list(self, *, user_id=None, limit=None, after=None, before=None) -> Page[Conversation]
-    def create(self, *, user_id: str, title=None, metadata=None) -> Conversation
-    def get(self, id: str) -> Conversation
-    def update(self, id: str, *, title=None, metadata=None) -> Conversation
-    def delete(self, id: str) -> None
-    items: ConversationItems
-
-class ConversationItems:
-    def list(self, id: str, *, limit=None, after=None, before=None, order=None) -> Page[ConversationItem]
-    def create(self, id: str, items: Sequence[ConversationItemInput]) -> list[ConversationItem]
-    def get(self, id: str, item_id: str) -> ConversationItem
-    def update(self, id: str, item_id: str, *, content=None, status=None) -> ConversationItem
-
-@dataclass(frozen=True)
-class Conversation:
-    id: str
-    created_at: datetime  # UTC
-    title: str | None
-    metadata: dict[str, str] | None
-    user_id: str | None  # the owner
-    app_id: str | None
-
-@dataclass(frozen=True)
-class Page(Generic[T]):
-    data: list[T]
-    has_more: bool
-    first_id: str | None
-    last_id: str | None
-
-# ConversationItemInput is a dict, one of:
-#   {"type": "message", "role": "user" | "assistant", "content": str | list[ContentPart]}
-#   {"type": "function_call", "call_id": str, "name": str, "arguments": str}
-#   {"type": "function_call_output", "call_id": str, "output": str}
-```
-
-- Calls by id act as your org. Before acting on an id from the browser, check the conversation's `user_id` is the signed-in user.
-- `create` needs the owner's `user_id`, so their frontend token can read the conversation. It belongs to the client's `app_id`. `metadata` holds up to 16 pairs, with keys up to 64 characters and values up to 512.
-- `list` is newest first, and with `user_id` lists only that user's conversations, in every app. `items.list` is newest first unless you pass `order="asc"`. While `has_more`, pass `last_id` as `after` for the next page.
-- `items.create` adds only the new turn, up to 100 items, and sends no request for none. System messages can't be stored. Stored items keep OpenAI's shape, with `created_at` in unix seconds: narrow on `type`. An item read back can be stored again as is.
-- `items.update` changes only an item's `content` and `status`. Deleted conversations can't be restored.
-
-See [Conversations from your server](/docs/gateway/conversations-from-server).
-
-## Artifacts
-
-Saved dashboards, slides and reports. `openui.artifacts` reads and manages them, and `openui.define_dashboard` builds dashboards.
-
-### `openui.artifacts`
-
-Pass `user_id` and `group_ids` to act as that user, seeing what their frontend token would, or neither to act as your org.
-
-```python
-as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
-
-page = openui.artifacts.list(**as_user, kind="dashboard", limit=20)
-openui.artifacts.update(dashboard_id, name="Orders by region", **as_user)
-openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_user)
-openui.artifacts.pin(dashboard_id, **as_user)
-```
-
-```python
-class Artifacts:  # the same, awaited, on AsyncOpenUIClient
-    def list(self, *, user_id=None, group_ids=None, kind=None, name=None, pinned=None,
-             is_owner=None, conversation_id=None, limit=None, after=None, before=None,
-             order=None) -> Page[Artifact]
-    def get(self, id, *, user_id=None, group_ids=None) -> Artifact
-    def update(self, id, *, name=None, content=None, user_id=None, group_ids=None) -> Artifact
-    def delete(self, id, *, user_id=None, group_ids=None) -> None
-    def pin(self, id, *, user_id: str, group_ids=None) -> Artifact
-    def unpin(self, id, *, user_id: str, group_ids=None) -> Artifact
-    def share(self, id, *, user=None, group=None, access: "view" | "edit",
-              user_id=None, group_ids=None) -> Artifact
-    def unshare(self, id, *, user=None, group=None, user_id=None, group_ids=None) -> Artifact
-
-@dataclass(frozen=True)
-class Artifact:
-    id: str
-    kind: "dashboard" | "slides" | "report"
-    name: str | None
-    content: str  # the OpenUI Lang program
-    version: str | None
-    pinned: bool
-    is_owner: bool
-    is_editable: bool
-    shares: list[ArtifactShare] | None  # type, id, access, created_by, created_at
-    conversation_id: str | None
-    user_id: str | None
-    app_id: str | None
-    created_at: datetime  # UTC
-    updated_at: datetime | None
-```
-
-- `list` is newest first. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `is_owner` needs `user_id`.
-- `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
-- `pin` and `unpin` need `user_id`: each user pins their own.
-- `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
-- Deleted artifacts can't be restored.
-
-See [Manage from your server](/docs/dashboards/manage-from-server).
-
-### `openui.define_dashboard(...)`
-
-Sets up how every dashboard is built: the components, the model and the data tools. Define it once.
-
-```python title="app/openui.py"
-import json
-from openui_server import DataTool, OpenUIClient
-
-openui = OpenUIClient()
-
-def get_sales(args, context):
-    return db.sales(region=args.get("region"), user=context["user_id"])
-
-dashboards = openui.define_dashboard(
-    library=json.load(open("openui.spec.json")),
-    model="google/gemini-4-neon-free",
-    reasoning_effort="low",
-    tools={
-        "get_sales": DataTool(
-            description="Sales totals by region",
-            parameters={"type": "object", "properties": {"region": {"type": "string"}}},
-            output={"rows": [{"region": "EMEA", "total": 1200}]},
-            execute=get_sales,
-        )
-    },
-    instructions="An online store. Revenue is in USD. Weeks start on Monday.",
-)
-```
-
-```python
-def define_dashboard(
-    *,
-    library: Mapping[str, Any],
-    model: str,
-    tools: Mapping[str, DataTool],  # AsyncOpenUIClient: optional with `mcp`
-    mcp: McpClient | McpConfig | Sequence[McpClient | McpConfig] | None = None,  # async only
-    instructions: str | None = None,
-    prompt_options: PromptOptions | None = None,
-    reasoning_effort: "minimal" | "low" | "medium" | "high" | None = None,
-    max_tool_rounds: int | None = None,
-) -> Dashboard  # AsyncOpenUIClient: AsyncDashboard
-```
-
-| Option             | Description                                                                                                                              |
-| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                  |
-| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                         |
-| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/connect-data).           |
-| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                  |
-| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                  |
-| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                       |
-| `reasoning_effort` | How much the model thinks, for models that can.                                                                                          |
-| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do. |
-
-- `tools` is required on `OpenUIClient`. On `AsyncOpenUIClient`, pass `tools`, `mcp`, or both.
-- `DataTool.execute(args, context)` gets the call's arguments and your context dict as is, and returns JSON data. On `AsyncOpenUIClient` it may be `async def`; a plain `def` runs in a worker thread there, so it doesn't block the event loop.
-- Bad options raise at once: `invalid_input` for a missing `model`, `library` or data tools, and `invalid_library` for a spec the prompt can't be built from.
-
-See [Define dashboards](/docs/dashboards/define-dashboards).
-
-#### MCP servers
-
-On `AsyncOpenUIClient`, the `mcp` option offers an MCP server's tools to dashboards. Pass an `mcp.ClientSession`, an `McpConfig`, or a list of them:
-
-```python
-from openui_server import McpConfig
-
-dashboards = openui.define_dashboard(
-    library=library,
-    model=model,
-    mcp=McpConfig(client=session, include=["list_orders", "get_order"]),
-)
-```
-
-The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/connect-data#mcp-servers).
-
-### Dashboard methods
-
-`define_dashboard` returns `dashboards`. Each method takes the signed-in user as `context`, and acts as them. On `AsyncOpenUIClient`, await each one.
-
-```python
-user = {"user_id": session.user_id, "group_ids": session.team_ids}
-
-# Build or change a dashboard. Return the response from your tool and render it.
-response = dashboards.create(title="Orders, last 30 days", prompt=prompt, context=user)
-dashboards.edit(id=dashboard_id, prompt="Add a chart of refunds by reason.", context=user)
-dashboard = dashboards.get(id=dashboard_id, context=user)
-
-# create_dashboard, edit_dashboard and get_dashboard, for your agent
-tools = dashboards.tools(user)
-
-# In your interpreter route: run the renderer's data request, and return {"result": result}
-result = dashboards.interpreter.execute(body, user)
-```
-
-```python
-class Dashboard:  # AsyncDashboard: the same methods, awaited
-    def create(self, *, title: str, prompt: str, context: ExecutionContext,
-               stream: bool = False) -> str  # Iterator[str] with stream=True
-    def edit(self, *, id: str, prompt: str, context: ExecutionContext,
-             stream: bool = False) -> str  # Iterator[str] with stream=True
-    def get(self, *, id: str, context: ExecutionContext) -> Artifact
-    def tools(self, context: ExecutionContext, *, stream: bool = False
-              ) -> dict[str, DashboardTool]  # DashboardStreamTool with stream=True
-    interpreter: Interpreter  # interpreter.execute(request, context, *, timeout=None)
-
-ExecutionContext = Mapping[str, Any]  # {"user_id": str, "group_ids": list[str], ...your fields}
-
-@dataclass(frozen=True)
-class DashboardTool:  # AsyncDashboardTool: execute is async
-    name: str
-    description: str
-    input_schema: dict[str, Any]  # JSON Schema: every property a required string
-    execute: Callable[[Mapping[str, Any]], str]  # DashboardStreamTool: returns Iterator[str]
-```
-
-- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they return a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, returns the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, raise `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` raises `invalid_input` at once, as does a context without a `user_id`. With `stream=True`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
-- `prompt` is all the builder sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
-- `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
-- **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
-- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, every `execute` yields: create and edit each message as `create` with `stream=True` does, and get its one result, so all three tools share a type. Use it for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message: for create and edit, the one with the reminder. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals raise OpenUI Cloud's `OpenUIApiError` as is.
-- **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeout` covers the whole run, in seconds: default 60. The sync client checks it between tool calls, since a running sync tool can't be stopped. Failures raise `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
-
-For LangChain, wrap each tool, since LangChain passes keyword arguments:
-
-```python
-from langchain_core.tools import StructuredTool
-
-agent_tools = [
-    StructuredTool.from_function(
-        coroutine=lambda t=t, **args: t.execute(args),
-        name=t.name,
-        description=t.description,
-        args_schema=t.input_schema,
-    )
-    for t in (await dashboards.tools(user)).values()
-]
-```
-
-See [Generate](/docs/dashboards/generate), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
-
-## Search
-
-### `openui.search`
-
-Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK. On `AsyncOpenUIClient`, await `web` and `images`.
-
-```python
-results = openui.search.web(query="OpenUI generative UI", num_results=5)["results"]
-images = openui.search.images(query="espresso cup")["results"]
-
-# web_search and image_search, for your agent
-tools = openui.search.tools()
-```
-
-```python
-class Search:  # AsyncSearch: the same methods, awaited
-    def web(self, *, query: str, num_results: int | None = None,
-            include_domains: Sequence[str] | None = None, user_location: str | None = None
-            ) -> SearchResponse[WebSearchResult]
-    def images(self, *, query: str, num_results: int | None = None
-               ) -> SearchResponse[ImageSearchResult]
-    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]
-
-class SearchResponse(TypedDict):  # query: str, results: list[...]
-class WebSearchResult(TypedDict):  # title, url; optional text, published_date, author, image, favicon
-class ImageSearchResult(TypedDict):  # title, image_url, page_url, source; optional width, height, thumbnail_url, mime_type
-
-@dataclass(frozen=True)
-class SearchTool:  # AsyncSearchTool: execute is async
-    name: str
-    description: str
-    input_schema: dict[str, Any]  # JSON Schema: query, a required string
-    execute: Callable[[Mapping[str, Any]], str]
-```
-
-- `num_results` is 1 to 10, default 5. `include_domains` keeps results to those sites, and `user_location` is a two-letter country code that favours local results.
-- **`tools`** returns `web_search` and `image_search` for your agent.
-
-## System prompt
-
-### `generate_system_prompt(*, cloud, library=None, prompt_options=None, instructions=None)`
+### System prompt
 
 Builds the system message that turns on OpenUI generation in the Gateway: OpenUI Cloud's config block for your library, then `instructions` after it.
 
@@ -430,9 +140,45 @@ generate_system_prompt(
 - Only the Gateway's prompt: `cloud=False` raises `ValueError`. For a prompt you send to your own model, run `openui generate`, which writes it next to the spec.
 - Raises `ValueError` for an invalid library, with every issue, or for `prompt_options` without a library.
 
-## SDK integrations
+### Search
 
-The client has a namespace for each SDK it works with. Each takes and returns that SDK's own types.
+Web and image search through the [Web Search](/docs/gateway/api/web-search) and [Image Search](/docs/gateway/api/image-search) APIs. Each search uses credits, also with BYOK. On `AsyncOpenUIClient`, await `web` and `images`.
+
+```python
+results = openui.search.web(query="OpenUI generative UI", num_results=5)["results"]
+images = openui.search.images(query="espresso cup")["results"]
+
+# web_search and image_search, for your agent
+tools = openui.search.tools()
+```
+
+```python
+class Search:  # AsyncSearch: the same methods, awaited
+    def web(self, *, query: str, num_results: int | None = None,
+            include_domains: Sequence[str] | None = None, user_location: str | None = None
+            ) -> SearchResponse[WebSearchResult]
+    def images(self, *, query: str, num_results: int | None = None
+               ) -> SearchResponse[ImageSearchResult]
+    def tools(self, *, num_results: int | None = None) -> dict[str, SearchTool]
+
+class SearchResponse(TypedDict):  # query: str, results: list[...]
+class WebSearchResult(TypedDict):  # title, url; optional text, published_date, author, image, favicon
+class ImageSearchResult(TypedDict):  # title, image_url, page_url, source; optional width, height, thumbnail_url, mime_type
+
+@dataclass(frozen=True)
+class SearchTool:  # AsyncSearchTool: execute is async
+    name: str
+    description: str
+    input_schema: dict[str, Any]  # JSON Schema: query, a required string
+    execute: Callable[[Mapping[str, Any]], str]
+```
+
+- `num_results` is 1 to 10, default 5. `include_domains` keeps results to those sites, and `user_location` is a two-letter country code that favours local results.
+- **`tools`** returns `web_search` and `image_search` for your agent.
+
+### SDK integrations
+
+The client has a namespace for each SDK it works with, which takes and returns that SDK's own types. It holds [Autofix](#autofix) for the model's output, and [conversation messages](#conversation-messages) for storing and reading the thread.
 
 | Namespace          | SDK                     | Has                                  | Types from       |
 | :----------------- | :---------------------- | :----------------------------------- | :--------------- |
@@ -441,76 +187,7 @@ The client has a namespace for each SDK it works with. Each takes and returns th
 
 The Vercel AI SDK's `openui.ai` is JavaScript only.
 
-### Conversation messages
-
-`openui.chat.conversations` and `openui.langgraph.conversations` have the same calls as [`openui.conversations`](#conversations), but their items go in and come out as your SDK's messages:
-
-- `openui.chat.conversations` takes and returns Chat Completions messages.
-- `openui.langgraph.conversations` takes LangChain messages, or the plain ones it returns, and returns plain `{"role", "content"}` dicts that `graph.invoke` takes.
-
-#### `items.create(id, messages)`
-
-Stores the new turn, and returns it as stored, in the same shape `items.list` returns.
-
-```python tab="Chat Completions" tab-group="py-history"
-openui.chat.conversations.items.create(
-    thread_id,
-    [
-        {"role": "user", "content": last_user_text},
-        {"role": "assistant", "content": assistant_text},
-    ],
-)
-```
-
-```python tab="LangGraph" tab-group="py-history"
-state = await graph.ainvoke({"messages": [*history, HumanMessage(text)]})
-
-await openui.langgraph.conversations.items.create(thread_id, state["messages"][len(history) :])
-```
-
-```python
-def create(
-    id: str,
-    messages: Sequence[ChatCompletionMessageParam],  # LangGraph: Sequence[BaseMessage | LangGraphHistoryMessage]
-) -> list[ChatCompletionMessageParam]  # LangGraph: list[LangGraphHistoryMessage]
-```
-
-- Pass only the new turn. Earlier messages are already stored, so the full history would duplicate them.
-- System and developer messages are skipped.
-- A tool call is stored only together with its result, so a turn stopped mid tool call leaves the thread valid for the next request.
-- What's skipped isn't stored, so it isn't in the result. With nothing to store, it returns `[]` and sends no request.
-
-#### `items.list(id)`
-
-Reads the whole thread, oldest first, ready to send to the model. It reads every page.
-
-```python tab="Chat Completions" tab-group="py-history"
-history = openui.chat.conversations.items.list(thread_id)
-
-completion = client.chat.completions.create(
-    model=model, messages=[system_message, *history, user_message]
-)
-```
-
-```python tab="LangGraph" tab-group="py-history"
-history = await openui.langgraph.conversations.items.list(thread_id)
-
-await graph.ainvoke({"messages": [*history, HumanMessage(text)]})
-```
-
-```python
-def list(id: str) -> list[ChatCompletionMessageParam]  # LangGraph: list[LangGraphHistoryMessage]
-
-# LangGraphHistoryMessage is a dict, one of:
-#   {"role": "human", "content": str | list}
-#   {"role": "ai", "content": str, "tool_calls": list[ToolCall]}
-#   {"role": "tool", "content": str, "tool_call_id": str}
-```
-
-- User images come back as `image_url` parts. Other stored items, such as `reasoning`, are skipped.
-- LangGraph messages are plain dicts. `graph.invoke`, through its `add_messages` reducer, turns them into LangChain messages.
-
-### Autofix
+#### Autofix
 
 Autofix checks generated OpenUI Lang against your library and repairs invalid output through the [Autofix API](/docs/autofix). In Python it's for Chat Completions.
 
@@ -635,15 +312,362 @@ Autofix raises `AutofixError`, with a `code`:
 
 On `fix_failed`, `error.result` holds the diagnostics.
 
+## Conversations
+
+`openui.conversations` manages your users' conversations and their items, in OpenAI's Conversations API item shape, as plain dicts. To store and read your SDK's messages instead, use [`openui.chat` or `openui.langgraph`](#conversation-messages).
+
+```python
+# A conversation id from the browser isn't proof: check it's the user's
+conversation = openui.conversations.get(thread_id)
+if conversation.user_id != session.user_id:
+    raise HTTPException(404)
+
+created = openui.conversations.create(user_id=session.user_id, title="Q3 planning")
+page = openui.conversations.items.list(created.id, order="asc")
+```
+
+```python
+class Conversations:  # the same, awaited, on AsyncOpenUIClient
+    def list(self, *, user_id=None, limit=None, after=None, before=None) -> Page[Conversation]
+    def create(self, *, user_id: str, title=None, metadata=None) -> Conversation
+    def get(self, id: str) -> Conversation
+    def update(self, id: str, *, title=None, metadata=None) -> Conversation
+    def delete(self, id: str) -> None
+    items: ConversationItems
+
+class ConversationItems:
+    def list(self, id: str, *, limit=None, after=None, before=None, order=None) -> Page[ConversationItem]
+    def create(self, id: str, items: Sequence[ConversationItemInput]) -> list[ConversationItem]
+    def get(self, id: str, item_id: str) -> ConversationItem
+    def update(self, id: str, item_id: str, *, content=None, status=None) -> ConversationItem
+
+@dataclass(frozen=True)
+class Conversation:
+    id: str
+    created_at: datetime  # UTC
+    title: str | None
+    metadata: dict[str, str] | None
+    user_id: str | None  # the owner
+    app_id: str | None
+
+@dataclass(frozen=True)
+class Page(Generic[T]):
+    data: list[T]
+    has_more: bool
+    first_id: str | None
+    last_id: str | None
+
+# ConversationItemInput is a dict, one of:
+#   {"type": "message", "role": "user" | "assistant", "content": str | list[ContentPart]}
+#   {"type": "function_call", "call_id": str, "name": str, "arguments": str}
+#   {"type": "function_call_output", "call_id": str, "output": str}
+```
+
+- Calls by id act as your org. Before acting on an id from the browser, check the conversation's `user_id` is the signed-in user.
+- `create` needs the owner's `user_id`, so their frontend token can read the conversation. It belongs to the client's `app_id`. `metadata` holds up to 16 pairs, with keys up to 64 characters and values up to 512.
+- `list` is newest first, and with `user_id` lists only that user's conversations, in every app. `items.list` is newest first unless you pass `order="asc"`. While `has_more`, pass `last_id` as `after` for the next page.
+- `items.create` adds only the new turn, up to 100 items, and sends no request for none. System messages can't be stored. Stored items keep OpenAI's shape, with `created_at` in unix seconds: narrow on `type`. An item read back can be stored again as is.
+- `items.update` changes only an item's `content` and `status`. Deleted conversations can't be restored.
+
+See [Conversations from your server](/docs/gateway/conversations-from-server).
+
+### Conversation messages
+
+`openui.chat.conversations` and `openui.langgraph.conversations` have the same calls as [`openui.conversations`](#conversations), but their items go in and come out as your SDK's messages:
+
+- `openui.chat.conversations` takes and returns Chat Completions messages.
+- `openui.langgraph.conversations` takes LangChain messages, or the plain ones it returns, and returns plain `{"role", "content"}` dicts that `graph.invoke` takes.
+
+#### `items.list(id)`
+
+Reads the whole thread, oldest first, ready to send to the model. It reads every page.
+
+```python tab="Chat Completions" tab-group="py-history"
+history = openui.chat.conversations.items.list(thread_id)
+
+completion = client.chat.completions.create(
+    model=model, messages=[system_message, *history, user_message]
+)
+```
+
+```python tab="LangGraph" tab-group="py-history"
+history = await openui.langgraph.conversations.items.list(thread_id)
+
+await graph.ainvoke({"messages": [*history, HumanMessage(text)]})
+```
+
+```python
+def list(id: str) -> list[ChatCompletionMessageParam]  # LangGraph: list[LangGraphHistoryMessage]
+
+# LangGraphHistoryMessage is a dict, one of:
+#   {"role": "human", "content": str | list}
+#   {"role": "ai", "content": str, "tool_calls": list[ToolCall]}
+#   {"role": "tool", "content": str, "tool_call_id": str}
+```
+
+- User images come back as `image_url` parts. Other stored items, such as `reasoning`, are skipped.
+- LangGraph messages are plain dicts. `graph.invoke`, through its `add_messages` reducer, turns them into LangChain messages.
+
+#### `items.create(id, messages)`
+
+Stores the new turn, and returns it as stored, in the same shape `items.list` returns.
+
+```python tab="Chat Completions" tab-group="py-history"
+openui.chat.conversations.items.create(
+    thread_id,
+    [
+        {"role": "user", "content": last_user_text},
+        {"role": "assistant", "content": assistant_text},
+    ],
+)
+```
+
+```python tab="LangGraph" tab-group="py-history"
+state = await graph.ainvoke({"messages": [*history, HumanMessage(text)]})
+
+await openui.langgraph.conversations.items.create(thread_id, state["messages"][len(history) :])
+```
+
+```python
+def create(
+    id: str,
+    messages: Sequence[ChatCompletionMessageParam],  # LangGraph: Sequence[BaseMessage | LangGraphHistoryMessage]
+) -> list[ChatCompletionMessageParam]  # LangGraph: list[LangGraphHistoryMessage]
+```
+
+- Pass only the new turn. Earlier messages are already stored, so the full history would duplicate them.
+- System and developer messages are skipped.
+- A tool call is stored only together with its result, so a turn stopped mid tool call leaves the thread valid for the next request.
+- What's skipped isn't stored, so it isn't in the result. With nothing to store, it returns `[]` and sends no request.
+
+## Artifacts
+
+What your users save, such as dashboards.
+
+### Dashboards
+
+`openui.define_dashboard` sets up how dashboards are built, and returns the methods that build, edit and run them.
+
+#### `openui.define_dashboard(...)`
+
+Sets up how every dashboard is built: the components, the model and the data tools. Define it once.
+
+```python title="app/openui.py"
+import json
+from openui_server import DataTool, OpenUIClient
+
+openui = OpenUIClient()
+
+def get_sales(args, context):
+    return db.sales(region=args.get("region"), user=context["user_id"])
+
+dashboards = openui.define_dashboard(
+    library=json.load(open("openui.spec.json")),
+    model="google/gemini-4-neon-free",
+    reasoning_effort="low",
+    tools={
+        "get_sales": DataTool(
+            description="Sales totals by region",
+            parameters={"type": "object", "properties": {"region": {"type": "string"}}},
+            output={"rows": [{"region": "EMEA", "total": 1200}]},
+            execute=get_sales,
+        )
+    },
+    instructions="An online store. Revenue is in USD. Weeks start on Monday.",
+)
+```
+
+```python
+def define_dashboard(
+    *,
+    library: Mapping[str, Any],
+    model: str,
+    tools: Mapping[str, DataTool],  # AsyncOpenUIClient: optional with `mcp`
+    mcp: McpClient | McpConfig | Sequence[McpClient | McpConfig] | None = None,  # async only
+    instructions: str | None = None,
+    prompt_options: PromptOptions | None = None,
+    reasoning_effort: "minimal" | "low" | "medium" | "high" | None = None,
+    max_tool_rounds: int | None = None,
+    tool_choice: "auto" | "none" | None = None,
+) -> Dashboard  # AsyncOpenUIClient: AsyncDashboard
+```
+
+| Option             | Description                                                                                                                                                         |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `library`          | The component library's spec: the JSON `openui generate --spec` writes.                                                                                             |
+| `model`            | The model that builds and edits dashboards, as `provider/model`.                                                                                                    |
+| `tools`            | Your data tools, each `DataTool(description, parameters, output, execute)`. See [Connect data](/docs/dashboards/create/connect-data).                               |
+| `mcp`              | `AsyncOpenUIClient` only: MCP servers whose tools dashboards can call. See [MCP servers](#mcp-servers).                                                             |
+| `instructions`     | Your business context: what it does, who reads the dashboards, your terms, calendar and units. The same for every user.                                             |
+| `prompt_options`   | `preamble`, `examples` and `additional_rules` added to the prompt.                                                                                                  |
+| `reasoning_effort` | How much the model thinks, for models that can.                                                                                                                     |
+| `max_tool_rounds`  | Tool-call rounds before the model must write the dashboard. Default: `20`. With `0`, the model calls no tools, but its scripts still do.                            |
+| `tool_choice`      | `"none"` builds in one request, without calling your tools or running scripts first. Default: `"auto"`. See [Tool rounds](/docs/dashboards/data-tools#tool-rounds). |
+
+- `tools` is required on `OpenUIClient`. On `AsyncOpenUIClient`, pass `tools`, `mcp`, or both.
+- `DataTool.execute(args, context)` gets the call's arguments and your context dict as is, and returns JSON data. On `AsyncOpenUIClient` it may be `async def`; a plain `def` runs in a worker thread there, so it doesn't block the event loop.
+- Bad options raise at once: `invalid_input` for a missing `model`, `library` or data tools, and `invalid_library` for a spec the prompt can't be built from.
+
+See [Create a dashboard](/docs/dashboards/create).
+
+#### Data tools
+
+| Field         | Description                                                                              |
+| :------------ | :--------------------------------------------------------------------------------------- |
+| `description` | What the tool returns and when to use it.                                                |
+| `parameters`  | A JSON Schema for the arguments.                                                         |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data. |
+| `execute`     | `(args, context)`, which returns JSON data.                                              |
+
+See [Connect data](/docs/dashboards/create/connect-data).
+
+#### MCP servers
+
+On `AsyncOpenUIClient`, the `mcp` option offers an MCP server's tools to dashboards. Pass an `mcp.ClientSession`, an `McpConfig`, or a list of them:
+
+```python
+from openui_server import McpConfig
+
+dashboards = openui.define_dashboard(
+    library=library,
+    model=model,
+    mcp=McpConfig(client=session, include=["list_orders", "get_order"]),
+)
+```
+
+The tools the server marks read-only (`readOnlyHint`) are offered by default, since scripts run on every view. `include` picks others, by name or with a function that takes the listed tool. `outputs` gives example outputs by tool name, and `connect(context)` returns the client each call goes through, such as one with the user's own credentials. Tool names are cleaned up for generation (`list-orders` becomes `list_orders`), and empty optional arguments are left out. See [Connect data](/docs/dashboards/create/connect-data#use-an-mcp-server).
+
+#### Dashboard methods
+
+`define_dashboard` returns `dashboards`. Each method takes the signed-in user as `context`, and acts as them. On `AsyncOpenUIClient`, await each one.
+
+```python
+user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+# Build or change a dashboard. Return the response from your tool and render it.
+response = dashboards.create(title="Orders, last 30 days", prompt=prompt, context=user)
+dashboards.edit(id=dashboard_id, prompt="Add a chart of refunds by reason.", context=user)
+dashboard = dashboards.get(id=dashboard_id, context=user)
+
+# create_dashboard, edit_dashboard and get_dashboard, for your agent
+tools = dashboards.tools(user)
+
+# In your interpreter route: run the renderer's data request, and return {"result": result}
+result = dashboards.interpreter.execute(body, user)
+```
+
+```python
+class Dashboard:  # AsyncDashboard: the same methods, awaited
+    def create(self, *, title: str, prompt: str, context: ExecutionContext,
+               stream: bool = False) -> str  # Iterator[str] with stream=True
+    def edit(self, *, id: str, prompt: str, context: ExecutionContext,
+             stream: bool = False) -> str  # Iterator[str] with stream=True
+    def get(self, *, id: str, context: ExecutionContext) -> Artifact
+    def tools(self, context: ExecutionContext, *, stream: bool = False
+              ) -> dict[str, DashboardTool]  # DashboardStreamTool with stream=True
+    interpreter: Interpreter  # interpreter.execute(request, context, *, timeout=None)
+
+ExecutionContext = Mapping[str, Any]  # {"user_id": str, "group_ids": list[str], ...your fields}
+
+@dataclass(frozen=True)
+class DashboardTool:  # AsyncDashboardTool: execute is async
+    name: str
+    description: str
+    input_schema: dict[str, Any]  # JSON Schema: every property a required string
+    execute: Callable[[Mapping[str, Any]], str]  # DashboardStreamTool: returns Iterator[str]
+```
+
+- **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they return a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, returns the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, raise `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` raises `invalid_input` at once, as does a context without a `user_id`. With `stream=True`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one. On `AsyncOpenUIClient`, `await` the call to get the async iterator.
+- `prompt` is all the dashboard model sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
+- `context` is a dict with `user_id` (required), optional `group_ids`, and anything else your tools need.
+- **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
+- **`tools`** returns the three tools your agent needs, with descriptions tuned for models. `create_dashboard`'s description lists your data tools. `create_dashboard` and `edit_dashboard` return the tool response with a one-line reply reminder after it, and `get_dashboard` returns `{"name", "content", "isEditable"}` as JSON. With `stream=True`, every `execute` yields: create and edit each message as `create` with `stream=True` does, and get its one result, so all three tools share a type. Use it for frameworks that stream tool output or to pass each message on yourself, such as with LangGraph's `get_stream_writer()`: the renderer shows the build at once, and the model reads the last message: for create and edit, the one with the reminder. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals raise OpenUI Cloud's `OpenUIApiError` as is.
+- **`interpreter.execute`** runs your tool when `name` is one. Otherwise it runs a script the model wrote, from the dashboard `id` names, for users who can open it. A script for an older `version` than the saved one is refused with `409`. `timeout` covers the whole run, in seconds: default 60. The sync client checks it between tool calls, since a running sync tool can't be stopped. Failures raise `ToolExecutionError`: `tool_not_found` (404), `tool_timeout` (504), `script_limit` or the script's own code (502), `invalid_input`, or the Gateway's code and status.
+
+For LangChain, wrap each tool, since LangChain passes keyword arguments:
+
+```python
+from langchain_core.tools import StructuredTool
+
+agent_tools = [
+    StructuredTool.from_function(
+        coroutine=lambda t=t, **args: t.execute(args),
+        name=t.name,
+        description=t.description,
+        args_schema=t.input_schema,
+    )
+    for t in (await dashboards.tools(user)).values()
+]
+```
+
+See [Create a dashboard](/docs/dashboards/create), [Render](/docs/dashboards/render) and [Add to your agent](/docs/dashboards/add-to-your-agent).
+
+### `openui.artifacts`
+
+Reads and manages saved artifacts, such as dashboards.
+
+Pass `user_id` and `group_ids` to act as that user, seeing what their frontend token would, or neither to act as your org.
+
+```python
+as_user = {"user_id": session.user_id, "group_ids": session.team_ids}
+
+page = openui.artifacts.list(**as_user, kind="dashboard", limit=20)
+openui.artifacts.update(dashboard_id, name="Orders by region", **as_user)
+openui.artifacts.share(dashboard_id, group="team:sales", access="view", **as_user)
+openui.artifacts.pin(dashboard_id, **as_user)
+```
+
+```python
+class Artifacts:  # the same, awaited, on AsyncOpenUIClient
+    def list(self, *, user_id=None, group_ids=None, kind=None, name=None, pinned=None,
+             is_owner=None, conversation_id=None, limit=None, after=None, before=None,
+             order=None) -> Page[Artifact]
+    def get(self, id, *, user_id=None, group_ids=None) -> Artifact
+    def update(self, id, *, name=None, content=None, user_id=None, group_ids=None) -> Artifact
+    def delete(self, id, *, user_id=None, group_ids=None) -> None
+    def pin(self, id, *, user_id: str, group_ids=None) -> Artifact
+    def unpin(self, id, *, user_id: str, group_ids=None) -> Artifact
+    def share(self, id, *, user=None, group=None, access: "view" | "edit",
+              user_id=None, group_ids=None) -> Artifact
+    def unshare(self, id, *, user=None, group=None, user_id=None, group_ids=None) -> Artifact
+
+@dataclass(frozen=True)
+class Artifact:
+    id: str
+    kind: str  # such as "dashboard"
+    name: str | None
+    content: str  # the OpenUI Lang program
+    version: str | None
+    pinned: bool
+    is_owner: bool
+    is_editable: bool
+    shares: list[ArtifactShare] | None  # type, id, access, created_by, created_at
+    conversation_id: str | None
+    user_id: str | None
+    app_id: str | None
+    created_at: datetime  # UTC
+    updated_at: datetime | None
+```
+
+- `list` is newest first, 100 to a page by default. While `has_more`, pass `last_id` as `after` for the next page. `kind` takes one kind or a list, `name` matches case-insensitively, and `pinned` and `is_owner` need `user_id`.
+- Acting as your org, `pinned` and `is_owner` are always `False` and `is_editable` is always `True`. `shares` is only there when the caller can edit.
+- `update` saves `content` as a new version, and a `name` alone renames. Acting as a user, `update`, `share` and `unshare` need edit access.
+- `pin` and `unpin` need `user_id`: each user pins their own.
+- `share` and `unshare` take exactly one `user` or `group` id. `view` opens and runs an artifact, and `edit` also edits, renames and shares it. Sharing again changes the access, and removing a share that isn't there does nothing.
+- Deleted artifacts can't be restored.
+- [Who can do what](/docs/api-reference/server#access), the [limits](/docs/api-reference/server#limits), and the [errors](/docs/api-reference/server#dashboard-errors) are the same as in TypeScript.
+
+See [List dashboards](/docs/dashboards/manage/list#list-from-your-server).
+
 ## Errors
 
 Every error has a `code` string, and `status` when there's an HTTP status to report.
 
-| Class                | Raised by                                                                         |
-| :------------------- | :-------------------------------------------------------------------------------- |
-| `OpenUIApiError`     | The clients, `artifacts`, `conversations`, dashboards and `create_frontend_token` |
-| `ToolExecutionError` | `interpreter.execute`                                                             |
-| `AutofixError`       | Autofix; see [Autofix errors](#autofix-errors)                                    |
+| Class                | Raised by                                                                                   |
+| :------------------- | :------------------------------------------------------------------------------------------ |
+| `OpenUIApiError`     | The clients, `create_frontend_token`, `conversations`, `search`, dashboards and `artifacts` |
+| `ToolExecutionError` | `interpreter.execute`                                                                       |
+| `AutofixError`       | Autofix; see [Autofix errors](#autofix-errors)                                              |
 
 | `code`             | `status`      | When                                                                                     |
 | :----------------- | :------------ | :--------------------------------------------------------------------------------------- |
@@ -673,16 +697,16 @@ def error_response(error: Exception) -> JSONResponse:
 | Export                                                 | Description                                   |
 | :----------------------------------------------------- | :-------------------------------------------- |
 | `OpenUIClient`, `AsyncOpenUIClient`                    | The clients                                   |
-| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard`           |
 | `generate_system_prompt`                               | The Gateway's [system prompt](#system-prompt) |
+| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard`           |
 | `OpenUIApiError`, `ToolExecutionError`, `AutofixError` | The [error classes](#errors)                  |
 
 Types:
 
 - **Client:** `FrontendToken`, `Page`.
-- **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.
-- **Artifacts:** `Artifact`, `ArtifactKind`, `ArtifactShare`, `ShareAccess`.
-- **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`, `DashboardStreamTool`, `AsyncDashboardStreamTool`.
 - **Search:** `Search`, `AsyncSearch`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `AsyncSearchTool`.
-- **SDK integrations:** `LangGraphHistoryMessage`.
 - **Autofix:** `ChatAutofix`, `AsyncChatAutofix`, `Autofix`, `AsyncAutofix`, `AutofixStream`, `AsyncAutofixStream`, `AutofixResult`, `AutofixDiagnostic`.
+- **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.
+- **Conversation messages:** `LangGraphHistoryMessage`.
+- **Dashboards:** `Dashboard`, `AsyncDashboard`, `ExecutionContext`, `InterpreterRequest`, `PromptOptions`, `McpClient`, `DashboardTool`, `AsyncDashboardTool`, `DashboardStreamTool`, `AsyncDashboardStreamTool`.
+- **Artifacts:** `Artifact`, `ArtifactKind`, `ArtifactShare`, `ShareAccess`.

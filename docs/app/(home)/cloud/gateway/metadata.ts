@@ -2,12 +2,12 @@ import type { PageMetadataInput } from "@/lib/page-metadata";
 
 export default {
   pathname: "/cloud/gateway",
-  title: { absolute: "OpenUI Gateway | Production reliability for Generative UI" },
+  title: { absolute: "OpenUI Gateway | One integration for all of OpenUI Cloud" },
   description:
-    "An OpenAI-compatible API that validates model output against your component library and repairs it as it streams.",
+    "Change your base URL to turn on Reliability and Review. An OpenAI-compatible API to hundreds of models, with no markup, BYOK, and Autofix as the response streams.",
   openGraph: {
-    title: "OpenUI Gateway | Production reliability for Generative UI",
+    title: "OpenUI Gateway | One integration for all of OpenUI Cloud",
     description:
-      "Add production reliability to OpenUI with validation, streaming repair, model routing, and provider fallbacks through an OpenAI-compatible API.",
+      "Change your base URL to turn on all of OpenUI Cloud, and fix what it finds as the response streams.",
   },
 } satisfies PageMetadataInput;
