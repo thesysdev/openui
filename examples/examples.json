@@ -102,6 +102,15 @@
       }
     },
     {
+      "title": "SwiftUI",
+      "description": "An iPhone and Mac chat app rendering streamed OpenUI Lang natively with Intelligent UI for SwiftUI.",
+      "path": "app-frameworks/swiftui",
+      "env": {
+        "file": "backend/.env.local",
+        "key": "THESYS_API_KEY"
+      }
+    },
+    {
       "title": "Vue",
       "description": "OpenUI Lang parsing and rendering in Nuxt and Vue.",
       "path": "app-frameworks/vue",
