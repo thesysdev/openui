@@ -94,7 +94,7 @@ A statement is `name = expression` (section 1.6). The name is a reference, compo
 
 A statement continues past a newline when:
 
-1. the newline is inside an unclosed `(`, `[`, or `{`;
+1. the newline is inside an unclosed `(`, `[`, or `{`, unless the next line starts a new statement (a name followed by `=`). Such a line cannot be part of an argument, so the statement ends there and its open brackets are closed as in section 4;
 2. the newline is inside an unterminated string (strings may hold raw newlines); or
 3. a ternary is open at bracket depth zero, or the next line's first non-whitespace token is `?`. A ternary is **open** from its `?` until the first complete operand after its matching `:`. A newline while either branch is still empty continues the statement.
 

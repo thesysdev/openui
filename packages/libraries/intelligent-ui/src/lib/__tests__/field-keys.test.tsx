@@ -129,6 +129,13 @@ it("names a segmented group from its options by default", () => {
   );
 });
 
+describe("calculated defaults", () => {
+  it("recovers a following assignment without splitting an equality", () => {
+    const ui = mount('root = Col([a,b])\na = Card([Text("start")]\nb = Text("ending")');
+    expect(ui.container.textContent).toBe("startending");
+  });
+});
+
 it("accepts explicit decimal and percent rates, including low rates", () => {
   const ui = mount(
     `root = Col([Text("decimal=" + @Payment(400000,0.065/12,360,"decimal")), Text("percent=" + @Payment(400000,6.5/12,360,"percent")),Text("low=" + @Payment(400000,0.065/12,360,"percent"))])`,
