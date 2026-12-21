@@ -10,9 +10,10 @@ const FILTERED_EXAMPLE = `root = Dashboard([filters, lead, revenue])
 $period = "30d"
 filters = FilterBar([PeriodPicker($period, [{value: "7d", label: "7D"}, {value: "30d", label: "30D"}]), CompareToggle("Previous period", true)])
 lead = Section("", [Kpis([Kpi("Revenue", k[$period].rev, {type: "currency-compact", currency: "USD"}, k[$period].revPrev), Kpi("Orders", k[$period].orders, "number", k[$period].ordersPrev), Kpi("Average order", k[$period].aov, {type: "currency-precise", currency: "USD"}, k[$period].aovPrev)])])
-revenue = Section("Revenue over time and by channel", [Row([Card("Revenue", [TimeSeries(t[$period].labels, [Series("Revenue", t[$period].values, t[$period].previous)], "area", {type: "currency-compact", currency: "USD"})], "two-thirds", "USD"), Card("Revenue by channel", [Donut(["Online", "Retail", "Wholesale"], [228000, 131000, 53600], {type: "currency-compact", currency: "USD"}, "Total")], "third", "USD")])])
+revenue = Section("Revenue over time and by channel", [Row([Card("Revenue", [TimeSeries(t[$period].labels, [Series("Revenue", t[$period].values, t[$period].previous)], "area", {type: "currency-compact", currency: "USD"})], "two-thirds", "USD"), Card("Revenue by channel", [Donut(["Online", "Retail", "Wholesale"], c[$period], {type: "currency-compact", currency: "USD"}, "Total")], "third", "USD")])])
 k = {"7d": {rev: 96400, revPrev: 91200, orders: 1284, ordersPrev: 1190, aov: 75.08, aovPrev: 76.64}, "30d": {rev: 412600, revPrev: 398200, orders: 5460, ordersPrev: 5310, aov: 75.57, aovPrev: 74.99}}
-t = {"7d": {labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], values: [12100, 13400, 12800, 14200, 15100, 15600, 13200], previous: [11800, 12600, 12900, 13100, 14000, 14600, 12200]}, "30d": {labels: ["Oct 5", "Oct 12", "Oct 19", "Oct 26"], values: [99000, 101000, 102400, 110200], previous: [97200, 99800, 98600, 102600]}}`;
+t = {"7d": {labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], values: [12100, 13400, 12800, 14200, 15100, 15600, 13200], previous: [11800, 12600, 12900, 13100, 14000, 14600, 12200]}, "30d": {labels: ["Oct 5", "Oct 12", "Oct 19", "Oct 26"], values: [99000, 101000, 102400, 110200], previous: [97200, 99800, 98600, 102600]}}
+c = {"7d": [52300, 31200, 12900], "30d": [228000, 131000, 53600]}`;
 
 /** No filters: a breakdown, a ranking where lower is better, and a detail table. */
 const BREAKDOWN_EXAMPLE = `root = Dashboard([lead, tickets, agents])

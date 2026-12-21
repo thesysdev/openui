@@ -61,7 +61,8 @@ function resolve(format: ValueFormat | undefined | null): Resolved {
   if (typeof format === "string") return { type: format, currency: "USD", prefix: "", suffix: "" };
   return {
     type: format.type,
-    currency: format.currency ?? "USD",
+    // Left out, money is US dollars. A code read from data that has none is unknown: no symbol.
+    currency: "currency" in format ? (format.currency ?? "") : "USD",
     decimals: format.decimals,
     prefix: format.prefix ?? "",
     suffix: format.suffix ?? "",
@@ -81,7 +82,7 @@ function nf(base: Intl.NumberFormatOptions): Intl.NumberFormat {
   return formatter;
 }
 
-/** Intl throws unless a currency code is three letters; "" (data still loading) prints no symbol. */
+/** Intl throws unless a currency code is three letters; anything else prints no symbol. */
 function money(currency: string): Intl.NumberFormatOptions {
   return /^[a-z]{3}$/i.test(currency) ? { style: "currency", currency } : {};
 }
