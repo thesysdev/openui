@@ -137,6 +137,16 @@ it("accepts explicit decimal and percent rates, including low rates", () => {
     expect(ui.container.textContent).toContain(value);
 });
 
+it("keeps the current item when a named Each template updates a checklist", async () => {
+  const ui = mount(`$items=[{id:1,name:"Tent",done:false},{id:2,name:"Stove",done:false}]
+root=Col([Col(@Each($items,"item",row)),Text("done="+@Count(@Filter($items,"done","==",true)))])
+row=Button(item.name,@Set($items,@Update($items,"id",item.id,"done",!item.done)))`);
+  await ui.click("Stove");
+  expect(ui.container.textContent).toContain("done=1");
+  await ui.click("Tent");
+  expect(ui.container.textContent).toContain("done=2");
+});
+
 it("reads a payment rate with no unit as a percent and rejects nonnumeric selections", () => {
   const payment = library.functions.Payment.fn;
   expect(payment({ principal: 10000, rate: 0.1 / 12, periods: 12 })).toBeCloseTo(833.78, 2);
@@ -153,4 +163,15 @@ it("reads a currency written as a phrase, such as Japanese yen", () => {
   expect(format("South Korean won")).toBe("₩1,250");
   expect(format("euros")).toBe("€1,250.00");
   expect(format("JPY")).toBe("¥1,250");
+});
+
+it("reads whole a $variable declared as an object with only a value key", async () => {
+  const response = `$only = {value: 5}
+root = Col([Text("got=" + $only.value), Button("Set", @Set($only, {value: 7}))])`;
+  const view = mount(response);
+  expect(view.container.textContent).toContain("got=5");
+  await view.click("Set");
+  expect(view.container.textContent).toContain("got=7");
+  const restored = mount(response, { $only: { value: 9 } });
+  expect(restored.container.textContent).toContain("got=9");
 });
