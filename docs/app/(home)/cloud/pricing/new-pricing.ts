@@ -206,14 +206,9 @@ export const FEATURES: { name: string; values: [FeatureValue, FeatureValue, Feat
   { name: "Deployment", values: ["Cloud", "Cloud", "Your VPC or self-host"] },
 ];
 
-/** Usage assumed for one dashboard in the estimator. */
+/** Edits assumed for one dashboard in the estimator. */
 export const DASHBOARD_USAGE = {
-  turns: 5,
   edits: 5,
-  toolMinutes: 0.5,
-  editMinutes: 0.25,
-  views: 100,
-  viewMinutes: 0.05,
 };
 
 export function formatNumber(n: number) {

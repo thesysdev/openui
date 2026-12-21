@@ -16,39 +16,30 @@ import {
 } from "./new-pricing";
 import styles from "./PricingEstimator.module.css";
 
-type InputId = "seats" | "dash" | "web" | "image" | "interp" | "events";
+type InputId = "seats" | "fixes" | "dash" | "web" | "image" | "interp" | "events";
 
 const INPUTS: { group?: string; id: InputId; label: string; max: number; step: number }[] = [
   { group: "Team", id: "seats", label: "Seats", max: 50, step: 1 },
+  { group: "Autofix", id: "fixes", label: "Fixes", max: 100000, step: 500 },
+  { group: "Ingestion", id: "events", label: "Events", max: 5000000, step: 10000 },
   { group: "Dashboards", id: "dash", label: "Dashboards", max: 2000, step: 10 },
   { group: "Tools", id: "web", label: "Web searches", max: 10000, step: 100 },
   { id: "image", label: "Image searches", max: 5000, step: 100 },
   { id: "interp", label: "Interpreter minutes", max: 5000, step: 50 },
-  {
-    group: "Ingestion",
-    id: "events",
-    label: "Events",
-    max: 10000000,
-    step: 100000,
-  },
 ];
 
+// A sample small Pro team running one agent in production.
 const DEFAULTS: Record<InputId, number> = {
-  seats: 4,
-  dash: 300,
-  web: 2000,
-  image: 500,
-  interp: 200,
-  events: 1000000,
+  seats: 1,
+  fixes: 1000,
+  events: 100000,
+  dash: 20,
+  web: 500,
+  image: 100,
+  interp: 50,
 };
 
 const MIN: Partial<Record<InputId, number>> = { seats: 1 };
-
-// Interpreter minutes one dashboard uses: tool calls between create turns, edits and views.
-const MINUTES_PER_DASHBOARD =
-  (DASHBOARD_USAGE.turns - 1) * DASHBOARD_USAGE.toolMinutes +
-  DASHBOARD_USAGE.edits * DASHBOARD_USAGE.editMinutes +
-  DASHBOARD_USAGE.views * DASHBOARD_USAGE.viewMinutes;
 
 const PRO = PLANS.find((plan) => plan.id === "pro")!;
 const STARTER = PLANS.find((plan) => plan.id === "starter")!;
@@ -61,26 +52,40 @@ const PLAN_OPTIONS: { id: PlanId; label: string }[] = [
   { id: "pro", label: "Pro" },
 ];
 
-type Line = { label: string; used: number; billable: number; cost: number; key: RateKey };
+type Line = {
+  label: string;
+  used: number;
+  billable: number;
+  cost: number;
+  key: RateKey;
+  /** How `used` is made up, when it is more than one input. */
+  parts?: string;
+};
 
 function estimate(values: Record<InputId, number>, plan: PlanId) {
-  const meters: [string, number, RateKey][] = [
+  const meters: [string, number, RateKey, string?][] = [
+    ["Autofix fixes", values.fixes, "autofix"],
+    ["Ingested events", values.events, "events"],
     ["Dashboard creates", values.dash, "dashboards-create"],
-    ["Dashboard edits", values.dash * DASHBOARD_USAGE.edits, "dashboards-edit"],
+    [
+      "Dashboard edits",
+      values.dash * DASHBOARD_USAGE.edits,
+      "dashboards-edit",
+      `${formatNumber(values.dash)} dashboards × ${DASHBOARD_USAGE.edits}`,
+    ],
     ["Web searches", values.web, "web"],
     ["Image searches", values.image, "image"],
-    ["Interpreter minutes", values.interp + values.dash * MINUTES_PER_DASHBOARD, "interp"],
-    ["Ingested events", values.events, "events"],
+    ["Interpreter minutes", values.interp, "interp"],
   ];
 
   const lines: Line[] = [];
   let usage = 0;
-  for (const [label, used, key] of meters) {
+  for (const [label, used, key, parts] of meters) {
     const rate = findRate(key);
     const billable = Math.max(0, used - rate.free);
     if (billable > 0) {
       const cost = (billable / (rate.per ?? 1)) * rate.price;
-      lines.push({ label, used, billable, cost, key });
+      lines.push({ label, used, billable, cost, key, parts });
       usage += cost;
     }
   }
@@ -224,8 +229,8 @@ export function PricingEstimator() {
                   <span>
                     {line.label}
                     <small>
-                      ({formatNumber(Math.round(line.used * 100) / 100)} − {formatNumber(rate.free)}{" "}
-                      free) × {formatMoney(rate.price)}
+                      ({line.parts ?? formatNumber(Math.round(line.used * 100) / 100)} −{" "}
+                      {formatNumber(rate.free)} free) × {formatMoney(rate.price)}
                       {rate.per ? ` per ${formatNumber(rate.per)}` : ""}
                     </small>
                   </span>

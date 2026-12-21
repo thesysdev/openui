@@ -229,6 +229,11 @@ export function NewPricing() {
         <PlanCards />
       </section>
 
+      <section className={`${layout.section} ${styles.section}`} aria-labelledby="compare-title">
+        <SectionHeader id="compare-title" title="Compare plans" />
+        <CompareTable />
+      </section>
+
       <section className={`${layout.section} ${styles.section}`} aria-labelledby="usage-title">
         <SectionHeader
           id="usage-title"
@@ -238,16 +243,11 @@ export function NewPricing() {
         <UsageTable />
       </section>
 
-      <section className={`${layout.section} ${styles.section}`} aria-labelledby="compare-title">
-        <SectionHeader id="compare-title" title="Compare plans" />
-        <CompareTable />
-      </section>
-
       <section className={`${layout.section} ${styles.section}`} aria-labelledby="estimate-title">
         <SectionHeader
           id="estimate-title"
           title="Estimate your bill"
-          lead="Pick a plan, then set your seats and monthly usage to see what you would pay. Starter allows up to 2 seats. Each dashboard includes 5 edits and 100 views. LLM cost is billed separately at provider rates."
+          lead="Start on the free plan. Pricing grows with you."
         />
         <PricingEstimator />
       </section>
