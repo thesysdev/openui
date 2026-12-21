@@ -1,8 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { forwardRef } from "react";
-import type { RootProps } from "react-day-picker";
+import { forwardRef, useEffect, useRef } from "react";
+import type { DayButtonProps, RootProps } from "react-day-picker";
 import { Calendar } from "../../../Calendar";
 import { CalendarDefaultsContext } from "../../../Calendar/CalendarDefaultsContext";
 import { datePickerCalendarStyles, datePickerStyles, names } from "../../datePicker.styles";
@@ -19,6 +19,16 @@ const CalendarRoot = ({ rootRef, className, ...props }: RootProps) => {
   );
 };
 
+/** react-day-picker's day button, focused without scrolling: the calendar opens before it is placed. */
+const DayButton = ({ day: _day, modifiers, ...props }: DayButtonProps) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const focused = modifiers["focused"];
+  useEffect(() => {
+    if (focused) ref.current?.focus({ preventScroll: true });
+  }, [focused]);
+  return <button ref={ref} {...props} />;
+};
+
 const DatepickerRenderer = forwardRef<
   HTMLDivElement,
   { className?: string; style?: React.CSSProperties }
@@ -30,7 +40,7 @@ const DatepickerRenderer = forwardRef<
       <CalendarDefaultsContext.Provider value={true}>
         {mode === "single" ? (
           <Calendar
-            components={{ Root: CalendarRoot }}
+            components={{ Root: CalendarRoot, DayButton }}
             mode="single"
             selected={selectedDate}
             defaultMonth={selectedDate}
@@ -41,7 +51,7 @@ const DatepickerRenderer = forwardRef<
           />
         ) : (
           <Calendar
-            components={{ Root: CalendarRoot }}
+            components={{ Root: CalendarRoot, DayButton }}
             mode="range"
             selected={selectedRange}
             defaultMonth={selectedRange?.from}
