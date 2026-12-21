@@ -83,6 +83,10 @@ describe("validate", () => {
     expect(validate(5, [{ type: "max", arg: 10 }])).toBeUndefined();
   });
 
+  it("treats a Date as a non-empty value for required validation", () => {
+    expect(validate(new Date("2026-12-24"), [{ type: "required" }])).toBeUndefined();
+  });
+
   it("stops on first error with multiple rules", () => {
     const rules = [{ type: "required" }, { type: "email" }];
     // Empty string triggers "required" first, not "email"

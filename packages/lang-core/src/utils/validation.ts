@@ -36,6 +36,8 @@ function isEmpty(value: unknown): boolean {
   if (value && typeof value === "object" && !Array.isArray(value) && "value" in value) {
     return isEmpty((value as { value: unknown }).value);
   }
+  // Date objects have no enumerable keys but are selected values, not empty objects
+  if (value instanceof Date) return false;
   // Empty plain object (e.g. CheckBoxGroup with no selection)
   if (
     typeof value === "object" &&
