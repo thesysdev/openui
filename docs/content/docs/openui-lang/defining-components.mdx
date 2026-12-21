@@ -276,6 +276,26 @@ export const shopLibrary = openuiChatLibrary.extend({
 - `override` replaces a component of the same name. `remove` drops it from the library and from every parent.
 - Create the derived library once, at module scope. A new library on every render makes the `Renderer` parse again from the start.
 
+## Generate the spec
+
+Your server doesn't need the React components, only the library's spec, a JSON description of them. Generate it from the file that exports your library:
+
+```bash
+npx @openuidev/cli@latest generate src/library.ts --spec --out src/generated/spec.json
+```
+
+The spec must match the library the browser renders with, or the model writes components your app doesn't have. To keep them in step, install `@openuidev/cli` as a dev dependency and generate the spec before every `dev` and `build`:
+
+```json title="package.json"
+{
+  "scripts": {
+    "generate": "openui generate src/library.ts --spec --out src/generated/spec.json",
+    "predev": "npm run generate",
+    "prebuild": "npm run generate"
+  }
+}
+```
+
 ## Best practices for LLM generation
 
 Since LLMs are the ones writing OpenUI Lang, component design choices directly affect generation quality.

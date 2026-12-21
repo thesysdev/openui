@@ -3,9 +3,7 @@ import { openui, userId } from "../../../lib/openui";
 
 export const runtime = "nodejs";
 
-// Mints the short-lived frontend token the browser sends to OpenUI Cloud, for the thread list and
-// for streaming dashboards. It's scoped to one user, so the browser reaches only that user's
-// threads and dashboards and never sees THESYS_API_KEY.
+// A short-lived token for one user, so the browser reaches OpenUI Cloud without the API key.
 export async function POST(request: Request) {
   try {
     const token = await openui.createFrontendToken(

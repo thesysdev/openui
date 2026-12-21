@@ -1,4 +1,5 @@
 import { Button } from "@/components/button";
+import type { ReactNode } from "react";
 import {
   FeatureGridSection,
   type GridFeature,
@@ -45,12 +46,15 @@ export function EnterpriseSection({
   titleId = "enterprise-section-title",
   features = ENTERPRISE_FEATURES,
   linkLabel = "View trust centre",
+  action,
   className,
 }: {
   title?: string;
   titleId?: string;
   features?: GridFeature[];
   linkLabel?: string;
+  /** Replaces the default trust centre link, for a page that sets its own button. */
+  action?: ReactNode;
   className?: string;
 } = {}) {
   return (
@@ -62,7 +66,9 @@ export function EnterpriseSection({
         <h2 id={titleId} className={styles.title}>
           {title}
         </h2>
-        <Button href="https://trust.thesys.dev/" text={linkLabel} variant="tertiary" external />
+        {action ?? (
+          <Button href="https://trust.thesys.dev/" text={linkLabel} variant="tertiary" external />
+        )}
       </div>
       <FeatureGridSection
         features={features}

@@ -3,16 +3,16 @@ import { dashboards, userId } from "../../../lib/openui";
 
 export const runtime = "nodejs";
 
-// Runs a dashboard's Query() calls for the browser: a data tool by name, or a script the
-// dashboard was generated with, which OpenUI Cloud runs and which calls the same data tools.
-// The data stays on this server; only the dashboard's results reach the browser.
+// Runs a dashboard's Query() calls: a data tool, or a generated script that calls them.
+// The data stays on this server; only results reach the browser.
 export async function POST(request: Request) {
   try {
     // The signed-in user: your tools get it, and generated scripts run only for the dashboard's owner.
     const result = await dashboards.interpreter.execute(
       await request.json(),
       { userId: userId() },
-      { signal: request.signal },
+      // Above the tools' own 10s timeouts, so a slow source fails with its own message.
+      { signal: request.signal, timeoutMs: 15_000 },
     );
     return Response.json({ result });
   } catch (error) {

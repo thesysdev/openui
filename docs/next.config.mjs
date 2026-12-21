@@ -67,6 +67,35 @@ const config = {
   async redirects() {
     return [
       ...demoGatewayRedirects,
+      // Dashboard management pages moved under /docs/dashboards/manage.
+      {
+        source: "/docs/dashboards/:page(sharing|list)",
+        destination: "/docs/dashboards/manage/:page",
+        permanent: true,
+      },
+      // Generate and Define dashboards are now Create, with connecting data and editing nested under it.
+      {
+        source: "/docs/dashboards/:page(generate|define-dashboards)",
+        destination: "/docs/dashboards/create",
+        permanent: true,
+      },
+      {
+        source: "/docs/dashboards/:page(connect-data|edit)",
+        destination: "/docs/dashboards/create/:page",
+        permanent: true,
+      },
+      // The Security page's content is now in the pages it applies to.
+      {
+        source: "/docs/dashboards/security",
+        destination: "/docs/dashboards/how-it-works",
+        permanent: true,
+      },
+      // Manage is a sidebar group without a page, and managing from the server is now part of List and Share.
+      {
+        source: "/docs/dashboards/:path(manage|manage-from-server|manage/manage-from-server)",
+        destination: "/docs/dashboards/manage/list",
+        permanent: true,
+      },
       // The GitHub dashboards demo was removed; its links open the Sales Dashboard demo.
       {
         source: "/demo/github/:path*",

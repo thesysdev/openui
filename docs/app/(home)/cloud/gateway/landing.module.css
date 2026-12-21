@@ -1,0 +1,1859 @@
+/* The Gateway page's own pieces. The hero lockup, card titles, checks,
+   headline accents, FAQ and closing band are the Reliability page's; this
+   file holds only what Gateway places itself. One material throughout: the
+   product cards' flat grey at 24px, with white windows on it at 12px. */
+
+.page {
+  --card-fill: #f8f8f8;
+  --wash: color-mix(in srgb, var(--openui-text-neutral-primary) 4%, transparent);
+  --window-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.08);
+}
+[data-theme="dark"] .page {
+  --card-fill: #0e0e0e;
+  --window-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* A phrase that wraps as one word. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Code ---------- */
+
+/* Ink for the code, grey for keywords; colour only on the lines that
+   change. */
+.code {
+  margin: 0;
+  padding: 16px 0;
+  overflow-x: auto;
+  font-family: var(--home-font-mono);
+  font-size: 14px;
+  line-height: 1.75;
+  text-align: left;
+  color: var(--openui-text-neutral-primary);
+}
+.codeLine {
+  display: block;
+  min-width: max-content;
+  padding-right: 24px;
+  white-space: pre;
+}
+.codeSign {
+  display: inline-block;
+  width: 36px;
+  text-align: center;
+  user-select: none;
+}
+.code [data-kind="keyword"] {
+  color: var(--openui-text-neutral-secondary);
+}
+.codeLine[data-diff="removed"] {
+  background: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a) 8%, transparent);
+}
+.codeLine[data-diff="removed"] .codeSign {
+  color: var(--openui-border-danger-emphasis, #d93a3a);
+}
+.codeLine[data-diff="added"],
+.codeLine[data-mark] {
+  background: color-mix(in srgb, var(--cloud-green) 10%, transparent);
+}
+.codeLine[data-diff="added"] .codeSign {
+  color: var(--cloud-green);
+}
+/* A marked line in a whole example: the wash, and a 2px rule where the
+   sign would be. */
+.codeLine[data-mark] {
+  box-shadow: inset 2px 0 0 var(--cloud-green);
+}
+
+/* A white window on the grey: a hairline, the product shots' soft shadow. */
+.apiPanel {
+  border: 1px solid var(--home-hairline);
+  border-radius: 12px;
+  background: var(--openui-foreground);
+  box-shadow: var(--window-shadow);
+}
+.codeBar {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--home-hairline);
+  font-family: var(--home-font-mono);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--openui-text-neutral-secondary);
+}
+
+/* ---------- Hero ---------- */
+
+/* The hero stage, on the Reliability hero's grey, shorter than its
+   console: 1280:540. Drifting rows of lab tiles behind; the code window
+   centred in a rim, hung from the top and running off the bottom edge.
+   Sizes follow the stage's width (cqw), so it scales as one picture. */
+.heroStage {
+  --stage-ground: #f4f4f5;
+  --rim: rgba(255, 255, 255, 0.55);
+
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1280 / 540;
+  border: 1px solid var(--card-fill);
+  border-radius: 24px;
+  background: var(--stage-ground);
+  container-type: inline-size;
+  text-align: left;
+}
+[data-theme="dark"] .heroStage {
+  --stage-ground: #121214;
+  --rim: rgba(255, 255, 255, 0.05);
+}
+/* The spotlights. Each centre is two registered properties, so the
+   browser can animate them; both layers read the same centres. Cells are
+   --cell square and the dots sit at their centres; the marks and the dots
+   run left together by one row's width (--cols cells) a loop, so a mark
+   still takes a dot's place as a light reaches it. */
+@property --spot-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 12%;
+}
+@property --spot-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 40%;
+}
+@property --spot2-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 88%;
+}
+@property --spot2-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 60%;
+}
+.heroStage {
+  --cell: 5cqw;
+  --cols: 20;
+  --run: calc(var(--cols) * var(--cell));
+  --spot-r: 15cqw;
+
+  animation:
+    spotWander 18s ease-in-out infinite,
+    spotWander2 18s ease-in-out infinite;
+}
+/* The first light loops round the stage's open sides, crossing behind
+   the window. */
+@keyframes spotWander {
+  0%,
+  100% {
+    --spot-x: 10%;
+    --spot-y: 30%;
+  }
+  20% {
+    --spot-x: 16%;
+    --spot-y: 80%;
+  }
+  45% {
+    --spot-x: 88%;
+    --spot-y: 70%;
+  }
+  65% {
+    --spot-x: 92%;
+    --spot-y: 20%;
+  }
+  85% {
+    --spot-x: 50%;
+    --spot-y: 8%;
+  }
+}
+/* The second light mirrors the first through the stage's centre, so the
+   two always move in opposite directions, one on each side. */
+@keyframes spotWander2 {
+  0%,
+  100% {
+    --spot2-x: 90%;
+    --spot2-y: 70%;
+  }
+  20% {
+    --spot2-x: 84%;
+    --spot2-y: 20%;
+  }
+  45% {
+    --spot2-x: 12%;
+    --spot2-y: 30%;
+  }
+  65% {
+    --spot2-x: 8%;
+    --spot2-y: 80%;
+  }
+  85% {
+    --spot2-x: 50%;
+    --spot2-y: 92%;
+  }
+}
+@keyframes spotRun {
+  to {
+    transform: translateX(calc(-1 * var(--run)));
+  }
+}
+@keyframes dotRun {
+  to {
+    background-position-x: calc(-1 * var(--run));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroStage,
+  .dotGrid,
+  .spotTrack {
+    animation: none;
+  }
+}
+.dotGrid,
+.spot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* The dots show everywhere but inside a light: each layer clears one
+   light, and intersecting them clears both. */
+.dotGrid {
+  background: radial-gradient(circle, var(--openui-text-neutral-tertiary) 0.9px, transparent 1.4px)
+    0 0 / var(--cell) var(--cell);
+  opacity: 0.6;
+  mask-image:
+    radial-gradient(
+      circle var(--spot-r) at var(--spot-x) var(--spot-y),
+      transparent 35%,
+      #000 100%
+    ),
+    radial-gradient(
+      circle var(--spot-r) at var(--spot2-x) var(--spot2-y),
+      transparent 35%,
+      #000 100%
+    );
+  mask-composite: intersect;
+  animation: dotRun 120s linear infinite;
+}
+/* The marks show inside either light: the two layers add. */
+.spot {
+  mask-image:
+    radial-gradient(
+      circle var(--spot-r) at var(--spot-x) var(--spot-y),
+      #000 0%,
+      rgba(0, 0, 0, 0.3) 50%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle var(--spot-r) at var(--spot2-x) var(--spot2-y),
+      #000 0%,
+      rgba(0, 0, 0, 0.3) 50%,
+      transparent 100%
+    );
+}
+.spotTrack {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  animation: spotRun 120s linear infinite;
+}
+.spotRow {
+  display: flex;
+}
+.spotRow > span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: var(--cell);
+}
+/* Ink at the heart of each light, fading out to nothing at its edge. */
+.spotRow > span > span {
+  width: 32%;
+  height: 32%;
+  background: var(--openui-text-neutral-secondary);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+/* The rim: a translucent bezel with a hairline, 8px round the window, its
+   radius the window's plus the gap. */
+.heroRim {
+  position: absolute;
+  top: 5cqw;
+  bottom: -1px;
+  left: 50%;
+  width: 58cqw;
+  padding: 8px 8px 0;
+  border: 1px solid var(--home-hairline);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--rim);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+}
+[data-theme="dark"] .heroRim {
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+}
+.heroWindow {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--home-hairline);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--openui-foreground);
+}
+[data-theme="dark"] .heroWindow {
+  background: #17181b;
+}
+.heroWindow .codeBar {
+  padding-block: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--home-font-text);
+}
+.barTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-primary);
+}
+/* A soft tile; its marks crossfade in turn, each rising into place. Six
+   marks at 2s each make the 12s loop. */
+.barIcon {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 7px;
+  background: var(--wash);
+}
+.barIcon span {
+  position: absolute;
+  inset: 5px;
+  background: var(--openui-text-neutral-primary);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  opacity: 0;
+  animation: markCycle 12s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+@keyframes markCycle {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  3%,
+  14% {
+    opacity: 1;
+    transform: none;
+  }
+  17%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barIcon span {
+    animation: none;
+  }
+  .barIcon span:first-child {
+    opacity: 1;
+  }
+}
+/* The window buttons, in their own colours. */
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+.dots i:nth-child(1) {
+  background: #ff5f57;
+}
+.dots i:nth-child(2) {
+  background: #febc2e;
+}
+.dots i:nth-child(3) {
+  background: #28c840;
+}
+/* Every line in the code's grey; only the URL changes colour. */
+.heroCode {
+  padding-block: 1.6cqw;
+  font-size: max(11px, 1.15cqw);
+  line-height: 1.85;
+  color: var(--openui-text-neutral-secondary);
+}
+.heroCode .codeSign {
+  width: 3cqw;
+}
+/* The hero's code in an editor's colours, as it reads in the reader's own
+   editor: keywords purple, strings blue, properties orange, calls violet,
+   the rest ink. Light and dark each tuned. */
+.heroCode {
+  --syn-ink: #24292f;
+  --syn-keyword: #cf222e;
+  --syn-string: #0a3069;
+  --syn-prop: #953800;
+  --syn-call: #8250df;
+
+  color: var(--syn-ink);
+}
+[data-theme="dark"] .heroCode {
+  --syn-ink: #e6edf3;
+  --syn-keyword: #ff7b72;
+  --syn-string: #a5d6ff;
+  --syn-prop: #ffa657;
+  --syn-call: #d2a8ff;
+}
+.heroCode [data-kind="keyword"] {
+  color: var(--syn-keyword);
+}
+.heroCode [data-kind="string"] {
+  color: var(--syn-string);
+}
+.heroCode [data-kind="prop"] {
+  color: var(--syn-prop);
+}
+.heroCode [data-kind="call"] {
+  color: var(--syn-call);
+}
+.url {
+  transition: color 300ms ease;
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin: 0 1px;
+  vertical-align: -0.2em;
+  background: var(--openui-text-neutral-primary);
+  opacity: 0;
+}
+.codeLine[data-url="deleting"] .caret,
+.codeLine[data-url="typing"] .caret,
+.codeLine[data-url="from"] .caret {
+  opacity: 1;
+  animation: caretBlink 1s steps(1) infinite;
+}
+.codeLine[data-url="deleting"] .caret,
+.codeLine[data-url="typing"] .caret {
+  animation: none;
+}
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+/* The change, set as a diff: the old URL's line red with a minus while it
+   is removed, then green with a plus as Gateway's types in and holds. */
+.codeLine[data-url] {
+  transition:
+    background-color 400ms ease,
+    box-shadow 400ms ease;
+}
+.codeLine[data-url] .codeSign::before {
+  content: "\00a0";
+}
+.codeLine[data-url="deleting"] {
+  background: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--openui-border-danger-emphasis, #d93a3a);
+}
+.codeLine[data-url="deleting"] .codeSign {
+  color: var(--openui-border-danger-emphasis, #d93a3a);
+}
+.codeLine[data-url="deleting"] .codeSign::before {
+  content: "\2212";
+}
+.codeLine[data-url="typing"],
+.codeLine[data-url="done"] {
+  background: color-mix(in srgb, var(--cloud-green) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--cloud-green);
+}
+.codeLine[data-url="typing"] .codeSign,
+.codeLine[data-url="done"] .codeSign {
+  color: var(--cloud-green);
+}
+.codeLine[data-url="typing"] .codeSign::before,
+.codeLine[data-url="done"] .codeSign::before {
+  content: "+";
+}
+.codeLine[data-url="typing"] .url,
+.codeLine[data-url="done"] .url {
+  color: var(--cloud-green);
+  font-weight: 600;
+}
+
+/* ---------- Sections ---------- */
+
+/* A section in the page container, as the Cloud product sections sit: the
+   headline, its actions under it, then its cards. */
+.section {
+  width: 100%;
+  max-width: calc(var(--home-container-max) + 2 * var(--home-container-gutter));
+  margin: 0 auto;
+  padding: 200px var(--home-container-gutter) 0;
+}
+/* The product band's lockup: 1.25rem between headline and actions, then
+   the band's gap plus the lockup's top-up before the cards. */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-bottom: calc(0.875rem + clamp(0.75rem, 2vw, 1.75rem));
+}
+.headline {
+  margin: 0;
+  font-family: var(--home-font-display);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: var(--home-title-weight);
+  line-height: var(--home-title-leading);
+  letter-spacing: var(--home-title-tracking);
+  text-wrap: balance;
+  color: var(--openui-text-neutral-primary);
+}
+/* A split head: the headline left, its action at the right on the same
+   baseline. Stacks again on phones. */
+.head[data-split] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.head[data-split] .headActions {
+  margin-top: 0;
+}
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* ---------- What it turns on ---------- */
+
+/* One product a row, set as the usage card: copy on the left, the product
+   UI on the right in a window that runs off the card's right and bottom
+   edges. */
+.products {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.product {
+  display: grid;
+  grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--card-fill);
+  color: inherit;
+  text-decoration: none;
+}
+.productCopy {
+  display: flex;
+  flex-direction: column;
+  padding: 48px 0 48px 48px;
+}
+.productCopy ul {
+  flex-direction: column;
+  gap: 8px;
+}
+/* The label, then the arrow under the points, at the copy's foot. */
+.productTop {
+  margin-bottom: 20px;
+  color: var(--openui-text-neutral-primary);
+}
+/* The card is the link; a secondary button (a span, as links can't nest)
+   says so, at the copy's foot. */
+.titleLine {
+  display: block;
+}
+.productCta {
+  align-self: flex-start;
+  margin-top: auto;
+}
+/* Two text buttons, one under the other, for a card that covers two
+   product pages. */
+.productCtas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* A text button: the label and its arrow, no pill. The arrow nudges on
+   hover, on the link itself or, in a card that is one link, on the card. */
+.textCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--openui-text-neutral-primary);
+  text-decoration: none;
+}
+.textCta svg {
+  flex: none;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.textCta:hover svg,
+.product:hover > .productCopy > .textCta svg {
+  transform: translateX(2px);
+}
+.productArt {
+  position: relative;
+  min-height: 460px;
+}
+/* The product shot, drawn at 940px and scaled to the window, so its right
+   side clips at the card's edge rather than shrinking to fit. */
+.productWindow {
+  position: absolute;
+  inset: 48px -1px -1px 80px;
+  overflow: hidden;
+  border: 1px solid var(--home-hairline);
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 12px 0 0;
+  background: var(--openui-foreground);
+  box-shadow: var(--window-shadow);
+  container-type: inline-size;
+  /* A soft fade where the card cuts the window off, right and bottom. */
+  mask-image:
+    linear-gradient(90deg, #000 calc(100% - 120px), transparent),
+    linear-gradient(180deg, #000 calc(100% - 96px), transparent);
+  mask-composite: intersect;
+}
+.productFit {
+  --fit-w: 1134px;
+  --fit-k: tan(atan2(100cqw, 900px));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--fit-w);
+  height: calc(100% / var(--fit-k));
+  transform: scale(var(--fit-k));
+  transform-origin: 0 0;
+}
+
+/* ---------- Drop-in: what keeps working ---------- */
+
+/* The home page's compatibility cards, three across; each card's picture
+   sits centred in a fixed box above its title. */
+.keepThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.keepArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 124px;
+  margin-bottom: 1.5rem;
+}
+
+/* SDKs: the logo cluster, held to its own width so it sits left. */
+.sdkArt {
+  width: 160px;
+}
+.sdkArt > div {
+  margin-bottom: 0;
+}
+
+/* Both APIs: two cards stacked, the back one lifted and narrower so its
+   title shows above the front one. Every 3s they shuffle: the front card
+   dips and slides behind as the back one comes forward. */
+.apiStack {
+  position: relative;
+  width: 240px;
+  height: 104px;
+}
+.apiCard {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 12px;
+  background: var(--openui-foreground);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 20px -10px rgba(0, 0, 0, 0.12);
+  text-align: left;
+  transform-origin: 50% 0;
+  animation: apiShuffle 6s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+.apiCard + .apiCard {
+  animation-delay: -3s;
+}
+.apiCard b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+}
+.apiCard code {
+  font-family: var(--home-font-mono);
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+/* Front: 0 to 42%. Out: dips 10px, then lifts behind by 50%. Back: held
+   up 30px at 92% scale and dimmed. In: drops forward over the last 8%. */
+@keyframes apiShuffle {
+  0%,
+  42% {
+    z-index: 2;
+    opacity: 1;
+    transform: none;
+  }
+  46% {
+    z-index: 1;
+    opacity: 0.9;
+    transform: translateY(10px) scale(0.97);
+  }
+  52%,
+  92% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateY(-30px) scale(0.92);
+  }
+  96% {
+    z-index: 2;
+    opacity: 0.85;
+    transform: translateY(-12px) scale(0.96);
+  }
+  100% {
+    z-index: 2;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .keepThree {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .keepThree > li + li {
+    border-top: 1px solid var(--openui-border-default);
+    border-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apiCard {
+    animation: none;
+  }
+  .apiCard + .apiCard {
+    z-index: -1;
+    opacity: 0.55;
+    transform: translateY(-30px) scale(0.92);
+  }
+}
+
+/* ---------- Drop-in ---------- */
+
+/* One card: your code, a line into Gateway, Gateway fanning out to the
+   providers; then the four things that keep working. */
+.flowCard {
+  padding: 40px;
+  border-radius: 24px;
+  background: var(--card-fill);
+}
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 200px 56px 196px;
+  align-items: center;
+}
+.apiWindow {
+  min-width: 0;
+}
+/* Two soft tabs on a wash; the selected one is the window's white. Radii
+   nest: 12 outside, 4 of padding, 8 inside. */
+.apiTabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--wash);
+}
+.apiTab {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--home-font-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--openui-text-neutral-secondary);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.apiTab:hover {
+  color: var(--openui-text-neutral-primary);
+}
+.apiTab[aria-selected="true"] {
+  background: var(--openui-foreground);
+  box-shadow:
+    0 0 0 1px var(--home-hairline),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--openui-text-neutral-primary);
+}
+.apiPanel {
+  overflow: hidden;
+}
+.apiPanel .code {
+  font-size: 13px;
+}
+/* The line from the code into Gateway, a pulse running along it. */
+.flowLink {
+  position: relative;
+  height: 1px;
+  margin-top: 46px;
+  background: var(--home-hairline);
+}
+.flowLink i {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cloud-green);
+  animation: flowPulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+@keyframes flowPulse {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 5px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowLink i {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* Gateway: the one white node, the mascot over its name and URL. */
+.hub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 46px;
+  padding: 24px 16px 20px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 16px;
+  background: var(--openui-foreground);
+  box-shadow: var(--window-shadow);
+  text-align: center;
+}
+.hubMark {
+  width: 44px;
+  height: 36px;
+  margin-bottom: 6px;
+  background: var(--openui-text-neutral-primary);
+  mask: url(/shiro-logo.svg) center / contain no-repeat;
+}
+.hubName {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-primary);
+}
+.hubUrl {
+  font-family: var(--home-font-mono);
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+.fan {
+  align-self: stretch;
+  margin-top: 46px;
+}
+.fan svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fan path {
+  fill: none;
+  stroke: var(--home-hairline);
+  stroke-width: 1;
+}
+[data-theme="dark"] .fan path {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+.providers {
+  display: grid;
+  grid-auto-rows: 1fr;
+  height: 240px;
+  margin: 46px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.providers li {
+  display: flex;
+  align-items: center;
+}
+.providerPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 10px;
+  background: var(--openui-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--openui-text-neutral-primary);
+}
+.providerPill[data-more] {
+  color: var(--openui-text-neutral-secondary);
+}
+.providerMark,
+.keepMark,
+.panelMark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--mark, var(--openui-text-neutral-primary));
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+/* Three lab marks, overlapping, for "every other lab". */
+.providerStack,
+.providerStack span,
+.providerStack span + span,
+.keeps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 40px 0 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--home-hairline);
+  list-style: none;
+}
+.keeps li {
+  display: flex;
+  gap: 14px;
+  padding: 0 24px;
+}
+.keeps li:first-child {
+  padding-left: 0;
+}
+.keeps li + li {
+  border-left: 1px solid var(--home-hairline);
+}
+.keeps li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--openui-text-neutral-secondary);
+}
+.keeps b {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-primary);
+}
+.keepTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 10px;
+  background: var(--openui-foreground);
+  color: var(--openui-text-neutral-primary);
+}
+
+/* ---------- Models and billing ---------- */
+
+/* A white panel centred on a feature card's stage, as the dashboards
+   page's Sources card. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(340px, calc(100% - 48px));
+  padding: 18px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 14px;
+  background: var(--openui-foreground);
+  box-shadow: var(--window-shadow);
+  font-size: 13px;
+  text-align: left;
+  color: var(--openui-text-neutral-primary);
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+.panelRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.panelName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 500;
+}
+.panelName small {
+  overflow: hidden;
+  font-family: var(--home-font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--openui-text-neutral-secondary);
+}
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  color: var(--openui-text-neutral-secondary);
+}
+.priceRow b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--openui-text-neutral-primary);
+}
+.priceRow small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--openui-text-neutral-secondary);
+}
+.balance {
+  margin: 0 0 12px;
+  font-family: var(--home-font-display);
+  font-size: 26px;
+  font-weight: var(--home-title-weight);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* The balance split by model, in one grey ramp with gaps. */
+.split {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-bottom: 10px;
+}
+.split span {
+  border-radius: 3px;
+  background: var(--mark, var(--openui-text-neutral-primary));
+  transform-origin: left;
+  animation: splitFill 8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+  animation-delay: calc(var(--step) * 0.35s);
+}
+@keyframes splitFill {
+  0% {
+    transform: scaleX(0);
+  }
+  12%,
+  88% {
+    transform: scaleX(1);
+  }
+  96%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+.spendName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--openui-text-neutral-primary);
+}
+.spendName .panelMark {
+  width: 14px;
+  height: 14px;
+}
+
+/* A panel head's icon chip: a small soft square on the surface, hairline
+   and the faintest shadow, holding a tertiary icon or the lab's mark. */
+.headIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 6px;
+  background: var(--openui-foreground, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: var(--openui-text-neutral-secondary);
+}
+.headIcon .panelMark {
+  width: 12px;
+  height: 12px;
+}
+
+/* A neutral chip with a status dot: green for what is yours or on. */
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--home-hairline);
+  border-radius: 6px;
+  background: var(--wash);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--openui-text-neutral-primary);
+}
+.chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--openui-text-neutral-tertiary);
+}
+.chip[data-tone="key"]::before {
+  background: var(--cloud-green);
+}
+
+/* ---------- Model panels: bleed and motion ---------- */
+
+/* The panel hangs from the stage's top left and runs off its right and
+   bottom edges, fading out toward both. Its rim is its own fill, part
+   clear, inside a hairline, as the hero window's rim is; the extra right
+   padding keeps the content clear of the fade. */
+.bleed {
+  --rim-fill: #fff;
+
+  position: absolute;
+  top: 28px;
+  right: -24px;
+  bottom: -24px;
+  left: 28px;
+  width: auto;
+  padding-right: 64px;
+  overflow: hidden;
+  border: 5px solid var(--rim-fill);
+  border-radius: 18px;
+  background-clip: padding-box;
+  box-shadow:
+    0 0 0 1px var(--home-hairline),
+    var(--window-shadow);
+  outline: 1px solid var(--home-hairline);
+  outline-offset: -6px;
+  /* A light fade toward the stage's edges, 24px inside the panel's own;
+     the content stays readable to the cut. */
+  mask-image:
+    linear-gradient(90deg, #000 calc(100% - 80px), rgba(0, 0, 0, 0.35) calc(100% - 24px)),
+    linear-gradient(180deg, #000 calc(100% - 80px), rgba(0, 0, 0, 0.35) calc(100% - 24px));
+  mask-composite: intersect;
+}
+[data-theme="dark"] .bleed {
+  --rim-fill: color-mix(in srgb, #17181b 70%, transparent);
+}
+
+/* Keys: added one at a time on an 8s loop. Each row slides in with a
+   green wash and a ring from its chip's dot; the three hold, then clear
+   together and the list starts again. One keyframe set a row keeps the
+   order across the loop. */
+.keys .panelRow {
+  min-height: 46px;
+  margin-bottom: 6px;
+  padding-block: 4px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  animation-duration: 8s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-iteration-count: infinite;
+}
+.keys .panelName small {
+  color: var(--openui-text-neutral-tertiary);
+}
+.keys .panelRow .chip::before {
+  animation-duration: 8s;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+.keys .panelRow:nth-of-type(1) {
+  animation-name: keyIn1;
+}
+.keys .panelRow:nth-of-type(1) .chip::before {
+  animation-name: keyDot1;
+}
+@keyframes keyIn1 {
+  0%,
+  4% {
+    opacity: 0;
+    transform: translateY(8px);
+    background: transparent;
+  }
+  10% {
+    opacity: 1;
+    transform: none;
+    background: color-mix(in srgb, var(--cloud-green) 9%, transparent);
+  }
+  22%,
+  88% {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: none;
+    background: transparent;
+  }
+}
+@keyframes keyDot1 {
+  0%,
+  9% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  10% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cloud-green) 45%, transparent);
+  }
+  20%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.keys .panelRow:nth-of-type(2) {
+  animation-name: keyIn2;
+}
+.keys .panelRow:nth-of-type(2) .chip::before {
+  animation-name: keyDot2;
+}
+@keyframes keyIn2 {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(8px);
+    background: transparent;
+  }
+  26% {
+    opacity: 1;
+    transform: none;
+    background: color-mix(in srgb, var(--cloud-green) 9%, transparent);
+  }
+  38%,
+  88% {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: none;
+    background: transparent;
+  }
+}
+@keyframes keyDot2 {
+  0%,
+  25% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  26% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cloud-green) 45%, transparent);
+  }
+  36%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.keys .panelRow:nth-of-type(3) {
+  animation-name: keyIn3;
+}
+.keys .panelRow:nth-of-type(3) .chip::before {
+  animation-name: keyDot3;
+}
+@keyframes keyIn3 {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translateY(8px);
+    background: transparent;
+  }
+  42% {
+    opacity: 1;
+    transform: none;
+    background: color-mix(in srgb, var(--cloud-green) 9%, transparent);
+  }
+  54%,
+  88% {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: none;
+    background: transparent;
+  }
+}
+@keyframes keyDot3 {
+  0%,
+  41% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  42% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cloud-green) 45%, transparent);
+  }
+  52%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+/* Price: two bars that grow to the same length, list price in grey and
+   Gateway in green, then the 0% chip lands. */
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+.barLabel b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--openui-text-neutral-primary);
+}
+.barLabel small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--openui-text-neutral-secondary);
+}
+.bar {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--wash);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 30%, transparent);
+  transform-origin: left;
+  animation: barStep 7s linear infinite;
+}
+/* The bars glide to each new total as the counter ticks (every 8% of the
+   loop), so the climb reads in steps without jumping. */
+@keyframes barStep {
+  0% {
+    transform: scaleX(0);
+  }
+  8% {
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  13% {
+    transform: scaleX(0.125);
+  }
+  16% {
+    transform: scaleX(0.125);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  21% {
+    transform: scaleX(0.25);
+  }
+  24% {
+    transform: scaleX(0.25);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  29% {
+    transform: scaleX(0.375);
+  }
+  32% {
+    transform: scaleX(0.375);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  37% {
+    transform: scaleX(0.5);
+  }
+  40% {
+    transform: scaleX(0.5);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  45% {
+    transform: scaleX(0.625);
+  }
+  48% {
+    transform: scaleX(0.625);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  53% {
+    transform: scaleX(0.75);
+  }
+  56% {
+    transform: scaleX(0.75);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  61% {
+    transform: scaleX(0.875);
+  }
+  64% {
+    transform: scaleX(0.875);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  69% {
+    transform: scaleX(1);
+  }
+  92% {
+    transform: scaleX(1);
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  98%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+.barRow[data-tone="gateway"] .bar i {
+  background: var(--cloud-green);
+}
+/* The running cost: eight requests of $1.25 each, one step at a time, held
+   at $10.00, then back to zero. --tick drives the bars and the figures
+   both; dollars are floor(tick × 1.25), written as round(x - 0.5). */
+@property --tick {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 8;
+}
+@property --dollars {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+.costs {
+  --dollars: calc((var(--tick) * 125 - 50) / 100);
+
+  animation: costTick 7s infinite;
+}
+@keyframes costTick {
+  0% {
+    --tick: 0;
+    animation-timing-function: steps(8, end);
+  }
+  64%,
+  92% {
+    --tick: 8;
+  }
+  92.01%,
+  100% {
+    --tick: 0;
+  }
+}
+.cost::after {
+  counter-reset: d var(--dollars) c calc(var(--tick) * 125 - var(--dollars) * 100);
+  content: "$" counter(d) "." counter(c, decimal-leading-zero);
+}
+/* The 0% chip stays put and answers the bars with one soft pulse. */
+.pop {
+  animation: chipPop 7s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+@keyframes chipPop {
+  0%,
+  62%,
+  76%,
+  100% {
+    transform: none;
+  }
+  68% {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .split span,
+  .keys .panelRow,
+  .keys .panelRow .chip::before,
+  .costs,
+  .bar i,
+  .pop {
+    animation: none;
+  }
+}
+
+/* ---------- Models marquee ---------- */
+
+/* No card: two rows of lab marks in white circles drift left across the
+   section, fading at both ends; the count and a line sit under them, set
+   as the feature cards' titles are. */
+.modelStrip {
+  /* Padding, not margin: a top margin would collapse into the head's. */
+  margin-bottom: 36px;
+  padding-top: 24px;
+}
+.marquee {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  padding-block: 4px;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.marqueeRow {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: marqueeRun 60s linear infinite;
+}
+/* The row holds its marks twice; moving by half (and half a gap) lands
+   the copy where the first set began. */
+@keyframes marqueeRun {
+  to {
+    transform: translateX(calc(-50% - 8px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marqueeRow {
+    animation: none;
+  }
+}
+.marqueeCircle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  /* The hero stage's ground: a flat grey, no stroke or shadow. */
+  background: #f4f4f5;
+}
+[data-theme="dark"] .marqueeCircle {
+  background: #17181b;
+}
+/* Each mark fades from its colour to ink and back, a wave passing along
+   the row. Marks that are ink already stay ink. */
+.marqueeCircle span {
+  width: 20px;
+  height: 20px;
+  background: var(--mark, var(--openui-text-neutral-primary));
+  animation: markInk 9s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.4s);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+@keyframes markInk {
+  0%,
+  30%,
+  100% {
+    background: var(--mark, var(--openui-text-neutral-primary));
+  }
+  50%,
+  60% {
+    background: var(--openui-text-neutral-primary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marqueeCircle span {
+    animation: none;
+  }
+}
+@media (max-width: 767px) {
+  .modelStrip {
+    margin-bottom: 24px;
+    padding-top: 16px;
+  }
+  .marqueeCircle {
+    width: 40px;
+    height: 40px;
+  }
+  .marqueeCircle span {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ---------- Usage ---------- */
+
+/* Copy on the left; the Console's dashboard to the right, running off the
+   card's right and bottom edges as the picture is drawn. */
+/* ---------- Enterprise ---------- */
+
+.enterprise.enterprise {
+  padding-block: 200px 0;
+  background: transparent;
+}
+/* Its head as the models head: title left, the trust link right, on one
+   baseline. The shared section centres both; this page splits them. */
+.enterprise > div:first-child {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.enterprise > div:first-child h2 {
+  text-align: left;
+}
+
+/* ---------- Narrower ---------- */
+
+@media (max-width: 1023px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 40px 176px 40px 176px;
+  }
+}
+
+/* Stacked, the flow reads top to bottom: code, Gateway, the providers in
+   a row; the connectors go. */
+@media (max-width: 900px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 20px;
+  }
+  .flow > :first-child {
+    justify-self: stretch;
+  }
+  .flowLink,
+  .fan {
+    display: none;
+  }
+  .hub,
+  .providers {
+    margin-top: 0;
+  }
+  .providers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    height: auto;
+  }
+  .keeps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+  .keeps li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .productCopy {
+    padding: 40px 40px 8px;
+  }
+  .productCta {
+    margin-top: 24px;
+  }
+  .productArt {
+    min-height: 360px;
+  }
+  .productWindow {
+    inset: 24px -1px -1px 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The phone stage: square, the window wider and its code a step
+     smaller so the base URL line fits, the tiles bigger. */
+  .heroStage {
+    aspect-ratio: 1;
+    margin-top: 8px;
+    border-radius: 16px;
+  }
+  .heroStage {
+    --cell: 12.5cqw;
+    --spot-r: 34cqw;
+  }
+  /* The window keeps its desktop-like width and is scaled to 66%, so
+     the code fits whole and a row of logos shows above and beside it;
+     its height is set so the scaled rim still reaches the stage's bottom
+     edge (the stage is square: 100cqw). */
+  .heroRim {
+    top: 20cqw;
+    bottom: auto;
+    width: calc((100cqw - 64px) / 0.66);
+    height: calc((100cqw - 20cqw + 1px) / 0.66);
+    transform: translateX(-50%) scale(0.66);
+    transform-origin: 50% 0;
+    padding: 6px 6px 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .heroCode {
+    padding-block: 12px;
+    font-size: 11px;
+  }
+  .heroCode .codeSign {
+    width: 12px;
+  }
+  .code {
+    font-size: 12px;
+  }
+  .codeSign {
+    width: 28px;
+  }
+  .section {
+    padding-top: 104px;
+  }
+  .product,
+  .flowCard {
+    border-radius: 16px;
+  }
+  .productCopy {
+    padding: 28px 22px 0;
+  }
+  .productArt {
+    height: 260px;
+    min-height: 0;
+    margin-top: 22px;
+  }
+  /* The shot runs off the card's right edge, so it clips there instead of
+     shrinking to fit. */
+  .productWindow {
+    inset: 0 0 -1px 22px;
+    border-right: 0;
+    border-radius: 12px 0 0;
+  }
+  .productFit {
+    --fit-k: tan(atan2(100cqw, 620px));
+  }
+  .flowCard {
+    padding: 14px 14px 24px;
+  }
+  .keeps {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+    padding: 24px 8px 0;
+  }
+  .keeps li,
+  .keeps li + li {
+    padding: 0;
+    border-left: 0;
+  }
+  .enterprise.enterprise {
+    padding-top: 104px;
+  }
+}
+
+/* A window frame that draws nothing: the art inside it brings its own
+   windows. It keeps the frame's position, clip and fades. */
+.productWindowSplit {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Two product screens, overlapping: Reliability's errors behind, from the
+   top and running off the card's right edge; Review's sessions in front,
+   lower, from the left edge and clipped on the right. Sizes are in the art's canvas
+   px, which the card scales down by about a third. */
+.stackedViews {
+  position: absolute;
+  inset: 0;
+}
+.stackedViews > div {
+  position: absolute;
+  overflow: hidden;
+  border: 1.5px solid var(--home-hairline);
+  background: var(--openui-foreground);
+}
+.stackedViews > div:first-child {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 260px;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 20px 0 0;
+  box-shadow: var(--window-shadow);
+}
+.stackedViews > div:last-child {
+  z-index: 1;
+  top: 136px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 20px 0 0;
+  box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.14);
+}
+:global([data-theme="dark"]) .stackedViews > div:last-child {
+  box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.5);
+}
+/* Sessions laid out at a desktop width, then clipped by its screen, so the
+   table reads as a window cut short rather than squeezed. */
+.stackedWide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1134px;
+}
+/* The errors screen drawn at two thirds, so its chart and axis clear the
+   sessions screen in front. */
+.stackedSmall {
+  --small: 0.66;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--small));
+  height: calc(100% / var(--small));
+  transform: scale(var(--small));
+  transform-origin: 0 0;
+}

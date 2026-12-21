@@ -5,19 +5,15 @@
     "index",
     "quickstart",
     "how-it-works",
-    "security",
-    "---Set up---",
-    "authentication",
-    "define-dashboards",
-    "connect-data",
     "---Build---",
-    "generate",
-    "edit",
+    "create",
     "render",
-    "list",
-    "sharing",
-    "manage-from-server",
+    "authentication",
+    "manage",
     "---Agent integration---",
-    "add-to-your-agent"
+    "add-to-your-agent",
+    "---Production---",
+    "data-tools",
+    "best-practices"
   ]
 }

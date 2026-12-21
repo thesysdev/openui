@@ -8,7 +8,9 @@ import styles from "./CloudPricing.module.css";
    100,000, the Monitor dashboard adds nothing on top, Autofix charges only
    for responses it fixes, after 100 free a month, and Debug is an open-source DevTool, always free.
    The full plans live on /cloud/pricing. */
-const POINTS = [
+export type PricingPoint = { product: string; price: string };
+
+const POINTS: PricingPoint[] = [
   { product: "Debug", price: "Always free and open source" },
   { product: "Ingestion", price: "Free up to 10K events, then $10 per 100,000 events" },
   { product: "Monitor dashboard", price: "No additional cost" },
@@ -19,8 +21,9 @@ const POINTS = [
 ];
 
 /* One banner in the product cards' grey: the title with the prices as
-   points under it, and the way to the full plans on the right. */
-export function CloudPricing() {
+   points under it, and the way to the full plans on the right. A page
+   passes its own points; the default is Reliability's. */
+export function CloudPricing({ points = POINTS }: { points?: PricingPoint[] } = {}) {
   return (
     <section className={styles.section} aria-labelledby="cloud-pricing-title">
       <div className={styles.banner}>
@@ -29,7 +32,7 @@ export function CloudPricing() {
             Pricing
           </h2>
           <ul className={styles.points}>
-            {POINTS.map((point) => (
+            {points.map((point) => (
               <li key={point.product}>
                 <CheckCircle size={18} weight="fill" aria-hidden="true" />
                 <span>

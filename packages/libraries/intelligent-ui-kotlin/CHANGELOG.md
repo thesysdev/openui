@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 (2026-12-09)
+
+- `IntelligentUIPromptOptions`: the TypeScript library's rules and examples, less the clause
+  that names HtmlView. Name it in `openui { promptOptions = ... }` by its full name
+  (`com.openui.intelligentui.IntelligentUIPromptOptions`), or add your own rules with
+  `IntelligentUIPromptOptions.with { additionalRules += "..." }`, to export it with the spec.
+  The module's own `openuiExportSpec` writes it into the library's spec.
+
 ## 1.3.0 (2026-12-07)
 
 First release of Intelligent UI for Kotlin and Jetpack Compose.

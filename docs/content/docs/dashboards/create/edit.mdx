@@ -1,0 +1,72 @@
+---
+title: Edit a dashboard
+description: Change a saved dashboard with a prompt, from your own code or from a chat.
+---
+
+import { DashboardFlowDiagram } from "@/components/dashboard-flow-diagram";
+
+`dashboards.edit()` changes a saved dashboard from a prompt that describes the change. It patches only the parts the prompt describes, and the rest of the dashboard stays as it is. Call it on the same `dashboards` object you [create dashboards](/docs/dashboards/create) with.
+
+<DashboardFlowDiagram focus="edit" />
+
+This page covers steps 1 to 3 of [how a dashboard is built](/docs/dashboards/how-it-works#how-a-dashboard-is-built), this time for a change: the user asks for one, and OpenUI updates the saved dashboard.
+
+## Get the dashboard's id
+
+To change a dashboard, you need its id. In a chat, it's in the response from `create`. Your agent reads it there, and passes it on when the user asks for a change.
+
+Outside a chat, or for a dashboard from an earlier one, get the id from the user's [list of dashboards](/docs/dashboards/manage/list). To let users ask for older dashboards in the chat, give your agent a tool that returns that list.
+
+## Make a change
+
+Call `edit` with the id and a prompt that describes the change:
+
+```ts tab="Server"
+import { dashboards } from "@/lib/openui";
+
+const response = await dashboards.edit(
+  {
+    id: dashboardId,
+    prompt: "Add a pie chart of revenue by payment method next to the line chart.",
+  },
+  { userId: session.user.id },
+  { signal: request.signal },
+);
+```
+
+```python tab="Server"
+from app.openui import dashboards
+
+response = dashboards.edit(
+    id=dashboard_id,
+    prompt="Add a pie chart of revenue by payment method next to the line chart.",
+    context={"user_id": session.user_id},
+)
+```
+
+The model starts from the saved dashboard, so describe only what changes:
+
+- "Add a table of failed payments below the chart."
+- "Switch the revenue chart to weekly totals."
+- "Remove the refunds section."
+
+Make one change at a time, and name the parts it touches by their titles, so the model knows which chart you mean.
+
+Like `create`, `edit` returns a response for your agent or the renderer. Give the route a long enough timeout, or [stream it](/docs/dashboards/create#stream-the-build) the same way.
+
+Meanwhile, the current version stays on screen. Once the edit is saved, the dashboard switches to the new version and loads its data again, everywhere it's open. If the edit fails, the response says why, and the dashboard stays as it was.
+
+## Let your agent edit
+
+Users usually ask for changes in their own words, such as "make that one weekly". [`dashboards.tools()`](/docs/dashboards/add-to-your-agent) gives your agent two tools to handle that: `get_dashboard` to read a dashboard, and `edit_dashboard` to change it.
+
+Have your agent read the dashboard before it writes the prompt, so "that one" becomes "the Revenue by day chart". This matters most for a dashboard from an earlier chat, which your agent hasn't seen.
+
+## Handle edits that can't start
+
+Some edits are refused before they start, and throw an `OpenUIApiError`. Return its message to your agent, so it can tell the user what to do next. There are two common reasons:
+
+- **The dashboard is busy.** It takes one change at a time, so an edit while it's still being created or edited is refused with a 409, not queued. Try again once the other one finishes. If that one stopped partway, the dashboard is free again within 5 minutes.
+- **The user can't edit it.** Only the owner can, and anyone it's [shared with](/docs/dashboards/manage/sharing) to edit. If you share with groups, pass the user's `groupIds` in the context too.
+
+If a dashboard's first build failed, there's nothing to edit, so create a new one instead.

@@ -1,7 +1,7 @@
 import { promptOptions } from "@openuidev/dashboard-library";
 import { OpenUIClient } from "@openuidev/server";
 import spec from "../generated/spec.json";
-import { dataTools, osv } from "./data";
+import { dataTools } from "./data";
 
 // OpenUI Cloud, or your own deployment of it, such as a local stack at http://localhost:3102.
 export const baseUrl = (process.env.THESYS_BASE_URL || "https://api.thesys.dev").replace(
@@ -12,26 +12,25 @@ export const baseUrl = (process.env.THESYS_BASE_URL || "https://api.thesys.dev")
 // Reads THESYS_API_KEY when it makes a request.
 export const openui = new OpenUIClient({ baseUrl });
 
-// There is no sign-in, so every browser shares one local user, as in apps from `openui create`.
-// Use the signed-in user's id instead when you add authentication: users read and edit only
-// their own dashboards.
+// No sign-in, so every browser shares one user. Use the signed-in user's id once you add auth.
 export const userId = () => process.env.DEMO_USER_ID || "assistant-ui-dashboards-demo";
 
-// One definition for every dashboard: the components it's built from, the model that builds
-// it, and where its data comes from: our npm and GitHub data tools, and the OSV MCP server's
-// tools. Its interpreter runs those tools for the browser.
+// One definition for every dashboard: its components, model, data tools and interpreter.
 export const dashboards = openui.defineDashboard({
-  // The specification `npm run generate` writes from src/library.ts, so the server never loads
-  // the React components the browser renders with.
+  // Written from src/library.ts by `npm run generate`, so the server never loads React.
   library: spec,
   model: process.env.OPENUI_DASHBOARD_MODEL || "google/gemini-4-neon-free",
   reasoningEffort: "low",
   tools: dataTools,
-  mcp: osv,
-  // The kit's examples and rules, with our own preamble.
+  toolChoice: "none",
+  // Business context for the dashboard model, which never sees the chat's prompt.
+  instructions: [
+    "Dashboards about how markets move: currencies, crypto, gold, silver and oil, stock indices and big US stocks. They're read by students, journalists and analysts, who want the trend and how one thing compares with another.",
+    "The data is a live broker feed: quotes change every few seconds, prices are mid prices rather than official closes, and daily candles go back 500 days at most. Times are UTC.",
+    "To compare symbols with different prices, show each one's % change from the start of the period. Currencies quoted per US dollar (USDJPY, USDTRY) rise when the currency falls, so say which way is up.",
+  ].join("\n"),
+  // Passed by field: the library's `promptOptions` also carries `bindings`, which the API refuses.
   promptOptions: {
-    preamble:
-      "You build dashboards about open-source JavaScript projects: npm packages, their GitHub repositories, and their known security advisories. All data is live from public APIs, loaded by Query() each time the dashboard opens.",
     examples: promptOptions.examples,
     additionalRules: promptOptions.additionalRules,
   },

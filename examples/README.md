@@ -39,14 +39,16 @@ through `openui create --example <name>`.
 
 ### App frameworks
 
-| Example                                       | Demonstrates                                                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------- |
-| [Angular](./app-frameworks/angular)           | An NG-ZORRO X chat interface with the Angular OpenUI renderer                   |
-| [FastAPI](./app-frameworks/fastapi)           | A Python FastAPI streaming backend with a React OpenUI client                   |
-| [Lynx](./app-frameworks/lynx)                 | A ReactLynx chat app rendering streamed OpenUI Lang natively                    |
-| [React Native](./app-frameworks/react-native) | An Expo client rendering native OpenUI components from a Next.js backend stream |
-| [Svelte](./app-frameworks/svelte)             | OpenUI Lang parsing and rendering in SvelteKit                                  |
-| [Vue](./app-frameworks/vue)                   | OpenUI Lang parsing and rendering in Nuxt and Vue                               |
+| Example                                             | Demonstrates                                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Angular](./app-frameworks/angular)                 | An NG-ZORRO X chat interface with the Angular OpenUI renderer                             |
+| [FastAPI](./app-frameworks/fastapi)                 | A Python FastAPI streaming backend with a React OpenUI client                             |
+| [Jetpack Compose](./app-frameworks/jetpack-compose) | An Android chat app rendering streamed OpenUI Lang with Intelligent UI for Compose        |
+| [Lynx](./app-frameworks/lynx)                       | A ReactLynx chat app rendering streamed OpenUI Lang natively                              |
+| [React Native](./app-frameworks/react-native)       | An Expo client rendering native OpenUI components from a Next.js backend stream           |
+| [Svelte](./app-frameworks/svelte)                   | OpenUI Lang parsing and rendering in SvelteKit                                            |
+| [SwiftUI](./app-frameworks/swiftui)                 | An iPhone and Mac chat app rendering streamed OpenUI Lang with Intelligent UI for SwiftUI |
+| [Vue](./app-frameworks/vue)                         | OpenUI Lang parsing and rendering in Nuxt and Vue                                         |
 
 ### Cookbooks
 
@@ -77,7 +79,7 @@ through `openui create --example <name>`.
 | [Autofix](./miscellaneous/autofix)                                          | Direct OpenAI generation with `@openuidev/server` Autofix repair                                    |
 | [Handsontable](./miscellaneous/handsontable)                                | Generated spreadsheet interfaces backed by Handsontable                                             |
 | [HTML artifact](./miscellaneous/html-artifact)                              | Sandboxed HTML artifacts as an OpenUI capability                                                    |
-| [OpenUI x assistant-ui Dashboards](./miscellaneous/assistant-ui-dashboards) | Dashboard artifacts in a text-only assistant-ui chat, with data from npm, GitHub, and an MCP server |
+| [OpenUI x assistant-ui Dashboards](./miscellaneous/assistant-ui-dashboards) | Live dashboards of currencies, crypto, commodities, and stocks, built by an assistant-ui chat agent |
 | [React Email](./miscellaneous/react-email)                                  | Generating and previewing emails with the OpenUI React Email library                                |
 | [Supabase](./miscellaneous/supabase)                                        | Persisted OpenUI conversations and threads with Supabase                                            |
 

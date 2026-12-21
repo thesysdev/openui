@@ -1,0 +1,5 @@
+{
+  "title": "Manage dashboards",
+  "collapsible": false,
+  "pages": ["list", "sharing"]
+}
