@@ -83,6 +83,17 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
           return;
         }
 
+        // Right to left, scrollLeft runs from 0 down to negative: step by one slide's width instead.
+        if (getComputedStyle(container).direction === "rtl") {
+          const [a, b] = items.map((child) => child.getBoundingClientRect()) as [DOMRect, DOMRect?];
+          const step = b ? Math.abs(a.left - b.left) : a.width;
+          container.scrollBy({
+            left: (direction === "left" ? -1 : 1) * step * itemsToScroll,
+            behavior: "smooth",
+          });
+          return;
+        }
+
         const containerRect = container.getBoundingClientRect();
         const visibleIndex = items.findIndex((child) => {
           const rect = child.getBoundingClientRect();
@@ -117,9 +128,13 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
 
       const container = scrollDivRef.current;
       const handleScroll = () => {
-        const canScrollLeft = container.scrollLeft > 0;
-        const canScrollRight =
-          Math.ceil(container.scrollLeft) + container.offsetWidth < container.scrollWidth;
+        const rtl = getComputedStyle(container).direction === "rtl";
+        const canScrollLeft = rtl
+          ? Math.ceil(-container.scrollLeft) + container.offsetWidth < container.scrollWidth
+          : container.scrollLeft > 0;
+        const canScrollRight = rtl
+          ? container.scrollLeft < -0.5
+          : Math.ceil(container.scrollLeft) + container.offsetWidth < container.scrollWidth;
         setIsPrevVisible(canScrollLeft);
         setIsNextVisible(canScrollRight);
       };
