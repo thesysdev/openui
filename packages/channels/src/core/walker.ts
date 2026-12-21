@@ -71,7 +71,8 @@ export function walkTree(
       counters[prefix] = n + 1;
       return `${prefix}_${n}`;
     },
-    bindTarget: (v) => (isReactiveAssign(v) ? (v as any).target : undefined),
+    // Only a whole $var binds: setting the target for $f.region would replace all of $f.
+    bindTarget: (v) => (isReactiveAssign(v) && !v.path ? v.target : undefined),
     registerAction(id, entry) {
       actionMap[id] = entry;
     },
