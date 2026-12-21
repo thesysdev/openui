@@ -95,6 +95,8 @@ interface LibraryDefinition {
   functions?: DefinedFunction[];
   /** Custom action steps, used as `@Name(...)` in action props. */
   actions?: DefinedAction[];
+  /** A $variable default that calls a function follows the variables it reads. Default: false. */
+  reactiveDefaults?: boolean;
   root?: string;
   /** Optional public id. `toSpec()` includes it. */
   id?: string;
@@ -113,6 +115,7 @@ interface Library {
   readonly functions?: Record<string, DefinedFunction>;
   /** Optional, like functions. */
   readonly actions?: Record<string, DefinedAction>;
+  readonly reactiveDefaults?: boolean;
   readonly root: string | undefined;
   readonly id: string | undefined;
 
@@ -139,6 +142,8 @@ interface PromptOptions {
 }
 ```
 
+With `reactiveDefaults: true`, a default such as `$total = @Sum($prices)` is evaluated in the client and again when `$prices` changes, until the user or an action writes `$total`. See [Defaults that follow other variables](/docs/openui-lang/reactive-state#defaults-that-follow-other-variables).
+
 `createLibrary` throws when a function or action name is a built-in name, `Action`, `Query`, `Mutation`, or the name of a component, function, or action in the same library.
 
 ## `defineFunction(config)`
@@ -152,6 +157,8 @@ function defineFunction<
 >(config: {
   name: string;
   description: string;
+  /** Read a number written as a string, such as "30" from a Select, as a number. Default: false. */
+  acceptNumericStrings?: boolean;
   /** Key order is the positional order of the arguments. */
   params: T;
   /** Printed in the prompt signature and checked at runtime. */

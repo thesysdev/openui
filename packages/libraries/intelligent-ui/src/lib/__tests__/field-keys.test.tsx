@@ -129,6 +129,29 @@ it("names a segmented group from its options by default", () => {
   );
 });
 
+describe("calculated defaults", () => {
+  it("updates a grocery counter without replacing an explicit edit", async () => {
+    const ui = mount(`$got = []
+$total = @Count(["a", "b"])
+$remaining = $total - @Count($got)
+root = Col([Text("left=" + $remaining), Button("Tick", @Set($got, ["a"])), Button("Override", @Set($remaining, 7)), Button("Clear", @Set($got, []))])`);
+    expect(ui.container.textContent).toContain("left=2");
+    await ui.click("Tick");
+    expect(ui.container.textContent).toContain("left=1");
+    await ui.click("Override");
+    await ui.click("Clear");
+    expect(ui.container.textContent).toContain("left=7");
+  });
+  it("evaluates a library function in a default and accepts numeric choice values", async () => {
+    const ui = mount(`$term = "360"
+$amount = @Payment(400000, 6.5 / 12, $term)
+root = Col([Text("pay=" + $amount), Button("Shorter", @Set($term, "180"))])`);
+    expect(ui.container.textContent).toContain("pay=2528.27");
+    await ui.click("Shorter");
+    expect(ui.container.textContent).toContain("pay=3484.42");
+  });
+});
+
 it("accepts explicit decimal and percent rates, including low rates", () => {
   const ui = mount(
     `root = Col([Text("decimal=" + @Payment(400000,0.065/12,360,"decimal")), Text("percent=" + @Payment(400000,6.5/12,360,"percent")),Text("low=" + @Payment(400000,0.065/12,360,"percent"))])`,
@@ -153,4 +176,11 @@ it("reads a currency written as a phrase, such as Japanese yen", () => {
   expect(format("South Korean won")).toBe("₩1,250");
   expect(format("euros")).toBe("€1,250.00");
   expect(format("JPY")).toBe("¥1,250");
+});
+
+it("adds picked number strings only after * 1, and passes them to a function as they are", () => {
+  const ui = mount(
+    `$a = "30"\n$b = "5"\nroot = Text($a + $b + " " + ($a * 1 + $b * 1) + " " + @AddDays("2026-01-01", $b))`,
+  );
+  expect(ui.container.textContent).toBe("305 35 2026-01-06");
 });

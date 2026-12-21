@@ -83,6 +83,7 @@ export const componentGroups = [
 // Typed by hand: inferred, the published declaration printed `undefined<…>`, which doesn't parse.
 export const library: Required<Library> = createLibrary({
   root: "Col",
+  reactiveDefaults: true,
   components: intelligentComponents,
   functions,
   componentGroups,

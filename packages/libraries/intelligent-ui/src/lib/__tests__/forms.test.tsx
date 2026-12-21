@@ -126,6 +126,20 @@ describe("what a form sends", () => {
   });
 });
 
+it("recalculates a formula default as soon as it is reset", async () => {
+  const ui = mount(
+    `$base = 3\n$sq = @Round($base * $base)\nroot = Col([Input($base, "Base", "number"), Input($sq, "Square", "number"), Text("sq=" + $sq + ";"), Button("Reset", @Reset($sq))])`,
+  );
+  ui.type(ui.inputs()[1], "100");
+  ui.type(ui.inputs()[0], "5");
+  expect(document.body.textContent).toContain("sq=100;");
+  await ui.click("Reset");
+  expect(document.body.textContent).toContain("sq=25;");
+  expect(ui.inputs()[1].value).toBe("25");
+  ui.type(ui.inputs()[0], "6");
+  expect(document.body.textContent).toContain("sq=36;");
+});
+
 it("shows and sends a number set from outside over an unreadable draft", async () => {
   const ui = mount(
     `$n = 5\nroot = Form([Input($n, "Qty", "number"), Button("Reset", @Set($n, 10)), Button("Send", @ToAssistant("go"))])`,
