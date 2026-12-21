@@ -40,12 +40,7 @@ export function PieChart<T extends PieChartData>(props: PieChartProps<T>) {
 
   if (legend && legendVariant === "stacked" && externalLegendKey === undefined) {
     return (
-      <ChartWithStackedLegend
-        format={props.format}
-        width={width}
-        height={height}
-        className={className}
-      >
+      <ChartWithStackedLegend width={width} height={height} className={className}>
         <PieChartImpl {...props} width={undefined} height={undefined} className={undefined} />
       </ChartWithStackedLegend>
     );

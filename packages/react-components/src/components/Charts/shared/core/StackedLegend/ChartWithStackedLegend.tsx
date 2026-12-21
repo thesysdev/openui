@@ -23,13 +23,11 @@ const toCssSize = (value: number | string | undefined) =>
  */
 export function ChartWithStackedLegend({
   children,
-  format = "percentage",
   width,
   height,
   className,
 }: {
   children: ReactNode;
-  format?: "percentage" | "number";
   width?: number | string;
   height?: number | string;
   className?: string;
@@ -50,8 +48,9 @@ export function ChartWithStackedLegend({
       >
         <div className={clsx(styles.chart, names.chart)}>{children}</div>
         <div className={clsx(styles.legend, names.legend)}>
-          {/* Side by side the list scrolls; stacked, the width drives show-more. */}
-          <StackedLegend format={format} containerWidth={isRow ? undefined : layoutWidth} />
+          {/* Side by side the list scrolls; stacked, the width drives show-more.
+              Rows show each item's share. */}
+          <StackedLegend format="percentage" containerWidth={isRow ? undefined : layoutWidth} />
         </div>
       </div>
     </LegendStoreProvider>
