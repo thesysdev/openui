@@ -81,6 +81,11 @@ function nf(base: Intl.NumberFormatOptions): Intl.NumberFormat {
   return formatter;
 }
 
+/** Intl throws unless a currency code is three letters; "" (data still loading) prints no symbol. */
+function money(currency: string): Intl.NumberFormatOptions {
+  return /^[a-z]{3}$/i.test(currency) ? { style: "currency", currency } : {};
+}
+
 function compactDigits(value: number, decimals?: number) {
   if (decimals !== undefined) return decimals;
   const abs = Math.abs(value);
@@ -161,22 +166,19 @@ export function formatValue(
     case "currency":
       text = axis
         ? nf({
-            style: "currency",
-            currency: f.currency,
+            ...money(f.currency),
             notation: "compact",
             minimumFractionDigits: 0,
             maximumFractionDigits: 1,
           }).format(value)
         : nf({
-            style: "currency",
-            currency: f.currency,
+            ...money(f.currency),
             maximumFractionDigits: f.decimals ?? 0,
           }).format(value);
       break;
     case "currency-compact":
       text = nf({
-        style: "currency",
-        currency: f.currency,
+        ...money(f.currency),
         notation: "compact",
         // Pinned: engines before the 2023 Intl change pad compact currency to the
         // currency's 2 digits ($12.50K, $4.90M); newer ones, like plain compact, don't.
@@ -186,8 +188,7 @@ export function formatValue(
       break;
     case "currency-precise":
       text = nf({
-        style: "currency",
-        currency: f.currency,
+        ...money(f.currency),
         minimumFractionDigits: axis ? 0 : (f.decimals ?? 2),
         maximumFractionDigits: f.decimals ?? 2,
       }).format(value);
