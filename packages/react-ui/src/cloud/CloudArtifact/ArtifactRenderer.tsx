@@ -8,7 +8,7 @@ import {
   type Library,
   type RendererProps,
 } from "@openuidev/react-lang";
-import { useCallback, useContext, useEffect, useMemo } from "react";
+import { useCallback, useContext, useEffect, useImperativeHandle, useMemo } from "react";
 import { withQueryErrors } from "../SourcesContents/queryError";
 import {
   ArtifactRendererRoot,
@@ -76,6 +76,13 @@ function SourcesWriter() {
   return null;
 }
 
+/** Hands the root `Renderer`'s query refresh. */
+function RefreshBridge({ refreshRef }: Pick<RenderContentArgs, "refreshRef">) {
+  const { refresh } = useRendererQuery();
+  useImperativeHandle(refreshRef, () => refresh, [refresh]);
+  return null;
+}
+
 /** Both renderers: a live one passes `interpreter`, a static one doesn't. */
 function ArtifactRendererImpl<L extends Library>({
   library,
@@ -89,7 +96,14 @@ function ArtifactRendererImpl<L extends Library>({
   ...base
 }: StaticArtifactRendererProps<L> & { interpreter?: Interpreter; enableProvenance?: boolean }) {
   const renderContent = useCallback(
-    ({ program, isStreaming, toolProvider, rendererKey, onError }: RenderContentArgs) => (
+    ({
+      program,
+      isStreaming,
+      toolProvider,
+      rendererKey,
+      refreshRef,
+      onError,
+    }: RenderContentArgs) => (
       <Renderer
         key={rendererKey}
         response={program}
@@ -106,6 +120,7 @@ function ArtifactRendererImpl<L extends Library>({
       >
         {/* The same children either way, so turning provenance on does not remount the program. */}
         <Renderer.DefaultContent />
+        <RefreshBridge refreshRef={refreshRef} />
         {enableProvenance && <ProvenanceBridge />}
       </Renderer>
     ),

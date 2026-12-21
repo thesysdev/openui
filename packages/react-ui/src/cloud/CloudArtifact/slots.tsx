@@ -207,7 +207,7 @@ export interface ChromeProps {
   children?: ReactNode;
 }
 
-/** The frame around the open artifact: a bar with its title, loader and actions, then the artifact. */
+/** The frame around the open artifact: a bar with its title and actions, then the artifact. */
 export function Chrome({ title, actions, className, children }: ChromeProps) {
   const overrides = useMemo(() => ({ title, actions }), [title, actions]);
   if (children !== undefined) return <>{children}</>;
@@ -216,7 +216,6 @@ export function Chrome({ title, actions, className, children }: ChromeProps) {
       <div className={clsx(styles.chrome, names.chrome, className)}>
         <div className={clsx(styles.chromeBar, names.chromeBar)}>
           <ChromeTitle />
-          <ChromeLoader />
           <EditedNotice />
           <ChromeActions />
         </div>
@@ -284,8 +283,53 @@ export function ChromeActions({ className, children }: PartProps) {
     <div className={clsx(styles.chromeActions, names.chromeActions, className)}>
       {overrides.actions}
       <ProvenanceToggle />
+      <RefreshButton />
       <CloseButton />
     </div>
+  );
+}
+
+export interface RefreshButtonProps {
+  label?: string;
+  children?: ReactNode;
+}
+
+/** Runs the artifact's queries again, showing "Loading data…" beside it meanwhile. */
+export function RefreshButton({ label, children }: RefreshButtonProps) {
+  const inside = useInRegion("chrome");
+  const { refresh, isLoading, isFetching } = useArtifactRenderer();
+  // Finishes the last turn instead of snapping back.
+  const [spinning, setSpinning] = useState(isFetching);
+  if (isFetching && !spinning) setSpinning(true);
+  if (!inside || !refresh) return null;
+  if (children !== undefined) return <>{children}</>;
+  return (
+    <span className={styles.refresh}>
+      <IconButton
+        className={clsx(names.refresh, isLoading && !isFetching && styles.refreshOff)}
+        variant="tertiary"
+        size="small"
+        icon={
+          <RotateCw
+            className={clsx(spinning && styles.spinner)}
+            onAnimationIteration={() => setSpinning(isFetching)}
+          />
+        }
+        aria-label={label ?? "Refresh"}
+        // `disabled` would drop keyboard focus.
+        aria-disabled={isLoading}
+        onClick={refresh}
+      />
+      <span
+        className={clsx(styles.refreshStatus, names.refreshStatus)}
+        data-state={isFetching ? "open" : "closed"}
+        role="status"
+      >
+        <span className={styles.refreshText}>
+          <span className={styles.shimmer}>Loading data…</span>
+        </span>
+      </span>
+    </span>
   );
 }
 

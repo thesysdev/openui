@@ -27,6 +27,7 @@ import {
   type ReactElement,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type RefObject,
   type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -75,6 +76,7 @@ import {
   PreviewTitle,
   Provenance,
   ProvenanceToggle,
+  RefreshButton,
   RegionProvider,
 } from "./slots";
 import { useQueryResultCache } from "./useQueryResultCache";
@@ -132,6 +134,8 @@ export interface RenderContentArgs {
   toolProvider?: McpClientLike;
   /** Changes when live data is retried: use it as a `key` to remount and re-run queries. */
   rendererKey: number;
+  /** Filled with what re-runs the queries. */
+  refreshRef: RefObject<(() => void) | null>;
   /** Report errors from rendering; they reach the renderer's `onError`. */
   onError: (errors: OpenUIError[]) => void;
 }
@@ -405,6 +409,13 @@ export function ArtifactRendererRoot({
     return undefined;
   }, [error, streamRetry]);
 
+  // ── Refresh: in place, not by `rendererKey`, so filters stay ──
+  const refreshRef = useRef<(() => void) | null>(null);
+  const isLoadingRef = useRef(false);
+  const refresh = useCallback(() => {
+    if (!isLoadingRef.current) refreshRef.current?.();
+  }, []);
+
   // `onError` gets the artifact's errors merged with `Renderer`'s own.
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
@@ -441,6 +452,8 @@ export function ArtifactRendererRoot({
   const isEditing = useIsEditing(stream.isStreaming, !!program);
   const isStreaming = stream.isStreaming;
   const isFetching = inFlight > 0;
+  const isLoading = isPending || isStreaming || isFetching;
+  isLoadingRef.current = isLoading;
   // A rename from useArtifactUpdate reaches the cache before the stream.
   const name = cachedTitle ?? stream.title ?? reference?.title;
   const state = useShallowStable<ArtifactRendererState>({
@@ -452,12 +465,13 @@ export function ArtifactRendererRoot({
     isPending,
     isStreaming,
     isFetching,
-    isLoading: isPending || isStreaming || isFetching,
+    isLoading,
     step: stream.step,
     isEditing,
     justUpdated: stream.justUpdated,
     error,
     retry,
+    refresh: interpreter && program && showsContent ? refresh : undefined,
     isOpen,
     open,
     close,
@@ -474,6 +488,7 @@ export function ArtifactRendererRoot({
           toolProvider:
             interpreter && !queryResultCache.refreshing ? queryResultCache.toolProvider : undefined,
           rendererKey,
+          refreshRef,
           onError: handleRendererErrors,
         }),
     }),
@@ -830,6 +845,7 @@ export const slots = {
   ChromeLoader,
   ChromeActions,
   EditedNotice,
+  RefreshButton,
   CloseButton,
   ProvenanceToggle,
   Content,

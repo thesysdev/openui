@@ -278,7 +278,7 @@ interface RendererProps<L extends Library = Library> {
 | `Renderer.QueryError`     | Children shown when queries fail; renders nothing without children.                                    |
 | `Renderer.Retry`          | A retry button; accepts standard button props.                                                         |
 
-Root accepts the same runtime props as Renderer and renders only its children. Put overlays in your own positioned container. Slots share context through wrappers and React portals. `useRendererQuery()` returns `{ isLoading, errors, retry, isRetrying }` within that root. `Renderer.Content` renders defaults or cached data while queries load and hides content on failure while preserving mounted state through retries.
+Root accepts the same runtime props as Renderer and renders only its children. Put overlays in your own positioned container. Slots share context through wrappers and React portals. `useRendererQuery()` returns `{ isLoading, errors, retry, refresh, isRetrying }` within that root: `retry` runs the failed queries again, `refresh` runs all of them. `Renderer.Content` renders defaults or cached data while queries load and hides content on failure while preserving mounted state through retries.
 
 `Renderer` accepts slot children to replace its default content composition. Without children, Renderer keeps its default views. Calling `preventDefault()` in the retry button’s click handler cancels the retry.
 

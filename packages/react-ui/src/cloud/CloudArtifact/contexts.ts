@@ -34,6 +34,8 @@ export interface ArtifactRendererState extends Pick<ArtifactSummary, "isOwner" |
   error: ArtifactError | OpenUIError | null;
   /** Retries what failed. Undefined when there's nothing to retry. */
   retry?: () => void;
+  /** Runs its queries again, keeping filters. Undefined when there's nothing to refresh. */
+  refresh?: () => void;
   /** Whether the artifact is open from its preview. */
   isOpen: boolean;
   open: () => void;

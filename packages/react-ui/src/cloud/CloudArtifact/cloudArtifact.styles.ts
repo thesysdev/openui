@@ -40,6 +40,8 @@ export const names = {
   chromeBar: "openui-artifact-chrome-bar",
   chromeTitle: "openui-artifact-chrome-title",
   chromeActions: "openui-artifact-chrome-actions",
+  refresh: "openui-artifact-refresh",
+  refreshStatus: "openui-artifact-refresh-status",
   close: "openui-artifact-close",
   content: "openui-artifact-content",
   loading: "openui-artifact-loading",
@@ -229,6 +231,44 @@ export const styles = {
     display: flex;
     align-items: center;
     gap: var(--openui-space-xs);
+  `,
+  refresh: css`
+    display: inline-flex;
+    align-items: center;
+    & [aria-disabled="true"] {
+      cursor: default;
+    }
+    /* Sized to look even with the close button's X. */
+    & button svg.lucide {
+      width: 13px;
+      height: 13px;
+      stroke-width: 2.4;
+    }
+  `,
+  refreshOff: css`
+    opacity: 0.5;
+  `,
+  refreshStatus: css`
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    visibility: hidden;
+    ${labelSmall}
+    color: var(--openui-text-neutral-secondary);
+    transition:
+      grid-template-columns 260ms ${easeOut},
+      visibility 260ms;
+    &[data-state="open"] {
+      grid-template-columns: 1fr;
+      visibility: visible;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  `,
+  refreshText: css`
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
   `,
   // Inspect mode: every data-bound component is outlined, dotted, in the accent color at 60%. The
   // one under the pointer, the focused one and the pick are solid. Rules in `:where()` count for
