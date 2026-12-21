@@ -15,6 +15,7 @@ export type JSONSchemaDef = {
 
 /** A function's params and return value as JSON Schema. */
 export interface FunctionSchema {
+  acceptNumericStrings?: boolean;
   description?: string;
   /** JSON Schema object of the params. Property order is the positional order in programs. */
   params: JSONSchemaDef;
