@@ -136,6 +136,11 @@ export function useGetFieldValue() {
   return useOpenUI().getFieldValue;
 }
 
+/** The program before evaluation, including inactive conditional branches. */
+export function useParseResult(): ParseResult | null {
+  return useOpenUI().getParseResult();
+}
+
 /**
  * Get the setFieldValue function for updating form field values.
  *
