@@ -1,5 +1,5 @@
-import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
 import svgPaths from "@/imports/svg-urruvoh2be";
+import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
 import Link from "next/link";
 import { useId } from "react";
 import styles from "./Footer.module.css";
@@ -22,7 +22,7 @@ interface SocialLink {
 const SOCIAL_LINKS: SocialLink[] = [
   {
     label: "Twitter",
-    href: "https://x.com/thesysdev",
+    href: "https://x.com/openuidev",
     viewBox: "0 0 24 24",
     path: svgPaths.pa1e7100,
     wrapperClassName: styles.socialIconTwitter,
@@ -44,7 +44,7 @@ const SOCIAL_LINKS: SocialLink[] = [
   },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/company/thesysdev/",
+    href: "https://www.linkedin.com/showcase/openui-com/",
     viewBox: "0 0 19 19",
     path: svgPaths.p26fc3100,
     wrapperClassName: styles.socialIconLinkedIn,
@@ -109,7 +109,13 @@ function SocialIcons() {
 
 function ThesysLogo() {
   return (
-    <div className={styles.logoWrap}>
+    <a
+      className={styles.logoWrap}
+      href="https://thesys.dev"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Thesys"
+    >
       <svg className={styles.absoluteSvg} fill="none" viewBox="0 0 123.871 49.5484">
         <path d={svgPaths.p16775200} fill="currentColor" />
         <path clipRule="evenodd" d={svgPaths.p29abae30} fill="currentColor" fillRule="evenodd" />
@@ -118,7 +124,7 @@ function ThesysLogo() {
         <path d={svgPaths.p27013980} fill="currentColor" />
         <path d={svgPaths.p21b7f300} fill="currentColor" />
       </svg>
-    </div>
+    </a>
   );
 }
 
@@ -130,7 +136,8 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       { title: "OpenUI", ...SITE_NAV_LINKS.openui },
       { title: "Gateway", ...SITE_NAV_LINKS.gateway },
-      { title: "Observability", ...SITE_NAV_LINKS.observability },
+      { title: "Review", ...SITE_NAV_LINKS.observability },
+      { title: "Dashboards", ...SITE_NAV_LINKS.dashboards },
       { title: "Pricing", ...SITE_NAV_LINKS.pricing },
     ],
   },
@@ -148,10 +155,11 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: "Explore",
     links: [
       { title: "All Demos", ...SITE_NAV_LINKS.demos },
+      { title: "Sales Dashboard", ...SITE_NAV_LINKS.salesDashboard },
       { title: "Open Intelligent UI", ...SITE_NAV_LINKS.openIntelligentUi },
       { title: "F1 Dashboard", ...SITE_NAV_LINKS.f1Dashboard },
       { title: "Trip Planner", ...SITE_NAV_LINKS.tripPlanner },
-      { title: "AI Dashboards", ...SITE_NAV_LINKS.aiDashboards },
+      { title: "The HN Times", ...SITE_NAV_LINKS.hnTimes },
     ],
   },
   {
@@ -160,7 +168,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
       { title: "OUI-1", ...SITE_NAV_LINKS.oui1 },
       { title: "OpenClaw OS", ...SITE_NAV_LINKS.openClawOs },
       { title: "AppLess", ...SITE_NAV_LINKS.appless },
-      { title: "Community Projects", ...SITE_NAV_LINKS.community },
+      { title: "One-shot assistants", ...SITE_NAV_LINKS.oneShotAssistants },
     ],
   },
   {
@@ -168,6 +176,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       { title: "Blog", ...SITE_NAV_LINKS.blog },
       { title: "Benchmarks", ...SITE_NAV_LINKS.benchmarks },
+      { title: "Champions", ...SITE_NAV_LINKS.champions },
       { title: "GitHub", href: "https://github.com/thesysdev/openui", newTab: true },
       { title: "Discord", href: "https://discord.com/invite/Pbv5PsqUSv", newTab: true },
     ],

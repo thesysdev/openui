@@ -1,0 +1,80 @@
+---
+title: Observability SDK
+description: Send every OpenUI render from your app to OpenUI Cloud, not only the errors.
+---
+
+The Observability SDK sends events from the app that renders OpenUI to [Reliability](/docs/reliability). It tracks every request, including the ones that worked, so you see your real failure rate, and it catches errors that only show up in the browser.
+
+It runs in the browser, with the React renderer (`@openuidev/react-lang`).
+
+## Set up with a coding agent
+
+<AgentPrompt name="observability-sdk" />
+
+## Install
+
+```bash tab="pnpm" tab-group="pkg"
+pnpm add @openuidev/observability-cloud
+```
+
+```bash tab="bun" tab-group="pkg"
+bun add @openuidev/observability-cloud
+```
+
+```bash tab="yarn" tab-group="pkg"
+yarn add @openuidev/observability-cloud
+```
+
+```bash tab="npm" tab-group="pkg"
+npm install @openuidev/observability-cloud
+```
+
+Create a client key in the [OpenUI Console](https://console.thesys.dev/keys). A client key is safe to embed in browser apps. It belongs to one app, and can't be moved to another app later.
+
+## Initialize
+
+Initialize the SDK once in your app's entry file, such as `App.tsx` or `main.tsx`:
+
+```ts title="main.tsx"
+import * as Observability from "@openuidev/observability-cloud";
+
+Observability.init({
+  apiKey: "pk-th-…", // your client key
+});
+```
+
+`init` does nothing on the server, so it's safe in code that runs on both.
+
+## Choose what is captured
+
+By default, the SDK sends complete event data, which gives you the most to debug with. To keep generated content and anything else that may include personal data out of OpenUI Cloud, capture only the minimum:
+
+```ts
+Observability.init({
+  apiKey: "pk-th-…",
+  capture: "minimal",
+});
+```
+
+To send a share of renders, set `sampleRate` between `0` and `1`. Sampling is per render, so every event of a render is kept or dropped together.
+
+## Options
+
+| Option       | Type                    | Default  | Description                                                   |
+| ------------ | ----------------------- | -------- | ------------------------------------------------------------- |
+| `apiKey`     | `string`                | —        | Your client key (`pk-th-…`). Required.                        |
+| `capture`    | `"full"` \| `"minimal"` | `"full"` | `"minimal"` strips event data that may include personal data. |
+| `sampleRate` | `number`                | `1`      | Share of renders to send, from `0` to `1`.                    |
+| `debug`      | `boolean`               | `false`  | Log SDK diagnostics to the browser console.                   |
+
+Calling `init` again with the same options does nothing. Calling it with different options replaces the previous configuration.
+
+## Send events now
+
+Events are batched and sent in the background. `flush` sends everything queued, for example before a hard navigation. It resolves to `true` once the batch is accepted, or `false` if it couldn't be sent in time (10 seconds by default):
+
+```ts
+await Observability.flush();
+```
+
+`close` sends queued events and stops sending. Call `init` again to resume.

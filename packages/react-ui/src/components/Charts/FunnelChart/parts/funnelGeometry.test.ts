@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatFunnelPercentage,
   funnelHaloRamp,
+  funnelNorms,
   funnelPercentage,
   hSegmentPath,
   vSegmentPath,
@@ -107,5 +108,25 @@ describe("formatFunnelPercentage", () => {
   it("reads a non-empty stage that rounds to zero as <1%", () => {
     expect(formatFunnelPercentage(0.39)).toBe("<1%");
     expect(formatFunnelPercentage(0)).toBe("0%");
+  });
+});
+
+describe("funnelNorms (a stage with no data doesn't pinch the funnel)", () => {
+  it("real values are value / geometry-max; a 0 still narrows to 0", () => {
+    expect(funnelNorms([400, 0, 100], 400)).toEqual([1, 0, 0.25]);
+  });
+
+  it("a missing stage takes the straight-line width between its neighbours", () => {
+    expect(funnelNorms([400, null, 200], 400)).toEqual([1, 0.75, 0.5]);
+    expect(funnelNorms([400, null, null, 100], 400)).toEqual([1, 0.75, 0.5, 0.25]);
+  });
+
+  it("a missing first or last stage takes its one neighbour's width", () => {
+    expect(funnelNorms([null, 200, 100], 400)).toEqual([0.5, 0.5, 0.25]);
+    expect(funnelNorms([400, 200, null], 400)).toEqual([1, 0.5, 0.5]);
+  });
+
+  it("no stage has data: every width is 0", () => {
+    expect(funnelNorms([null, null], 1)).toEqual([0, 0]);
   });
 });

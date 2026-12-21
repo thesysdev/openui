@@ -51,17 +51,35 @@ describe("global docs navigation", () => {
         url: "/docs/build-agents",
         children: undefined,
       },
-      { type: "separator", name: "Production", url: undefined, children: undefined },
-      { type: "page", name: "Overview", url: "/docs/production", children: undefined },
-      { type: "page", name: "Gateway", url: "/docs/gateway", children: undefined },
-      { type: "page", name: "Autofix", url: "/docs/autofix", children: undefined },
       {
         type: "page",
-        name: "Reliability Monitoring",
-        url: "/docs/reliability",
+        name: "Dashboards",
+        url: "/docs/dashboards",
         children: undefined,
       },
-      { type: "page", name: "Deploy your app", url: "/docs/deploy", children: undefined },
+      {
+        type: "page",
+        name: "Surfaces",
+        url: "/docs/surfaces",
+        children: undefined,
+      },
+      {
+        type: "page",
+        name: "Cookbooks",
+        url: "/cookbooks/conversational-analytics",
+        children: undefined,
+      },
+      { type: "separator", name: "OpenUI Cloud", url: undefined, children: undefined },
+      { type: "page", name: "Overview", url: "/docs/production", children: undefined },
+      { type: "page", name: "Gateway", url: "/docs/gateway", children: undefined },
+      {
+        type: "page",
+        name: "Observability SDK",
+        url: "/docs/observability-sdk",
+        children: undefined,
+      },
+      { type: "page", name: "Reliability", url: "/docs/reliability", children: undefined },
+      { type: "page", name: "Review", url: "/docs/review", children: undefined },
     ]);
   });
 
@@ -76,13 +94,22 @@ describe("global docs navigation", () => {
     assert.equal(getNestedRootForEntryUrl("/docs/autofix"), undefined);
     assert.equal(getNestedRootForEntryUrl("/docs/production"), undefined);
     assert.equal(getNestedRootForEntryUrl("/docs/reliability"), "reliability");
+    assert.equal(getNestedRootForEntryUrl("/docs/review"), "review");
     assert.equal(getNestedRootForEntryUrl("/docs/api-reference"), undefined);
     assert.equal(getNestedRootForEntryUrl("/docs/openui-lang/quickstart"), undefined);
   });
 
   it("uses a nested sidebar for direct links into a nested section", () => {
     assert.deepEqual(getDefaultSidebarMode("/docs"), { kind: "global" });
-    assert.deepEqual(getDefaultSidebarMode("/docs/autofix"), { kind: "global" });
+    assert.deepEqual(getDefaultSidebarMode("/docs/autofix"), {
+      kind: "nested",
+      root: "reliability",
+    });
+    assert.deepEqual(getDefaultSidebarMode("/docs/observability-sdk"), { kind: "global" });
+    assert.deepEqual(getDefaultSidebarMode("/docs/review/sessions"), {
+      kind: "nested",
+      root: "review",
+    });
     assert.deepEqual(getDefaultSidebarMode("/docs/production"), { kind: "global" });
     assert.deepEqual(getDefaultSidebarMode("/docs/overview"), { kind: "global" });
     assert.deepEqual(getDefaultSidebarMode("/docs/getting-started"), { kind: "global" });
@@ -115,6 +142,14 @@ describe("global docs navigation", () => {
       root: "reliability",
     });
     assert.deepEqual(getDefaultSidebarMode("/docs/mcp"), { kind: "global" });
+    assert.deepEqual(getDefaultSidebarMode("/docs/surfaces/channels"), {
+      kind: "nested",
+      root: "surfaces",
+    });
+    assert.deepEqual(getDefaultSidebarMode("/docs/surfaces/react"), {
+      kind: "nested",
+      root: "surfaces",
+    });
   });
 
   it("shows the destination section after client-side navigation", () => {
@@ -146,7 +181,8 @@ describe("global docs navigation", () => {
 
   it("promotes overview pages while grouping product pages under their roots", () => {
     assert.equal(getGlobalActiveItemUrl("/docs/getting-started"), "/docs/getting-started");
-    assert.equal(getGlobalActiveItemUrl("/docs/autofix"), "/docs/autofix");
+    assert.equal(getGlobalActiveItemUrl("/docs/autofix"), "/docs/reliability");
+    assert.equal(getGlobalActiveItemUrl("/docs/review/traces"), "/docs/review");
     assert.equal(getGlobalActiveItemUrl("/docs/production"), "/docs/production");
     assert.equal(
       getGlobalActiveItemUrl("/docs/openui-lang/comparison"),
@@ -161,6 +197,7 @@ describe("global docs navigation", () => {
     assert.equal(getGlobalActiveItemUrl("/docs/build-agents/copilotkit"), "/docs/build-agents");
     assert.equal(getGlobalActiveItemUrl("/docs/gateway/api/responses"), "/docs/gateway");
     assert.equal(getGlobalActiveItemUrl("/docs/reliability/dashboard"), "/docs/reliability");
+    assert.equal(getGlobalActiveItemUrl("/docs/surfaces/channels"), "/docs/surfaces");
   });
 });
 

@@ -1,7 +1,7 @@
 import type { ScaleLinear } from "d3-scale";
 import React from "react";
 import { resolveTickCount } from "../../../utils/constants";
-import { numberTickFormatter } from "../../../utils/styleUtils";
+import { createAxisTickFormatter } from "../../../utils/styleUtils";
 
 interface YAxisProps {
   scale: ScaleLinear<number, number>;
@@ -27,6 +27,7 @@ export const YAxis: React.FC<YAxisProps> = ({
 }) => {
   const tickCount = resolveTickCount(chartHeight, tickCountOverride);
   const ticks = scale.ticks(tickCount);
+  const formatTick = createAxisTickFormatter(ticks);
 
   return (
     <g className={className}>
@@ -39,7 +40,7 @@ export const YAxis: React.FC<YAxisProps> = ({
           textAnchor="end"
           dominantBaseline="middle"
         >
-          {numberTickFormatter(tick)}
+          {formatTick(tick)}
         </text>
       ))}
     </g>

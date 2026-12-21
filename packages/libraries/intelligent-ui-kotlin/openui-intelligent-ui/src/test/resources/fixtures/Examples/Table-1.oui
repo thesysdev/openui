@@ -1,0 +1,3 @@
+// title: Text, number and component cells
+// note: Number columns align right.
+root = Col([Table(["Fruit", "Qty", "Price", "Status"], [["Apples", 3, 1.2, Badge("In stock", "success")], ["Pears", 12, 0.85, Badge("Low", "warning")], ["Cherries", 140, 4.5, Badge("Sold out", "danger")], ["Figs", 0, 3, Text("Ask at the counter", "sm", "muted")]])])

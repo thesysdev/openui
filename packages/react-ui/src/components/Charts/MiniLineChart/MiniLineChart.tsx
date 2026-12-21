@@ -6,8 +6,10 @@ import {
   type MiniChartPoint,
   miniCurves,
   miniLineGeometry,
+  miniLonePoints,
 } from "../shared/mini/miniChartUtils";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import { useChartPalette } from "../utils/paletteUtils";
 import type { MiniLineChartProps } from "./types";
 
@@ -39,14 +41,16 @@ export function MiniLineChart({
   return (
     <MiniChartFrame chart="line" size={size} className={className} onClick={onLineClick}>
       {(width, height) => {
-        const { points, x, y } = miniLineGeometry(data, width, height);
+        const { points, x, y } = miniLineGeometry(toChartData(data), width, height);
+        // A missing value leaves a gap.
         const lineD =
           line<MiniChartPoint>()
+            .defined((p) => p.value !== null)
             .x((_, i) => x(i))
-            .y((p) => y(p.value))
+            .y((p) => y(p.value ?? 0))
             .curve(curve)(points) ?? "";
-        // A single value has no line to draw: it's marked with a dot.
-        const single = points.length === 1 ? points[0] : undefined;
+        // A point with no line of its own is marked with a dot.
+        const lone = miniLonePoints(points);
         return (
           <>
             <path
@@ -56,16 +60,17 @@ export function MiniLineChart({
               stroke={color}
               strokeWidth={strokeWidth}
             />
-            {single && (
+            {lone.map((i) => (
               <circle
+                key={i}
                 className={`${CLASS}-point${animated}`}
-                cx={x(0)}
-                cy={y(single.value)}
+                cx={x(i)}
+                cy={y(points[i]!.value ?? 0)}
                 r={MINI_POINT_RADIUS}
                 stroke={color}
                 strokeWidth={strokeWidth}
               />
-            )}
+            ))}
           </>
         );
       }}

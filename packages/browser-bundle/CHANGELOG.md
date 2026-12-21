@@ -1,5 +1,37 @@
 # @openuidev/browser-bundle
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [[`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea), [`e2aa773`](https://github.com/thesysdev/openui/commit/e2aa7736700181ef47813d7238d7aa57afdc5fea)]:
+  - @openuidev/react-ui@0.20.0
+
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [[`1ff6b26`](https://github.com/thesysdev/openui/commit/1ff6b265c5af6f242b4f5949c8db36db2c51f5ea), [`cebe02b`](https://github.com/thesysdev/openui/commit/cebe02b1c38eb7177a69d49fd7cf10a5f8a20b66), [`cebe02b`](https://github.com/thesysdev/openui/commit/cebe02b1c38eb7177a69d49fd7cf10a5f8a20b66), [`bbc525d`](https://github.com/thesysdev/openui/commit/bbc525d919cd622f18d6b111d4db26fb7538b94f), [`a8ba1dd`](https://github.com/thesysdev/openui/commit/a8ba1dde96a59e5f7a66276c79114e98b946ab83)]:
+  - @openuidev/react-ui@0.19.0
+  - @openuidev/react-lang@1.2.0
+
+## 0.2.2
+
+### Patch Changes
+
+- [#1480](https://github.com/thesysdev/openui/pull/1480) [`eaac246`](https://github.com/thesysdev/openui/commit/eaac2468cb7248f69bcd2097c017a40ac5280868) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - Bundles @openuidev/react-lang and @openuidev/lang-core 1.1.
+- Updated dependencies [[`eaac246`](https://github.com/thesysdev/openui/commit/eaac2468cb7248f69bcd2097c017a40ac5280868), [`eaac246`](https://github.com/thesysdev/openui/commit/eaac2468cb7248f69bcd2097c017a40ac5280868)]:
+  - @openuidev/react-lang@1.1.0
+
+## 0.2.1
+
+### Patch Changes
+
+- [#1394](https://github.com/thesysdev/openui/pull/1394) [`5186585`](https://github.com/thesysdev/openui/commit/51865854eb16e259089b736bf480b10b2e42b2ad) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - Update the README for OpenUI Lang 1.0: working snippets and links to the new docs pages.
+- Updated dependencies [[`86da07f`](https://github.com/thesysdev/openui/commit/86da07f6266887ff819cd5a8e295c75b2edc8251), [`5186585`](https://github.com/thesysdev/openui/commit/51865854eb16e259089b736bf480b10b2e42b2ad)]:
+  - @openuidev/react-ui@0.18.1
+  - @openuidev/react-lang@1.0.1
+
 ## 0.2.0
 
 ### Minor Changes

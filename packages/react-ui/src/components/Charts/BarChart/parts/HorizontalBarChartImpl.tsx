@@ -10,6 +10,7 @@ import { ChartShell } from "../../shared/core/ChartShell";
 import { DefaultLegend } from "../../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../../utils/constants";
+import { toChartData } from "../../utils/dataUtils";
 import type { BarChartData, BarChartProps } from "../types";
 import { X_AXIS_HEIGHT } from "./horizontalBarGeometry";
 import { HorizontalBarSeries } from "./HorizontalBarSeries";
@@ -56,7 +57,7 @@ const CLASS_PREFIX = `${CHART_CLASS_PREFIX}-horizontal-bar-chart`;
  */
 export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartProps<T>) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     grid = true,
     legend: showLegend = true,
@@ -65,6 +66,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     xAxisLabel,
     yAxisLabel,
   } = props;
+  const data = toChartData(rawData);
 
   // Measured (width feeds `chartWidth`); attached to `-container-inner`.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
     containerStyle,
     legendItems,
     labelHeight,
-    valueScale,
+    ticks,
     chartWidth,
     chartHeight,
     svgHeight,
@@ -147,8 +149,7 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
                 >
                   {grid && (
                     <VerticalGrid
-                      xScale={valueScale}
-                      chartWidth={chartWidth}
+                      ticks={ticks}
                       chartHeight={svgHeight}
                       className={`${CLASS_PREFIX}-grid-vertical`}
                     />
@@ -180,12 +181,10 @@ export function HorizontalBarChartImpl<T extends BarChartData>(props: BarChartPr
               <div className={`${CLASS_PREFIX}-x-axis-container`}>
                 <svg width="100%" height={X_AXIS_HEIGHT}>
                   <NumericXAxis
-                    scale={valueScale}
-                    chartWidth={chartWidth}
+                    ticks={ticks}
                     height={X_AXIS_HEIGHT}
                     className={`${CLASS_PREFIX}-x-axis`}
                     tickClassName={`${CLASS_PREFIX}-x-tick`}
-                    edgeAlign
                   />
                 </svg>
               </div>

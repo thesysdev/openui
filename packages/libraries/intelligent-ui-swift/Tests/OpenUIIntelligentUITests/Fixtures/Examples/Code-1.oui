@@ -1,0 +1,3 @@
+// title: A code block with its language and copy button
+// note: Copy writes the code to the clipboard only when you press it.
+root = Col([Code("def area(r):\n    return 3.14159 * r * r\n\nprint(area(2))", "python"), Code("let total = items.reduce(0, +)")], 3)

@@ -1,0 +1,362 @@
+/* Monitor's events view, as a still: an error log. Quiet by default, red
+   only where something is wrong: the spikes in the chart, each error's
+   code. Everything else is ink, washes and hairlines. */
+.events {
+  --e-red: var(--openui-border-danger-emphasis, #d93a3a);
+  --e-edge: var(--home-hairline);
+  --e-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 4%, transparent);
+  --e-active: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  --e-faint: color-mix(in srgb, var(--openui-text-neutral-primary) 38%, transparent);
+  --e-cols: minmax(0, 2.7fr) minmax(0, 0.9fr) 150px minmax(0, 1.15fr) 60px;
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 18px 20px 0;
+  font-family: var(--home-font-text);
+  color: var(--openui-text-neutral-primary);
+  text-align: left;
+  user-select: none;
+}
+/* Dark lifts the red toward white so it holds on the dark window. */
+:global([data-theme="dark"]) .events {
+  --e-red: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a), #fff 25%);
+  --e-wash: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  --e-active: color-mix(in srgb, var(--openui-text-neutral-primary) 9%, transparent);
+}
+
+/* The page's shared Errors header (ErrorsNav), then the view. */
+.top {
+  margin-bottom: 18px;
+}
+
+/* The period: the total as the chart's title, the bars, the span. */
+.overview {
+  margin-bottom: 14px;
+}
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.total {
+  font-family: var(--home-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.totalLabel {
+  font-size: 13px;
+  color: var(--openui-text-neutral-secondary);
+}
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--e-red) 10%, transparent);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--e-red);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  position: relative;
+  height: 64px;
+  border-bottom: 1px solid var(--e-edge);
+}
+.bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(120, minmax(0, 1fr));
+  align-items: end;
+  gap: 2.5px;
+}
+/* A red wash under a fine, dense hatch. The bars darken toward the pinned
+   one (--near, 0 to 1), which alone is full red. */
+.bar {
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background-color: color-mix(in srgb, var(--e-red) calc(34% + 46% * var(--near, 0)), transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--e-red) 34%, transparent) 0 0.6px,
+    transparent 0.6px 2.2px
+  );
+  transform-origin: bottom;
+}
+.bar[data-pinned] {
+  background-color: var(--e-red);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(0, 0, 0, 0.18) 0 0.6px,
+    transparent 0.6px 2.2px
+  );
+}
+/* The pinned bucket: a soft column behind its bar. */
+.hover {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--e-wash);
+}
+/* The pinned spike: a one-line white callout above the chart, centred on
+   the bar and level with the total: how many errors, and when. A hairline
+   stem runs down to the bar's top. It never covers a bar. */
+.tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--e-edge);
+  border-radius: 8px;
+  background: var(--openui-foreground);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 16px -8px rgba(0, 0, 0, 0.18);
+  font-size: 11.5px;
+  color: var(--openui-text-neutral-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+:global([data-theme="dark"]) .tip {
+  background: color-mix(in srgb, var(--openui-foreground), #fff 6%);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 6px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.tipCount b {
+  font-weight: 600;
+  color: var(--openui-text-neutral-primary);
+}
+.tipWhen {
+  color: var(--e-faint);
+}
+.stem {
+  position: absolute;
+  top: -9px;
+  width: 1px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 22%, transparent);
+  transform: translateX(-50%);
+}
+.span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--e-faint);
+}
+
+/* The bars rise in order once the chart is in view, then the pinned spike
+   settles in. Without script, or with reduced motion, it simply shows. */
+.chart[data-reveal="armed"] .bar {
+  transform: scaleY(0);
+}
+.chart[data-reveal="armed"] .tip,
+.chart[data-reveal="armed"] .stem,
+.chart[data-reveal="armed"] .hover {
+  opacity: 0;
+}
+.chart[data-reveal="in"] .bar {
+  transition: transform 650ms var(--ease) calc(var(--i) * 5ms);
+}
+.chart[data-reveal="in"] .tip,
+.chart[data-reveal="in"] .stem,
+.chart[data-reveal="in"] .hover {
+  transition: opacity 320ms var(--ease) 800ms;
+}
+
+/* The log: one grid for the head and every row. */
+.head,
+.row {
+  display: grid;
+  grid-template-columns: var(--e-cols);
+  align-items: center;
+  column-gap: 16px;
+}
+.head {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--e-edge);
+  font-size: 11.5px;
+  color: var(--e-faint);
+}
+.row {
+  height: 42px;
+  border-bottom: 1px solid var(--e-edge);
+  font-size: 12.5px;
+}
+.row > span {
+  min-width: 0;
+}
+.timeHead,
+.time {
+  text-align: right;
+}
+.time {
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The error: its code as a red chip in a column of its own, so every
+   message starts on the same line, then what it means. */
+.error {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+.codes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* The error code: a compact red wash, no stroke, the code in bold. */
+.code {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--e-red) 10%, transparent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--e-red);
+}
+.message {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+}
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--e-wash);
+  font-size: 11.5px;
+  color: var(--openui-text-neutral-primary);
+  white-space: nowrap;
+}
+/* The count beside an error code: the code chip's size and corner. */
+.codes .chip {
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.chip svg {
+  color: var(--openui-text-neutral-secondary);
+}
+.empty {
+  color: var(--e-faint);
+}
+
+.model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--e-edge);
+  border-radius: 5px;
+}
+.mark svg {
+  width: 11px;
+  height: 11px;
+}
+/* OpenAI's mark sits small in its box; a size up evens it with the rest. */
+.mark[data-mark="openai"] svg {
+  width: 14px;
+  height: 14px;
+}
+
+.endpoint {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.endpoint i {
+  margin: 0 1px;
+  font-style: normal;
+  color: var(--e-faint);
+}
+
+/* Narrower windows drop the endpoint, then keep only the error and when. */
+@container (max-width: 860px) {
+  .table {
+    --e-cols: minmax(0, 2fr) minmax(0, 1fr) 160px 64px;
+  }
+  .table [data-col="endpoint"] {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .table {
+    --e-cols: minmax(0, 1fr) 56px;
+  }
+  .table [data-col="statement"],
+  .table [data-col="model"],
+  .message,
+  .tip,
+  .stem,
+  .hover,
+  .span,
+  .head {
+    display: none;
+  }
+  .overview {
+    margin-bottom: 4px;
+  }
+  .chart {
+    height: 44px;
+  }
+  .bars {
+    grid-template-columns: repeat(60, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .bar:nth-child(odd) {
+    display: none;
+  }
+}

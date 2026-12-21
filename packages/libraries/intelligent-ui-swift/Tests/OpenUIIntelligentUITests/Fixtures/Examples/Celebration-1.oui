@@ -1,0 +1,4 @@
+// title: Confetti after the fifth click
+// note: Press the button five times; confetti bursts when $score reaches 5. Reset sets it back so it can fire again.
+root = Col([Title("Score: " + $score + " of 5", "md"), Row([Button("Add a point", @Set($score, @Clamp($score + 1, 0, 5)), "solid", "primary", null, "plus", $score == 5), Button("Reset", @Set($score, 0), "outline", null, null, "rotate-ccw", $score == 0)], 2), Celebration($score == 5)], 3, "start")
+$score = 0

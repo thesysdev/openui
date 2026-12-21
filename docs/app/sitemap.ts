@@ -1,22 +1,18 @@
 import { BASE_URL, blog, source } from "@/lib/source";
-import { integrations } from "./(home)/integrations/data";
 
 const STATIC_PATHS = [
   "/",
-  "/openui-vs-json",
-  "/compare",
-  "/lab",
-  "/integrations",
-  "/chat",
+  "/dashboards",
   "/demo/f1-dashboard",
-  "/demo/trip-planner",
-  "/demo/github",
+  "/demo/trip-planner/planner",
+  "/demo/intelligent-ui",
+  "/demo/sales-dashboard",
   "/pricing",
+  "/champions",
   "/cloud/gateway",
   "/cloud/gateway/models",
-  "/cloud/observability",
+  "/cloud/review",
   "/openclaw-os",
-  "/components",
   "/blog",
   "/benchmarks",
   "/benchmarks/language",
@@ -53,11 +49,5 @@ export default async function sitemap() {
     changeFrequency: "weekly" as const,
   }));
 
-  const integrationRoutes = integrations.map((integration) => ({
-    url: `${BASE_URL}/integrations/${integration.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-  }));
-
-  return [...staticRoutes, ...integrationRoutes, ...docsRoutes, ...blogRoutes];
+  return [...staticRoutes, ...docsRoutes, ...blogRoutes];
 }

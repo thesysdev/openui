@@ -39,16 +39,6 @@ export type Chart2DData = z.infer<typeof chart2DDataSchema>;
 export type ScatterData = z.infer<typeof scatterDataSchema>;
 export type MiniChartData = z.infer<typeof miniChartDataSchema>;
 
-export function transform2DData(data: Chart2DData): Array<Record<string, string | number>> {
-  return data.labels.map((label, i) => {
-    const row: Record<string, string | number> = { category: label };
-    for (const s of data.series) {
-      row[s.category] = s.values[i] ?? 0;
-    }
-    return row;
-  });
-}
-
 export function transform1DData(data: Chart1DData): Array<Record<string, string | number>> {
   return data as Array<Record<string, string | number>>;
 }

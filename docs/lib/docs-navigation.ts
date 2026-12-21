@@ -3,7 +3,14 @@ import type * as PageTree from "fumadocs-core/page-tree";
 export type TabFolder = "cookbooks" | "integrations" | "demos" | "api-reference";
 
 export type NestedDocsRoot =
-  "openui-lang" | "build-agents" | "agent-interface" | "gateway" | "reliability";
+  | "openui-lang"
+  | "build-agents"
+  | "dashboards"
+  | "surfaces"
+  | "agent-interface"
+  | "gateway"
+  | "reliability"
+  | "review";
 
 export type SidebarMode =
   | { kind: "global" }
@@ -25,6 +32,8 @@ type NestedSection = {
   treeFolder: string;
   /** The section this one is entered from. Its sidebar's back link returns there instead of to all docs. */
   parent?: NestedDocsRoot;
+  /** Pages outside treeFolder that belong to this section and open with its sidebar. */
+  extraPaths?: string[];
 };
 
 export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
@@ -40,6 +49,18 @@ export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
     pathPrefix: "/docs/build-agents",
     treeFolder: "build-agents",
   },
+  dashboards: {
+    title: "Dashboards",
+    entryUrl: "/docs/dashboards",
+    pathPrefix: "/docs/dashboards",
+    treeFolder: "dashboards",
+  },
+  surfaces: {
+    title: "Surfaces",
+    entryUrl: "/docs/surfaces",
+    pathPrefix: "/docs/surfaces",
+    treeFolder: "surfaces",
+  },
   "agent-interface": {
     title: "Agent Interface",
     entryUrl: "/docs/agent/getting-started/introduction",
@@ -54,15 +75,25 @@ export const NESTED_DOCS_SECTIONS: Record<NestedDocsRoot, NestedSection> = {
     treeFolder: "gateway",
   },
   reliability: {
-    title: "Reliability Monitoring",
+    title: "Reliability",
     entryUrl: "/docs/reliability",
     pathPrefix: "/docs/reliability",
     treeFolder: "reliability",
+    // Autofix keeps its /docs/autofix URL but is part of Reliability.
+    extraPaths: ["/docs/autofix"],
+  },
+  review: {
+    title: "Review",
+    entryUrl: "/docs/review",
+    pathPrefix: "/docs/review",
+    treeFolder: "review",
   },
 };
 
 export const API_REFERENCE_URL = "/docs/api-reference";
 export const COOKBOOKS_URL = "/cookbooks";
+// The Cookbooks overview is temporarily removed and /cookbooks redirects here; link to it directly.
+export const COOKBOOKS_ENTRY_URL = "/cookbooks/conversational-analytics";
 export const INTEGRATIONS_URL = "/docs/integrations";
 export const DEMOS_URL = "/demos";
 
@@ -73,7 +104,7 @@ const promotedGlobalUrls = new Set([
   "/docs/mcp",
   "/docs/deploy",
   "/docs/production",
-  "/docs/autofix",
+  "/docs/observability-sdk",
 ]);
 
 export const GLOBAL_DOCS_TREE: PageTree.Root = {
@@ -101,21 +132,35 @@ export const GLOBAL_DOCS_TREE: PageTree.Root = {
       name: NESTED_DOCS_SECTIONS["build-agents"].title,
       url: NESTED_DOCS_SECTIONS["build-agents"].entryUrl,
     },
-    { type: "page", name: "Cookbooks", url: COOKBOOKS_URL },
-    { type: "separator", name: "Production" },
+    {
+      type: "page",
+      name: NESTED_DOCS_SECTIONS.dashboards.title,
+      url: NESTED_DOCS_SECTIONS.dashboards.entryUrl,
+    },
+    {
+      type: "page",
+      name: NESTED_DOCS_SECTIONS.surfaces.title,
+      url: NESTED_DOCS_SECTIONS.surfaces.entryUrl,
+    },
+    { type: "page", name: "Cookbooks", url: COOKBOOKS_ENTRY_URL },
+    { type: "separator", name: "OpenUI Cloud" },
     { type: "page", name: "Overview", url: "/docs/production" },
     {
       type: "page",
       name: NESTED_DOCS_SECTIONS.gateway.title,
       url: NESTED_DOCS_SECTIONS.gateway.entryUrl,
     },
-    { type: "page", name: "Autofix", url: "/docs/autofix" },
+    { type: "page", name: "Observability SDK", url: "/docs/observability-sdk" },
     {
       type: "page",
       name: NESTED_DOCS_SECTIONS.reliability.title,
       url: NESTED_DOCS_SECTIONS.reliability.entryUrl,
     },
-    { type: "page", name: "Deploy your app", url: "/docs/deploy" },
+    {
+      type: "page",
+      name: NESTED_DOCS_SECTIONS.review.title,
+      url: NESTED_DOCS_SECTIONS.review.entryUrl,
+    },
   ],
 };
 
@@ -132,7 +177,10 @@ export function getNestedRootForEntryUrl(url: string): NestedDocsRoot | undefine
 export function getNestedRootForPathname(pathname: string): NestedDocsRoot | undefined {
   return (Object.entries(NESTED_DOCS_SECTIONS) as [NestedDocsRoot, NestedSection][])
     .sort(([, a], [, b]) => b.pathPrefix.length - a.pathPrefix.length)
-    .find(([, section]) => isPathWithin(pathname, section.pathPrefix))?.[0];
+    .find(
+      ([, section]) =>
+        isPathWithin(pathname, section.pathPrefix) || section.extraPaths?.includes(pathname),
+    )?.[0];
 }
 
 export function getDefaultSidebarMode(pathname: string): SidebarMode {

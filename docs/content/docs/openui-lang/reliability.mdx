@@ -1,9 +1,8 @@
 ---
 title: Reliability
+seoTitle: Fix and prevent errors in LLM-generated UI
 description: Build reliable LLM-generated interfaces by measuring, reducing, and correcting generation errors.
 ---
-
-import { GatewayReliabilityVisualization } from "@/components/gateway-reliability-visualization";
 
 Generative UI turns LLM output directly into interfaces that users see and interact with. The model receives a description of the available components and their properties, then generates an interface that follows that contract. Most generations follow it correctly, but an LLM can occasionally invent a component, use an unsupported value, leave a reference unresolved, or stop before completing the interface.
 
@@ -19,7 +18,7 @@ In our [**Reliability benchmark**](/blog/generative-ui-benchmark), every tested 
 
 <img
   src="/images/openui-lang/reliability-layers.svg"
-  alt="Reliability pipeline showing schema and prompt improvements, model selection, validation and correction, and reliability monitoring feedback"
+  alt="Reliability pipeline showing schema and prompt improvements, model selection, validation and correction, and Reliability feedback"
   className="w-full"
 />
 
@@ -28,7 +27,7 @@ There are four main ways to improve the reliability of LLM-generated interfaces:
 - **Simplify the component schema.** Use distinct component names, clear descriptions, focused properties, and unambiguous enum values. Remove overlapping components and group related ones with `componentGroups`. See [Defining Components](/docs/openui-lang/defining-components).
 - **Refine the system prompt.** Add targeted rules for recurring errors and provide valid examples for combinations the model finds difficult. In our benchmark, a single rule improved one model's completion rate by 13 percentage points, while an incorrect example caused double-digit regressions. See [System Prompts](/docs/openui-lang/system-prompts).
 - **Evaluate model selection.** Test models using your own component library and representative prompts. Run each prompt multiple times and compare reliability alongside latency and cost.
-- **Validate and correct generated output.** We recommend [Gateway](/docs/gateway) for correction during streaming, provider fallbacks, and automatic Reliability Monitoring. If you keep your existing inference setup, use [Autofix](/docs/autofix) to fix invalid generations.
+- **Validate and correct generated output.** We recommend [Gateway](/docs/gateway) for correction during streaming, provider fallbacks, and automatic error tracking in Reliability. If you keep your existing inference setup, use [Autofix](/docs/autofix) to fix invalid generations.
 
 Measure reliability before and after making these changes so you can identify the right intervention and verify that it worked.
 
@@ -42,10 +41,14 @@ OpenUI DevTools shows the errors captured while OpenUI parses and renders the ge
 
 This helps identify failures that might otherwise be missed when the rest of the interface still renders. Test representative prompts during development and run important prompts multiple times.
 
-<img
-  src="/images/api-reference/devtools.gif"
-  alt="OpenUI DevTools showing errors captured while rendering a generated interface"
+<LazyVideo
+  src="/images/api-reference/devtools.mp4"
+  aria-label="OpenUI DevTools showing errors captured while rendering a generated interface"
   className="w-full rounded-lg border"
+  autoPlay
+  muted
+  loop
+  playsInline
 />
 
 Learn more in [developer tools docs](/docs/openui-lang/developer-tools).
@@ -57,93 +60,14 @@ Learn more in [developer tools docs](/docs/openui-lang/developer-tools).
 
 ### In production
 
-Use [Reliability Monitoring](/docs/reliability) to track generation failures, identify recurring errors, and inspect the affected generations. Follow the [setup guide](/docs/reliability/installation) to enable monitoring for your application.
+Even with a well-tuned schema, prompt, and model, some generations will still fail validation in production. Because the request succeeds, nothing alerts you, and the user sees a broken interface.
+
+[Reliability](/docs/reliability) in OpenUI Cloud shows how often generations fail, which errors recur, and the generation behind each failure. Use it to decide whether the fix belongs in a component definition, a prompt rule, or the model choice, then check the result against the same signal. [Set it up](/docs/reliability/installation) in your app, and see [Debug](/docs/reliability/debug) for the full loop.
 
 <img
   src="/images/openui-lang/reliability-dashboard.png"
-  alt="Reliability Monitoring dashboard showing generation errors and affected interfaces"
+  alt="Reliability dashboard showing generation errors and affected interfaces"
   className="w-full rounded-lg border"
 />
 
-Use these findings to prioritize improvements to your component library, system prompt, and model selection.
-
-<Callout type="tip">
-  **Using a coding agent?** The OpenUI skill can help your agent configure Reliability Monitoring.
-  [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
-</Callout>
-
-## Production reliability
-
-Even with a well-tuned schema, prompt, and model, some generations in production will still fail validation.
-
-- **[OpenUI Gateway](#openui-gateway) (recommended):** correct output during streaming, recover from provider failures, and monitor generation reliability through one integration.
-- **[Autofix API](#autofix-api):** keep your existing inference setup and send completed generations for repair. You can start by monitoring errors with the Observability SDK, but SDK instrumentation is not required to use Autofix.
-
-### OpenUI Gateway
-
-OpenUI Gateway sits between your application and the LLM. It validates generated UI and fixes errors as it streams to your application.
-
-<GatewayReliabilityVisualization />
-
-For every generation, OpenUI Gateway:
-
-- **Validates** generated UI as it streams.
-- **Fixes** malformed output and schema violations on the fly.
-- **Recovers** from model or provider failures using fallbacks.
-- **Tracks** generation reliability automatically in [Reliability Monitoring](/docs/reliability).
-
-In production data from our [Reliability benchmark](/blog/generative-ui-benchmark), OpenUI Gateway fixed **96% of generations** that initially failed validation.
-
-<Callout type="tip">
-  **Using a coding agent?** The OpenUI skill can help your agent integrate OpenUI Gateway into your
-  application. [Install the OpenUI skill](/docs/mcp#install-via-the-skills-cli-recommended).
-</Callout>
-
-#### Integrations options
-
-OpenUI Gateway provides two OpenAI-compatible APIs for this generation flow:
-
-- **[Chat Completions](/docs/gateway/api/chat-completions):** A drop-in endpoint for applications that already use the OpenAI Chat Completions API for generative UI.
-- **[Responses API](/docs/gateway/api/responses):** Build stateful model interactions that continue from previous responses, with built-in persistence and hosted tools such as web search, image search, presentation generation, and more.
-
-Learn more in the [OpenUI Gateway documentation](/docs/gateway).
-
-### Autofix API
-
-The [Autofix API](/docs/autofix) repairs OpenUI Lang after your model has generated it, so your application keeps its own model calls, keys, and prompts.
-
-For every generation, the Autofix API:
-
-- **Validates** the generation against your component library.
-- **Fixes** unknown components, missing references, and broken structure.
-- **Answers** with the complete fixed generation, ready to render.
-
-```ts
-import { generateSystemPrompt } from "@openuidev/lang-core";
-import OpenAI from "openai";
-import library from "./openui.spec.json";
-
-const client = new OpenAI({
-  apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/autofix",
-});
-
-const completion = await client.chat.completions.create({
-  model: "openui/autofix",
-  stream: false,
-  messages: [
-    // Send the component-library spec in the first system turn.
-    { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
-    ...messages,
-    // The completed generation to fix is the last assistant turn.
-    { role: "assistant", content: generation },
-  ],
-});
-
-// completion.fix_summary.status is "already_valid", "fixed", or "fix_failed"
-// completion.choices[0].message.content holds the fixed generation.
-```
-
-`openui.spec.json` is the component-library spec generated by `openui generate --spec`. Autofix reads it from the first system or developer message; do not pass a top-level `library` field. See [Generate OpenUI Lang](/docs/gateway/generate-openui-lang) for how to generate the spec.
-
-A generation that is already valid is free, and each fix is charged at a flat price. See the [Autofix API reference](/docs/autofix) for the full request and response format and the error codes.
+To fix failing generations before users see them, send them to the [Autofix API](/docs/autofix).

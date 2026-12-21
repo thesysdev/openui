@@ -39,7 +39,7 @@ Try:
 2. The model calls `search_documents` once per criterion, with a short description of the information to find.
 3. The server embeds the description, ranks each document's passages by similarity, and returns the closest ones with page numbers, links to those pages, and a `found` flag.
 4. `runTools()` returns the passages to the model, and the route streams the tool calls and generated OpenUI Lang to the browser.
-5. Agent Interface displays tool activity and progressively renders the comparison: a page-cited table, charts, callouts for gaps and conflicts, and a card for each quoted page.
+5. Agent Interface displays tool activity and progressively renders the comparison: a page-cited table, charts, text notes for gaps and conflicts, and a card for each quoted page.
 
 ## Files
 
@@ -49,9 +49,9 @@ Try:
 | `src/lib/documents.ts`                | Sample document sources, database schema, and document list                   |
 | `src/lib/embeddings.ts`               | OpenAI embeddings and similarity                                              |
 | `src/lib/tools/search-documents.ts`   | Function schema, argument validation, and passage search                      |
-| `src/library.ts`                      | The chat library, shared by the prompt and renderer                           |
+| `src/library.ts`                      | Intelligent UI library, shared by the prompt and renderer                     |
 | `src/lib/prompt.ts`                   | Comparison rules and example answers for Gateway                              |
-| `src/lib/gateway-history.ts`          | Loads a thread's stored turns from Gateway as chat messages                   |
+| `src/lib/openui.ts`                   | The OpenUI client, and the demo's user                                        |
 | `src/app/api/chat/route.ts`           | `runTools()` generation, streaming, and turn storage                          |
 | `src/app/api/documents/route.ts`      | Document list for the Documents page                                          |
 | `src/app/api/frontend-token/route.ts` | Frontend token for Gateway thread storage                                     |
@@ -71,11 +71,11 @@ The downloaded reports and the database are ignored by Git and are not redistrib
 
 ## Conversations
 
-The OpenAI SDK sends requests to `https://api.thesys.dev/v1/embed/chat/completions` using `THESYS_API_KEY`. Chat Completions does not store conversations, so the chat route stores each turn in the thread's Gateway conversation and loads the earlier turns from there for every question. Follow-up suggestions are sent the same way, so they build on the earlier answers.
+The OpenAI SDK sends requests to `https://api.thesys.dev/v1/chat/completions` using `THESYS_API_KEY`. Chat Completions does not store conversations, so the chat route stores each turn in the thread's Gateway conversation and loads the earlier turns from there for every question. Follow-up suggestions are sent the same way, so they build on the earlier answers.
 
 Agent Interface stores the thread list with Gateway's [Conversations API](https://www.openui.com/docs/gateway/api/conversations) through `useOpenuiCloudStorage()`. The browser calls Gateway directly with a short-lived [frontend token](https://www.openui.com/docs/gateway/authentication#frontend-tokens) from `/api/frontend-token`, which mints it with `THESYS_API_KEY` for one local user (`DEMO_USER_ID`, default `demo-user`) and app (`APP_ID`, default `document-comparison-cookbook`), so the key stays on the server and the browser reaches only those threads. Chat Completions doesn't write turns to a conversation, so the chat route appends each turn, including the tool calls and their results, with `storeChatCompletionHistory()` from [`@openuidev/server`](https://www.openui.com/docs/api-reference/server#conversation-history). A stopped or failed answer still keeps the user's message. Threads stay listed after a reload, and a thread you open again loads its messages. To keep threads in your own database instead, use `restStorage`.
 
-The chat route uses only the new question from the browser. `loadChatCompletionHistory()` in `src/lib/gateway-history.ts` loads the earlier turns from the thread's Gateway conversation, including their searches and passages, so the model sees where each earlier quote came from, and every passage it sees came from this server. The response ends once the turn is stored, so a follow-up finds it. The route runs the tool with the OpenAI SDK's [`runTools()`](https://github.com/openai/openai-node#automated-function-calls) and returns the runner's `toReadableStream()`, one JSON chunk per line, which `openAIReadableStreamAdapter()` reads. Chat Completions has no chunk for a tool result, so in a live answer **Behind the scenes** shows each call's arguments but not its result.
+The chat route uses only the new question from the browser. It checks the thread is the demo user's, then `openui.chat.conversations.items.list()` loads the earlier turns from the thread's Gateway conversation, including their searches and passages, so the model sees where each earlier quote came from, and every passage it sees came from this server. The response ends once `items.create()` stores the turn, so a follow-up finds it. The route runs the tool with the OpenAI SDK's [`runTools()`](https://github.com/openai/openai-node#automated-function-calls) and returns the runner's `toReadableStream()`, one JSON chunk per line, which `openAIReadableStreamAdapter()` reads. Chat Completions has no chunk for a tool result, so in a live answer **Behind the scenes** shows each call's arguments but not its result.
 
 The app binds to loopback, and every browser shares one local user's threads. For deployment, add [authentication](https://www.openui.com/docs/gateway/authentication), mint each frontend token for the signed-in user, check that each `threadId` belongs to that user before storing a turn in it, and add request-size and rate limits to both routes.
 
@@ -87,4 +87,6 @@ npm run verify
 
 `verify` generates the component specification and runs a production build with type checking. It needs neither credentials nor a download.
 
-In the browser, open a card in an answer's Sources to check a value on its page, expand **Behind the scenes** to inspect `search_documents`, open **Documents** in the sidebar, and switch the operating system between light and dark mode.
+In the browser, open a link in an answer's Sources to check a value on its page, expand **Behind the scenes** to inspect `search_documents`, open **Documents** in the sidebar, and switch the operating system between light and dark mode.
+
+Generated answers use `@openuidev/intelligent-ui-library`: root `Col`, `Card`, `Table`, and `Chart`. The prompt extends its default rules and examples. React UI keeps the chat shell and transport; the Intelligent UI `ThemeProvider` receives the same system light/dark mode as the chat. Follow-up buttons send questions with `@ToAssistant(...)`. Document sources use `Quote` and `Link` inside cards.

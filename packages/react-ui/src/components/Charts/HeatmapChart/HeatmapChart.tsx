@@ -5,6 +5,7 @@ import { ChartShell } from "../shared/core/ChartShell";
 import { DefaultLegend } from "../shared/core/DefaultLegend/DefaultLegend";
 import { ChartTooltip } from "../shared/core/PortalTooltip/ChartTooltip";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import { HeatmapCells } from "./parts/HeatmapCells";
 import { HeatmapColorScale } from "./parts/HeatmapColorScale";
 import { HeatmapYAxis } from "./parts/HeatmapYAxis";
@@ -14,7 +15,7 @@ const CLASS_PREFIX = `${CHART_CLASS_PREFIX}-heatmap-chart`;
 
 export function HeatmapChart<T extends HeatmapChartData>(props: HeatmapChartProps<T>) {
   const {
-    data,
+    data: rawData,
     categoryKey,
     customPalette,
     rampMode = "sequential",
@@ -31,6 +32,8 @@ export function HeatmapChart<T extends HeatmapChartData>(props: HeatmapChartProp
     className,
     onClick,
   } = props;
+  // null data shows "No data available" instead of crashing.
+  const data = toChartData(rawData);
 
   const orch = useHeatmapChartOrchestrator({
     data,

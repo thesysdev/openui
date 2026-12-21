@@ -1,5 +1,6 @@
+import { parseRules } from "@openuidev/lang-core";
 import { describe, expect, it } from "vitest";
-import { createFormValidation, parseRules } from "./validation";
+import { createFormValidation } from "./validation";
 
 describe("angular-lang validation helpers", () => {
   it("validates a single field and stores the error", () => {

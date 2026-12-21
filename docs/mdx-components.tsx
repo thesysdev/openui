@@ -1,3 +1,4 @@
+import { AgentPrompt } from "@/components/agent-prompt";
 import {
   BlankScreens,
   CompletionByModel,
@@ -16,9 +17,12 @@ import {
 import { CodeBlockTabs } from "@/components/code-block-tabs";
 import { DocsCard } from "@/components/docs-card";
 import { FakeVisual } from "@/components/fake-visual";
+import { LanguageCodeTab, LanguageCodeTabs } from "@/components/language-code-tabs";
+import { LazyVideo } from "@/components/lazy-video";
 import { Mermaid } from "@/components/mermaid";
 import { ModelReleaseCards } from "@/components/model-release-cards";
 import { TweetEmbed } from "@/components/tweet-embed";
+import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import * as TabsComponents from "fumadocs-ui/components/tabs";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
@@ -33,11 +37,17 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
     ...TabsComponents,
+    Accordion,
+    Accordions,
     a: MdxLink,
+    AgentPrompt,
     CodeBlockTabs,
+    LanguageCodeTabs,
+    LanguageCodeTab,
     Card: DocsCard,
     TweetEmbed,
     FakeVisual,
+    LazyVideo,
     CompletionByModel,
     CompletionByDensity,
     BlankScreens,

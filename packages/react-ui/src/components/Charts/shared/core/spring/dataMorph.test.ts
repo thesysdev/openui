@@ -113,3 +113,38 @@ describe("per-frame retarget churn (the streaming freeze scenario)", () => {
     }
   });
 });
+
+describe("missing values (NaN) snap instead of animating", () => {
+  const cfg = springPresets.dataMorph;
+  const runFrames = (state: VectorSpringState, frames: number) => {
+    for (let i = 0; i < frames; i++) advanceVector(state, 1 / 60, cfg);
+  };
+
+  it("a value that goes missing becomes NaN at once and the morph settles", () => {
+    const { state } = retargetVector(null, [0, 100]);
+    retargetVector(state, [0, NaN]);
+    runFrames(state, 1);
+    expect(Number.isNaN(state.values[1])).toBe(true);
+    expect(vectorAtRest(state, cfg)).toBe(true);
+  });
+
+  it("a missing value that arrives appears at its value (never stuck at NaN)", () => {
+    const { state } = retargetVector(null, [0, NaN]);
+    retargetVector(state, [0, 120]);
+    runFrames(state, 1);
+    expect(state.values[1]).toBe(120);
+    expect(state.velocities[1]).toBe(0);
+    expect(vectorAtRest(state, cfg)).toBe(true);
+  });
+
+  it("other scalars keep gliding while a missing one snaps", () => {
+    const { state } = retargetVector(null, [0, 100]);
+    retargetVector(state, [50, NaN]);
+    runFrames(state, 1);
+    expect(state.values[0]).toBeGreaterThan(0);
+    expect(state.values[0]).toBeLessThan(50);
+    expect(vectorAtRest(state, cfg)).toBe(false);
+    runFrames(state, 600);
+    expect(vectorAtRest(state, cfg)).toBe(true);
+  });
+});

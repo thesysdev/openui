@@ -19,8 +19,7 @@ const SIDEBAR_ACTIONS: SidebarAction[] = [
   {
     label: "AI setup",
     title: "Coding agent setup",
-    description:
-      "Connect the OpenUI docs to your coding agent through MCP, the agent skill, or LLM-friendly formats.",
+    description: "Use the OpenUI agent skill or LLM-friendly docs with your coding agent.",
     href: "/docs/mcp",
     icon: Bot,
   },

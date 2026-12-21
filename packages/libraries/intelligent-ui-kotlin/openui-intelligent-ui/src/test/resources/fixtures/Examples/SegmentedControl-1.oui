@@ -1,0 +1,4 @@
+// title: Switching between cases
+// note: Click a segment; the price below follows it.
+root = Col([Title("Coffee", "md"), SegmentedControl($size, ["Small", "Medium", "Large"], true), Text($size + ": " + @Format($size == "Small" ? 2.5 : $size == "Medium" ? 3 : 3.5, "currency", 2, "EUR"), "lg", null, "semibold")], 3)
+$size = "Medium"

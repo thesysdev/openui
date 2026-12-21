@@ -13,6 +13,8 @@
  * mid-session — the chat provider captures the storage object once at mount.
  */
 
+import { getResponseErrorMessage } from "../adapters/httpError";
+
 export const FRONTEND_TOKEN_HEADER = "x-thesys-frontend-token";
 
 export interface MintFrontendTokenResponse {
@@ -51,7 +53,8 @@ export function createFrontendTokenManager({
   const mint = async (): Promise<string> => {
     const res = await fetchImpl(mintUrl, { method: "POST" });
     if (!res.ok) {
-      throw new Error(`frontend-token mint failed: ${res.status} ${res.statusText}`);
+      // Show the mint route's own message, such as an incorrect API key.
+      throw new Error(`frontend-token: ${await getResponseErrorMessage(res)}`);
     }
     const body = (await res.json()) as MintFrontendTokenResponse;
     token = body.token;
@@ -77,6 +80,30 @@ export function createFrontendTokenManager({
         token = null;
         expiresAt = 0;
       }
+    },
+  };
+}
+
+/** Where a frontend token comes from: your mint endpoint's URL, or a function
+ *  returning a fresh token (you own caching). */
+export type FrontendTokenSource = string | (() => Promise<string>);
+
+/** Normalize a token source into a FrontendTokenManager. */
+export function toFrontendTokenManager(
+  source: FrontendTokenSource,
+  options: Omit<FrontendTokenManagerOptions, "mintUrl"> = {},
+): FrontendTokenManager {
+  if (typeof source === "string") {
+    return createFrontendTokenManager({ ...options, mintUrl: source });
+  }
+  let current: string | null = null;
+  return {
+    async getToken(): Promise<string> {
+      current = await source();
+      return current;
+    },
+    invalidate(staleToken?: string): void {
+      if (staleToken === undefined || staleToken === current) current = null;
     },
   };
 }

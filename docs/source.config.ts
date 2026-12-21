@@ -2,10 +2,13 @@ import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineCollections, defineConfig, defineDocs } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
+import { remarkLanguageCodeTabs } from "./lib/remark-language-code-tabs";
 
 const docsPageSchema = pageSchema.extend({
   // Search title for <title>; the H1 and sidebar keep `title`.
   seoTitle: z.string().optional(),
+  // Sidebar label; the H1 and <title> keep `title`.
+  sidebarTitle: z.string().optional(),
   customHeader: z.boolean().optional().default(false),
   // Hides the previous/next page links at the bottom of the page.
   hideFooter: z.boolean().optional().default(false),
@@ -47,14 +50,10 @@ export const blogPosts = defineCollections({
   }),
 });
 
-// The body of each /integrations/<slug> page: its example and integration steps.
-// The file name is the slug; the page's metadata lives in app/(home)/integrations/data.ts.
-export const integrationGuides = defineCollections({
-  type: "doc",
-  dir: "content/integrations",
-  schema: pageSchema,
-});
-
 export default defineConfig({
   plugins: [lastModified()],
+  mdxOptions: {
+    // Before Fumadocs' remarkCodeTab, so TypeScript + Python tab runs get the language picker.
+    remarkPlugins: (defaults) => [remarkLanguageCodeTabs, ...defaults],
+  },
 });

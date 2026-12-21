@@ -8,15 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@openuidev/intelligent-ui-library':
+        specifier: 0.0.6
+        version: 0.0.6(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
       '@openuidev/react-headless':
-        specifier: 0.18.0
-        version: 0.18.0(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
+        specifier: 0.20.6
+        version: 0.20.6(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
       '@openuidev/react-lang':
-        specifier: 1.0.0
-        version: 1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
+        specifier: 1.3.0
+        version: 1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
       '@openuidev/react-ui':
-        specifier: 0.18.0
-        version: 0.18.0(@openuidev/react-headless@0.18.0(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8)))(@openuidev/react-lang@1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
+        specifier: 0.20.5
+        version: 0.20.5(@openuidev/react-headless@0.20.6(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8)))(@openuidev/react-lang@1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
       ai:
         specifier: ^7.0.85
         version: 7.0.85(zod@4.5.4)
@@ -34,8 +37,8 @@ importers:
         version: 4.5.7(@types/react@19.2.18)(react@19.2.8)
     devDependencies:
       '@openuidev/cli':
-        specifier: 0.5.2
-        version: 0.5.2
+        specifier: 0.6.5
+        version: 0.6.5
       '@tailwindcss/vite':
         specifier: ^4.0.0
         version: 4.3.3(vite@6.4.3(jiti@2.7.0)(lightningcss@1.32.0))
@@ -500,12 +503,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@openuidev/cli@0.5.2':
-    resolution: {integrity: sha512-Fr2+CTTN3h3ytIdHLvTyBwWOFDMX9pMa89oLzjyie8dQ7RtfzroIcXV5at9lbQBqO+1aCwll3d1D3c8K/Vx3sA==}
+  '@openuidev/cli@0.6.5':
+    resolution: {integrity: sha512-cL13PwyyyanjIA53hOlqOrAaQ/71PVtp7VkmF/JZ5v6qtD+++eaBUv7IrMdN3pwKWzkU/glhdKRRj6iyW+0KsA==}
     hasBin: true
 
-  '@openuidev/devtools@0.3.0':
-    resolution: {integrity: sha512-eT6+IUWNBL4k5JANAgKC03tQwutafBdTrAwTfVhhTherllk0R+5W/E4j64j1oBnNSlReRDwETyrGwyhHAwiMfA==}
+  '@openuidev/devtools@0.3.2':
+    resolution: {integrity: sha512-ToTW6bDbCrz5pmPmtZ7tXddTBcE5R4D+pRyuyuF1cT3T2XhbwYfwMWF+Fpq+Fl9USNwUxWkMSSeiajtNbRbkOQ==}
     peerDependencies:
       '@openuidev/observability': '>=0.0.4 <0.1.0'
       '@openuidev/react-lang': '>=1.0.0 <2.0.0'
@@ -515,8 +518,16 @@ packages:
       '@openuidev/react-lang':
         optional: true
 
-  '@openuidev/lang-core@1.0.0':
-    resolution: {integrity: sha512-f5uC/p9agSMEwAqhWGSgT++cJ35mK0jjfCatNAPE47IKpInClywcFSQ9goaXE+ctvFIcjZP+hNm+TLe5vq10Gw==}
+  '@openuidev/intelligent-ui-library@0.0.6':
+    resolution: {integrity: sha512-K8wzjN0CW68c7b1fIwQaUC0uT59Od6MqZ2w1k6DxgIs6CdKChnQiL1FUMX/5SR2Y5soCZim+vB1LuET69rBwgg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      react: ^18.3.1 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      zod: ^3.25.0 || ^4.0.0
+
+  '@openuidev/lang-core@1.3.0':
+    resolution: {integrity: sha512-vaCeGPUb5++Vqc4LBf0HlACLH/i5xGwKDFyFr8soFG8Pje45H0NzFQKFfzHHlTFmAL91phOS7Jm/AITvWLUa7Q==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -527,8 +538,26 @@ packages:
   '@openuidev/observability@0.0.4':
     resolution: {integrity: sha512-4fjIrWu3TqTlfDE/m7cG10CH1vV7wQk5GPwMOmXeF9vJtkg92dg4Bdk3AjKgud7H7Xypwwjgt52VcLGZCE2CJQ==}
 
-  '@openuidev/react-headless@0.18.0':
-    resolution: {integrity: sha512-9qs1HvuWxH5XLBZK9OnKYDcGW9lYVWNSGG2lpLtOqcStMEZ7VdiK4f8SFqRkJJvnRSY4fO34aFYoKTydJklKGQ==}
+  '@openuidev/react-components@0.0.6':
+    resolution: {integrity: sha512-qDjtrOzKKg9mha9F8J2B8sP1BzOChK+IRItAjI90A/WHMDkqQNuV75lqLZFI3RbMTFoI/Uvn4Lgg7ASDrRG2wQ==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      react: ^18.3.1 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      zod: ^3.25.0 || ^4.0.0
+      zustand: ^4.5.5
+
+  '@openuidev/react-components@0.0.8':
+    resolution: {integrity: sha512-QYDNbmmYO6+YO+XVUFhioybOQMlAEHAUFYqdct+vBYy4dmHiGCFW+1JW6ViBmFtm8hym6C5D4exJ7RKlXUQq3g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      react: ^18.3.1 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      zod: ^3.25.0 || ^4.0.0
+      zustand: ^4.5.5
+
+  '@openuidev/react-headless@0.20.6':
+    resolution: {integrity: sha512-7SrqBfWJ/tYd0eyt04bz2ltqo/xklm+5D7zdlN6TNsaDsvxwxBGijhL2OizggurKjg0q4aNax5hhpxJVnaOA0Q==}
     peerDependencies:
       ai: ^6.0.0 || ^7.0.0
       react: ^18.3.1 || ^19.0.0
@@ -537,24 +566,27 @@ packages:
       ai:
         optional: true
 
-  '@openuidev/react-lang@1.0.0':
-    resolution: {integrity: sha512-4xFHN5rMm50AOKaY5CeSCrx8Tj/kkyozCkAQekhi/X0csVrerjczOTgXGxQc3pv3+IiXaWGRgkz7CPrTR2y3yQ==}
+  '@openuidev/react-lang@1.3.0':
+    resolution: {integrity: sha512-R/qUaNpWMXYM2Tvkg0omeL8XcFdLucAd131fEanp9KoYzS+Gm3p/3lHPcEj8zjMKMCPCX8SHlLuJZl1R/5qIJw==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       react: '*'
       react-dom: '*'
+      react-native: '*'
       zod: ^3.25.0 || ^4.0.0
     peerDependenciesMeta:
       '@modelcontextprotocol/sdk':
         optional: true
       react-dom:
         optional: true
+      react-native:
+        optional: true
 
-  '@openuidev/react-ui@0.18.0':
-    resolution: {integrity: sha512-s64wUYAiaFjdLUFL82Yf9xVz01fWv9AQIoOmPuvhHlgF6QoBQqNllmPETDp9ucYLtQkPBRFSZzSFkHi+wEJe3w==}
+  '@openuidev/react-ui@0.20.5':
+    resolution: {integrity: sha512-w2oTP8KKX2t8MiZREvGZdbWqmHwCttP4OPgRWP6KLeB0+o01CwC6jA7fd+/j3aKaIOXP+KlEqsU0TzN8iHokew==}
     peerDependencies:
-      '@openuidev/react-headless': '>=0.14.0 <0.19.0'
-      '@openuidev/react-lang': '>=1.0.0 <2.0.0'
+      '@openuidev/react-headless': '>=0.18.2 <0.21.0'
+      '@openuidev/react-lang': '>=1.2.0 <2.0.0'
       react: ^18.3.1 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
       zod: ^3.25.0 || ^4.0.0
@@ -1357,6 +1389,10 @@ packages:
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
 
+  '@vercel/detect-agent@1.2.6':
+    resolution: {integrity: sha512-MpsC5alyelZCSI93gX12Sjd29LFJUNn0auiJ3YZ0fAcmeT7HvaM+GFpoNhrgJuZGSEXysRRUcew9hPqITwKZMg==}
+    engines: {node: '>=14'}
+
   '@vercel/oidc@3.2.0':
     resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
     engines: {node: '>= 20'}
@@ -1421,10 +1457,6 @@ packages:
 
   chardet@2.2.0:
     resolution: {integrity: sha512-rddelWYNPRrXq6PtNEN2S3f6t9ILzvqaN5pVgi4kqt9jHQaXIial9PznB5iSPVlQSLNaaH22ItWz3EJtQ10+OA==}
-
-  ci-info@4.4.0:
-    resolution: {integrity: sha512-77PSwercCZU2Fc4sX94eF8k8Pxte6JAwL4/ICZLFjJLqegs7kCuAsqqj/70NQF6TvDpgFjkubQB2FW2ZZddvQg==}
-    engines: {node: '>=8'}
 
   cli-width@4.1.0:
     resolution: {integrity: sha512-ouuZd4/dm2Sw5Gmqy6bGyNNNe1qt9RpmxveLSO7KcgsTnU7RXfsw+/bukWGo1abgBiMAic068rclZsO4IWmmxQ==}
@@ -1624,6 +1656,11 @@ packages:
   get-port@7.2.0:
     resolution: {integrity: sha512-afP4W205ONCuMoPBqcR6PSXnzX35KTcJygfJfcp+QY+uwm3p20p1YczWXhlICIzGMCxYBQcySEcOgsJcrkyobg==}
     engines: {node: '>=16'}
+
+  goober@2.1.19:
+    resolution: {integrity: sha512-U7veizMqxyKlM58+Z5j2ngJBH/r9siDmxpvNxSw0PylF6WQvrASJEZrxh1hidRBJc2jqoBVSyOban5u8m+6Rxg==}
+    peerDependencies:
+      csstype: ^3.0.10
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
@@ -2719,10 +2756,11 @@ snapshots:
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true
 
-  '@openuidev/cli@0.5.2':
+  '@openuidev/cli@0.6.5':
     dependencies:
       '@inquirer/core': 11.2.1
       '@inquirer/prompts': 8.7.0
+      '@vercel/detect-agent': 1.2.6
       commander: 14.0.3
       cross-spawn: 7.0.6
       dotenv: 17.4.2
@@ -2735,23 +2773,130 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/devtools@0.3.0(@openuidev/observability@0.0.4)(@openuidev/react-lang@1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@openuidev/devtools@0.3.2(@openuidev/observability@0.0.4)(@openuidev/react-lang@1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@openuidev/observability': 0.0.4
       lucide-react: 0.575.0(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     optionalDependencies:
-      '@openuidev/react-lang': 1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
+      '@openuidev/react-lang': 1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
 
-  '@openuidev/lang-core@1.0.0(zod@4.5.4)':
+  '@openuidev/intelligent-ui-library@0.0.6(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
     dependencies:
-      ci-info: 4.4.0
+      '@openuidev/lang-core': 1.3.0(zod@4.5.4)
+      '@openuidev/react-components': 0.0.6(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
+      '@openuidev/react-lang': 1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
+      clsx: 2.1.1
+      katex: 0.16.47
+      lucide-react: 0.562.0(react@19.2.8)
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+      zod: 4.5.4
+    transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
+      - '@types/react'
+      - '@types/react-dom'
+      - csstype
+      - react-native
+      - supports-color
+      - zustand
+
+  '@openuidev/lang-core@1.3.0(zod@4.5.4)':
+    dependencies:
       zod: 4.5.4
 
   '@openuidev/observability@0.0.4': {}
 
-  '@openuidev/react-headless@0.18.0(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
+  '@openuidev/react-components@0.0.6(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
+    dependencies:
+      '@floating-ui/react-dom': 2.1.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-accordion': 1.2.20(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-aspect-ratio': 1.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-checkbox': 1.3.11(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-label': 2.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-radio-group': 1.4.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-select': 2.3.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-separator': 1.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-slider': 1.4.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-slot': 1.3.3(@types/react@19.2.18)(react@19.2.8)
+      '@radix-ui/react-switch': 1.3.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-tabs': 1.1.21(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-toggle-group': 1.1.19(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-tooltip': 1.2.16(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@tanstack/react-table': 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      clsx: 2.1.1
+      d3-scale: 4.0.2
+      d3-selection: 3.0.0
+      d3-shape: 3.2.0
+      date-fns: 4.4.0
+      goober: 2.1.19(csstype@3.2.3)
+      katex: 0.16.47
+      lodash-es: 4.18.1
+      lucide-react: 0.562.0(react@19.2.8)
+      react: 19.2.8
+      react-day-picker: 9.14.0(react@19.2.8)
+      react-dom: 19.2.8(react@19.2.8)
+      react-markdown: 10.1.0(@types/react@19.2.18)(react@19.2.8)
+      react-syntax-highlighter: 16.1.1(react@19.2.8)
+      rehype-katex: 7.0.1
+      remark-breaks: 4.0.0
+      remark-gfm: 4.0.1
+      remark-math: 6.0.0
+      unist-util-visit: 5.1.0
+      zod: 4.5.4
+      zustand: 4.5.7(@types/react@19.2.18)(react@19.2.8)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
+      - csstype
+      - supports-color
+
+  '@openuidev/react-components@0.0.8(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
+    dependencies:
+      '@floating-ui/react-dom': 2.1.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-accordion': 1.2.20(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-aspect-ratio': 1.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-checkbox': 1.3.11(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-label': 2.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-radio-group': 1.4.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-select': 2.3.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-separator': 1.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-slider': 1.4.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-slot': 1.3.3(@types/react@19.2.18)(react@19.2.8)
+      '@radix-ui/react-switch': 1.3.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-tabs': 1.1.21(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-toggle-group': 1.1.19(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-tooltip': 1.2.16(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@tanstack/react-table': 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      clsx: 2.1.1
+      d3-scale: 4.0.2
+      d3-selection: 3.0.0
+      d3-shape: 3.2.0
+      date-fns: 4.4.0
+      goober: 2.1.19(csstype@3.2.3)
+      katex: 0.16.47
+      lodash-es: 4.18.1
+      lucide-react: 0.562.0(react@19.2.8)
+      react: 19.2.8
+      react-day-picker: 9.14.0(react@19.2.8)
+      react-dom: 19.2.8(react@19.2.8)
+      react-markdown: 10.1.0(@types/react@19.2.18)(react@19.2.8)
+      react-syntax-highlighter: 16.1.1(react@19.2.8)
+      rehype-katex: 7.0.1
+      remark-breaks: 4.0.0
+      remark-gfm: 4.0.1
+      remark-math: 6.0.0
+      unist-util-visit: 5.1.0
+      zod: 4.5.4
+      zustand: 4.5.7(@types/react@19.2.18)(react@19.2.8)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
+      - csstype
+      - supports-color
+
+  '@openuidev/react-headless@0.20.6(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
     dependencies:
       '@ag-ui/core': 0.0.53
       '@openuidev/observability': 0.0.4
@@ -2760,21 +2905,22 @@ snapshots:
     optionalDependencies:
       ai: 7.0.85(zod@4.5.4)
 
-  '@openuidev/react-lang@1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)':
+  '@openuidev/react-lang@1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)':
     dependencies:
-      '@openuidev/devtools': 0.3.0(@openuidev/observability@0.0.4)(@openuidev/react-lang@1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@openuidev/lang-core': 1.0.0(zod@4.5.4)
+      '@openuidev/devtools': 0.3.2(@openuidev/observability@0.0.4)(@openuidev/react-lang@1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@openuidev/lang-core': 1.3.0(zod@4.5.4)
       '@openuidev/observability': 0.0.4
       react: 19.2.8
       zod: 4.5.4
     optionalDependencies:
       react-dom: 19.2.8(react@19.2.8)
 
-  '@openuidev/react-ui@0.18.0(@openuidev/react-headless@0.18.0(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8)))(@openuidev/react-lang@1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
+  '@openuidev/react-ui@0.20.5(@openuidev/react-headless@0.20.6(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8)))(@openuidev/react-lang@1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4))(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))':
     dependencies:
       '@floating-ui/react-dom': 2.1.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@openuidev/react-headless': 0.18.0(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
-      '@openuidev/react-lang': 1.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
+      '@openuidev/react-components': 0.0.8(@types/react@19.2.18)(csstype@3.2.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
+      '@openuidev/react-headless': 0.20.6(ai@7.0.85(zod@4.5.4))(react@19.2.8)(zustand@4.5.7(@types/react@19.2.18)(react@19.2.8))
+      '@openuidev/react-lang': 1.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(zod@4.5.4)
       '@radix-ui/react-accordion': 1.2.20(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-aspect-ratio': 1.1.15(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-checkbox': 1.3.11(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -2815,6 +2961,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+      - csstype
       - supports-color
 
   '@posthog/core@1.50.2':
@@ -3509,6 +3656,8 @@ snapshots:
 
   '@ungap/structured-clone@1.4.0': {}
 
+  '@vercel/detect-agent@1.2.6': {}
+
   '@vercel/oidc@3.2.0': {}
 
   '@vitejs/plugin-react@4.7.0(vite@6.4.3(jiti@2.7.0)(lightningcss@1.32.0))':
@@ -3567,8 +3716,6 @@ snapshots:
   character-reference-invalid@2.0.1: {}
 
   chardet@2.2.0: {}
-
-  ci-info@4.4.0: {}
 
   cli-width@4.1.0: {}
 
@@ -3739,6 +3886,10 @@ snapshots:
   get-nonce@1.0.1: {}
 
   get-port@7.2.0: {}
+
+  goober@2.1.19(csstype@3.2.3):
+    dependencies:
+      csstype: 3.2.3
 
   graceful-fs@4.2.11: {}
 

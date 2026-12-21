@@ -5,15 +5,18 @@
     "getting-started",
     "openui-lang",
     "build-agents",
+    "dashboards",
+    "surfaces",
     "agent",
     "cookbooks",
     "integrations",
     "demos",
     "production",
     "gateway",
+    "observability-sdk",
     "autofix",
     "reliability",
-    "deploy",
+    "review",
     "api-reference"
   ]
 }

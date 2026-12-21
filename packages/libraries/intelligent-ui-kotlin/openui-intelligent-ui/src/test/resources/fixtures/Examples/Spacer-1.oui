@@ -1,0 +1,3 @@
+// title: Label and value rows
+// note: A Spacer fills the free space in a Row, pushing the value to the right edge.
+root = Card([Row([Caption("Flights"), Spacer(), Text("€240", "sm", null, "medium", false, false, true)]), Row([Caption("Hotel, 3 nights"), Spacer(), Text("€330", "sm", null, "medium", false, false, true)]), Divider(), Row([Text("Total", "sm", null, "semibold"), Spacer(), Text("€570", "md", null, "semibold", false, false, true)])], "soft", 2)

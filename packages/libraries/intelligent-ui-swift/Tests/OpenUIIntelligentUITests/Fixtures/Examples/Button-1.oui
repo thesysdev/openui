@@ -1,0 +1,4 @@
+// title: Variants, colours, sizes, icons and a counter
+// note: The first row's buttons change $n; a disabled button does nothing. While a replay streams, buttons wait.
+root = Col([Row([Button("Add one", @Set($n, $n + 1), "solid", "primary", "md", "plus"), Button("Reset", @Set($n, 0), "outline", null, "md", "rotate-ccw", $n == 0), Text("Count: " + $n, "md", null, "semibold")], 2, null, null, true), Row([Button("Solid", @Set($n, $n + 1)), Button("Outline", @Set($n, $n + 1), "outline"), Button("Soft", @Set($n, $n + 1), "soft"), Button("Ghost", @Set($n, $n + 1), "ghost")], 2, null, null, true), Row([Button("Danger", @Set($n, 0), "solid", "danger"), Button("Success", @Set($n, $n + 1), "solid", "success"), Button("Small", @Set($n, $n + 1), "outline", null, "sm"), Button("Large", @Set($n, $n + 1), "outline", null, "lg")], 2, null, null, true), Button("A block button", @Set($n, $n + 1), "soft", null, null, null, false, true)], 3)
+$n = 0

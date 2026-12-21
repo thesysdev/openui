@@ -133,3 +133,27 @@ describe("stackOffsetDivergingZeroPreserving (the rendered stack offset)", () =>
     expect(b![0]).toEqual([10, 10]);
   });
 });
+
+describe("computeYDomain: stacked areas with missing values", () => {
+  it("a missing value adds nothing; the axis covers the drawn totals", () => {
+    // a is missing in Jan, so b sits on nothing there: its top is 1000.
+    const data = [
+      { m: "Jan", a: null, b: 1000 },
+      { m: "Feb", a: 10, b: 20 },
+    ];
+    expect(computeYDomain(data, ["a", "b"], true, "none")).toEqual([0, 1000]);
+  });
+
+  it("a series' own missing value doesn't count toward the axis", () => {
+    const data = [
+      { m: "Jan", a: 10, b: null },
+      { m: "Feb", a: 20, b: 5 },
+    ];
+    expect(computeYDomain(data, ["a", "b"], true, "none")).toEqual([0, 25]);
+  });
+
+  it("stacked bars still stack a missing value as 0", () => {
+    const data = [{ m: "Jan", a: null, b: 7 }];
+    expect(computeYDomain(data, ["a", "b"], true, "sign")).toEqual([0, 7]);
+  });
+});

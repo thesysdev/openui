@@ -1,4 +1,4 @@
-type ChartData = Array<Record<string, string | number>>;
+import type { ChartData } from "../types";
 
 export type ChartDensity = "compact" | "default" | "spacious";
 

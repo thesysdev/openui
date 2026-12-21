@@ -1,0 +1,2 @@
+// title: Labels with anchors and weights
+root = Svg([Line(110, 0, 110, 90, "faint", 1), SvgText("start", 110, 20, 14, "ink", "start"), SvgText("middle", 110, 45, 14, "info", "middle", "medium"), SvgText("end", 110, 70, 14, "danger", "end", "semibold")], "0 0 220 90", "Text anchored at one x")

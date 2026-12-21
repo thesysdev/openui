@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { safeMatchMedia } from "../../../../utils/browserApis";
 
 /**
  * Detects when the browser is in print mode (Ctrl+P / Cmd+P).
@@ -9,9 +10,8 @@ export const usePrintContext = (): boolean => {
   const [isPrinting, setIsPrinting] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia("print");
+    const mediaQuery = safeMatchMedia("print");
+    if (!mediaQuery) return;
 
     const handleChange = (e: MediaQueryListEvent) => {
       setIsPrinting(e.matches);

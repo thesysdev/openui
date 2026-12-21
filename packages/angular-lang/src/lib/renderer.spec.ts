@@ -1,9 +1,15 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, type EventEmitter } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod/v4";
+import {
+  defineAction,
+  type ActionEvent,
+  type OpenUiRendererProps,
+  type RendererProps,
+} from "../public-api";
 import { injectOpenUiContext } from "./context";
-import { createLibrary, defineComponent } from "./library";
+import { createLibrary, defineComponent, type Library } from "./library";
 import { OpenUiRenderNodeComponent } from "./render-node.component";
 import { OpenUiRendererComponent } from "./renderer.component";
 
@@ -73,6 +79,29 @@ describe("OpenUiRendererComponent", () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.textContent).toContain("Hello Angular");
+  });
+
+  it("renders nothing while [library] is null (lib$ | async), then the response once it arrives", async () => {
+    const Title = defineComponent({
+      name: "Title",
+      description: "Simple title text",
+      props: z.object({ text: z.string() }),
+      component: TestTitleComponent,
+    });
+    const library = createLibrary({ components: [Title], root: "Title" });
+
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    fixture.componentRef.setInput("library", null);
+    fixture.componentRef.setInput("response", 'root = Title("Hello Angular")');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent.trim()).toBe("");
+
+    fixture.componentRef.setInput("library", library);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain("Hello Angular");
   });
 
@@ -150,5 +179,48 @@ describe("OpenUiRendererComponent", () => {
       true,
     );
     expect(receivedErrors.some((error) => error.code === "unknown-component")).toBe(true);
+  });
+});
+
+describe("RendererProps", () => {
+  it("is exported and describes the renderer inputs", () => {
+    expectTypeOf<RendererProps>().toEqualTypeOf<OpenUiRendererProps>();
+    type Input<K extends keyof OpenUiRendererComponent> = Exclude<
+      OpenUiRendererComponent[K],
+      undefined
+    >;
+    type Prop<K extends keyof RendererProps> = Exclude<RendererProps[K], undefined>;
+    expectTypeOf<Prop<"response">>().toEqualTypeOf<Input<"response">>();
+    expectTypeOf<Prop<"library">>().toEqualTypeOf<Input<"library">>();
+    expectTypeOf<Prop<"isStreaming">>().toEqualTypeOf<Input<"isStreaming">>();
+    expectTypeOf<Prop<"initialState">>().toEqualTypeOf<Input<"initialState">>();
+    expectTypeOf<Prop<"toolProvider">>().toEqualTypeOf<Input<"toolProvider">>();
+    expectTypeOf<Prop<"queryLoader">>().toEqualTypeOf<Input<"queryLoader">>();
+  });
+});
+
+describe("(action)", () => {
+  it("types its events from the library's actions", () => {
+    const copy = defineAction({
+      name: "CopyToClipboard",
+      description: "Copies text to the clipboard",
+      params: z.object({ text: z.string(), format: z.string().default("plain") }),
+    });
+    const withActions = createLibrary({ components: [], actions: [copy] });
+    type Event<L extends Library> =
+      OpenUiRendererComponent<L>["action"] extends EventEmitter<infer E> ? E : never;
+    const onAction = (e: Event<typeof withActions>) => {
+      if (e.type === "CopyToClipboard")
+        expectTypeOf(e.params).toEqualTypeOf<{ text: string; format: string }>();
+      // @ts-expect-error typo in the action name
+      else if (e.type === "CopyToClipbord") return;
+    };
+    expect(onAction).toBeTypeOf("function");
+    expectTypeOf<
+      Parameters<NonNullable<RendererProps<typeof withActions>["onAction"]>>[0]
+    >().toEqualTypeOf<Event<typeof withActions>>();
+    const plain = createLibrary({ components: [] });
+    expectTypeOf<Event<typeof plain>>().toEqualTypeOf<ActionEvent>();
+    expectTypeOf<OpenUiRendererComponent["action"]>().toEqualTypeOf<EventEmitter<ActionEvent>>();
   });
 });

@@ -11,7 +11,8 @@
   align-items: center;
   height: 2rem;
   padding-inline: 0.5rem;
-  border-radius: 0.375rem;
+  /* Same radius as the menus' group labels. */
+  border-radius: 10px;
   color: var(--openui-text-neutral-primary);
   text-decoration: none;
   white-space: nowrap;
@@ -48,6 +49,31 @@
   text-transform: uppercase;
 }
 
+/* The product chip after "OpenUI": grey with black text, filling black
+   (white on dark) on the page you're on, like the New badge but in sentence
+   case. Even padding: at line-height 1 the cap height sits on the line
+   box's centre, so the word reads centred. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.375rem;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 9%, transparent);
+  color: var(--openui-text-neutral-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.linkActive .tag {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+[data-theme="dark"] .linkActive .tag {
+  background: #f3f3f4;
+  color: #0d0d0f;
+}
+
 .dropdown {
   position: relative;
   display: flex;
@@ -81,7 +107,8 @@
   z-index: 60;
   overflow: hidden;
   border: 1px solid var(--openui-border-default);
-  border-radius: 20px;
+  /* Same radius as the menus' group labels. */
+  border-radius: 10px;
   background: var(--openui-foreground);
   /* A wide, diffuse cast so the panel reads as lifted off the page — the large
      blur spreads it out while the low opacity keeps it from drawing attention. */
@@ -400,12 +427,14 @@
   flex: none;
   align-self: flex-start;
   margin-top: 8px;
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  background: #0a0a0a;
-  color: #ffffff;
+  /* Outlined rather than solid, and kept small beside the item name. */
+  padding: 1px 4px;
+  border: 1px solid #0a0a0a;
+  border-radius: 3px;
+  background: transparent;
+  color: #0a0a0a;
   font-family: "Inter", sans-serif;
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -420,8 +449,9 @@
 }
 
 [data-theme="dark"] .itemTag {
-  background: #f3f3f4;
-  color: #0d0d0f;
+  border-color: #f3f3f4;
+  background: transparent;
+  color: #f3f3f4;
 }
 
 /* The row itself: still legible, plainly not clickable. No hover fill, because
@@ -473,9 +503,8 @@
 
   position: relative;
   display: block;
-  aspect-ratio: 284 / 160;
-  /* Also clips the hover zoom to the corners. The art's 12px corners are authored
-     at the 284px slot width, so at the rendered card width they land at ~10px. */
+  aspect-ratio: 3 / 2;
+  /* Also clips the hover zoom to the corners. */
   overflow: hidden;
   border-radius: 10px;
 }
@@ -496,21 +525,14 @@
   pointer-events: none;
 }
 
-/* The art is authored at the slot's exact 284:160 ratio, so it is drawn whole
+/* The art is drawn at the slot's exact 3:2 ratio, so it fills it whole
    rather than cropped — object-fit: cover would silently trim a mismatched
-   export instead of making the mismatch obvious. */
+   drawing instead of making the mismatch obvious. Zoom stays on transform. */
 .dropdownPreviewImage {
-  /* Oversized by 1px on every side and clipped by the container, cropping off the
-     artwork's own baked edge stroke so the container's ::after stroke is the only
-     one. Zoom stays on transform so it composes with this sizing. */
   position: absolute;
-  top: -1px;
-  left: -1px;
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  /* Global reset caps img at max-width:100%, which would clamp the width back to
-     the container and undo the horizontal crop — opt out. */
-  max-width: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: fill;
   transition: transform 0.25s ease;
 }

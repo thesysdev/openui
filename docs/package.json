@@ -3,12 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "generate:prompts": "pnpm --filter @openuidev/cli build && pnpm exec openui generate lib/chat-library.ts --spec --out generated/chat-library.spec.json && pnpm exec openui generate lib/playground-library.ts --spec --out generated/playground-library.spec.json",
     "fetch:tweets": "node scripts/fetch-static-tweets.mjs",
     "build": "node scripts/generate-og-map.mjs && next build --no-mangling",
-    "dev": "pnpm generate:prompts && node scripts/generate-og-map.mjs && { node scripts/generate-og-map.mjs --watch & next dev; }",
+    "dev": "node scripts/generate-og-map.mjs && { node scripts/generate-og-map.mjs --watch & next dev; }",
     "start": "next start",
-    "types:check": "fumadocs-mdx && node scripts/generate-og-map.mjs && next typegen && tsc --noEmit",
+    "types:check": "next typegen && fumadocs-mdx && node scripts/generate-og-map.mjs && tsc --noEmit",
     "postinstall": "fumadocs-mdx && node scripts/generate-og-map.mjs",
     "lint": "eslint",
     "format:fix": "prettier --write .",
@@ -40,7 +39,7 @@
     "lucide-react": "^0.570.0",
     "mermaid": "^11.16.0",
     "motion": "^12.34.3",
-    "next": "16.2.6",
+    "next": "16.4.6",
     "next-themes": "^0.4.6",
     "octokit": "^5.0.0",
     "openai": "^6.22.0",
@@ -62,8 +61,10 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/semver": "^7.7.1",
-    "eslint-config-next": "16.2.6",
+    "eslint": "catalog:",
+    "eslint-config-next": "16.4.6",
     "postcss": "^8.5.6",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "typescript": "catalog:"
   }
 }

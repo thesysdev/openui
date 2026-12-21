@@ -1,0 +1,4 @@
+// title: A drawing driven by state
+// note: Change the angle; the needle's G transform is an expression of $angle.
+root = Col([Input($angle, "Angle in degrees", "number"), Svg([Circle(100, 100, 80, "surface", "ink", 2), Line(100, 20, 100, 32, "muted", 2), Line(180, 100, 168, 100, "muted", 2), Line(100, 180, 100, 168, "muted", 2), Line(20, 100, 32, 100, "muted", 2), G([Line(100, 100, 100, 34, "danger", 4), Circle(100, 100, 6, "ink")], "rotate(" + @Default($angle, 0) + " 100 100)")], "0 0 200 200", "A dial whose needle points at the angle", 200)], 3, "start")
+$angle = 45

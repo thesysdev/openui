@@ -1,0 +1,4 @@
+// title: Three columns that drop on narrow windows
+// note: minChildWidth 180 drops columns when the window is narrow.
+root = Col([Title("Stories by desk", "lg"), Grid(@Each(desks, "d", Card([Title(d.name, "md"), Badge(d.count + " published", d.color)], "outline", 2)), 3, 180, 3)])
+desks = [{name: "World", count: 42, color: "info"}, {name: "Tech", count: 31, color: "purple"}, {name: "Sport", count: 27, color: "success"}, {name: "Culture", count: 19, color: "pink"}, {name: "Business", count: 24, color: "warning"}, {name: "Science", count: 12, color: "info"}]

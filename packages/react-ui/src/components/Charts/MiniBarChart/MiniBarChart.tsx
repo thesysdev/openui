@@ -4,6 +4,7 @@ import { roundedBarPath } from "../shared/cartesian/roundedBarPath";
 import { MiniChartFrame } from "../shared/mini/MiniChartFrame";
 import { MINI_BAR_WIDTH, miniBarGeometry } from "../shared/mini/miniChartUtils";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import { useChartPalette } from "../utils/paletteUtils";
 import type { MiniBarChartProps } from "./types";
 
@@ -40,7 +41,7 @@ export function MiniBarChart({
   return (
     <MiniChartFrame chart="bar" size={size} className={className} onClick={onBarsClick}>
       {(width, height) =>
-        miniBarGeometry(data, width, height).map((bar, i) =>
+        miniBarGeometry(toChartData(data), width, height).map((bar, i) =>
           bar.height > 0 ? (
             <g key={i} className={`${CLASS}-bar-group${animated}`}>
               <path

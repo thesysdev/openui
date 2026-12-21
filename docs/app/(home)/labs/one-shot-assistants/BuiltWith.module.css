@@ -1,0 +1,505 @@
+/* The two windows inside the Built with cards. Each is drawn on a 1200x760
+   canvas, like the Dashboards cards' windows, and scaled to the frame (about
+   0.42 at full width), so type here is large. Only the top ~520px shows; the
+   card's bottom edge cuts the rest, so both windows end on the input bar. */
+
+.fork {
+  margin-top: 56px;
+}
+
+.window {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1200 / 760;
+  border-radius: 7px;
+}
+
+.canvas {
+  --k: tan(atan2(100cqw, 1200px));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 1200px;
+  height: 760px;
+  transform-origin: 0 0;
+  transform: scale(var(--k));
+  background: var(--oc-bg);
+  color: var(--oc-ink);
+  font-family: var(--home-font-text);
+  text-align: left;
+}
+
+/* Content above, the bar under it, the same in both windows. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 44px 48px;
+}
+
+/* Pinned at one height in both windows, whatever sits above it. Doubled
+   to win over the bar's own position: relative. */
+.bar.bar {
+  position: absolute;
+  top: 378px;
+  right: 48px;
+  left: 48px;
+  font-size: 28px;
+}
+
+/* Blue instead of the reel's orange accent (ring, glow, send button, caret),
+   in both windows. Raised above the palette's own accent, light and dark. */
+.canvas .bar.bar {
+  --oc-accent: var(--c-date);
+}
+
+/* Phones: the cards stack. The button sits under the copy instead of over
+   the window, so it covers nothing (and no fade is laid over the window for
+   it). Raised above the shared cards' own button and fade rules. */
+@media (max-width: 767px) {
+  .card.card::after {
+    display: none;
+  }
+
+  .media.media {
+    order: 2;
+  }
+
+  .card.card .cta.cta {
+    order: 1;
+    position: relative;
+    bottom: auto;
+    left: auto;
+    align-self: flex-start;
+    margin: 20px var(--fork-pad) 0;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The one moving part in each window, shared: a small ring. */
+.spin {
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  border: 3px solid color-mix(in srgb, var(--oc-ink) 14%, transparent);
+  border-top-color: var(--oc-ink-2);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c-park);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The loading placeholder sheen, shared by both windows. */
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton i {
+  border-radius: 10px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 30%,
+        color-mix(in srgb, var(--oc-surface) 80%, transparent) 50%,
+        transparent 70%
+      )
+      0 0 / 200% 100%,
+    color-mix(in srgb, var(--oc-ink) 7%, transparent);
+  animation: sheen 1.3s linear infinite;
+}
+
+/* ---------- OpenUI: hotel cards, shimmering, then rendered ---------- */
+
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  font-size: 24px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 500;
+}
+
+.labelNote {
+  color: var(--oc-ink-3);
+}
+
+.hotels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hotel {
+  position: relative;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--oc-surface);
+  box-shadow:
+    0 0 0 1px var(--oc-line),
+    var(--oc-shadow);
+}
+
+/* The placeholder sits over the card; the card's content waits under it. */
+.skeleton {
+  position: absolute;
+  inset: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: opacity 300ms ease;
+}
+
+.skeleton i:nth-child(1) {
+  height: 150px;
+}
+
+.skeleton i:nth-child(2) {
+  width: 80%;
+  height: 24px;
+  margin-top: 4px;
+}
+
+.skeleton i:nth-child(3) {
+  width: 55%;
+  height: 20px;
+}
+
+.hotelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 350ms ease,
+    transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-ready] .skeleton {
+  opacity: 0;
+  transition-delay: calc(var(--i) * 90ms);
+}
+
+[data-ready] .hotelBody {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 90ms);
+}
+
+.hotelPhoto {
+  height: 150px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background-color: var(--oc-fill);
+  background-position: center;
+  background-size: cover;
+}
+
+.hotelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.hotelRow b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hotelRow span {
+  font-variant-numeric: tabular-nums;
+}
+
+.hotelMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 4px;
+  font-size: 18px;
+  line-height: 26px;
+  color: var(--oc-ink-3);
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--oc-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating svg {
+  width: 18px;
+  height: 18px;
+  color: var(--c-budget);
+  fill: currentColor;
+}
+
+/* ---------- Intent-1: the bar, and the backend work behind it ---------- */
+
+/* Grey monospace behind the bar, faded at its edges so it reads as
+   background: the calls on the left, the catalog on the right. Lines appear
+   as the run reaches them. */
+.backend {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 600px 1fr;
+  gap: 56px;
+  padding: 40px 48px;
+  color: var(--oc-ink-3);
+  font-family: var(--home-font-mono);
+  font-size: 20px;
+  line-height: 32px;
+  white-space: pre;
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 62%, transparent 82%);
+}
+
+.calls,
+.catalog ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each line only as wide as its text, so it gathers from its own middle. */
+.calls li {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.calls li[data-on] {
+  opacity: 0.75;
+}
+
+/* A call reads a step darker than what it returns. */
+.calls li[data-call][data-on] {
+  color: var(--oc-ink-2);
+  opacity: 0.6;
+}
+
+.calls li[data-call]::before {
+  content: "› ";
+}
+
+.catalog {
+  opacity: 0.35;
+  transition: opacity 300ms ease;
+}
+
+.catalog[data-on] {
+  opacity: 0.8;
+}
+
+.catalogHead,
+.catalog li {
+  display: grid;
+  grid-template-columns: 1fr 88px 56px;
+  gap: 16px;
+}
+
+.catalogHead {
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  box-shadow: 0 1px 0 var(--oc-line-2);
+}
+
+.catalogHead span:last-child {
+  grid-column: 3;
+  text-align: right;
+}
+
+.catalog li {
+  border-radius: 8px;
+}
+
+.catalog li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.catalog li span:last-child {
+  text-align: right;
+}
+
+/* While it searches, a soft band runs down the rows. */
+[data-step="2"] .catalog li {
+  animation: scan 1.2s linear infinite;
+  animation-delay: calc(var(--i) * 120ms);
+}
+
+@keyframes scan {
+  0%,
+  100% {
+    background: transparent;
+  }
+  12% {
+    background: color-mix(in srgb, var(--oc-ink) 6%, transparent);
+  }
+}
+
+/* The answer line, a step darker once it is in. */
+.calls li[data-result][data-on] {
+  color: var(--oc-ink-2);
+  opacity: 0.9;
+}
+
+/* The one it picks, a little darker, still grey. */
+.catalog li[data-top] {
+  background: color-mix(in srgb, var(--oc-ink) 5%, transparent);
+  color: var(--oc-ink-2);
+}
+
+/* Once the answer is in, the code comes together into the chip: every line
+   slides toward the chip's place in the bar and shrinks away, one after
+   another, and the chip forms where they meet. --dx, --dy and --g are set
+   per line from measurements, in canvas pixels. */
+[data-step="4"] .backend li {
+  animation: gather 600ms cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation-delay: calc(var(--g) * 22ms);
+}
+
+@keyframes gather {
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+[data-step="4"] .catalogHead {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+[data-step="4"] .bar [data-c="park"] {
+  animation: form 650ms cubic-bezier(0.32, 0.72, 0, 1) 480ms both;
+}
+
+@keyframes form {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.4);
+  }
+}
+
+/* Back at rest, the code fades in again rather than popping back. */
+[data-step="0"] .backend {
+  animation: back 700ms ease both;
+}
+
+@keyframes back {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backend,
+  .backend li,
+  .bar [data-c="park"],
+  .spin,
+  .skeleton i,
+  .catalog li {
+    animation: none;
+  }
+
+  .skeleton,
+  .hotelBody,
+  .calls li,
+  .catalog {
+    transition: none;
+  }
+}
+
+/* Small phones: a 640px canvas laid out for the narrow window (two hotels,
+   the calls without the catalog), so the type stays readable, and a taller
+   stage that shows the window down past the bar. */
+@media (max-width: 500px) {
+  .media.media {
+    aspect-ratio: 1.42;
+  }
+
+  /* Taller than the stage, so the card's bottom edge still cuts it, just
+     below the bar. */
+  .window {
+    aspect-ratio: 640 / 560;
+  }
+
+  .canvas {
+    --k: tan(atan2(100cqw, 640px));
+
+    width: 640px;
+  }
+
+  .screen,
+  .backend {
+    padding: 36px 32px;
+  }
+
+  /* Wider and a step smaller, so each request stays on one line. */
+  .bar.bar {
+    right: 32px;
+    left: 32px;
+    font-size: 25px;
+  }
+
+  .labelNote {
+    display: none;
+  }
+
+  .hotels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hotel:nth-child(n + 3) {
+    display: none;
+  }
+
+  .backend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog {
+    display: none;
+  }
+}

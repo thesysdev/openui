@@ -26,6 +26,6 @@ An OpenUI agent is a regular agent with one change: it writes its responses in O
 
 ## Where Gateway fits
 
-Models occasionally write invalid OpenUI Lang, such as an unknown component or a missing required prop. [Gateway](/docs/gateway) sits between the agent and the model provider: it corrects invalid output as it streams and fails over to another provider when one is unavailable. It's OpenAI-compatible, so most agent frameworks can use it by changing the base URL.
+Models occasionally write invalid OpenUI Lang, such as an unknown component or a missing required prop. [Gateway](/docs/gateway) sits between the agent and the model provider: it fixes invalid OpenUI Lang as it streams, fails over between providers, and tracks every error in Reliability. It's OpenAI-compatible, so most agent frameworks can use it by changing the base URL.
 
 To keep calling your provider directly, repair responses with [Autofix](/docs/autofix) instead. Gateway is optional either way: the turn above works the same without it.

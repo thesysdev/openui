@@ -1,4 +1,5 @@
 import type { BaseChartProps, ChartData } from "../types";
+import type { StackGroups } from "../utils/stackGroups";
 
 export type BarChartData = ChartData;
 
@@ -8,6 +9,8 @@ export type BarChartOrientation = "vertical" | "horizontal";
 
 export interface BarChartProps<T extends BarChartData> extends BaseChartProps<T> {
   variant?: BarChartVariant;
+  /** Series with the same stack ID share a bar. Only used by vertical charts in grouped mode. */
+  stackGroups?: StackGroups;
   /**
    * Bar orientation. `'vertical'` (default) renders upward bars per category;
    * `'horizontal'` renders labeled scrolling rows with bars growing rightward

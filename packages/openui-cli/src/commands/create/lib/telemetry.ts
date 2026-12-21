@@ -21,11 +21,6 @@ const createFunnelSteps = {
   cloud_auth_failed: "0425",
   cloud_auth_cancelled: "0426",
   env_written: "0430",
-  skill_prompt_resolved: "0500",
-  skill_install_started: "0510",
-  skill_install_finished: "0520",
-  skill_install_failed: "0525",
-  skill_install_cancelled: "0526",
   dependency_install_started: "0600",
   dependency_install_succeeded: "0610",
   dependency_install_failed: "0620",
@@ -36,6 +31,9 @@ const createFunnelSteps = {
 } as const;
 
 type CreateFunnelStep = keyof typeof createFunnelSteps;
+
+/** What is being scaffolded: a template (with its AI setup) or an example. */
+export type ScaffoldTelemetryProps = { template?: string; ai_setup?: string; example?: string };
 
 function createFunnelProps(stepKey: CreateFunnelStep): Record<string, string> {
   return {
@@ -63,17 +61,34 @@ export class CreateTelemetryClient extends Telemetry {
   }
 
   trackStarted(props: {
-    interactive: boolean;
     has_name_arg: boolean;
-    has_template_arg: boolean;
     has_backend_framework_arg: boolean;
     has_example_arg: boolean;
-    has_api_key_arg: boolean;
-    has_auth_arg: boolean;
     no_install: boolean;
     immediate_arg: boolean | undefined;
   }) {
     this.capture("cli_create_started", { ...createFunnelProps("create_started"), ...props });
+  }
+
+  // Plain events, not funnel steps, so the create funnel stays as dashboards define it.
+
+  /** Template + example catalogs downloaded; `duration_ms` is the wait before the first prompt. */
+  trackCatalogLoaded(props: { duration_ms: number }) {
+    this.capture("cli_catalog_loaded", props);
+  }
+
+  trackProjectNameSelected(props: { name_source: "arg" | "prompt" | "default" | "current_dir" }) {
+    this.capture("cli_project_name_selected", props);
+  }
+
+  /** The selected template finished cloning; `duration_ms` is the wait inside "Scaffolding...". */
+  trackTemplateCloned(props: { template: string; duration_ms: number }) {
+    this.capture("cli_template_cloned", props);
+  }
+
+  /** Same as `cli_template_cloned`, for an example's source. */
+  trackExampleCloned(props: { example: string; duration_ms: number }) {
+    this.capture("cli_example_cloned", props);
   }
 
   trackAiSetupSelected(props: { template: string; ai_setup: string }) {
@@ -94,16 +109,9 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_example_selected", { ...createFunnelProps("example_selected"), ...props });
   }
 
-  trackEnvResolutionStarted(props: { template?: string; ai_setup?: string; example?: string }) {
+  trackEnvResolutionStarted(props: ScaffoldTelemetryProps) {
     this.capture("cli_env_resolution_started", {
       ...createFunnelProps("env_resolution_started"),
-      ...props,
-    });
-  }
-
-  trackSkillInstalled(props: { skill_installed: boolean }) {
-    this.capture("cli_skill_installed", {
-      ...createFunnelProps("skill_prompt_resolved"),
       ...props,
     });
   }
@@ -116,7 +124,7 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_immediate_selected", props);
   }
 
-  trackScaffoldStarted(props: { template?: string; ai_setup?: string; example?: string }) {
+  trackScaffoldStarted(props: ScaffoldTelemetryProps) {
     this.capture("cli_scaffold_started", { ...createFunnelProps("scaffold_started"), ...props });
   }
 
@@ -124,7 +132,7 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_scaffold_failed", { ...createFunnelProps("scaffold_failed"), ...props });
   }
 
-  trackScaffoldSucceeded(props: { template?: string; ai_setup?: string; example?: string }) {
+  trackScaffoldSucceeded(props: ScaffoldTelemetryProps) {
     this.capture("cli_scaffold_succeeded", {
       ...createFunnelProps("scaffold_succeeded"),
       ...props,
@@ -147,6 +155,11 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_dev_command_started", props);
   }
 
+  /** The dev server answered and the CLI tried to open it in the browser. */
+  trackDevServerReady(props: { time_to_ready_ms: number; browser_opened: boolean }) {
+    this.capture("cli_dev_server_ready", props);
+  }
+
   trackDevCommandStopped(props: {
     package_manager: string;
     duration_ms: number;
@@ -160,14 +173,19 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_dev_command_failed", props);
   }
 
-  trackCloudAuthStarted(props: { auth_method?: string }) {
-    this.capture("cli_cloud_auth_started", {
-      ...createFunnelProps("cloud_auth_started"),
-      ...props,
-    });
+  trackCloudAuthStarted() {
+    this.capture("cli_cloud_auth_started", createFunnelProps("cloud_auth_started"));
   }
 
-  trackCloudAuthMethod(props: { auth_method: string; auth_succeeded: boolean }) {
+  trackCloudAuthMethod(props: {
+    auth_method: string;
+    auth_succeeded: boolean;
+    /**
+     * Why sign-in was skipped: `non_interactive`, `key_in_env`, `declined` (Esc)
+     * or `cancelled` (Ctrl+C).
+     */
+    skip_reason?: string;
+  }) {
     this.capture("cli_cloud_auth_method", {
       ...createFunnelProps("cloud_auth_resolved"),
       ...props,
@@ -189,18 +207,16 @@ export class CreateTelemetryClient extends Telemetry {
     this.capture("cli_dependency_install_skipped", props);
   }
 
-  trackDependencyInstallStarted(props: { template: string; ai_setup: string }) {
+  trackDependencyInstallStarted(props: ScaffoldTelemetryProps) {
     this.capture("cli_dependency_install_started", {
       ...createFunnelProps("dependency_install_started"),
       ...props,
     });
   }
 
-  trackDependencyInstallSucceeded(props: {
-    template: string;
-    ai_setup: string;
-    dependency_installed: boolean;
-  }) {
+  trackDependencyInstallSucceeded(
+    props: ScaffoldTelemetryProps & { dependency_installed: boolean },
+  ) {
     this.capture("cli_dependency_install_succeeded", {
       ...createFunnelProps("dependency_install_succeeded"),
       ...props,
@@ -221,48 +237,11 @@ export class CreateTelemetryClient extends Telemetry {
     });
   }
 
-  trackSkillInstallStarted(props: { skill_installed: boolean }) {
-    this.capture("cli_skill_install_started", {
-      ...createFunnelProps("skill_install_started"),
-      ...props,
-    });
-  }
-
-  trackSkillInstallFinished(props: {
-    skill_installed: boolean;
-    duration_ms: number;
-    exit_code: number | null;
-  }) {
-    this.capture("cli_skill_install_finished", {
-      ...createFunnelProps("skill_install_finished"),
-      ...props,
-    });
-  }
-
-  trackSkillInstallCancelled(props: Record<string, unknown>) {
-    this.capture("cli_skill_install_cancelled", {
-      ...createFunnelProps("skill_install_cancelled"),
-      ...props,
-    });
-  }
-
-  trackSkillInstallFailed(props: Record<string, unknown>) {
-    this.capture("cli_skill_install_failed", {
-      ...createFunnelProps("skill_install_failed"),
-      ...props,
-    });
-  }
-
   trackTargetNameRetried(props: { retries: number }) {
     this.capture("cli_target_name_retried", props);
   }
 
-  trackTargetExists(props: {
-    interactive: boolean;
-    attempt: number;
-    exhausted: boolean;
-    error_code: string;
-  }) {
+  trackTargetExists(props: { attempt: number; exhausted: boolean; error_code: string }) {
     this.capture("cli_target_exists", props);
   }
 }

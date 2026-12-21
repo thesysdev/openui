@@ -39,8 +39,21 @@ export function generateCloudConfig(spec: {
         `[generateSystemPrompt] Invalid library: ${issues.map((i) => i.message).join(" ")}`,
       );
     }
-    const { components: _components, ...chatLibrary } = spec.library;
-    const promptOptions = pickCloudPromptOptions(spec.promptOptions);
+    // `openui generate --spec` writes the library's prompt options into the spec itself.
+    const {
+      components: _components,
+      promptOptions: specPromptOptions,
+      ...chatLibrary
+    } = spec.library as LibrarySpec & { promptOptions?: SystemPromptOptions };
+    const fromSpec = pickCloudPromptOptions(specPromptOptions);
+    const fromOption = pickCloudPromptOptions(spec.promptOptions);
+    // Both pickers build keys in the same order, so the strings compare fairly.
+    if (fromSpec && fromOption && JSON.stringify(fromSpec) !== JSON.stringify(fromOption)) {
+      throw new Error(
+        "[generateSystemPrompt] Different promptOptions cannot be set both inside the spec (your library's `promptOptions` export) and at the root (the `promptOptions` option). Please drop one.",
+      );
+    }
+    const promptOptions = fromOption ?? fromSpec;
     config = {
       chatLibrary,
       ...(promptOptions ? { systemPromptOptions: promptOptions } : {}),

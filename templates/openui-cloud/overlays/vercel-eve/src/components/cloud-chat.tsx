@@ -1,43 +1,53 @@
 "use client";
 
-import { OPENUI_LOGOS, STARTERS } from "@/lib/starters";
+import { OpenUIWordmark } from "@/components/openui-wordmark";
+import { OPENUI_LOGO, STARTERS } from "@/lib/starters";
+import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
 import {
   AgentInterface,
-  openuiLibrary,
   useOpenuiCloudStorage,
-  useSystemThemeMode,
+  useThemeModePreference,
+  WelcomeMascot,
 } from "@openuidev/react-ui";
 import { useMemo } from "react";
 import { createEveLLM } from "../eve-chat";
 
 export default function CloudChat() {
-  const mode = useSystemThemeMode();
+  // Follows the system theme until the footer toggle is first used, then
+  // remembers the choice.
+  const { setPreference, mode } = useThemeModePreference();
   const llm = useMemo(() => createEveLLM(), []);
 
   const storage = useOpenuiCloudStorage({
     token: "/api/frontend-token",
     apiBaseUrl: "https://api.thesys.dev",
-    features: { artifact: false }
+    features: { artifact: false },
   });
 
-  const logoPath = mode === "dark" ? OPENUI_LOGOS.DARK : OPENUI_LOGOS.LIGHT;
-
+  // Eve fixes its model when the agent is built, so unlike the base template
+  // there's no model switcher; the header shows the chat title instead.
   return (
-    <div className="openui-cloud-page">
+    <ThemeProvider mode={mode}>
       <AgentInterface
         storage={storage}
         llm={llm}
-        componentLibrary={openuiLibrary}
-        logoUrl={logoPath}
+        componentLibrary={library}
+        logoUrl={OPENUI_LOGO}
         theme={{ mode }}
         starters={STARTERS}
       >
+        <AgentInterface.SidebarHeader agentName={<OpenUIWordmark mode={mode} />} />
+        <AgentInterface.SidebarFooter>
+          <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
+        </AgentInterface.SidebarFooter>
+        <AgentInterface.ThreadHeader />
         <AgentInterface.Welcome
-          title="Good to see you"
-          description="What's on your mind today?"
+          image={<WelcomeMascot />}
+          title="What's on your mind today?"
+          starterVariant="card"
           glowAnimation
         />
       </AgentInterface>
-    </div>
+    </ThemeProvider>
   );
 }

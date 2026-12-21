@@ -3,6 +3,8 @@ export interface StackedLegendItem {
   label: string;
   color: string;
   value: number;
+  /** No data for this item: shown as "No data", left out of the total. */
+  missing?: boolean;
 }
 
 export interface LegendEntry {

@@ -1,0 +1,371 @@
+/* The use-case stage: a 560x420 scene, scaled to fit the stage either way,
+   holding a picker over the input bar. The picker area has one fixed height,
+   so the bar stays put as the cases swap. Picker anatomy and motion are the
+   hero reel's (public/one-shot-assistants/hero.html). */
+
+.stage {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+}
+
+/* Fitted as if 64px wider, so on narrow stages the picker keeps a gutter
+   either side instead of running into the stage's edges. */
+.scene {
+  --k: min(tan(atan2(100cqw, 624px)), tan(atan2(100cqh, 420px)));
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 560px;
+  height: 420px;
+  color: var(--oc-ink);
+  font-family: var(--home-font-text);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  transform: translate(-50%, -50%) scale(var(--k));
+}
+
+/* Narrow stages (phones): a 400px square scene with its own 20px gutters, so
+   the picker sits inside the stage with room around it and the type stays
+   readable. The sizes wrap to two rows, and the bar holds two lines in both
+   cases, so it keeps one height as they swap. */
+@container (max-width: 480px) {
+  .scene {
+    --k: min(tan(atan2(100cqw, 400px)), tan(atan2(100cqh, 400px)));
+
+    width: 400px;
+    height: 400px;
+  }
+
+  .case.case {
+    padding: 18px 20px 0;
+  }
+
+  .sizes.sizes {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .bar > :first-child {
+    min-height: 4.2em;
+  }
+}
+
+/* Pinned from the top, so the picker and the bar's top edge never move as the
+   cases swap. */
+.case {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 56px;
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+
+.case[data-on] {
+  opacity: 1;
+}
+
+.pickerArea {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 236px;
+}
+
+.bar {
+  font-size: 16px;
+}
+
+/* The picker: the reel's white panel. Its rows rise in one after another
+   each time its case comes round. */
+.panel {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--oc-surface);
+  box-shadow:
+    0 0 0 1px var(--oc-line),
+    var(--oc-shadow);
+}
+
+.st {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 250ms ease,
+    transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.case[data-on] .st {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(150ms + var(--i) * 45ms);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.headTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--c);
+}
+
+.headTile svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+}
+
+.headText b {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.headText span,
+.headNote {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--oc-ink-3);
+}
+
+.headNote {
+  margin-left: auto;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--oc-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating svg {
+  width: 12px;
+  height: 12px;
+  color: var(--c-budget);
+  fill: currentColor;
+}
+
+/* ---------- Shopping: sizes ---------- */
+
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.size {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--oc-line-2);
+  font-variant-numeric: tabular-nums;
+  /* The pick lands as a short fade into the selected fill. */
+  transition:
+    background-color 220ms ease,
+    box-shadow 220ms ease,
+    color 220ms ease;
+}
+
+.size[data-sel] {
+  background: var(--c);
+  box-shadow:
+    0 3px 10px color-mix(in srgb, var(--c) 35%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: var(--oc-stage);
+  font-weight: 500;
+}
+
+.size[data-out] {
+  background: var(--oc-fill);
+  box-shadow: none;
+  color: var(--oc-ink-3);
+  text-decoration: line-through;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+  box-shadow: 0 -1px 0 var(--oc-line);
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--oc-ink-2);
+}
+
+.swatches i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--s);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.swatches i[data-sel] {
+  box-shadow:
+    0 0 0 2px var(--oc-surface),
+    0 0 0 3.5px var(--s);
+}
+
+.swatches span {
+  margin-left: 4px;
+}
+
+.matches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--oc-ink-3);
+}
+
+.matches i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-budget);
+}
+
+/* ---------- Food: dishes ---------- */
+
+.dishes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dish {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  transition:
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.dish[data-sel] {
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 50%, transparent);
+}
+
+.dishTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--t) 13%, transparent);
+  color: var(--t);
+}
+
+.dishTile svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+
+.dishText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dishText b {
+  font-weight: 500;
+}
+
+.dishText span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--oc-ink-3);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  animation: stepperIn 260ms ease both;
+}
+
+@keyframes stepperIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.stepper span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--oc-surface);
+  box-shadow: 0 0 0 1px var(--oc-line-2);
+  color: var(--oc-ink-2);
+}
+
+.stepper svg {
+  width: 12px;
+  height: 12px;
+}
+
+.stepper b {
+  width: 24px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.price {
+  width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case,
+  .st,
+  .size,
+  .dish {
+    transition: none;
+  }
+
+  .stepper {
+    animation: none;
+  }
+}

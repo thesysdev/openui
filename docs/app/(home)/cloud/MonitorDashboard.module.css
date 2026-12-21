@@ -1,0 +1,305 @@
+/* The Monitor dashboard still. It fills the card's window and runs off its
+   foot, like a product shot. Panels are a faint ink wash on the window with
+   a hairline edge: white on white in light, a faint ink wash in dark.
+   Colour is signal only: the page's danger red for errors that failed,
+   violet for recoverable ones, the page's green for repaired ones. */
+.dash {
+  --d-failed: var(--openui-border-danger-emphasis, #d93a3a);
+  --d-recoverable: #7c3aed;
+  --d-recovered: var(--cloud-green, #16a34a);
+  --d-neutral: var(--openui-text-neutral-secondary);
+  --d-panel: var(--openui-foreground);
+  --d-active: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  --d-edge: var(--home-hairline);
+
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  padding: 18px 20px;
+  font-family: var(--home-font-text);
+  color: var(--openui-text-neutral-primary);
+  text-align: left;
+  user-select: none;
+}
+:global([data-theme="dark"]) .dash {
+  --d-recoverable: #a78bfa;
+  --d-panel: color-mix(in srgb, var(--openui-text-neutral-primary) 3.5%, transparent);
+  --d-active: color-mix(in srgb, var(--openui-text-neutral-primary) 9%, transparent);
+}
+
+.dash [data-tone="neutral"] {
+  color: var(--d-neutral);
+}
+.dash [data-tone="failed"] {
+  color: var(--d-failed);
+}
+.dash [data-tone="recoverable"] {
+  color: var(--d-recoverable);
+}
+.dash [data-tone="recovered"] {
+  color: var(--d-recovered);
+}
+
+/* The page's shared Errors header (ErrorsNav), then the dashboard. */
+.top {
+  margin-bottom: 14px;
+}
+/* The Error types filter: small segments, the open one filled grey. */
+.segments {
+  display: inline-flex;
+  gap: 2px;
+}
+.segments > span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+.segments > [data-active] {
+  background: var(--d-active);
+  color: var(--openui-text-neutral-primary);
+}
+
+/* Cards sit flat on the window: a hairline and the panel fill, no shadow.
+   The lists run on past the window's foot and clip there. */
+.stats,
+.panel {
+  border: 1px solid var(--d-edge);
+  border-radius: 12px;
+  background: var(--d-panel);
+}
+
+/* Four figures in one strip, split by hairlines: the label, then the
+   value with its rate in a small chip of its tone; the 30 days as a short
+   line on the right. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 10px;
+}
+.stat {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 14px 12px;
+}
+.stat + .stat {
+  border-left: 1px solid var(--d-edge);
+}
+.statCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.statLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--openui-text-neutral-secondary);
+}
+.statValue {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--home-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+/* The rate: a soft chip in its tone, neutral grey for the total. */
+.statRate {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  font-family: var(--home-font-text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--openui-text-neutral-secondary);
+}
+.statRate[data-tone="failed"] {
+  background: color-mix(in srgb, var(--d-failed) 10%, transparent);
+  color: var(--d-failed);
+}
+.statRate[data-tone="recoverable"] {
+  background: color-mix(in srgb, var(--d-recoverable) 10%, transparent);
+  color: var(--d-recoverable);
+}
+.statRate[data-tone="recovered"] {
+  background: color-mix(in srgb, var(--d-recovered) 12%, transparent);
+  color: var(--d-recovered);
+}
+.stat .spark {
+  flex: 0 1 64px;
+  min-width: 0;
+  height: 26px;
+}
+
+.spark {
+  display: block;
+  overflow: visible;
+}
+
+/* The error types: one full-width panel, a table under its head. */
+.panel {
+  padding: 12px 16px 4px;
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+  margin-bottom: 6px;
+}
+.panelTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* One grid for the head and the rows: type, trend, errors, recovered,
+   rate, split. */
+.typesHead,
+.types li {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) 64px 76px 56px minmax(0, 1.2fr);
+  align-items: center;
+  column-gap: 20px;
+}
+.typesHead {
+  height: 28px;
+  border-bottom: 1px solid var(--d-edge);
+  font-size: 11.5px;
+  color: var(--openui-text-neutral-secondary);
+}
+.typesHead [data-col="num"],
+.typesHead [data-col="rate"] {
+  text-align: right;
+}
+
+.types {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.types li {
+  padding: 9px 0;
+}
+.types li + li {
+  border-top: 1px solid var(--d-edge);
+}
+.typeName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.typeIcon {
+  flex: none;
+  color: var(--openui-text-neutral-secondary);
+}
+.typeCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.typeCode {
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 12.5px;
+}
+.typeWhat {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.types .spark {
+  width: 100%;
+  height: 24px;
+}
+/* Figures, right-aligned and tabular; recovered in green, the rate in its
+   tone. */
+.num {
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.num[data-tone="recovered"] {
+  color: var(--d-recovered);
+}
+.num[data-tone="failed"] {
+  color: var(--d-failed);
+}
+/* The count's bar, scaled to the largest type, split into what was
+   repaired and what failed. */
+.track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+/* Solid in the series colour, with the charts' fine hatch over it. */
+.track > span {
+  flex-basis: 0;
+  border-radius: 2px;
+  background-color: currentColor;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(0, 0, 0, 0.2) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* Narrower windows: the figures drop their lines first, then the panels
+   stack, then the figures go two by two. */
+@container (max-width: 980px) {
+  .stat .spark {
+    display: none;
+  }
+}
+@container (max-width: 720px) {
+  .typesHead,
+  .types li {
+    grid-template-columns: minmax(0, 1fr) 56px 64px minmax(0, 0.8fr);
+  }
+  .typesHead [data-col="trend"],
+  .types [data-col="trend"],
+  .typesHead [data-col="rate"],
+  .types [data-col="rate"],
+  .typeWhat {
+    display: none;
+  }
+}
+@container (max-width: 520px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat {
+    padding: 10px 12px;
+  }
+  .stat:nth-child(3) {
+    border-left: 0;
+  }
+  .stat:nth-child(n + 3) {
+    border-top: 1px solid var(--d-edge);
+  }
+  .statValue {
+    font-size: 18px;
+  }
+  .segments {
+    display: none;
+  }
+}

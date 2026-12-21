@@ -69,13 +69,12 @@ describe("frontend tokens", () => {
     "allows another mint after a %s failure",
     async (failure) => {
       const fetch = vi.fn<typeof globalThis.fetch>();
-      if (failure === "http") fetch.mockResolvedValueOnce(json({}, 503));
+      if (failure === "http")
+        fetch.mockResolvedValueOnce(json({ error: { message: "no key" } }, 503));
       else fetch.mockRejectedValueOnce(new Error("offline"));
       fetch.mockResolvedValueOnce(mintResponse("recovered"));
       const tokens = createFrontendTokenManager({ mintUrl: "/api/token", fetch });
-      await expect(tokens.getToken()).rejects.toThrow(
-        failure === "http" ? "frontend-token mint failed: 503" : "offline",
-      );
+      await expect(tokens.getToken()).rejects.toThrow(failure === "http" ? "no key" : "offline");
       expect(await tokens.getToken()).toBe("recovered");
     },
   );

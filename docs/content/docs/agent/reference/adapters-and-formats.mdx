@@ -383,7 +383,7 @@ Wrapping Anthropic, or any provider with no bundled adapter? You have two paths:
 ### `agUIAdapter`
 
 ```ts
-import { agUIAdapter } from "@openuidev/react-ui";
+import { agUIAdapter, fetchLLM } from "@openuidev/react-ui";
 
 const llm = fetchLLM({ url: "/api/chat", streamAdapter: agUIAdapter() });
 ```
@@ -394,7 +394,7 @@ const llm = fetchLLM({ url: "/api/chat", streamAdapter: agUIAdapter() });
 ### `openAIAdapter`
 
 ```ts
-import { openAIAdapter } from "@openuidev/react-ui";
+import { fetchLLM, openAIAdapter, openAIMessageFormat } from "@openuidev/react-ui";
 
 const llm = fetchLLM({
   url: "/api/chat",
@@ -410,7 +410,7 @@ const llm = fetchLLM({
 ### `openAIReadableStreamAdapter`
 
 ```ts
-import { openAIReadableStreamAdapter } from "@openuidev/react-ui";
+import { fetchLLM, openAIMessageFormat, openAIReadableStreamAdapter } from "@openuidev/react-ui";
 
 const llm = fetchLLM({
   url: "/api/chat",
@@ -431,7 +431,11 @@ const llm = fetchLLM({
 ### `openAIResponsesAdapter`
 
 ```ts
-import { openAIResponsesAdapter } from "@openuidev/react-ui";
+import {
+  fetchLLM,
+  openAIConversationMessageFormat,
+  openAIResponsesAdapter,
+} from "@openuidev/react-ui";
 
 const llm = fetchLLM({
   url: "/api/chat",
@@ -603,10 +607,7 @@ import { langGraphMessageFormat } from "@openuidev/react-ui";
 ## Related
 
 <Cards>
-  <Card
-    title="AgentInterface props"
-    href="/docs/agent/reference/agentinterface-props"
-  >
+  <Card title="AgentInterface props" href="/docs/agent/reference/agentinterface-props">
     Where llm and storage are passed.
   </Card>
   <Card title="Conversations" href="/docs/agent/core-concepts/conversations">
@@ -614,4 +615,4 @@ import { langGraphMessageFormat } from "@openuidev/react-ui";
   </Card>
 </Cards>
 
-Integration overview: [AG-UI frontend: render AG-UI streams as generative UI](/integrations/ag-ui).
+See all [integrations](/docs/integrations).

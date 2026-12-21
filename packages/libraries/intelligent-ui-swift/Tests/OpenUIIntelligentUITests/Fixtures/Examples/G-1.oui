@@ -1,0 +1,2 @@
+// title: Groups rotated, moved and faded
+root = Svg([G([Rect(20, 20, 40, 40, "chart1")], "rotate(30 40 40)"), G([Circle(20, 40, 18, "chart2")], "translate(80 0)"), G([Rect(150, 20, 50, 40, "chart3"), SvgText("faded", 175, 45, 12, "ink", "middle")], null, 0.4)], "0 0 220 80", "Three groups")

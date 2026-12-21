@@ -67,7 +67,6 @@ describe("OpenUiRendererComponent render error handling", () => {
     expect(fixture.nativeElement.textContent).toContain("still here");
     expect(receivedErrors.at(-1)).toEqual([]);
 
-    const lastGoodElement = fixture.nativeElement.querySelector(".content");
     fixture.componentRef.setInput(
       "response",
       'root = MaybeCrash("must not replace good text", true)',
@@ -78,7 +77,8 @@ describe("OpenUiRendererComponent render error handling", () => {
 
     expect(fixture.nativeElement.textContent).toContain("still here");
     expect(fixture.nativeElement.textContent).not.toContain("must not replace good text");
-    expect(fixture.nativeElement.querySelector(".content")).toBe(lastGoodElement);
+    // The failed instance is discarded; a fresh one renders the last good element
+    expect(fixture.nativeElement.querySelector(".content")?.textContent).toBe("still here");
     expect(receivedErrors.at(-1)).toEqual([
       expect.objectContaining({
         source: "runtime",

@@ -35,6 +35,8 @@ export type ASTNode =
       mappedProps?: Record<string, ASTNode>;
       /** Set on an `@Name(...)` call whose name is not a built-in or action step. */
       fn?: true;
+      /** A component call's id: its statement's name, or `name.n` for the nth call inside it. */
+      componentId?: string;
     }
   | { k: "Str"; v: string }
   | { k: "Num"; v: number }
@@ -170,7 +172,7 @@ export interface CallNode {
 export type Statement =
   | { kind: "value"; id: string; expr: ASTNode }
   | { kind: "state"; id: string; init: ASTNode }
-  | { kind: "query"; id: string; call: CallNode; expr: ASTNode; deps?: string[] }
+  | { kind: "query"; id: string; call: CallNode; expr: ASTNode }
   | { kind: "mutation"; id: string; call: CallNode; expr: ASTNode };
 
 // {n: [1]} -> {k:"Obj", entries: [["n", {k:"Arr", els:[Num 1]}]]}

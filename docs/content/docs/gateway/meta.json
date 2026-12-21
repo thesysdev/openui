@@ -5,6 +5,7 @@
     "index",
     "generate-openui-lang",
     "authentication",
+    "conversations-from-server",
     "models",
     "reliability",
     "prompt-caching",
@@ -14,6 +15,8 @@
     "---APIs---",
     "api/chat-completions",
     "api/responses",
-    "api/conversations"
+    "api/conversations",
+    "api/web-search",
+    "api/image-search"
   ]
 }

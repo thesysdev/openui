@@ -20,13 +20,13 @@ const STEPS: CloudIntegrationStep[] = [
 
 const GATEWAY_EXAMPLE = `const client = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const response = await client.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system", content: generatePrompt({ thesys: true }) },
+    { role: "system", content: generatePrompt({ cloud: true }) },
     ...messages,
   ],
 });`;
@@ -46,7 +46,7 @@ export function IntegrateSection() {
         code={GATEWAY_EXAMPLE}
         highlightLines={[2, 6, 8]}
         codeLabel="OpenUI Gateway client configuration"
-        action={{ label: "Read integration guide", href: "/docs/openui-cloud/get-started" }}
+        action={{ label: "Read integration guide", href: "/docs/gateway/generate-openui-lang" }}
         titleSize="medium"
       />
     </section>

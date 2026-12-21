@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,16 +10,16 @@ import {
   Code,
   CreditCard,
   DeviceMobileCamera,
+  Lightning,
   Monitor,
   PlugsConnected,
   PresentationChart,
-  Users,
+  UsersThree,
   type Icon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
 import styles from "./site-primary-nav.module.css";
 
 type NavLeaf = {
@@ -26,6 +27,17 @@ type NavLeaf = {
   href: string;
   newTab?: boolean;
   badge?: string;
+  /* The product lockup's outlined chip after the title, as "OpenUI [Cloud]"
+     reads on the product pages. Unlike `badge`, it names which one, not
+     what's new about it. */
+  tag?: string;
+  /* The routes that light this link up, where they aren't just its href:
+     the home page matches only itself, and Cloud covers every /cloud page. */
+  match?: string;
+  exact?: true;
+  /* Sits at the header's end, beside the GitHub button, instead of in the
+     center nav. */
+  end?: true;
 };
 
 type NavDropdownChild = {
@@ -33,9 +45,9 @@ type NavDropdownChild = {
   href: string;
   description?: string;
   newTab?: boolean;
-  /* Preview art shown above the label in the desktop mega-menu, exported at 2x
-     from the menu design's own frames. Decorative — the adjacent title already
-     names the destination. */
+  /* Preview art shown above the label in the desktop mega-menu: a 3:2 SVG
+     drawing, one per theme. Decorative — the adjacent title already names the
+     destination. */
   preview?: { light: string; dark: string };
   /* Leading glyph for a "list" row, in its own square tile. Literal about
      the destination: a bug for Debug, a chart for Benchmarks. Unused by
@@ -66,6 +78,12 @@ type NavGroup = {
 
 type NavDropdown = {
   title: string;
+  /* The product lockup's chip after the title, as on a leaf: "OpenUI
+     [Cloud]" opens Cloud's products. */
+  tag?: string;
+  /* The routes that light the trigger up, where they aren't just its
+     children's: Cloud covers every /cloud page. */
+  match?: string;
   /* Card width for this menu, where the default track is wider than its cards
      need. Everything else about the card is shared, so the art keeps the same
      shape and only the scale changes. Defaults to CARD_TRACK. */
@@ -80,6 +98,12 @@ type NavDropdown = {
 } & ({ children: NavDropdownChild[]; groups?: never } | { groups: NavGroup[]; children?: never });
 
 export type NavItem = NavLeaf | NavDropdown;
+
+/* A menu's name, for keys and labels: its title and tag together, since
+   "OpenUI" alone names two things in the nav. */
+export function menuName(item: NavDropdown): string {
+  return item.tag ? `${item.title} ${item.tag}` : item.title;
+}
 
 /* Both shapes flattened, for the callers that only care about the destinations:
    the panel's width maths, the active-route test, and the mobile tray. */
@@ -107,8 +131,41 @@ function dropdownColumns(item: NavDropdown): NavGroup[][] {
 }
 
 export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
+  /* The two OpenUIs, side by side: the open source project (the home page)
+     and Cloud, the hosted products. */
+  { title: "OpenUI", ...SITE_NAV_LINKS.openui, tag: "OSS", exact: true },
+  {
+    title: "OpenUI",
+    tag: "Cloud",
+    match: "/cloud",
+    /* Smaller than the default track: two cards whose drawings read at a
+       glance, in a compact panel. */
+    cardTrack: 196,
+    /* The two hosted products, as cards: a simple drawing of each one's
+       idea (Reliability's errors turning into fixes, red to green;
+       Review's session ringed in blue, a note on it in the comment
+       bar), then its name and a line. */
+    children: [
+      {
+        title: "Reliability",
+        description: "Monitor, autofix, and debug the UI your agent generates.",
+        ...SITE_NAV_LINKS.cloud,
+        preview: { light: "/nav/reliability-light.svg", dark: "/nav/reliability-dark.svg" },
+      },
+      {
+        title: "Review",
+        description: "See every session, annotate answers, and trace model calls.",
+        ...SITE_NAV_LINKS.observability,
+        preview: {
+          light: "/nav/observability-light.svg",
+          dark: "/nav/observability-dark.svg",
+        },
+      },
+    ],
+  },
   { title: "Demos", ...SITE_NAV_LINKS.demos },
-  { title: "Documentation", ...SITE_NAV_LINKS.documentation },
+  { title: "Documentation", ...SITE_NAV_LINKS.documentation, end: true },
+  { title: "Dashboards", ...SITE_NAV_LINKS.dashboards },
   {
     title: "Resources",
     layout: "list",
@@ -121,6 +178,12 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
         label: "Demos",
         children: [
           {
+            title: "Sales Dashboard",
+            description: "Ask for a sales view and get a live dashboard over a Postgres database.",
+            ...SITE_NAV_LINKS.salesDashboard,
+            icon: PresentationChart,
+          },
+          {
             title: "Open Intelligent UI",
             description: "Interactive maps, images, and editable itineraries built with OpenUI.",
             ...SITE_NAV_LINKS.openIntelligentUi,
@@ -128,7 +191,8 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           },
           {
             title: "F1 Dashboard",
-            description: "Explore races, drivers, and teams with live standings and interactive charts.",
+            description:
+              "Explore races, drivers, and teams with live standings and interactive charts.",
             ...SITE_NAV_LINKS.f1Dashboard,
             icon: ChartPieSlice,
           },
@@ -138,17 +202,24 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
             ...SITE_NAV_LINKS.tripPlanner,
             icon: DeviceMobileCamera,
           },
-          {
-            title: "AI Dashboards",
-            description: "A demo built on GitHub data that answers with a dashboard",
-            ...SITE_NAV_LINKS.aiDashboards,
-            icon: ChartPieSlice,
-          },
         ],
       },
       {
         label: "Lab projects",
         children: [
+          {
+            title: "One-shot assistants",
+            description: "Assistants that respond as you type, with Intent-1",
+            ...SITE_NAV_LINKS.oneShotAssistants,
+            icon: Lightning,
+          },
+          {
+            title: "AppLess",
+            description: "An open-source concept for an OS without any apps",
+            ...SITE_NAV_LINKS.appless,
+            icon: DeviceMobileCamera,
+            tag: "New",
+          },
           {
             title: "OUI-1",
             description: "An open-weight model built to generate interfaces with OpenUI Lang.",
@@ -163,17 +234,11 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
             icon: Monitor,
           },
           {
-            title: "AppLess",
-            description: "An open-source concept for an OS without any apps",
-            ...SITE_NAV_LINKS.appless,
-            icon: DeviceMobileCamera,
-            tag: "New",
-          },
-          {
-            title: "By community",
-            description: "Tools, packages, plugins, and demos from the community",
-            ...SITE_NAV_LINKS.community,
-            icon: Users,
+            title: "Integrations",
+            description:
+              "How OpenUI integrates easily with your AI frameworks, UI libraries, SDKs etc.",
+            ...SITE_NAV_LINKS.integrations,
+            icon: PlugsConnected,
           },
         ],
       },
@@ -188,7 +253,7 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
           },
           {
             title: "Pricing",
-            description: "OpenUI, Gateway, and Observability pricing",
+            description: "OpenUI, Gateway, and Review pricing",
             ...SITE_NAV_LINKS.pricing,
             icon: CreditCard,
           },
@@ -200,11 +265,10 @@ export const PRIMARY_SITE_NAV_ITEMS: NavItem[] = [
             icon: Book,
           },
           {
-            title: "Integrations",
-            description:
-              "How OpenUI integrates easily with your AI frameworks, UI libraries, SDKs etc.",
-            ...SITE_NAV_LINKS.integrations,
-            icon: PlugsConnected,
+            title: "Champions",
+            description: "Meet the community members who help build and shape OpenUI.",
+            ...SITE_NAV_LINKS.champions,
+            icon: UsersThree,
           },
         ],
       },
@@ -273,8 +337,8 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
             src={child.preview.light}
             alt={`${child.title} preview`}
             aria-hidden="true"
-            width={852}
-            height={480}
+            width={576}
+            height={384}
             loading="lazy"
             draggable={false}
             className={`${styles.dropdownPreviewImage} ${styles.dropdownPreviewLight}`}
@@ -283,8 +347,8 @@ function renderBody(child: NavDropdownChild, layout: "cards" | "list") {
             src={child.preview.dark}
             alt={`${child.title} preview`}
             aria-hidden="true"
-            width={852}
-            height={480}
+            width={576}
+            height={384}
             loading="lazy"
             draggable={false}
             className={`${styles.dropdownPreviewImage} ${styles.dropdownPreviewDark}`}
@@ -448,7 +512,7 @@ export function SitePrimaryNav() {
     const content = contentRefs.current[active];
     const trigger = triggerRefs.current[active];
     const nav = navRef.current;
-    const item = DROPDOWNS.find((entry) => entry.title === active);
+    const item = DROPDOWNS.find((entry) => menuName(entry) === active);
     if (!content || !trigger || !nav || !item) return;
 
     const place = () => {
@@ -619,21 +683,25 @@ export function SitePrimaryNav() {
       }}
     >
       {PRIMARY_SITE_NAV_ITEMS.map((item) => {
+        if (!isNavDropdown(item) && item.end) return null;
         if (isNavDropdown(item)) {
           /* The home page is one of Product's cards, so a startsWith test on "/"
              would light Product up on every route. An exact match for it, prefix
              for the rest. */
-          const isActive = dropdownChildren(item).some((child) =>
-            child.href === "/" ? pathname === "/" : pathname.startsWith(child.href),
-          );
-          const isOpen = active === item.title;
+          const isActive = item.match
+            ? pathname.startsWith(item.match)
+            : dropdownChildren(item).some((child) =>
+                child.href === "/" ? pathname === "/" : pathname.startsWith(child.href),
+              );
+          const name = menuName(item);
+          const isOpen = active === name;
 
           return (
             <div
               className={styles.dropdown}
-              key={item.title}
+              key={name}
               onPointerEnter={() => {
-                setActive(item.title);
+                setActive(name);
                 cancelBannerClear();
                 setHovered(null);
               }}
@@ -646,18 +714,21 @@ export function SitePrimaryNav() {
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 ref={(node) => {
-                  triggerRefs.current[item.title] = node;
+                  triggerRefs.current[name] = node;
                 }}
-                onFocus={() => setActive(item.title)}
-                onClick={() => setActive(isOpen ? null : item.title)}
+                onFocus={() => setActive(name)}
+                onClick={() => setActive(isOpen ? null : name)}
               >
                 {item.title}
+                {item.tag && <span className={styles.tag}>{item.tag}</span>}
               </button>
             </div>
           );
         }
 
-        const isActive = pathname.startsWith(item.href);
+        const isActive = item.exact
+          ? pathname === item.href
+          : pathname.startsWith(item.match ?? item.href);
         const badge = "badge" in item ? item.badge : undefined;
 
         return (
@@ -670,6 +741,7 @@ export function SitePrimaryNav() {
             {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
             {item.title}
+            {item.tag && <span className={styles.tag}>{item.tag}</span>}
             {badge && <span className={styles.badge}>{badge}</span>}
           </Link>
         );
@@ -679,16 +751,16 @@ export function SitePrimaryNav() {
         {DROPDOWNS.map((item) => (
           <div
             className={styles.viewportContent}
-            key={item.title}
-            data-active={active === item.title ? "true" : "false"}
+            key={menuName(item)}
+            data-active={active === menuName(item) ? "true" : "false"}
             // Inactive menus stay mounted for measurement but must not be
             // reachable by pointer, screen reader, or tab order.
-            inert={active !== item.title}
+            inert={active !== menuName(item)}
             ref={(node) => {
-              contentRefs.current[item.title] = node;
+              contentRefs.current[menuName(item)] = node;
             }}
             role="menu"
-            aria-label={item.title}
+            aria-label={menuName(item)}
           >
             <div className={styles.columns}>
               {dropdownColumns(item).map((column) => (
@@ -748,5 +820,29 @@ export function SitePrimaryNav() {
         ))}
       </div>
     </nav>
+  );
+}
+
+/* The links marked `end`, for the header's end beside the GitHub button: the
+   center nav's own link, with its hover and active fill. */
+export function SiteEndNavLinks() {
+  const pathname = usePathname();
+  return (
+    <>
+      {PRIMARY_SITE_NAV_ITEMS.filter(
+        (item): item is NavLeaf => !isNavDropdown(item) && Boolean(item.end),
+      ).map((item) => (
+        <Link
+          key={item.href}
+          className={`${styles.link} ${
+            pathname.startsWith(item.href) ? styles.linkActive : ""
+          }`.trim()}
+          href={item.href}
+          {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          {item.title}
+        </Link>
+      ))}
+    </>
   );
 }

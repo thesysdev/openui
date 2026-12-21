@@ -1,0 +1,2 @@
+// title: A group label above its content
+root = Col([Label("Delivery address"), Text("12 Rua Augusta, Lisbon", "sm")], 1)

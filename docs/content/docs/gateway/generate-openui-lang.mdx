@@ -3,13 +3,11 @@ title: Generative UI Quickstart
 description: Generate validated OpenUI Lang through OpenUI Gateway.
 ---
 
+import { GatewayQuickstartDiagram } from "@/components/gateway-quickstart-diagram";
+
 OpenUI Gateway natively supports Generative UI with OpenUI Lang. It validates model output against your component library, corrects eligible errors as responses stream, and automatically retries requests with other providers when one is unavailable.
 
-<img
-  src="/images/openui-gateway-architecture.svg"
-  alt="A user request travels from an application through the highlighted OpenUI Gateway to a model provider. The corrected OpenUI Lang stream returns to a renderer."
-  className="not-prose my-8 h-auto w-full overflow-hidden rounded-2xl"
-/>
+<GatewayQuickstartDiagram />
 
 ## 1. Create a component library
 
@@ -37,9 +35,9 @@ npx @openuidev/cli@latest generate src/lib/openui.tsx --spec --out src/lib/openu
 
 The generated specification describes the available components and their properties. Regenerate it whenever the component library changes.
 
-## 3. Create an inference API key
+## 3. Create a server key
 
-Create an inference key in the [Thesys Console](https://console.thesys.dev/keys), then add it to your server environment:
+Create a server key in the [OpenUI Console](https://console.thesys.dev/keys), then add it to your server environment:
 
 ```bash
 THESYS_API_KEY=sk-th-your-key-here
@@ -58,11 +56,11 @@ import library from "./openui.spec.json";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const completion = await gateway.chat.completions.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   messages: [
     { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
@@ -78,11 +76,11 @@ import library from "./openui.spec.json";
 
 const gateway = new OpenAI({
   apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
+  baseURL: "https://api.thesys.dev/v1",
 });
 
 const response = await gateway.responses.create({
-  model: "openai/gpt-5",
+  model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
   instructions: generateSystemPrompt({ cloud: true, library }),
   stream: true,

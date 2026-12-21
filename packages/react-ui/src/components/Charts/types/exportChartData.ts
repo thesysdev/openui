@@ -6,7 +6,8 @@ export type ExportChartData = {
   data: {
     name: string;
     labels?: string[];
-    values?: number[];
+    /** `null` = no data for that category (an empty cell, not 0). */
+    values?: Array<number | null>;
     x?: number[];
     y?: number[];
   }[];

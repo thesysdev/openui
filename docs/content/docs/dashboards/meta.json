@@ -1,0 +1,23 @@
+{
+  "title": "Dashboards",
+  "root": true,
+  "pages": [
+    "index",
+    "quickstart",
+    "how-it-works",
+    "security",
+    "---Set up---",
+    "authentication",
+    "define-dashboards",
+    "connect-data",
+    "---Build---",
+    "generate",
+    "edit",
+    "render",
+    "list",
+    "sharing",
+    "manage-from-server",
+    "---Agent integration---",
+    "add-to-your-agent"
+  ]
+}

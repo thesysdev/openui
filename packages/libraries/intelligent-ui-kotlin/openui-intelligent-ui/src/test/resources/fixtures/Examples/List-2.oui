@@ -1,0 +1,3 @@
+// title: A timeline of items
+// note: timeline joins the markers with a line.
+root = Col([Title("Saturday", "md"), List([ListItem("Breakfast at the market", "Fresh bread and coffee", "8:00"), ListItem("Castle", "Tickets at the gate", "10:30"), ListItem("Lunch", null, "13:00", [Text("Grilled sardines by the river.", "sm")]), ListItem("Fado", "Book ahead", "21:00")], "none", true)], 3)

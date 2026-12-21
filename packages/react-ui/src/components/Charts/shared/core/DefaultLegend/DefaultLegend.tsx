@@ -3,6 +3,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import React, { memo, useCallback, useState } from "react";
 import { Button } from "../../../../Button";
 import { type LegendItem } from "../../../types";
+import { MISSING_VALUE_LABEL } from "../../../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../../../utils/constants";
 import { useDefaultLegend } from "./hooks/useDefaultLegend";
 
@@ -120,10 +121,16 @@ const DefaultLegend = memo(
                     <span className={`${CHART_CLASS_PREFIX}-chart-legend-item-label`}>
                       {item.label}
                     </span>
-                    {item.percentage !== undefined && (
+                    {item.missing ? (
                       <span className={`${CHART_CLASS_PREFIX}-chart-legend-item-percentage`}>
-                        {item.percentage.toFixed(1)}%
+                        {MISSING_VALUE_LABEL}
                       </span>
+                    ) : (
+                      item.percentage !== undefined && (
+                        <span className={`${CHART_CLASS_PREFIX}-chart-legend-item-percentage`}>
+                          {item.percentage.toFixed(1)}%
+                        </span>
+                      )
                     )}
                   </div>
                 </div>

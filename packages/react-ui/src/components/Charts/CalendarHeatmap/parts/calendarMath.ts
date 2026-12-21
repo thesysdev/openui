@@ -1,3 +1,4 @@
+import { toChartNumber } from "../../utils/chartValue";
 // Calendar-grid math for the GitHub-contributions-style CalendarHeatmap.
 // Pure; no React/DOM/d3.
 //
@@ -36,6 +37,8 @@ export interface CalendarCell {
   date: Date;
   value: number;
   ghost: boolean;
+  /** In the data but with no value: shown as "No data", not 0. */
+  missing?: boolean;
 }
 
 export interface CalendarGrid {
@@ -215,7 +218,7 @@ function isGhost(date: Date, displayWindow: DisplayWindow): boolean {
  * `ghost: true` and value 0. `weeks` counts columns either way.
  */
 export function buildCalendarGrid(
-  data: ReadonlyArray<{ date: Date | string; value: number }>,
+  data: ReadonlyArray<{ date: Date | string; value: number | null }>,
   opts: {
     range?: CalendarRange;
     weekStartDay: number;
@@ -227,10 +230,18 @@ export function buildCalendarGrid(
   const { start, end } = resolveWeekRange(normalizedDates, opts.range, weekStartDay);
   const weeks = weekCount(start, end, weekStartDay);
 
+  // Sum real values; a day with only missing values is "no data".
   const valueByDay = new Map<number, number>();
+  const missingDays = new Set<number>();
   for (const point of data) {
     const key = toLocalDate(point.date).getTime();
-    valueByDay.set(key, (valueByDay.get(key) ?? 0) + point.value);
+    const value = toChartNumber(point.value);
+    if (value === null) {
+      if (!valueByDay.has(key)) missingDays.add(key);
+      continue;
+    }
+    missingDays.delete(key);
+    valueByDay.set(key, (valueByDay.get(key) ?? 0) + value);
   }
 
   const displayWindow = resolveDisplayWindow(opts.range, normalizedDates, end);
@@ -247,6 +258,7 @@ export function buildCalendarGrid(
         date,
         value: valueByDay.get(date.getTime()) ?? 0,
         ghost,
+        ...(missingDays.has(date.getTime()) ? { missing: true } : {}),
       });
     }
   }

@@ -3,9 +3,9 @@ title: Autofix API
 description: Fix invalid OpenUI Lang from any model with one API call.
 ---
 
-The Autofix API repairs invalid OpenUI Lang after your model has generated it. Keep your existing model provider, inference setup, and agent framework. Send the conversation with the generation as the last assistant turn, and the API returns the repair result. You do not need to generate through Gateway's Chat Completions or Responses API.
+Autofix fixes broken OpenUI Lang from any model before users see it. Use it when you run your own inference and don't want requests to go through Gateway: keep your model provider, inference setup, and agent framework, and send a generation to Autofix only when it fails validation. Output that is already valid passes through unchanged.
 
-Use Autofix for correction after generation, or [Gateway](/docs/gateway) for model access with in-built correction.
+Send the conversation with the generation as the last assistant turn, and the API returns the repair result. If you use [Gateway](/docs/gateway), you don't need Autofix: it's already built in.
 
 **Endpoint:** `POST https://api.thesys.dev/v1/autofix`
 
@@ -24,37 +24,34 @@ flowchart LR
 
 ## Use the server package
 
-Import `createAutofix` from `@openuidev/server/openai` for Chat Completions or `@openuidev/server/vercel` for the Vercel AI SDK. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server.
+Create an `OpenUIClient` and call `openui.chat.createAutofix` for Chat Completions or `openui.ai.createAutofix` for the Vercel AI SDK. In Python, [`openui-server`](/docs/api-reference/server-python#autofix) has `openui.chat.create_autofix` for Chat Completions. Use the spec from `openui generate --spec` for the same library as your renderer. Keep the API key on the server: the client reads `THESYS_API_KEY`.
 
 ```ts title="lib/autofix.ts" tab="OpenAI" tab-group="autofix-sdk"
-import { createAutofix } from "@openuidev/server/openai";
+import { OpenUIClient } from "@openuidev/server";
 import library from "./openui.spec.json";
 
-export const autofix = createAutofix({
-  apiKey: process.env.THESYS_API_KEY!,
-  library,
-});
+const openui = new OpenUIClient();
+
+export const autofix = openui.chat.createAutofix({ library });
 ```
 
 ```ts title="lib/autofix.ts" tab="Vercel AI SDK" tab-group="autofix-sdk"
-import { createAutofix } from "@openuidev/server/vercel";
+import { OpenUIClient } from "@openuidev/server";
 import library from "./openui.spec.json";
 
-export const autofix = createAutofix({
-  apiKey: process.env.THESYS_API_KEY!,
-  library,
-});
+const openui = new OpenUIClient();
+
+export const autofix = openui.ai.createAutofix({ library });
 ```
 
 ```ts title="lib/autofix.ts" tab="Non-streaming" tab-group="autofix-sdk"
-import { createAutofix } from "@openuidev/server/openai";
-// import { createAutofix } from "@openuidev/server/vercel";
+import { OpenUIClient } from "@openuidev/server";
 import library from "./openui.spec.json";
 
-export const autofix = createAutofix({
-  apiKey: process.env.THESYS_API_KEY!,
-  library,
-});
+const openui = new OpenUIClient();
+
+export const autofix = openui.chat.createAutofix({ library });
+// export const autofix = openui.ai.createAutofix({ library });
 ```
 
 ```ts title="app/api/chat/route.ts" tab="OpenAI" tab-group="autofix-sdk"
@@ -70,9 +67,7 @@ export async function POST(request: Request) {
     { signal: request.signal },
   );
 
-  return autofix.completions
-    .stream({ stream: source, messages, signal: request.signal })
-    .toResponse();
+  return autofix.stream({ stream: source, messages, signal: request.signal }).toResponse();
 }
 ```
 
@@ -89,7 +84,7 @@ export async function POST(request: Request) {
     abortSignal: request.signal,
   });
 
-  return autofix.ai
+  return autofix
     .stream({
       stream: toUIMessageStream({ stream: result.stream }),
       signal: request.signal,
@@ -101,8 +96,7 @@ export async function POST(request: Request) {
 ```ts title="server.ts" tab="Non-streaming" tab-group="autofix-sdk"
 import { autofix } from "./lib/autofix";
 
-const result = await autofix.completions.fix({ generation, messages, signal });
-// const result = await autofix.ai.fix({ generation, messages, signal });
+const result = await autofix.fix({ generation, messages, signal });
 
 if (result.status === "fix_failed") {
   console.warn(result.unfixedErrors);
@@ -111,23 +105,81 @@ if (result.status === "fix_failed") {
 }
 ```
 
-OpenAI: return SSE for the frontend `openAIAdapter()`.
+```python title="app/autofix.py" tab="OpenAI" tab-group="autofix-sdk"
+import json
+
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()
+
+with open("openui.spec.json") as spec:
+    autofix = openui.chat.create_autofix(library=json.load(spec))
+```
+
+```python title="app/autofix.py" tab="Non-streaming" tab-group="autofix-sdk"
+import json
+
+from openui_server import OpenUIClient
+
+openui = OpenUIClient()
+
+with open("openui.spec.json") as spec:
+    autofix = openui.chat.create_autofix(library=json.load(spec))
+```
+
+```python title="app/main.py" tab="OpenAI" tab-group="autofix-sdk"
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from openai import OpenAI
+from pydantic import BaseModel
+
+from app.autofix import autofix
+
+app = FastAPI()
+model = OpenAI()
+
+
+class ChatRequest(BaseModel):
+    messages: list[dict]
+
+
+@app.post("/api/chat")
+def chat(body: ChatRequest):
+    source = model.chat.completions.create(model="gpt-5.5", messages=body.messages, stream=True)
+    fixed = autofix.stream(stream=source, messages=body.messages)
+    return StreamingResponse(fixed.sse(), media_type="text/event-stream")
+```
+
+```python title="app/server.py" tab="Non-streaming" tab-group="autofix-sdk"
+from app.autofix import autofix
+
+result = autofix.fix(generation=generation, messages=messages)
+
+if result.status == "fix_failed":
+    log.warning(result.unfixed_errors)
+else:
+    ...  # Render or persist result.content.
+```
+
+OpenAI: return SSE for the frontend `openAIAdapter()`. In Python, `sse()` gives it.
 
 Vercel: pass `toUIMessageStream({ stream: result.stream })`. `toResponse()` is the UI message SSE protocol used by `useChat`.
 
-Non-streaming: `generation` is the completed OpenUI text. Optional `messages` is the conversation before that generation. Use `completions.fix` or `ai.fix` to match the import.
+Non-streaming: `generation` is the completed OpenUI text. Optional `messages` is the conversation before that generation.
 
 ### Consume the stream
 
 Use either `chunks` or `toResponse()` once. `result` settles after that consumer finishes.
 
-| Member         | Purpose                                                                 |
-| -------------- | ----------------------------------------------------------------------- |
-| `chunks`       | Native SDK events, including any correction.                            |
-| `toResponse()` | SSE `Response` for the matching frontend.                               |
+| Member         | Purpose                                                                  |
+| -------------- | ------------------------------------------------------------------------ |
+| `chunks`       | Native SDK events, including any correction.                             |
+| `toResponse()` | SSE `Response` for the matching frontend.                                |
 | `result`       | Settled Autofix result. Persist `content` when present, not joined text. |
 
 `result` is `null` when Autofix did not run. A failed repair throws with `code: "fix_failed"`. Use `fix()` on the same helper when you already have completed text.
+
+In Python, `sse()` takes the place of `toResponse()`, and `result` is `None` when Autofix did not run. Python has no OpenUI Lang parser, so every UI generation goes to the API: a valid one comes back `already_valid` and is not charged.
 
 ## Call the API directly
 
@@ -371,7 +423,24 @@ Each entry in `fixed_errors` or `unfixed_errors` names one problem. `code` is al
 | `orphaned`          | A statement is defined but not reachable from `root`.                              |
 | `missing-root`      | The generation has no valid `root` statement.                                      |
 
-These are the same codes the OpenUI SDK reports in the browser, so an application can handle both with one path. See [Reliability Monitoring](/docs/reliability) for how they appear in the Thesys Console.
+These are the same codes the OpenUI SDK reports in the browser, so an application can handle both with one path. See [Monitor](/docs/reliability/dashboard) for how they appear in the OpenUI Console.
+
+## See what Autofix fixed
+
+The [OpenUI Console](https://console.thesys.dev/reliability?tab=autofix) shows how many errors Autofix recovered before users saw them, for Autofix on Gateway and calls to this API.
+
+Every error is one of two kinds:
+
+- **Recoverable:** the model produced a generation, but it's broken. For example, it uses a component that isn't in your library, or passes a value that doesn't match a component's schema. Autofix fixes these.
+- **Non-recoverable:** there's no generation to fix. For example, the account hit a limit, or the provider failed. Fix these in your request settings, limits, or provider setup. [Debug](/docs/reliability/debug) suggests what to change.
+
+You see what share of recoverable errors Autofix recovered, how that changes day to day, and which error types it fixes most.
+
+![Autofix results in the OpenUI Console: the share of recoverable errors recovered, and how errors split into recovered, not recovered, and non-recoverable](/images/reliability/autofix-recovery.png)
+
+Autofix requests also appear in [Monitor](/docs/reliability/dashboard) under the model name `openui/autofix`, with no Observability SDK to install. A successful fix uses the same error codes as a fix made during Gateway generation.
+
+Autofix only sees the generations you send it. To see your full failure rate, including generations that never needed a fix, also install the [Observability SDK](/docs/observability-sdk).
 
 ## Framing
 
@@ -399,13 +468,9 @@ Each call that runs a fix is charged a flat price from your credits. A generatio
 
 The endpoint returns the same error shape as the Chat Completions and Responses APIs.
 
-| Status | Type                    | When                                                                                                                                                                    |
-| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `invalid_request_error` | The first message is not a library turn, or its block is malformed; the last turn is not an assistant turn with a generation; a limit is passed; or `stream` is `true`. |
-| `401`  | `authentication_error`  | The API key is missing or invalid.                                                                                                                                      |
-| `429`  | `rate_limit_error`      | The organization has no credits, or billing is suspended.                                                                                                               |
-| `500`  | `internal_server_error` | The fixing model could not be reached. Nothing is charged.                                                                                                              |
-
-## Reliability Monitoring
-
-Autofix requests automatically appear in the [Reliability Monitoring](/docs/reliability) under the model name `openui/autofix`. **No Observability SDK** installation is required to track these requests. A successful fix counts as a sanitizer correction, with the same error codes as corrections made during Gateway generation.
+| Status | Type                    | When                                                                                                                                                                                                                             |
+| ------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `invalid_request_error` | The first message is not a library turn, or its block is malformed; the last turn is not an assistant turn with a generation; a limit is passed; or `stream` is `true`.                                                          |
+| `401`  | `authentication_error`  | The API key is missing or invalid.                                                                                                                                                                                               |
+| `429`  | `rate_limit_error`      | The organization has no credits, has reached a limit, or billing is suspended. The `message` names the Console page that fixes it: [Limits](https://console.thesys.dev/limits) or [Credits](https://console.thesys.dev/credits). |
+| `500`  | `internal_server_error` | The fixing model could not be reached. Nothing is charged.                                                                                                                                                                       |

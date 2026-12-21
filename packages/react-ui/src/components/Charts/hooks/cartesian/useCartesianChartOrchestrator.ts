@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from "react";
+import type { StackGroups } from "../../utils/stackGroups";
 
 import { buildContainerStyle } from "../../utils/buildContainerStyle";
 import { useChartData } from "../core/useChartData";
@@ -34,6 +35,7 @@ export interface UseCartesianChartOrchestratorParams<T extends ChartData> {
   stacked?: boolean;
   /** How stacked series combine (see `StackOffset`). */
   stackOffset?: StackOffset;
+  stackGroups?: StackGroups;
   /**
    * Y-tick-count hint. The chart also passes it to CartesianChartLayout for
    * YAxis/Grid rendering; here it makes the y-axis WIDTH measurement size the
@@ -73,6 +75,7 @@ export function useCartesianChartOrchestrator<T extends ChartData>({
   density,
   stacked,
   stackOffset,
+  stackGroups,
   yTickCount,
   labelShare,
 }: UseCartesianChartOrchestratorParams<T>): CartesianChartOrchestrator {
@@ -107,6 +110,7 @@ export function useCartesianChartOrchestrator<T extends ChartData>({
     density,
     stacked,
     stackOffset,
+    stackGroups,
     yTickCount,
     labelShare,
   });

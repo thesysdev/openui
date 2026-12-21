@@ -43,24 +43,6 @@
   background: rgba(10, 10, 10, 0.1);
 }
 
-.contact {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  /* On top of the section's own padding, so this block sits clear of both the
-     band's top edge and the product bands beneath it. */
-  margin-top: clamp(0.25rem, 0.75vw, 0.75rem);
-  margin-bottom: clamp(6rem, 12vw, 11rem);
-  text-align: center;
-}
-
-/* Typography and caption spacing come from the benchmark's SectionHeader. */
-.contactHeading {
-  width: 100%;
-  max-width: 46rem;
-}
-
 /* Mobile-only: match the feature-grid structure (borderless rows, title left,
    icon right, description collapses on tap) and clean type scale. */
 @media (max-width: 767px) {
@@ -77,8 +59,7 @@
 /* ------------------------------------------------------------------ */
 /* The --openui-text-* tokens resolve to near-WHITE in dark mode, so they cannot
    be used here — this inverted band has a LIGHT background and needs explicit
-   dark text. The section title + subtitle come from the shared SectionHeader
-   component (tone="dark"); they are re-colored in SectionHeader.module.css. */
+   dark text. */
 [data-theme="dark"] .section {
   background: #fff;
   color: #0a0a0a;
@@ -86,7 +67,6 @@
 [data-theme="dark"] .contactCta {
   background: var(--home-surface-raised);
   border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: var(--home-bevel);
   color: #0a0a0a;
   --bevel-badge-bg: #0a0a0a;
   --bevel-badge-fg: #fff;
@@ -150,7 +130,6 @@
   margin-top: 0.25rem;
   background: var(--home-surface-raised);
   border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: var(--home-bevel);
   color: #0a0a0a;
   --bevel-badge-bg: #0a0a0a;
   --bevel-badge-fg: #fff;
@@ -159,7 +138,6 @@
 [data-theme="dark"] .observabilityCta {
   background: #0a0a0a;
   border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: var(--home-bevel-on-dark);
   color: #fff;
   --bevel-badge-bg: #fff;
   --bevel-badge-fg: #0a0a0a;
@@ -257,14 +235,6 @@
 }
 
 @media (max-width: 767px) {
-  /* The band's own two product lockups already name Cloud, so on a phone this
-     heading is a third title in a row before any content. The section keeps
-     aria-labelledby pointing at it: a display:none element referenced that way
-     still supplies the accessible name. */
-  .contact {
-    display: none;
-  }
-
   .bandSeparator {
     margin-block: 2.75rem;
     /* Faded towards both ends, so it reads as a divider rather than a rule

@@ -1,0 +1,2 @@
+// title: A quotation and a callout
+root = Col([Quote("The best time to plant a tree was twenty years ago. The second best time is now.", "Proverb"), Quote("Tickets sell out by 10 AM in summer: book the day before.")], 3)

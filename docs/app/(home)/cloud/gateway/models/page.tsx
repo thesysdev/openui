@@ -5,6 +5,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import page from "./metadata";
+import { groupOf, loadModels, type Model, PROVIDERS } from "./models-data";
 import { FreeModelsTable, ModelsTable } from "./ModelsTable";
 import styles from "./page.module.css";
 
@@ -16,7 +17,9 @@ const PROVIDER_SECTIONS = [
   { group: "gemini", title: "Gemini" },
 ] as const;
 
-export default function GatewayModelsPage() {
+export default async function GatewayModelsPage() {
+  const models = await loadModels();
+
   return (
     <main className={styles.page}>
       <PageHero
@@ -35,9 +38,11 @@ export default function GatewayModelsPage() {
       />
 
       <div className={styles.content}>
-        <section className={styles.section}>
+        <section className={styles.section} id="free-models">
           <header className={styles.sectionHeader}>
-            <h2>Free models</h2>
+            <h2>
+              <a href="#free-models">Free models</a>
+            </h2>
             <p>
               These models are promotionally free. Gateway does not charge for their tokens, but
               each request still uses an API call from your plan. Free models are rate limited, and
@@ -45,21 +50,25 @@ export default function GatewayModelsPage() {
               be used for training.
             </p>
           </header>
-          <FreeModelsTable />
+          <FreeModelsTable initialModels={models} />
         </section>
 
         {PROVIDER_SECTIONS.map((p) => (
-          <section className={styles.section} key={p.group}>
+          <section className={styles.section} key={p.group} id={p.group}>
             <header className={styles.sectionHeader}>
-              <h2>{p.title}</h2>
+              <h2>
+                <a href={`#${p.group}`}>{p.title}</a>
+              </h2>
             </header>
-            <ModelsTable group={p.group} preview={5} pageSize={15} />
+            <ModelsTable group={p.group} preview={5} pageSize={15} initialModels={models} />
           </section>
         ))}
 
-        <section className={styles.section}>
+        <section className={styles.section} id="other-models">
           <header className={styles.sectionHeader}>
-            <h2>Other models</h2>
+            <h2>
+              <a href="#other-models">Other models</a>
+            </h2>
             <p>
               OpenUI Gateway serves third-party models from providers other than OpenAI, Anthropic,
               and Google Gemini through OpenRouter. To require{" "}
@@ -77,11 +86,61 @@ export default function GatewayModelsPage() {
               .
             </p>
           </header>
-          <ModelsTable group="other" />
+          <ModelsTable group="other" initialModels={models} />
         </section>
+
+        {models ? <AllModelIds models={models} /> : null}
       </div>
 
       <Footer />
     </main>
+  );
+}
+
+/**
+ * Every model ID as plain text. The tables above show a few rows per provider until expanded; this
+ * puts the whole list in the page's HTML, for scripts and coding agents that read the page without
+ * running it.
+ */
+function AllModelIds({ models }: { models: Model[] }) {
+  const groups = [
+    { group: "free", title: "Free" },
+    ...PROVIDERS.map((p) => ({ group: p.group, title: p.label })),
+    { group: "other", title: "Other" },
+  ].map(({ group, title }) => ({
+    title,
+    ids: models
+      .filter((m) => groupOf(m) === group)
+      .map((m) => m.id)
+      .sort(),
+  }));
+  const count = groups.reduce((n, g) => n + g.ids.length, 0);
+
+  return (
+    <section className={styles.section} id="all-model-ids">
+      <header className={styles.sectionHeader}>
+        <h2>
+          <a href="#all-model-ids">All model IDs</a>
+        </h2>
+        <p>
+          Every ID you can pass as <code>model</code>, as plain text for scripts and coding agents.
+        </p>
+      </header>
+      <details className={styles.allIds}>
+        <summary>Show all {count} model IDs</summary>
+        {groups.map((g) => (
+          <div key={g.title}>
+            <h3>{g.title}</h3>
+            <ul>
+              {g.ids.map((id) => (
+                <li key={id}>
+                  <code>{id}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
+    </section>
   );
 }

@@ -1,24 +1,54 @@
 ---
-title: Reliability Monitoring
-description: Find and understand OpenUI generation and rendering errors across production traffic.
+title: Reliability
+description: See every OpenUI error in production, fix it before users see it, and find what to change.
 ---
 
-Reliability Monitoring shows how often generated interfaces fail, which errors recur, and the generation associated with each failure, with insights into how to fix them. Use it to decide which components, prompt rules, or model choices need attention.
+Reliability finds the errors in the interfaces your agent generates in production, repairs them before users see them, and tells you what to change.
 
-![OpenUI Reliability Monitoring dashboard](/images/observability/reliability-dashboard.png)
+OpenUI is already the [most reliable format](/benchmarks/framework) for model-generated interfaces, but no format is error-free. A new model, a component update, a reworded prompt, or an untested request can break a generation. The request still succeeds, so nothing alerts you, and the user sees a broken interface.
 
-## Enable monitoring
+![Reliability in the OpenUI Console: suggested fixes, and one fix with its cause and the errors behind it](/images/reliability/errors-debug.png)
 
-How you connect depends on how you generate OpenUI Lang:
+## Connect your data
 
-| Generation path | Setup |
-| --------------- | ----- |
-| [Gateway](/docs/gateway) or [Autofix](/docs/autofix) | Monitoring is enabled automatically for generations and requests through these services. |
-| Your own inference without Autofix | Install the [Observability SDK](/docs/reliability/installation) to report errors from your application. |
+<Cards>
+  <Card title="Gateway" href="/docs/gateway">
+    Route your model requests through Gateway. Errors are tracked with nothing to install.
+  </Card>
+  <Card title="Autofix API" href="/docs/autofix">
+    Send generations to Autofix from your own inference.
+  </Card>
+  <Card title="Observability SDK" href="/docs/observability-sdk">
+    Install the SDK in your app to track every request.
+  </Card>
+</Cards>
 
-## Investigate failures
+## Find what breaks
 
-Open the [Reliability dashboard](https://console.thesys.dev/reliability) to review errors and inspect the generation associated with each occurrence.
+### Monitor
 
-- The [dashboard guide](/docs/reliability/dashboard) explains each view and the error details.
-- [Improve reliability](/docs/reliability/optimizing) shows how to turn recurring failures into changes to your components, prompts, and model selection.
+[Monitor](/docs/reliability/dashboard) records every error in the interfaces your agent generates, with the request behind it. These errors don't fail the request, so they never reach your logs or error tracking. For example, a response that uses a component you removed from your library still succeeds, and Monitor records it as `unknown-component`.
+
+### Debug
+
+[Debug](/docs/reliability/debug) groups recurring errors by cause and suggests a fix for each, ranked by how many errors it resolves. For example, hundreds of responses cut off at the same length become one fix: raise `max_tokens` for that model.
+
+## Fix it
+
+### Autofix
+
+[Autofix](/docs/autofix) is the line of defense between a broken generation and your users. It repairs broken generations as they stream, before they render, for any model. For example, when a model uses a component that isn't in your library, Autofix swaps in one that is.
+
+### Fix with agent
+
+[Fix with agent](/docs/reliability/debug#fix-with-your-agent) gives your coding agent a prompt with the cause of a fix and the errors behind it, so it can make the change in your code. For example, the prompt for a timeout fix names the endpoint, the model, and the timeout to raise.
+
+## FAQ
+
+<Accordions type="single">
+  <Accordion title="How much does it cost?">
+    Tracking is included through Gateway and the Observability SDK. On Gateway, Autofix is on by
+    default at no extra cost. The [Autofix API](/docs/autofix) is charged per fix, and only for
+    responses it fixes.
+  </Accordion>
+</Accordions>

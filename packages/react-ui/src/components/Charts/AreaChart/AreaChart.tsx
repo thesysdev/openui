@@ -16,7 +16,10 @@ import { findNearestDataIndex } from "../utils/mouseUtils";
 import { AreaSeries } from "./parts/AreaSeries";
 import { GradientDefs } from "./parts/GradientDefs";
 
+import type { ChartRow } from "../types";
+import { stackValues, toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import type { AreaChartData, AreaChartProps } from "./types";
 
 /**
@@ -46,7 +49,7 @@ export function AreaChart<T extends AreaChartData>(props: AreaChartProps<T>) {
 const AREA_STACK_OFFSET = "none";
 
 function AreaChartImpl<T extends AreaChartData>({
-  data,
+  data: rawData,
   categoryKey,
   customPalette,
   variant = "natural",
@@ -71,6 +74,7 @@ function AreaChartImpl<T extends AreaChartData>({
   activeDots = true,
   yTickCount,
 }: AreaChartProps<T>) {
+  const data = toChartData(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 
@@ -102,6 +106,11 @@ function AreaChartImpl<T extends AreaChartData>({
     orch.dimensions.widthOfGroup,
   );
   const stackedData = useStackedData(data, orch.data.dataKeys, stacked, AREA_STACK_OFFSET);
+  // Which stacked series have a value at each row (null when not stacked).
+  const stackDrawn = useMemo(
+    () => (stacked ? stackValues(data, orch.data.dataKeys).drawn : null),
+    [data, orch.data.dataKeys, stacked],
+  );
 
   // Unstacked series whose values are entirely <= 0 hang below the zero line —
   // flip their fill gradient so the strongest opacity stays at the data edge.
@@ -125,16 +134,21 @@ function AreaChartImpl<T extends AreaChartData>({
   );
 
   const getYValue = useCallback(
-    (_row: Record<string, string | number>, key: string, seriesIndex: number) => {
+    (row: ChartRow, key: string, seriesIndex: number) => {
+      // A missing value has no point on the line, so no hover dot.
+      const value = toChartNumber(row[key]);
+      if (value === null) return null;
       if (stackedData && orch.hover.hoveredIndex !== null) {
+        // Nor does a stacked series that isn't drawn at this row.
+        if (stackDrawn?.[orch.hover.hoveredIndex]?.[seriesIndex] === false) return null;
         const series = stackedData[seriesIndex];
         const point = series?.[orch.hover.hoveredIndex];
         // The running total after this series — the edge its line is drawn on.
         return point ? point[1] : 0;
       }
-      return Number(_row[key]) || 0;
+      return value;
     },
-    [stackedData, orch.hover.hoveredIndex],
+    [stackedData, stackDrawn, orch.hover.hoveredIndex],
   );
 
   const findIndex = useCallback((mouseX: number) => findNearestDataIndex(xScale, mouseX), [xScale]);
@@ -189,6 +203,7 @@ function AreaChartImpl<T extends AreaChartData>({
             yScale={yScale}
             variant={variant}
             stackedData={stackedData}
+            stackDrawn={stackDrawn}
             categoryKey={orch.data.catKey}
             transformedKeys={orch.data.transformedKeys}
             colors={orch.data.colorMap}

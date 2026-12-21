@@ -1,6 +1,8 @@
 "use client";
 
 import { captureCreateCliCommandCopied } from "@/lib/analytics";
+import { SITE_NAV_LINKS } from "@/lib/site-nav-links";
+import { useHydrated } from "@/lib/use-hydrated";
 import { ArrowRight } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -8,14 +10,6 @@ import { ClipboardCommandButton, PillLink } from "../../components/Button/Button
 import { DEFAULT_GITHUB_REPO_URL, GitHubButton } from "../../components/GitHubButton/GitHubButton";
 import { PLATFORMS } from "../../components/PlatformLogos";
 import styles from "./HeroSection.module.css";
-
-function capturePrimaryHeroCliCopy(command: string) {
-  captureCreateCliCommandCopied(command, { source: "homepage_hero", interaction: "primary" });
-}
-
-function captureDropdownHeroCliCopy(command: string) {
-  captureCreateCliCommandCopied(command, { source: "homepage_hero", interaction: "dropdown" });
-}
 
 export const heroStyles = styles;
 
@@ -43,7 +37,9 @@ function commandVariants(command: string): CommandVariant[] {
   const runner = COMMAND_RUNNERS.find(({ prefix }) => command.startsWith(`${prefix} `));
   if (!runner) return [];
   const spec = command.slice(runner.prefix.length + 1);
-  return COMMAND_RUNNERS.map(({ id, prefix }) => ({
+  // The first menu row overlays the trigger, so it must copy the same runner.
+  const orderedRunners = [runner, ...COMMAND_RUNNERS.filter((item) => item.id !== runner.id)];
+  return orderedRunners.map(({ id, prefix }) => ({
     id,
     command: `${prefix} ${spec}`,
     runner: prefix,
@@ -90,7 +86,17 @@ function TrailingArrow() {
 
 const COPY_TOAST_MS = 1800;
 
-export function NpmButton({ className = "", command }: { className?: string; command: string }) {
+export function NpmButton({
+  className = "",
+  command,
+  analyticsSource = "homepage_hero",
+  fade = false,
+}: {
+  fade?: boolean;
+  className?: string;
+  command: string;
+  analyticsSource?: string;
+}) {
   const [showToast, setShowToast] = useState(false);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,8 +123,10 @@ export function NpmButton({ className = "", command }: { className?: string; com
     <div className={styles.npmButtonWrapper}>
       <ClipboardCommandButton
         command={command}
-        onCopySuccess={capturePrimaryHeroCliCopy}
-        className={`${styles.npmButton} ${className}`.trim()}
+        onCopySuccess={(value) =>
+          captureCreateCliCommandCopied(value, { source: analyticsSource, interaction: "primary" })
+        }
+        className={`${styles.npmButton} ${fade ? styles.commandFade : ""} ${className}`.trim()}
         iconContainerClassName={styles.npmIconBadge}
         copyIconColor="currentColor"
         onCopyChange={handleCopyChange}
@@ -147,12 +155,18 @@ export function NpmButton({ className = "", command }: { className?: string; com
 // A command pill that reveals a dropdown of package-manager variants on hover or
 // focus. Clicking the trigger or any row copies that command and closes the
 // menu. Fully isolated (`.command*` classes), so it affects no other button.
-function CommandDropdownButton({
+export function CommandDropdownButton({
   command,
-  variants,
+  variants = commandVariants(command),
+  analyticsSource = "homepage_hero",
+  className = "",
+  fade = false,
 }: {
+  fade?: boolean;
   command: string;
-  variants: CommandVariant[];
+  variants?: CommandVariant[];
+  analyticsSource?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const runner =
@@ -160,7 +174,7 @@ function CommandDropdownButton({
 
   return (
     <div
-      className={`${styles.commandDropdown} ${open ? styles.commandDropdownOpen : ""}`.trim()}
+      className={`${styles.commandDropdown} ${open ? styles.commandDropdownOpen : ""} ${fade ? styles.commandFade : ""} ${className}`.trim()}
       // Hover-controlled only: copying can briefly move focus, so a focus/blur
       // close would shut the menu on click. Mouse-leave is the sole close.
       onMouseEnter={() => setOpen(true)}
@@ -168,7 +182,9 @@ function CommandDropdownButton({
     >
       <ClipboardCommandButton
         command={command}
-        onCopySuccess={capturePrimaryHeroCliCopy}
+        onCopySuccess={(value) =>
+          captureCreateCliCommandCopied(value, { source: analyticsSource, interaction: "primary" })
+        }
         className={styles.commandTrigger}
         iconContainerClassName={styles.commandTriggerBadge}
         copyIconColor="currentColor"
@@ -189,7 +205,12 @@ function CommandDropdownButton({
             <ClipboardCommandButton
               key={variant.id}
               command={variant.command}
-              onCopySuccess={captureDropdownHeroCliCopy}
+              onCopySuccess={(value) =>
+                captureCreateCliCommandCopied(value, {
+                  source: analyticsSource,
+                  interaction: "dropdown",
+                })
+              }
               className={styles.commandMenuItem}
               iconContainerClassName={styles.commandMenuItemIcon}
               copyIconColor="currentColor"
@@ -257,7 +278,7 @@ function DesktopPlaygroundButton({ className = "" }: { className?: string }) {
 function MobilePlaygroundButton({ className = "" }: { className?: string }) {
   return (
     <PillLink
-      href="/demo/github"
+      href={SITE_NAV_LINKS.salesDashboard.href}
       className={`${styles.mobilePlaygroundButton} ${className}`.trim()}
       arrow={<TrailingArrow />}
     >
@@ -330,6 +351,7 @@ function DesktopHero({
   secondaryCommandLabel,
   commandSlot,
   commandTrailing,
+  proofSlot,
   compact,
   align,
   smallSubtitle,
@@ -350,6 +372,8 @@ function DesktopHero({
   commandSlot?: ReactNode;
   /* Rendered beside the command button, inside its row. */
   commandTrailing?: ReactNode;
+  /* A short proof line under the CTAs. */
+  proofSlot?: ReactNode;
   compact: boolean;
   align: "center" | "left";
   smallSubtitle: boolean;
@@ -396,6 +420,8 @@ function DesktopHero({
           </p>
         </div>
 
+        {proofSlot && <div className={styles.desktopProof}>{proofSlot}</div>}
+
         <div
           className={`${styles.desktopCtaStack} ${
             !hasSecondaryCta ? styles.desktopCtaStackShadowRoom : ""
@@ -404,6 +430,10 @@ function DesktopHero({
           {isLeft && githubRepoUrl && <DesktopGithubStarButton href={githubRepoUrl} />}
           {showCommand && (
             <div className={styles.commandGroup}>
+              {/* Sits inside the command group so it lines up with the command
+                  rather than with the CTA stack around it; the primary CTA
+                  leads, the command follows. */}
+              {commandTrailing}
               {commandSlot ? (
                 commandSlot
               ) : (
@@ -415,9 +445,6 @@ function DesktopHero({
                   )}
                 </div>
               )}
-              {/* Sits inside the command group so it lines up with the command
-                  rather than with the CTA stack around it. */}
-              {commandTrailing}
             </div>
           )}
           {showPlaygroundButton && <DesktopPlaygroundButton />}
@@ -444,6 +471,7 @@ function MobileHero({
   secondaryCommandLabel,
   commandSlot,
   commandTrailing,
+  proofSlot,
   compact,
   smallSubtitle,
   showCommand,
@@ -470,6 +498,8 @@ function MobileHero({
   commandSlot?: ReactNode;
   /* Rendered beside the command button, inside its row. */
   commandTrailing?: ReactNode;
+  /* A short proof line under the CTAs. */
+  proofSlot?: ReactNode;
   compact: boolean;
   smallSubtitle: boolean;
   showCommand: boolean;
@@ -558,6 +588,7 @@ function MobileHero({
         )}
         {showPlaygroundButton && <MobilePlaygroundButton className={styles.mobileCtaButtonWidth} />}
       </div>
+      {proofSlot && <div className={styles.mobileProof}>{proofSlot}</div>}
 
       {/* Mobile hero image */}
       {showPreview && (
@@ -693,6 +724,7 @@ export function HeroSection({
   secondaryCommandLabel,
   commandSlot,
   commandTrailing,
+  proofSlot,
   compact = false,
   align = "center",
   smallSubtitle = false,
@@ -734,6 +766,8 @@ export function HeroSection({
   commandSlot?: ReactNode;
   /* Rendered beside the command button, inside its row. */
   commandTrailing?: ReactNode;
+  /* A short proof line under the CTAs. */
+  proofSlot?: ReactNode;
   compact?: boolean;
   /** Horizontal alignment of the desktop hero content (default "center"). */
   align?: "center" | "left";
@@ -782,8 +816,7 @@ export function HeroSection({
   desktopFromTablet?: boolean;
 } = {}) {
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   const theme: HeroTheme = mounted && resolvedTheme === "dark" ? "dark" : "light";
   const resolvedTightDesktopSpacing = tightDesktopSpacing ?? smallSubtitle;
 
@@ -800,6 +833,7 @@ export function HeroSection({
         secondaryCommandLabel={secondaryCommandLabel}
         commandSlot={commandSlot}
         commandTrailing={commandTrailing}
+        proofSlot={proofSlot}
         compact={compact}
         align={align}
         smallSubtitle={smallSubtitle}
@@ -821,6 +855,7 @@ export function HeroSection({
         secondaryCommandLabel={secondaryCommandLabel}
         commandSlot={commandSlot}
         commandTrailing={commandTrailing}
+        proofSlot={proofSlot}
         compact={compact}
         smallSubtitle={smallSubtitle}
         showCommand={showCommand}

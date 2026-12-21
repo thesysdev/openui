@@ -1,0 +1,357 @@
+{
+  "root": "Box",
+  "components": {
+    "Box": {
+      "signature": "Box(children: (Node)[], background?: Color, at?: Point, in?: string, trigger?: string | (Node)[])",
+      "description": "A box."
+    },
+    "Text": {
+      "signature": "Text(text: string | Icon[], color?: Color)",
+      "description": "Text or children."
+    },
+    "Icon": {
+      "signature": "Icon(name: string)",
+      "description": "An icon."
+    },
+    "Input": {
+      "signature": "Input(name: string, value?: $binding<string | number>)",
+      "description": "An input."
+    }
+  },
+  "functions": {
+    "Pick": {
+      "signature": "Pick(in: string, limit?: number, key: string) → string | number",
+      "description": "Picks."
+    },
+    "Stats": {
+      "signature": "Stats(values: number[]) → Record<string, number>",
+      "description": "Stats."
+    },
+    "Where": {
+      "signature": "Where(id: string) → {x: number, y?: number}",
+      "description": "Where."
+    },
+    "Half": {
+      "signature": "Half(x: number) → number",
+      "description": "Halves."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Box": {
+        "$ref": "#/$defs/Box"
+      },
+      "Text": {
+        "$ref": "#/$defs/Text"
+      },
+      "Icon": {
+        "$ref": "#/$defs/Icon"
+      },
+      "Input": {
+        "$ref": "#/$defs/Input"
+      }
+    },
+    "required": [
+      "Box",
+      "Text",
+      "Icon",
+      "Input"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Box": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Node"
+            }
+          },
+          "background": {
+            "$ref": "#/$defs/Color"
+          },
+          "at": {
+            "$ref": "#/$defs/Point"
+          },
+          "in": {
+            "type": "string"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Node"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "id": "Box",
+        "description": "A box."
+      },
+      "Node": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Text"
+          },
+          {
+            "$ref": "#/$defs/Icon"
+          }
+        ],
+        "id": "Node"
+      },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Icon"
+                }
+              }
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/Color"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "id": "Text",
+        "description": "Text or children."
+      },
+      "Icon": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "id": "Icon",
+        "description": "An icon."
+      },
+      "Color": {
+        "type": "string",
+        "enum": [
+          "red",
+          "dark-green"
+        ],
+        "id": "Color"
+      },
+      "Point": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false,
+        "id": "Point"
+      },
+      "Input": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "id": "Input",
+        "description": "An input."
+      }
+    },
+    "functions": {
+      "Pick": {
+        "description": "Picks.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "number"
+            },
+            "key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "in",
+            "key"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "Stats": {
+        "description": "Stats.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "values"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "Where": {
+        "description": "Where.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Half": {
+        "description": "Halves.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "find_places",
+      "description": "Find places.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "What to look for."
+          },
+          "limit": {
+            "type": "number",
+            "description": "At most this many."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

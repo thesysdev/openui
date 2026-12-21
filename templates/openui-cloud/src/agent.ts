@@ -2,13 +2,16 @@ import { tool } from "@langchain/core/tools";
 import { StateSchema } from "@langchain/langgraph";
 import { ChatOpenAI } from "@langchain/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
-import { storeLangGraphHistory } from "@openuidev/server/langgraph";
 import { createAgent, createMiddleware } from "langchain";
 import { z } from "zod";
 import librarySpec from "./generated/spec.json";
 import { requiredEnv } from "./lib/env";
 import { DEFAULT_MODEL } from "./lib/models";
+import { openui } from "./lib/openui";
 import { executeGetWeather, getWeatherTool } from "./lib/tools/get-weather";
+
+// The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
+const { promptOptions, ...library } = librarySpec;
 
 const getWeather = tool(
   async ({ location }, config) =>
@@ -22,6 +25,10 @@ const getWeather = tool(
   },
 );
 
+const searchTools = Object.values(openui.search.tools()).map((t) =>
+  tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema }),
+);
+
 const CloudAgentState = new StateSchema({
   conversationId: z.string(),
   turnStart: z.number().int().nonnegative(),
@@ -33,8 +40,9 @@ function cloudModel(model: string) {
     model,
     apiKey: requiredEnv("THESYS_API_KEY"),
     streaming: true,
+    modelKwargs: { reasoning_effort: "low" },
     useResponsesApi: false,
-    configuration: { baseURL: "https://api.thesys.dev/v1/embed" },
+    configuration: { baseURL: "https://api.thesys.dev/v1" },
   });
 }
 
@@ -53,19 +61,18 @@ const persistTurn = createMiddleware({
   afterAgent: async (state) => {
     // Save the completed turn in one call: new user message, assistant messages,
     // tool calls, and tool results. Exclude all replayed history.
-    await storeLangGraphHistory({
-      apiKey: requiredEnv("THESYS_API_KEY"),
-      conversationId: state.conversationId,
-      messages: state.messages.slice(state.turnStart),
-    });
+    await openui.langgraph.conversations.items.create(
+      state.conversationId,
+      state.messages.slice(state.turnStart),
+    );
   },
 });
 
 /** LangGraph owns the tool loop; OpenUI Cloud provides Chat Completions. */
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
-  tools: [getWeather],
-  systemPrompt: generateSystemPrompt({ cloud: true, library: librarySpec }),
+  tools: [getWeather, ...searchTools],
+  systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],
 });

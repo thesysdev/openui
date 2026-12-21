@@ -19,6 +19,8 @@
 .section {
   display: grid;
   gap: 1.25rem;
+  /* Keeps #anchor targets clear of the sticky site header. */
+  scroll-margin-top: 6rem;
 }
 
 .sectionHeader {
@@ -48,6 +50,15 @@
   color: var(--openui-text-neutral-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.sectionHeader h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sectionHeader h2 a:hover {
+  text-decoration: underline;
 }
 
 .sectionHeader code {
@@ -458,5 +469,31 @@
 
   .status {
     flex-basis: 100%;
+  }
+}
+
+.allIds summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.allIds h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.allIds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 2rem;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 640px) {
+  .allIds ul {
+    columns: 1;
   }
 }

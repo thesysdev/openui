@@ -13,11 +13,16 @@
 //   3. Peer-floor rule: a breaking bump targets a package that others declare
 //      as an internal peerDependency, and those dependents' package.json files
 //      are untouched in this PR — their bounded peer windows may need moving.
+//   4. Python parity: a Python SDK (a package with a pyproject.toml) has a
+//      private package.json that changesets versions in a fixed group with its
+//      npm twin, so a change to one side's source should usually come with the
+//      same change on the other.
 //
 // This intentionally approximates `changeset version` (fixed groups, cascades
 // through workspace:-protocol runtime dependencies). If config options beyond
-// `fixed` start being used (ignore lists, linked groups), revisit whether to
-// swap the model for @changesets/assemble-release-plan.
+// `fixed` start being used (linked groups, or ignoring a package modeled here;
+// today only the docs app is ignored), revisit whether to swap the model for
+// @changesets/assemble-release-plan.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 
@@ -48,6 +53,7 @@ const main = () => {
     }
     packages.set(manifest.name, {
       dir,
+      python: existsSync(`packages/${dir}/pyproject.toml`),
       version: manifest.version,
       dependencies: manifest.dependencies ?? {},
       peerDependencies: manifest.peerDependencies ?? {},
@@ -177,6 +183,23 @@ const main = () => {
           `but ${manifestPath} is untouched in this PR. Confirm compatibility or move the peer window in this PR.`,
       );
     }
+  }
+
+  // 4. Python parity: the public code changed on one side only. The npm twin is
+  // the other member of the Python package's fixed group.
+  for (const [name, pkg] of packages) {
+    const twin = pkg.python && groupOf(name).find((member) => member !== name);
+    if (!twin) continue;
+    const npmSrc = `packages/${packages.get(twin)?.dir}/src/`;
+    const pySrc = `packages/${pkg.dir}/src/`;
+    const npmChanged = changedFiles.some((f) => f.startsWith(npmSrc) && !/\.test\.ts$/.test(f));
+    const pyChanged = changedFiles.some((f) => f.startsWith(pySrc));
+    if (npmChanged === pyChanged) continue;
+    const [changed, untouched] = npmChanged ? [npmSrc, pySrc] : [pySrc, npmSrc];
+    warnings.push(
+      `\`${changed}\` changed but \`${untouched}\` didn't. \`${twin}\` and \`${name}\` ` +
+        "release together at one version: make the same change on the other side, unless it's internal to one.",
+    );
   }
 
   report(

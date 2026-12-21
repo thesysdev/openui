@@ -23,7 +23,7 @@ interface CalendarCellsProps {
   animationDuration: number;
   onCellMouseMove: (event: React.MouseEvent, cell: CalendarLeveledCell) => void;
   onCellMouseLeave: () => void;
-  onClick?: (date: Date, value: number) => void;
+  onClick?: (date: Date, value: number | null) => void;
 }
 
 /** Per-row opacity multiplier: a flat number, an indexed array, or 1. */
@@ -63,7 +63,7 @@ export function CalendarCells({
 }: CalendarCellsProps) {
   const handleClick = useCallback(
     (cell: CalendarLeveledCell) => {
-      onClick?.(cell.date, cell.value);
+      onClick?.(cell.date, cell.missing ? null : cell.value);
     },
     [onClick],
   );
@@ -82,6 +82,7 @@ export function CalendarCells({
           // via CSS on level-hover (no per-cell JS style churn).
           `${classPrefix}-cell--level-${cell.level}`,
           cell.ghost ? `${classPrefix}-cell--ghost` : "",
+          cell.missing ? `${classPrefix}-cell--missing` : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -98,7 +99,8 @@ export function CalendarCells({
             rx={CELL_RADIUS}
             fillOpacity={opacity !== 1 ? opacity : undefined}
             style={{
-              fill: levelFills[cell.level],
+              // A day with no data takes the muted empty fill from CSS.
+              fill: cell.missing ? undefined : levelFills[cell.level],
               animationDelay,
               cursor: onClick ? "pointer" : undefined,
             }}

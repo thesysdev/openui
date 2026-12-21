@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { z } from "zod/v4";
-import Renderer from "../Renderer.vue";
+import { Renderer } from "../Renderer.js";
 import { createLibrary, defineComponent } from "../library.js";
 
 // Dummy renderer — never actually renders DOM, used for parser/callback tests

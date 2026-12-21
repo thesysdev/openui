@@ -1,38 +1,36 @@
 ---
-title: Dashboard
-description: Find recurring OpenUI errors and inspect affected generations in Reliability Monitoring.
+title: Monitor
+description: See every OpenUI error in production, what happened to it, and the request behind it.
 ---
 
-Open the [Reliability dashboard](https://console.thesys.dev/reliability) to understand how generated interfaces behave across real requests. Tracking is automatic for Gateway generations and Autofix requests. For other generation paths, follow [Setup](/docs/reliability/installation) to connect the Observability SDK.
+A broken generation doesn't fail the request, so your logs and error tracking never see it. Monitor records every error in the [OpenUI Console](https://console.thesys.dev/reliability?tab=errors), with its outcome and the request behind it.
 
-Use the dashboard to answer three questions:
+## Track your error rate
 
-1. **How often does generation fail?** Track the share of responses with OpenUI parsing, validation, or rendering errors.
-2. **What fails repeatedly?** Group failures by error kind to identify components, schemas, prompt rules, or model choices that need attention.
-3. **Which generations were affected?** Inspect the context attached to an event so the failure can be reproduced in development.
+Monitor shows how many errors happened and what share of requests they affected, day by day. Check it after every change to a model, a prompt, or a component: a spike right after a release points at the change. Break errors down by model, component, or error type to see where they come from.
 
-## Reliability dashboard
+![Monitor in the OpenUI Console: errors per day, the share of requests they affected, and the list of errors](/images/reliability/monitor-errors.png)
 
-![OpenUI Reliability dashboard showing successful requests, errors over time, and errors grouped by category](/images/observability/reliability-dashboard.png)
+## Know what reached users
 
-The dashboard summarizes the percentage of requests rendered successfully, the total number of requests, and the number of errors for the selected time period. The timeline shows when errors occurred, making spikes and changes in reliability easier to identify.
+Every error has an outcome:
 
-Errors are also grouped by category, with their share, count, and most recent occurrence. Use this breakdown to find the failure types affecting the most generations and decide what to investigate first.
+- **Recovered:** the generation was broken, and Autofix fixed it before it reached the user.
+- **Not recovered:** the generation was broken, and the fix failed, so the user saw the broken interface.
+- **Non-recoverable:** there was no generation to fix, such as when a request hit a rate limit or the provider failed.
 
-## Inspect an error category
+Not recovered and non-recoverable errors are the ones your users saw. Start there.
 
-Select an error category to open a sidebar with every occurrence in the chosen time range.
+## Trace an error to its cause
 
-![Error category sidebar showing its occurrence timeline and affected renders](/images/observability/error-category-list.png)
+Open any error to follow the request behind it step by step: the model's generation, the Autofix step, and how long each took, with each step's input and output. For a fixed generation, you see what was wrong, the broken output, and the fixed one.
 
-The timeline shows when the error occurred and helps reveal whether it is isolated or recurring. The list below identifies each affected render with the number of errors, related error codes, occurrence time. Use these details to narrow when the issue started occuring.
+![An error opened in the OpenUI Console: the request timeline, and what happened in the Autofix step, with its input and output](/images/reliability/monitor-error-trace.png)
 
-## Inspect a single occurrence
+To fix the cause, hand the error to your coding agent. See [Fix with your agent](/docs/reliability/debug#fix-with-your-agent).
 
-Click on an error occurance to inspect the errors associated with a specific generated interface.
+## Error codes
 
-![Error occurrence sidebar showing its timestamp, stream ID, generated output, and individual errors](/images/observability/single-error.png)
+Errors in the generated OpenUI Lang use the same codes as Autofix, such as `unknown-component`, `type-mismatch`, `unresolved`, and `orphaned`. See [Error codes](/docs/autofix#error-codes).
 
-The detail view shows when the occurrence was recorded, and the generated OpenUI Lang that caused the failure. Each error includes a code, a readable explanation, and relevant details such as the component or statement involved.
-
-See [Improve reliability](/docs/reliability/optimizing) for a repeatable improvement loop.
+Errors outside the generation have namespaced codes that say where to look, such as `rate-limited:free-model-limit`, `rate-limited:billing-limit`, and `provider-error:provider-server-error`.

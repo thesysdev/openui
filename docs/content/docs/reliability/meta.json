@@ -1,10 +1,11 @@
 {
-  "title": "Reliability Monitoring",
+  "title": "Reliability",
   "root": true,
   "pages": [
     "[Introduction](/docs/reliability)",
     "installation",
-    "dashboard",
-    "optimizing"
+    "[Monitor](/docs/reliability/dashboard)",
+    "[Autofix](/docs/autofix)",
+    "debug"
   ]
 }

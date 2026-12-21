@@ -44,7 +44,7 @@ In this cookbook, you'll learn how to:
 The example finds stays anywhere in the world through [trivago's public MCP server](https://mcp.trivago.com/docs), which compares prices across booking sites and needs no API key. Every search returns real hotels with live prices for the requested dates, guest ratings, amenities, a photo, and a link to book. There is nothing to download or host: the only key you need is for OpenUI Gateway. The assistant never takes payment. Its last step opens the stay on trivago, where the person picks a booking site and books there.
 
 <div className="bg-[rgba(0,0,0,0.05)] dark:bg-gray-900 rounded-2xl flex p-2">
-  <video
+  <LazyVideo
     src="/videos/cookbooks/booking-assistant.mp4"
     aria-label="The booking assistant turning a request for a 4-star hotel in Midtown Manhattan into a prefilled form, adding stars and must-haves, showing stays with photos and live prices, and reviewing a stay before continuing to book it on Expedia"
     playsInline
@@ -100,7 +100,7 @@ Configure `THESYS_API_KEY` from the [Thesys Console](https://console.thesys.dev/
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and try a starter. A search takes about ten seconds, most of it on trivago's side. The default model is `openai/gpt-5.5`; use `OPENUI_MODEL` to select another supported [Gateway model](/docs/gateway/models).
+Open `http://localhost:3000` and try a starter. A search takes about ten seconds, most of it on trivago's side. The default model is `openai/gpt-5.5`; use `OPENUI_MODEL` to select another supported [Gateway model](/docs/gateway/models).
 
 ## Build it step by step
 
@@ -256,7 +256,7 @@ Chat Completions does not store conversations, so the chat route loads each thre
 
 <Callout type="info" title="Thread storage">
 
-`useOpenuiCloudStorage()` keeps the thread list in Gateway, and the chat route saves each turn, tool calls included, with [`storeChatCompletionHistory()`](/docs/api-reference/server#conversation-history), so threads and their messages stay after a reload.
+`useOpenuiCloudStorage()` keeps the thread list in Gateway, and the chat route saves each turn, tool calls included, to its [Gateway conversation](/docs/gateway/conversations-from-server), so threads and their messages stay after a reload.
 
 </Callout>
 
@@ -294,7 +294,7 @@ This example runs locally without authentication. Before deploying it, add [auth
 - [`@openuidev/react-headless`](/docs/api-reference/react-headless): `fetchLLM()`, `openAIReadableStreamAdapter()`, and `useOpenuiCloudStorage()`, which the example imports through `@openuidev/react-ui`.
 - [`@openuidev/react-lang`](/docs/api-reference/react-lang): `createLibrary()` and `defineComponent()`.
 - [`@openuidev/lang-core`](/docs/openui-lang/system-prompts): `generateSystemPrompt()`.
-- [`@openuidev/server`](/docs/api-reference/server#conversation-history): `storeChatCompletionHistory()`.
+- [`@openuidev/server`](/docs/gateway/conversations-from-server): saves each turn to the thread's Gateway conversation.
 - [`@openuidev/cli`](/docs/api-reference/cli): `openui generate`.
 - [OpenAI SDK](https://github.com/openai/openai-node): `runTools()` and `toReadableStream()`.
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk): the Streamable HTTP client that calls trivago's MCP server.

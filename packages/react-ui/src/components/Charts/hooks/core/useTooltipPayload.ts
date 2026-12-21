@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { TooltipItem } from "../../shared/core/PortalTooltip/ChartTooltip";
 import type { ChartData } from "../../types";
+import { MISSING_VALUE_LABEL, toChartNumber } from "../../utils/chartValue";
 
 export interface TooltipPayload {
   label: string;
@@ -45,7 +46,7 @@ export function useTooltipPayload<T extends ChartData>(
       label: String(row[catKey]),
       items: dataKeys.map((key) => ({
         name: key,
-        value: Number(row[key]) || 0,
+        value: toChartNumber(row[key]) ?? MISSING_VALUE_LABEL,
         color: chartConfig[key]?.color ?? "#000",
       })),
     };

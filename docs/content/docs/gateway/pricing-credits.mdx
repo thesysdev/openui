@@ -3,7 +3,7 @@ title: Pricing
 description: Understand Gateway plans, API call charges, model usage, and BYOK.
 ---
 
-**Gateway charges no markup on model tokens.** You pay the provider's list price on a pay-as-you-go basis. Purchased Gateway Credits are used automatically as requests are processed.
+**Gateway charges no markup on model tokens.** You pay the provider's list price on a pay-as-you-go basis. Purchased Gateway credits are used automatically as requests are processed.
 
 Every generated response also uses one API call from your plan.
 
@@ -23,8 +23,8 @@ Annual billing saves up to 20%.
 | Additional features              | BYOK, style customization, and popular models | Everything in Free | Everything in Build, plus SSO/SAML         | Self-hosting, VPC deployment, compliance, and usage controls |
 
 <Callout type="info">
-  Select models are available with no LLM token cost. These models are limited to approximately
-  100 calls per day and 3,000 calls per month, and request data may be used for training.
+  Select models are available with no LLM token cost. These models are limited to approximately 100
+  calls per day and 3,000 calls per month, and request data may be used for training.
 </Callout>
 
 Paid models use zero data retention.
@@ -40,11 +40,25 @@ Model usage is billed at the provider's rates without markup. The Gateway API an
 
 ### Autofix API
 
-An [Autofix API](/docs/autofix) call that runs a fix costs a flat $0.02, deducted from your Gateway Credits. It does not use a plan API call. A generation that is already valid is free.
+An [Autofix API](/docs/autofix) call that runs a fix costs a flat $0.02, deducted from your Gateway credits. It does not use a plan API call. A generation that is already valid is free.
+
+### Web Search API
+
+Every organization gets 200 free web searches each calendar month (UTC), on every plan. After that, a [Web Search API](/docs/gateway/api/web-search) call costs Exa's price without markup, currently $0.007, deducted from your Gateway credits. It does not use a plan API call. A failed call is free.
+
+### Image Search API
+
+Every organization gets 200 free image searches each calendar month (UTC), on every plan. After that, an [Image Search API](/docs/gateway/api/image-search) call costs a flat $0.005, deducted from your Gateway credits. It does not use a plan API call. A failed call is free.
+
+### Hosted Tools
+
+Web search and image search in [Hosted Tools](/docs/gateway/api/responses/hosted-tools) use the same free monthly searches, and cost the same per search after them. A model can run several searches in one response, and each search counts.
+
+The [Limits](https://console.thesys.dev/limits) page shows how many free searches are left this month.
 
 ### Finding model pricing
 
-Model prices vary by provider and model. View the latest rates on the [Thesys pricing page](https://www.thesys.dev/pricing), including:
+Model prices vary by provider and model. View the latest rates on the [Gateway models page](/cloud/gateway/models), including:
 
 - Input tokens per 1 million tokens
 - Output tokens per 1 million tokens
@@ -56,3 +70,19 @@ Model prices vary by provider and model. View the latest rates on the [Thesys pr
 Gateway supports [Bring Your Own Key](/docs/gateway/byok) on every plan. When a provider key is configured, Gateway uses it for requests to that provider, and the provider bills model usage directly to your account without an additional Gateway markup.
 
 Your Gateway plan's API call limits and additional-call rates still apply. Requests to providers without a configured key use managed inference.
+
+A provider key pays for model inference only. [Autofix API](/docs/autofix) calls, and web and image searches past the free monthly searches, are always deducted from your Gateway credits.
+
+## Manage your plan in the Console
+
+Organization admins manage billing in the [OpenUI Console](https://console.thesys.dev):
+
+| Page                                                            | Use it to                                                             |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Plans](https://console.thesys.dev/plans)                       | Compare plans and upgrade or change yours                             |
+| [Credits](https://console.thesys.dev/credits)                   | Buy credits, turn on auto top-up, and set a monthly spend limit       |
+| [Limits](https://console.thesys.dev/limits)                     | See every limit, how much of it is used, and when it resets           |
+| [Plans & Billing](https://console.thesys.dev/plans-and-billing) | See your current plan, invoices, billing details, and payment methods |
+| [BYOK](https://console.thesys.dev/byok)                         | Add your own provider keys                                            |
+
+When a request is refused for billing, Gateway answers `429` and the error `message` names the page that fixes it.

@@ -1,0 +1,3 @@
+// title: Outline and soft cards
+// note: Card's default is an outline panel; soft is a filled panel for summaries.
+root = Col([Card([Title("Outline card", "md"), Text("The default: a panel with a border.", "sm")]), Card([Title("Soft card", "md"), Text("A filled panel, for summaries.", "sm"), Row([Caption("Readers today"), Spacer(), Text("12,480", "md", null, "semibold", false, false, true)], 2)], "soft"), Card([Text("A tight card: gap 1, padding 2.", "sm")], "outline", 1, 2)], 3)

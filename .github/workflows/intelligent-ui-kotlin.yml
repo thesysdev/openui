@@ -1,0 +1,66 @@
+name: Kotlin Intelligent UI
+
+# packages/libraries/intelligent-ui-kotlin: build, tests, the public API check and the spec export. It
+# builds on packages/kotlin-lang (an included build), so a change there runs it too. No device or
+# emulator: :openui-intelligent-ui is an Android library built with the runner's Android SDK, and its
+# tests run on the JVM with Robolectric (which downloads its Android runtime jar from Maven Central).
+# No Node, no secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/libraries/intelligent-ui-kotlin/**"
+      - "packages/kotlin-lang/**"
+      - ".github/workflows/intelligent-ui-kotlin.yml"
+  pull_request:
+    paths:
+      - "packages/libraries/intelligent-ui-kotlin/**"
+      - "packages/kotlin-lang/**"
+      - ".github/workflows/intelligent-ui-kotlin.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: intelligent-ui-kotlin-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK platform 37 and build-tools 36.0.0
+        # In the runner's preinstalled SDK ($ANDROID_HOME); compileSdk is 37, AGP 9.5.3's build tools are 36.0.0.
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      - name: Build and test
+        working-directory: packages/libraries/intelligent-ui-kotlin
+        run: ./gradlew build
+      - name: Public API check
+        working-directory: packages/libraries/intelligent-ui-kotlin
+        # Also part of `build` (check); a separate step so an API change is named in the run. After an
+        # intended change, `./gradlew apiDump` and commit openui-intelligent-ui/api.
+        run: ./gradlew apiCheck
+      - name: Export the library spec
+        working-directory: packages/libraries/intelligent-ui-kotlin
+        run: ./gradlew :openui-intelligent-ui:openuiExportSpec
+      - name: Publish to a local repository
+        working-directory: packages/libraries/intelligent-ui-kotlin
+        # The runtime and its Gradle plugin first, as a consumer's repository would have them.
+        run: |
+          (cd ../../kotlin-lang && ./gradlew publishAllToLocalRepository -Popenui.localRepo="$RUNNER_TEMP/openui-repo")
+          ./gradlew publishAllToLocalRepository -Popenui.localRepo="$RUNNER_TEMP/openui-repo"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intelligent-ui-kotlin-test-reports
+          path: packages/libraries/intelligent-ui-kotlin/*/build/reports/tests
+          if-no-files-found: ignore

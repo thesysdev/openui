@@ -1,45 +1,34 @@
-import { createLibrary, defineComponent } from "@openuidev/angular-lang";
-import { z } from "zod/v4";
-import {
-  BarChartComponent,
-  CalloutComponent,
-  ChecklistComponent,
-  ChoiceFormComponent,
-  DataTableComponent,
-  FollowUpsComponent,
-  HeadingComponent,
-  MetricsComponent,
-  ParagraphComponent,
-  ResponseComponent,
-} from "./components";
-import { definitions } from "./schema";
+import { createLibrary } from "@openuidev/angular-lang";
+import { Button } from "./components/button";
+import { Callout } from "./components/callout";
+import { Card } from "./components/card";
+import { Chart } from "./components/chart";
+import { Form } from "./components/form";
+import { Input } from "./components/input";
+import { Row } from "./components/row";
+import { Select } from "./components/select";
+import { Stack } from "./components/stack";
+import { Stat } from "./components/stat";
+import { Table } from "./components/table";
+import { Textarea } from "./components/textarea";
+import { TextContent } from "./components/text-content";
 
-const renderers = {
-  Heading: HeadingComponent,
-  Paragraph: ParagraphComponent,
-  Metrics: MetricsComponent,
-  BarChart: BarChartComponent,
-  DataTable: DataTableComponent,
-  Callout: CalloutComponent,
-  Checklist: ChecklistComponent,
-  FollowUps: FollowUpsComponent,
-  ChoiceForm: ChoiceFormComponent,
-};
-const blocks = Object.entries(definitions).map(([name, definition]) =>
-  defineComponent<z.ZodObject>({
-    name,
-    ...definition,
-    component: renderers[name as keyof typeof renderers],
-  }),
-);
-const Response = defineComponent({
-  name: "Response",
-  description: "Root container for every assistant message.",
-  props: z.object({ children: z.array(z.union(blocks.map((block) => block.ref))) }),
-  component: ResponseComponent,
-});
+// The components the model may use, in prompt order.
 export const library = createLibrary({
-  id: "angular-agent-chat",
-  root: "Response",
-  components: [Response, ...blocks],
+  root: "Stack",
+  components: [
+    Stack,
+    Row,
+    Card,
+    TextContent,
+    Callout,
+    Stat,
+    Table,
+    Chart,
+    Form,
+    Input,
+    Select,
+    Textarea,
+    Button,
+  ],
 });

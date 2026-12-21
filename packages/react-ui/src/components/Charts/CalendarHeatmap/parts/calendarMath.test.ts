@@ -263,3 +263,42 @@ describe("formatCalendarTooltipDate", () => {
     expect(formatCalendarTooltipDate(new Date(2026, 0, 20))).toBe("January 20th 2026 · Tuesday");
   });
 });
+
+describe("buildCalendarGrid with missing values", () => {
+  const cellFor = (grid: CalendarGrid, day: number) =>
+    grid.cells.find((c) => c.date.getDate() === day && c.date.getMonth() === 0 && !c.ghost);
+
+  it("a day whose value is null is marked missing (not a 0 day)", () => {
+    const grid = buildCalendarGrid(
+      [
+        { date: "2026-01-05", value: 3 },
+        { date: "2026-01-06", value: null },
+        { date: "2026-01-07", value: 0 },
+        { date: "2026-01-09", value: 1 },
+      ],
+      { weekStartDay: 0, hideGhostCells: false },
+    );
+    expect(cellFor(grid, 5)).toMatchObject({ value: 3 });
+    expect(cellFor(grid, 5)!.missing).toBeUndefined();
+    expect(cellFor(grid, 6)).toMatchObject({ value: 0, missing: true });
+    // A real 0 and a day that isn't in the data at all stay 0 days.
+    expect(cellFor(grid, 7)!.missing).toBeUndefined();
+    expect(cellFor(grid, 8)!.missing).toBeUndefined();
+  });
+
+  it("a day with a null and a real value counts the real value", () => {
+    const grid = buildCalendarGrid(
+      [
+        { date: "2026-01-06", value: null },
+        { date: "2026-01-06", value: 4 },
+        { date: "2026-01-09", value: 2 },
+        { date: "2026-01-09", value: null },
+      ],
+      { weekStartDay: 0, hideGhostCells: false },
+    );
+    expect(cellFor(grid, 6)).toMatchObject({ value: 4 });
+    expect(cellFor(grid, 6)!.missing).toBeUndefined();
+    expect(cellFor(grid, 9)).toMatchObject({ value: 2 });
+    expect(cellFor(grid, 9)!.missing).toBeUndefined();
+  });
+});

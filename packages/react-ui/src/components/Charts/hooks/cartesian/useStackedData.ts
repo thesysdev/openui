@@ -1,10 +1,11 @@
 import type { Series } from "d3-shape";
 import { stack, stackOffsetNone, stackOrderNone } from "d3-shape";
 import { useMemo } from "react";
-import type { ChartData } from "../../types";
+import type { ChartData, ChartRow } from "../../types";
+import { stackValues } from "../../utils/chartValue";
 import type { StackOffset } from "../../utils/yDomain";
 
-export type StackedData = Series<Record<string, string | number>, string>[];
+export type StackedData = Series<ChartRow, string>[];
 
 /**
  * d3's stackOffsetDiverging with ONE change: zero-value segments ride the
@@ -17,7 +18,7 @@ export type StackedData = Series<Record<string, string | number>, string>[];
  * stack up from zero, negatives stack down.
  */
 export const stackOffsetDivergingZeroPreserving = (
-  series: Series<Record<string, string | number>, string>[],
+  series: Series<ChartRow, string>[],
   order: Iterable<number>,
 ): void => {
   const orderArr = Array.from(order);
@@ -54,8 +55,12 @@ export const useStackedData = (
   return useMemo(() => {
     if (!stacked || dataKeys.length === 0) return null;
 
-    const stackGenerator = stack<Record<string, string | number>>()
+    // A missing value adds 0 (never NaN, which breaks the running total).
+    const { values } = stackValues(data, dataKeys);
+    const column = new Map(dataKeys.map((key, k) => [key, k]));
+    const stackGenerator = stack<ChartRow>()
       .keys(dataKeys)
+      .value((_row, key, i) => values[i]?.[column.get(key)!] ?? 0)
       .order(stackOrderNone)
       .offset(stackOffset === "none" ? stackOffsetNone : stackOffsetDivergingZeroPreserving);
 

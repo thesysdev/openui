@@ -1,0 +1,275 @@
+/* Two cards side by side: the API and the app. Each is a white card on the
+   white hero shell, so a hairline carries the edge. Copy on top, the window
+   below, cut by the card's bottom edge. The whole card is one link; its
+   button shows on hover (see .cta). */
+.fork {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 4rem auto 0;
+}
+
+.card {
+  /* One inset for the copy and the window, so their left edges line up. */
+  --fork-pad: 32px;
+  /* The card's colour; the hover fade below is made from it. */
+  --fork-bg: var(--openui-foreground);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--home-hairline);
+  border-radius: 16px;
+  background: var(--fork-bg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* No shadow on the card. Hover: a slightly stronger edge, the card grows a
+   little, and the button rises in. */
+.card:hover {
+  border-color: rgba(0, 0, 0, 0.16);
+}
+
+[data-theme="dark"] .card:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    transform: scale(1.02);
+  }
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--openui-text-neutral-primary);
+  outline-offset: 2px;
+}
+
+/* The copy. The body takes the card's spare height, so when one card's copy
+   wraps to more lines the windows below still line up across the pair. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--fork-pad) var(--fork-pad) 0;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The chips above the title, in one row. */
+.chips {
+  display: flex;
+  align-self: flex-start;
+  gap: 4px;
+}
+
+/* Sits above the title, naming which path the card is: an outline in the
+   text colour, no fill. 20px tall, border included. */
+.chip {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--openui-text-neutral-primary);
+  border-radius: 6px;
+  font-family: var(--home-font-text);
+  font-size: var(--home-label-size);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--openui-text-neutral-primary);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--home-font-text);
+  font-size: var(--home-heading-size);
+  font-weight: 500;
+  line-height: var(--home-heading-leading);
+  letter-spacing: var(--home-heading-tracking);
+  color: var(--openui-text-neutral-primary);
+}
+
+.description {
+  margin: 0;
+  font-family: var(--home-font-text);
+  font-size: var(--home-body-size);
+  line-height: var(--home-body-leading);
+  color: var(--openui-text-neutral-secondary);
+}
+
+/* The window's stage. Its height follows the card's width, so the window is
+   always taller than the stage and the card's bottom edge always cuts it. */
+.media {
+  position: relative;
+  flex: none;
+  aspect-ratio: 2.5;
+  margin-top: 32px;
+}
+
+/* The white rim: 8px around the screen, inset like the copy. Its radius is
+   concentric with the screen's own corner (~7px at this size) plus the rim. */
+.frame {
+  position: absolute;
+  top: 0;
+  left: var(--fork-pad);
+  right: var(--fork-pad);
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 14px;
+  /* Plain white, held by a hairline and a subtle drop shadow. */
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px -8px rgba(0, 0, 0, 0.08);
+}
+
+/* A soft shadow behind the window, darkest at the bottom and fading out
+   toward the top. */
+.frame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8% -24px 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0));
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .frame {
+  background: #222223;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 8px 24px -8px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .frame::before {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+}
+
+/* A soft fade of the card's own colour up from the bottom edge, over the
+   window and behind the button, so the button reads clearly. Shows with the
+   button. */
+.card::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 120px;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--fork-bg) 88%, transparent),
+    color-mix(in srgb, var(--fork-bg) 0%, transparent)
+  );
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+/* The button, at the bottom centre over the window. Hidden at rest on
+   pointer devices; it rises in on hover or keyboard focus. (".card .cta" so
+   these beat the button's own phone sizing.) */
+.card .cta {
+  position: absolute;
+  z-index: 2;
+  bottom: 24px;
+  left: 50%;
+  /* Placed from the centre, it would otherwise wrap at half the card. */
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 200ms ease,
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (hover: hover) {
+  .card::after {
+    opacity: 0;
+  }
+
+  .card:hover::after,
+  .card:focus-visible::after {
+    opacity: 1;
+  }
+
+  .card .cta {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+
+  .card:hover .cta,
+  .card:focus-visible .cta {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+[data-theme="dark"] .card {
+  --fork-bg: #0e0e0e;
+}
+
+/* The offer: no outline, just the gift and the words, in the green of the
+   observability hero's "Free during early access" line (lifted on dark the
+   same way). The clear border keeps it the chips' 20px height. */
+.chip.offer {
+  padding-inline: 4px;
+  border-color: transparent;
+  color: #049156;
+}
+
+[data-theme="dark"] .chip.offer {
+  color: #3ecf8e;
+}
+
+/* Tablets: the same two columns, a step tighter. */
+@media (max-width: 1023px) {
+  .card {
+    --fork-pad: 24px;
+  }
+}
+
+/* Phones: the cards stack; each keeps copy, button, then window. */
+@media (max-width: 767px) {
+  .fork {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 2rem;
+  }
+
+  .card {
+    --fork-pad: 16px;
+  }
+
+  .body {
+    align-items: stretch;
+    padding-top: 20px;
+  }
+
+  .media {
+    margin-top: 24px;
+  }
+
+  /* Centred and only as wide as its label, as on desktop, so it covers
+     little of the window. (Undoes the button's own full-width phone size.) */
+  .card .cta {
+    bottom: 16px;
+    width: auto;
+    max-width: none;
+  }
+}

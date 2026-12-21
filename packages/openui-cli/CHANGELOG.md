@@ -1,5 +1,65 @@
 # @openuidev/cli
 
+## 0.6.6
+
+### Patch Changes
+
+- [#1986](https://github.com/thesysdev/openui/pull/1986) [`7391a9a`](https://github.com/thesysdev/openui/commit/7391a9a838258f6c74f9d10654955184bfc8ed60) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - When `openui create` runs from a coding agent and no API key was added, its closing message tells the agent to run `generate-api-key` itself in the background and to ask the user to approve the sign-in tab.
+
+## 0.6.5
+
+### Patch Changes
+
+- [#1966](https://github.com/thesysdev/openui/pull/1966) [`2a30ca8`](https://github.com/thesysdev/openui/commit/2a30ca8c85444f273eed3ba756c50d343e5a08b8) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `generate-api-key` runs when a coding agent is detected on your own machine: the browser sign-in opens for you, and the key is written to `.env` without being printed. In CI, over SSH, on Linux without a display, or with no terminal and no agent, it still stops with the "run this in a terminal" message. `openui create` accepts the same project name as an argument and with `--name`.
+
+## 0.6.4
+
+### Patch Changes
+
+- [#1868](https://github.com/thesysdev/openui/pull/1868) [`41b22dd`](https://github.com/thesysdev/openui/commit/41b22dd83c86d4745ef11a7e20262d50be08acba) Thanks [@ankit-thesys](https://github.com/ankit-thesys)! - Keep `openui create` running while it waits to retry. Report local Git failures without a network warning, skip retries for permanent HTTP errors, and identify failures writing the project's environment file after sign-in.
+
+## 0.6.3
+
+### Patch Changes
+
+- [#1583](https://github.com/thesysdev/openui/pull/1583) [`fe9171c`](https://github.com/thesysdev/openui/commit/fe9171c769cafa2d0ac9606d856e210d87782140) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `setup-agent` no longer adds a refresh-note comment to `AGENTS.md`. The refresh command now lives at the end of the OpenUI skill itself.
+
+- [#1584](https://github.com/thesysdev/openui/pull/1584) [`7864d61`](https://github.com/thesysdev/openui/commit/7864d615c5feac91e244daf4205992f42f497d63) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `openui create` usage analytics now record why sign-in was skipped, which prompt a cancel came from, how long the catalog and template or example clones take, and when the dev server is ready. The create funnel's existing steps are unchanged.
+
+- [#1574](https://github.com/thesysdev/openui/pull/1574) [`4fd85e4`](https://github.com/thesysdev/openui/commit/4fd85e4c8b9b42feb579763c7f07ef857aaf9f09) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `openui create` now signs you in as the last step, after scaffolding and installing: press any key to generate an API key, or `Esc` to finish without one and add it later with `generate-api-key`. A `THESYS_API_KEY` already exported in your shell skips sign-in.
+
+## 0.6.2
+
+### Patch Changes
+
+- [#1569](https://github.com/thesysdev/openui/pull/1569) [`c67cfc7`](https://github.com/thesysdev/openui/commit/c67cfc71a09ecc5bf0a0f34edb21eb4d428eed47) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `openui create --example` now installs dependencies and, in a terminal with an API key set, starts the development server, like the default template. Examples with several apps still print per-app steps.
+
+## 0.6.1
+
+### Patch Changes
+
+- [#1499](https://github.com/thesysdev/openui/pull/1499) [`6fbaf91`](https://github.com/thesysdev/openui/commit/6fbaf91fb31fa3ad4008718540ca2fe24eb4d60c) Thanks [@devin-ai-integration](https://github.com/apps/devin-ai-integration)! - The CLI and lang-core now read and write the shared `~/.config/openui/telemetry.json` through one module. The file is written atomically and only when something in it changed, so the two packages no longer overwrite each other's fields ([#1475](https://github.com/thesysdev/openui/pull/1475)).
+
+## 0.6.0
+
+### Minor Changes
+
+- [#1384](https://github.com/thesysdev/openui/pull/1384) [`da58df6`](https://github.com/thesysdev/openui/commit/da58df6a98b3a224e2f4cbae9557d48b296b970e) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `create .` scaffolds into the current folder when it's empty, naming the project after the folder.
+
+- [#1384](https://github.com/thesysdev/openui/pull/1384) [`da58df6`](https://github.com/thesysdev/openui/commit/da58df6a98b3a224e2f4cbae9557d48b296b970e) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Remove the agent-skill install step and `--skill` from `create`. New projects now get an `AGENTS.md` copied from the OpenUI skill; `--no-skill` leaves it out and suggests `npx skills add thesysdev/skills` instead. Agent runs point to the project README.
+
+- [#1384](https://github.com/thesysdev/openui/pull/1384) [`da58df6`](https://github.com/thesysdev/openui/commit/da58df6a98b3a224e2f4cbae9557d48b296b970e) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Add `setup-agent`, which adds the OpenUI skill to an existing project's `AGENTS.md` (or creates it); rerun it to refresh.
+
+### Patch Changes
+
+- [#1384](https://github.com/thesysdev/openui/pull/1384) [`da58df6`](https://github.com/thesysdev/openui/commit/da58df6a98b3a224e2f4cbae9557d48b296b970e) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `generate --spec` now includes the library file's `promptOptions` export in the spec.
+
+## 0.5.3
+
+### Patch Changes
+
+- [#1411](https://github.com/thesysdev/openui/pull/1411) [`60ab506`](https://github.com/thesysdev/openui/commit/60ab506ce3edb552680fb231cc5b360d6ae16127) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Stop `create` from hanging or failing when a coding agent or a non-interactive shell runs it. Agents are detected from `--agent-name` or, via `@vercel/detect-agent` plus a few extra markers, from the environment their harness sets. With nobody to answer prompts, a plain `create` now takes the defaults (OpenUI Cloud template, LangGraph, `openui-agent` or the next free name) instead of erroring on a missing template arg, skips Cloud sign-in, and ends with a `generate-api-key` hint that uses the invoking package manager.
+
 ## 0.5.2
 
 ### Patch Changes

@@ -1,0 +1,4 @@
+// title: Day cards that scroll and snap
+// note: Swipe or scroll sideways; each item is 220 points wide.
+root = Col([Title("Day by day", "md"), Carousel(@Each(plan, "d", Card([Row([Badge("Day " + d.day, "info"), Text(d.title, "md", null, "semibold")], 2), Text([Icon("map-pin", "sm"), " " + d.place], "sm"), Text(d.text, "sm", "muted")], "soft")), 220, 3)])
+plan = [{day: 1, title: "Alfama", place: "São Jorge Castle", text: "Climb to the castle, then lunch on grilled sardines."}, {day: 2, title: "Belém", place: "Jerónimos Monastery", text: "The monastery, the tower and pastéis de Belém."}, {day: 3, title: "Sintra", place: "Pena Palace", text: "Train from Rossio; book the palace for 9 AM."}, {day: 4, title: "Cascais", place: "Boca do Inferno", text: "A beach morning and the cliffs at sunset."}, {day: 5, title: "Baixa", place: "Praça do Comércio", text: "Shops, the arch and a tram ride home."}]

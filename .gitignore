@@ -66,3 +66,8 @@ draft/
 
 # Accidental CLI template checkouts
 packages/openui-cli/src/templates/
+
+# Swift (root Package.swift)
+/.build/
+/.swiftpm/
+/Package.resolved

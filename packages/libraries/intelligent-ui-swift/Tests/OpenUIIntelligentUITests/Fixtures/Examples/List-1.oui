@@ -1,0 +1,2 @@
+// title: Bullets, numbers and no marker
+root = Col([Title("Bullets", "sm"), List(["Walking shoes", "A light jacket", "Sunscreen"]), Title("Numbers", "sm"), List(["Preheat the oven", "Mix the dough", "Bake for 20 minutes"], "number"), Title("No marker", "sm"), List(["Plain line one", "Plain line two"], "none")], 2)

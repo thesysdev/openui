@@ -19,52 +19,16 @@ import {
 import Image from "next/image";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { iconFor } from "./model-icons";
+import {
+  fetchModels,
+  groupOf,
+  isZdr,
+  type Model,
+  type ModelGroup,
+  PROVIDERS,
+  slugOf,
+} from "./models-data";
 import styles from "./page.module.css";
-
-const MODELS_URL = "https://openrouter.ai/api/v1/models";
-
-// Must match the free-model allowlist in the Billing promotion config.
-const FREE_MODELS = [
-  { id: "google/gemini-3.6-flash-free", base: "google/gemini-3.6-flash" },
-  { id: "google/gemini-3.5-flash-free", base: "google/gemini-3.5-flash" },
-  { id: "google/gemini-3.1-pro-free", base: "google/gemini-3.1-pro-preview" },
-  { id: "google/gemini-3.1-flash-lite-free", base: "google/gemini-3.1-flash-lite" },
-];
-
-const PROVIDERS = [
-  { group: "openai", prefix: "openai/", label: "OpenAI" },
-  { group: "anthropic", prefix: "anthropic/", label: "Anthropic" },
-  { group: "gemini", prefix: "google/gemini", label: "Gemini" },
-] as const;
-
-type ModelGroup = (typeof PROVIDERS)[number]["group"] | "other";
-
-type Model = {
-  id: string;
-  name: string;
-  created: number;
-  context_length: number | null;
-  pricing: { prompt?: string; completion?: string };
-  architecture: { output_modalities: string[] };
-};
-
-// Alias IDs such as "~openai/gpt-sol-latest" carry a leading "~".
-const slugOf = (id: string) => id.replace(/^~/, "");
-
-const groupOf = (m: Model): ModelGroup =>
-  PROVIDERS.find((p) => slugOf(m.id).startsWith(p.prefix))?.group ?? "other";
-
-// Drops batch variants, OpenAI/Anthropic/Gemini "-latest" aliases, OpenAI pro/chat/codex/oss variants,
-// and models that can output images or audio.
-// OpenRouter has no field that marks these variants, so the ID is the only signal.
-// OpenAI, Anthropic, and Gemini models use Zero Data Retention, except Claude Fable.
-const isZdr = (m: Model) => !m.id.includes("claude-fable");
-
-const isListed = (m: Model) =>
-  !m.id.endsWith(":batch") &&
-  !/^~?(openai\/|anthropic\/|google\/gemini).*-latest$/.test(m.id) &&
-  !/^openai\/(.+-pro$|gpt-oss|.*(chat|codex))/.test(m.id) &&
-  m.architecture.output_modalities.every((modality) => modality === "text");
 
 // Each request runs once per page view and every table shares it. A failure allows a retry.
 function sharedRequest<T>(load: () => Promise<T>) {
@@ -76,21 +40,15 @@ function sharedRequest<T>(load: () => Promise<T>) {
     }));
 }
 
-async function getJson<T>(url: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
-}
+const getModels = sharedRequest(fetchModels);
 
-const getModels = sharedRequest(() =>
-  getJson<{ data: Model[] }>(MODELS_URL).then(({ data }) => data),
-);
-
-function useRequest<T>(get: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
+/** Starts from `initial` (the list the server rendered); fetches only without it. */
+function useRequest<T>(get: () => Promise<T>, initial: T | null = null) {
+  const [data, setData] = useState<T | null>(initial);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (initial !== null) return;
     let active = true;
     get()
       .then((result) => {
@@ -102,7 +60,7 @@ function useRequest<T>(get: () => Promise<T>) {
     return () => {
       active = false;
     };
-  }, [get]);
+  }, [get, initial]);
 
   return { data, failed };
 }
@@ -176,9 +134,27 @@ function compareModels(a: Model, b: Model, sort: Sort) {
   return sort.dir === "asc" ? order : -order;
 }
 
-export function FreeModelsTable() {
-  const { data: models } = useRequest(getModels);
-  const byId = useMemo(() => new Map((models ?? []).map((m) => [m.id, m])), [models]);
+// Tables grow when the model list loads, which moves the browser's initial #anchor scroll off target.
+function useScrollToHashOnLoad(loaded: boolean) {
+  useEffect(() => {
+    if (!loaded || !window.location.hash) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loaded]);
+}
+
+export function FreeModelsTable({ initialModels = null }: { initialModels?: Model[] | null }) {
+  const { data: models, failed } = useRequest(getModels, initialModels);
+  useScrollToHashOnLoad(models !== null);
+  const freeModels = useMemo(
+    () =>
+      models
+        ?.filter((m) => groupOf(m) === "free")
+        .sort((a, b) => compareModels(a, b, { key: "released", dir: "desc" })) ?? null,
+    [models],
+  );
 
   return (
     <div className={styles.tableWrap}>
@@ -200,15 +176,18 @@ export function FreeModelsTable() {
           </tr>
         </thead>
         <tbody>
-          {FREE_MODELS.map(({ id, base }) => {
-            const baseModel = byId.get(base);
-            return (
-              <tr key={id}>
+          {failed ? (
+            <StatusRow span={3}>Could not load the model list.</StatusRow>
+          ) : !freeModels ? (
+            <StatusRow span={3}>Loading models...</StatusRow>
+          ) : (
+            freeModels.map((m) => (
+              <tr key={m.id}>
                 <td>
-                  <ModelCell id={id} name={baseModel?.name ?? base} />
+                  <ModelCell id={m.id} name={m.name} />
                 </td>
                 <td className={styles.numeric} data-label="Context">
-                  {formatContext(baseModel?.context_length)}
+                  {formatContext(m.context_length)}
                 </td>
                 <td className={styles.center} data-label="ZDR">
                   <span className={styles.zdrNote}>
@@ -217,8 +196,8 @@ export function FreeModelsTable() {
                   </span>
                 </td>
               </tr>
-            );
-          })}
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -233,19 +212,22 @@ export function ModelsTable({
   group,
   preview,
   pageSize,
+  initialModels = null,
 }: {
   group: ModelGroup;
   preview?: number;
   pageSize?: number;
+  /** The list the server fetched; the table loads it in the browser when this is null. */
+  initialModels?: Model[] | null;
 }) {
-  const { data: allModels, failed } = useRequest(getModels);
+  const { data: allModels, failed } = useRequest(getModels, initialModels);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>({ key: "released", dir: "desc" });
   const [expanded, setExpanded] = useState(false);
   const [page, setPage] = useState(0);
 
   const models = useMemo(
-    () => allModels?.filter((m) => isListed(m) && groupOf(m) === group) ?? null,
+    () => allModels?.filter((m) => groupOf(m) === group) ?? null,
     [allModels, group],
   );
 
@@ -435,7 +417,7 @@ function ModelRow({ model, zdr }: { model: Model; zdr?: boolean }) {
         </td>
       ) : null}
       <td className={`${styles.numeric} ${styles.muted}`} data-label="Released">
-        {releaseDate.format(model.created * 1000)}
+        {model.created ? releaseDate.format(model.created * 1000) : "-"}
       </td>
     </tr>
   );

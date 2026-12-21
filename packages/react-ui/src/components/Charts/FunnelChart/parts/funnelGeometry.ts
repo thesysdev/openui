@@ -104,3 +104,19 @@ export function formatFunnelPercentage(pct: number): string {
   if (pct > 0 && pct < 0.5) return "<1%";
   return `${Math.round(pct)}%`;
 }
+
+/** Stage widths; a stage with no data takes the width between its neighbours. */
+export function funnelNorms(values: ReadonlyArray<number | null>, geomMax: number): number[] {
+  const norms = values.map((v) => (v === null ? null : Math.max(0, v) / geomMax));
+  return norms.map((n, i) => {
+    if (n !== null) return n;
+    let prev = i - 1;
+    while (prev >= 0 && norms[prev] === null) prev--;
+    let next = i + 1;
+    while (next < norms.length && norms[next] === null) next++;
+    const a = prev >= 0 ? norms[prev]! : null;
+    const b = next < norms.length ? norms[next]! : null;
+    if (a !== null && b !== null) return a + ((b - a) * (i - prev)) / (next - prev);
+    return a ?? b ?? 0;
+  });
+}

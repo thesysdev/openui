@@ -1,0 +1,37 @@
+---
+title: Debug
+description: Turn recurring errors into suggested fixes, with the cause of each and a prompt for your coding agent.
+---
+
+Hundreds of errors usually come from a handful of causes. Debug groups recurring errors by cause and suggests one fix for each, so you change one thing instead of chasing errors one by one.
+
+Debug covers every kind of error, not only broken generations. A fix can point at a component or a prompt, but also at a client timeout, a `max_tokens` that cuts replies short, a model ID the API rejected, or a usage limit you've reached.
+
+![Debug in the OpenUI Console: suggested fixes, and one fix with its cause and the errors behind it](/images/reliability/errors-debug.png)
+
+## Suggested fixes
+
+Each suggested fix says what to change, such as "Raise the 15 s timeout in your client", and how many errors it fixes. It explains the cause and what it meant for your users, and links to the errors behind it, so you can check the diagnosis before you act. Fixes for errors that are still happening come first.
+
+## Fix with your agent
+
+Every suggested fix comes with a prompt for your coding agent, carrying the cause and the errors behind it.
+
+1. Pick a suggested fix.
+2. Give its prompt to Claude Code, Cursor, or Codex.
+3. Review and ship the change your agent makes.
+4. Check that the errors stop in [Monitor](/docs/reliability/dashboard).
+
+## Fix it yourself
+
+Start from the suggested fix, or from the raw errors in [Monitor](/docs/reliability/dashboard). Reproduce the failure by pasting the affected OpenUI Lang into [OpenUI Debug](/debug), or by replaying the request with the same component library. Then change the right layer:
+
+| Failure pattern                                | First change                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Model invents a component or property          | Clarify names, descriptions, and schemas.                                             |
+| Model repeatedly chooses the wrong composition | Add a focused rule or valid example to the system prompt.                             |
+| One model fails much more often                | Evaluate a different model against the same requests.                                 |
+| Valid output fails in the browser              | Fix the component renderer or application integration.                                |
+| Provider availability interrupts streams       | Review [Gateway fallbacks](/docs/gateway/reliability#recover-from-provider-failures). |
+
+Ship one focused change at a time, and compare the same errors over the same amount of traffic. Watch for new error codes, not only a lower count.

@@ -19,7 +19,7 @@ export interface OpenUIDevtoolsProps {
   /** Initial state of the drawer's "errors only" display filter: only
    *  error/warning events (default) or every event. */
   errorsOnly?: boolean;
-  /** Initial state of the drawer's "auto-open on error" checkbox. Defaults to true. */
+  /** Initial state of the drawer's "auto-open on error" checkbox. Defaults to false. */
   autoOpenOnError?: boolean;
   /**
    * Widget UI theme. If passed, it wins over the stored Settings choice

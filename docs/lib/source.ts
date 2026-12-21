@@ -1,9 +1,12 @@
 import { type InferPageType, loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { toFumadocsSource } from "fumadocs-mdx/runtime/server";
-import { blogPosts, docs, integrationGuides } from "fumadocs-mdx:collections/server";
+import { blogPosts, docs } from "fumadocs-mdx:collections/server";
+import { expandShowcaseComponents } from "./showcase-markdown";
 
-export const BASE_URL = "https://www.openui.com";
+import { BASE_URL } from "./site-url";
+
+export { BASE_URL };
 
 /** Docs sections served from their own top-level path, like `/cookbooks`, instead of under `/docs`. */
 export const TOP_LEVEL_SECTIONS = ["cookbooks", "demos"];
@@ -17,18 +20,25 @@ export const source = loader({
   baseUrl: "/docs",
   url: (slugs) => (isTopLevelSection(slugs) ? `/${slugs.join("/")}` : `/docs/${slugs.join("/")}`),
   source: docs.toFumadocsSource(),
-  plugins: [lucideIconsPlugin()],
+  plugins: [
+    lucideIconsPlugin(),
+    {
+      name: "sidebar-title",
+      transformPageTree: {
+        file(node, filePath) {
+          const file = filePath ? this.storage.read(filePath) : undefined;
+          const data = file?.format === "page" ? file.data : undefined;
+          const sidebarTitle = data && "sidebarTitle" in data ? data.sidebarTitle : undefined;
+          return typeof sidebarTitle === "string" ? { ...node, name: sidebarTitle } : node;
+        },
+      },
+    },
+  ],
 });
 
 export const blog = loader({
   baseUrl: "/blog",
   source: toFumadocsSource(blogPosts, []),
-});
-
-/** Example and steps for each integration page, keyed by the integration's slug. */
-export const integrationGuide = loader({
-  baseUrl: "/integrations",
-  source: toFumadocsSource(integrationGuides, []),
 });
 
 export async function getLLMText(page: InferPageType<typeof source>) {
@@ -42,6 +52,6 @@ export async function getLLMText(page: InferPageType<typeof source>) {
 
 Source: ${canonicalUrl}
 
-${processed.trim()}
+${expandShowcaseComponents(processed.trim())}
 `;
 }

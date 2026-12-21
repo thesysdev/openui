@@ -1,0 +1,4 @@
+// title: A tip slider with a unit and marks
+// note: Drag the thumb or use the arrow keys; the total below follows it.
+root = Col([Slider($tip, 0, 25, 5, "Tip", "%", [{value: 0, label: "None"}, {value: 15, label: "Usual"}, {value: 25, label: "Generous"}]), Text("Total: " + @Format(40 * (1 + $tip / 100), "currency", 2, "USD"), "lg", null, "semibold")], 3)
+$tip = 15

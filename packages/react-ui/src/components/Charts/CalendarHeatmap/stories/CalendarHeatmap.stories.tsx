@@ -126,7 +126,8 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
-const totalOf = (data: CalendarHeatmapDatum[]) => data.reduce((sum, day) => sum + day.value, 0);
+const totalOf = (data: CalendarHeatmapDatum[]) =>
+  data.reduce((sum, day) => sum + (day.value ?? 0), 0);
 
 /** Shared card chrome: a title, an optional caption, then the chart. */
 function ChartCard({
@@ -675,7 +676,7 @@ export const DateWindows: Story = {
 };
 
 function RevenueCalendars(args: CalendarHeatmapProps) {
-  const [selected, setSelected] = useState<{ date: Date; value: number } | null>(null);
+  const [selected, setSelected] = useState<{ date: Date; value: number | null } | null>(null);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
@@ -686,7 +687,7 @@ function RevenueCalendars(args: CalendarHeatmapProps) {
         <CalendarHeatmap {...args} onClick={(date, value) => setSelected({ date, value })} />
         <div style={{ fontSize: "13px", opacity: 0.8 }}>
           {selected
-            ? `Selected: ${selected.date.toDateString()} · ${usd.format(selected.value)}`
+            ? `Selected: ${selected.date.toDateString()} · ${selected.value === null ? "No data" : usd.format(selected.value)}`
             : "Selected: none"}
         </div>
       </ChartCard>

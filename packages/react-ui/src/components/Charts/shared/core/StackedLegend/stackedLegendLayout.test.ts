@@ -51,3 +51,15 @@ describe("formatStackedValue", () => {
     expect(formatStackedValue(0, 0, "percentage")).toBe("0.0%");
   });
 });
+
+describe("formatStackedValue with a missing item", () => {
+  it("says No data instead of 0% or 0, in both formats", () => {
+    expect(formatStackedValue(0, 100, "percentage", true)).toBe("No data");
+    expect(formatStackedValue(0, 100, "number", true)).toBe("No data");
+  });
+
+  it("a real 0 still reads 0", () => {
+    expect(formatStackedValue(0, 100, "percentage")).toBe("0.0%");
+    expect(formatStackedValue(0, 100, "number")).toBe("0");
+  });
+});

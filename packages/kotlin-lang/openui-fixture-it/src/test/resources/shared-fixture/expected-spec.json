@@ -1,0 +1,544 @@
+{
+  "root": "Screen",
+  "components": {
+    "Screen": {
+      "signature": "Screen(title: string, children: (Tabs | Row | SeatPicker | PassengerCount | FlightCard)[])",
+      "description": "A screen."
+    },
+    "FlightCard": {
+      "signature": "FlightCard(from: string, to: string, price?: number, cabin?: \"economy\" | \"business\" | \"premium-economy\", onBook?: ActionExpression)",
+      "description": "A flight between two airports."
+    },
+    "Series": {
+      "signature": "Series(name: string, values: number[])",
+      "description": "One data series."
+    },
+    "LineChart": {
+      "signature": "LineChart(labels: string[], series: Series[])",
+      "description": "Lines over categories."
+    },
+    "TabItem": {
+      "signature": "TabItem(label: string, content: (FlightCard | LineChart)[])",
+      "description": "One tab."
+    },
+    "Tabs": {
+      "signature": "Tabs(items: TabItem[])",
+      "description": "Tabs over content."
+    },
+    "Row": {
+      "signature": "Row(leading: string | {src: string, alt?: string} | FlightCard, title: string)",
+      "description": "A row with a leading item."
+    },
+    "SeatPicker": {
+      "signature": "SeatPicker(name: string, seats: string[], rules?: {required?: boolean, email?: boolean, url?: boolean, numeric?: boolean, min?: number, max?: number, minLength?: number, maxLength?: number, pattern?: string}, value?: $binding<string>)",
+      "description": "Pick a seat."
+    },
+    "PassengerCount": {
+      "signature": "PassengerCount(count: $binding<number>)",
+      "description": "Count passengers."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Travel",
+      "components": [
+        "Screen",
+        "FlightCard",
+        "Row",
+        "Tabs",
+        "TabItem"
+      ],
+      "notes": [
+        "- Show flights as FlightCard."
+      ]
+    },
+    {
+      "name": "Charts",
+      "components": [
+        "LineChart",
+        "Series"
+      ]
+    },
+    {
+      "name": "Forms",
+      "components": [
+        "SeatPicker",
+        "PassengerCount"
+      ],
+      "notes": [
+        "- Wrap fields in a form."
+      ]
+    }
+  ],
+  "functions": {
+    "FormatPrice": {
+      "signature": "FormatPrice(amount: number, currency: string) → string",
+      "description": "Join amount and currency."
+    }
+  },
+  "actions": {
+    "CopyToClipboard": {
+      "signature": "CopyToClipboard(text: string)",
+      "description": "Copy a text."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Screen": {
+        "$ref": "#/$defs/Screen"
+      },
+      "FlightCard": {
+        "$ref": "#/$defs/FlightCard"
+      },
+      "Series": {
+        "$ref": "#/$defs/Series"
+      },
+      "LineChart": {
+        "$ref": "#/$defs/LineChart"
+      },
+      "TabItem": {
+        "$ref": "#/$defs/TabItem"
+      },
+      "Tabs": {
+        "$ref": "#/$defs/Tabs"
+      },
+      "Row": {
+        "$ref": "#/$defs/Row"
+      },
+      "SeatPicker": {
+        "$ref": "#/$defs/SeatPicker"
+      },
+      "PassengerCount": {
+        "$ref": "#/$defs/PassengerCount"
+      }
+    },
+    "required": [
+      "Screen",
+      "FlightCard",
+      "Series",
+      "LineChart",
+      "TabItem",
+      "Tabs",
+      "Row",
+      "SeatPicker",
+      "PassengerCount"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Screen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Tabs"
+                },
+                {
+                  "$ref": "#/$defs/Row"
+                },
+                {
+                  "$ref": "#/$defs/SeatPicker"
+                },
+                {
+                  "$ref": "#/$defs/PassengerCount"
+                },
+                {
+                  "$ref": "#/$defs/FlightCard"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "children"
+        ],
+        "additionalProperties": false,
+        "id": "Screen",
+        "description": "A screen."
+      },
+      "Tabs": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TabItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "id": "Tabs",
+        "description": "Tabs over content."
+      },
+      "TabItem": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FlightCard"
+                },
+                {
+                  "$ref": "#/$defs/LineChart"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "label",
+          "content"
+        ],
+        "additionalProperties": false,
+        "id": "TabItem",
+        "description": "One tab."
+      },
+      "FlightCard": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "cabin": {
+            "default": "economy",
+            "type": "string",
+            "enum": [
+              "economy",
+              "business",
+              "premium-economy"
+            ]
+          },
+          "onBook": {
+            "$ref": "#/$defs/ActionExpression"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cabin"
+        ],
+        "additionalProperties": false,
+        "id": "FlightCard",
+        "description": "A flight between two airports."
+      },
+      "ActionExpression": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "open_url"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "continue_conversation"
+              },
+              "context": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "id": "ActionExpression"
+      },
+      "LineChart": {
+        "type": "object",
+        "properties": {
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Series"
+            }
+          }
+        },
+        "required": [
+          "labels",
+          "series"
+        ],
+        "additionalProperties": false,
+        "id": "LineChart",
+        "description": "Lines over categories."
+      },
+      "Series": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "additionalProperties": false,
+        "id": "Series",
+        "description": "One data series."
+      },
+      "Row": {
+        "type": "object",
+        "properties": {
+          "leading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": "string"
+                  },
+                  "alt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "src"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "$ref": "#/$defs/FlightCard"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "leading",
+          "title"
+        ],
+        "additionalProperties": false,
+        "id": "Row",
+        "description": "A row with a leading item."
+      },
+      "SeatPicker": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "email": {
+                "type": "boolean"
+              },
+              "url": {
+                "type": "boolean"
+              },
+              "numeric": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "minLength": {
+                "type": "number"
+              },
+              "maxLength": {
+                "type": "number"
+              },
+              "pattern": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "seats"
+        ],
+        "additionalProperties": false,
+        "id": "SeatPicker",
+        "description": "Pick a seat."
+      },
+      "PassengerCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false,
+        "id": "PassengerCount",
+        "description": "Count passengers."
+      }
+    },
+    "functions": {
+      "FormatPrice": {
+        "description": "Join amount and currency.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "number"
+            },
+            "currency": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "string"
+        }
+      }
+    },
+    "actions": {
+      "CopyToClipboard": {
+        "description": "Copy a text.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "search_flights",
+      "description": "Search flights between two airports.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "price": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "code",
+            "price"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,831 @@
+/* The Cloud hero: the dashboards hero's stage and device, holding the Cloud
+   console, then the dashboards page's step strip under it. The console is
+   drawn in the device's 1584px scene and scaled with it, so its sizes are
+   scene pixels (about 0.8 of a CSS pixel on a desktop stage). */
+
+.host {
+  --dash-gutter: var(--home-container-gutter);
+}
+
+/* The stage and its pause toggle, so the toggle sits on the stage's corner
+   and not under the strip. */
+.stageWrap {
+  position: relative;
+}
+
+/* ---------- The step strip ---------- */
+
+.points.points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 40px;
+}
+
+/* Each point: a bold icon, then its line, on one row under the rule. */
+.pointRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.pointIcon.pointIcon,
+.pointTitle.pointTitle {
+  margin: 0;
+}
+
+.pointIcon.pointIcon {
+  flex: none;
+}
+
+/* The open step's rule and segment fill over one tab's time, then move the
+   console on; the pause toggle holds them. */
+.run {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--openui-text-neutral-primary);
+  transform-origin: left;
+  animation: stepFill 8s linear forwards;
+  animation-play-state: var(--step-play, running);
+}
+
+.segs .run,
+.segs .done {
+  position: absolute;
+  inset: 0;
+}
+
+.done {
+  display: block;
+  background: var(--openui-text-neutral-primary);
+}
+
+@keyframes stepFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Reduced motion: the rule sits full and nothing rotates; the steps are
+   still there to pick. */
+@media (prefers-reduced-motion: reduce) {
+  .run {
+    animation: none;
+  }
+}
+
+/* ---------- The console ---------- */
+
+.console {
+  --c-ink: #0a0a0b;
+  --c-sub: rgba(10, 10, 11, 0.6);
+  --c-faint: rgba(10, 10, 11, 0.42);
+  --c-edge: rgba(10, 10, 11, 0.08);
+  --c-wash: rgba(10, 10, 11, 0.04);
+  --c-card: #fff;
+  --c-side: #fafafa;
+  --c-red: var(--openui-border-danger-emphasis, #d93a3a);
+  --c-green: var(--cloud-green, #16a34a);
+  --c-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 20px -10px rgba(0, 0, 0, 0.1);
+
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  /* One row, the screen's height, whatever the sidebar holds. */
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--c-card);
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme="dark"]) .console {
+  --c-ink: #f2f2f4;
+  --c-sub: rgba(255, 255, 255, 0.62);
+  --c-faint: rgba(255, 255, 255, 0.4);
+  --c-edge: rgba(255, 255, 255, 0.08);
+  --c-wash: rgba(255, 255, 255, 0.05);
+  --c-card: #17181b;
+  --c-side: #121316;
+  --c-red: color-mix(in srgb, var(--openui-border-danger-emphasis, #d93a3a), #fff 25%);
+  --c-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.5);
+}
+
+.console svg {
+  flex: none;
+}
+
+/* ---------- Sidebar ---------- */
+
+/* The sidebar: a grey panel inset from the screen's top and left, rounded,
+   no stroke. It runs on past the stage's edge and clips there. */
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 10px 0 0 10px;
+  padding: 14px 14px;
+  border-radius: 14px;
+  background: var(--c-side);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 4px;
+}
+
+.brand img {
+  width: 34px;
+  height: auto;
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The nav fills the panel, which clips at the stage's edge; the items fade
+   out before it, so the last group trails off. */
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin-top: 22px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 52%, transparent 88%);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-sub);
+  transition:
+    background-color 300ms var(--ease, ease),
+    color 300ms ease;
+}
+
+.navItem svg {
+  width: 17px;
+  height: 17px;
+  color: var(--c-faint);
+}
+
+/* The open page: a grey fill, as the open view tab has. */
+.navItem[data-active="true"] {
+  background: color-mix(in srgb, var(--c-ink) 6%, transparent);
+  color: var(--c-ink);
+}
+
+.navItem[data-active="true"] svg {
+  color: var(--c-ink);
+}
+
+/* A hairline between the nav's groups. */
+.navRule {
+  height: 1px;
+  margin: 8px 10px;
+  background: var(--c-edge);
+}
+
+/* ---------- Main ---------- */
+
+/* The Errors page, on white beside the grey sidebar: its header, then the
+   open view under it. */
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px 30px 0;
+  overflow: hidden;
+  background: var(--c-card);
+}
+
+/* Monitor: the Monitor Dashboard card's events view, without its own top
+   bar, zoomed a touch so its type holds up at the scene's scale. It runs
+   to the column's edges; its own padding lines it up with the header. */
+.embed {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 4px -30px 0 -30px;
+  zoom: 1.1;
+  animation: rise 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Each view settles in: its blocks rise a few pixels and fade, one after
+   another, and the bars grow from the axis. */
+.body > * {
+  animation: rise 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.body > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.body > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The page's shared Errors header, at the console's scale. */
+.errorsNav.errorsNav {
+  font-size: 14.5px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  margin-top: 16px;
+  border: 1px solid var(--c-edge);
+  border-radius: 12px;
+  background: var(--c-card);
+  box-shadow: var(--c-shadow);
+}
+
+.code {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  /* As the Monitor view's codes: compact, no stroke, a medium weight. */
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c-red) 10%, transparent);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--c-red);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.debug {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.debug > .card {
+  margin-top: 0;
+}
+
+/* The fix list sits straight on the page: no stroke, fill or shadow; the
+   open row's grey wash is the only ground. */
+.card.issues {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The list's head: its title, and the sort on the right, a quiet control
+   with its icon and a chevron. Inset to line up with the rows' text. */
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin-bottom: 6px;
+  padding: 0 4px 0 12px;
+}
+
+.listTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--c-edge);
+  border-radius: 8px;
+  background: var(--c-card);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-sub);
+}
+
+.sort svg {
+  width: 14px;
+  height: 14px;
+  color: var(--c-faint);
+}
+
+.issue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 13px;
+  border-radius: 8px;
+}
+
+.issue + .issue {
+  position: relative;
+}
+
+/* Hairlines between rows, inset to stop short of the rounded hover. */
+.issue + .issue::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--c-edge);
+}
+
+.issue[data-open="true"] {
+  background: var(--c-wash);
+}
+
+.issue[data-open="true"]::before,
+.issue[data-open="true"] + .issue::before {
+  display: none;
+}
+
+.issueCause {
+  grid-column: 1 / -1;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.issueMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--c-sub);
+  white-space: nowrap;
+}
+
+.issueMeta .code {
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* Fixed and not, as one bar: green at the left, red for the rest. */
+.split {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.split i {
+  flex-basis: 0;
+  border-radius: 3px;
+}
+
+.split i[data-tone="ok"] {
+  background: var(--c-green);
+}
+
+.split i[data-tone="error"] {
+  background: var(--c-red);
+}
+
+/* The open fix: one card on a single rhythm. 24px inside; 20px between
+   sections; 8px from a label to its block. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* Taller than the screen shows, so the card runs off the bottom and
+     clips there rather than ending just above it. */
+  min-height: 900px;
+  padding: 24px;
+  box-shadow: none;
+}
+
+/* The head: the fix and its meta on the left, the action on the right,
+   level with the title. */
+.detailHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.detailHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.detailTitle {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.detailMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--c-sub);
+  white-space: nowrap;
+}
+
+.detailMeta .code {
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+  color: var(--c-red);
+}
+
+.trend svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--c-edge);
+  border-radius: 8px;
+  background: var(--c-card);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.button[data-primary="true"] {
+  border-color: transparent;
+  background: var(--c-ink);
+  color: var(--c-card);
+}
+
+/* The impact: the count line with the split's key on its right, then the
+   split itself, a full-width bar. */
+.impact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.impactHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13.5px;
+  color: var(--c-sub);
+  white-space: nowrap;
+}
+
+.impactHead b {
+  font-weight: 600;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.impactKey {
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+}
+
+.impactKey > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.impactKey i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.impactKey i[data-tone="ok"] {
+  background: var(--c-green);
+}
+
+.impactKey i[data-tone="error"] {
+  background: var(--c-red);
+}
+
+.impact .split {
+  height: 8px;
+}
+
+.impact .split i {
+  border-radius: 4px;
+}
+
+/* The fix's views: underline tabs, a level below the header's filled ones,
+   on a hairline that runs the card's full width. Counts in small neutral
+   chips. */
+.detailTabs {
+  display: flex;
+  gap: 22px;
+  margin: -4px -24px 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--c-edge);
+}
+
+.detailTabs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--c-sub);
+}
+
+.detailTabs > span[data-active="true"] {
+  border-bottom-color: var(--c-ink);
+  color: var(--c-ink);
+}
+
+.detailTabs i {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--c-ink) 6%, transparent);
+  font-size: 11.5px;
+  font-style: normal;
+  line-height: 18px;
+  color: var(--c-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The AI summary: a soft wash, even padding, a small label over the
+   sentence. */
+.summary {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #7c3aed 5%, var(--c-card));
+}
+
+:global([data-theme="dark"]) .summary {
+  background: color-mix(in srgb, #a78bfa 8%, var(--c-card));
+}
+
+.summaryHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #7c3aed;
+}
+
+:global([data-theme="dark"]) .summaryHead {
+  color: #a78bfa;
+}
+
+.summaryHead svg {
+  width: 13px;
+  height: 13px;
+}
+
+.summary p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--c-ink);
+}
+
+/* A section: its label, then its block. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--c-faint);
+}
+
+/* The evidence: three figures in one strip, split by hairlines, as the
+   stats strip is. */
+.evidence {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--c-edge);
+  border-radius: 10px;
+}
+
+.evidence > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 11px 14px 12px;
+  font-size: 12.5px;
+  color: var(--c-sub);
+  white-space: nowrap;
+}
+
+.evidence > span + span {
+  border-left: 1px solid var(--c-edge);
+}
+
+.evidence b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The fix: the file's name over the diff, in a framed code block. */
+.frame {
+  overflow: hidden;
+  border: 1px solid var(--c-edge);
+  border-radius: 10px;
+  background: var(--c-wash);
+}
+
+.frameHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--c-edge);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  color: var(--c-sub);
+}
+
+.frameHead svg {
+  width: 14px;
+  height: 14px;
+  color: var(--c-faint);
+}
+
+.frame pre {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 26px;
+  white-space: pre;
+}
+
+.frame pre > span {
+  display: flex;
+  padding: 0 14px;
+}
+
+.frame em {
+  width: 34px;
+  flex: none;
+  font-style: normal;
+  color: var(--c-faint);
+}
+
+.frame [data-line="removed"] {
+  background: color-mix(in srgb, var(--c-red) 9%, transparent);
+  color: var(--c-red);
+}
+
+.frame [data-line="added"] {
+  background: color-mix(in srgb, var(--c-green) 10%, transparent);
+  color: var(--c-green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body > * {
+    animation: none;
+  }
+}
+
+/* The device wider than the dashboards hero's: 1400 of the scene's 1584,
+   still centred, so the console has room for every column. */
+.device.device {
+  left: 92px;
+  width: 1400px;
+  /* A thin rim: 6px, the screen's corner the rim's less the rim. */
+  padding: 6px 6px 0;
+  border-radius: 24px 24px 0 0;
+}
+
+.device.device > .console {
+  border-radius: 18px 18px 0 0;
+}
+
+/* Phones: the strip's points are one at a time, and the stage is a square
+   the console fills top to bottom, clipping at the right. */
+@media (max-width: 767px) {
+  /* The step's line sits close under the progress segments, one step at
+     a time across the full width. */
+  .points.points {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 14px;
+  }
+  .pointRow {
+    margin-top: 0;
+  }
+
+  /* A 5:4 stage on its plain grey, no shader. The scene scales so 1000px
+     of it span the stage; the console starts 16px in from the left (past
+     its 92px of empty scene) and clips at the right and bottom. */
+  .stage.stage.stage {
+    aspect-ratio: 5 / 4;
+  }
+  .shader {
+    display: none;
+  }
+  /* The console without its sidebar, as the section cards show it: the
+     main column takes the device's full width. */
+  .device .console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .device .side {
+    display: none;
+  }
+  .scene.scene {
+    --k: tan(atan2(100cqw, 1000px));
+
+    transform: scale(var(--k)) translateX(calc(16px / var(--k) - 92px));
+  }
+}
+
+/* ---------- The Debug section's card ---------- */
+
+/* The console's main column alone, drawn at scene size and zoomed into the
+   card's window; it runs off the window's foot. */
+.board {
+  display: block;
+  height: 125%;
+  zoom: 0.8;
+  background: var(--c-side);
+  color: var(--c-ink);
+}
+
+.board .main {
+  padding: 24px 28px 0;
+}
+
+/* Tablet cards: the issue list alone, at full width. Phones scale the
+   whole board down instead. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .board .debug {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .detail {
+    display: none;
+  }
+}

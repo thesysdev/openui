@@ -1,41 +1,31 @@
 ---
 title: Quickstart
-description: Scaffold a streaming Agent Interface application connected to your model provider.
+description: Scaffold a streaming Agent Interface application with one command.
 ---
 
 The OpenUI CLI can scaffold a Next.js agent application with Agent Interface, an OpenUI renderer, and a server route for model generation.
 
 ## 1. Create the application
 
-Run the command with the self-hosted template to connect your own OpenAI-compatible provider:
+Run the command:
 
 ```bash tab="pnpm" tab-group="pkg"
-pnpx @openuidev/cli@latest create --template openui-self-hosted
+pnpx @openuidev/cli@latest create
 ```
 
 ```bash tab="bun" tab-group="pkg"
-bunx @openuidev/cli@latest create --template openui-self-hosted
+bunx @openuidev/cli@latest create
 ```
 
 ```bash tab="yarn" tab-group="pkg"
-yarn dlx @openuidev/cli@latest create --template openui-self-hosted
+yarn dlx @openuidev/cli@latest create
 ```
 
 ```bash tab="npm" tab-group="pkg"
-npx @openuidev/cli@latest create --template openui-self-hosted
+npx @openuidev/cli@latest create
 ```
 
-## 2. Configure your provider key
-
-Enter your provider key when prompted, or add it to the generated environment file:
-
-```bash
-OPENAI_API_KEY=sk-your-key-here
-```
-
-The key stays in the generated server route. Browser code calls your application and never receives this server credential.
-
-## 3. Run
+## 2. Run
 
 ```bash tab="pnpm" tab-group="pkg"
 pnpm dev
@@ -45,9 +35,9 @@ pnpm dev
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and request an interface such as a comparison table or interactive form.
+Open `http://localhost:3000` and request an interface such as a comparison table or interactive form.
 
-## 4. Share a preview
+## 3. Share a preview
 
 Deploy a Vercel preview from the project directory:
 
@@ -66,8 +56,6 @@ yarn dlx @openuidev/cli@latest deploy
 ```bash tab="npm" tab-group="pkg"
 npx @openuidev/cli@latest deploy
 ```
-
-Allowlisted keys from `.env`, such as `OPENAI_API_KEY`, are passed to the deployment.
 
 ## What to read next
 

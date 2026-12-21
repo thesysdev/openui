@@ -1,0 +1,4 @@
+// title: A deck of cards in a carousel
+// note: Click a card to flip it between its front and back; scroll sideways for the next.
+root = Col([Title("Portuguese words", "md"), Carousel(@Each(words, "w", Flashcard([Title(w.pt, "lg")], [Text(w.en, "md"), Caption(w.example)], "Tap to flip")), 220, 3)], 3)
+words = [{pt: "obrigado", en: "thank you", example: "Obrigado pela ajuda."}, {pt: "bom dia", en: "good morning", example: "Bom dia, tudo bem?"}, {pt: "a conta", en: "the bill", example: "A conta, por favor."}, {pt: "praia", en: "beach", example: "Vamos à praia amanhã."}]

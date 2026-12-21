@@ -15,8 +15,15 @@ export const FAQS: MarketingFaq[] = [
   {
     question: "What should I use to build a Generative UI app?",
     answer: [
-      "Start with OpenUI, the free and open-source framework for Generative UI.",
-      "For production, we recommend adding OpenUI Gateway for reliability and OpenUI Observability for monitoring and product analytics.",
+      "Start with OpenUI and OpenUI Gateway. One command scaffolds a working app: npx @openuidev/cli@latest create. Or let a coding agent do it: Setup for agents in the hero copies a prompt that walks your agent through the same setup.",
+      "Gateway gives you free models to build with, and repairs invalid output so broken UI doesn't reach users. The same setup carries into production.",
+    ],
+  },
+  {
+    question: "How can I set up my coding agent to use OpenUI?",
+    answer: [
+      "For a new project, click Setup for agents in the hero and paste the copied prompt into Claude Code, Codex, Cursor, or any other coding agent: it scaffolds the app and verifies the first generated response.",
+      "In an existing project, run npx @openuidev/cli@latest setup-agent. It adds OpenUI instructions to AGENTS.md, or creates the file, so your agent knows how to build with OpenUI; run it again any time to refresh them. Projects created with the CLI already include them.",
     ],
   },
   {
@@ -34,38 +41,22 @@ export const FAQS: MarketingFaq[] = [
     question: "Is OpenUI only for chat?",
     answer: [
       "No. OpenUI renders whatever interface a response describes: dashboards, forms, tables, charts, and complete application screens, not only messages in a chat thread.",
-      "The same response renders through React, Vue, Svelte, React Native, email, or a plain script tag.",
+      "The same response renders through React, Vue, Svelte, Angular, React Native, SwiftUI, Jetpack Compose, email, or a plain script tag.",
     ],
   },
   {
     question: "Is OpenUI free and open source?",
     answer: [
-      "Yes. OpenUI is fully open source and works with your own models, infrastructure, components, and design system.",
-      "OpenUI Gateway and OpenUI Observability are managed services for teams running Generative UI in production.",
+      "Yes. OpenUI is fully open source and works with your own components and design system.",
     ],
   },
   {
-    question: "Do I need OpenUI Gateway to use OpenUI?",
+    /* Cloud is optional: OpenUI works without it. Each feature has its own
+       page, so this names them rather than a single product. */
+    question: "What does OpenUI Cloud add?",
     answer: [
-      "No. You can call any supported LLM directly.",
-      "For production applications, OpenUI Gateway adds validation and automatic corrections for generated UI, model routing, and provider fallbacks through an OpenAI-compatible API.",
-      "Adopt it by changing your base URL and model configuration.",
-    ],
-  },
-  {
-    /* The same answer both product pages give, so the advice does not change
-       with the door you came in through. */
-    question: "Do I need both Gateway and Observability?",
-    answer: [
-      "No. They work independently.",
-      "We recommend using both. Gateway makes generated UI more reliable. Observability shows what users experienced and whether it worked.",
-    ],
-  },
-  {
-    question: "Can OpenUI work with my existing stack?",
-    answer: [
-      "Yes. OpenUI works with your existing LLMs, agent frameworks, design systems, and infrastructure.",
-      "Bring your own OpenAI, Anthropic, or Google keys, use custom component libraries, and run OpenUI Gateway behind any OpenAI-compatible gateway, including Portkey.",
+      "OpenUI works on its own. OpenUI Cloud adds features for teams running Generative UI in production, each with its own page.",
+      "Reliability monitors every render and autofixes broken UI. Review shows every session your users had, lets your team comment on any answer, and traces it back to the model call.",
     ],
   },
   {
@@ -91,7 +82,9 @@ export function FaqSection({
   contact,
   firstOpen = false,
 }: {
-  faqs?: MarketingFaq[];
+  /* Answers may hold links here; MarketingFaq stays plain text for the
+     pages that also emit FAQPage JSON-LD from it. */
+  faqs?: { question: string; answer: ReactNode[] }[];
   title?: string;
   titleId?: string;
   contact?: ReactNode;
@@ -100,8 +93,12 @@ export function FaqSection({
   return (
     <section className={styles.section} aria-labelledby={titleId}>
       <div className={styles.lead}>
+        {/* Phones get the short form; both render, the viewport picks one. */}
         <h2 id={titleId} className={styles.title}>
-          {title}
+          <span className={styles.titleFull}>{title}</span>
+          <span className={styles.titleShort}>
+            {title === "Frequently asked questions" ? "FAQs" : title}
+          </span>
         </h2>
         <p className={styles.note}>
           {contact ?? (

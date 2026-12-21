@@ -7,10 +7,13 @@ import {
   dropdownChildren,
   dropdownGroups,
   isNavDropdown,
+  menuName,
   PRIMARY_SITE_NAV_ITEMS,
+  SiteEndNavLinks,
   SitePrimaryNav,
 } from "@/components/site-primary-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useHydrated } from "@/lib/use-hydrated";
 import { BookOpen, ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
@@ -25,6 +28,7 @@ type ThemeToggleConfig = {
 };
 
 type SiteMarketingHeaderProps = {
+  banner?: React.ReactNode;
   borderMode?: "always" | "scroll";
   themeToggle?: ThemeToggleConfig | null;
   brandVariant?: LogoVariant;
@@ -57,14 +61,13 @@ function HamburgerIcon({ isOpen }: { isOpen: boolean }) {
   );
 }
 
-/* The tray takes its sections straight from the nav data: one per dropdown, in
-   nav order, then everything that has no menu of its own gathered under
-   Resources. Product used to be assembled here by name, because it existed only
-   as scattered top-level links; it is a real menu now, so it arrives with the
-   rest.
+/* The tray takes its sections straight from the nav data: Products first,
+   then one per remaining dropdown, in nav order, then everything that has no
+   menu of its own gathered under the last.
 
-   The Open source / Cloud split is flattened away. It divides three links, and
-   two heading rows to separate them costs more than it explains at tray width. */
+   The OSS / Cloud split is flattened into Products. It divides three links,
+   and a heading row for each costs more than it explains at tray width; the
+   badge on each row keeps them apart. */
 function MobileMenu({ onClose }: { onClose: () => void }) {
   const leafItems = PRIMARY_SITE_NAV_ITEMS.filter(
     (item): item is Extract<(typeof PRIMARY_SITE_NAV_ITEMS)[number], { href: string }> =>
@@ -74,11 +77,26 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
      groups as sections instead, because a single heading over eleven links tells
      you nothing about where you are in them. Resources is the only menu long
      enough to need it, which is what `layout: "list"` already marks. */
-  const sections = PRIMARY_SITE_NAV_ITEMS.filter(isNavDropdown).flatMap((menu) =>
-    menu.layout === "list"
-      ? dropdownGroups(menu).map((group) => ({ title: group.label, items: group.children }))
-      : [{ title: menu.title, items: dropdownChildren(menu) }],
-  );
+  const sections = PRIMARY_SITE_NAV_ITEMS.filter(isNavDropdown)
+    .filter((menu) => !menu.tag)
+    .flatMap((menu) =>
+      menu.layout === "list"
+        ? dropdownGroups(menu).map((group) => ({ title: group.label, items: group.children }))
+        : [{ title: menuName(menu), items: dropdownChildren(menu) }],
+    );
+  /* The two OpenUIs lead the tray as one Products section, as they lead the
+     nav, with Dashboards after them. OSS is a link and comes as it is; Cloud
+     is a menu, so its products join here rather than as a section of their
+     own, each carrying the menu's tag as its badge. */
+  const products = PRIMARY_SITE_NAV_ITEMS.flatMap((item) => {
+    if (isNavDropdown(item)) {
+      return item.tag
+        ? dropdownChildren(item).map((child) => ({ ...child, tag: child.tag ?? item.tag }))
+        : [];
+    }
+    return ("tag" in item && item.tag) || item.href === "/dashboards" ? [item] : [];
+  });
+  if (products.length > 0) sections.unshift({ title: "Products", items: products });
 
   /* Top-level links that no section already covers get folded into the last one
      rather than trailing loose underneath it. Benchmarks is deliberately not one
@@ -219,6 +237,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
 }
 
 export function SiteMarketingHeader({
+  banner,
   borderMode = "scroll",
   themeToggle,
   brandVariant,
@@ -226,16 +245,13 @@ export function SiteMarketingHeader({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(borderMode === "always");
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   const resolvedBrandVariant =
     brandVariant ?? (mounted && resolvedTheme === "dark" ? "dark" : "light");
 
   useEffect(() => {
-    if (borderMode === "always") {
-      setIsScrolled(true);
-      return;
-    }
+    // "always" is bordered regardless of scroll position (see isBordered).
+    if (borderMode === "always") return;
 
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 0);
@@ -258,6 +274,7 @@ export function SiteMarketingHeader({
 
   return (
     <nav className={styles.nav}>
+      {banner}
       <SiteHeaderFrame
         variant="home"
         bordered={isBordered}
@@ -267,6 +284,7 @@ export function SiteMarketingHeader({
         center={<SitePrimaryNav />}
         end={
           <div className={styles.desktopActions}>
+            <SiteEndNavLinks />
             <GitHubButton
               variant="desktopGlow"
               compact

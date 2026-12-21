@@ -1,0 +1,5 @@
+// title: Check-in and check-out dates in a form
+// note: Pick two dates; the nights below follow them. Both are required before the form sends.
+root = Card([Title("Book a room", "md"), Form([DatePicker($checkIn, "Check-in", "2026-01-01", "2026-12-31", {required: true}), DatePicker($checkOut, "Check-out", "2026-01-02", "2026-12-31", {required: true}), Text(@Plural(@DaysBetween($checkIn, $checkOut), "night"), "sm", "muted"), Button("Check availability", @ToAssistant("Check availability for these dates"))])], "soft")
+$checkIn = "2026-06-12"
+$checkOut = "2026-06-15"

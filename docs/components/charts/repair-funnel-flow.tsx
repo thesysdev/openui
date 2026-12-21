@@ -25,7 +25,7 @@ export function RepairFunnelFlow() {
   }, []);
 
   /* Shares of every streaming generation, not of the failures alone: the
-     honest read is that under 1% of screens reach a user broken. */
+     honest read is that under 0.1% of screens reach a user broken. */
   const stages = repairFunnel.stages.map((st) => ({
     value: st.share,
     label: st.label,

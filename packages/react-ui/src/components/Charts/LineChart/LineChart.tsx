@@ -15,7 +15,10 @@ import { LineDotCrosshair } from "../shared/cartesian/LineDotCrosshair";
 import { findNearestDataIndex } from "../utils/mouseUtils";
 import { LineSeries } from "./parts/LineSeries";
 
+import type { ChartRow } from "../types";
+import { toChartNumber } from "../utils/chartValue";
 import { CHART_CLASS_PREFIX } from "../utils/constants";
+import { toChartData } from "../utils/dataUtils";
 import type { LineChartData, LineChartProps } from "./types";
 
 /**
@@ -41,7 +44,7 @@ export function LineChart<T extends LineChartData>(props: LineChartProps<T>) {
 }
 
 function LineChartImpl<T extends LineChartData>({
-  data,
+  data: rawData,
   categoryKey,
   customPalette,
   variant = "natural",
@@ -67,6 +70,7 @@ function LineChartImpl<T extends LineChartData>({
   activeDots = true,
   yTickCount,
 }: LineChartProps<T>) {
+  const data = toChartData(rawData);
   const animate = useEffectiveAnimation(isAnimationActive);
   const mode = condensed ? "fit" : "scroll";
 
@@ -97,10 +101,8 @@ function LineChartImpl<T extends LineChartData>({
   );
   const yScale = useYScale(data, orch.data.dataKeys, orch.dimensions.chartInnerHeight, false);
 
-  const getYValue = useCallback(
-    (row: Record<string, string | number>, key: string) => Number(row[key]) || 0,
-    [],
-  );
+  // A missing value has no point on the line, so no hover dot.
+  const getYValue = useCallback((row: ChartRow, key: string) => toChartNumber(row[key]), []);
 
   const findIndex = useCallback((mouseX: number) => findNearestDataIndex(xScale, mouseX), [xScale]);
   const mouseHandlers = orch.hover.createMouseHandlers(findIndex);

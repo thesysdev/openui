@@ -321,6 +321,9 @@
     min-width: 0;
     max-width: 100%;
     height: 44px;
+    /* The 28px disc sits 8px off the top and bottom of the shorter pill, so
+       the right edge holds the same 8px, less the border. */
+    padding-right: calc(0.5rem - 1px);
     font-size: 14px;
     gap: 12px;
   }

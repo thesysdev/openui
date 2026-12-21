@@ -1,0 +1,4 @@
+// title: Badge row that wraps, and justified rows
+// note: Narrow the window to see the badges wrap onto a second line.
+root = Col([facts, Row([Caption("Total"), Spacer(), Text("€360", "md", null, "semibold")], 2), Row([Badge("Start"), Badge("Middle", "info"), Badge("End", "success")], 2, "center", "between")], 4)
+facts = Row([Badge("Best in April to June"), Badge("Tram 28", "info"), Badge("About €120 a day", "success"), Badge("Hilly", "warning"), Badge("Pickpockets on trams", "danger"), Badge("Fado nights", "purple"), Badge("Pastéis de nata", "pink")], 2, null, null, true)

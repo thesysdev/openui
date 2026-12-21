@@ -3,7 +3,8 @@ import type { ChartData } from "../types";
 export type RadarChartData = ChartData;
 
 export interface RadarChartProps<T extends RadarChartData> {
-  data: T;
+  /** null or undefined shows "No data available". */
+  data: T | null | undefined;
   categoryKey: keyof T[number];
   customPalette?: string[];
   gridShape?: "circle" | "polygon";

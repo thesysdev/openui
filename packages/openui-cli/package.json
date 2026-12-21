@@ -1,6 +1,6 @@
 {
   "name": "@openuidev/cli",
-  "version": "0.5.2",
+  "version": "0.6.6",
   "description": "CLI for OpenUI — scaffold generative UI chat apps, mint Gateway API keys, and generate LLM system prompts from component libraries, and deploy projects",
   "bin": {
     "openui": "dist/index.js"
@@ -10,9 +10,10 @@
     "README.md"
   ],
   "scripts": {
-    "build:cli": "tsc -p .",
+    "build:cli": "tsc -p . && node ../../scripts/copy-telemetry-state.mjs",
     "build": "pnpm run build:cli",
     "build:exec": "node dist/index.js",
+    "test": "pnpm run build && node --test",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
     "format:fix": "prettier --write './src/**'",
@@ -51,6 +52,7 @@
   "dependencies": {
     "@inquirer/core": "^11.1.5",
     "@inquirer/prompts": "^8.3.0",
+    "@vercel/detect-agent": "1.2.6",
     "commander": "^14.0.3",
     "cross-spawn": "^7.0.6",
     "dotenv": "^17.2.2",
@@ -59,5 +61,8 @@
     "open": "^10.1.0",
     "openid-client": "^6.1.7",
     "posthog-node": "^5.35.6"
+  },
+  "imports": {
+    "#openui-telemetry-state": "./dist/telemetry-state.cjs"
   }
 }

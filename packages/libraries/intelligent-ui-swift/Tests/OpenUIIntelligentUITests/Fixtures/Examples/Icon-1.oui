@@ -1,0 +1,3 @@
+// title: Sizes, colours and an unknown name
+// note: An unknown name draws upstream's circle-dot fallback.
+root = Col([Row([Icon("map-pin", "sm"), Icon("map-pin", "md"), Icon("map-pin", "lg"), Icon("map-pin", "xl")], 3), Row([Icon("check-circle", "lg", "success"), Icon("alert-triangle", "lg", "warning"), Icon("x-circle", "lg", "danger"), Icon("info", "lg", "info"), Icon("heart", "lg", "pink"), Icon("star", "lg", "purple")], 3), Row([Icon("no-such-icon", "lg"), Caption("an unknown name")], 2)], 3)

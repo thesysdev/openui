@@ -1,0 +1,100 @@
+/** Content on a model-chosen raw colour, which doesn't follow the theme. */
+import type { CSSProperties } from "react";
+import { isColorToken } from "./props";
+
+// Solid ink backgrounds are dark in light mode and light in dark mode. ThemeProvider sets
+// color-scheme, so light-dark() picks the readable text for the mode the answer renders in.
+// The background is restated from the theme's text color: the kit's ink variables, which the
+// token reads, are switched on this element for the text inside.
+const INK_TOKENS: Record<string, number> = { ink: 100, muted: 60, faint: 60 };
+const ON_INK = { ink: "light-dark(#ffffff, #0d0d0d)", onInk: "light-dark(#0d0d0d, #ffffff)" };
+const THEME_INK = "var(--openui-text-neutral-primary, oklch(0.097 0 0))";
+// Chart tokens are fixed colors; text is picked against their defaults.
+const CHART_TOKENS: Record<string, string> = {
+  chart1: "#0285ff",
+  chart2: "#00a67d",
+  chart3: "#8b5cf6",
+  chart4: "#f4a340",
+  chart5: "#e46d91",
+  chart6: "#4b9ca6",
+};
+
+/** A named CSS color ("rebeccapurple") as hex, read through a canvas. Undefined on the server. */
+function namedToHex(name: string): string | undefined {
+  if (!/^[a-z]+$/i.test(name) || typeof document === "undefined") return undefined;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle = "#010203";
+  ctx.fillStyle = name;
+  const out = ctx.fillStyle;
+  // Translucent colors ("transparent") come back as rgba(): they show the page, so leave them.
+  return typeof out === "string" && out.startsWith("#") && out !== "#010203" ? out : undefined;
+}
+
+/**
+ * Text color for a model-chosen CSS color background (hex, rgb or a named color). Raw colors
+ * do not follow the theme, so text on them is set dark or light to stay legible.
+ */
+function contrastOn(background: string): string | undefined {
+  let rgb: number[] | null = null;
+  const value = CHART_TOKENS[background] ?? namedToHex(background.trim()) ?? background.trim();
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value);
+  if (hex) {
+    const h = hex[1].length === 3 ? hex[1].replace(/./g, "$&$&") : hex[1];
+    rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  } else {
+    const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(value);
+    if (m) rgb = [m[1], m[2], m[3]].map(Number);
+  }
+  if (!rgb) return undefined;
+  const [r, g, b] = rgb.map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? "#0d0d0d" : "#ffffff";
+}
+
+/** A selected tile's tick, drawn in the color that sits on ink: white on dark ink, dark on light. */
+const tick = (stroke: string) =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='${stroke}' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5'/%3E%3C/svg%3E")`;
+
+/** The selected tile's tick on the page's ink: white on light mode's dark ink, dark on dark mode's. */
+export const checkIcon = (mode: "light" | "dark") => tick(mode === "dark" ? "%23171717" : "white");
+
+/**
+ * Style for content on a raw-color background: text tokens switch to the readable color. What sits on
+ * ink (a solid button's label, a selected tile's tick) switches with it, or it would keep the page
+ * theme's color and vanish: dark on dark in dark mode.
+ */
+export function onColor(background: unknown): CSSProperties {
+  if (typeof background !== "string") return {};
+  if (background in INK_TOKENS)
+    return {
+      ...inkVars(ON_INK.ink, ON_INK.onInk, false),
+      background: `color-mix(in srgb, ${THEME_INK} ${INK_TOKENS[background]}%, transparent)`,
+    };
+  if (isColorToken(background) && !(background in CHART_TOKENS)) return {};
+  const ink = contrastOn(background);
+  if (!ink) return {};
+  const darkInk = ink !== "#ffffff";
+  return {
+    ...inkVars(ink, darkInk ? "#ffffff" : "#0d0d0d"),
+    "--_openui-intelligent-pressable-check-icon": tick(darkInk ? "white" : "%230d0d0d"),
+  } as CSSProperties;
+}
+
+/** Text variables for content on a background. `base` also switches react-components' own. */
+function inkVars(ink: string, onInk: string, base = true): CSSProperties {
+  return {
+    color: ink,
+    "--openui-intelligent-ink": ink,
+    "--openui-intelligent-muted": `color-mix(in srgb, ${ink} 72%, transparent)`,
+    "--openui-intelligent-faint": `color-mix(in srgb, ${ink} 55%, transparent)`,
+    // react-components' parts inside (a field, a chart) read these, so they switch too.
+    ...(base && {
+      "--openui-text-neutral-primary": ink,
+      "--openui-text-neutral-secondary": `color-mix(in srgb, ${ink} 72%, transparent)`,
+    }),
+    "--openui-intelligent-on-ink": onInk,
+  } as CSSProperties;
+}

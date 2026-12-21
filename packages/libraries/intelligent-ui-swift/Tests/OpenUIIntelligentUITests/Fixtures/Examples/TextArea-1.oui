@@ -1,0 +1,4 @@
+// title: A multi-line field read back below
+// note: Type in the field; the caption reads the same $variable, in capitals.
+root = Col([TextArea($note, "Note", "Write a note for the driver", 4), Caption("For the driver: " + @Upper(@Default($note, "")))], 2)
+$note = "Leave it by the blue door."
