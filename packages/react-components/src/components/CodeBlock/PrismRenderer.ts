@@ -1,3 +1,2 @@
-// Keep the asynchronous chunk limited to Prism. Importing the entire namespace
-// also pulls in the unrelated highlight.js language catalog in some bundlers.
+// Only Prism: the whole namespace pulls the highlight.js catalog into the chunk in some bundlers.
 export { Prism as default } from "react-syntax-highlighter";

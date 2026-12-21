@@ -50,8 +50,7 @@ const FloatingDateInput = () => {
 const FloatingDatePicker = forwardRef<HTMLDivElement>((_, ref) => {
   const { isOpen } = useDatePicker();
   const styles = datePickerStyles;
-  // An enclosing panel owns focus and outside clicks. Keep its calendar inside that
-  // boundary, but position it against the viewport so the panel cannot clip it.
+  // Inside an enclosing panel the calendar stays in it, placed against the viewport so it is not clipped.
   const [portalRoot, setPortalRoot] = useState<Element | null>(null);
   const nested = portalRoot?.hasAttribute("data-openui-overlay-root");
   const { portalThemeClassName } = useTheme();
