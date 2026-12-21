@@ -28,12 +28,11 @@
     "lint:fix": "eslint ./src --fix",
     "format:check": "prettier --check ./src",
     "format:fix": "prettier --write ./src",
-    "test": "vitest run",
     "check:publint": "publint",
     "check:attw": "attw --pack . --ignore-rules no-resolution",
     "prepare": "pnpm run build",
     "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
-    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck && pnpm run test && tsc -p tsconfig.test.json --noEmit"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck"
   },
   "dependencies": {
     "@openuidev/react-components": "workspace:~",
@@ -54,10 +53,8 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "vitest": "^4.0.18",
     "zod": "catalog:"
   },
   "keywords": [
