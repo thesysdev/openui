@@ -237,7 +237,7 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
     const q = queries.get(statementId);
     if (!q) return;
 
-    // If the query's key changes while in flight, this fetch is stale.
+    // A fetch belongs to its cache entry, which may have several consumers.
     const fetchKey = cacheKey;
     const toolName = q.toolName;
     const args = q.args;
@@ -256,26 +256,25 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
 
     try {
       const data = await toolProvider.callTool(toolName, (args as Record<string, unknown>) ?? {});
-      if (disposed) return;
-      // Stale: the query was removed or its key changed
-      const current = queries.get(statementId);
-      if (!current || current.cacheKey !== fetchKey) {
-        entry.inFlight = false;
-        return;
-      }
+      if (disposed || cache.get(fetchKey) !== entry) return;
+      const consumers = [...queries.values()].filter((q) => q.cacheKey === fetchKey);
+      if (consumers.length === 0) return;
 
       entry.data = data ?? null;
       entry.failed = false;
-      current.everFetched = true;
-      for (const q of queries.values()) if (q.cacheKey === fetchKey) q.error = undefined;
-
-      // Clear prevCacheKey first so cleanup does not see it as in use
-      if (current.prevCacheKey && current.prevCacheKey !== fetchKey) {
-        const prevKey = current.prevCacheKey;
-        current.prevCacheKey = undefined;
-        cleanupCacheEntry(prevKey);
+      const previousKeys = new Set<string>();
+      for (const current of consumers) {
+        current.everFetched = true;
+        current.error = undefined;
+        if (current.prevCacheKey && current.prevCacheKey !== fetchKey) {
+          previousKeys.add(current.prevCacheKey);
+          current.prevCacheKey = undefined;
+        }
       }
+      // Clear all consumers' references before deciding which entries are unused.
+      for (const previousKey of previousKeys) cleanupCacheEntry(previousKey);
     } catch (err) {
+      if (disposed || cache.get(fetchKey) !== entry) return;
       const failure =
         err instanceof ToolNotFoundError
           ? {
@@ -303,18 +302,21 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
       console.error(`Query "${toolName}" failed:`, err);
     } finally {
       entry.inFlight = false;
-      const current = queries.get(statementId);
-      if (current && current.cacheKey === fetchKey) {
-        current.loading = false;
-        if (rebuildSnapshot()) notify();
-        if (current.needsRefetch) {
+      if (!disposed && cache.get(fetchKey) === entry) {
+        const consumers = [...queries.entries()].filter(([, q]) => q.cacheKey === fetchKey);
+        const refetch = consumers.some(([, q]) => q.needsRefetch);
+        for (const [, current] of consumers) {
+          current.loading = false;
           current.needsRefetch = false;
-          executeFetch(current.cacheKey, statementId);
         }
-      } else {
         if (rebuildSnapshot()) notify();
+        // All consumers share one request, including a queued invalidation.
+        if (refetch && !disposed && cache.get(fetchKey) === entry && !entry.inFlight) {
+          const current = [...queries.entries()].find(([, q]) => q.cacheKey === fetchKey);
+          if (current) executeFetch(fetchKey, current[0]);
+        }
+        reevaluateReaders();
       }
-      reevaluateReaders();
     }
   }
 
@@ -464,10 +466,15 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
 
   /** Loading, or waiting on a pending query. */
   function isPending(statementId: string, seen = new Set<string>()): boolean {
+    if (disposed) return false;
     const q = queries.get(statementId);
     if (!q || seen.has(statementId)) return false;
     seen.add(statementId);
-    return q.loading || (!!q.waiting && (q.waitFor ?? []).some((dep) => isPending(dep, seen)));
+    return (
+      q.loading ||
+      !!cache.get(q.cacheKey)?.inFlight ||
+      (!!q.waiting && (q.waitFor ?? []).some((dep) => isPending(dep, seen)))
+    );
   }
 
   function getResult(statementId: string): unknown {
@@ -487,8 +494,8 @@ export function createQueryManager(toolProvider: ToolProvider | null): QueryMana
   }
 
   function isAnyLoading(): boolean {
-    for (const q of queries.values()) {
-      if (q.loading) return true;
+    for (const sid of queries.keys()) {
+      if (isPending(sid)) return true;
     }
     return false;
   }
