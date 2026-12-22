@@ -126,11 +126,11 @@ const completion = await gateway.chat.completions.create({
 function generateSystemPrompt(params: {
   library: LibrarySpec; // the spec from `openui generate --spec`, with its prompt options
   promptOptions?: SystemPromptOptions; // override the spec's options, key by key
+  instructions?: string; // your own instructions, after the prompt
 }): string;
 ```
 
 - Throws an `Error` for an invalid library.
-- Append your own instructions after the returned prompt, or pass them as `preamble` or `additionalRules`.
 
 ### Search
 

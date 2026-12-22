@@ -243,8 +243,11 @@ describe("generateSystemPrompt with prompt options inside the spec", () => {
     expect(prompt).toContain("Keep titles short.");
   });
 
-  it("makes instructions without cloud a type error", () => {
-    // @ts-expect-error instructions only exist with cloud: true
-    generateSystemPrompt({ library, instructions: "Write in French." });
+  it("appends instructions after the prompt", () => {
+    const prompt = generateSystemPrompt({ library, promptOptions });
+    expect(generateSystemPrompt({ library, promptOptions, instructions: "Write in French." })).toBe(
+      `${prompt}\n\nWrite in French.`,
+    );
+    expect(generateSystemPrompt({ library, promptOptions, instructions: "" })).toBe(prompt);
   });
 });

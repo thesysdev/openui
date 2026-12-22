@@ -858,8 +858,7 @@ export type CloudPromptOptions = Pick<
  *
  * Pass `cloud: true` to emit OpenUI Cloud's managed `]]>openui:config` block
  * instead of a locally generated prompt. In that mode `library` is optional —
- * omit it to use Cloud's built-in chat library. `instructions` is Cloud-only
- * extra prose appended after the config block.
+ * omit it to use Cloud's built-in chat library.
  */
 export type SystemPromptSpec =
   | {
@@ -867,15 +866,14 @@ export type SystemPromptSpec =
       library: LibrarySpec;
       promptOptions?: SystemPromptOptions;
       cloud?: false;
-      /** Only with `cloud: true`. Append your own instructions after the prompt, or use `preamble` or `additionalRules`. */
-      instructions?: never;
+      /** Your app's own instructions, appended after the prompt. */
+      instructions?: string;
     }
   | {
       /**
-       * @deprecated Send `generateSystemPrompt({ library, promptOptions })`, the same
-       * prompt as with any other provider: OpenUI Gateway reads the library from it.
-       * Append `instructions` after that prompt, or move them to `preamble` or
-       * `additionalRules`. Removed at the next major.
+       * @deprecated Remove `cloud: true` and pass your `library`. The prompt is then
+       * the same as with any other provider, and OpenUI Gateway reads the library
+       * from it. Removed at the next major.
        */
       cloud: true;
       library?: LibrarySpec;
@@ -904,7 +902,7 @@ export function generateSystemPrompt(spec: SystemPromptSpec | PromptSpec): strin
   const merged: PromptSpec = { ...library, ...fromSpec, ...spec.promptOptions };
   const prompt = generatePrompt(merged);
   recordSystemPromptGeneration(merged, "library_spec");
-  return prompt;
+  return spec.instructions ? `${prompt}\n\n${spec.instructions}` : prompt;
 }
 
 function isCloudSpec(
