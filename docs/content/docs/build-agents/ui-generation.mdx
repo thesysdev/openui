@@ -70,7 +70,6 @@ import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
 import library from "./lib/openui.spec.json";
 
 const openuiInstructions = generateSystemPrompt({
-  cloud: true,
   library: library as LibrarySpec,
 });
 

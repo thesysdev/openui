@@ -47,7 +47,7 @@ src/
 `src/routes/api/chat/+server.ts` works like the cookbook examples (`examples/cookbooks/booking-assistant`):
 
 1. It calls OpenUI Cloud's Chat Completions API (`https://api.thesys.dev/v1/embed`) through the `openai` SDK with `THESYS_API_KEY` and the model `google/gemini-3.6-flash-free` (`src/lib/server/env.ts`).
-2. The system prompt is Cloud's managed prompt block: `generateSystemPrompt({ cloud: true, library, promptOptions })` in `src/lib/server/cloud-prompt.ts`.
+2. The system prompt is the same one OpenUI OSS uses: `generateSystemPrompt({ library, promptOptions })` in `src/lib/server/cloud-prompt.ts`.
 3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `src/lib/server/app-tools.ts`) run through the `openai` SDK's `client.chat.completions.runTools()`, which runs the tools the model calls and repeats until it answers, as the cookbook examples do.
 4. The route returns the runner's stream (`runner.toReadableStream()`): every completion's chunks, one JSON object per line. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
 

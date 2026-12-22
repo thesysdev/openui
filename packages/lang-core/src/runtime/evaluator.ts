@@ -24,7 +24,12 @@ import type {
   ParamDef,
 } from "../parser/types";
 import { isElementNode } from "../parser/types";
-import { getSchemaDefaultValue, INVALID, validateSchemaValue } from "../parser/validation";
+import {
+  allowsNull,
+  getSchemaDefaultValue,
+  INVALID,
+  validateSchemaValue,
+} from "../parser/validation";
 import { isReactiveSchema } from "../reactive";
 import { evaluatePropCore } from "./evaluate-prop";
 
@@ -432,7 +437,10 @@ function checkValue(
 // @Percent($p) with $p unset -> null, no error
 function missesRequired(args: Record<string, unknown>, params: RuntimeFunction["params"]): boolean {
   return !!params.required?.some(
-    (key) => args[key] == null && getSchemaDefaultValue(params.properties?.[key]) === undefined,
+    (key) =>
+      args[key] == null &&
+      getSchemaDefaultValue(params.properties?.[key]) === undefined &&
+      !(args[key] === null && allowsNull(params.properties?.[key])),
   );
 }
 

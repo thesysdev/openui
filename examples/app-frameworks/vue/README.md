@@ -6,7 +6,7 @@ Built with [Nuxt 4](https://nuxt.com), [shadcn-vue](https://www.shadcn-vue.com) 
 
 ## How it works
 
-1. `server/api/chat.post.ts` sends the thread to OpenUI Cloud with the component library as the managed prompt, runs the app tools, and streams the answer (see [Backend](#backend)).
+1. `server/api/chat.post.ts` sends the thread to OpenUI Cloud with the component library's system prompt, runs the app tools, and streams the answer (see [Backend](#backend)).
 2. The model writes OpenUI Lang; `<Renderer.Root>` in each assistant message (`app.vue`) parses it on every chunk and renders the components in `app/components/openui/`.
 3. Buttons run their action: `@ToAssistant(...)` sends a new user turn with the form values attached (`buildMessage` in `app/lib/chat.ts`); `@OpenUrl(...)` opens a tab.
 
@@ -52,7 +52,7 @@ server/
 `server/api/chat.post.ts` works like the cookbook examples (`examples/cookbooks/booking-assistant`):
 
 1. It calls OpenUI Cloud's Chat Completions API (`https://api.thesys.dev/v1/embed`) through the `openai` SDK with `THESYS_API_KEY` and the model `google/gemini-3.6-flash-free` (`server/lib/env.ts`).
-2. The system prompt is Cloud's managed prompt block: `generateSystemPrompt({ cloud: true, library, promptOptions })` in `server/lib/cloud-prompt.ts`.
+2. The system prompt is the same one OpenUI OSS uses: `generateSystemPrompt({ library, promptOptions })` in `server/lib/cloud-prompt.ts`.
 3. The app's mock tools (`get_weather`, `get_stock_price`, `search_web` in `server/lib/app-tools.ts`) run through the `openai` SDK's `client.chat.completions.runTools()`, which runs the tools the model calls and repeats until it answers, as the cookbook examples do.
 4. The route returns the runner's stream (`runner.toReadableStream()`): every completion's chunks, one JSON object per line. If the run fails before the first chunk (a rejected key, a rate limit), the route answers with that HTTP status and `{ "error": "..." }` instead.
 

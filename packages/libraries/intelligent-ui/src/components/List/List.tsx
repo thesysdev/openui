@@ -1,5 +1,7 @@
+import { isLucideIconName } from "@openuidev/react-components";
 import clsx from "clsx";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Icon } from "../Icon";
 import { listStyles, names } from "./list.styles";
 
 export interface ListItemProps {
@@ -119,6 +121,7 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
         const custom = customMarker(item);
         // In a list with long markers ("D1–2"), a short one ("D5") is a label like the rest, not a chip.
         const step = isStep(custom) && !wide;
+        const icon = !step && !!custom && isLucideIconName(custom);
         const rich =
           isListItem(item) && (item.props.description != null || item.props.children !== undefined);
         return (
@@ -159,6 +162,12 @@ function List({ items, marker: markerProp, timeline }: ListProps) {
             >
               {step ? (
                 <span className={clsx(listStyles.chip, names.chip)}>{custom}</span>
+              ) : icon ? (
+                <>
+                  {/* A zero-width space gives an icon the text markers' baseline. */}
+                  {"\u200b"}
+                  <Icon name={custom} size="sm" role="img" aria-label={custom} />
+                </>
               ) : (
                 (custom ?? (marker === "number" ? i + 1 : null))
               )}

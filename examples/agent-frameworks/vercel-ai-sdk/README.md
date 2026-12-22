@@ -35,7 +35,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the chat interface.
 
 The library module (`src/library.ts`) re-exports `library` from `@openuidev/intelligent-ui-library` and extends its `promptOptions` and `additionalRules` with form submission and conditional field rules. The default examples are preserved.
 
-Before development, builds and verification, `pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json`. `cloudInstructions()` loads that spec and passes the library and prompt options separately to `generateSystemPrompt({ cloud: true, ... })`.
+Before development, builds and verification, `pnpm generate` runs `openui generate src/library.ts --spec --out src/generated/spec.json`. `cloudInstructions()` loads that spec and passes the library and prompt options separately to `generateSystemPrompt({ library, promptOptions })`.
 
 The server (`src/app/api/chat/route.ts`) uses `streamText` with Cloud Completions (`POST /v1/chat/completions`), `cloudInstructions()`, and the tools in `src/lib/tools.ts`. It returns `toUIMessageStreamResponse()` — the Vercel AI SDK's native UIMessage stream. The only required environment variable is `THESYS_API_KEY`; no `OPENAI_API_KEY` is needed.
 
