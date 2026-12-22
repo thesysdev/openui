@@ -1,5 +1,30 @@
 # @openuidev/dashboard-library
 
+## 1.2.1
+
+### Patch Changes
+
+- [#2047](https://github.com/thesysdev/openui/pull/2047) [`59b7292`](https://github.com/thesysdev/openui/commit/59b72928e801cef1ca2b93b74775a9843a4569b7) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - An open dashboard has a Refresh button in its bar. It runs the dashboard's queries again without a model call, and keeps the filters and the data on screen while they run. Its icon spins meanwhile, with "Loading data…" beside it, in place of the bar's separate loader. New `RefreshButton` slot, and `refresh()` on `useArtifactRenderer()` for your own header. In react-lang, `useRendererQuery()` has a `refresh()` that runs every query again, undefined without one, which react-ui now needs (react-lang >=1.3.2).
+
+  Fixes for queries that run again:
+
+  - A query that reads another's result waits for it, instead of running twice.
+  - The error in the bar follows each query: it stays while any query is failing, and is gone once the filter or the dashboard it belongs to is.
+  - A dashboard opened again on the same page starts from its latest results, not the ones it first loaded.
+  - `retry()` does nothing when no query failed.
+
+  The dashboard library's `promptOptions` now require a refresh interval on every query.
+
+- [#2051](https://github.com/thesysdev/openui/pull/2051) [`58d1252`](https://github.com/thesysdev/openui/commit/58d125236979775f9d1971b6fe44c08feb669fcb) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - Dashboards get section headings that say what they show, and money in the right currency.
+
+  - The prompt examples used the headings "Trends" and "Detail", which the title rule bans, and models copied them. The examples now name each section by its content, and the rule lists the generic headings models still wrote.
+  - The prompt now asks for the currency code in every money format, US dollars by default: `{type: "currency-compact", currency: "USD"}`. A plain `"currency"` format still prints dollars, whatever the data is in, and models used it for other currencies.
+  - Money whose currency code is read from data that has none prints without a symbol. Before, it printed dollars, or failed to render for `""` and other text that isn't a code. A format with no `currency` at all still prints US dollars.
+  - In the written-in data example, the channel breakdown follows the period filter, so its total matches the headline.
+
+- Updated dependencies [[`59b7292`](https://github.com/thesysdev/openui/commit/59b72928e801cef1ca2b93b74775a9843a4569b7)]:
+  - @openuidev/react-lang@1.4.1
+
 ## 1.2.0
 
 ### Minor Changes
