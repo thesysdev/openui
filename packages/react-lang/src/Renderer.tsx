@@ -28,7 +28,10 @@ export interface RendererQueryState {
   /** Whether any query is waiting for generation or fetching data. */
   isLoading: boolean;
   errors: OpenUIError[];
+  /** Runs the failed queries again. */
   retry: () => void;
+  /** Runs every query again, unless one is still loading. Undefined without a Query. */
+  refresh?: () => void;
   isRetrying: boolean;
 }
 
@@ -304,22 +307,29 @@ function RendererRoot<L extends Library = Library>({
   // site, which would make it, and so the context and every memoized node, new each render.
   const renderNode = useCallback(renderDeep, []);
 
-  const { result, parseResult, contextValue, isQueryLoading, queryErrors, retryQueries } =
-    useOpenUIState(
-      {
-        response,
-        library,
-        isStreaming,
-        // The hook builds plain ActionEvents; LibraryActionEvent<L> is the same shape, narrowed.
-        onAction: onAction as ((event: ActionEvent) => void) | undefined,
-        onStateUpdate,
-        initialState,
-        toolProvider: resolvedToolProvider,
-        onError,
-        publishObservability,
-      },
-      renderNode,
-    );
+  const {
+    result,
+    parseResult,
+    contextValue,
+    isQueryLoading,
+    queryErrors,
+    retryQueries,
+    refreshQueries,
+  } = useOpenUIState(
+    {
+      response,
+      library,
+      isStreaming,
+      // The hook builds plain ActionEvents; LibraryActionEvent<L> is the same shape, narrowed.
+      onAction: onAction as ((event: ActionEvent) => void) | undefined,
+      onStateUpdate,
+      initialState,
+      toolProvider: resolvedToolProvider,
+      onError,
+      publishObservability,
+    },
+    renderNode,
+  );
 
   // Fire onParseResult with the RAW parse result (not evaluated),
   // so hosts only see changes when the parser output actually changes.
@@ -332,9 +342,10 @@ function RendererRoot<L extends Library = Library>({
       isLoading: isQueryLoading,
       errors: queryErrors,
       retry: retryQueries,
+      refresh: refreshQueries,
       isRetrying: queryErrors.length > 0 && isQueryLoading,
     }),
-    [isQueryLoading, queryErrors, retryQueries],
+    [isQueryLoading, queryErrors, retryQueries, refreshQueries],
   );
   // Fields read the form store during render, so propagate every Renderer update to the slots.
   const value = { root: result?.root ?? null, query, queryLoader };

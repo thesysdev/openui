@@ -64,6 +64,8 @@ export interface OpenUIState {
   /** Failed queries whose fallback values must not be presented as current data. */
   queryErrors: OpenUIError[];
   retryQueries: () => void;
+  /** Undefined without a Query. */
+  refreshQueries?: () => void;
 }
 
 /**
@@ -450,6 +452,10 @@ export function useOpenUIState(
     if (bundleBlocked) return;
     queryManager.invalidate(queryErrors.map((error) => error.statementId!));
   }, [bundleBlocked, queryManager, queryErrors]);
+  const refreshQueries = useCallback(() => {
+    if (!bundleBlocked && !queryManager.isAnyLoading()) queryManager.invalidate();
+  }, [bundleBlocked, queryManager]);
+  const hasQueries = (result?.queryStatements.length ?? 0) > 0;
 
   // ─── Evaluate props ───
   const runtimeErrorsRef = useRef<OpenUIError[]>([]);
@@ -542,5 +548,6 @@ export function useOpenUIState(
     isQueryLoading,
     queryErrors,
     retryQueries,
+    refreshQueries: hasQueries ? refreshQueries : undefined,
   };
 }

@@ -139,9 +139,11 @@ describe("Inspect mode", () => {
   it("lets Tab reach each data-bound component in order, and Enter pick it", async () => {
     await mount();
     await inspect();
-    // Past the split button's chevron, the last stop before the dashboard.
+    // Past the split button's chevron and Refresh, the last stops before the dashboard.
     await user.tab();
     expect(document.activeElement?.getAttribute("aria-label")).toBe("All sources");
+    await user.tab();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Refresh");
     const reached: string[] = [];
     for (let step = 0; step < 5; step++) {
       await user.tab();
@@ -174,11 +176,13 @@ describe("Inspect mode", () => {
     await inspect();
     expect(handles()).toEqual([]);
     expect(outlined()).toEqual([]);
-    // From the Sources button, Tab reaches its chevron, the last stop before the dashboard, then
-    // leaves the page.
+    // From the Sources button, Tab reaches its chevron and Refresh, the last stops before the
+    // dashboard, then leaves the page.
     expect(document.activeElement).toBe(sourcesToggle());
     await user.tab();
     expect(document.activeElement?.getAttribute("aria-label")).toBe("All sources");
+    await user.tab();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Refresh");
     await user.tab();
     expect(document.activeElement).toBe(document.body);
   });

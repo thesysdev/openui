@@ -48,6 +48,7 @@ export type {
   PreviewProps,
   ProvenanceProps,
   ProvenanceToggleProps,
+  RefreshButtonProps,
 } from "./CloudArtifact/slots";
 export { useArtifactList } from "./CloudArtifact/useArtifactList";
 export type {

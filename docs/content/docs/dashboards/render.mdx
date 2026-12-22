@@ -149,7 +149,7 @@ function StatusBadge() {
 }
 ```
 
-It also tells you when an edit is streaming in (`isEditing`), what the build is doing (`step`), and whether the user can edit the dashboard (`isEditable`). After an error, `retry` tries again. See [every field](/docs/api-reference/react-ui#useartifactrenderer).
+It also tells you when an edit is streaming in (`isEditing`), what the build is doing (`step`), and whether the user can edit the dashboard (`isEditable`). After an error, `retry` tries again. `refresh` loads the latest data without a model call, like the Refresh button in the default bar. See [every field](/docs/api-reference/react-ui#useartifactrenderer).
 
 ## Show where the data comes from
 
@@ -182,7 +182,7 @@ function describeSource(toolName: string, args: unknown): SourceDescription | un
 </LiveArtifactRenderer>;
 ```
 
-`ChromeActions` holds the Sources button. Keep `Pending`, `Loading`, and `Error` in `Content`, or the dashboard shows nothing while it builds, loads, or fails.
+`ChromeActions` holds the Sources and Refresh buttons. Keep `Pending`, `Loading`, and `Error` in `Content`, or the dashboard shows nothing while it builds, loads, or fails.
 
 To control this from your own buttons, see [`useArtifactProvenance()`](/docs/api-reference/react-ui#useartifactprovenance).
 

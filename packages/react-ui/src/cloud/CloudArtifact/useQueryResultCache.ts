@@ -12,9 +12,13 @@
 //    provider object, so the provider is left out for one render (`refreshing`): only
 //    that makes it build a new one. Each query is then answered from what was fetched,
 //    or from its saved result again if its own call is still in flight.
-// 5. Once nothing is in flight the first batch is over: every call is a plain real call.
+// 5. Once nothing is in flight the first batch is over: every call is a plain real call,
+//    and not saved: with a refresh every 30 seconds that would be a write each time.
+// 6. Each query's latest result is also kept in memory, one per query, and shown before the
+//    saved one when the dashboard is opened again on the same page.
 
 import type { ArtifactStorage, InterpreterToolProvider } from "@openuidev/react-headless";
+import type { DataSourceQuery } from "@openuidev/react-lang";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 type ToolResult = Awaited<ReturnType<InterpreterToolProvider["callTool"]>>;
@@ -35,12 +39,28 @@ interface Run {
   version: string;
   /** The saved entries by key; one is used only if it is for this version. */
   saved: Promise<Record<string, unknown>>;
+  latest: Latest["results"];
   /** True while the first batch runs; after it, every call is a real call. */
   firstBatch: boolean;
   calls: Map<string, FirstCall>;
   /** A call joined the first batch since the last flush. */
   joined: boolean;
   frame?: number;
+}
+
+/** Each query's latest result on this page, by statement, for the version on screen. */
+interface Latest {
+  version: string;
+  results: Map<string, { key: string; result: unknown }>;
+}
+const latestResults = new WeakMap<ArtifactStorage, Map<string, Latest>>();
+
+function latestFor(storage: ArtifactStorage, id: string, version: string): Latest["results"] {
+  let artifacts = latestResults.get(storage);
+  if (!artifacts) latestResults.set(storage, (artifacts = new Map()));
+  let latest = artifacts.get(id);
+  if (latest?.version !== version) artifacts.set(id, (latest = { version, results: new Map() }));
+  return latest.results;
 }
 
 /** The same key for the same tool and arguments, whatever the order of the argument keys. */
@@ -65,7 +85,12 @@ export function useQueryResultCache({
   requestRef: RefObject<{ id: string | null; version?: string }>;
   /** False for a card that does not render the dashboard. */
   showsContent: boolean;
-}): { toolProvider: InterpreterToolProvider; refreshing: boolean } {
+}): {
+  toolProvider: InterpreterToolProvider;
+  refreshing: boolean;
+  /** Takes a query's latest result. Undefined while there is none to take. */
+  onQueryResult?: (statementId: string, query: DataSourceQuery) => void;
+} {
   const [refreshing, setRefreshing] = useState(false);
   useLayoutEffect(() => setRefreshing(false), [refreshing]);
   const runRef = useRef<Run | null>(null);
@@ -105,6 +130,7 @@ export function useQueryResultCache({
         id,
         version,
         saved: store.getQueryResults(id).catch(() => ({})),
+        latest: latestFor(store, id, version),
         firstBatch: true,
         calls: new Map(),
         joined: false,
@@ -130,6 +156,8 @@ export function useQueryResultCache({
         .then(keep)
         .catch(() => {})
         .then(settle);
+      const latest = [...run.latest.values()].find((entry) => entry.key === key);
+      if (latest) return (call.shown = { content: [], structuredContent: latest.result });
       // The saved result if it is here before the real one settles: the real call never waits.
       const notFirst = () => null;
       const entries = await Promise.race([real.then(notFirst, notFirst), run.saved]);
@@ -177,7 +205,16 @@ export function useQueryResultCache({
       runRef.current = null;
     };
 
-    return { provider, afterRefresh, dropRun };
+    const onQueryResult = (statementId: string, { toolName, args, data }: DataSourceQuery) => {
+      const { id, version } = requestRef.current;
+      if (!id || !version || !storageRef.current || !toolName) return;
+      latestFor(storageRef.current, id, version).set(statementId, {
+        key: queryKey(toolName, args),
+        result: data,
+      });
+    };
+
+    return { provider, afterRefresh, dropRun, onQueryResult };
   }, [toolProvider, requestRef]);
 
   // The queries have run again (a child's effects run first).
@@ -194,5 +231,8 @@ export function useQueryResultCache({
   return {
     toolProvider: storage?.getQueryResults ? queryResultCache.provider : toolProvider,
     refreshing,
+    // While refreshing, the queries only have their defaults.
+    onQueryResult:
+      storage?.getQueryResults && !refreshing ? queryResultCache.onQueryResult : undefined,
   };
 }

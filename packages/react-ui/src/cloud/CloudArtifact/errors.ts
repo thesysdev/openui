@@ -5,7 +5,14 @@ import type { OpenUIError } from "@openuidev/react-lang";
 export type ArtifactError = ArtifactStreamError;
 export type ArtifactErrorCode = ArtifactStreamErrorCode;
 
-/** A failed data tool, in the same shape as `Renderer`'s query errors. */
-export function toolError(toolName: string, message: string): OpenUIError {
-  return { source: "query", code: "tool-error", message, toolName };
+/** The first failed data tool in `Renderer`'s errors, with the tool's own message. */
+export function failedCallOf(errors: OpenUIError[]): OpenUIError | null {
+  const failed = errors.find(({ source }) => source === "query" || source === "mutation");
+  if (!failed) return null;
+  const { source, toolName } = failed;
+  const prefix = `${source === "query" ? "Query" : "Mutation"} "${toolName}" failed: `;
+  const message = failed.message.startsWith(prefix)
+    ? failed.message.slice(prefix.length)
+    : failed.message;
+  return { source, code: "tool-error", message, toolName };
 }

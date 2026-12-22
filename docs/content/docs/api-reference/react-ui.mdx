@@ -189,6 +189,7 @@ Each part of the renderer is a slot, passed as a child. A slot can be left out t
 | `PreviewTitle`, `PreviewDescription`, `PreviewLoader`, `PreviewError`         | Preview | The card's parts.                                                                                          |
 | `Chrome`                                                                      | Chrome  | The frame around the open dashboard: a bar, then the content.                                              |
 | `ChromeTitle`, `ChromeLoader`, `EditedNotice`, `ChromeActions`, `CloseButton` | Chrome  | The bar's parts.                                                                                           |
+| `RefreshButton`                                                               | Chrome  | Runs the queries again, keeping filters. Shows "Loading data…" itself, so skip `ChromeLoader` next to it.  |
 | `ProvenanceToggle`                                                            | Chrome  | The Sources button. Only with `enableProvenance`.                                                          |
 | `Content`                                                                     | Chrome  | The dashboard itself.                                                                                      |
 | `Pending`, `Loading`, `Error`                                                 | Content | Shown only before the dashboard has content, while it loads, or after it fails, even with custom children. |
@@ -261,6 +262,7 @@ function DashboardError() {
 | `justUpdated`             | A newer version replaced the one on screen in the last few seconds.                                         |
 | `error`                   | A loading error (`source: "artifact"`) or a query error (`source: "query"`).                                |
 | `retry`                   | Retries what failed. Undefined when there's nothing to retry.                                               |
+| `refresh`                 | Runs the queries again, keeping filters. Undefined when there's nothing to refresh.                         |
 | `isOpen`, `open`, `close` | The open state, when the dashboard has a card.                                                              |
 | `preview`                 | Whether the renderer has a card.                                                                            |
 

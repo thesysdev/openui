@@ -76,6 +76,33 @@ function SourcesWriter() {
   return null;
 }
 
+/** Hands the root `Renderer`'s query refresh. */
+function RefreshBridge({
+  onMount,
+  onRefreshChange,
+}: Pick<RenderContentArgs, "onMount" | "onRefreshChange">) {
+  const { refresh } = useRendererQuery();
+  useEffect(() => onMount(), [onMount]);
+  useEffect(() => {
+    onRefreshChange(refresh);
+    return () => onRefreshChange(undefined);
+  }, [refresh, onRefreshChange]);
+  return null;
+}
+
+/** Reports each query's latest result, so a reopened dashboard can start from it. */
+function ResultsBridge({ onQueryResult }: Required<Pick<RenderContentArgs, "onQueryResult">>) {
+  const sources = useDataSources();
+  const { errors } = useRendererQuery();
+  useEffect(() => {
+    for (const [name, query] of Object.entries(sources?.queries ?? {})) {
+      const failed = errors.some(({ statementId }) => statementId === name);
+      if (!query.loading && !failed) onQueryResult(name, query);
+    }
+  }, [sources, errors, onQueryResult]);
+  return null;
+}
+
 /** Both renderers: a live one passes `interpreter`, a static one doesn't. */
 function ArtifactRendererImpl<L extends Library>({
   library,
@@ -89,7 +116,16 @@ function ArtifactRendererImpl<L extends Library>({
   ...base
 }: StaticArtifactRendererProps<L> & { interpreter?: Interpreter; enableProvenance?: boolean }) {
   const renderContent = useCallback(
-    ({ program, isStreaming, toolProvider, rendererKey, onError }: RenderContentArgs) => (
+    ({
+      program,
+      isStreaming,
+      toolProvider,
+      rendererKey,
+      onMount,
+      onRefreshChange,
+      onQueryResult,
+      onError,
+    }: RenderContentArgs) => (
       <Renderer
         key={rendererKey}
         response={program}
@@ -106,6 +142,8 @@ function ArtifactRendererImpl<L extends Library>({
       >
         {/* The same children either way, so turning provenance on does not remount the program. */}
         <Renderer.DefaultContent />
+        {interpreter && <RefreshBridge onMount={onMount} onRefreshChange={onRefreshChange} />}
+        {!isStreaming && onQueryResult && <ResultsBridge onQueryResult={onQueryResult} />}
         {enableProvenance && <ProvenanceBridge />}
       </Renderer>
     ),

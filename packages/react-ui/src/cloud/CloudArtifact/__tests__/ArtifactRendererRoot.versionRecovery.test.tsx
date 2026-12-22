@@ -6,6 +6,7 @@ import {
   type ChatStorage,
   type InterpreterToolProvider,
 } from "@openuidev/react-headless";
+import type { OpenUIError } from "@openuidev/react-lang";
 import { act, useEffect, useRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,11 +74,13 @@ function Content({
   program,
   isStreaming,
   toolProvider,
+  onError,
 }: {
   name: string;
   program: string | null;
   isStreaming: boolean;
   toolProvider?: InterpreterToolProvider;
+  onError: (errors: OpenUIError[]) => void;
 }) {
   const { error } = useArtifactRenderer();
   errors[name] = error?.message;
@@ -87,8 +90,10 @@ function Content({
     if (!ready || !toolProvider || ranFor.current === ready) return;
     ranFor.current = ready;
     (callsBy[name] ??= []).push(ready);
-    toolProvider.callTool({ name: "totals", arguments: {} }).catch(() => {});
-  }, [ready, toolProvider]);
+    toolProvider
+      .callTool({ name: "totals", arguments: {} })
+      .catch(({ message }: Error) => onError([{ source: "query", code: "tool-error", message }]));
+  }, [ready, toolProvider, onError]);
   return null;
 }
 
@@ -98,13 +103,14 @@ const renderer = (name: string, id: string, interpreter: unknown) => (
     id={id}
     preview={false}
     interpreter={interpreter as never}
-    renderContent={({ program, isStreaming, toolProvider, rendererKey }) => (
+    renderContent={({ program, isStreaming, toolProvider, rendererKey, onError }) => (
       <Content
         key={rendererKey}
         name={name}
         program={program}
         isStreaming={isStreaming}
         toolProvider={toolProvider}
+        onError={onError}
       />
     )}
   />
