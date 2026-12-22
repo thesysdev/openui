@@ -1,6 +1,6 @@
 // New OpenUI Cloud pricing, launching January 5, 2027. All numbers on the page come from here.
 
-export const SEAT_PRICE = 29;
+export const SEAT_PRICE = 19;
 export const FREE_SEATS = 2;
 /** Estimated bills above this go to sales. */
 export const CUSTOM_PRICING_FROM = 2000;
@@ -146,7 +146,7 @@ export const RATE_GROUPS: RateGroup[] = [
     rates: [
       { key: "web", name: "Web search", unit: "search", price: 0.004, free: 200 },
       { key: "image", name: "Image search", unit: "search", price: 0.005, free: 200 },
-      { key: "interp", name: "Code interpreter", unit: "minute", price: 0.0015, free: 10 },
+      { key: "interp", name: "Code interpreter", unit: "minute", price: 0.0015, free: 100 },
     ],
   },
   {
@@ -179,7 +179,7 @@ export function findRate(key: RateKey): Rate {
 export type FeatureValue = boolean | string;
 
 export const FEATURES: { name: string; values: [FeatureValue, FeatureValue, FeatureValue] }[] = [
-  { name: "Price", values: ["$0", "$29 per seat a month", "Custom"] },
+  { name: "Price", values: ["$0", `$${SEAT_PRICE} per seat a month`, "Custom"] },
   { name: "Seats", values: ["Up to 2", "Unlimited", "Custom"] },
   { name: "Apps", values: ["Up to 2", "Unlimited", "Unlimited"] },
   {
