@@ -1,0 +1,38 @@
+{
+  "root": {
+    "type": "Stack",
+    "props": {
+      "children": [
+        {
+          "type": "Input",
+          "props": {
+            "name": "name",
+            "placeholder": "Name",
+            "value": {
+              "$binding": "$guest",
+              "path": [
+                "name"
+              ]
+            }
+          }
+        },
+        {
+          "type": "Text",
+          "props": {
+            "text": "/none"
+          }
+        }
+      ]
+    }
+  },
+  "errors": [],
+  "unresolved": [],
+  "orphans": [],
+  "incomplete": false,
+  "state": {
+    "$guest": {
+      "name": "",
+      "diet": "none"
+    }
+  }
+}

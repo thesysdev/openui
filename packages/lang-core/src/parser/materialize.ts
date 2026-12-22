@@ -84,6 +84,7 @@ function resolveRef(
   try {
     return withStatement(ctx, name, () => {
       const unresBefore = ctx.unres.length;
+      const errorsBefore = ctx.errors.length;
       let value =
         mode === "value"
           ? materializeValue(target, ctx)
@@ -91,6 +92,11 @@ function resolveRef(
             ? materializeExprInternal(target, ctx, scopedRefs)
             : materializeExpr(target, ctx);
       if (mode === "value" && isElementNode(value)) value = withStatementId(value, name);
+      if (scopedRefs?.size) {
+        const reported = (ctx.reported ??= new Set());
+        if (reported.has(name)) ctx.errors.length = errorsBefore;
+        reported.add(name);
+      }
       if (ctx.unres.length === unresBefore) memo.set(key, value);
       return value;
     });

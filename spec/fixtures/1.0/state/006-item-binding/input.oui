@@ -1,0 +1,3 @@
+$guest = {name: "", diet: "none"}
+root = Stack([name, Text($guest.name + "/" + $guest.diet)])
+name = Input("name", "Name", $guest.name)

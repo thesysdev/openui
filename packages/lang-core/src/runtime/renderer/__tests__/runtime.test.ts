@@ -621,58 +621,6 @@ describe("a $var-bound field", () => {
   });
 });
 
-describe("a $var holding an object with a `value` key", () => {
-  const program = [
-    '$item = {value: 5, unit: "kg"}',
-    'root = Stack([Text($item.value + $item.unit), Button("Set", @Set($item, {value: 7, unit: "lb"}))])',
-  ].join("\n");
-
-  it("keeps its other fields for expressions and getFieldValue", () => {
-    const msg = createHeadlessRenderer({});
-    msg.update(inputs({ response: program }));
-    expect(child(msg.tree()!.root, 0).props.text).toBe("5kg");
-    expect(msg.view()!.getFieldValue(undefined, "$item")).toEqual({ value: 5, unit: "kg" });
-    msg.unmount();
-  });
-
-  it("still unwraps a $var a field stored as {value, componentType}", () => {
-    const msg = createHeadlessRenderer({});
-    msg.update(inputs({ response: program }));
-    msg.view()!.setFieldValue(undefined, "Input", "$name", "a");
-    expect(msg.view()!.getFieldValue(undefined, "$name")).toBe("a");
-    msg.unmount();
-  });
-
-  it("reads whole a $var declared as an object holding only a value key", () => {
-    const only = [
-      "$only = {value: 5}",
-      'root = Stack([Text("" + $only.value), Button("Set", @Set($only, {value: 7}))])',
-    ].join("\n");
-    const msg = createHeadlessRenderer({});
-    msg.update(inputs({ response: only }));
-    expect(child(msg.tree()!.root, 0).props.text).toBe("5");
-    expect(msg.view()!.getFieldValue(undefined, "$only")).toEqual({ value: 5 });
-    msg.update(inputs({ response: only, initialState: { $only: { value: 9 } } }));
-    expect(child(msg.tree()!.root, 0).props.text).toBe("9");
-    msg.unmount();
-  });
-
-  it("still unwraps a restored wrapper on a $var declared as a list", () => {
-    const msg = createHeadlessRenderer({});
-    const list = '$tags = []\nroot = Stack([Text("" + @Count($tags))])';
-    msg.update(inputs({ response: list, initialState: { $tags: { value: ["a"] } } }));
-    expect(msg.view()!.getFieldValue(undefined, "$tags")).toEqual(["a"]);
-    msg.unmount();
-  });
-
-  it("still unwraps a page-level form field", () => {
-    const msg = createHeadlessRenderer({});
-    msg.update(inputs({ response: program, initialState: { city: { value: "Pune" } } }));
-    expect(msg.view()!.getFieldValue(undefined, "city")).toBe("Pune");
-    msg.unmount();
-  });
-});
-
 describe("a field bound to an item of a $var", () => {
   const bound = z.any();
   markReactive(bound);
@@ -737,148 +685,25 @@ describe("a field bound to an item of a $var", () => {
     msg.unmount();
   });
 
-  it("shows a value saved under the field's name until the item is set", () => {
-    const { msg, state } = render('$names = ["", ""]\nroot = Group([Choice("a", $names[0])])');
-    const saved: Record<string, unknown> = { first: "Ann" };
-    const field = () => {
-      const view = msg.view()!;
-      return resolveStateField(
-        "first",
-        child(msg.tree()!.root, 0).props.value,
-        view.store,
-        view.evaluationContext,
-        (name) => saved[name],
-        (name, value) => (saved[name] = value),
-      );
-    };
-    expect(field().value).toBe("Ann");
-    field().setValue("");
-    expect(state("$names")).toEqual(["", ""]);
-    expect(field().value).toBe("");
-    field().setValue("Bo");
-    expect(field().value).toBe("Bo");
+  it("never reads or writes a value saved under the field's name", () => {
+    const { msg, state } = render(
+      '$guest = {diet: "None"}\nroot = Group([Choice("a", $guest.diet)])',
+    );
+    const saved: Record<string, unknown> = { Diet: "Vegan" };
+    const view = msg.view()!;
+    const field = resolveStateField(
+      "Diet",
+      child(msg.tree()!.root, 0).props.value,
+      view.store,
+      view.evaluationContext,
+      (name) => saved[name],
+      (name, value) => (saved[name] = value),
+    );
+    expect(field.value).toBe("None");
+    field.setValue("Halal");
+    expect(state("$guest")).toEqual({ diet: "Halal" });
+    expect(saved).toEqual({ Diet: "Vegan" });
     msg.unmount();
-  });
-
-  describe("a value saved under the field's name before item bindings", () => {
-    const tick = () => new Promise((resolve) => setTimeout(resolve));
-    function withSaved(response: string, saved: Record<string, unknown>) {
-      const msg = createHeadlessRenderer({});
-      msg.update({ response, isStreaming: false, library: lib });
-      const writes: string[] = [];
-      const field = (i: number, name: string) => {
-        const view = msg.view()!;
-        return resolveStateField(
-          name,
-          child(msg.tree()!.root, i).props.value,
-          view.store,
-          view.evaluationContext,
-          (key) => saved[key],
-          (key, value) => {
-            writes.push(key);
-            saved[key] = value;
-          },
-        );
-      };
-      return { msg, field, writes, store: () => msg.view()!.store };
-    }
-
-    it("moves into the item once, then a reset wins", async () => {
-      const saved: Record<string, unknown> = { Done: true };
-      const { msg, field, store } = withSaved(
-        '$items = [false]\nroot = Group([Choice("a", $items[0])])',
-        saved,
-      );
-      expect(field(0, "Done").value).toBe(true);
-      await tick();
-      expect(store().get("$items")).toEqual([true]);
-      expect(saved.Done).toBe(null);
-      store().set("$items", [false]);
-      expect(field(0, "Done").value).toBe(false);
-      await tick();
-      expect(store().get("$items")).toEqual([false]);
-      msg.unmount();
-    });
-
-    it("leaves a plain field's live value under the same name alone", async () => {
-      const saved: Record<string, unknown> = {};
-      const { msg, field, writes, store } = withSaved(
-        '$guest = {diet: "None"}\nroot = Group([Choice("a", $guest.diet)])',
-        saved,
-      );
-      const plain = resolveStateField(
-        "Diet",
-        "",
-        store(),
-        msg.view()!.evaluationContext,
-        (key) => saved[key],
-        (key, value) => (saved[key] = value),
-      );
-      plain.setValue("Vegan");
-      expect(field(0, "Diet").value).toBe("None");
-      await tick();
-      expect(store().get("$guest")).toEqual({ diet: "None" });
-      expect(saved.Diet).toBe("Vegan");
-      expect(writes).toEqual([]);
-      msg.unmount();
-    });
-
-    it("wins over the item's declared value", async () => {
-      const saved: Record<string, unknown> = { Diet: "Vegan" };
-      const { msg, field, store } = withSaved(
-        '$guest = {diet: "None"}\nroot = Group([Choice("a", $guest.diet)])',
-        saved,
-      );
-      expect(field(0, "Diet").value).toBe("Vegan");
-      await tick();
-      expect(store().get("$guest")).toEqual({ diet: "Vegan" });
-      expect(field(0, "Diet").value).toBe("Vegan");
-      msg.unmount();
-    });
-
-    it("keeps every field's value when several share one list", async () => {
-      const saved: Record<string, unknown> = { A: "Ann", B: "Bo" };
-      const { msg, field, store } = withSaved(
-        '$names = ["", ""]\nroot = Group([Choice("a", $names[0]), Choice("b", $names[1])])',
-        saved,
-      );
-      field(0, "A");
-      field(1, "B");
-      await tick();
-      expect(store().get("$names")).toEqual(["Ann", "Bo"]);
-      field(0, "A").setValue("Cy");
-      expect(store().get("$names")).toEqual(["Cy", "Bo"]);
-      msg.unmount();
-    });
-
-    it("treats false and an empty string as real values once moved", async () => {
-      const saved: Record<string, unknown> = { Done: true };
-      const { msg, field, store } = withSaved(
-        '$items = [true]\nroot = Group([Choice("a", $items[0])])',
-        saved,
-      );
-      field(0, "Done").setValue(false);
-      expect(store().get("$items")).toEqual([false]);
-      expect(field(0, "Done").value).toBe(false);
-      await tick();
-      expect(store().get("$items")).toEqual([false]);
-      msg.unmount();
-    });
-
-    it("writes nothing when nothing was saved or the list is not there yet", async () => {
-      const none = withSaved('$items = [false]\nroot = Group([Choice("a", $items[0])])', {});
-      expect(none.field(0, "Done").value).toBe(false);
-      await tick();
-      expect(none.writes).toEqual([]);
-      expect(none.store().get("$items")).toEqual([false]);
-      none.msg.unmount();
-      const early = withSaved('root = Group([Choice("a", $items[0])])', { Done: true });
-      expect(early.field(0, "Done").value).toBe(true);
-      await tick();
-      expect(early.writes).toEqual([]);
-      expect(early.store().get("$items")).toBeNull();
-      early.msg.unmount();
-    });
   });
 
   it("follows an index held in another $var", async () => {

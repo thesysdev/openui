@@ -152,6 +152,8 @@ export interface MaterializeCtx {
   unreached?: Set<string>;
   /** Per-pass cache of resolved refs, keyed by `${mode}:${name}`. */
   memo?: Map<string, unknown>;
+  /** Statements whose errors are already reported: a template read in several loops reports once. */
+  reported?: Set<string>;
 }
 
 /**

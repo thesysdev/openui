@@ -11,9 +11,6 @@ export interface StateField<T = unknown> {
 
 export type InferStateFieldValue<T> = T extends StateField<infer U> ? U : T;
 
-/** Names a plain field has written on a store; their values are live, not old saved ones. */
-const plainNames = new WeakMap<Store, Set<string>>();
-
 export function resolveStateField<T = unknown>(
   name: string,
   bindingValue: unknown,
@@ -29,25 +26,10 @@ export function resolveStateField<T = unknown>(
       const nextValue = evaluate(expr, { ...evaluationContext, extraScope });
       store.set(target, path ? setIn(store.get(target), path, nextValue) : nextValue);
     };
-    // A value saved under the field's name before item bindings moves into the item once.
-    const live = plainNames.get(store)?.has(name);
-    const legacy = path && name !== target && !live ? fieldGetter(name) : undefined;
-    const saved = legacy === store.get(target) ? undefined : legacy;
-    if (saved != null && store.get(target) != null) {
-      queueMicrotask(() => {
-        const old = fieldGetter(name);
-        if (old == null || store.get(target) == null) return;
-        write(old);
-        fieldSetter(name, null);
-      });
-    }
     return {
       name,
-      value: (saved != null ? saved : readBinding(bindingValue, (key) => store.get(key))) as T,
-      setValue: (value: T) => {
-        write(value);
-        if (saved != null) fieldSetter(name, null);
-      },
+      value: readBinding(bindingValue, (key) => store.get(key)) as T,
+      setValue: (value: T) => write(value),
       isReactive: true,
     };
   }
@@ -55,13 +37,7 @@ export function resolveStateField<T = unknown>(
   return {
     name,
     value: (fieldGetter(name) ?? bindingValue) as T,
-    setValue: (value: T) => {
-      if (store) {
-        if (!plainNames.has(store)) plainNames.set(store, new Set());
-        plainNames.get(store)!.add(name);
-      }
-      fieldSetter(name, value);
-    },
+    setValue: (value: T) => fieldSetter(name, value),
     isReactive: false,
   };
 }

@@ -132,7 +132,7 @@ function summarize(v: unknown, ev: Ev): unknown {
   }
   if (Array.isArray(o.steps))
     return { actions: (o.steps as Dict[]).map((s) => summarizeAction(s, ev)) };
-  if (o.__reactive === "assign") return { $binding: o.target };
+  if (o.__reactive === "assign") return { $binding: o.target, ...(o.path ? { path: o.path } : {}) };
   return Object.fromEntries(Object.entries(o).map(([k, pv]) => [k, summarize(pv, ev)]));
 }
 

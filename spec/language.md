@@ -374,7 +374,7 @@ search = Input("search", "Search tickets", "text", null, $query)
 
 A bindable prop also takes one item of a state: an index or member access on a `$variable`, to any depth (`$names[0]`, `$form.guest.name`, `$items[i].done` inside `@Each`). The component shows that item and writes user changes into it. The rest of the state value is kept.
 
-Fixtures: `state/*-binding-*`
+Fixtures: `state/*-binding-*`, `state/006-item-binding`
 
 ### 5.3 Form state
 

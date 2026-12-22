@@ -30,7 +30,7 @@ How the tree is summarized:
 
 - A component is `{ "type", "props" }`. A prop that is null or absent is left out. Array elements are kept as they are, including `null`.
 - Actions are `{ "actions": [{ "action", "args" }] }`. Action names drop the `@`: `ToAssistant`, `OpenUrl`, `Set`, `Reset`, `Run`. `ToAssistant` args are the message, plus the context when there is one. `Set` args are the target and its value, evaluated with the state at stream end. `Reset` args are the targets, and `Run` args are the statement id. A custom action uses its name, and its args are the arguments in the key order of the action's `params`. Every action call is an `Action` of one action (language.md, section 6.3), so a lone action is summarized as a list of one, and a plain list of actions as a list of such lists.
-- A binding is `{ "$binding": "$name" }`.
+- A binding is `{ "$binding": "$name" }`. A binding to one item adds its keys: `{ "$binding": "$guest", "path": ["name"] }`.
 - Values come from evaluating the tree when the stream ends. No query has returned yet, so a reference to a query reads its defaults, and a reference to a mutation reads `{ "status": "idle", "data": null, "error": null }`.
 
 Comparison:

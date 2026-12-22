@@ -16,7 +16,12 @@ import { createErrorReporter } from "./errors";
 import { libraryFunctions } from "./functions";
 import { slot, step } from "./memo";
 import { parseResponseBundle, type ResponseBundle } from "./response";
-import { createApplyDefault, createFieldAccess, createStoreLifecycle, readStored } from "./state";
+import {
+  createApplyDefault,
+  createFieldAccess,
+  createStoreLifecycle,
+  unwrapFieldValue,
+} from "./state";
 import { createToolProvider } from "./tools";
 import type {
   RendererCallbacks,
@@ -96,9 +101,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
   const parser = createStreamingParser(schema, library.root);
   const functions = libraryFunctions(schema, library.functions);
   const store = createStore();
-  // The current program's declared defaults, by name.
-  let declarations: Record<string, unknown> = {};
-  const fields = createFieldAccess(store, onStateUpdate, (name) => declarations[name]);
+  const fields = createFieldAccess(store, onStateUpdate);
   // One stable adapter that reads the current provider on every call: a new provider object
   // keeps the query manager and its results.
   const toolProvider = createToolProvider(() => options.toolProvider?.());
@@ -204,12 +207,11 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     const parsed = memo.parsed([bundle.program, bundle.error, isStreaming], () =>
       parse(parser, bundle, isStreaming),
     );
-    declarations = parsed.result?.stateDeclarations ?? {};
     // Switching to or from no provider builds a new manager, as react-lang does.
     const provider = options.toolProvider?.() != null ? toolProvider : null;
     const queryManager = memo.queryManager([provider], () => createQueryManager(provider));
     const evaluationContext = memo.context([queryManager], (): EvaluationContext => ({
-      getState: (name: string) => readStored(store, name, declarations[name]),
+      getState: (name: string) => unwrapFieldValue(store.get(name)),
       resolveRef: (name: string) => {
         const mutResult = queryManager.getMutationResult(name);
         if (mutResult) return mutResult;

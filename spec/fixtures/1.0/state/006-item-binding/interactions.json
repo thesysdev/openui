@@ -1,0 +1,19 @@
+{
+  "interactions": [
+    {
+      "type": [
+        "name",
+        "Ann"
+      ]
+    }
+  ],
+  "expected": {
+    "events": [],
+    "state": {
+      "$guest": {
+        "name": "Ann",
+        "diet": "none"
+      }
+    }
+  }
+}
