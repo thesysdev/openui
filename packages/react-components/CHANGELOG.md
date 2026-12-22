@@ -1,5 +1,23 @@
 # @openuidev/react-components
 
+## 0.0.9
+
+### Patch Changes
+
+- [#2046](https://github.com/thesysdev/openui/pull/2046) [`705ad35`](https://github.com/thesysdev/openui/commit/705ad35fe2b7f04b0f8dae1cae624bd064e433d8) Thanks [@i-subham23](https://github.com/i-subham23)! - Carousel and CodeBlock fixes for the Intelligent UI library.
+
+  - The Carousel arrows work in right-to-left pages, and Next moves one slide on narrow screens.
+  - CodeBlock loads the Prism highlighter on first use, so an app that never shows code does not ship it.
+
+- [#2045](https://github.com/thesysdev/openui/pull/2045) [`ee260c5`](https://github.com/thesysdev/openui/commit/ee260c5bc1160e298399bc1df65598999bb7bb94) Thanks [@i-subham23](https://github.com/i-subham23)! - X-axis labels stay below the plot in Safari. A legend row has the same space after its value as before its swatch.
+
+- [#2044](https://github.com/thesysdev/openui/pull/2044) [`429edd6`](https://github.com/thesysdev/openui/commit/429edd6158abe9670ed6e4c4dd998d62da428ea3) Thanks [@i-subham23](https://github.com/i-subham23)! - The DatePicker opens on the chosen date, opens and closes from the keyboard, keeps a scrolled page in place, lets Escape close only an open month or year menu, stays open and unclipped inside a Popover, and can start empty.
+
+- [#2043](https://github.com/thesysdev/openui/pull/2043) [`0488500`](https://github.com/thesysdev/openui/commit/04885004d4a4e1feaffc5d7582f48793fb777f24) Thanks [@i-subham23](https://github.com/i-subham23)! - A List marker named like an icon shows that icon.
+
+  - `react-components`: exports `isLucideIconName`.
+  - `intelligent-ui-library`: a marker such as `"check"` or `"globe"` shows the icon; times and symbols stay as text.
+
 ## 0.0.8
 
 ### Patch Changes

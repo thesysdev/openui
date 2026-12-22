@@ -218,3 +218,36 @@ describe("generateSystemPrompt({ cloud: true, library })", () => {
     );
   });
 });
+
+describe("generateSystemPrompt with prompt options inside the spec", () => {
+  const library = {
+    root: "Card",
+    components: { Card: { signature: "Card(title: string)" } },
+  };
+  const promptOptions = { preamble: "You build cards.", additionalRules: ["Keep titles short."] };
+
+  it("uses the spec's own prompt options, as the CLI writes them", () => {
+    const fromSpec = generateSystemPrompt({ library: { ...library, promptOptions } as never });
+    expect(fromSpec).toContain("You build cards.");
+    expect(fromSpec).toContain("Keep titles short.");
+    expect(fromSpec).toBe(generateSystemPrompt({ library, promptOptions }));
+  });
+
+  it("lets promptOptions override the spec's options key by key", () => {
+    const prompt = generateSystemPrompt({
+      library: { ...library, promptOptions } as never,
+      promptOptions: { preamble: "You build reports." },
+    });
+    expect(prompt).toContain("You build reports.");
+    expect(prompt).not.toContain("You build cards.");
+    expect(prompt).toContain("Keep titles short.");
+  });
+
+  it("appends instructions after the prompt", () => {
+    const prompt = generateSystemPrompt({ library, promptOptions });
+    expect(generateSystemPrompt({ library, promptOptions, instructions: "Write in French." })).toBe(
+      `${prompt}\n\nWrite in French.`,
+    );
+    expect(generateSystemPrompt({ library, promptOptions, instructions: "" })).toBe(prompt);
+  });
+});

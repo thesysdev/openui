@@ -154,7 +154,13 @@ function buildCallSpecs(
   const specs: Record<string, ComponentPromptSpec> = {};
   for (const [name, def] of entries) {
     specs[name] = {
-      signature: schemaSignature(name, def.params, "returns" in def ? def.returns : undefined, reg),
+      signature: schemaSignature(
+        name,
+        def.params,
+        "returns" in def ? def.returns : undefined,
+        reg,
+        true,
+      ),
       description: def.description,
     };
   }
@@ -314,6 +320,7 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
         components: buildComponentSpecs(componentsRecord, reg),
         componentGroups: input.componentGroups,
         ...callSpecs(),
+        ...promptSchema(),
         ...options,
       };
       return generatePrompt(spec);
@@ -339,6 +346,19 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
       return createLibrary(extendDefinition<C>(input, extension)) as Required<Library<C, A | A2>>;
     },
   };
+
+  // The JSON schema for the prompt's named types. A prop zod cannot write as
+  // JSON (z.date(), .transform()) leaves the prompt without them, as before.
+  function promptSchema(): { schema?: LibraryJSONSchema } {
+    try {
+      const schema = buildJSONSchema();
+      // A default that differs between two builds comes from a function: the prompt leaves it out
+      dropChangingDefaults(schema, buildJSONSchema());
+      return { schema };
+    } catch {
+      return {};
+    }
+  }
 
   // Component refs resolve against the library's top-level $defs
   function toCallJSONSchema(schema: z.$ZodType): Record<string, unknown> {
@@ -407,4 +427,25 @@ export function createLibrary<C = unknown, A extends AnyAction = never>(
   }
 
   return library;
+}
+
+function dropChangingDefaults(node: unknown, again: unknown): void {
+  if (!node || typeof node !== "object" || !again || typeof again !== "object") return;
+  const a = node as Record<string, any>;
+  const b = again as Record<string, any>;
+  // A prop whose default changes prints like any prop that may be left out: `t?: string`
+  if (a["properties"] && typeof a["properties"] === "object") {
+    for (const [key, prop] of Object.entries<any>(a["properties"])) {
+      if (
+        prop &&
+        "default" in prop &&
+        JSON.stringify(prop.default) !== JSON.stringify(b["properties"]?.[key]?.default)
+      ) {
+        delete prop.default;
+        if (Array.isArray(a["required"]))
+          a["required"] = a["required"].filter((k: string) => k !== key);
+      }
+    }
+  }
+  for (const key of Object.keys(a)) dropChangingDefaults(a[key], b[key]);
 }

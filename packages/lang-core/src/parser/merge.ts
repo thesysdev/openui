@@ -35,9 +35,8 @@ function collectRefs(node: ASTNode, out: Set<string>): void {
 }
 
 /**
- * Remove statements unreachable from `root` (garbage collection).
- * Walks the AST graph from root, collecting all referenced statement IDs.
- * $state variables are always kept (they're referenced at runtime, not by Ref nodes).
+ * Remove statements unreachable from `root` or a $state declaration (garbage collection).
+ * $state declarations are always kept, so whatever their defaults reference is kept too.
  */
 function gcUnreachable(
   order: string[],
@@ -48,9 +47,8 @@ function gcUnreachable(
   const rootAst = asts.get(rootId);
   if (!rootAst) return; // no root → can't GC
 
-  // BFS from root to find all reachable statements
-  const reachable = new Set<string>([rootId]);
-  const queue: string[] = [rootId];
+  const queue = [rootId, ...order.filter((id) => id.startsWith("$"))];
+  const reachable = new Set(queue);
 
   while (queue.length > 0) {
     const id = queue.pop()!;
@@ -66,11 +64,6 @@ function gcUnreachable(
         queue.push(ref);
       }
     }
-  }
-
-  // Keep $state variables — they're bound at runtime, not via Ref
-  for (const id of order) {
-    if (id.startsWith("$")) reachable.add(id);
   }
 
   // Remove unreachable statements

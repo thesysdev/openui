@@ -35,7 +35,7 @@ import library from "./openui.spec.json";
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   stream: true,
 });
 ```
@@ -56,14 +56,14 @@ Choose one state model for each application flow:
 const first = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   store: true,
 });
 
 const followUp = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Focus on Europe and explain the change.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   previous_response_id: first.id,
   store: true,
 });

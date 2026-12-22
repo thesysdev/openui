@@ -1,6 +1,6 @@
-import { schemaSignature } from "../signature";
+import { hasTopLevelUnion, schemaSignature } from "../signature";
 import { recordSystemPromptGeneration } from "../telemetry/runtime";
-import { BUILTIN_STEPS, BUILTINS, type BuiltinStep } from "./builtins";
+import { ACTION_DEFS, BUILTIN_STEPS, BUILTINS, type BuiltinStep } from "./builtins";
 import { generateCloudConfig } from "./cloud-config";
 import type { LibraryJSONSchema } from "./types";
 
@@ -38,6 +38,8 @@ export interface BaseSpec {
   functions?: Record<string, ComponentPromptSpec>;
   /** Custom library actions, listed with the built-in action steps. Signatures are pre-built. */
   actions?: Record<string, ComponentPromptSpec>;
+  /** The library's JSON schema. Named prop types (tagSchemaId) print from its `$defs`. */
+  schema?: LibraryJSONSchema;
 }
 
 export interface PromptSpec extends BaseSpec {
@@ -553,15 +555,122 @@ function renderToolsSection(tools: (string | ToolSpec)[]): string {
 // A restricted action slot in a signature, e.g. `share?: @CopyToClipboard | @OpenUrl`
 const RESTRICTED_SLOT = /[:|] @[A-Z]/;
 
+// `type?: "a" | "b" = "b"`: a default printed after an argument's type
+const DEFAULT_IN_SIGNATURE = /[^=!<>]= /;
+
+// A signature without its description and string literals: `= ` there is a default
+function argumentsOf(line: string): string {
+  return line.replace(/"(?:[^"\\]|\\.)*"/g, '""').split(" — ")[0]!;
+}
+
+/** Heading of the component signatures section. */
+const SIGNATURES_HEADER = "## Component Signatures";
+
+/** The first line under {@link SIGNATURES_HEADER}. */
+const SIGNATURES_INTRO =
+  "Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.";
+
+/** Heading of the named-type definitions that follow the component signatures. */
+const TYPES_HEADER = "### Types";
+
+/**
+ * `Name = type` for each named prop type (tagSchemaId, e.g. Format) the
+ * signatures print by name. Read from the library JSON schema's `$defs`:
+ * every entry that is not a component, an action or zod's hoisted recursion.
+ */
+function namedTypeLines(spec: PromptSpec): string[] {
+  const defs = spec.schema?.$defs;
+  if (!defs) return [];
+  const components = new Set(Object.keys(spec.schema?.properties ?? spec.components));
+  const actions = new Set([
+    ...Object.keys(ACTION_DEFS),
+    ...Object.keys(spec.schema?.actions ?? {}),
+  ]);
+  const lines: string[] = [];
+  for (const [name, body] of Object.entries(defs)) {
+    if (components.has(name) || actions.has(name) || /^__schema\d+$/.test(name)) continue;
+    lines.push(`${name} = ${jsonTypeText(body as Record<string, unknown>, actions)}`);
+  }
+  return lines;
+}
+
+/**
+ * A JSON schema fragment written in the signature type syntax, so a named
+ * type reads like the signatures that use it: `{a: string, b?: number = 1}`,
+ * `"x" | "y"`, `(number | null)[]`, `Record<string, number>`, `Card`, `@OpenUrl`.
+ */
+function jsonTypeText(node: Record<string, unknown>, actions: Set<string>): string {
+  const ref = typeof node.$ref === "string" ? node.$ref.split("/").pop() : undefined;
+  // zod's own name for a recursive type is never defined in the prompt
+  if (ref && /^__schema\d+$/.test(ref)) return "any";
+  if (ref) return actions.has(ref) && ref !== "ActionExpression" ? `@${ref}` : ref;
+  const options = (node.anyOf ?? node.oneOf) as Record<string, unknown>[] | undefined;
+  if (Array.isArray(options)) {
+    return unique(options.map((o) => jsonTypeText(o, actions))).join(" | ");
+  }
+  if (Array.isArray(node.enum)) return node.enum.map((v) => JSON.stringify(v)).join(" | ");
+  if ("const" in node) return JSON.stringify(node.const);
+  if (Array.isArray(node.type)) {
+    return unique(node.type.map((t) => jsonTypeText({ ...node, type: t }, actions))).join(" | ");
+  }
+  switch (node.type) {
+    case "string":
+    case "boolean":
+    case "null":
+      return node.type;
+    case "number":
+    case "integer":
+      return "number";
+    case "array": {
+      const items = node.items as Record<string, unknown> | undefined;
+      if (!items || typeof items !== "object" || Array.isArray(items)) return "any[]";
+      const inner = jsonTypeText(items, actions);
+      return hasTopLevelUnion(inner) ? `(${inner})[]` : `${inner}[]`;
+    }
+    case "object": {
+      const props = node.properties as Record<string, Record<string, unknown>> | undefined;
+      if (props && Object.keys(props).length) {
+        const required = Array.isArray(node.required) ? (node.required as string[]) : [];
+        const fields = Object.entries(props).map(([name, value]) => {
+          // A default fills only a required key: `.default(1).optional()` stays unfilled
+          const hasDefault = "default" in value && required.includes(name);
+          const opt = !required.includes(name) || hasDefault ? "?" : "";
+          const dflt = hasDefault ? ` = ${JSON.stringify(value.default)}` : "";
+          return `${name}${opt}: ${jsonTypeText(value, actions)}${dflt}`;
+        });
+        return `{${fields.join(", ")}}`;
+      }
+      const extra = node.additionalProperties;
+      if (extra && typeof extra === "object") {
+        return `Record<string, ${jsonTypeText(extra as Record<string, unknown>, actions)}>`;
+      }
+      return "{}";
+    }
+    default:
+      return "any";
+  }
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
 function generateComponentSignatures(
   spec: PromptSpec,
   flags: { toolCalls: boolean; bindings: boolean; usesActionExpression: boolean },
 ): string {
-  const lines = [
-    "## Component Signatures",
-    "",
-    "Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.",
-  ];
+  const lines = [SIGNATURES_HEADER, "", SIGNATURES_INTRO];
+  const signatures = [
+    ...Object.values(spec.components),
+    ...Object.values(spec.functions ?? {}),
+    ...Object.values(spec.actions ?? {}),
+  ].map((c) => c.signature ?? "");
+  const types = namedTypeLines(spec);
+  // A Types line is `Name = type`: only the type can hold a default
+  const typeBodies = types.map((line) => line.slice(line.indexOf(" = ") + 3));
+  if ([...signatures, ...typeBodies].some((line) => DEFAULT_IN_SIGNATURE.test(argumentsOf(line)))) {
+    lines.push("`= value` after an argument is the value used when it is left out.");
+  }
   if (flags.usesActionExpression) {
     const allSteps = [
       ...builtinSteps(flags).map((step) => step.name),
@@ -595,6 +704,7 @@ function generateComponentSignatures(
         lines.push(formatSig(comp));
       }
       if (group.notes?.length) {
+        lines.push("");
         for (const note of group.notes) lines.push(note);
       }
     }
@@ -612,6 +722,7 @@ function generateComponentSignatures(
       lines.push(formatSig(comp));
     }
   }
+  if (types.length) lines.push("", TYPES_HEADER, ...types);
   return lines.join("\n");
 }
 
@@ -619,7 +730,8 @@ function generateComponentSignatures(
 
 /** @deprecated Use {@link generateSystemPrompt}. */
 export function generatePrompt(spec: PromptSpec): string {
-  const rootName = spec.root ?? "Root";
+  // Without a root, a placeholder: a real-looking name such as `Root` reads as a component
+  const rootName = spec.root ?? "SomeComponent";
   const hasTools = !!spec.tools?.length;
 
   // Resolve prompt flags — defaults preserve backward compat
@@ -746,16 +858,23 @@ export type CloudPromptOptions = Pick<
  *
  * Pass `cloud: true` to emit OpenUI Cloud's managed `]]>openui:config` block
  * instead of a locally generated prompt. In that mode `library` is optional —
- * omit it to use Cloud's built-in chat library. `instructions` is Cloud-only
- * extra prose appended after the config block.
+ * omit it to use Cloud's built-in chat library.
  */
 export type SystemPromptSpec =
   | {
+      /** The library spec. Prompt options inside it (as `openui generate --spec` writes them) are used too. */
       library: LibrarySpec;
       promptOptions?: SystemPromptOptions;
       cloud?: false;
+      /** Your app's own instructions, appended after the prompt. */
+      instructions?: string;
     }
   | {
+      /**
+       * @deprecated Remove `cloud: true` and pass your `library`. The prompt is then
+       * the same as with any other provider, and OpenUI Gateway reads the library
+       * from it. Removed at the next major.
+       */
       cloud: true;
       library?: LibrarySpec;
       promptOptions?: CloudPromptOptions;
@@ -775,10 +894,15 @@ export function generateSystemPrompt(spec: SystemPromptSpec | PromptSpec): strin
     recordSystemPromptGeneration(spec, "legacy_prompt_spec");
     return prompt;
   }
-  const merged: PromptSpec = { ...spec.library, ...spec.promptOptions };
+  // `openui generate --spec` writes the library's prompt options into the spec
+  // itself; options passed as `promptOptions` override them key by key
+  const { promptOptions: fromSpec, ...library } = spec.library as LibrarySpec & {
+    promptOptions?: SystemPromptOptions;
+  };
+  const merged: PromptSpec = { ...library, ...fromSpec, ...spec.promptOptions };
   const prompt = generatePrompt(merged);
   recordSystemPromptGeneration(merged, "library_spec");
-  return prompt;
+  return spec.instructions ? `${prompt}\n\n${spec.instructions}` : prompt;
 }
 
 function isCloudSpec(

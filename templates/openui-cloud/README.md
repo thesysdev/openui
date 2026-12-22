@@ -40,7 +40,9 @@ use components such as `Title`, `Text`, `Table`, `Chart` and `Form`.
 `pnpm generate` runs `openui generate src/lib/library.ts --spec --out src/generated/spec.json`.
 It runs automatically before `pnpm dev`. After changing the library or prompt options,
 run it before `pnpm build` too. The checked-in spec supplies the library and prompt
-options separately to `generateSystemPrompt({ cloud: true, library, promptOptions })` in every backend.
+options separately to `generateSystemPrompt({ library, promptOptions })` in every backend.
+This is the same prompt OpenUI OSS uses; OpenUI Cloud reads the library from it and
+validates and repairs answers against it.
 To add rules, extend the exported `promptOptions` and spread the library's
 `additionalRules`; keep its default `examples`.
 
@@ -119,7 +121,7 @@ list](https://models.dev/providers/openrouter/).
 
 ## SDK packages
 
-- `@openuidev/lang-core` — `generateSystemPrompt({ cloud: true })` used by the
+- `@openuidev/lang-core` — `generateSystemPrompt({ library, promptOptions })` used by the
   `/api/chat` route.
 - `@openuidev/intelligent-ui-library` — the answer components, prompt options and answer theme.
 - `@openuidev/react-ui` — the chat UI runtime

@@ -56,8 +56,7 @@ try OpenUI.checkSpec(IntelligentUI.library, promptOptions: IntelligentUI.promptO
 ```js
 import { generateSystemPrompt } from "@openuidev/lang-core";
 const { promptOptions, ...library } = spec;
-const prompt = generateSystemPrompt({ library, promptOptions });              // your own model
-const cloud = generateSystemPrompt({ library, promptOptions, cloud: true });  // OpenUI Cloud
+const prompt = generateSystemPrompt({ library, promptOptions }); // any provider or Gateway
 ```
 
 Use this library's spec, not the TypeScript package's, which offers YouTube and HtmlView.

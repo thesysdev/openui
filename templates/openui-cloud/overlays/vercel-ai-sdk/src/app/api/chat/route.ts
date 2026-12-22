@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: openai.chat(model),
-    system: generateSystemPrompt({ cloud: true, library, promptOptions }),
+    system: generateSystemPrompt({ library, promptOptions }),
     messages: modelMessages,
     tools: appTools,
     stopWhen: stepCountIs(5),

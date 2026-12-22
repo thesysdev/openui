@@ -56,6 +56,16 @@ export function getScalarTypeInfo(s: Record<string, unknown>): ScalarTypeInfo {
   }
 }
 
+/** Does a JSON Schema fragment accept `null`? `.nullable()` writes `anyOf: [T, {type: "null"}]`. */
+export function allowsNull(property: unknown): boolean {
+  if (!property || typeof property !== "object" || Array.isArray(property)) return false;
+  const p = property as Record<string, unknown>;
+  if (p["type"] === "null" || (Array.isArray(p["type"]) && p["type"].includes("null"))) return true;
+  if (p["const"] === null || (Array.isArray(p["enum"]) && p["enum"].includes(null))) return true;
+  const options = (p["anyOf"] ?? p["oneOf"]) as unknown[] | undefined;
+  return Array.isArray(options) && options.some(allowsNull);
+}
+
 /** Read a JSON Schema fragment's `default`, if it carries one. */
 export function getSchemaDefaultValue(property: unknown): unknown {
   if (!property || typeof property !== "object" || Array.isArray(property)) {
@@ -274,8 +284,11 @@ function validateObjectValue(
   if (!ctx.partial) {
     for (const key of required) {
       const present = key in obj;
+      // A record's keys (`z.record(z.enum(...), ...)`) take their schema from additionalProperties
+      const keySchema = props[key] ?? s["additionalProperties"];
+      if (present && obj[key] === null && allowsNull(keySchema)) continue;
       if (!present || obj[key] == null) {
-        const fallback = getSchemaDefaultValue(props[key]);
+        const fallback = getSchemaDefaultValue(keySchema);
         if (fallback !== undefined) {
           (out ??= { ...obj })[key] = fallback;
           continue;

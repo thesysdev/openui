@@ -13,6 +13,7 @@ import {
   type ParamDef,
 } from "./types";
 import {
+  allowsNull,
   buildParamsSignature,
   INVALID,
   pushValidationIssue,
@@ -135,6 +136,7 @@ export function mapCallArgs(
     if (!lit) continue;
     if (lit.v == null) {
       if (!p.required || p.defaultValue !== undefined) continue;
+      if (arg && lit.v === null && allowsNull(p.schema)) continue;
       pushValidationIssue(ctx, name, `/${p.name}`, {
         code: arg ? "null-required" : "missing-required",
         signature: buildParamsSignature(name, params),
@@ -398,7 +400,8 @@ export function materializeValue(node: ASTNode, ctx: MaterializeCtx): unknown {
 
         // Validate required props — try defaultValue first before dropping
         const missingRequired = def.params.filter(
-          (p) => p.required && (!(p.name in props) || props[p.name] === null),
+          (p) =>
+            p.required && (!(p.name in props) || (props[p.name] === null && !allowsNull(p.schema))),
         );
         if (missingRequired.length) {
           const stillInvalid = missingRequired.filter((p) => {

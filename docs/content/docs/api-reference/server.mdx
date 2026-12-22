@@ -100,7 +100,7 @@ The parts of a chat turn, in the order your route uses them: the system prompt, 
 
 ### System prompt
 
-Builds the system message that turns on OpenUI generation in the Gateway: OpenUI Cloud's config block for your library, then `instructions` after it.
+Builds the system message that turns on OpenUI generation: the full prompt for your library, the same text you would send to any model provider. The Gateway reads your library from it.
 
 ```ts title="app/api/chat/route.ts"
 import OpenAI from "openai";
@@ -115,7 +115,7 @@ const gateway = new OpenAI({
 const completion = await gateway.chat.completions.create({
   model: "openai/gpt-5.5",
   messages: [
-    { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
+    { role: "system", content: generateSystemPrompt({ library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
   ],
   stream: true,
@@ -124,16 +124,13 @@ const completion = await gateway.chat.completions.create({
 
 ```ts
 function generateSystemPrompt(params: {
-  cloud: true;
-  library?: LibrarySpec; // the spec from `openui generate --spec`
-  promptOptions?: { preamble?: string; examples?: string[]; additionalRules?: string[] };
-  instructions?: string; // prose after the config block
+  library: LibrarySpec; // the spec from `openui generate --spec`, with its prompt options
+  promptOptions?: SystemPromptOptions; // override the spec's options, key by key
+  instructions?: string; // your own instructions, after the prompt
 }): string;
 ```
 
-- Without `library`, the Gateway uses its built-in chat library, and `promptOptions` isn't allowed.
-- Throws an `Error` for an invalid library, for `promptOptions` without a library, or when they differ from the ones already in the spec.
-- For a prompt you send to your own model, leave out `cloud` and pass `{ library, promptOptions }`. It returns the full prompt text.
+- Throws an `Error` for an invalid library.
 
 ### Search
 

@@ -1,5 +1,29 @@
 # @openuidev/lang-core
 
+## 1.4.0
+
+### Minor Changes
+
+- [#2002](https://github.com/thesysdev/openui/pull/2002) [`4c1d477`](https://github.com/thesysdev/openui/commit/4c1d477677cb0f9a4d876f0dbe0e4906bc73a29a) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - The system prompt now describes the library completely, so a server can read the library back from it.
+
+  - Signatures print `| null` for nullable props, so a required nullable prop such as `Stat(value: number | null)` is no longer shown as optional. `?` now means only "may be left out" (optional or has a default).
+  - Defaults print after the type when they fill a left-out prop: `type?: "single" | "multiple" = "multiple"`. A function default that returns a new value on each read (a random id, a counter) is not printed. A default computed from the clock may still be printed with its value when the prompt is built; use `.optional()` and fill it in the component to keep the prompt stable.
+  - Named types (`tagSchemaId`, such as `Format`) are defined once under `### Types`, after the component list.
+  - A union inside an array is in parentheses, also when it comes from `| null`: `(number | null)[]`.
+  - Group notes follow a blank line after the group's signatures.
+  - `z.null()` prints `null` instead of `any`, and nullable function results print `| null`.
+  - Function and action signatures print named types inline, as their JSON schema already does.
+  - `library.prompt()` no longer depends on every prop having a JSON schema form: a `z.date()` prop still prints as `any`.
+  - The parser accepts `null` for a required prop whose schema allows it (`z.number().nullable()`), instead of reporting `null-required` and dropping the component. Leaving the prop out is still `missing-required`. A nullable prop with a default now keeps an explicit `null` instead of taking the default, as zod does. Function and action arguments follow the same rule when the call runs.
+
+### Patch Changes
+
+- [#2005](https://github.com/thesysdev/openui/pull/2005) [`30eaeb6`](https://github.com/thesysdev/openui/commit/30eaeb604a2d91ea497cf1f4c7a7c80005f8e0ca) Thanks [@Aditya-thesys](https://github.com/Aditya-thesys)! - `generateSystemPrompt({ cloud: true })` is deprecated. Remove `cloud: true` and pass your `library`: the prompt is then the same as with any other provider, and OpenUI Gateway reads the library from it. `instructions` now works without `cloud: true` too, appended after the prompt. Before, it was dropped. `cloud: true` still works and is removed at the next major.
+
+  `generateSystemPrompt({ library: spec })` now uses the prompt options inside a spec that `openui generate --spec` wrote, as `cloud: true` already does. Before, they were dropped unless passed separately as `promptOptions`. Options passed as `promptOptions` override the spec's key by key.
+
+- [#2048](https://github.com/thesysdev/openui/pull/2048) [`95a0dcf`](https://github.com/thesysdev/openui/commit/95a0dcf6c809c382ddb5fdecfa3445447e9ee973) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `mergeStatements` keeps statements that only a `$state` default references. They were removed as unreachable, which left the default unresolved.
+
 ## 1.3.1
 
 ### Patch Changes
