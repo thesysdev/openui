@@ -12,8 +12,8 @@ importers:
         specifier: ^1.87.0
         version: 1.87.0(vue@3.5.47(typescript@5.9.3))
       '@openuidev/vue-lang':
-        specifier: 1.3.0
-        version: 1.3.0(vue@3.5.47(typescript@5.9.3))(zod@4.5.4)
+        specifier: 1.3.1
+        version: 1.3.1(vue@3.5.47(typescript@5.9.3))(zod@4.5.4)
       '@tanstack/ai':
         specifier: ^1.11.0
         version: 1.11.0(zod@4.5.4)
@@ -58,8 +58,8 @@ importers:
         specifier: ^1.17.0
         version: 1.17.0(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
       '@openuidev/cli':
-        specifier: 0.6.5
-        version: 0.6.5(@types/node@24.19.4)
+        specifier: 0.6.6
+        version: 0.6.6(@types/node@24.19.4)
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1103,12 +1103,12 @@ packages:
       nuxt: ^4.7.1
       vite: ^8.4.0
 
-  '@openuidev/cli@0.6.5':
-    resolution: {integrity: sha512-cL13PwyyyanjIA53hOlqOrAaQ/71PVtp7VkmF/JZ5v6qtD+++eaBUv7IrMdN3pwKWzkU/glhdKRRj6iyW+0KsA==}
+  '@openuidev/cli@0.6.6':
+    resolution: {integrity: sha512-AzVD0C3M1OghQNa9IbV8D2glt4uicotBaoBTD3uKcSEjtacA0igGtclOPUaDgX0CIVfteltB9yMascbecTfbrw==}
     hasBin: true
 
-  '@openuidev/lang-core@1.3.0':
-    resolution: {integrity: sha512-vaCeGPUb5++Vqc4LBf0HlACLH/i5xGwKDFyFr8soFG8Pje45H0NzFQKFfzHHlTFmAL91phOS7Jm/AITvWLUa7Q==}
+  '@openuidev/lang-core@1.4.0':
+    resolution: {integrity: sha512-iIscjPjLae1Ed0DpFb7OC1GCLmsgvymdDeILJRfgRIj0WTAe4YtmF3SnmsXGGAYxaqiEkQVqvSQ4s6sXs3KeLQ==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -1116,8 +1116,8 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@openuidev/vue-lang@1.3.0':
-    resolution: {integrity: sha512-Doy2ZqLIGJJuJtlJiIpLFvet93Jzi0do8OV5EN5EvcHfz3ZxB8lZ6OrICHYRmRygrRfh/HobzLuSxj/3pRot0Q==}
+  '@openuidev/vue-lang@1.3.1':
+    resolution: {integrity: sha512-XbGyLBGFG4zjHSAtCIrB7HjGnvQaWnY1WeE9XNgKTwQ/kS2mh8WXHDC0bjW4kDy23nSk/ZY74lKpb5KlW9mteA==}
     peerDependencies:
       vue: '>=3.5.0'
       zod: ^3.25.0 || ^4.0.0
@@ -4237,6 +4237,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -6006,7 +6007,7 @@ snapshots:
       - rolldown
       - unplugin
 
-  '@openuidev/cli@0.6.5(@types/node@24.19.4)':
+  '@openuidev/cli@0.6.6(@types/node@24.19.4)':
     dependencies:
       '@inquirer/core': 11.2.1(@types/node@24.19.4)
       '@inquirer/prompts': 8.7.0(@types/node@24.19.4)
@@ -6023,13 +6024,13 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/lang-core@1.3.0(zod@4.5.4)':
+  '@openuidev/lang-core@1.4.0(zod@4.5.4)':
     dependencies:
       zod: 4.5.4
 
-  '@openuidev/vue-lang@1.3.0(vue@3.5.47(typescript@5.9.3))(zod@4.5.4)':
+  '@openuidev/vue-lang@1.3.1(vue@3.5.47(typescript@5.9.3))(zod@4.5.4)':
     dependencies:
-      '@openuidev/lang-core': 1.3.0(zod@4.5.4)
+      '@openuidev/lang-core': 1.4.0(zod@4.5.4)
       vue: 3.5.47(typescript@5.9.3)
       zod: 4.5.4
     transitivePeerDependencies:
