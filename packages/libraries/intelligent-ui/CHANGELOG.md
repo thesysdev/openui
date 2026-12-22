@@ -1,5 +1,27 @@
 # @openuidev/intelligent-ui-library
 
+## 0.0.7
+
+### Patch Changes
+
+- [#2037](https://github.com/thesysdev/openui/pull/2037) [`4a61074`](https://github.com/thesysdev/openui/commit/4a610745d8188fcd1716406c82315e308d598ced) Thanks [@i-subham23](https://github.com/i-subham23)! - Intelligent UI fixes from QA.
+
+  - `Form("contact", [fields])` names a form. Input, RadioGroup and Select can start empty. With a null initial value, Checkbox starts unchecked, Slider at its minimum and Timer at zero. SegmentedControl takes an `onChange` action. HtmlView takes numeric `data`.
+  - A double click, or Enter then Space, sends once. Enter in a text field presses the form's one primary sending Button. A send is held back when its action first empties a required field.
+  - `@Payment` takes an optional fourth argument, `"percent"` or `"decimal"`. Without it the rate is a percent, as before.
+  - Layout, contrast, right-to-left and narrow-screen fixes in Row, Grid, Box, Table, Markdown, Chart, Slider, Carousel, Timer, Svg, Popover and YouTube. `info` text is blue, and text on a coloured tile picks black or white by contrast.
+  - KaTeX loads on first use. Until then a formula shows its source.
+
+- [#2043](https://github.com/thesysdev/openui/pull/2043) [`0488500`](https://github.com/thesysdev/openui/commit/04885004d4a4e1feaffc5d7582f48793fb777f24) Thanks [@i-subham23](https://github.com/i-subham23)! - A List marker named like an icon shows that icon.
+
+  - `react-components`: exports `isLucideIconName`.
+  - `intelligent-ui-library`: a marker such as `"check"` or `"globe"` shows the icon; times and symbols stay as text.
+
+- Updated dependencies [[`30eaeb6`](https://github.com/thesysdev/openui/commit/30eaeb604a2d91ea497cf1f4c7a7c80005f8e0ca), [`705ad35`](https://github.com/thesysdev/openui/commit/705ad35fe2b7f04b0f8dae1cae624bd064e433d8), [`ee260c5`](https://github.com/thesysdev/openui/commit/ee260c5bc1160e298399bc1df65598999bb7bb94), [`429edd6`](https://github.com/thesysdev/openui/commit/429edd6158abe9670ed6e4c4dd998d62da428ea3), [`0488500`](https://github.com/thesysdev/openui/commit/04885004d4a4e1feaffc5d7582f48793fb777f24), [`95a0dcf`](https://github.com/thesysdev/openui/commit/95a0dcf6c809c382ddb5fdecfa3445447e9ee973), [`4c1d477`](https://github.com/thesysdev/openui/commit/4c1d477677cb0f9a4d876f0dbe0e4906bc73a29a)]:
+  - @openuidev/lang-core@1.4.0
+  - @openuidev/react-components@0.0.9
+  - @openuidev/react-lang@1.4.0
+
 ## 0.0.6
 
 ### Patch Changes
