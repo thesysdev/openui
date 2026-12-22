@@ -59,6 +59,8 @@ internal class QueryManager(private val host: QueryHost) {
         var refreshInterval = 0.0
         var timer: Job? = null
         var needsRefetch = false
+        /** To be fetched once the queries it reads have settled. */
+        var due = false
         var waiting = false
         var waitFor: List<String>? = null
         var error: OpenUIError? = null
@@ -221,7 +223,11 @@ internal class QueryManager(private val host: QueryHost) {
             keyErrors.remove(node.statementId)
             val existing = queries[node.statementId]
             val q = if (existing != null) {
-                if (existing.cacheKey != cacheKey) existing.prevCacheKey = existing.cacheKey
+                if (existing.cacheKey != cacheKey) {
+                    existing.prevCacheKey = existing.cacheKey
+                    // A call already running for the new key counts through its cache entry (isPending).
+                    existing.loading = false
+                }
                 existing.toolName = node.toolName
                 existing.args = node.args
                 existing.cacheKey = cacheKey
@@ -249,19 +255,21 @@ internal class QueryManager(private val host: QueryHost) {
             if (interval != q.refreshInterval) {
                 q.timer?.cancel()
                 q.timer = null
-                if (interval > 0) q.timer = startTimer(q, node.statementId, interval)
+                if (interval > 0) q.timer = startTimer(q, interval)
                 q.refreshInterval = interval
             }
         }
+        runDue()
         changed()
     }
 
-    private fun startTimer(q: Entry, sid: String, seconds: Double): Job = host.scope.launch {
+    private fun startTimer(q: Entry, seconds: Double): Job = host.scope.launch {
         while (true) {
             delay((seconds * 1000).toLong())
             if (disposed || pollingPaused || host.provider == null || q.waiting) continue
             if (cache[q.cacheKey]?.inFlight != true) {
-                executeFetch(q.cacheKey, sid)
+                q.due = true
+                runDue()
                 changed()
             }
         }
@@ -272,6 +280,7 @@ internal class QueryManager(private val host: QueryHost) {
     private fun executeFetch(cacheKey: String, sid: String) {
         if (host.provider == null) return
         val q = queries[sid] ?: return
+        q.due = false
         val entry = cache.getOrPut(cacheKey) { CacheEntry() }
         entry.inFlight = true
         entry.started = false
@@ -283,12 +292,34 @@ internal class QueryManager(private val host: QueryHost) {
         pending.add {
             if (at == epoch && entry.inFlight) {
                 entry.started = true
-                q.loading = true
+                if (q.cacheKey == cacheKey) q.loading = true
             }
             entry.job = host.scope.launch(start = CoroutineStart.UNDISPATCHED) { fetch(cacheKey, tool, args, entry, at) }
         }
     }
 
+    /** lang-core runDue: fetches the due queries whose inputs have settled. */
+    private fun runDue() {
+        if (disposed) return
+        for ((sid, q) in queries) {
+            if (!q.due || readsBusy(q, hashSetOf(sid))) continue
+            q.due = false
+            // Waiting: it runs when its inputs arrive. In flight: a query with the same key started it.
+            if (!q.waiting && cache[q.cacheKey]?.inFlight != true) executeFetch(q.cacheKey, sid)
+        }
+    }
+
+    /** Fetching (its call may not have started yet) or due. */
+    private fun isBusy(q: Entry): Boolean = q.loading || q.due || cache[q.cacheKey]?.inFlight == true
+
+    /** A query it reads, directly or through others, is busy (lang-core readsPending). */
+    private fun readsBusy(q: Entry, visited: HashSet<String>): Boolean = (q.waitFor ?: emptyList()).any { id ->
+        val dep = queries[id]
+        dep != null && visited.add(id) && (isBusy(dep) || readsBusy(dep, visited))
+    }
+
+    /** Some query is fetching or due (lang-core isAnyLoading). */
+    fun isAnyBusy(): Boolean = queries.values.any(::isBusy)
 
     /** Starts the fetches the last refresh asked for, in order. */
     fun startPending() {
@@ -348,17 +379,14 @@ internal class QueryManager(private val host: QueryHost) {
         entry.inFlight = false
         entry.started = false
         // Every query on this key is settled; one refetch serves all that asked for one while it ran.
-        var refetch: String? = null
-        for ((qid, q) in queries) {
+        for (q in queries.values) {
             if (q.cacheKey != fetchKey) continue
             q.loading = false
-            if (q.needsRefetch) {
-                q.needsRefetch = false
-                if (refetch == null) refetch = qid
-            }
+            if (q.needsRefetch) q.due = true
+            q.needsRefetch = false
         }
-        refetch?.let { executeFetch(fetchKey, it) }
         reevaluateReaders()
+        runDue()
         changed()
     }
 
@@ -386,7 +414,7 @@ internal class QueryManager(private val host: QueryHost) {
     private fun isPending(sid: String, visited: HashSet<String>): Boolean {
         val q = queries[sid] ?: return false
         if (!visited.add(sid)) return false
-        return q.loading || cache[q.cacheKey]?.let { it.inFlight && it.started } == true || (q.waiting && (q.waitFor ?: emptyList()).any { isPending(it, visited) })
+        return q.loading || q.due || cache[q.cacheKey]?.let { it.inFlight && it.started } == true || (q.waiting && (q.waitFor ?: emptyList()).any { isPending(it, visited) })
     }
 
     /** lang-core invalidate: fetch these queries (all when [ids] is empty) again. */
@@ -396,8 +424,9 @@ internal class QueryManager(private val host: QueryHost) {
         for (sid in targets) {
             val q = queries[sid] ?: continue
             if (q.waiting) continue
-            if (cache[q.cacheKey]?.inFlight == true) q.needsRefetch = true else executeFetch(q.cacheKey, sid)
+            if (cache[q.cacheKey]?.inFlight == true) q.needsRefetch = true else q.due = true
         }
+        runDue()
         changed()
     }
 
@@ -470,6 +499,7 @@ internal class QueryManager(private val host: QueryHost) {
             q.refreshInterval = 0.0
             q.loading = false
             q.needsRefetch = false
+            q.due = false
         }
         for (c in cache.values) {
             c.job?.cancel()
