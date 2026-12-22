@@ -562,7 +562,7 @@ importers:
         specifier: workspace:>=0.0.5
         version: link:../../react-components
       '@openuidev/react-lang':
-        specifier: workspace:>=1.2.0
+        specifier: workspace:>=1.4.1
         version: link:../../react-lang
       d3-geo:
         specifier: ^3.1.2
