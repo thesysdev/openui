@@ -32,6 +32,7 @@ FlightCard(from: string, to: string, price?: number, cabin?: "economy" | "busine
 Row(leading: string | {src: string, alt?: string} | FlightCard, title: string) — A row with a leading item.
 Tabs(items: TabItem[]) — Tabs over content.
 TabItem(label: string, content: (FlightCard | LineChart)[]) — One tab.
+
 - Show flights as FlightCard.
 
 ### Charts
@@ -41,6 +42,7 @@ Series(name: string, values: number[]) — One data series.
 ### Forms
 SeatPicker(name: string, seats: string[], rules?: {required?: boolean, email?: boolean, url?: boolean, numeric?: boolean, min?: number, max?: number, minLength?: number, maxLength?: number, pattern?: string}, value?: $binding<string>) — Pick a seat.
 PassengerCount(count: $binding<number>) — Count passengers.
+
 - Wrap fields in a form.
 
 ## Built-in Functions

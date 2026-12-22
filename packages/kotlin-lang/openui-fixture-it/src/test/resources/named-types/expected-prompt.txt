@@ -30,6 +30,11 @@ Text(text: string | Icon[], color?: Color) — Text or children.
 Icon(name: string) — An icon.
 Input(name: string, value?: $binding<string | number>) — An input.
 
+### Types
+Node = Text | Icon
+Color = "red" | "dark-green"
+Point = {x: number, y: number}
+
 ## Built-in Functions
 
 Data functions prefixed with `@` to distinguish from components. These are the ONLY functions available — do NOT invent new ones.
