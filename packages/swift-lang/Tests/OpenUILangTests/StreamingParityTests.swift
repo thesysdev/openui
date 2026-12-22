@@ -1,4 +1,4 @@
-// The streaming parser against lang-core 1.2.0: LangCore/streaming-reference.mjs runs lang-core's
+// The streaming parser against lang-core: LangCore/streaming-reference.mjs runs lang-core's
 // streaming parser at test time over a short list of programs, one UTF-16 code unit at a time, and
 // prints a hash of every prefix's projected result plus the finished result in full. This test streams
 // the same programs through `Library.stream()` and compares each prefix and the finished result.
@@ -30,7 +30,7 @@ final class StreamingParityTests: XCTestCase {
             return XCTFail("unexpected reference output")
         }
         let langCore = root["langCore"]?.toJSString().string ?? ""
-        XCTAssert(langCore.hasPrefix("1.2.") || langCore.hasPrefix("1.3."), "lang-core 1.2 or 1.3 expected, found \(langCore)")
+        XCTAssert(["1.2.", "1.3.", "1.4."].contains(where: langCore.hasPrefix), "lang-core 1.2, 1.3 or 1.4 expected, found \(langCore)")
         let library = try Library(json: PropValue(.object(spec)).json())
 
         var prefixes = 0
