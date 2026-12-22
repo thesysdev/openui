@@ -132,3 +132,49 @@ describe("library functions", () => {
     );
   });
 });
+
+describe("acceptNumericStrings", () => {
+  const params = z.object({ n: z.number(), label: z.string().optional() });
+  const fn = (args: unknown) => args;
+  const numeric = createLibrary({
+    root: "Text",
+    components: [Text],
+    functions: [
+      defineFunction({ name: "Reads", description: "", params, fn, acceptNumericStrings: true }),
+      defineFunction({ name: "Strict", description: "", params, fn }),
+    ],
+  });
+  const numericSchema = numeric.toJSONSchema();
+  const run = (call: string, $n: unknown) =>
+    evaluate(parseExpression(tokenize(call)), {
+      getState: () => $n,
+      resolveRef: () => undefined,
+      functions: Object.fromEntries(
+        Object.entries(numericSchema.functions!).map(([name, s]) => [
+          name,
+          { ...s, fn: numeric.functions[name]!.fn },
+        ]),
+      ),
+    });
+
+  it.each([
+    ["360", 360],
+    [" 6.5 ", 6.5],
+    ["-2", -2],
+    ["1e3", 1000],
+  ])("reads %j as a number", (text, n) => {
+    expect(run("@Reads($n)", text)).toEqual({ n });
+  });
+
+  it.each(["", "abc", "12abc", "1,000", "0x10", "Infinity"])("leaves %j alone", (text) => {
+    expect(run("@Reads($n)", text)).toBeNull();
+  });
+
+  it("keeps a string parameter a string", () => {
+    expect(run('@Reads(1, "2")', null)).toEqual({ n: 1, label: "2" });
+  });
+
+  it("is off unless the function opts in", () => {
+    expect(run("@Strict($n)", "360")).toBeNull();
+  });
+});

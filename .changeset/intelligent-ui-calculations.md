@@ -4,7 +4,7 @@
 "@openuidev/intelligent-ui-library": patch
 ---
 
-Calculators in the Intelligent UI library update when their inputs change.
+Calculators in the Intelligent UI library work with a picked number.
 
-- `lang-core`, `react-lang`: a library can opt in to defaults that follow their inputs (`reactiveDefaults`) and to functions that read number strings (`acceptNumericStrings`). Both are off by default.
-- `intelligent-ui-library`: needs the `@openuidev/react-lang` release with these options. A `$variable` default that calls a function follows its inputs until edited, and functions read a picked number string such as "360" as a number.
+- `lang-core`, `react-lang`: a function can opt in to reading a number string such as "360" as a number (`acceptNumericStrings`). It is off by default.
+- `intelligent-ui-library`: needs the `@openuidev/react-lang` release with this option. Every function reads a number picked in a Select, RadioGroup or SegmentedControl.

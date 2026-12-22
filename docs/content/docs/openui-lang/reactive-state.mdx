@@ -78,17 +78,6 @@ resetBtn = Button("Clear", @Reset($title, $priority))
 
 After the click, `$title` is `""` again and `$priority` is `"medium"`.
 
-## Defaults that follow other variables
-
-A default is evaluated once, when the program is parsed. A library created with `reactiveDefaults: true` changes that for a default that calls a function:
-
-```text
-$price = 100
-$total = @Round($price * 1.18)
-```
-
-`$total` is calculated again each time `$price` changes. It stops following once the user edits it or an action sets it, and `@Reset($total)` makes it follow again. This works in the React renderer.
-
 ## Conditional rendering
 
 A ternary shows or hides part of the UI based on state. The result must be assigned to a statement like any other expression:
