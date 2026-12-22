@@ -14,11 +14,11 @@ import { ProductLabel } from "../../sections/ProductSection/ProductSection";
 import { CloudPricing, type PricingPoint } from "../CloudPricing";
 import { EnterpriseSection } from "../EnterpriseSection";
 import { MonitorEvents } from "../MonitorEvents";
+import { findRate, formatNumber, formatRate } from "../pricing/new-pricing";
 import rel from "../reliability/page.module.css";
 import { SessionsView } from "../review/views";
 import { DropIn } from "./DropIn";
 import { FaqSection } from "./FaqSection";
-import { GATEWAY_PLANS } from "./gateway-plans";
 import { HeroSwitch } from "./HeroSwitch";
 import own from "./landing.module.css";
 import page from "./metadata";
@@ -73,14 +73,20 @@ const PRODUCTS: {
   },
 ];
 
-/* What Gateway costs, from the plans /pricing shows. */
-const FREE = GATEWAY_PLANS[0];
-const BUILD = GATEWAY_PLANS[1];
+/* What Gateway costs, from the rates /cloud/pricing shows. */
+const AUTOFIX = findRate("autofix");
+const EVENTS = findRate("events");
 const PRICING: PricingPoint[] = [
-  { product: "Free plan", price: `${FREE.calls.replace("K", ",000")} API calls a month` },
-  { product: "Paid plans", price: `From $${BUILD.annualMonthly} a month, billed annually` },
+  { product: "Gateway", price: "Free to use" },
   { product: "Model tokens", price: "Provider rates, no markup" },
-  { product: "Autofix", price: "Included at no extra cost" },
+  {
+    product: "Autofix",
+    price: `${formatNumber(AUTOFIX.free)} free fixes a month, then ${formatRate(AUTOFIX)}`,
+  },
+  {
+    product: "Ingestion",
+    price: `Free up to ${formatNumber(EVENTS.free)} events, then ${formatRate(EVENTS)}`,
+  },
 ];
 
 /* What an enterprise asks first: where the data goes, the paperwork, and

@@ -5,16 +5,19 @@ import styles from "./CloudPricing.module.css";
 
 /* What each product costs, as the page's checks: the product in ink, its
    price after it. Ingestion is free up to 10K events and then priced per
-   thousand, the Monitor dashboard adds nothing on top, Autofix charges only
-   for responses it fixes, and Debug is an open-source DevTool, always free.
-   The full plans live on /pricing. */
+   100,000, the Monitor dashboard adds nothing on top, Autofix charges only
+   for responses it fixes, after 100 free a month, and Debug is an open-source DevTool, always free.
+   The full plans live on /cloud/pricing. */
 export type PricingPoint = { product: string; price: string };
 
 const POINTS: PricingPoint[] = [
   { product: "Debug", price: "Always free and open source" },
-  { product: "Ingestion", price: "Free up to 10K events, then $0.25 per 1,000 events" },
+  { product: "Ingestion", price: "Free up to 10K events, then $10 per 100,000 events" },
   { product: "Monitor dashboard", price: "No additional cost" },
-  { product: "Autofix", price: "$0.02 per fix, only for responses that are fixed" },
+  {
+    product: "Autofix",
+    price: "100 free fixes a month, then $0.005 per fix, only for responses that are fixed",
+  },
 ];
 
 /* One banner in the product cards' grey: the title with the prices as
@@ -40,7 +43,7 @@ export function CloudPricing({ points = POINTS }: { points?: PricingPoint[] } = 
           </ul>
         </div>
         <BevelButton
-          href="/pricing"
+          href="/cloud/pricing"
           variant="secondary"
           label="View pricing"
           badge={<ArrowUpRight size={16} strokeWidth={2.25} />}

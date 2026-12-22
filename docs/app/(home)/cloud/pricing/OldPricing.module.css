@@ -1,0 +1,66 @@
+/* Page composition only: type, cards, buttons, and grid rules are shared. */
+.productSection {
+  padding-block: 160px;
+}
+
+.productLead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.supporting {
+  padding-top: 44px;
+}
+
+.gatewayTitle {
+  max-width: 20ch;
+  scroll-margin-top: 120px;
+}
+
+.priceNote,
+.freeModelNote {
+  font-family: var(--home-font-text);
+  font-size: var(--home-body-size);
+  line-height: var(--home-body-leading);
+  color: var(--openui-text-neutral-secondary);
+}
+
+.priceNote {
+  margin: 20px 0 0;
+}
+
+.billingDetails {
+  margin-top: 72px;
+}
+
+.freeModelNote {
+  margin: 32px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--home-hairline);
+}
+
+@media (max-width: 1023px) {
+  .productSection {
+    padding-block: 112px;
+  }
+
+  .supporting {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .productSection {
+    padding-block: 96px;
+  }
+
+  .productLead {
+    gap: 20px;
+  }
+
+  .billingDetails {
+    margin-top: 48px;
+  }
+}

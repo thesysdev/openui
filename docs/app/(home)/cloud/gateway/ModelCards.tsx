@@ -227,7 +227,7 @@ export function ModelCards({ stats }: { stats: ModelStats | null }) {
           span="third"
           shader={false}
           title="Bring your own keys"
-          description="Use your OpenAI, Anthropic, and Google keys on every plan, including Free."
+          description="Use your OpenAI, Anthropic, and Google keys on every plan, including Starter."
         >
           <KeysPanel />
         </IllustratedFeature>

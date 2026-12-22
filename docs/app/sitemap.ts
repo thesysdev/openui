@@ -7,7 +7,7 @@ const STATIC_PATHS = [
   "/demo/trip-planner/planner",
   "/demo/intelligent-ui",
   "/demo/sales-dashboard",
-  "/pricing",
+  "/cloud/pricing",
   "/champions",
   "/cloud/gateway",
   "/cloud/gateway/models",

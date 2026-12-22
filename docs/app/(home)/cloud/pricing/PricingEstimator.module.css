@@ -1,0 +1,260 @@
+.estimator {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--openui-border-default);
+  border-radius: 16px;
+  font-family: var(--home-font-text);
+  color: var(--openui-text-neutral-primary);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 28px;
+  background: var(--openui-background);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.groupTitle {
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--openui-text-neutral-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.planToggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: 9999px;
+  background: var(--openui-highlight-subtle);
+}
+
+.planOption {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--openui-text-neutral-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.planOption[aria-checked="true"] {
+  background: var(--openui-text-neutral-primary);
+  color: var(--openui-background);
+}
+
+.planOption:focus-visible {
+  outline: 2px solid var(--openui-border-interactive);
+  outline-offset: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.number {
+  width: 120px;
+  padding: 5px 10px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: 8px;
+  background: var(--openui-highlight-subtle);
+  color: var(--openui-text-neutral-primary);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  appearance: textfield;
+}
+
+.number::-webkit-outer-spin-button,
+.number::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.number:focus-visible {
+  outline: 2px solid var(--openui-border-interactive);
+  outline-offset: 1px;
+}
+
+.range {
+  --pct: 0%;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--openui-text-neutral-primary) var(--pct),
+    var(--openui-border-default) var(--pct)
+  );
+}
+
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--openui-border-default);
+}
+
+.range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--openui-text-neutral-primary);
+}
+
+.range::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--openui-text-neutral-primary);
+  border-radius: 50%;
+  background: var(--openui-background);
+  appearance: none;
+}
+
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--openui-text-neutral-primary);
+  border-radius: 50%;
+  background: var(--openui-background);
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--openui-border-interactive);
+  outline-offset: 2px;
+}
+
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+  border-left: 1px solid var(--openui-border-default);
+  background: var(--openui-highlight-subtle);
+}
+
+.totalLabel {
+  color: var(--openui-text-neutral-secondary);
+  font-size: 14px;
+}
+
+.total {
+  margin: 4px 0;
+  font-family: var(--home-font-display);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.total small {
+  color: var(--openui-text-neutral-secondary);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.totalSub,
+.note {
+  margin: 0;
+  color: var(--openui-text-neutral-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--openui-border-default);
+  list-style: none;
+  font-size: 15px;
+}
+
+.lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--openui-border-default);
+}
+
+.lines li > span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines small {
+  display: block;
+  margin-top: 2px;
+  color: var(--openui-text-neutral-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines .none {
+  color: var(--openui-text-neutral-secondary);
+}
+
+.cta {
+  width: 100%;
+  justify-content: space-between;
+}
+
+@media (max-width: 1023px) {
+  .estimator {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .output {
+    border-top: 1px solid var(--openui-border-default);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .controls,
+  .output {
+    padding: 20px;
+  }
+
+  .total {
+    font-size: 36px;
+  }
+}

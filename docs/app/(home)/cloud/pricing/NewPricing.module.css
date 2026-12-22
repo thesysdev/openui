@@ -1,0 +1,187 @@
+/* Page composition only: type, cards, buttons, and grid rules are shared. */
+.hero {
+  padding-bottom: 72px;
+}
+
+.section {
+  padding-block: 112px;
+}
+
+.planSection {
+  padding-top: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 48px;
+}
+
+.heading {
+  max-width: none;
+}
+
+.lead {
+  max-width: 62ch;
+}
+
+/* Plan cards: three columns of the Gateway card style. */
+.planGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.planCard {
+  min-height: 0;
+}
+
+.planGrid .recommended {
+  border-color: var(--openui-text-neutral-primary);
+  box-shadow: 0 0 0 1px var(--openui-text-neutral-primary);
+}
+
+.recommended h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.badge {
+  margin-block: -4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--openui-text-neutral-primary);
+  color: var(--openui-background);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.fit {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  color: var(--openui-text-neutral-secondary);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* Tables follow the Gateway models table. */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 720px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: 16px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  table-layout: fixed;
+  font-family: var(--home-font-display);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--openui-text-neutral-primary);
+}
+
+.table th,
+.table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--openui-border-default);
+  vertical-align: top;
+}
+
+.table thead th {
+  background: var(--openui-highlight-subtle);
+  color: var(--openui-text-neutral-secondary);
+  font-weight: 400;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table td {
+  color: color-mix(in srgb, var(--openui-text-neutral-primary) 72%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table thead th:first-child {
+  width: 38%;
+}
+
+.compareTable thead th:first-child {
+  width: 31%;
+}
+
+.groupRow th,
+.subGroupRow th {
+  background: var(--openui-highlight-subtle);
+  font-weight: 500;
+}
+
+.groupRow th {
+  padding-top: 20px;
+  font-size: 1.0625rem;
+}
+
+.groupNote {
+  display: block;
+  margin-top: 2px;
+  color: var(--openui-text-neutral-secondary);
+  font-family: var(--home-font-text);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.check {
+  display: block;
+  color: var(--openui-text-neutral-primary);
+}
+
+.dash {
+  color: var(--openui-text-neutral-tertiary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .planGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section {
+    padding-block: 88px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    padding-bottom: 48px;
+  }
+
+  .section {
+    padding-block: 72px;
+  }
+
+  .sectionHeader {
+    margin-bottom: 32px;
+  }
+}

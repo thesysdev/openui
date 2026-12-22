@@ -35,19 +35,17 @@ const FAQS: MarketingFaq[] = [
   {
     question: "Can I use my existing OpenAI, Anthropic, or Google credits?",
     answer: [
-      "Yes. Add your provider key on the BYOK page of the OpenUI Console, and Gateway uses it for that provider's models. Models from other providers use Gateway credits. BYOK is available on every plan, including Free.",
+      "Yes. Add your provider key on the BYOK page of the OpenUI Console, and Gateway uses it for that provider's models. Models from other providers use Gateway credits. BYOK is available on every plan, including Starter.",
     ],
   },
   {
     question: "Does Gateway mark up model prices?",
-    answer: [
-      "No. Tokens cost the provider's list price, with or without your own key. Each response also uses one API call from your plan.",
-    ],
+    answer: ["No. Tokens cost the provider's list price, with or without your own key."],
   },
   {
     question: "Are corrections billed separately?",
     answer: [
-      "No. Corrections use a dedicated model tuned for low latency, and every correction call is included in your plan.",
+      "Yes. Each response that Autofix fixes is billed per fix, after the free fixes each month. A response that is already valid is free. Corrections use a dedicated model tuned for low latency.",
     ],
   },
   {
