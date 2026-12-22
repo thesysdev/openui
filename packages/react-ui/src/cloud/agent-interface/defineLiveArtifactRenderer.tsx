@@ -76,15 +76,11 @@ export function defineLiveArtifactRenderer({
       const reference = parseArtifactReference(response);
       return {
         props: { response },
-        // No dashboard was made: nothing to list or open.
-        meta:
-          reference && reference.status !== "refused"
-            ? {
-                id: reference.id,
-                version: versionNumber(reference.version),
-                heading: reference.title || label,
-              }
-            : null,
+        meta: reference && {
+          id: reference.id,
+          version: versionNumber(reference.version),
+          heading: reference.title || label,
+        },
       };
     },
     preview: (props, controls) => (

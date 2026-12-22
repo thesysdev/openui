@@ -29,7 +29,6 @@ export const names = {
   previewTitle: "openui-artifact-preview-title",
   previewDescription: "openui-artifact-preview-description",
   previewError: "openui-artifact-preview-error",
-  previewRefusal: "openui-artifact-preview-refusal",
   previewTags: "openui-artifact-preview-tags",
   previewSpinner: "openui-artifact-preview-spinner",
   tag: "openui-artifact-tag",
@@ -47,7 +46,6 @@ export const names = {
   pending: "openui-artifact-pending",
   error: "openui-artifact-error",
   errorEmpty: "openui-artifact-error-empty",
-  refusal: "openui-artifact-refusal",
   panel: "openui-artifact-panel",
   inspecting: "openui-artifact-inspecting",
   provenanceToggle: "openui-artifact-provenance-toggle",
@@ -308,14 +306,6 @@ export const styles = {
     & > button {
       flex-shrink: 0;
     }
-  `,
-  refusal: css`
-    box-sizing: border-box;
-    padding: var(--openui-space-s) var(--openui-space-m);
-    border: 1px solid var(--openui-border-default);
-    border-radius: var(--openui-radius-m);
-    color: var(--openui-text-neutral-secondary);
-    ${bodySmall}
   `,
   errorText: css`
     flex: 1;

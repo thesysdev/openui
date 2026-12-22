@@ -107,8 +107,7 @@ export type ArtifactStreamEvent =
   | { type: "delta"; data: { text: string } }
   | { type: "step"; data: ArtifactBuildStep }
   | { type: "end" }
-  /** `refused`: the model wrote no artifact, and `message` is what it said instead. */
-  | { type: "error"; data: { code?: string; message?: string; refused?: boolean } }
+  | { type: "error"; data: { code?: string; message?: string } }
   | { type: "unchanged" };
 
 export interface ArtifactStreamOptions {
