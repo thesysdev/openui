@@ -250,7 +250,7 @@ The inline mode section teaches that openui-lang goes inside fences, with prose 
 4. The hoisting and streaming guidance.
 5. The edit mode and inline mode sections, when the options turn them on.
 
-Components appear in the order they are listed in `components`. `componentGroups` split the list into titled sections. A group is `{ name, components, notes? }`. Components in no group go under "Other".
+Components appear in the order they are listed in `components`. `componentGroups` split the list into titled sections. A group is `{ name, components, notes? }`: its heading, its signatures, then a blank line and its notes. Components in no group go under "Other". The named types follow the component list (section 5.1).
 
 Fixtures: none in `spec/fixtures/1.0/`.
 
@@ -270,11 +270,16 @@ The separator is a space, an em dash, and a space, followed here by `A clickable
 - Enums print as quoted alternatives joined by `|`.
 - Arrays print as `T[]`.
 - Inline objects print as `{field: type}`.
-- Unions are joined by `|`.
-- An optional prop has `?` before the colon: `variant?: "primary"`.
+- Unions are joined by `|`. A union inside an array is in parentheses: `(number | null)[]`.
+- A prop that allows `null` adds `| null`: `value: number | null`.
+- A prop that may be left out, because it is optional or has a default, has `?` before the colon: `variant?: "primary"`. A nullable prop without one is still required.
+- A default follows the type when it fills a left-out prop: `type?: "single" | "multiple" = "multiple"`. It is the JSON value. The prompt adds one line explaining `= value` when any default is printed.
 - A prop that binds to state prints as `$binding<type>`.
 - A restricted action slot prints its actions with `@`: `share?: @CopyToClipboard | @OpenUrl`.
 - Names such as `ActionExpression` come from ids the library gives to shared schemas.
+- A named type (a shared schema with an id, such as `Format`) prints by name in component signatures. Function and action signatures print it inline. After the component list, a `### Types` heading defines each one on its own line in the same syntax: `Format = "number" | "currency"`.
+
+A host can read most libraries back from these lines. Two forms read back approximately: a union of string literals reads as an enum, and a prop typed by one action step reads as a restricted slot.
 
 ### 5.2 Descriptions
 
@@ -432,4 +437,5 @@ Fixtures: none in `spec/fixtures/1.0/`.
 ## Appendix A. Changelog
 
 - **2026-10-12: 1.0.** The LibrarySpec is one document with `id`, `version`, `root`, the schema, signatures, `functions`, and `actions`. Libraries can be extended. Prompts are deterministic. Libraries follow backward-compatibility rules. The message protocol uses `content`, `context`, and `end` marker lines.
+- **2026-12-16: readable signatures.** Nullable props print `| null`, defaults print `= value`, named types are defined under `### Types`, and group notes follow a blank line. A host can read the library back from the prompt.
 - Earlier drafts: 0.9 community review (2026-07-22) and 1.0-beta (2026-08-05). See the git history for their changes.
