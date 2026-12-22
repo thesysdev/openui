@@ -1,5 +1,12 @@
 # @openuidev/svelte-lang
 
+## 1.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`30eaeb6`](https://github.com/thesysdev/openui/commit/30eaeb604a2d91ea497cf1f4c7a7c80005f8e0ca), [`95a0dcf`](https://github.com/thesysdev/openui/commit/95a0dcf6c809c382ddb5fdecfa3445447e9ee973), [`4c1d477`](https://github.com/thesysdev/openui/commit/4c1d477677cb0f9a4d876f0dbe0e4906bc73a29a)]:
+  - @openuidev/lang-core@1.4.0
+
 ## 1.3.0
 
 ### Minor Changes
