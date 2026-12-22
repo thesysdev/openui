@@ -751,11 +751,20 @@ export type CloudPromptOptions = Pick<
  */
 export type SystemPromptSpec =
   | {
+      /** The library spec. Prompt options inside it (as `openui generate --spec` writes them) are used too. */
       library: LibrarySpec;
       promptOptions?: SystemPromptOptions;
       cloud?: false;
+      /** Only with `cloud: true`. Append your own instructions after the prompt, or use `preamble` or `additionalRules`. */
+      instructions?: never;
     }
   | {
+      /**
+       * @deprecated Send `generateSystemPrompt({ library, promptOptions })`, the same
+       * prompt as with any other provider: OpenUI Gateway reads the library from it.
+       * Append `instructions` after that prompt, or move them to `preamble` or
+       * `additionalRules`. Removed at the next major.
+       */
       cloud: true;
       library?: LibrarySpec;
       promptOptions?: CloudPromptOptions;
@@ -775,7 +784,12 @@ export function generateSystemPrompt(spec: SystemPromptSpec | PromptSpec): strin
     recordSystemPromptGeneration(spec, "legacy_prompt_spec");
     return prompt;
   }
-  const merged: PromptSpec = { ...spec.library, ...spec.promptOptions };
+  // `openui generate --spec` writes the library's prompt options into the spec
+  // itself; options passed as `promptOptions` override them key by key
+  const { promptOptions: fromSpec, ...library } = spec.library as LibrarySpec & {
+    promptOptions?: SystemPromptOptions;
+  };
+  const merged: PromptSpec = { ...library, ...fromSpec, ...spec.promptOptions };
   const prompt = generatePrompt(merged);
   recordSystemPromptGeneration(merged, "library_spec");
   return prompt;

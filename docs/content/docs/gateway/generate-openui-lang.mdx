@@ -47,7 +47,7 @@ Keep this key on the server and never expose it to browser code.
 
 ## 4. Choose a generation endpoint
 
-Both endpoints accept a system prompt generated from the exported library specification.
+Both endpoints accept the system prompt generated from the exported library specification, the same prompt you would send to any model provider. Every prompt option works.
 
 ```ts title="server.ts" tab="Chat Completions" tab-group="gateway-endpoint"
 import OpenAI from "openai";
@@ -62,7 +62,7 @@ const gateway = new OpenAI({
 const completion = await gateway.chat.completions.create({
   model: "openai/gpt-6.2-sol",
   messages: [
-    { role: "system", content: generateSystemPrompt({ cloud: true, library }) },
+    { role: "system", content: generateSystemPrompt({ library }) },
     { role: "user", content: "Compare quarterly revenue by region." },
   ],
   stream: true,
@@ -82,12 +82,12 @@ const gateway = new OpenAI({
 const response = await gateway.responses.create({
   model: "openai/gpt-6.2-sol",
   input: "Compare quarterly revenue by region.",
-  instructions: generateSystemPrompt({ cloud: true, library }),
+  instructions: generateSystemPrompt({ library }),
   stream: true,
 });
 ```
 
-Gateway validates the generated OpenUI Lang against the same library specification and corrects invalid output while it streams.
+Gateway reads your library from that prompt, validates the generated OpenUI Lang against it, and corrects invalid output while it streams.
 
 ## 5. Render the UI
 

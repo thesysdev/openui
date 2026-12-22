@@ -139,7 +139,7 @@ export const tools: ToolSpec[] = [
 
 ### 2. Generate the prompt and call the LLM
 
-The prompt must list your tools, so your backend builds it with `generateSystemPrompt` and calls the provider. Gateway builds its own prompt from `generateSystemPrompt({ cloud: true, library })` and accepts only `preamble`, `examples`, and `additionalRules`. It drops every other option, including `tools`. [System Prompts](/docs/openui-lang/system-prompts#where-the-prompt-is-built) lists them all.
+The prompt must list your tools, so your backend builds it with `generateSystemPrompt` and calls the provider. Gateway takes the same prompt, including `tools`. [System Prompts](/docs/openui-lang/system-prompts#where-the-prompt-is-built) shows where the prompt is built.
 
 ```ts
 // route.ts
