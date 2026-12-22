@@ -47,12 +47,15 @@ function PlanCards() {
           return (
             <article
               key={plan.id}
-              className={`${layout.planCard} ${plans.card} ${styles.planCard}`}
+              className={`${layout.planCard} ${plans.card} ${styles.planCard} ${
+                plan.recommended ? styles.recommended : ""
+              }`}
               aria-labelledby={`plan-${plan.id}`}
             >
               <div className={`${layout.planHeader} ${plans.header}`}>
                 <h3 id={`plan-${plan.id}`} className={layout.planName}>
                   {plan.name}
+                  {plan.recommended ? <span className={styles.badge}>Recommended</span> : null}
                 </h3>
                 <span className={`${layout.planPrice} ${plans.price}`}>{planPrice(plan)}</span>
                 <span className={plans.cadence} aria-hidden={cadence ? undefined : true}>
@@ -127,7 +130,10 @@ function UsageTable() {
               ))}
               {group.rates.map((rate) => (
                 <tr key={rate.key}>
-                  <th scope="row">{rate.name}</th>
+                  <th scope="row">
+                    {rate.name}
+                    {rate.note ? <span className={styles.groupNote}>{rate.note}</span> : null}
+                  </th>
                   <td>{rate.freeLabel ?? formatNumber(rate.free)}</td>
                   <td>{formatRate(rate)}</td>
                 </tr>

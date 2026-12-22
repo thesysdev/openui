@@ -92,6 +92,8 @@ export type Rate = {
   per?: number;
   free: number;
   freeLabel?: string;
+  /** Small print under the name in the usage table. */
+  note?: string;
 };
 
 export type RateGroup = {
@@ -146,7 +148,15 @@ export const RATE_GROUPS: RateGroup[] = [
     rates: [
       { key: "web", name: "Web search", unit: "search", price: 0.004, free: 200 },
       { key: "image", name: "Image search", unit: "search", price: 0.005, free: 200 },
-      { key: "interp", name: "Code interpreter", unit: "minute", price: 0.0015, free: 100 },
+      {
+        key: "interp",
+        name: "Code interpreter",
+        note: "Billed by the second, with a 1-second minimum per run.",
+        unit: "minute",
+        price: 0.0015,
+        free: 100,
+        freeLabel: "100 minutes",
+      },
     ],
   },
   {
