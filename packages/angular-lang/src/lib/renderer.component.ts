@@ -130,6 +130,8 @@ export class OpenUiRendererComponent<L extends Library = Library> {
 
   /** Retry the failed queries (stable, so the slot state keeps its identity). */
   private readonly retry = (): void => untracked(this.message.runtime)?.retry();
+  /** Refresh every query (stable, as `retry`). */
+  private readonly refresh = (): void => untracked(this.message.runtime)?.refresh();
 
   /** What the slots inject (OPENUI_RENDERER). */
   readonly slots: RendererSlotContext = {
@@ -140,9 +142,18 @@ export class OpenUiRendererComponent<L extends Library = Library> {
         const tree = this.message.tree();
         const isLoading = tree?.isQueryLoading ?? false;
         const errors = tree?.queryErrors ?? NO_ERRORS;
-        return { isLoading, errors, retry: this.retry, isRetrying: errors.length > 0 && isLoading };
+        return {
+          isLoading,
+          errors,
+          retry: this.retry,
+          refresh: tree?.hasQueries ? this.refresh : undefined,
+          isRetrying: errors.length > 0 && isLoading,
+        };
       },
-      { equal: (a, b) => a.isLoading === b.isLoading && a.errors === b.errors },
+      {
+        equal: (a, b) =>
+          a.isLoading === b.isLoading && a.errors === b.errors && a.refresh === b.refresh,
+      },
     ),
   };
 }

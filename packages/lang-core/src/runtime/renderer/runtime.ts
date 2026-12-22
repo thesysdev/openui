@@ -174,16 +174,16 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       [frame.result, evaluationContext, store.getSnapshot(), snapshot],
       () => evaluateTree(frame),
     );
+    const hasQueries = (frame.result?.queryStatements.length ?? 0) > 0;
     const isQueryLoading =
       snapshot.__openui_loading.length > 0 ||
-      (frame.inputStreaming &&
-        frame.bundleBlocked &&
-        (frame.result?.queryStatements.length ?? 0) > 0);
+      (frame.inputStreaming && frame.bundleBlocked && hasQueries);
     const queryErrors = memo.queryErrors([snapshot], () => queryErrorsOf(snapshot));
-    const tree = memo.tree([evaluated, isQueryLoading, queryErrors], () => ({
+    const tree = memo.tree([evaluated, isQueryLoading, queryErrors, hasQueries], () => ({
       root: evaluated.root,
       isQueryLoading,
       queryErrors,
+      hasQueries,
     }));
     return { evaluated, tree, snapshot };
   }
@@ -470,6 +470,11 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       if (!last || last.bundleBlocked) return;
       const { queryManager } = last.view;
       queryManager.invalidate(queryErrorsOf(queryManager.getSnapshot()).map((e) => e.statementId!));
+    },
+    refresh() {
+      if (!last || last.bundleBlocked) return;
+      const { queryManager } = last.view;
+      if (!queryManager.isAnyLoading()) queryManager.invalidate();
     },
     getParseResult: () => last?.result ?? null,
     setRenderError(owner, failure) {

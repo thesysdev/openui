@@ -5,7 +5,10 @@ export interface RendererQueryState {
   /** Whether any query is waiting for generation or fetching data. */
   readonly isLoading: boolean;
   readonly errors: OpenUIError[];
+  /** Runs the failed queries again. */
   retry: () => void;
+  /** Runs every query again, unless one is still loading. Undefined without a Query. */
+  readonly refresh?: () => void;
   readonly isRetrying: boolean;
 }
 
@@ -30,7 +33,7 @@ export function getRendererContext(): RendererContextValue {
   return context;
 }
 
-/** Query loading, failures and retry of the nearest Renderer root (live getters). */
+/** Query loading, failures, retry and refresh of the nearest Renderer root (live getters). */
 export function getRendererQuery(): RendererQueryState {
   return getRendererContext().query;
 }

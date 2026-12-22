@@ -37,7 +37,10 @@ export interface RendererQueryState {
   /** Whether any query is waiting for generation or fetching data. */
   isLoading: boolean;
   errors: OpenUIError[];
+  /** Runs the failed queries again. */
   retry: () => void;
+  /** Runs every query again, unless one is still loading. Undefined without a Query. */
+  refresh?: () => void;
   isRetrying: boolean;
 }
 
@@ -97,7 +100,7 @@ function useRendererContext(): RendererContextValue {
   return context;
 }
 
-/** Query loading, failures and retry of the nearest Renderer root. */
+/** Query loading, failures, retry and refresh of the nearest Renderer root. */
 export function useRendererQuery(): ComputedRef<RendererQueryState> {
   return useRendererContext().query;
 }
@@ -162,11 +165,12 @@ const RendererMessage = defineComponent({
     });
 
     const query = computed<RendererQueryState>(() => {
-      const { isQueryLoading: isLoading, queryErrors } = tree.value;
+      const { isQueryLoading: isLoading, queryErrors, hasQueries } = tree.value;
       return {
         isLoading,
         errors: queryErrors,
         retry: () => runtime.retry(),
+        refresh: hasQueries ? () => runtime.refresh() : undefined,
         isRetrying: queryErrors.length > 0 && isLoading,
       };
     });

@@ -126,7 +126,7 @@ Library functions must be pure: a renderer may call them more than once per upda
 | :------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
 | `Renderer`                                                                                                                 | Svelte component that parses and renders OpenUI Lang output                                      |
 | `RendererRoot`, `RendererContent`, `RendererDefaultContent`, `RendererQueryLoading`, `RendererQueryError`, `RendererRetry` | Slots to compose around one runtime (`Renderer` is `RendererRoot` with `RendererDefaultContent`) |
-| `getRendererQuery()`                                                                                                       | Query loading, errors and `retry()` of the nearest Renderer root                                 |
+| `getRendererQuery()`                                                                                                       | Query loading, errors, `retry()` and `refresh()` of the nearest Renderer root                    |
 
 **`RendererProps`:**
 
@@ -194,7 +194,7 @@ Compose the slots to customize loading and failure views:
 
 `RendererQueryLoading` shows its children while queries await generation or fetch data, unless failures are being displayed. Omit children to use `queryLoader`, falling back to the default spinner. Position custom overlays within your own relative container. `RendererQueryError` shows its children on failure and renders nothing without children. Add `RendererRetry` explicitly if you want a retry button: it disables itself during loading and when no queries have failed, accepts standard button props, and its click handler can prevent the retry with `event.preventDefault()`.
 
-Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, isRetrying }` (live getters) in your own markup. Generation progress remains available through `getOpenUIContext().isStreaming`. Do not create another root for each slot.
+Call `getRendererQuery()` in a component under the root to read `{ isLoading, errors, retry, refresh, isRetrying }` (live getters) in your own markup. `refresh` runs every query again, and is undefined when the program has no Query. Generation progress remains available through `getOpenUIContext().isStreaming`. Do not create another root for each slot.
 
 `Renderer` accepts slot children to replace its default content composition.
 

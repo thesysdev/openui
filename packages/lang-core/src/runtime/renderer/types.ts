@@ -57,6 +57,8 @@ export interface RendererTree {
   readonly isQueryLoading: boolean;
   /** Failed queries: their fallback values must not be shown as current data. */
   readonly queryErrors: OpenUIError[];
+  /** The program has a Query, so there is something to refresh. */
+  readonly hasQueries: boolean;
 }
 
 export interface RendererRuntime {
@@ -78,6 +80,8 @@ export interface RendererRuntime {
   subscribe(listener: () => void): () => void;
   /** Refetch the failed queries. */
   retry(): void;
+  /** Refetch every query, unless one is still loading. */
+  refresh(): void;
   /** The current raw parse result (for action handlers). */
   getParseResult(): ParseResult | null;
   /** A boundary's render failure, or null when it rendered. Ignored while streaming. */
