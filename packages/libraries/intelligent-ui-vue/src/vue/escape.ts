@@ -14,10 +14,14 @@ export function useEscape(open: () => boolean, close: () => void, capture = fals
   const unlisten = () => {
     if (typeof document !== "undefined") document.removeEventListener("keydown", onKey, capture);
   };
-  watch(open, (isOpen) => {
-    if (isOpen) document.addEventListener("keydown", onKey, capture);
-    else unlisten();
-  });
+  watch(
+    open,
+    (isOpen) => {
+      if (isOpen) document.addEventListener("keydown", onKey, capture);
+      else unlisten();
+    },
+    { immediate: true },
+  );
   onScopeDispose(unlisten);
 }
 

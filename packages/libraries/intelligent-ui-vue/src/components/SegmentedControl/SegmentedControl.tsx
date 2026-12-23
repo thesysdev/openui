@@ -5,6 +5,7 @@ import {
   segmentedControlStyles,
 } from "../../common/components/SegmentedControl/segmentedControl.styles";
 import type { Choice } from "../../common/lib/options";
+import { observeResize } from "../../common/react-components";
 import { moveRadio } from "../../common/shared/radioKeys";
 import { tokens } from "../../common/shared/tokens";
 import { usePageEffect } from "../../vue/effect";
@@ -73,12 +74,11 @@ export const SegmentedControl = defineComponent({
         update();
         el.addEventListener("scroll", update, { passive: true });
         for (const type of BY_HAND) el.addEventListener(type, hand, { passive: true });
-        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resized);
-        resize?.observe(el);
+        const stop = observeResize(el, resized);
         return () => {
           el.removeEventListener("scroll", update);
           for (const type of BY_HAND) el.removeEventListener(type, hand);
-          resize?.disconnect();
+          stop();
         };
       },
     );

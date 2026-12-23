@@ -12,7 +12,16 @@ export * as baseSelect from "./components/Select/select.styles";
 export * as baseCalendar from "./components/Calendar/calendar.styles";
 export * as baseIconButton from "./components/IconButton/iconButton.styles";
 export * as baseCarousel from "./components/Carousel/carousel.styles";
+export * as baseChart from "./components/Charts/shared/chartBase.styles";
+export * as baseAreaChart from "./components/Charts/AreaChart/areaChart.styles";
+export * as baseLegend from "./components/Charts/shared/core/DefaultLegend/defaultLegend.styles";
+export * as baseChartTooltip from "./components/Charts/shared/core/PortalTooltip/portalTooltip.styles";
+export * as baseLineChart from "./components/Charts/LineChart/lineChart.styles";
+export * as baseBarChart from "./components/Charts/BarChart/barChart.styles";
 export * as baseSeparator from "./components/Separator/separator.styles";
+export * as baseStackedLegend from "./components/Charts/shared/core/StackedLegend/stackedLegend.styles";
+export * as basePieChart from "./components/Charts/PieChart/pieChart.styles";
+export * as baseScatterChart from "./components/Charts/ScatterChart/scatterChart.styles";
 export * as baseRadioGroup from "./components/RadioGroup/radioGroup.styles";
 export * as baseCheckBoxItem from "./components/CheckBoxItem/checkBoxItem.styles";
 export * as baseTable from "./components/Table/table.styles";
@@ -25,6 +34,15 @@ export * as baseOptionCards from "./components/OptionCards/optionCards.styles";
 export * as baseRadioItem from "./components/RadioItem/radioItem.styles";
 export * as baseTag from "./components/Tag/tag.styles";
 export * as baseTextArea from "./components/TextArea/textArea.styles";
+export { roundedBarPath } from "./components/Charts/shared/cartesian/roundedBarPath";
+export { tooltipNumberFormatter } from "./components/Charts/shared/core/PortalTooltip/utils";
+export { observeResize, safeMatchMedia } from "./utils/browserApis";
+export { parseLineHeight, truncateToWidth } from "./components/Charts/utils/labelWrap";
+export { layoutNumericXTicks } from "./components/Charts/utils/layoutNumericXTicks";
+export {
+  createAxisTickFormatter,
+  measureYAxisWidthForTickCounts,
+} from "./components/Charts/utils/styleUtils";
 export { defaultDarkTheme, defaultLightTheme } from "./components/ThemeProvider/defaultTheme";
 export type { Theme, ThemeMode } from "./components/ThemeProvider/types";
 export { createTheme, themeToCssVars } from "./components/ThemeProvider/utils";

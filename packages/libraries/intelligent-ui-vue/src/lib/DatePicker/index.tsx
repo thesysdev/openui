@@ -21,6 +21,7 @@ export const DatePicker = bind(definitions.DatePicker, (p) => {
     () => field.value,
   );
   const stored = () => (typeof field.value === "string" ? field.value : "");
+  const open = shallowRef(false);
   /** Why the last pick was refused. */
   const refused = shallowRef<string>();
   const storedError = () =>
@@ -46,6 +47,10 @@ export const DatePicker = bind(definitions.DatePicker, (p) => {
         value={stored()}
         label={label}
         onPick={pick}
+        open={open.value}
+        onToggle={(next) => {
+          open.value = next;
+        }}
         rootClass={clsx(fieldStyles.control, fieldNames.control, error && fieldNames.invalid)}
       />,
     );

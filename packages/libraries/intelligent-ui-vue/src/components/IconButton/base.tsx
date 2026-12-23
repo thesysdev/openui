@@ -8,24 +8,26 @@ export interface BaseIconButtonProps {
   icon: VNodeChild;
   variant: keyof typeof styles.variant;
   className?: string;
+  size?: keyof typeof styles.size;
+  shape?: keyof typeof styles.shape;
 }
 
-/** OpenUI's round, small icon button, as the library uses it everywhere. */
+/** OpenUI's icon button. Small and round, as the library uses it, unless told otherwise. */
 export const roundIconButton = (
-  { icon, variant, className }: BaseIconButtonProps,
+  { icon, variant, className, size = "small", shape = "circle" }: BaseIconButtonProps,
   attributes: ButtonHTMLAttributes,
 ) => (
   <button
     class={clsx(
       styles.root,
       styles.variant[variant],
-      styles.size.small,
-      styles.shape.circle,
+      styles.size[size],
+      styles.shape[shape],
       styles.tone.default,
       names.root,
       names.variant[variant],
-      names.size.small,
-      names.shape.circle,
+      names.size[size],
+      names.shape[shape],
       names.tone.default,
       className,
     )}

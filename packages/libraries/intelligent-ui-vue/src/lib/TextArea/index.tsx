@@ -3,7 +3,7 @@ import { names as fieldNames, fieldStyles } from "../../common/components/Field/
 import { definitions } from "../../common/lib/definitions";
 import { baseTextArea } from "../../common/react-components";
 import { field as drawField } from "../../components/Field/Field";
-import { onEdit } from "../../vue/input";
+import { onEdit, onLeave } from "../../vue/input";
 import { bind } from "../bind";
 import { useField, useFieldName, useFieldRules } from "../controls";
 
@@ -26,6 +26,7 @@ export const TextArea = bind(definitions.TextArea, (p) => {
     rules.clear();
     field.setValue(text);
   }, shown);
+  const leave = onLeave(rules.check);
   return () => {
     const { label, placeholder, rows } = p.props;
     return drawField(
@@ -39,7 +40,7 @@ export const TextArea = bind(definitions.TextArea, (p) => {
         aria-required={rules.required || undefined}
         aria-invalid={rules.error ? true : undefined}
         onInput={edit}
-        onBlur={rules.check}
+        onBlur={leave}
       />,
     );
   };

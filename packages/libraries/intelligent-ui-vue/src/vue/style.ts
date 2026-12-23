@@ -25,6 +25,8 @@ export function style(css: CSSProperties): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(css)) {
     if (value === undefined || value === null || value === "") continue;
+    // A browser ignores these from React, which sets each property. Vue would make them important.
+    if (typeof value === "string" && /!\s*important\s*$/i.test(value)) continue;
     out[name.startsWith("--") ? name : hyphenated(name)] =
       typeof value === "number" && value !== 0 && !UNITLESS.has(name) && !name.startsWith("--")
         ? `${value}px`

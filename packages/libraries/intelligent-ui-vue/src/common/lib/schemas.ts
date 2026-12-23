@@ -2,7 +2,8 @@
  * Pieces the components' schemas share, and the helpers that turn the model's
  * prop values into what the kit's components take.
  */
-import { tagSchemaId, type ElementNode } from "@openuidev/lang-core";
+import type { ElementNode } from "@openuidev/lang-core";
+import { tagSchemaId } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 
 // Shared prop schemas

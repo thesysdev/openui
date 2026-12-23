@@ -179,7 +179,10 @@ export const RadioGroup = defineComponent({
         asChild
         // null is "nothing chosen": "" could be an option's value.
         modelValue={props.options.some((o) => o.value === props.value) ? props.value : null}
-        onUpdate:modelValue={(next) => emit("change", String(next))}
+        onUpdate:modelValue={(next) => {
+          // Choosing what is chosen already is no change.
+          if (next !== props.value) emit("change", String(next));
+        }}
       >
         {() => (
           <div

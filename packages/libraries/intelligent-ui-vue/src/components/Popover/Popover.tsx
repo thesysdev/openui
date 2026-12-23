@@ -3,6 +3,7 @@ import {
   defineComponent,
   nextTick,
   onBeforeUnmount,
+  onDeactivated,
   onMounted,
   onUpdated,
   shallowRef,
@@ -96,6 +97,9 @@ export const Popover = defineComponent({
       at.value = undefined;
       if (refocus) button.value?.focus({ preventScroll: true });
     }
+
+    // A page that <KeepAlive> puts away stays mounted, and the panel is not inside it.
+    onDeactivated(() => close(false));
 
     async function show() {
       open.value = true;

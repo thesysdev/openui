@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { ChevronDown } from "lucide";
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
-import { defineComponent, shallowRef, type PropType } from "vue";
+import { defineComponent, onDeactivated, shallowRef, type PropType } from "vue";
 import { baseDatePicker } from "../../common/react-components";
 import { overlayRoot, useEscape } from "../../vue/escape";
 import { text } from "../../vue/props";
@@ -22,25 +22,33 @@ export const DatePicker = defineComponent({
     /** Names the field and its calendar. */
     label: text(),
     rootClass: null as unknown as PropType<ClassValue>,
+    /**
+     * Whether the calendar is open. The field keeps it, since a label or an error that comes or goes
+     * makes this a new one.
+     */
+    open: { type: Boolean, required: true },
   },
-  emits: { pick: (_: string) => true },
+  emits: { pick: (_: string) => true, toggle: (_: boolean) => true },
   setup(props, { emit }) {
     const theme = useIntelligentTheme();
-    const open = shallowRef(false);
     const root = shallowRef<HTMLElement>();
     const trigger = shallowRef<HTMLElement>();
     const calendar = shallowRef<{ focus: () => void }>();
 
     useEscape(
-      () => open.value,
+      () => props.open,
       () => {
-        open.value = false;
+        emit("toggle", false);
         trigger.value?.focus();
       },
     );
+    // A page that <KeepAlive> puts away stays mounted, and the calendar is not inside it.
+    onDeactivated(() => emit("toggle", false));
+
     const inField = (event: CustomEvent<{ originalEvent: Event }>) =>
       !!root.value?.contains(event.detail.originalEvent.target as Node);
 
+    const name = () => props.label || "Choose a date";
     const drawPanel = () => {
       const container = root.value ? overlayRoot(root.value) : undefined;
       return (
@@ -48,7 +56,7 @@ export const DatePicker = defineComponent({
           {() => (
             <PopoverContent
               class={clsx(base.content, names.content, theme?.portalClass)}
-              aria-label={props.label || "Choose a date"}
+              aria-label={name()}
               aria-labelledby={undefined}
               side="bottom"
               align="start"
@@ -71,6 +79,7 @@ export const DatePicker = defineComponent({
                     <Calendar
                       ref={calendar}
                       value={readDate(props.value)}
+                      label={name()}
                       onPick={(date) => emit("pick", writeDate(date))}
                     />
                   </div>
@@ -83,15 +92,10 @@ export const DatePicker = defineComponent({
     };
 
     return () => {
-      const { value, label, rootClass } = props;
-      const shown = readDate(value) ? spokenDate(value ?? "") : "Select a date";
+      const { value, label, rootClass, open } = props;
+      const shown = readDate(value) ? spokenDate(value ?? "", 4) : "Select a date";
       return (
-        <PopoverRoot
-          open={open.value}
-          onUpdate:open={(next) => {
-            open.value = next;
-          }}
-        >
+        <PopoverRoot open={open} onUpdate:open={(next) => emit("toggle", next)}>
           {() => [
             <PopoverAnchor asChild>
               {() => (
@@ -99,22 +103,22 @@ export const DatePicker = defineComponent({
                   <div
                     ref={trigger}
                     class={clsx(base.trigger, names.trigger)}
-                    data-state={open.value ? "open" : "closed"}
+                    data-state={open ? "open" : "closed"}
                     data-placeholder={readDate(value) ? undefined : true}
                     role="button"
                     tabindex={0}
                     // A label around a div names nothing.
                     aria-label={label ? `${label}, ${shown}` : undefined}
                     aria-haspopup="dialog"
-                    aria-expanded={open.value}
+                    aria-expanded={open}
                     onClick={(event) => {
                       event.stopPropagation();
-                      open.value = !open.value;
+                      emit("toggle", !props.open);
                     }}
                     onKeydown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
                       event.preventDefault();
-                      open.value = !open.value;
+                      emit("toggle", !props.open);
                     }}
                   >
                     <span class={clsx(base.text, names.text)}>{shown}</span>

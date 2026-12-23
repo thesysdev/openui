@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide";
 import { defineComponent, onBeforeUnmount, onMounted, shallowRef, type SlotsType } from "vue";
 import { carouselStyles, names } from "../../common/components/Carousel/carousel.styles";
-import { baseCarousel } from "../../common/react-components";
+import { baseCarousel, observeResize } from "../../common/react-components";
 import { usePageEffect } from "../../vue/effect";
 import { style } from "../../vue/style";
 import { drawIcon, icon } from "../Icon/LucideIcon";
@@ -71,12 +71,11 @@ export const Carousel = defineComponent({
     onMounted(() => {
       const el = track.value!;
       measure();
-      const resized = new ResizeObserver(measure);
-      resized.observe(el);
+      const stopResize = observeResize(el, measure);
       const changed = new MutationObserver(measure);
       changed.observe(el, { childList: true, subtree: true });
       stop = () => {
-        resized.disconnect();
+        stopResize();
         changed.disconnect();
       };
     });
@@ -94,7 +93,9 @@ export const Carousel = defineComponent({
     );
 
     const arrow = (side: Side) => (
-      <div class={clsx(base.button, baseNames.button, base[side], baseNames[side])}>
+      // At the end one arrow takes the other's place. With a key it is a new button after the old
+      // one is gone, so that Tab goes to it next.
+      <div key={side} class={clsx(base.button, baseNames.button, base[side], baseNames[side])}>
         {roundIconButton(
           {
             icon: drawIcon(ARROWS[side], 16),
@@ -137,8 +138,7 @@ export const Carousel = defineComponent({
               </div>
             ))}
           </div>
-          {left ? arrow("left") : null}
-          {right ? arrow("right") : null}
+          {[left && arrow("left"), right && arrow("right")].filter(Boolean)}
         </div>
       );
     };

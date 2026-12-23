@@ -4,7 +4,7 @@ import { names as fieldNames, fieldStyles } from "../../common/components/Field/
 import { definitions } from "../../common/lib/definitions";
 import { baseInput } from "../../common/react-components";
 import { field as drawField } from "../../components/Field/Field";
-import { onEdit } from "../../vue/input";
+import { onEdit, onLeave } from "../../vue/input";
 import { bind } from "../bind";
 import { useField, useFieldName, useFieldRules, useFormCheck } from "../controls";
 
@@ -71,14 +71,14 @@ export const Input = bind(definitions.Input, (p) => {
     if (text.trim() === "") field.setValue(null as unknown as number);
     else if (Number.isFinite(parsed)) field.setValue(parsed);
   }, shown);
-  const leave = () => {
+  const leave = onLeave(() => {
     if (unreadable()) {
       showUnreadable.value = true;
       return;
     }
     draft.value = null;
     rules.check();
-  };
+  });
 
   return () => {
     const { label, placeholder } = p.props;

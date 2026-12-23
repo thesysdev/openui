@@ -6,7 +6,8 @@ import { text } from "../../vue/props";
 import { style } from "../../vue/style";
 import { glyph } from "./Glyph";
 
-const ICON_SIZE: Record<string, number> = { sm: 14, md: 18, lg: 24, xl: 32 };
+// A Map, because a program can ask an object for "constructor".
+const ICON_SIZE = new Map(Object.entries({ sm: 14, md: 18, lg: 24, xl: 32 }));
 
 /** A lucide icon by name, e.g. "map-pin". */
 export const Icon = defineComponent({
@@ -14,7 +15,7 @@ export const Icon = defineComponent({
   props: { name: text(), size: text<"sm" | "md" | "lg" | "xl">(), color: text() },
   setup(props) {
     return () => {
-      const px = ICON_SIZE[props.size ?? "md"] ?? 18;
+      const px = ICON_SIZE.get(props.size ?? "md") ?? 18;
       // The span holds the icon's room while it loads.
       return (
         <span

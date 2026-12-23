@@ -13,7 +13,8 @@ export interface TitleProps {
   color?: Color;
 }
 
-const HEADING_LEVEL: Record<string, number> = { "3xl": 1, "2xl": 2, xl: 2, lg: 2, md: 3, sm: 4 };
+// A Map, because a program can ask an object for "constructor".
+const HEADING_LEVEL = new Map(Object.entries({ "3xl": 1, "2xl": 2, xl: 2, lg: 2, md: 3, sm: 4 }));
 
 /** A heading; its level follows its size. */
 export function title({ text, color, ...props }: TitleProps) {
@@ -22,7 +23,7 @@ export function title({ text, color, ...props }: TitleProps) {
     <div
       dir={autoDir(plainText(text))}
       role="heading"
-      aria-level={HEADING_LEVEL[size] ?? 3}
+      aria-level={HEADING_LEVEL.get(size) ?? 3}
       class={clsx(titleStyles.root, names.root, titleStyles.size[size], names.size[size])}
       style={style({ color: fgText(color) })}
     >

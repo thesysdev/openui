@@ -21,6 +21,7 @@ import {
   onBeforeMount,
   onBeforeUnmount,
   onMounted,
+  queuePostFlushCb,
   shallowRef,
   watch,
   type InjectionKey,
@@ -282,9 +283,10 @@ function freeKey(keys: FieldKeys, id: string, want: string) {
  * "Label 2".
  *
  * Every new field says which key it wants before any takes one, so "Name 2" knows that a label
- * says it: Vue runs `onBeforeMount` of all of them before the first `onMounted`, and the watchers
- * of a page update before those with `flush: "post"`. The label may still be streaming in, or the
- * statement get its name, so both run again when that changes.
+ * says it: Vue runs `onBeforeMount` of all of them before the first `onMounted`. The label may still
+ * be streaming in, or the statement get its name, so both run again when that changes. A changed
+ * field queues its turn while the page is updated, so that it and the new ones take theirs in the
+ * order of the page. A watcher with `flush: "post"` would come before all new ones.
  *
  * React also reads state saved under a field's id, from before fields had readable keys. This
  * library never saved any.
@@ -313,28 +315,33 @@ export function useFieldName(
     a.keys === b.keys && a.want === b.want && a.fixed === b.fixed;
   const taken = shallowRef({ ...wanted.value, key: guess(wanted.value) });
 
-  const ask = ({ keys, want, fixed }: Wanted) => void keys.set(id, { want, fixed });
-  const take = ({ keys, want, fixed }: Wanted) => {
+  // Where this field is registered. A field that leaves because its form became another one must go
+  // from the form it was in.
+  let at: FieldKeys | undefined;
+  const ask = ({ keys, want, fixed }: Wanted) => {
+    at?.delete(id);
+    at = keys;
+    keys.set(id, { want, fixed });
+  };
+  const leave = () => {
+    at?.delete(id);
+    at = undefined;
+  };
+  const take = () => {
+    const { keys, want, fixed } = wanted.value;
     const own = keys.get(id);
     if (!own) return;
     own.held = fixed ? want : freeKey(keys, id, want);
     taken.value = { keys, want, fixed, key: own.held };
   };
   onBeforeMount(() => ask(wanted.value));
-  onMounted(() => take(wanted.value));
+  onMounted(take);
   watch(wanted, (now, before) => {
     if (same(now, before)) return;
-    before.keys.delete(id);
     ask(now);
+    queuePostFlushCb(take);
   });
-  watch(
-    wanted,
-    (now, before) => {
-      if (!same(now, before)) take(now);
-    },
-    { flush: "post" },
-  );
-  onBeforeUnmount(() => void wanted.value.keys.delete(id));
+  onBeforeUnmount(leave);
 
   return () => {
     const { keys, want } = wanted.value;

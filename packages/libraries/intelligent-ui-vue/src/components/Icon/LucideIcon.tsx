@@ -9,7 +9,7 @@ import { usePageEffect } from "../../vue/effect";
 import { isHydrating } from "../../vue/id";
 
 /** A lucide drawing, with the markup lucide-react gives it. */
-export function drawIcon(icon: LoadedIcon, size: number, className?: string) {
+export function drawIcon(icon: LoadedIcon, size: number, className?: string, strokeWidth = 2) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -18,7 +18,7 @@ export function drawIcon(icon: LoadedIcon, size: number, className?: string) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width={strokeWidth}
       stroke-linecap="round"
       stroke-linejoin="round"
       class={[icon.className, className]}

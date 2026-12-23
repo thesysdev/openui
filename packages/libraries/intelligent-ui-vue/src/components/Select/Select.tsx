@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectViewport,
 } from "reka-ui";
-import { defineComponent, shallowRef, type PropType } from "vue";
+import { defineComponent, onDeactivated, shallowRef, watch, type PropType } from "vue";
 import type { CSSProperties } from "../../common/css";
 import { baseSelect } from "../../common/react-components";
 import { overlayRoot, useEscape } from "../../vue/escape";
@@ -68,11 +68,52 @@ export const Select = defineComponent({
       true,
     );
 
+    // A page that <KeepAlive> puts away stays mounted, and the menu is not inside it.
+    onDeactivated(() => {
+      open.value = false;
+    });
+
+    // The focus goes back to the field once the press that closed the menu is over, as in React.
+    // reka-ui does it during the press, which then takes the focus away again.
+    const refocus = (event: Event) => {
+      event.preventDefault();
+      setTimeout(() => trigger.value?.focus({ preventScroll: true }));
+    };
+
+    // A click that no press came before is one on the field's label, or made by a script or a screen
+    // reader. It opens the menu, as in React, unless the field was used with a mouse.
+    let pointer = "";
+    let pressed = false;
+    const press = (event: PointerEvent) => {
+      pointer = event.pointerType;
+      pressed = true;
+    };
+    const click = () => {
+      if (!pressed && pointer !== "mouse") open.value = true;
+      pressed = false;
+    };
+
+    // The option that has the focus can leave an open menu. The menu then takes it, so that the
+    // arrow keys go on.
+    watch(
+      () => props.options,
+      () => {
+        if (!open.value || document.activeElement !== document.body) return;
+        const menu = trigger.value?.getAttribute("aria-controls");
+        if (menu) document.getElementById(menu)?.focus({ preventScroll: true });
+      },
+      { flush: "post" },
+    );
+
+    // While the menu is closed reka-ui keeps its options in an empty box, which must not take up
+    // space in a panel or on the page.
+    let aside: HTMLElement | undefined;
     const drawMenu = () => {
       const { size, menuStyle } = props;
       const root = props.container ?? (trigger.value ? overlayRoot(trigger.value) : undefined);
+      if (trigger.value) aside ??= document.createElement("div");
       return (
-        <SelectPortal to={root as HTMLElement | undefined}>
+        <SelectPortal to={(open.value ? root : aside) as HTMLElement | undefined}>
           {() => (
             <SelectContent
               position="popper"
@@ -80,6 +121,7 @@ export const Select = defineComponent({
               alignOffset={props.align}
               // Inside a panel that scrolls, it must not be cut off.
               positionStrategy={root && root !== document.body ? "fixed" : "absolute"}
+              onCloseAutoFocus={refocus}
               class={clsx(
                 base.content,
                 names.content,
@@ -137,14 +179,18 @@ export const Select = defineComponent({
       const { options, value, size, placeholder, ariaRequired, ariaInvalid } = props;
       const chosen = options.find((o) => o.value === value);
       const { class: className, ...rest } = attrs;
+      const shown = chosen && value === "" ? EMPTY : value;
       return (
         <SelectRoot
           open={open.value}
           onUpdate:open={(next) => {
             open.value = next;
           }}
-          modelValue={chosen && value === "" ? EMPTY : value}
-          onUpdate:modelValue={(next) => emit("change", next === EMPTY ? "" : String(next))}
+          modelValue={shown}
+          onUpdate:modelValue={(next) => {
+            // Choosing what is chosen already is no change.
+            if (next !== shown) emit("change", next === EMPTY ? "" : String(next));
+          }}
         >
           {() => [
             <SelectTrigger asChild>
@@ -161,6 +207,8 @@ export const Select = defineComponent({
                   )}
                   aria-required={ariaRequired || undefined}
                   aria-invalid={ariaInvalid || undefined}
+                  onPointerdown={press}
+                  onClick={click}
                 >
                   <span class={names.value}>
                     <span style={{ "pointer-events": "none" }}>

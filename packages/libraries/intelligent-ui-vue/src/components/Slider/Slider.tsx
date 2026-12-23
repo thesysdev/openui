@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import { defineComponent, shallowRef, type PropType } from "vue";
 import { fieldStyles } from "../../common/components/Field/field.styles";
 import { names, sliderStyles, THUMB } from "../../common/components/Slider/slider.styles";
+import { observeResize } from "../../common/react-components";
 import { numberText } from "../../common/shared/text";
 import { usePageEffect } from "../../vue/effect";
 import { useUniqueId } from "../../vue/id";
@@ -93,10 +94,7 @@ export const Slider = defineComponent({
           crowded.value = touching(row) ?? crowded.value;
         };
         update();
-        if (typeof ResizeObserver === "undefined") return;
-        const resize = new ResizeObserver(update);
-        resize.observe(row);
-        return () => resize.disconnect();
+        return observeResize(row, update);
       },
     );
 

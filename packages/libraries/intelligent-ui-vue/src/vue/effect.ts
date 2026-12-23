@@ -13,7 +13,9 @@ export function usePageEffect<T extends readonly unknown[]>(
 ) {
   let undo: Cleanup;
   let mounted = false;
+  let last: T;
   const run = (values: T) => {
+    last = values;
     undo?.();
     undo = effect(values);
   };
@@ -23,9 +25,10 @@ export function usePageEffect<T extends readonly unknown[]>(
   });
   watch(
     sources,
-    (values, previous) => {
-      // The getter makes a new list each time, so its values are compared one by one.
-      if (mounted && values.some((value, i) => !Object.is(value, previous[i]))) run(values);
+    (values) => {
+      // The getter makes a new list each time, so its values are compared one by one: with those of
+      // the last run, because the watcher's own are from before the first drawing.
+      if (mounted && values.some((value, i) => !Object.is(value, last[i]))) run(values);
     },
     { flush: "post" },
   );

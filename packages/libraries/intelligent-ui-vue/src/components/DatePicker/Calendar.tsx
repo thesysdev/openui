@@ -42,6 +42,8 @@ export const Calendar = defineComponent({
   props: {
     /** The chosen day. */
     value: Object as PropType<CalendarDate>,
+    /** Names it, together with its month. */
+    label: { type: String, required: true },
   },
   emits: { pick: (_: DateValue) => true },
   setup(props, { emit, expose }) {
@@ -163,6 +165,7 @@ export const Calendar = defineComponent({
           )}
           {...{ role: "group" }}
           locale="en-US"
+          calendarLabel={props.label}
           // Never undefined: reka-ui would then keep a day of its own, one the field refused too.
           modelValue={props.value ?? (null as unknown as undefined)}
           onUpdate:modelValue={(date) => date && emit("pick", date as DateValue)}
