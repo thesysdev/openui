@@ -46,14 +46,18 @@ describe("bobShaderPixels", () => {
 
   it("box-projects UVs from the dominant normal axis", () => {
     const positions = [
-      1, 2, 3, // +x face picks (z, y)
-      1, 2, 3, // +y face picks (x, z)
-      1, 2, 3, // +z face picks (x, y)
+      1,
+      2,
+      3, // +x face picks (z, y)
+      1,
+      2,
+      3, // +y face picks (x, z)
+      1,
+      2,
+      3, // +z face picks (x, y)
     ];
     const normals = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    expect(Array.from(boxProjectedUvs(positions, normals))).toEqual([
-      3, 2, 1, 3, 1, 2,
-    ]);
+    expect(Array.from(boxProjectedUvs(positions, normals))).toEqual([3, 2, 1, 3, 1, 2]);
   });
 
   it("renders a checker with two distinct colors", () => {
