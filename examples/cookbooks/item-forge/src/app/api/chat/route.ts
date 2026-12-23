@@ -6,8 +6,10 @@ import { forgePrompt } from "../../../lib/prompt";
 
 export const runtime = "nodejs";
 
+// OpenUI Gateway by default; set OPENUI_BASE_URL to point at any OpenAI-compatible
+// Chat Completions endpoint (for example an on-prem gateway).
 const openai = createOpenAI({
-  baseURL: "https://api.thesys.dev/v1",
+  baseURL: process.env.OPENUI_BASE_URL || "https://api.thesys.dev/v1",
   apiKey: process.env.THESYS_API_KEY,
 });
 

@@ -18,6 +18,11 @@ describe("forgePrompt", () => {
       "Do not generate Query or Mutation",
       "Col",
       "Title",
+      "transmission=",
+      "emissive=",
+      'shader="',
+      "subsurf",
+      "deform(",
     ]) {
       expect(prompt).toContain(fragment);
     }
