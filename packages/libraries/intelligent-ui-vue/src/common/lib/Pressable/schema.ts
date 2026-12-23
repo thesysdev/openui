@@ -1,5 +1,4 @@
-import { action } from "@openuidev/lang-core";
-
+import { action } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 import { children, color, radiusSchema } from "../schemas";
 

@@ -1,4 +1,4 @@
-import type { PromptOptions } from "@openuidev/lang-core";
+import type { PromptOptions } from "@openuidev/vue-lang";
 
 /**
  * Prompt options that teach the model to answer with working tools: the page

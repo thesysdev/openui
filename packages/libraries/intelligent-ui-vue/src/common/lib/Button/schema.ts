@@ -1,5 +1,4 @@
-import { action } from "@openuidev/lang-core";
-
+import { action } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 
 export const ButtonSchema = z.object({

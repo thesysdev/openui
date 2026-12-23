@@ -1,5 +1,4 @@
-import { defineFunction } from "@openuidev/lang-core";
-
+import { defineFunction } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 import { list, MAX_ITEMS, read, same } from "./helpers";
 

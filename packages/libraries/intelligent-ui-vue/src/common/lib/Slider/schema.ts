@@ -1,4 +1,4 @@
-import { reactive } from "@openuidev/lang-core/runtime";
+import { reactive } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 
 export const SliderSchema = z.object({

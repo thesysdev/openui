@@ -45,12 +45,15 @@ const COPIED = {
         "Caption",
         "Card",
         "Carousel",
+        "Celebration",
         "Checkbox",
         "Code",
         "Col",
         "Field",
+        "Flashcard",
         "Form",
         "Grid",
+        "HtmlView",
       ],
       ...[
         "Icon",
@@ -60,13 +63,14 @@ const COPIED = {
         "List",
         "Markdown",
         "Math",
+        "Photo",
         "Popover",
         "Pressable",
         "Quote",
         "RadioGroup",
         "Row",
       ],
-      ...["SegmentedControl", "Slider", "Spacer", "Svg", "Text", "Timer", "Title"],
+      ...["SegmentedControl", "Slider", "Spacer", "Svg", "Text", "Timer", "Title", "YouTube"],
     ].map((name) => `components/${name}/${name[0].toLowerCase()}${name.slice(1)}.styles.ts`),
     "components/ThemeProvider/defaultThemes.ts",
     ...["colors", "data", "dates", "helpers", "index", "lists", "numbers", "text"].map(
@@ -88,10 +92,31 @@ const COPIED = {
       (name) => `components/${name}/${name[0].toLowerCase()}${name.slice(1)}.styles.ts`,
     ),
     ...["table", "tableCell", "tableHead"].map((name) => `components/Table/${name}.styles.ts`),
+    ...["Area", "Bar", "Line", "Pie", "Scatter"].map(
+      (name) => `components/Charts/${name}Chart/${name.toLowerCase()}Chart.styles.ts`,
+    ),
+    ...[
+      "animations/drawLine.styles",
+      "animations/fadeAppear.styles",
+      "cartesian/roundedBarPath",
+    ].map((name) => `components/Charts/shared/${name}.ts`),
+    ...["chartBase.styles", "chartBaseDeclarations", "chartTypography"].map(
+      (name) => `components/Charts/shared/${name}.ts`,
+    ),
+    ...[
+      "DefaultLegend/defaultLegend",
+      "PortalTooltip/portalTooltip",
+      "StackedLegend/stackedLegend",
+    ].map((name) => `components/Charts/shared/core/${name}.styles.ts`),
+    "components/Charts/shared/core/PortalTooltip/utils/index.ts",
+    ...["labelWrap", "layoutNumericXTicks", "styleUtils"].map(
+      (name) => `components/Charts/utils/${name}.ts`,
+    ),
     ...["defaultTheme", "swatches", "types", "utils"].map(
       (name) => `components/ThemeProvider/${name}.ts`,
     ),
     ...["categoryFallbacks", "iconNames"].map((name) => `components/_shared/icons/${name}.ts`),
+    "utils/browserApis.ts",
   ],
 };
 
@@ -107,6 +132,7 @@ const PORTED = {
     "components/DataTable.tsx": "components/DataTable.tsx",
     "components/Markdown/markdownBlocks.tsx": "common/components/Markdown/parse.ts",
     "components/Math/Math.tsx": "common/components/Math/tex.ts",
+    "components/HtmlView/HtmlView.tsx": "components/HtmlView/HtmlView.tsx",
     "components/ThemeProvider/ThemeProvider.tsx": "components/ThemeProvider/ThemeProvider.tsx",
     "components/Icon/Glyph.tsx": "components/Icon/Glyph.tsx",
     "shared/useThemeMode.ts": "components/ThemeProvider/ThemeProvider.tsx",
@@ -142,7 +168,7 @@ const PORTED = {
           "Spacer",
           "Svg",
         ],
-        ...["Text", "Timer", "Title"],
+        ...["Celebration", "Flashcard", "Photo", "Text", "Timer", "Title", "YouTube"],
       ].map((name) => [`components/${name}/${name}.tsx`, `components/${name}/${name}.tsx`]),
     ),
     ...Object.fromEntries(
@@ -151,7 +177,8 @@ const PORTED = {
         ...["DatePicker", "Divider", "RadioGroup", "SegmentedControl", "Select", "Timer"],
         ...["Form", "Grid", "Icon", "IconButton", "Input", "Label", "Link", "List", "Markdown"],
         ...["Math", "Popover", "Pressable", "Quote", "Row", "Slider", "Spacer", "Table", "Text"],
-        ...["TextArea", "Title"],
+        ...["TextArea", "Title", "Celebration", "Chart", "Flashcard", "HtmlView", "Image"],
+        ...["YouTube"],
       ].map((name) => [`lib/${name}/index.tsx`, `lib/${name}/index.tsx`]),
     ),
     ...Object.fromEntries(
@@ -166,6 +193,70 @@ const PORTED = {
     "components/Calendar/Calendar.tsx": "components/DatePicker/Calendar.tsx",
     "components/Calendar/components/helperComponents.tsx": "components/DatePicker/Calendar.tsx",
     "components/Carousel/Carousel.tsx": "components/Carousel/Carousel.tsx",
+    "components/Charts/AreaChart/AreaChart.tsx": "components/Chart/CartesianChart.tsx",
+    "components/Charts/BarChart/BarChart.tsx": "components/Chart/CartesianChart.tsx",
+    "components/Charts/LineChart/LineChart.tsx": "components/Chart/CartesianChart.tsx",
+    "components/Charts/PieChart/PieChart.tsx": "components/Chart/PieChart.tsx",
+    "components/Charts/PieChart/parts/PieSlices.tsx": "components/Chart/PieChart.tsx",
+    "components/Charts/ScatterChart/ScatterChart.tsx": "components/Chart/ScatterChart.tsx",
+    "components/Charts/shared/core/DefaultLegend/DefaultLegend.tsx": "components/Chart/Legend.tsx",
+    "components/Charts/shared/core/PortalTooltip/ChartTooltip.tsx": "components/Chart/Tooltip.tsx",
+    "components/Charts/shared/core/StackedLegend/ChartWithStackedLegend.tsx":
+      "components/Chart/StackedLegend.tsx",
+    "components/Charts/shared/core/StackedLegend/StackedLegend.tsx":
+      "components/Chart/StackedLegend.tsx",
+    "components/Charts/shared/core/StackedLegend/StackedLegendView.tsx":
+      "components/Chart/StackedLegend.tsx",
+    // What the charts above are made of, for the parts this library draws itself.
+    ...Object.fromEntries(
+      Object.entries({
+        CartesianChart: [
+          ...["AreaChart/parts/AreaSeries.tsx", "AreaChart/parts/GradientDefs.tsx"],
+          ...["BarChart/parts/BarSeries.tsx", "BarChart/parts/Crosshair.tsx"],
+          ...["BarChart/parts/verticalBarRadii.ts", "LineChart/parts/LineSeries.tsx"],
+          "hooks/cartesian/useCartesianChartOrchestrator.ts",
+          ...["ChartDimensions", "StackedData", "XBandScale", "XScale", "YScale"].map(
+            (name) => `hooks/cartesian/use${name}.ts`,
+          ),
+          ...["hooks/core/useChartData.ts", "hooks/core/useTooltipPayload.ts"],
+          ...["ClipDefs.tsx", "Grid.tsx", "LineDotCrosshair.tsx", "seriesGeometry.ts"].map(
+            (name) => `shared/cartesian/${name}`,
+          ),
+          "shared/cartesian/layouts/CartesianChartLayout.tsx",
+          ...["chartValue", "dataUtils", "paletteUtils", "stackGroups", "yDomain"].map(
+            (name) => `utils/${name}.ts`,
+          ),
+        ],
+        axes: [
+          ...["AutoAngleCalculation", "MaxLabelWidth", "XAxisHeight", "XAxisLabelLayout"].map(
+            (name) => `hooks/cartesian/use${name}.ts`,
+          ),
+          "hooks/cartesian/useYAxisWidth.ts",
+          ...["CartesianXAxis", "CondensedXAxis", "NumericXAxis", "XAxis", "YAxis"].map(
+            (name) => `shared/cartesian/axes/${name}.tsx`,
+          ),
+          "utils/xAxisLabelLayout.ts",
+        ],
+        PieChart: [
+          "hooks/core/useCategoricalChartData.ts",
+          "hooks/polar/useCategoricalChartOrchestrator.ts",
+          "utils/polarUtils.ts",
+        ],
+        ScatterChart: [
+          "ScatterChart/parts/ScatterDots.tsx",
+          "ScatterChart/utils/scatterChartUtils.ts",
+          "hooks/cartesian/useScatterChartOrchestrator.ts",
+        ],
+        Legend: ["shared/core/DefaultLegend/hooks/useDefaultLegend.ts"],
+        StackedLegend: ["shared/core/StackedLegend/stackedLegendLayout.ts"],
+        measure: ["hooks/core/useCanvasContextForLabelSize.ts"],
+      }).flatMap(([name, files]) =>
+        files.map((file) => [
+          `components/Charts/${file}`,
+          `components/Chart/${name}.${name === "measure" ? "ts" : "tsx"}`,
+        ]),
+      ),
+    ),
     "components/CheckBoxItem/CheckBoxItem.tsx": "components/Checkbox/Checkbox.tsx",
     "components/DatePicker/helpers/components/DatePickerRenderer.tsx":
       "components/DatePicker/Calendar.tsx",
@@ -206,17 +297,7 @@ function rewrite(origin, path, text) {
         'import type { CSSProperties } from "react"',
         `import type { CSSProperties } from "${to("css")}"`,
       )
-      .replace(/import \{([^}]*)\} from "@openuidev\/react-lang";/, (_, names) => {
-        const list = names.split(",").map((name) => name.trim());
-        const core = list.filter((name) => name !== "reactive");
-        return [
-          core.length ? `import { ${core.join(", ")} } from "@openuidev/lang-core";` : "",
-          list.includes("reactive")
-            ? 'import { reactive } from "@openuidev/lang-core/runtime";'
-            : "",
-        ].join("\n");
-      })
-      .replace('from "@openuidev/react-lang"', 'from "@openuidev/lang-core"')
+      .replace('from "@openuidev/react-lang"', 'from "@openuidev/vue-lang"')
       // Option lists have a file of their own: controls.ts holds the hooks.
       .replace('from "../controls"', 'from "../options"')
   );

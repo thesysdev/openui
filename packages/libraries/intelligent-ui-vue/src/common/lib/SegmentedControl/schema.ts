@@ -1,5 +1,4 @@
-import { action } from "@openuidev/lang-core";
-import { reactive } from "@openuidev/lang-core/runtime";
+import { action, reactive } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 import { options } from "../options";
 

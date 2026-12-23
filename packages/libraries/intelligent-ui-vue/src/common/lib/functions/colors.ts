@@ -1,5 +1,4 @@
-import { defineFunction } from "@openuidev/lang-core";
-
+import { defineFunction } from "@openuidev/vue-lang";
 import { z } from "zod/v4";
 
 const HEX = /^#?([\da-f]{3}|[\da-f]{6})$/i;
