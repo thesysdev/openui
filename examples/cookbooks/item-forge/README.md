@@ -44,7 +44,7 @@ Try:
 3. `forge_item` calls Bob MCP's `eval` tool with `out` for the GLB and STL and `scene: true`, then `render` with `preview: true` and `show: 0`. Bob's report text is parsed into per-part checks and warnings.
 4. When the report is ok, the server reads the PNG, GLB, and STL from `BOB_OUT_DIR`, stores them in a `globalThis`-anchored in-memory map keyed by the result id (at most 20 entries, oldest put evicted first), and returns `/api/forge/[id]/model.*` URLs. `/api/forge/[id]/[file]` validates the UUID and file name, serves the bytes with a private one-hour cache, and returns 404 for anything else.
 5. The result returns to the browser through `vercelAIAdapter()`. Agent Interface matches it to the artifact renderer registered in `artifactRenderers`, which draws the inline card (preview, stats, **Inspect in 3D**) and the panel (three.js viewer, part table, GLB/STL downloads).
-6. The three.js panel imports `three`, `GLTFLoader`, and `OrbitControls` lazily after a WebGL probe. Without WebGL, or if the GLB fails to load, it falls back to Bob's PNG.
+6. The three.js panel imports `three`, `GLTFLoader`, `OrbitControls`, and `RoomEnvironment` lazily after a WebGL probe. An environment map and tone mapping give glass, crystal, and emissive materials light to refract and glow; Bob's material `extras` (`bob_shader`, `bob_color`, `bob_color2`, `bob_scale`) are turned into a generated tiling texture with box-projected UVs, so procedural shaders such as marble, wood, and brick appear approximately in 3D. Without WebGL, or if the GLB fails to load, it falls back to Bob's PNG.
 
 `forge_item` is an AI SDK function tool executed by the server, not an OpenUI `Query` or `Mutation` expression, because it runs Node code that speaks MCP and reads files from disk. The example uses the Vercel AI SDK transport rather than the OpenAI SDK `runTools()` transport in the other cookbooks because `vercelAIAdapter()` emits `TOOL_CALL_RESULT` with the tool's response, which the artifact renderer's parser reads. The OpenAI SDK adapter does not emit that chunk for server-run tools.
 
@@ -63,14 +63,15 @@ Try:
 | `src/app/api/forge/[id]/[file]/route.ts` | Serves stored PNG/GLB/STL with UUID and file-name validation         |
 | `src/forge-artifact.tsx`              | `defineArtifactRenderer`: inline preview card and actual panel           |
 | `src/components/forge-image.tsx`      | Image element with a missing-asset fallback                             |
-| `src/components/forge-viewer.tsx`     | Lazy three.js GLB viewer with a PNG fallback                             |
+| `src/components/forge-viewer.tsx`     | Lazy three.js GLB viewer: environment lighting, Bob shaders, PNG fallback |
+| `src/lib/bob-shader.ts`               | Reads Bob shader extras from GLBs and generates tiling textures and UVs   |
 | `src/components/forge-chat.tsx`       | Agent Interface, transport, artifact renderers, and starters             |
 | `src/lib/local-storage.ts`            | `localStorage` chat storage (`openui-item-forge`)                        |
 | `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/styles.css` | App shell, metadata, and styles              |
 | `package.json`, `next.config.ts`, `tsconfig.json`, `vitest.config.ts`, `.env.example`, `src/test/setup.ts` | Standalone app scaffold and test harness |
 | `src/lib/testing/mock-bob.ts`         | `createMockBob()`, used only by tests                                    |
 | `src/lib/__fixtures__/*.txt`          | Recorded/synthetic Bob report texts for parser tests                     |
-| `src/lib/__tests__/*.test.ts`, `src/forge-artifact.test.tsx` | Vitest tests for the parsers, store, tool, route, prompt, and renderer |
+| `src/lib/__tests__/*.test.ts`, `src/forge-artifact.test.tsx` | Vitest tests for the parsers, store, tool, route, prompt, shader, and renderer |
 
 `npm run generate` creates the ignored component specification before dev, test, build, and verify. The server passes that specification to `generateSystemPrompt()`, and Agent Interface renders responses with the same `@openuidev/intelligent-ui-library` library.
 
