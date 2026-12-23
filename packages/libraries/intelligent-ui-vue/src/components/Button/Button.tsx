@@ -38,6 +38,9 @@ export const Button = defineComponent({
       const variant = props.variant ?? "solid";
       const size = props.size ?? "md";
       const { color } = props;
+      // Half a word while it streams in, such as "so", has OpenUI's default look.
+      const baseVariant = VARIANT[variant] ?? "primary";
+      const baseSize = SIZE[size] ?? "medium";
       return (
         <button
           type="button"
@@ -45,12 +48,12 @@ export const Button = defineComponent({
           onClick={(event) => emit("click", event)}
           class={clsx(
             base.root,
-            base.variant[VARIANT[variant]],
-            base.size[SIZE[size]],
+            base.variant[baseVariant],
+            base.size[baseSize],
             base.tone.default,
             baseNames.root,
-            baseNames.variant[VARIANT[variant]],
-            baseNames.size[SIZE[size]],
+            baseNames.variant[baseVariant],
+            baseNames.size[baseSize],
             baseNames.tone.default,
             buttonStyles.root,
             names.root,

@@ -1,17 +1,36 @@
 import { createLibrary, type Library } from "@openuidev/vue-lang";
 import { componentGroups as allGroups } from "../common/lib/componentGroups";
 import { functions } from "../common/lib/functions";
+import { Badge } from "./Badge";
+import { Box } from "./Box";
 import { Button } from "./Button";
+import { Caption } from "./Caption";
+import { Card } from "./Card";
+import { Carousel } from "./Carousel";
 import { Code } from "./Code";
 import { Col } from "./Col";
+import { Divider } from "./Divider";
+import { Form } from "./Form";
+import { Grid } from "./Grid";
 import { Icon } from "./Icon";
+import { IconButton } from "./IconButton";
+import { Input } from "./Input";
+import { Label } from "./Label";
 import { Link } from "./Link";
+import { List, ListItem } from "./List";
 import { Markdown } from "./Markdown";
 import { MathBlock } from "./Math";
+import { Popover } from "./Popover";
+import { Pressable } from "./Pressable";
+import { Quote } from "./Quote";
+import { Row } from "./Row";
 import { Slider } from "./Slider";
+import { Spacer } from "./Spacer";
 import { svgComponents } from "./Svg";
 import { Table } from "./Table";
 import { Text } from "./Text";
+import { TextArea } from "./TextArea";
+import { Title } from "./Title";
 
 /**
  * The components, in the order a model reads them. Importing this runs no createLibrary, so an app
@@ -19,13 +38,33 @@ import { Text } from "./Text";
  */
 export const intelligentComponents = [
   Col,
+  Row,
+  Box,
+  Grid,
+  Card,
+  Carousel,
+  Popover,
+  Divider,
+  Spacer,
+  Title,
   Text,
+  Caption,
+  Label,
+  Badge,
   Link,
+  List,
+  ListItem,
   Markdown,
+  Quote,
   Code,
   MathBlock,
   Button,
+  IconButton,
+  Pressable,
+  Input,
+  TextArea,
   Slider,
+  Form,
   Icon,
   Table,
   ...svgComponents,

@@ -52,9 +52,11 @@ export interface FormEntry {
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
+  /** Hears the keys of its fields, those in a panel drawn elsewhere on the page too. */
+  keydown: (event: KeyboardEvent) => void;
 }
 export const FORM_ENTRY: InjectionKey<FormEntry> = Symbol("intelligent-ui-form");
-const useFormEntry = () => inject(FORM_ENTRY, null);
+export const useFormEntry = () => inject(FORM_ENTRY, null);
 
 /** Keeps `item()` in one of a Form's sets while this component is mounted and `when()` holds. */
 function useEntry<T>(
@@ -290,16 +292,16 @@ function freeKey(keys: FieldKeys, id: string, want: string) {
 export function useFieldName(
   label: () => unknown,
   statementId: () => string | undefined,
-  fallback: string,
+  fallback: () => unknown,
 ) {
   const id = useUniqueId();
   const renderer = useGetFieldValue();
   const form = useFormName();
   const wanted = computed(() => {
-    const text = label();
+    const text = [label(), fallback()].find((one) => typeof one === "string" && one !== "");
     return {
       keys: keysOf(renderer, form?.value),
-      want: statementId() || (typeof text === "string" && text) || fallback || id,
+      want: statementId() || (text as string | undefined) || id,
       fixed: !!statementId(),
     };
   });

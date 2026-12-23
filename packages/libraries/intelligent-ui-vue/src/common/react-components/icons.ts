@@ -17,6 +17,9 @@ const own = (map: object, name: string) => Object.prototype.hasOwnProperty.call(
 const exact = (name: string) =>
   own(icons, name) ? name : own(aliases, name) ? aliases[name] : undefined;
 
+/** Exact icon names only, for slots that can also contain literal text. */
+export const isLucideIconName = (name: string) => exact(name) !== undefined;
+
 /** "map-pin" and "pin-map" are the same words. */
 const words = (name: string) =>
   name

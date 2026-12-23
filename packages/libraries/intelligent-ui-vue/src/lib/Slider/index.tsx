@@ -8,7 +8,7 @@ export const Slider = bind(definitions.Slider, (p) => {
     useFieldName(
       () => p.props.label,
       () => p.statementId,
-      "Slider",
+      () => "Slider",
     ),
     () => p.props.value ?? p.props.min,
   );

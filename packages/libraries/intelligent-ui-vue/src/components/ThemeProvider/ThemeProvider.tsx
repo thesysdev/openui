@@ -58,6 +58,12 @@ const THEME: InjectionKey<ThemeContext> = Symbol("intelligent-ui-theme");
 /** The nearest ThemeProvider, or `null` outside one. */
 export const useIntelligentTheme = () => inject(THEME, null);
 
+/** Light or dark, from the nearest ThemeProvider; light outside one. */
+export function useThemeMode() {
+  const theme = useIntelligentTheme();
+  return () => theme?.mode.value ?? "light";
+}
+
 /** Keeps a style tag in the page's head while the component is on it, and up to date. */
 function useStyleTag(attribute: string, id: string, rules: () => string) {
   let tag: HTMLStyleElement | undefined;
