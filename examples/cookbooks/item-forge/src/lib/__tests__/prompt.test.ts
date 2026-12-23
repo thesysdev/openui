@@ -23,6 +23,8 @@ describe("forgePrompt", () => {
       'shader="',
       "subsurf",
       "deform(",
+      "text3d(",
+      "dirt=",
     ]) {
       expect(prompt).toContain(fragment);
     }
