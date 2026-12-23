@@ -174,6 +174,41 @@ const HOSTILE = {
     "<img src=x onerror=alert(1)>",
   ],
   "Slider.unit": ["$", "%", "€", " kg"],
+  "Image.src": [
+    "http://example.com/lake.jpg ",
+    "data:image/png;base64,iVBORw0KGgo=",
+    "javascript:alert(1)",
+    " JaVaScRiPt:alert(1)",
+    "blob:https://example.com/1",
+    "file:///etc/hosts",
+    "/lake.jpg",
+    "//example.com/lake.jpg",
+    'https://example.com/a.jpg" onerror="alert(1)',
+  ],
+  "YouTube.video": [
+    "M7lc1UVf-VE",
+    "M7lc1UVf-VE?t=90",
+    "M7lc1UVf-V",
+    "https://youtu.be/M7lc1UVf-VE?t=1m30s",
+    "https://www.youtube.com/watch?list=PL1&v=M7lc1UVf-VE&t=1h2m3s#top",
+    "https://m.youtube.com/shorts/M7lc1UVf-VE",
+    "youtube.com/live/M7lc1UVf-VE?start=45",
+    "//www.youtube-nocookie.com/embed/M7lc1UVf-VE",
+    "https://example.com/watch?v=M7lc1UVf-VE",
+    "https://youtube.com.example.com/watch?v=M7lc1UVf-VE",
+    "https://example.com/youtube.com/watch?v=M7lc1UVf-VE",
+    "https://www.youtube.com/watch?v=M7lc1UVf-VEx",
+    'https://www.youtube.com/embed/M7lc1UVf-VE" onload="alert(1)',
+    "https://www.youtube.com/@channel",
+    "javascript:alert(1)//youtu.be/M7lc1UVf-VE",
+  ],
+  "HtmlView.html": [
+    '<meta http-equiv="refresh" content="0;url=https://example.com"><p>Hi</p>',
+    "<META content=0 HTTP-EQUIV = 'Refresh'><b>Hi</b>",
+    "</script></iframe><script>parent.alert(1)</script>",
+    '<a href="https://example.com" target="_top">Away</a>',
+    "<h1>Naïve “quotes” & <i>tags</i></h1>",
+  ],
   "Text.text": [
     "2026",
     "[12](https://example.com)",
@@ -285,6 +320,27 @@ const EXTRA = {
     ["blank", '[["a", null], ["b", ""], ["c", 3]]'],
   ],
   "Table.columns": [["numbers", "[1, null, true]"]],
+  "Flashcard.front": [
+    ["bold", '"**der Hund** (m.)"'],
+    ["long word", '"Donaudampfschifffahrtsgesellschaft"'],
+    ["parts", '[Icon("star", "sm"), Text("Star")]'],
+    ["component", 'Title("Seven")'],
+  ],
+  "Flashcard.back": [["component", 'Col([Text("Four"), Button("Again")])']],
+  "HtmlView.data": [
+    ["other kinds", '{level: 3, name: "x", on: true, none: null, far: 1e999, deep: {a: 1}}'],
+    ["list", "[1, 2]"],
+    ["word", '"level"'],
+  ],
+  "Image.aspectRatio": [
+    ["least", "0.2"],
+    ["most", "5"],
+    ["too much", "5.1"],
+  ],
+  "HtmlView.height": [
+    ["low", "20"],
+    ["high", "5000"],
+  ],
   "Code.code": [["lines", '"a <b> & c\\n  d\\n"']],
   "Markdown.text": [
     ["math", '"Area $x^2$ and $$y$$"'],
@@ -314,8 +370,65 @@ const place = (component, call) =>
         ? call
         : `Col([${call}])`;
 
-/** Values that make the React library loop forever, so nothing can be recorded for them. */
-const HANGS = ["Chart: height overflow"];
+/** What a model may hand to a Chart. Each is drawn by each type. */
+const CHART_DATA = {
+  "two series":
+    '[{day: "Mon", km: 12, hours: 3}, {day: "Tue", km: 9, hours: 2.5}, {day: "Wed", km: 15, hours: 4}]',
+  "above and below zero":
+    '[{m: "Jan", in: 40, out: -25}, {m: "Feb", in: -10, out: -5}, {m: "Mar", in: 30, out: 12}]',
+  "all below zero": '[{at: "Dawn", low: -4}, {at: "Noon", low: -1.5}, {at: "Dusk", low: -3}]',
+  gaps: '[{d: "1", a: 5, b: 2}, {d: "2", b: 3}, {d: "3", a: 7, b: "n/a"}, {d: "4"}, {d: "5", a: 2, b: 6}, {d: "6", a: 4, b: 1}]',
+  "numbers as text":
+    '[{item: "Tent", price: "$1,200", share: "45%"}, {item: "Stove", price: "$85.50", share: "—"}, {item: "Rope", price: "2k", share: "5%"}]',
+  "years and codes":
+    '[{year: "2023", code: "007", trees: 40}, {year: "2024", code: "012", trees: 55}]',
+  "only text": '[{a: "x", b: "y"}, {a: "z", b: "w"}]',
+  "keys that are numbers":
+    '[{fruit: "Plum", "2024": 4, "2023": 7}, {fruit: "Pear", "2024": 6, "2023": 5}]',
+  "one row": '[{day: "Mon", km: 12}]',
+  zeros: '[{day: "Mon", km: 0, m: 0}, {day: "Tue", km: 0, m: 5}]',
+  "the same name twice": '[{day: "Mon", km: 1}, {day: "Mon", km: 4}, {day: "Tue", km: 2}]',
+  "small numbers": "[{x: 0.001, y: 0.0042}, {x: 0.002, y: 0.0031}, {x: 0.0035, y: 0.0009}]",
+  "large numbers": "[{x: 1500, y: 2500000000}, {x: 98000, y: 1200000000000}, {x: 45000, y: 7.5e9}]",
+  "one point": "[{x: 5, y: 5}]",
+  "long names":
+    '[{place: "The old lighthouse at the end of the harbour wall", km: 4}, {place: "Botanical garden and butterfly house", km: 11}, {place: "Weather…", km: 7}, {place: "Café", km: 2}]',
+  "many rows": '@Each(@Range(1, 60), "i", {day: "Day " + i, km: i * 7 % 13, m: 20 - i})',
+  "many series":
+    '[{q: "One", apples: 1, pears: 2, plums: 3, figs: 4, limes: 5, dates: 6, melons: 7, grapes: 8, kiwis: 9, lemons: 10, mangoes: 11, quinces: 12}, {q: "Two", apples: 5, pears: 4, plums: 3, figs: 2, limes: 1, dates: 0, melons: -1, grapes: 4, kiwis: 4, lemons: 4, mangoes: 2, quinces: 1}]',
+  // Two fit next to "8 more", but not next to the wider "10 more" they then need.
+  "many long series":
+    '[{q: "One", "Walks along the riverside": 1, "Swims in a mountain lake": 2, "Picnics": 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: 9, j: 10, k: 11, l: 12}]',
+  "loose rows": '[null, "text", {day: "Mon", km: 3}, 7, {day: "Tue", km: 6}]',
+};
+
+function chartPrograms() {
+  const out = [];
+  const add = (name, args) =>
+    out.push({
+      name: `Chart: ${name}`,
+      component: "Chart",
+      source: `root = Col([Chart(${args}), Text("Below")])`,
+    });
+  for (const type of ["bar", "line", "area", "pie", "donut", "scatter"]) {
+    for (const [name, data] of Object.entries(CHART_DATA)) {
+      add(`${type}, ${name}`, `"${type}", ${data}`);
+      add(`${type}, ${name}, set`, `"${type}", ${data}, null, null, "percent", true, 180`);
+    }
+    const data = CHART_DATA["two series"];
+    add(`${type}, a series twice`, `"${type}", ${data}, "day", ["km", "km", "hours", "gone"]`);
+    add(`${type}, its category as a series`, `"${type}", ${data}, "km", ["km", "hours"]`);
+    for (const height of [0, 20, 60, 900, -5])
+      add(
+        `${type}, height ${height}`,
+        `"${type}", ${data}, "day", null, "number", false, ${height}`,
+      );
+  }
+  return out;
+}
+
+/** The React library loops forever on the first, and draws 7,000 numbers and lines for the second. */
+const SKIPPED = ["Chart: height overflow", "Chart: height large"];
 
 /** Programs for one component, from its JSON schema. */
 export function programsFor(component, schema) {
@@ -347,7 +460,7 @@ export function programsFor(component, schema) {
   const add = (name, args, raw) => {
     const call = raw ?? `${component}(${args.join(", ")})`;
     const source = `root = ${place(component, call)}\n${STATE}`;
-    if (seen.has(source) || HANGS.includes(`${component}: ${name}`)) return;
+    if (seen.has(source) || SKIPPED.includes(`${component}: ${name}`)) return;
     seen.add(source);
     out.push({ name: `${component}: ${name}`, component, source });
   };
@@ -375,6 +488,7 @@ export function programsFor(component, schema) {
     add("outside a drawing", [], `${component}(${full.join(", ")})`);
     out.at(-1).source = `root = Col([${call}])\n${STATE}`;
   }
+  if (component === "Chart") out.push(...chartPrograms());
   return out;
 }
 
@@ -394,6 +508,176 @@ export const EXTRA_EXAMPLES = [
 
 /** What a user does, step by step. */
 export const INTERACTIONS = [
+  {
+    name: "A Flashcard, by mouse and keyboard, with a button and a field on it",
+    source:
+      'root = Col([Flashcard($word, Col([Text("Back"), Button("Count", @Set($n, $n + 1)), Input($note, "Note")]), "Turn me"), Text("Count: " + $n + $note), Button("Next", @Set($word, "**Katze**"))])\n$word = "Hund"\n$n = 0\n$note = ""',
+    steps: [
+      { on: ".openui-intelligent-flashcard", click: true },
+      { on: ".openui-intelligent-flashcard button", click: true },
+      { on: "input", focus: true },
+      { on: "input", input: "ha" },
+      { on: "input", key: "Enter" },
+      { on: ".openui-intelligent-flashcard", key: " " },
+      { on: ".openui-intelligent-flashcard", key: "Enter" },
+      { on: ".openui-intelligent-flashcard", key: "a" },
+      { on: ".openui-intelligent-flashcard label", click: true },
+      { on: "button", at: 1, focus: true },
+      { on: "button", at: 1, click: true },
+      { on: ".openui-intelligent-flashcard-word", click: true },
+    ],
+  },
+  {
+    name: "A Flashcard whose front changes while the focus is on it",
+    source:
+      'root = Col([Flashcard(Input($word, "Word"), "Back"), Flashcard($word, $word), Button("Next", @Set($word, "two"))])\n$word = "one"',
+    steps: [
+      { on: ".openui-intelligent-flashcard", key: "Enter" },
+      { on: "input", focus: true },
+      { on: "input", input: "three" },
+      { on: ".openui-intelligent-flashcard", at: 1, click: true },
+      { on: ".openui-intelligent-flashcard", at: 1, focus: true },
+      { on: "button.openui-button", click: true },
+    ],
+  },
+  {
+    name: "Photos that load, fail, and are replaced",
+    source:
+      'root = Col([Image($src, "A lake"), Button("Next", @Set($src, "https://example.com/hill.jpg")), Button("Back", @Set($src, "https://example.com/lake.jpg"))])\n$src = "https://example.com/lake.jpg"',
+    steps: [
+      { on: "img", fire: "load" },
+      { on: "button", click: true },
+      { on: "img", fire: "error" },
+      { on: "button", at: 1, click: true },
+      { on: "button", click: true },
+    ],
+  },
+  {
+    name: "A Celebration, only after a press, and over after a moment",
+    source:
+      'root = Col([Celebration($score == 2), Text("Score: " + $score), Button("Right", @Set($score, $score + 1)), Button("Again", @Set($score, 1))])\n$score = 1',
+    steps: [
+      { on: "button", click: true },
+      { on: "button", at: 1, click: true },
+      { on: "button", press: true },
+      { on: "button", click: true },
+      { wait: 1500 },
+      { on: "button", at: 1, click: true },
+      { on: "button", click: true },
+      { wait: 1500 },
+      { wait: 800 },
+    ],
+  },
+  {
+    name: "A page in a frame: its height, its data, another page",
+    source:
+      'root = Col([HtmlView($html, $high ? 200 : null, "Game", {level: $level, name: "x"}), Button("Level", @Set($level, $level + 1)), Button("Page", @Set($html, "<b>Two</b>")), Button("High", @Set($high, !$high))])\n$html = "<b>One</b>"\n$level = 1\n$high = false',
+    steps: [
+      { on: "iframe", fire: "load" },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: 500 } },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: 99999 } },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: -5 } },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: 300 } },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: "400" } },
+      { on: "iframe", says: { type: "other", height: 400 } },
+      { on: "iframe", says: null },
+      {
+        on: "iframe",
+        says: { type: "openui-intelligent-html-view-height", height: 700 },
+        stranger: true,
+      },
+      { on: "button", click: true },
+      { on: "button", at: 1, click: true },
+      { on: "iframe", fire: "load" },
+      { on: "button", at: 2, click: true },
+      { on: "iframe", says: { type: "openui-intelligent-html-view-height", height: 600 } },
+      { on: "button", at: 2, click: true },
+    ],
+  },
+  {
+    name: "A bar chart, pointed at and with series switched off",
+    source:
+      'root = Col([Chart("bar", [{day: "Mon", km: 12, hours: 3}, {day: "Tue", km: 9}, {day: "Wed", km: -15, hours: 4}], null, null, null, $stacked), Checkbox($stacked, "Stacked")])\n$stacked = false',
+    steps: [
+      { on: ".openui-bar-chart-hit-target", move: [10, 40] },
+      { on: ".openui-bar-chart-hit-target", move: [200, 60] },
+      { on: ".openui-bar-chart-svg > g:nth-of-type(2)", leave: true },
+      { on: ".openui-default-legend-item", click: true },
+      { on: ".openui-bar-chart-hit-target", move: [430, 40] },
+      // The last series stays.
+      { on: ".openui-default-legend-item", at: 1, click: true },
+      { on: "[role=checkbox]", click: true },
+      { on: ".openui-default-legend-item", click: true },
+      { on: ".openui-default-legend-item", at: 1, click: true },
+    ],
+  },
+  ...["line", "area"].map((type) => ({
+    name: `A chart of kind ${type}, pointed at and with series switched off`,
+    source: `root = Col([Chart("${type}", [{d: "1", a: 5, b: 2}, {d: "2", b: 3}, {d: "3", a: 7}, {d: "4", a: 2, b: 6}, {d: "5", a: 4, b: 1}], null, null, null, $stacked, $high ? 320 : 160), Button("Higher", @Set($high, !$high)), Checkbox($stacked, "Stacked")])\n$high = false`,
+    steps: [
+      { on: `.openui-${type}-chart-hit-target`, move: [10, 40] },
+      { on: `.openui-${type}-chart-hit-target`, move: [130, 60] },
+      { on: `.openui-${type}-chart-hit-target`, move: [300, 60] },
+      { on: "[role=checkbox]", click: true },
+      { on: "button.openui-button", click: true },
+      { on: `.openui-${type}-chart-svg > g:nth-of-type(2)`, leave: true },
+      { on: ".openui-default-legend-item", at: 1, click: true },
+      { on: `.openui-${type}-chart-hit-target`, move: [440, 60] },
+    ],
+  })),
+  {
+    name: "A scatter chart, near a dot and far from all, and with a series switched off",
+    source:
+      'root = Chart("scatter", [{x: 1, near: 2, far: 40}, {x: 5, near: 7, far: 35}, {x: 9, near: 3, far: 52}])',
+    steps: [
+      { on: ".openui-scatter-chart-hit-target", move: [3, 215] },
+      { on: ".openui-scatter-chart-hit-target", move: [200, 120] },
+      { on: ".openui-scatter-chart-hit-target", move: [225, 80] },
+      { on: ".openui-default-legend-item", at: 1, click: true },
+      { on: ".openui-scatter-chart-svg > g:nth-of-type(2)", leave: true },
+    ],
+  },
+  {
+    name: "A pie and a donut, pointed at in the chart and in the list, with slices switched off",
+    source:
+      'root = Col([Chart($type, [{food: "Rice", g: 60}, {food: "Beans", g: 25}, {food: "Salt", g: "n/a"}, {food: "Oil", g: 15}], null, null, $format), Button("Donut", @Set($type, "donut")), Button("Percent", @Set($format, "percent"))])\n$type = "pie"\n$format = null',
+    steps: [
+      { on: ".openui-pie-chart-hitbox", move: [100, 100] },
+      { on: ".openui-pie-chart-hitbox", leave: true },
+      { on: ".openui-pie-chart-hitbox", at: 1, move: [90, 110] },
+      { on: "button.openui-button", at: 1, click: true },
+      { on: ".openui-pie-chart-hitbox", at: 1, leave: true },
+      { on: ".openui-stacked-legend-item", at: 1, move: [300, 50] },
+      { on: ".openui-stacked-legend-item", at: 1, click: true },
+      { on: ".openui-stacked-legend-item", at: 1, leave: true },
+      { on: "button.openui-button", click: true },
+      { on: ".openui-pie-chart-hitbox", at: 1, move: [80, 80] },
+      { on: ".openui-pie-chart-hitbox", at: 1, leave: true },
+      { on: ".openui-stacked-legend-item", at: 1, click: true },
+    ],
+  },
+  {
+    name: "A legend with more series than fit",
+    source:
+      'root = Chart("line", [{q: "One", "fresh apples": 1, "sweet pears": 2, "ripe plums": 3, "dried figs": 4, "green limes": 5}, {q: "Two", "fresh apples": 2}])',
+    steps: [
+      { on: ".openui-default-legend button", click: true },
+      { on: ".openui-default-legend-item", at: 4, click: true },
+      { on: ".openui-default-legend button", click: true },
+    ],
+  },
+  {
+    name: "Data that changes under a chart",
+    source:
+      'root = Col([Chart("bar", $more ? [{d: "a", x: 1, y: 2}, {d: "b", x: 3, y: 9}, {d: "c", x: 2, y: 1}] : [{d: "a", x: 1}]), Chart("pie", $more ? [{d: "a", x: 1}, {d: "b", x: 3}, {d: "c", x: 2}] : [{d: "a", x: 1}, {d: "e", x: 5}]), Button("Switch", @Set($more, !$more))])\n$more = true',
+    steps: [
+      { on: ".openui-default-legend-item", click: true },
+      { on: ".openui-stacked-legend-item", click: true },
+      { on: ".openui-stacked-legend-item", at: 2, click: true },
+      { on: "button.openui-button", click: true },
+      { on: "button.openui-button", click: true },
+    ],
+  },
   {
     name: "A slider changes the text that reads it",
     source:
