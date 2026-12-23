@@ -37,10 +37,35 @@ const schemas = [
 const COPIED = {
   library: [
     ...["color", "flow.styles", "props", "text", "tokens", "url"].map((n) => `shared/${n}.ts`),
-    ...["Button", "Code", "Col", "Field", "Icon", "Link", "Markdown", "Math", "Slider", "Svg"].map(
-      (name) => `components/${name}/${name.toLowerCase()}.styles.ts`,
-    ),
-    "components/Text/text.styles.ts",
+    ...[
+      ...[
+        "Badge",
+        "Box",
+        "Button",
+        "Caption",
+        "Card",
+        "Carousel",
+        "Code",
+        "Col",
+        "Field",
+        "Form",
+        "Grid",
+      ],
+      ...[
+        "Icon",
+        "IconButton",
+        "Label",
+        "Link",
+        "List",
+        "Markdown",
+        "Math",
+        "Popover",
+        "Pressable",
+        "Quote",
+        "Row",
+      ],
+      ...["Slider", "Spacer", "Svg", "Text", "Title"],
+    ].map((name) => `components/${name}/${name[0].toLowerCase()}${name.slice(1)}.styles.ts`),
     "components/ThemeProvider/defaultThemes.ts",
     ...["colors", "data", "dates", "helpers", "index", "lists", "numbers", "text"].map(
       (name) => `lib/functions/${name}.ts`,
@@ -51,7 +76,9 @@ const COPIED = {
   ],
   components: [
     ...["css", "defaults", "styleTag"].map((name) => `styles/${name}.ts`),
-    "components/Button/button.styles.ts",
+    ...["Button", "Carousel", "IconButton", "Input", "Label", "Separator", "Tag", "TextArea"].map(
+      (name) => `components/${name}/${name[0].toLowerCase()}${name.slice(1)}.styles.ts`,
+    ),
     ...["table", "tableCell", "tableHead"].map((name) => `components/Table/${name}.styles.ts`),
     ...["defaultTheme", "swatches", "types", "utils"].map(
       (name) => `components/ThemeProvider/${name}.ts`,
@@ -73,16 +100,46 @@ const PORTED = {
     "components/Math/Math.tsx": "common/components/Math/tex.ts",
     "components/ThemeProvider/ThemeProvider.tsx": "components/ThemeProvider/ThemeProvider.tsx",
     "components/Icon/Glyph.tsx": "components/Icon/Glyph.tsx",
+    "shared/useThemeMode.ts": "components/ThemeProvider/ThemeProvider.tsx",
     ...Object.fromEntries(
-      ["Button", "Code", "Col", "Icon", "Link", "Markdown", "Slider", "Svg", "Text"].map((name) => [
-        `components/${name}/${name}.tsx`,
-        `components/${name}/${name}.tsx`,
-      ]),
+      [
+        ...[
+          "Badge",
+          "Box",
+          "Button",
+          "Caption",
+          "Card",
+          "Carousel",
+          "Code",
+          "Col",
+          "Field",
+          "Form",
+          "Grid",
+          "Icon",
+          "IconButton",
+        ],
+        ...[
+          "Link",
+          "List",
+          "Markdown",
+          "Popover",
+          "Pressable",
+          "Quote",
+          "Row",
+          "Slider",
+          "Spacer",
+          "Svg",
+        ],
+        ...["Text", "Title"],
+      ].map((name) => [`components/${name}/${name}.tsx`, `components/${name}/${name}.tsx`]),
     ),
     ...Object.fromEntries(
-      ["Button", "Code", "Col", "Icon", "Link", "Markdown", "Math", "Slider", "Table", "Text"].map(
-        (name) => [`lib/${name}/index.tsx`, `lib/${name}/index.tsx`],
-      ),
+      [
+        ...["Badge", "Box", "Button", "Caption", "Card", "Carousel", "Code", "Col", "Divider"],
+        ...["Form", "Grid", "Icon", "IconButton", "Input", "Label", "Link", "List", "Markdown"],
+        ...["Math", "Popover", "Pressable", "Quote", "Row", "Slider", "Spacer", "Table", "Text"],
+        ...["TextArea", "Title"],
+      ].map((name) => [`lib/${name}/index.tsx`, `lib/${name}/index.tsx`]),
     ),
     ...Object.fromEntries(
       [
@@ -93,6 +150,13 @@ const PORTED = {
   },
   components: {
     "components/Button/Button.tsx": "components/Button/Button.tsx",
+    "components/Carousel/Carousel.tsx": "components/Carousel/Carousel.tsx",
+    "components/IconButton/IconButton.tsx": "components/IconButton/base.tsx",
+    "components/Input/Input.tsx": "lib/Input/index.tsx",
+    "components/Label/Label.tsx": "components/Label/Label.tsx",
+    "components/Separator/Separator.tsx": "components/Divider/Divider.tsx",
+    "components/Tag/Tag.tsx": "components/Badge/Badge.tsx",
+    "components/TextArea/TextArea.tsx": "lib/TextArea/index.tsx",
     "components/Table/Table.tsx": "components/DataTable.tsx",
     "components/ThemeProvider/ThemeProvider.tsx": "components/ThemeProvider/ThemeProvider.tsx",
     "components/_shared/icons/IconWrapper.tsx": "components/Icon/LucideIcon.tsx",
