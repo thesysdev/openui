@@ -113,12 +113,7 @@ export function parseRenderReport(text: string): BobRenderReport {
   return report;
 }
 
-export function isForgeSolid(parts: BobPart[]): boolean {
-  return (
-    parts.length > 0 &&
-    parts.every((p) => p.watertight && (p.pieces ?? 1) === 1 && p.faces > 0)
-  );
-}
+export { isForgeSolid } from "./solid";
 
 function joinTextContent(content: unknown): string {
   if (!Array.isArray(content)) return "";
