@@ -126,7 +126,7 @@ export const forgeItemInputSchema = z.object({
 });
 ```
 
-`forgeItem()` runs `eval`, then `render`, then reads the PNG, GLB, and STL. The files are kept in a `globalThis`-anchored Map keyed by a fresh UUID, with least-recently-used eviction beyond 20 entries, and the result carries URLs to a byte-serving route instead of the bytes themselves:
+`forgeItem()` runs `eval`, then `render`, then reads the PNG, GLB, and STL. The files are kept in a `globalThis`-anchored Map keyed by a fresh UUID, capped at 20 entries with the oldest put evicted first, and the result carries URLs to a byte-serving route instead of the bytes themselves:
 
 ```ts title="src/lib/forge-item.ts"
 putForgeAssets(id, { png, glb, stl });

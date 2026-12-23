@@ -33,16 +33,16 @@ Open http://localhost:3000. To use another port, run `npm run dev -- --port 3001
 
 Try:
 
-- “Forge a tall faceted mana crystal for my RPG, glowing teal.” An item card arrives with Bob's preview, `80 faces`, `solid`, and `1 part`; **Inspect in 3D** opens the panel.
+- “Forge a tall faceted mana crystal for my RPG, glowing teal.” An item card arrives with Bob's preview, `80 faces`, `solid`, and `1 part`; **Inspect in 3D** opens the panel. Then ask “Add a brass base to the crystal.”: the model edits the full script, Bob checks each part again, and the base appears in the part table.
 - “Build a sturdy treasure chest with iron bands.” The model forges, reads Bob's checks, fixes warnings, and produces a new card.
-- “Make a low-poly tree for a forest level.” Then ask “Add a brass base to it.” The model edits the full script, Bob checks each part again, and the base appears in the part table.
+- “Make a low-poly tree for a forest level.” The model forges a new prop from scratch and returns its checks.
 
 ## How it works
 
 1. Agent Interface sends the thread's messages to `/api/chat` with `vercelAIAdapter()`.
 2. The chat route calls OpenUI Gateway through the Vercel AI SDK's `streamText`, with the `forge_item` tool and `forgePrompt()` as the system prompt.
 3. `forge_item` calls Bob MCP's `eval` tool with `out` for the GLB and STL and `scene: true`, then `render` with `preview: true` and `show: 0`. Bob's report text is parsed into per-part checks and warnings.
-4. When the report is ok, the server reads the PNG, GLB, and STL from `BOB_OUT_DIR`, stores them in a `globalThis`-anchored in-memory map keyed by the result id (LRU, 20 entries), and returns `/api/forge/[id]/model.*` URLs. `/api/forge/[id]/[file]` validates the UUID and file name, serves the bytes with a private one-hour cache, and returns 404 for anything else.
+4. When the report is ok, the server reads the PNG, GLB, and STL from `BOB_OUT_DIR`, stores them in a `globalThis`-anchored in-memory map keyed by the result id (at most 20 entries, oldest put evicted first), and returns `/api/forge/[id]/model.*` URLs. `/api/forge/[id]/[file]` validates the UUID and file name, serves the bytes with a private one-hour cache, and returns 404 for anything else.
 5. The result returns to the browser through `vercelAIAdapter()`. Agent Interface matches it to the artifact renderer registered in `artifactRenderers`, which draws the inline card (preview, stats, **Inspect in 3D**) and the panel (three.js viewer, part table, GLB/STL downloads).
 6. The three.js panel imports `three`, `GLTFLoader`, and `OrbitControls` lazily after a WebGL probe. Without WebGL, or if the GLB fails to load, it falls back to Bob's PNG.
 
@@ -54,7 +54,7 @@ Try:
 | ------------------------------------- | ------------------------------------------------------------------------ |
 | `src/lib/bob.ts`                      | Bob MCP client, report parsers, and `BOB_MCP_URL` / `BOB_OUT_DIR`        |
 | `src/lib/solid.ts`                    | `isForgeSolid()`: every part watertight, one piece, more than zero faces |
-| `src/lib/forge-store.ts`              | `globalThis`-anchored LRU store for PNG/GLB/STL bytes                    |
+| `src/lib/forge-store.ts`              | `globalThis`-anchored in-memory store (20 entries) for PNG/GLB/STL bytes |
 | `src/lib/forge-item.ts`               | `forgeItemInputSchema`, `ForgeResult`, and `forgeItem()`                 |
 | `src/lib/chat-tools.ts`               | AI SDK `forge_item` tool description and factory                         |
 | `src/library.ts`                      | OpenUI CLI spec entry: the Intelligent UI library and prompt options     |
