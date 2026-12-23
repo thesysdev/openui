@@ -63,7 +63,8 @@ async function browser() {
   const clock = prepareWindow(window, CLOCK);
   for (const name of Object.getOwnPropertyNames(window))
     if (!(name in globalThis) && !name.startsWith("_")) globalThis[name] = window[name];
-  for (const name of ["window", "document", "navigator", "Event", "MouseEvent", "KeyboardEvent"])
+  const own = ["Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "EventTarget"];
+  for (const name of ["window", "document", "navigator", ...own])
     Object.defineProperty(globalThis, name, {
       configurable: true,
       writable: true,
@@ -317,6 +318,8 @@ const parts = {
     const { window, clock, draw } = await renderer();
     const out = [];
     for (const { name, source, steps, clipboard = true, layout = false } of INTERACTIONS) {
+      // Shown when this process fails or hangs.
+      console.error(name);
       clock.set(CLOCK);
       clock.clipboard(clipboard);
       clock.layout(layout);
@@ -326,7 +329,7 @@ const parts = {
       const after = [{ page: readAll(view.host, rename), events: view.events.splice(0) }];
       for (const step of steps) {
         if ("wait" in step) clock.set(clock.now() + step.wait);
-        else await act(view.host, step);
+        else await act(view.host, step, clock);
         await settle(window);
         after.push({ page: readAll(view.host, rename), events: view.events.splice(0) });
       }
@@ -348,7 +351,7 @@ const parts = {
       for (const step of steps) {
         if ("wait" in step) clock.set(clock.now() + step.wait);
         else if ("program" in step) view.stream(step.program, step.streaming ?? false);
-        else await act(view.host, step);
+        else await act(view.host, step, clock);
         await settle(window);
         after.push({ fields: readFields(view.host), events: view.events.splice(0) });
       }
