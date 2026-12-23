@@ -1,0 +1,174 @@
+/**
+ * What this package takes from OpenUI's React packages, and whether React has changed since.
+ *
+ *   pnpm run check:copied            reports files that are behind React's
+ *   pnpm run check:copied --write    copies them again
+ *
+ * COPIED files hold no React. They are React's files with other import lines and nothing else, so
+ * never edit them here: change React's file and copy it again. PORTED files are written for Vue;
+ * for those the script only says that React's version has changed since it was last compared
+ * (scripts/ported.json holds its hash).
+ *
+ * This is not part of `ci`: a change to the React library must not fail its own pull request.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as prettier from "prettier";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const libraries = join(here, "../..");
+const common = join(here, "../src/common");
+const SOURCES = {
+  library: join(libraries, "intelligent-ui/src"),
+  components: join(libraries, "../react-components/src"),
+};
+
+const schemas = [
+  ...["Badge", "Box", "Button", "Caption", "Card", "Carousel", "Celebration", "Chart", "Checkbox"],
+  ...["Code", "Col", "DatePicker", "Divider", "Flashcard", "Form", "Grid", "HtmlView", "Icon"],
+  ...["IconButton", "Image", "Input", "Label", "Link", "List", "Markdown", "Math", "Popover"],
+  ...["Pressable", "Quote", "RadioGroup", "Row", "SegmentedControl", "Select", "Slider", "Spacer"],
+  ...["Table", "Text", "TextArea", "Timer", "Title", "YouTube"],
+].map((name) => `lib/${name}/schema.ts`);
+
+/** Files without React: by package, relative to its src. */
+const COPIED = {
+  library: [
+    ...["color", "flow.styles", "props", "text", "tokens", "url"].map((n) => `shared/${n}.ts`),
+    ...["Button", "Code", "Col", "Field", "Icon", "Link", "Markdown", "Math", "Slider", "Svg"].map(
+      (name) => `components/${name}/${name.toLowerCase()}.styles.ts`,
+    ),
+    "components/Text/text.styles.ts",
+    "components/ThemeProvider/defaultThemes.ts",
+    ...["colors", "data", "dates", "helpers", "index", "lists", "numbers", "text"].map(
+      (name) => `lib/functions/${name}.ts`,
+    ),
+    "lib/prompt-options/index.ts",
+    "lib/Svg/helpers.ts",
+    ...schemas,
+  ],
+  components: [
+    ...["css", "defaults", "styleTag"].map((name) => `styles/${name}.ts`),
+    "components/Button/button.styles.ts",
+    ...["table", "tableCell", "tableHead"].map((name) => `components/Table/${name}.styles.ts`),
+    ...["defaultTheme", "swatches", "types", "utils"].map(
+      (name) => `components/ThemeProvider/${name}.ts`,
+    ),
+    ...["categoryFallbacks", "iconNames"].map((name) => `components/_shared/icons/${name}.ts`),
+  ],
+};
+
+/** React's file, and the file here that does the same. */
+const PORTED = {
+  library: {
+    "lib/schemas.ts": "common/lib/schemas.ts",
+    "lib/controls.ts": "lib/controls.ts",
+    "lib/library.ts": "lib/library.ts",
+    "lib/defineComponents.ts": "common/lib/definitions.ts",
+    "shared/dir.ts": "common/shared/dir.ts",
+    "components/DataTable.tsx": "components/DataTable.tsx",
+    "components/Markdown/markdownBlocks.tsx": "common/components/Markdown/parse.ts",
+    "components/Math/Math.tsx": "common/components/Math/tex.ts",
+    "components/ThemeProvider/ThemeProvider.tsx": "components/ThemeProvider/ThemeProvider.tsx",
+    "components/Icon/Glyph.tsx": "components/Icon/Glyph.tsx",
+    ...Object.fromEntries(
+      ["Button", "Code", "Col", "Icon", "Link", "Markdown", "Slider", "Svg", "Text"].map((name) => [
+        `components/${name}/${name}.tsx`,
+        `components/${name}/${name}.tsx`,
+      ]),
+    ),
+    ...Object.fromEntries(
+      ["Button", "Code", "Col", "Icon", "Link", "Markdown", "Math", "Slider", "Table", "Text"].map(
+        (name) => [`lib/${name}/index.tsx`, `lib/${name}/index.tsx`],
+      ),
+    ),
+    ...Object.fromEntries(
+      [
+        ...["Circle", "Ellipse", "G", "Line", "Path", "Polygon", "Polyline", "Rect", "Svg"],
+        ...["SvgText", "standalone"],
+      ].map((name) => [`lib/Svg/${name}.tsx`, "common/lib/Svg/shapes.ts"]),
+    ),
+  },
+  components: {
+    "components/Button/Button.tsx": "components/Button/Button.tsx",
+    "components/Table/Table.tsx": "components/DataTable.tsx",
+    "components/ThemeProvider/ThemeProvider.tsx": "components/ThemeProvider/ThemeProvider.tsx",
+    "components/_shared/icons/IconWrapper.tsx": "components/Icon/LucideIcon.tsx",
+    "components/_shared/icons/dynamicIconImports.ts": "common/react-components/icons.ts",
+  },
+};
+
+const target = (origin, path) =>
+  join(common, origin === "components" ? "react-components" : "", path);
+
+/** React's import lines, for a file without React. */
+function rewrite(origin, path, text) {
+  const inside = posix.join(origin === "components" ? "react-components" : "", path);
+  const to = (file) => {
+    const link = posix.relative(posix.dirname(inside), file);
+    return link.startsWith(".") ? link : `./${link}`;
+  };
+  return (
+    text
+      .replace('from "@openuidev/react-components"', `from "${to("react-components")}"`)
+      .replace(
+        'import type { CSSProperties } from "react"',
+        `import type { CSSProperties } from "${to("css")}"`,
+      )
+      .replace(/import \{([^}]*)\} from "@openuidev\/react-lang";/, (_, names) => {
+        const list = names.split(",").map((name) => name.trim());
+        const core = list.filter((name) => name !== "reactive");
+        return [
+          core.length ? `import { ${core.join(", ")} } from "@openuidev/lang-core";` : "",
+          list.includes("reactive")
+            ? 'import { reactive } from "@openuidev/lang-core/runtime";'
+            : "",
+        ].join("\n");
+      })
+      .replace('from "@openuidev/react-lang"', 'from "@openuidev/lang-core"')
+      // Option lists have a file of their own: controls.ts holds the hooks.
+      .replace('from "../controls"', 'from "../options"')
+  );
+}
+
+const write = process.argv.includes("--write");
+const behind = [];
+for (const [origin, paths] of Object.entries(COPIED))
+  for (const path of paths) {
+    const text = rewrite(origin, path, readFileSync(join(SOURCES[origin], path), "utf8"));
+    const file = target(origin, path);
+    const options = await prettier.resolveConfig(file);
+    const wanted = await prettier.format(text, { ...options, filepath: file });
+    if (/from "(react|react-dom|@openuidev\/react-[a-z]+)"/.test(wanted))
+      throw new Error(`${path} imports React`);
+    if (existsSync(file) && readFileSync(file, "utf8") === wanted) continue;
+    behind.push(`copied  ${path}`);
+    if (!write) continue;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, wanted);
+  }
+
+const hashes = {};
+for (const [origin, files] of Object.entries(PORTED))
+  for (const [path, vue] of Object.entries(files)) {
+    const name = `${origin === "library" ? "intelligent-ui" : "react-components"}/src/${path}`;
+    if (!existsSync(join(here, "../src", vue))) behind.push(`missing ${vue}, for ${name}`);
+    hashes[name] = createHash("sha256")
+      .update(readFileSync(join(SOURCES[origin], path)))
+      .digest("hex")
+      .slice(0, 16);
+  }
+const record = join(here, "ported.json");
+const known = existsSync(record) ? JSON.parse(readFileSync(record, "utf8")) : {};
+for (const [name, hash] of Object.entries(hashes))
+  if (known[name] !== hash) behind.push(`ported  ${name}`);
+if (write) writeFileSync(record, `${JSON.stringify(hashes, null, 2)}\n`);
+
+for (const line of behind) console.info(line);
+const copies = Object.values(COPIED).flat().length;
+console.info(
+  `${copies} copied and ${Object.keys(hashes).length} ported files, ${behind.length} ${write ? "updated" : "behind"}`,
+);
+if (behind.length && !write) process.exitCode = 1;
