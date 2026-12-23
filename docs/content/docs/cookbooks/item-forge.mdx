@@ -1,0 +1,247 @@
+---
+title: Item forge
+description: Build a chat assistant that forges 3D game props with Bob over MCP, shows checks and a rendered preview as an artifact, and inspects the GLB with three.js.
+---
+
+import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { ArrowUpRight, Github } from "lucide-react";
+
+Ask a model to build a 3D game prop and you get a description. Ask for a mesh you can actually drop into an engine and the hard part starts: closed solids, clean booleans, a polygon budget, and a preview that proves it looks right. Generative UI can make that loop visible and teachable, like a workshop stall where each attempt comes with a report card and a picture.
+
+Item Forge pairs a language model with [Bob](https://github.com/Bndrwe/bob), a 3D modeling tool reached over the Model Context Protocol (MCP). Bob takes parametric Bob-Pipe scripts, checks every part for watertight geometry, and renders a path-traced preview. The model writes a script, calls a tool, reads Bob's per-part checks, and fixes its own mistakes before the user sees a finished prop.
+
+The example has two layers. Bob authors, checks, and renders the model. Three.js in the browser displays it: the chat's artifact renderer draws the preview card and a side panel with an interactive GLB viewer, part table, and downloads.
+
+In this cookbook, you'll learn how to:
+
+- Expose Bob's MCP server as an AI SDK function tool.
+- Read Bob's per-part checks and let the model correct its script.
+- Define an artifact renderer with `defineArtifactRenderer`.
+- Use `vercelAIAdapter()` so `TOOL_CALL_RESULT` reaches the parser.
+- Load three.js lazily and fall back to Bob's PNG without WebGL.
+- Keep asset URLs out of the model context.
+
+<div className="not-prose my-6">
+  <a
+    href="https://github.com/thesysdev/openui/tree/main/examples/cookbooks/item-forge"
+    target="_blank"
+    rel="noopener noreferrer"
+    className={buttonVariants({
+      color: "secondary",
+      className: "min-h-11 gap-2.5 rounded-lg px-4 py-2.5 no-underline",
+    })}
+  >
+    <Github className="size-4" aria-hidden="true" />
+    View example on GitHub
+    <ArrowUpRight className="size-4 text-fd-muted-foreground" aria-hidden="true" />
+  </a>
+</div>
+
+## What you'll build
+
+An assistant that forges game props with Bob and shows every attempt as an item card with Bob's rendered PNG and its stats. Successful items can be inspected in a three.js panel, where the part table lists faces, watertightness, pieces, genus, volume, and bounding box, and the GLB and STL are downloadable. When Bob reports an error or a warning, the model reads the report, fixes the script, and calls `forge_item` again. The example assumes a running Bob MCP server; Bob is at [github.com/Bndrwe/bob](https://github.com/Bndrwe/bob) and is not bundled.
+
+Try this conversation:
+
+1. **“Forge a tall faceted mana crystal for my RPG, glowing teal.”** Get an item card with Bob's PNG, `80 faces`, `solid`, and `1 part`; **Inspect in 3D** opens the panel.
+2. **“Add a brass base to the crystal.”** The model edits the full script, Bob checks each part again, and the base appears in the part table.
+3. **“Make a treasure chest with iron bands.”** The model forges, reads the checks, fixes warnings, and produces a new card.
+
+## Run the example
+
+You need Node.js 22.13 or newer and npm, plus a running Bob MCP server that maps its `/work` directory to a host directory. Start with the example:
+
+```bash
+git clone https://github.com/thesysdev/openui.git
+cd openui/examples/cookbooks/item-forge
+npm ci
+```
+
+Configure `THESYS_API_KEY` from the [Thesys Console](https://console.thesys.dev/keys) privately in the example's `.env.local`. Point the example at your Bob deployment in the same file:
+
+- `BOB_MCP_URL` is Bob's MCP Streamable HTTP endpoint; the default is `http://127.0.0.1:35014/mcp`.
+- `BOB_OUT_DIR` is the host directory that Bob's `/work` maps to; the default is `/data/stage-bob`. The server reads the PNG, GLB, and STL Bob writes there.
+
+Then start the app:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` and try a starter. The default model is `openai/gpt-5.5`; use `OPENUI_MODEL` to select another supported [Gateway model](/docs/gateway/models).
+
+## Build it step by step
+
+Each step covers one part of the example, in the order a request flows through it: Bob's MCP server, a server-run tool, the artifact renderer and 3D viewer, the prompt, and the chat surface.
+
+### 1. Connect to Bob's MCP server
+
+Bob speaks MCP over HTTP at `BOB_MCP_URL`. The example connects with the MCP TypeScript SDK's Streamable HTTP client and calls two Bob tools. `eval` writes the GLB and STL and reports per-part checks; `render` writes the preview PNG with `show: 0` so Bob returns text, not inline image data, and the files land in Bob's `/work`:
+
+```ts title="src/lib/bob.ts"
+async eval({ script, baseName }) {
+  const { text, isError } = await callTool(
+    "eval",
+    { script, out: [`${baseName}.glb`, `${baseName}.stl`], scene: true },
+    120_000,
+  );
+  const parsed = parseEvalReport(text);
+  if (isError) return { ...parsed, ok: false, error: parsed.error ?? text.trim() };
+  return parsed;
+},
+
+async render({ script, baseName }) {
+  const { text, isError } = await callTool(
+    "render",
+    { script, out: `${baseName}.png`, preview: true, show: 0 },
+    900_000,
+  );
+  ...
+}
+```
+
+`scene: true` keeps the material colors in the exported GLB. `parseEvalReport()` reads lines such as `- crystal: F=80 WT=ok`, plus `warning:` and `error:` lines, into discrete part records and messages the model can act on. The files are then read from `BOB_OUT_DIR`, the host path mapped to Bob's `/work`:
+
+```ts title="src/lib/bob.ts"
+async read(baseName, ext) {
+  try {
+    return await readFile(join(outDir, `${baseName}.${ext}`));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+}
+```
+
+See [bob.ts](https://github.com/thesysdev/openui/blob/main/examples/cookbooks/item-forge/src/lib/bob.ts) for the complete client, including `parseRenderReport()` and the `BOB_MCP_URL` / `BOB_OUT_DIR` defaults.
+
+### 2. The `forge_item` tool
+
+`forge_item` is an AI SDK function tool that runs on your server, not an OpenUI `Query` or `Mutation` expression, because it speaks MCP and reads files from disk. It takes a short name and a complete Bob-Pipe script:
+
+```ts title="src/lib/forge-item.ts"
+export const forgeItemInputSchema = z.object({
+  name: z.string().min(1).max(60),
+  script: z.string().min(1).max(4000),
+});
+```
+
+`forgeItem()` runs `eval`, then `render`, then reads the PNG, GLB, and STL. The files are kept in a `globalThis`-anchored Map keyed by a fresh UUID, with least-recently-used eviction beyond 20 entries, and the result carries URLs to a byte-serving route instead of the bytes themselves:
+
+```ts title="src/lib/forge-item.ts"
+putForgeAssets(id, { png, glb, stl });
+return {
+  id,
+  name,
+  script,
+  pngUrl: `/api/forge/${id}/model.png`,
+  glbUrl: `/api/forge/${id}/model.glb`,
+  stlUrl: `/api/forge/${id}/model.stl`,
+  parts: evalReport.parts,
+  warnings: evalReport.warnings,
+  report: [evalReport.report, renderReport.report].filter(Boolean).join("\n"),
+};
+```
+
+Bob failures and transport failures take different paths. A script error, a failed render, or a missing file resolves as a normal result with `error` set and no URLs, which lets the model read the report and retry. An unreachable Bob MCP server throws out of the tool, so the run surfaces a tool error instead of a fake artifact.
+
+`GET /api/forge/[id]/[file]` serves only UUID ids and the three known file names (`model.png`, `model.glb`, `model.stl`), returning 404 for anything else and `Cache-Control: private, max-age=3600` for a hit. Because the store is in memory, a restart or an evicted id returns 404 and the card shows its missing-asset state.
+
+### 3. The artifact renderer and three.js viewer
+
+One `defineArtifactRenderer()` covers both surfaces: `preview` draws the inline card with Bob's PNG, item name, summary stats, warnings, and **Inspect in 3D**; `actual` draws the panel with the GLB viewer, part table, and downloads. The parser waits for the tool result to land and accepts either a live object or the stored JSON string a reloaded thread carries:
+
+```tsx title="src/forge-artifact.tsx"
+export const forgeArtifactRenderer = defineArtifactRenderer<ForgeResult>({
+  type: "forge_item",
+  toolName: "forge_item",
+  label: "Forged item",
+  icon: <Box size={16} />,
+  parser: ({ response }, { isStreaming }) => {
+    if (isStreaming || !response) return null;
+    const data = typeof response === "string" ? JSON.parse(response) : response;
+    if (!isForgeResult(data)) return null;
+    return {
+      props: data,
+      meta: data.pngUrl ? { id: `forge:${data.id}`, version: 1, heading: data.name } : null,
+    };
+  },
+  preview: (props, controls) => <ForgeCard {...props} controls={controls} />,
+  actual: (props) => <ForgePanel {...props} />,
+});
+```
+
+An error result parses with `meta: null`, so it never enters the artifact panel, and the inline card draws the error report instead. See [forge-artifact.tsx](https://github.com/thesysdev/openui/blob/main/examples/cookbooks/item-forge/src/forge-artifact.tsx) for the complete renderer, and [defineArtifactRenderer](/docs/agent/reference/define-artifact-renderer) for the renderer contract.
+
+The viewer imports three.js only after a WebGL probe succeeds, keeping three out of the chat bundle until someone opens an item:
+
+```tsx title="src/components/forge-viewer.tsx"
+const setup = async () => {
+  const [THREE, { GLTFLoader }, { OrbitControls }] = await Promise.all([
+    import("three"),
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("three/examples/jsm/controls/OrbitControls.js"),
+  ]);
+  ...
+};
+```
+
+`ForgeViewer` renders `ForgeImage` with Bob's PNG whenever WebGL is unavailable or the GLB fails to load. `ForgeImage` swaps a broken image for “Model image no longer available”, covering an evicted or restarted in-memory store.
+
+### 4. The prompt
+
+The [prompt](https://github.com/thesysdev/openui/blob/main/examples/cookbooks/item-forge/src/lib/prompt.ts) builds on `generateSystemPrompt()` with the Intelligent UI library's default rules and examples, then adds five forge rules and one example answer. The rules carry a Bob-Pipe cheat sheet so the model writes valid scripts without trial and error: units, primitives, operations, materials, and the common pitfalls.
+
+They also set the retry policy: after `forge_item` returns, read `parts`, `warnings`, and `report`, and if there is an error, a warning, a part that is not watertight, more than one piece, or zero faces, fix the script and call again at most three times in one turn, never repeating an identical script. When the item succeeds, the card appears automatically and the model replies with a short Col-rooted answer: a Title, one or two Text lines, and a follow-up Button. The answer text stays text; the 3D prop is shown by the artifact card. For numbers or flat shapes elsewhere in the conversation the library's default rules still pick `Chart` and `Svg`.
+
+### 5. The chat surface
+
+Agent Interface is wired to the local chat route with `fetchLLM` and the Vercel AI SDK adapter, and to browser chat storage keyed `openui-item-forge`:
+
+```tsx title="src/components/forge-chat.tsx"
+const { llm, storage } = localStorageChat(
+  fetchLLM({
+    url: "/api/chat",
+    streamAdapter: vercelAIAdapter(),
+    messageFormat: vercelAIMessageFormat,
+  }),
+  "openui-item-forge",
+);
+
+const artifactRenderers = [forgeArtifactRenderer];
+
+<AgentInterface
+  llm={llm}
+  storage={storage}
+  componentLibrary={library}
+  artifactRenderers={artifactRenderers}
+  agentName="Item Forge"
+  theme={{ mode }}
+  starters={starters}
+/>;
+```
+
+The chat route uses `streamText()` with `createForgeTools()` and `forgePrompt()`, capped with `stopWhen: stepCountIs(5)`, and returns `toUIMessageStreamResponse()`. The Vercel AI SDK transport is what lets `vercelAIAdapter()` emit `TOOL_CALL_RESULT` with the tool's response, which the artifact parser needs; the OpenAI SDK transport used by the other cookbooks emits tool arguments but no result for server-run tools.
+
+`localStorageChat()` stores threads and messages in the browser, teeing the response stream so the reply is saved as it arrives. Because the thread's messages survive a reload while the asset store lives in server memory, a reloaded card can point at an id the server no longer holds; `ForgeImage` and the viewer fallback handle that case.
+
+## Verify it works
+
+```bash
+npm run verify
+```
+
+`verify` generates the component specification, runs the Vitest suite, and runs a production build with type checking. It needs no credentials and no Bob server: tests use a mock `BobClient` and recorded report fixtures, and never call the network or Bob. A live run exercises Bob itself: ask for a prop, confirm the card's stats match the panel's part table, open **Inspect in 3D**, download the GLB and STL, then reload the page and confirm the thread persists.
+
+## References
+
+- [`@openuidev/react-ui`](/docs/api-reference/react-ui): `AgentInterface`, `defineArtifactRenderer()`, and `vercelAIAdapter()`.
+- [`@openuidev/react-headless`](/docs/api-reference/react-headless): `fetchLLM()`, `processStreamedMessage()`, and `vercelAIMessageFormat`.
+- `@openuidev/intelligent-ui-library`: the chat component library.
+- [`@openuidev/lang-core`](/docs/openui-lang/system-prompts): `generateSystemPrompt()`.
+- [`@openuidev/cli`](/docs/api-reference/cli): `openui generate`.
+- [Vercel AI SDK](https://ai-sdk.dev): `streamText()`, `stepCountIs()`, and `tool()`.
+- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk): the Streamable HTTP client that calls Bob's MCP server.
+- [`three`](https://threejs.org): `GLTFLoader` and `OrbitControls`.
+- [Bob](https://github.com/Bndrwe/bob): the 3D modeling and rendering MCP server.
+- [defineArtifactRenderer](/docs/agent/reference/define-artifact-renderer) and [Adapters and formats](/docs/agent/reference/adapters-and-formats).
