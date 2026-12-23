@@ -50,28 +50,28 @@ Try:
 
 ## Files
 
-| File                                  | Purpose                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `src/lib/bob.ts`                      | Bob MCP client, report parsers, and `BOB_MCP_URL` / `BOB_OUT_DIR`        |
-| `src/lib/solid.ts`                    | `isForgeSolid()`: every part watertight, one piece, more than zero faces |
-| `src/lib/forge-store.ts`              | `globalThis`-anchored in-memory store (20 entries) for PNG/GLB/STL bytes |
-| `src/lib/forge-item.ts`               | `forgeItemInputSchema`, `ForgeResult`, and `forgeItem()`                 |
-| `src/lib/chat-tools.ts`               | AI SDK `forge_item` tool description and factory                         |
-| `src/library.ts`                      | OpenUI CLI spec entry: the Intelligent UI library and prompt options     |
-| `src/lib/prompt.ts`                   | `forgePrompt()`: rules, Bob-Pipe cheat sheet, and an example answer      |
-| `src/app/api/chat/route.ts`           | `streamText` route with `forge_item` and step cap                        |
-| `src/app/api/forge/[id]/[file]/route.ts` | Serves stored PNG/GLB/STL with UUID and file-name validation         |
-| `src/forge-artifact.tsx`              | `defineArtifactRenderer`: inline preview card and actual panel           |
-| `src/components/forge-image.tsx`      | Image element with a missing-asset fallback                             |
-| `src/components/forge-viewer.tsx`     | Lazy three.js GLB viewer: environment lighting, Bob shaders, PNG fallback |
-| `src/lib/bob-shader.ts`               | Reads Bob shader extras from GLBs and generates tiling textures and UVs   |
-| `src/components/forge-chat.tsx`       | Agent Interface, transport, artifact renderers, and starters             |
-| `src/lib/local-storage.ts`            | `localStorage` chat storage (`openui-item-forge`)                        |
-| `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/styles.css` | App shell, metadata, and styles              |
-| `package.json`, `next.config.ts`, `tsconfig.json`, `vitest.config.ts`, `.env.example`, `src/test/setup.ts` | Standalone app scaffold and test harness |
-| `src/lib/testing/mock-bob.ts`         | `createMockBob()`, used only by tests                                    |
-| `src/lib/__fixtures__/*.txt`          | Recorded/synthetic Bob report texts for parser tests                     |
-| `src/lib/__tests__/*.test.ts`, `src/forge-artifact.test.tsx` | Vitest tests for the parsers, store, tool, route, prompt, shader, and renderer |
+| File                                                                                                       | Purpose                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `src/lib/bob.ts`                                                                                           | Bob MCP client, report parsers, and `BOB_MCP_URL` / `BOB_OUT_DIR`              |
+| `src/lib/solid.ts`                                                                                         | `isForgeSolid()`: every part watertight, one piece, more than zero faces       |
+| `src/lib/forge-store.ts`                                                                                   | `globalThis`-anchored in-memory store (20 entries) for PNG/GLB/STL bytes       |
+| `src/lib/forge-item.ts`                                                                                    | `forgeItemInputSchema`, `ForgeResult`, and `forgeItem()`                       |
+| `src/lib/chat-tools.ts`                                                                                    | AI SDK `forge_item` tool description and factory                               |
+| `src/library.ts`                                                                                           | OpenUI CLI spec entry: the Intelligent UI library and prompt options           |
+| `src/lib/prompt.ts`                                                                                        | `forgePrompt()`: rules, Bob-Pipe cheat sheet, and an example answer            |
+| `src/app/api/chat/route.ts`                                                                                | `streamText` route with `forge_item` and step cap                              |
+| `src/app/api/forge/[id]/[file]/route.ts`                                                                   | Serves stored PNG/GLB/STL with UUID and file-name validation                   |
+| `src/forge-artifact.tsx`                                                                                   | `defineArtifactRenderer`: inline preview card and actual panel                 |
+| `src/components/forge-image.tsx`                                                                           | Image element with a missing-asset fallback                                    |
+| `src/components/forge-viewer.tsx`                                                                          | Lazy three.js GLB viewer: environment lighting, Bob shaders, PNG fallback      |
+| `src/lib/bob-shader.ts`                                                                                    | Reads Bob shader extras from GLBs and generates tiling textures and UVs        |
+| `src/components/forge-chat.tsx`                                                                            | Agent Interface, transport, artifact renderers, and starters                   |
+| `src/lib/local-storage.ts`                                                                                 | `localStorage` chat storage (`openui-item-forge`)                              |
+| `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/styles.css`                                             | App shell, metadata, and styles                                                |
+| `package.json`, `next.config.ts`, `tsconfig.json`, `vitest.config.ts`, `.env.example`, `src/test/setup.ts` | Standalone app scaffold and test harness                                       |
+| `src/lib/testing/mock-bob.ts`                                                                              | `createMockBob()`, used only by tests                                          |
+| `src/lib/__fixtures__/*.txt`                                                                               | Recorded/synthetic Bob report texts for parser tests                           |
+| `src/lib/__tests__/*.test.ts`, `src/forge-artifact.test.tsx`                                               | Vitest tests for the parsers, store, tool, route, prompt, shader, and renderer |
 
 `npm run generate` creates the ignored component specification before dev, test, build, and verify. The server passes that specification to `generateSystemPrompt()`, and Agent Interface renders responses with the same `@openuidev/intelligent-ui-library` library.
 

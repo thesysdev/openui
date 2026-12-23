@@ -164,7 +164,7 @@ export function bobShaderPixels(info: BobShaderInfo, size = 128): Uint8Array {
 
       switch (info.kind) {
         case "checker": {
-          t = ((Math.floor(u * 2) + Math.floor(v * 2)) % 2) === 0 ? 0 : 1;
+          t = (Math.floor(u * 2) + Math.floor(v * 2)) % 2 === 0 ? 0 : 1;
           break;
         }
         case "stripes": {

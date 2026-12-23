@@ -77,7 +77,9 @@ export function ForgeViewer(props: { url: string; fallbackUrl: string; name: str
             const center = box.getCenter(new THREE.Vector3());
             const size = box.getSize(new THREE.Vector3());
             const radius = Math.max(size.x, size.y, size.z, 0.01) / 2;
-            camera.position.copy(center).add(new THREE.Vector3(1.6, 1.2, 2.0).multiplyScalar(radius));
+            camera.position
+              .copy(center)
+              .add(new THREE.Vector3(1.6, 1.2, 2.0).multiplyScalar(radius));
             camera.lookAt(center);
 
             controls = new OrbitControls(camera, nextRenderer.domElement);
@@ -119,11 +121,7 @@ export function ForgeViewer(props: { url: string; fallbackUrl: string; name: str
 
   if (supported !== true || failed) {
     return (
-      <ForgeImage
-        src={fallbackUrl}
-        alt={`Preview of ${name}`}
-        className="forge-viewer-fallback"
-      />
+      <ForgeImage src={fallbackUrl} alt={`Preview of ${name}`} className="forge-viewer-fallback" />
     );
   }
 
@@ -149,12 +147,7 @@ function applyBobShaders(
       if (!standard) {
         const source = material as import("three").MeshStandardMaterial;
         standard = source.clone();
-        const data = new THREE.DataTexture(
-          bobShaderPixels(info, 128),
-          128,
-          128,
-          THREE.RGBAFormat,
-        );
+        const data = new THREE.DataTexture(bobShaderPixels(info, 128), 128, 128, THREE.RGBAFormat);
         data.wrapS = THREE.RepeatWrapping;
         data.wrapT = THREE.RepeatWrapping;
         data.colorSpace = THREE.SRGBColorSpace;
