@@ -19,7 +19,7 @@ import { cloudInstructions } from "./cloud-prompt";
 
 type PiSdk = typeof import("@earendil-works/pi-coding-agent");
 
-const DEFAULT_MODEL = "google/gemini-3.6-flash-free";
+const DEFAULT_MODEL = "google/gemini-3.6-flash";
 const MODELS_PATH = join(process.cwd(), "src/lib/openui-cloud-models.json");
 const OPENUI_INSTRUCTIONS = `You are a coding agent connected to OpenUI. Use reasoning and tools normally before answering.
 Do not emit OpenUI Lang in reasoning, progress messages, tool arguments, or tool results.

@@ -45,7 +45,7 @@ launch — see **Security** below.
   `ThemeProvider mode={mode}` wraps the chat; both providers receive the same
   `useSystemThemeMode()` value, so answers follow the chat's light/dark mode.
 - **Model:** Pi calls OpenUI Cloud Chat Completions (`https://api.thesys.dev/v1`) with
-  `THESYS_API_KEY`. The default model is `google/gemini-3.6-flash-free`.
+  `THESYS_API_KEY`. The default model is `google/gemini-3.6-flash`.
 - **Sessions:** each chat thread (a stable `threadId` from `fetchLLM`) maps to
   one persistent Pi `AgentSession`, so multi-turn context is preserved.
 
@@ -53,11 +53,12 @@ launch — see **Security** below.
 
 Node.js **22.19 or newer** (the Pi SDK fails on older versions with `markAsUncloneable is not a function`).
 
-All you need is an **[OpenUI Cloud](https://console.thesys.dev/keys)** API key. You do **not**
+You need an **[OpenUI Cloud](https://console.thesys.dev/keys)** API key. The default model is paid, so your
+organization also needs credits or its own provider key. You do **not**
 need `OPENAI_API_KEY` or the Pi CLI installed — this app embeds the Pi SDK and points it at Cloud Completions.
 
 Copy `.env.example` to `.env` and set `THESYS_API_KEY`. Optional: `OPENUI_MODEL` (default
-`google/gemini-3.6-flash-free`).
+`google/gemini-3.6-flash`).
 
 ## Run
 
@@ -97,7 +98,7 @@ pnpm build && pnpm start
 | Env var          | Default                        | Purpose                                              |
 | ---------------- | ------------------------------ | ---------------------------------------------------- |
 | `THESYS_API_KEY` | —                              | OpenUI Cloud API key                                 |
-| `OPENUI_MODEL`   | `google/gemini-3.6-flash-free` | Cloud model id Pi sends to Completions               |
+| `OPENUI_MODEL`   | `google/gemini-3.6-flash`      | Cloud model id Pi sends to Completions               |
 | `PI_AGENT_CWD`   | `process.cwd()`                | Workspace directory the coding agent reads/writes in |
 | `PI_WEB_TOOLS`   | `full`                         | Set to `read-only` to disable `bash`/`edit`/`write`  |
 | `PORT`           | `3000`                         | Dev/prod server port                                 |
