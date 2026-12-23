@@ -1,0 +1,2 @@
+- crystal: F=80 WT=ok vol=0.2824 bbox=[-0.35,-0.35,-0.63]..[0.35,0.35,0.63]
+wrote: /work/item-test.glb, /work/item-test.stl
