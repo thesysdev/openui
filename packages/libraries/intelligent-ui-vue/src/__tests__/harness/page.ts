@@ -1,0 +1,284 @@
+/**
+ * Reads a page as text that two frameworks can be compared by. Both sides use it: the script that
+ * records React (scripts/record-reference.mjs, which runs this file with Node as it is) and the
+ * tests that draw the same programs with Vue. It imports nothing, so neither side brings its own.
+ */
+
+type Win = Window & typeof globalThis;
+
+const kebab = (name: string) =>
+  name
+    .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+    .replace(/^(webkit|moz|ms)-/, "-$1-");
+
+/** Inline styles as they were written, per element. */
+const styles = new WeakMap<Element, Map<string, string>>();
+
+/**
+ * Keeps every inline style value as written. jsdom's own style object drops what its CSS parser does
+ * not know (color-mix, light-dark, a number without a unit), which would hide exactly the mistakes
+ * the comparison is for.
+ */
+export function keepInlineStyles(win: Win) {
+  const proxies = new WeakMap<Element, object>();
+  const styleOf = (element: Element) => {
+    let proxy = proxies.get(element);
+    if (proxy) return proxy;
+    const values = new Map<string, string>();
+    styles.set(element, values);
+    const write = (name: string, value: unknown) => {
+      if (value == null || value === "") values.delete(name);
+      else values.set(name, String(value));
+    };
+    const methods: Record<string, unknown> = {
+      setProperty: (name: string, value: unknown) => write(name, value),
+      removeProperty: (name: string) => values.delete(name),
+      getPropertyValue: (name: string) => values.get(name) ?? "",
+    };
+    proxy = new Proxy(methods, {
+      has: () => true,
+      get: (_, name) =>
+        typeof name !== "string"
+          ? undefined
+          : name in methods
+            ? methods[name]
+            : name === "cssText"
+              ? [...values].map(([key, value]) => `${key}: ${value};`).join(" ")
+              : (values.get(kebab(name)) ?? ""),
+      set: (_, name, value) => {
+        if (name === "cssText") {
+          values.clear();
+          for (const part of String(value).split(";")) {
+            const at = part.indexOf(":");
+            if (at > 0) write(part.slice(0, at).trim(), part.slice(at + 1).trim());
+          }
+        } else if (typeof name === "string") write(kebab(name), value);
+        return true;
+      },
+    });
+    proxies.set(element, proxy);
+    return proxy;
+  };
+  for (const type of [win.HTMLElement, win.SVGElement])
+    Object.defineProperty(type.prototype, "style", {
+      configurable: true,
+      get(this: Element) {
+        return styleOf(this);
+      },
+      set(this: Element, value: string) {
+        (styleOf(this) as { cssText: string }).cssText = value;
+      },
+    });
+}
+
+/** Attributes that hold ids of other elements. */
+const ID_REFERENCES = ["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns"];
+const THEME_SCOPE = /\b(openui-intelligent-theme|openui-theme-portal|openui-theme)-([\w-]+)/g;
+
+/**
+ * Renames generated ids to id1, id2, ... in the order they appear. The frameworks number them
+ * differently, and they show up in class names and label links.
+ */
+export function idNames() {
+  const names = new Map<string, string>();
+  return (id: string) => {
+    let name = names.get(id);
+    if (!name) names.set(id, (name = `id${names.size + 1}`));
+    return name;
+  };
+}
+
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * An element's content as one string: tags, attributes in alphabetical order, inline styles as
+ * written, and text. Comments and the empty text nodes a framework leaves as markers are skipped.
+ * A field shows its current value rather than its value attribute.
+ */
+export function readPage(root: Element, rename = idNames()): string {
+  const out: string[] = [];
+  let text = "";
+  const flush = () => {
+    if (text) out.push(escape(text));
+    text = "";
+  };
+  const visit = (node: Node) => {
+    if (node.nodeType === 3) {
+      text += node.nodeValue ?? "";
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    flush();
+    const element = node as Element;
+    const tag = element.localName;
+    const attributes = new Map<string, string>();
+    for (const { name, value } of element.attributes) attributes.set(name, value);
+    const own = styles.get(element);
+    if (own?.size) {
+      attributes.set(
+        "style",
+        [...own]
+          .map(([name, value]) => `${name}: ${value}`)
+          .sort()
+          .join("; "),
+      );
+    }
+    if (tag === "input" || tag === "textarea" || tag === "select") {
+      const field = element as HTMLInputElement;
+      attributes.set("value", field.value);
+      if (field.type === "checkbox" || field.type === "radio") {
+        attributes.delete("checked");
+        if (field.checked) attributes.set("checked", "");
+      }
+    }
+    for (const [name, value] of attributes) {
+      if (name === "id") attributes.set(name, rename(value));
+      else if (ID_REFERENCES.includes(name))
+        attributes.set(name, value.split(/\s+/).map(rename).join(" "));
+      else if (name === "class")
+        attributes.set(
+          name,
+          value.replace(THEME_SCOPE, (_, prefix: string, id: string) => `${prefix}-${rename(id)}`),
+        );
+    }
+    const list = [...attributes]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, value]) => ` ${name}="${escape(value).replace(/"/g, "&quot;")}"`)
+      .join("");
+    out.push(`<${tag}${list}>`);
+    for (const child of element.childNodes) visit(child);
+    flush();
+    out.push(`</${tag}>`);
+  };
+  for (const child of root.childNodes) visit(child);
+  flush();
+  return out.join("");
+}
+
+/** One line per tag, for a readable difference when two pages do not match. */
+export const lines = (page: string) => page.replace(/></g, ">\n<").split("\n");
+
+// Kept before `prepareWindow` replaces it.
+const { setTimeout: later } = globalThis;
+/**
+ * Lets the page do what it has put off. Counted in trips around Node's event loop, not in time: a
+ * page may need a few of them between two changes, and on a busy computer a timer allows only one.
+ */
+async function turn() {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  await new Promise<void>((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      later(resolve, 0);
+    };
+    port2.postMessage(0);
+  });
+}
+
+/** Waits until the page has stopped changing: state fills in, icons and KaTeX load. */
+export async function settle(win: Win, quietTurns = 3) {
+  let changed = false;
+  const observer = new win.MutationObserver(() => (changed = true));
+  observer.observe(win.document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true,
+  });
+  for (let quiet = 0, turns = 0; quiet < quietTurns && turns < 200; turns++) {
+    changed = false;
+    await turn();
+    quiet = changed ? 0 : quiet + 1;
+  }
+  observer.disconnect();
+}
+
+/** A short fingerprint of a page (FNV-1a, 64 bits). */
+export function fingerprint(text: string) {
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= BigInt(text.charCodeAt(i));
+    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return hash.toString(36);
+}
+
+/** The classes goober made, in the order their rules were registered. */
+export const ruleOrder = (rules: string) => [...new Set(rules.match(/(?<=[.\s])go\d+/g))];
+
+/** The program as it arrives, `size` characters at a time. */
+export const chunks = (source: string, size = 7) =>
+  Array.from({ length: Math.ceil(source.length / size) }, (_, i) =>
+    source.slice(0, (i + 1) * size),
+  );
+
+/** The same "random" numbers on both sides. */
+export function seededRandom(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Values JSON cannot carry. */
+export function tagged(value: unknown): unknown {
+  if (value === undefined) return { $undefined: true };
+  if (typeof value === "number" && (!Number.isFinite(value) || Object.is(value, -0)))
+    return { $num: Object.is(value, -0) ? "-0" : String(value) };
+  if (Array.isArray(value)) return Array.from(value, tagged);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, tagged(item)]));
+  // A lone surrogate does not survive UTF-8.
+  if (typeof value === "string" && !value.isWellFormed())
+    return { $utf16: Array.from({ length: value.length }, (_, i) => value.charCodeAt(i)) };
+  return value;
+}
+
+/** What a user does to a page: the element, by selector, and what happens to it. */
+export type Step = {
+  on: string;
+  /** Which of the elements that match, from 0. */
+  at?: number;
+} & ({ input: string } | { click: true; twice?: true } | { key: string } | { focus: true });
+
+/** Does one step the way a browser reports it: the value changes first, then the event fires. */
+export async function act(root: Element, step: Step) {
+  const target = root.querySelectorAll<HTMLElement>(step.on)[step.at ?? 0];
+  if (!target) throw new Error(`nothing on the page matches ${step.on}`);
+  const win = target.ownerDocument.defaultView as Win;
+  if ("input" in step) {
+    // The class's own setter: a framework may shadow it on the element to notice its own writes.
+    const type = target.localName === "textarea" ? win.HTMLTextAreaElement : win.HTMLInputElement;
+    Object.getOwnPropertyDescriptor(type.prototype, "value")!.set!.call(target, step.input);
+    target.dispatchEvent(new win.Event("input", { bubbles: true }));
+  } else if ("click" in step) {
+    target.click();
+    // A double click: a browser reports the second on its own, a moment later.
+    if (step.twice) {
+      await new Promise((resolve) => setImmediate(resolve));
+      target.click();
+    }
+  } else if ("key" in step)
+    target.dispatchEvent(
+      new win.KeyboardEvent("keydown", { key: step.key, bubbles: true, cancelable: true }),
+    );
+  else target.focus();
+}
+
+/** Each field's name for a reader, value and state, whatever it looks like. */
+export const readFields = (root: Element) =>
+  [...root.querySelectorAll("input")].map((field) =>
+    [
+      field.value,
+      field.getAttribute("aria-required") && "required",
+      field.getAttribute("aria-invalid") && "invalid",
+    ]
+      .filter((part) => part !== null)
+      .join(" "),
+  );
