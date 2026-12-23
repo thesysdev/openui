@@ -2,6 +2,8 @@
 
 A runnable companion to the [Item Forge cookbook](https://www.openui.com/cookbooks/item-forge). Describe a game prop and the assistant forges it with Bob over MCP: the model writes a Bob-Pipe script, and Bob checks every part (faces, watertight, pieces, genus, volume, bounding box), exports a GLB and STL, and renders a preview PNG. The chat shows each attempt as an item card with the preview and stats; **Inspect in 3D** opens a three.js panel with the part table and downloads.
 
+![The demo answering "create a diamond pig": the chat shows an artifact card with Bob's rendered preview of the pig, the assistant's explanation, the check stats, and follow-up buttons; the side panel shows the same GLB in the three.js viewer with the 15-part table and GLB/STL downloads.](public/demo-answer.png)
+
 The assistant reads Bob's checks and corrects its own script until each part is a single closed solid. It runs on Next.js, Agent Interface, OpenUI Gateway, the Vercel AI SDK, Bob's MCP server, and three.js.
 
 ## Run
