@@ -10,7 +10,7 @@ Ask a model to build a 3D game prop and you get a description. Ask for a mesh yo
 
 Item Forge pairs a language model with [Bob](https://github.com/Bndrwe/bob), a 3D modeling tool reached over the Model Context Protocol (MCP). Bob takes parametric Bob-Pipe scripts, checks every part for watertight geometry, and renders a path-traced preview. The model writes a script, calls a tool, reads Bob's per-part checks, and fixes its own mistakes before the user sees a finished prop.
 
-The example has two layers. Bob authors, checks, and renders the model. Three.js in the browser displays it: the chat's artifact renderer draws the preview card and a side panel with an interactive GLB viewer, part table, and downloads.
+The example has two layers. The model authors the Bob-Pipe script; Bob checks and renders it. Three.js in the browser displays it: the chat's artifact renderer draws the preview card and a side panel with an interactive GLB viewer, part table, and downloads.
 
 In this cookbook, you'll learn how to:
 
