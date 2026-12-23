@@ -13,6 +13,8 @@ export interface Controls {
   set: (time: number) => void;
   /** Whether the browser lets the page write to the clipboard. */
   clipboard: (allowed: boolean) => void;
+  /** Whether elements have sizes. */
+  layout: (sized: boolean) => void;
 }
 
 /** React holds back a part that loads late for up to this long; such waits end at once. */
@@ -70,9 +72,61 @@ function stopTimers(targets: (Win | typeof globalThis)[], now: () => number) {
   };
 }
 
+/**
+ * Sizes for a row that scrolls sideways, since jsdom has none: an element is as wide as its style
+ * says, an option as its text, anything else 300px; each starts where the one before it ends.
+ */
+function layOut(win: Win) {
+  const { prototype } = win.HTMLElement;
+  let sized = false;
+  const width = (element: HTMLElement) =>
+    parseFloat(element.style.width) ||
+    (element.getAttribute("role") === "radio" ? 24 + 10 * element.textContent.length : 300);
+  const total = (elements: Iterable<Element>) =>
+    [...elements].reduce((sum, element) => sum + width(element as HTMLElement), 0);
+  const start = (element: HTMLElement) => {
+    const all = [...(element.parentElement?.children ?? [])];
+    return total(all.slice(0, all.indexOf(element)));
+  };
+  const content = (element: HTMLElement) => Math.max(width(element), total(element.children));
+  const sizes: Record<string, (element: HTMLElement) => number> = {
+    offsetWidth: width,
+    clientWidth: width,
+    scrollWidth: content,
+    offsetLeft: start,
+  };
+  for (const [name, size] of Object.entries(sizes))
+    Object.defineProperty(prototype, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return sized ? size(this) : 0;
+      },
+    });
+  const { getBoundingClientRect } = prototype;
+  prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (!sized) return getBoundingClientRect.call(this);
+    return new win.DOMRect(start(this) - (this.parentElement?.scrollLeft ?? 0), 0, width(this), 40);
+  };
+  const scroll = (element: Element, to: number) => {
+    const row = element as HTMLElement;
+    row.scrollLeft = Math.min(Math.max(to, 0), content(row) - width(row));
+    row.dispatchEvent(new win.Event("scroll"));
+  };
+  win.Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) {
+    if (sized && typeof options === "object") scroll(this, options.left ?? 0);
+  };
+  win.Element.prototype.scrollBy = function (this: Element, options?: ScrollToOptions | number) {
+    if (sized && typeof options === "object") scroll(this, this.scrollLeft + (options.left ?? 0));
+  };
+  return (on: boolean) => {
+    sized = on;
+  };
+}
+
 export function prepareWindow(win: Win, clock: number): Controls {
   let time = clock;
   let copies = true;
+  let layout = (_: boolean) => {};
   const RealDate = win.Date;
   // @Now, @Today and the double-send guard give the same answers.
   win.Date = class extends RealDate {
@@ -102,7 +156,13 @@ export function prepareWindow(win: Win, clock: number): Controls {
       addEventListener() {},
       removeEventListener() {},
     })) as unknown as Win["matchMedia"];
-    win.Element.prototype.scrollTo ??= () => {};
+    layout = layOut(win);
+    Object.defineProperty(win.HTMLElement.prototype, "innerText", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.textContent;
+      },
+    });
     Object.defineProperty(win.navigator, "clipboard", {
       configurable: true,
       value: {
@@ -117,5 +177,6 @@ export function prepareWindow(win: Win, clock: number): Controls {
       time = next;
     },
     clipboard: (allowed) => (copies = allowed),
+    layout,
   };
 }

@@ -38,15 +38,19 @@ it("covers the components of this library", () => {
 
 /** What a program must never get onto the page, whatever React does with it. */
 it("lets no value of a program load, run or link to anything", () => {
+  // The library's own tick, a drawing written into its CSS in one of a few colors.
+  const tick =
+    /url\(&quot;data:image\/svg\+xml,%3Csvg [^"&<>()]*?stroke='(white|%23\w{6})'[^"&<>()]*?%3C\/svg%3E&quot;\)/g;
   for (const [at, { page }] of drawn.entries()) {
     const { name } = programs[at];
     expect(page, name).not.toMatch(/<(script|iframe|object|embed|image|use|foreignobject)\b/i);
     const attributes = [...page.matchAll(/ ([\w:-]+)="([^"]*)"/g)];
-    for (const [, attribute, value] of attributes) {
+    for (const [, attribute, written] of attributes) {
+      const value = written.replace(tick, "tick");
       expect(attribute, name).not.toMatch(/^on/i);
       if (attribute === "href") expect(value, name).toMatch(/^https?:\/\//);
       // A browser drops a color it cannot read, "javascript:..." too. A url() it would load.
-      else if (!/^(class|value|aria-.*)$/.test(attribute))
+      else if (!/^(class|value|title|placeholder|aria-.*)$/.test(attribute))
         expect(value, `${name}: ${attribute}`).not.toMatch(
           /url\(|image-set\(|@import|[;{}]\s*\w+\s*:\s*url/i,
         );

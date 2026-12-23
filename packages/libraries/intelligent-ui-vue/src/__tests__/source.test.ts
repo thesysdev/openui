@@ -113,8 +113,16 @@ const cases: Record<string, { bad: string[]; good: string[]; file?: string }> = 
       "<Col>text</Col>",
       "<Col>{nodes()}</Col>",
       "<Col>{() => a}{() => b}</Col>",
+      "<Col>{{ item: nodes() }}</Col>",
     ],
-    good: ["<Col>{() => <p />}</Col>", "<Col>{draw}</Col>", "<Col />", "<p>{nodes()}</p>"],
+    good: [
+      "<Col>{() => <p />}</Col>",
+      "<Col>{draw}</Col>",
+      "<Col />",
+      "<p>{nodes()}</p>",
+      "<Col>{{ item: () => <p /> }}</Col>",
+      '<Teleport to="body"><p /></Teleport>',
+    ],
   },
   "a class next to {...attrs} replaces the one passed from outside": {
     bad: ['<p {...attrs} class="a" />', '<p class="a" {...attrs} />'],

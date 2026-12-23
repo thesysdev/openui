@@ -96,7 +96,9 @@ const escape = (text: string) =>
  * written, and text. Comments and the empty text nodes a framework leaves as markers are skipped.
  * A field shows its current value rather than its value attribute.
  */
-export function readPage(root: Element, rename = idNames()): string {
+export const readPage = (root: Element, rename = idNames()) => read([...root.childNodes], rename);
+
+function read(nodes: Node[], rename: (id: string) => string, focused?: Element | null): string {
   const out: string[] = [];
   let text = "";
   const flush = () => {
@@ -114,6 +116,7 @@ export function readPage(root: Element, rename = idNames()): string {
     const tag = element.localName;
     const attributes = new Map<string, string>();
     for (const { name, value } of element.attributes) attributes.set(name, value);
+    if (element === focused) attributes.set("focused", "");
     const own = styles.get(element);
     if (own?.size) {
       attributes.set(
@@ -139,7 +142,10 @@ export function readPage(root: Element, rename = idNames()): string {
       else if (name === "class")
         attributes.set(
           name,
-          value.replace(THEME_SCOPE, (_, prefix: string, id: string) => `${prefix}-${rename(id)}`),
+          value.replace(
+            THEME_SCOPE,
+            (_, prefix: string, id: string) => `${prefix}-${rename(`${prefix}-${id}`)}`,
+          ),
         );
     }
     const list = [...attributes]
@@ -147,11 +153,12 @@ export function readPage(root: Element, rename = idNames()): string {
       .map(([name, value]) => ` ${name}="${escape(value).replace(/"/g, "&quot;")}"`)
       .join("");
     out.push(`<${tag}${list}>`);
-    for (const child of element.childNodes) visit(child);
+    // A textarea's text is only what resetting a <form> would bring back. Its value is above.
+    if (tag !== "textarea") for (const child of element.childNodes) visit(child);
     flush();
     out.push(`</${tag}>`);
   };
-  for (const child of root.childNodes) visit(child);
+  for (const node of nodes) visit(node);
   flush();
   return out.join("");
 }
@@ -240,16 +247,39 @@ export function tagged(value: unknown): unknown {
   return value;
 }
 
+/** Panels drawn at the end of the page, outside the answer they belong to. */
+const PANELS = "[data-openui-overlay-root]";
+
+/** The answer as `readPage` gives it, then each open panel; the element with the focus says so. */
+export function readAll(host: Element, rename = idNames()): string {
+  const { activeElement, body } = host.ownerDocument;
+  const panels = [...body.children].filter((element) => element.matches(PANELS));
+  return read(
+    [...host.childNodes, ...panels],
+    rename,
+    activeElement === body ? null : activeElement,
+  );
+}
+
 /** What a user does to a page: the element, by selector, and what happens to it. */
 export type Step = {
+  /** Looked for in the answer, or in the open panels with `in: "panel"`. */
   on: string;
+  in?: "panel";
   /** Which of the elements that match, from 0. */
   at?: number;
-} & ({ input: string } | { click: true; twice?: true } | { key: string } | { focus: true });
+} & (
+  | { input: string }
+  | { click: true; twice?: true }
+  | { press: true }
+  | { key: string; shift?: true; composing?: true }
+  | { focus: true }
+);
 
 /** Does one step the way a browser reports it: the value changes first, then the event fires. */
 export async function act(root: Element, step: Step) {
-  const target = root.querySelectorAll<HTMLElement>(step.on)[step.at ?? 0];
+  const found = [...(step.in ? root.ownerDocument : root).querySelectorAll<HTMLElement>(step.on)];
+  const target = found.filter((element) => !step.in || element.closest(PANELS))[step.at ?? 0];
   if (!target) throw new Error(`nothing on the page matches ${step.on}`);
   const win = target.ownerDocument.defaultView as Win;
   if ("input" in step) {
@@ -264,16 +294,25 @@ export async function act(root: Element, step: Step) {
       await new Promise((resolve) => setImmediate(resolve));
       target.click();
     }
-  } else if ("key" in step)
+  } else if ("press" in step) {
+    target.dispatchEvent(new win.MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+  } else if ("key" in step) {
+    const { key, shift: shiftKey, composing: isComposing } = step;
     target.dispatchEvent(
-      new win.KeyboardEvent("keydown", { key: step.key, bubbles: true, cancelable: true }),
+      new win.KeyboardEvent("keydown", {
+        key,
+        shiftKey,
+        isComposing,
+        bubbles: true,
+        cancelable: true,
+      }),
     );
-  else target.focus();
+  } else target.focus();
 }
 
 /** Each field's name for a reader, value and state, whatever it looks like. */
 export const readFields = (root: Element) =>
-  [...root.querySelectorAll("input")].map((field) =>
+  [...root.querySelectorAll<HTMLInputElement>("input, textarea")].map((field) =>
     [
       field.value,
       field.getAttribute("aria-required") && "required",

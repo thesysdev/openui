@@ -132,18 +132,21 @@ const rules: Record<string, Rule> = {
   },
 
   "the children of a component must be a function"(node, report) {
-    if (!ts.isJsxElement(node) || isIntrinsic(node.openingElement.tagName.getText())) return;
+    if (!ts.isJsxElement(node)) return;
+    const tag = node.openingElement.tagName.getText();
+    // Vue draws a Teleport's children itself, so they are children and not a slot.
+    if (isIntrinsic(tag) || tag === "Teleport") return;
     const children = node.children.filter(
       (child) => !(ts.isJsxText(child) && child.containsOnlyTriviaWhiteSpaces),
     );
     const [only] = children;
     const expression = only && ts.isJsxExpression(only) ? only.expression : undefined;
-    if (
-      children.length !== 1 ||
-      !expression ||
-      !(isFunction(expression) || ts.isIdentifier(expression))
-    )
-      report(node.openingElement, node.openingElement.getText());
+    // Several slots are an object of functions.
+    const slots = expression && ts.isObjectLiteralExpression(expression) && expression.properties;
+    const drawn = slots
+      ? slots.every((one) => ts.isPropertyAssignment(one) && isFunction(one.initializer))
+      : !!expression && (isFunction(expression) || ts.isIdentifier(expression));
+    if (children.length !== 1 || !drawn) report(node.openingElement, node.openingElement.getText());
   },
 
   "a class next to {...attrs} replaces the one passed from outside"(node, report) {

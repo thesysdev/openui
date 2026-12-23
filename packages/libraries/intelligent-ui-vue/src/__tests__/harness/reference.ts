@@ -55,6 +55,7 @@ export interface References {
     header: Header;
     cases: (Pick<Drawn, "name" | "source"> & {
       clipboard: boolean;
+      layout: boolean;
       steps: (Step | { wait: number })[];
       after: { page: string; events: unknown[] }[];
     })[];
