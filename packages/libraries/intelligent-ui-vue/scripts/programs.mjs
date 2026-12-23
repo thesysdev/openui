@@ -490,6 +490,149 @@ export const INTERACTIONS = [
     source: 'root = Col([Code("let a = 1;")])',
     steps: [{ on: "button", click: true }],
   },
+  {
+    name: "A Popover opens, takes the focus, and gives it back",
+    source:
+      'root = Col([Text("Tides"), Popover("Why?", [Text("The moon pulls."), Link("More", "https://example.com/tides"), Button("Got it", @Set($seen, true))]), Text("seen " + $seen)])\n$seen = false',
+    steps: [
+      { on: "[aria-haspopup]", click: true },
+      { on: "button", in: "panel", click: true },
+      { on: "[role=dialog]", in: "panel", key: "Escape" },
+      { on: "[aria-haspopup]", click: true },
+      { on: "a", in: "panel", focus: true },
+      { on: "a", in: "panel", key: "Tab" },
+      { on: "a", in: "panel", key: "Tab", shift: true },
+      { on: "[aria-haspopup]", click: true },
+      { on: "[role=dialog]", in: "panel", key: "Tab" },
+      { on: "[role=dialog]", in: "panel", key: "Tab", shift: true },
+      { on: "[aria-haspopup]", click: true },
+      { on: "button", in: "panel", focus: true },
+      { on: "button", in: "panel", key: "Tab" },
+      { on: "[aria-haspopup]", click: true },
+      { on: "[aria-haspopup]", click: true },
+    ],
+  },
+  {
+    name: "A Popover with nothing to tab to",
+    layout: true,
+    source: 'root = Col([Popover("Why?", "The **moon** pulls."), Popover("How?", "Slowly.")])',
+    steps: [
+      { on: "[aria-haspopup]", click: true },
+      { on: "[role=dialog]", in: "panel", key: "Tab" },
+      { on: "[aria-haspopup]", click: true },
+      { on: "[aria-haspopup]", at: 1, press: true },
+      { on: "[aria-haspopup]", at: 1, click: true },
+      { on: "[role=dialog]", in: "panel", press: true },
+      { on: "[role=dialog]", in: "panel", key: "a" },
+      { on: "div", press: true },
+    ],
+  },
+  {
+    name: "Moving on to something else on the page closes a Popover",
+    source: 'root = Col([Popover("Why?", [Button("In")]), Button("Out")])',
+    steps: [
+      { on: "[aria-haspopup]", click: true },
+      { on: "button", in: "panel", focus: true },
+      { on: "button", at: 1, focus: true },
+    ],
+  },
+  {
+    name: "What opens a Popover is only ever text or an icon",
+    source:
+      'root = Col([Popover([Icon("info", "sm")], "a"), Popover([Row([Button("Go"), Link("Read", "https://example.com"), IconButton("star", @Set($n, 1)), Pressable([Text("Tile")], @Set($n, 2)), Input("", "Name"), Popover("in", "x")])], "b")])\n$n = 0',
+    steps: [
+      { on: "[aria-haspopup]", click: true },
+      { on: "[aria-haspopup]", at: 1, click: true },
+    ],
+  },
+  {
+    name: "A Carousel's arrows",
+    layout: true,
+    source: 'root = Carousel([Text("One"), Text("Two"), Text("Three"), Text("Four")], 200, 0)',
+    steps: [
+      { on: "[aria-label=Next]", click: true },
+      { on: "[aria-label=Next]", click: true },
+      { on: "[aria-label=Next]", click: true },
+      { on: "[aria-label=Previous]", click: true },
+    ],
+  },
+  {
+    name: "A Carousel that everything fits in has none",
+    layout: true,
+    source: 'root = Carousel([Text("One"), Text("Two")], 100)',
+    steps: [],
+  },
+  {
+    name: "An IconButton needs an action",
+    source:
+      'root = Col([IconButton("plus", @Set($n, $n + 1), "Add"), IconButton("minus", @ToAssistant("Fewer than " + $n)), IconButton("x"), Text("n " + $n)])\n$n = 0',
+    steps: [
+      { on: "button", click: true },
+      { on: "button", at: 1, click: true },
+      { on: "button", at: 2, click: true },
+    ],
+  },
+  {
+    name: "A Pressable, by mouse and by keyboard, and a control inside it",
+    source:
+      'root = Col([Pressable([Text("Oak"), Button("More", @Set($n, $n + 10))], @Set($pick, "oak"), $pick == "oak", 3, "blue"), Pressable([Text("Elm   tree")], @ToAssistant("Elm"), $pick == "elm"), Pressable([Text("Ash")]), Text($pick + " " + $n)])\n$pick = "elm"\n$n = 0',
+    steps: [
+      { on: "[role=button]", click: true },
+      { on: "[role=button] button", click: true },
+      { on: "[role=button] button", key: "Enter" },
+      { on: "[role=button]", at: 1, key: "Enter" },
+      { wait: 1500 },
+      { on: "[role=button]", at: 1, key: " " },
+      { on: "[role=button]", at: 1, key: "a" },
+      { on: "[role=button]", at: 2, click: true },
+    ],
+  },
+  {
+    name: "A number field keeps what is typed until it is a number",
+    source:
+      'root = Col([Input($n, "Weight", "number"), Button("Reset", @Set($n, 5)), Text(@Format($n * 2)), Text($n == null ? "empty" : "filled")])\n$n = 3',
+    steps: [
+      { on: "input", focus: true },
+      ...["", "-", "-1", "-1.", "-1.50", "1e", "1e3", "1,200", "1,20", "0x40", "abc"].map(
+        (input) => ({ on: "input", input }),
+      ),
+      { on: "button", focus: true },
+      { on: "button", click: true },
+      { on: "input", focus: true },
+      { on: "input", input: "007" },
+      { on: "button", focus: true },
+      { on: "input", input: "5.0" },
+      { on: "button", click: true },
+    ],
+  },
+  {
+    name: "A text field and a text area that share a variable",
+    source:
+      'root = Col([Input($t, "Title"), TextArea($t, "Notes", "Anything", 4), Input(null, null, "text", "Search"), TextArea("", null, "More"), Text("Says " + $t)])\n$t = "a"',
+    steps: [
+      { on: "input", input: "ab" },
+      { on: "textarea", input: "abc\nd" },
+      { on: "input", at: 1, input: "x" },
+      { on: "textarea", at: 1, input: "y" },
+    ],
+  },
+  {
+    name: "How a field in a Form looks while a rule fails",
+    source:
+      'root = Form([Input("", "Name", "text", "Ada", {required: true}), TextArea("", "Why", null, 2, {minLength: 5}), Input("", null, "number", "Age", {min: 3}), Button("Send")])',
+    steps: [
+      { on: "button", click: true },
+      { on: "input", input: "Grace" },
+      { on: "textarea", input: "Tea" },
+      { on: "input", at: 1, input: "2" },
+      { on: "button", click: true },
+      { on: "input", at: 1, input: "four" },
+      { on: "button", click: true },
+      { on: "input", at: 1, input: "4" },
+      { on: "textarea", input: "For the tea" },
+      { on: "button", click: true },
+    ],
+  },
 ];
 
 /**
@@ -673,6 +816,62 @@ export const FORMS = [
       },
       { on: "button", click: true },
       { program: 'root = Form([Input("", "Name"), Button("Send")])' },
+      { on: "button", click: true },
+    ],
+  },
+  {
+    name: "Enter in a panel that opened inside a Form",
+    source:
+      'root = Form([Input("", "Name"), Popover("Add a note", [Input("", "Note")]), Button("Send")])',
+    steps: [
+      { on: "[aria-haspopup]", click: true },
+      { on: "input", in: "panel", input: "Window seat" },
+      { on: "input", in: "panel", key: "Enter" },
+    ],
+  },
+  {
+    name: "Enter in a Form inside a Form",
+    source:
+      'root = Form("outer", [Input("", "Name"), Form("inner", [Input("", "City"), Button("Find")]), Button("Send")])',
+    steps: [
+      { on: "input", at: 1, key: "Enter" },
+      { on: "input", key: "Enter" },
+    ],
+  },
+  {
+    name: "Enter that picks a word, in a text area, or on a button",
+    source:
+      'root = Form([Input("", "Name"), TextArea("", "Notes"), Slider(1, 0, 3), Button("Send")])',
+    steps: [
+      { on: "input", key: "Enter", composing: true },
+      { on: "textarea", key: "Enter" },
+      { on: "[type=range]", key: "Enter" },
+      { on: "button", key: "Enter" },
+      { on: "input", key: "a" },
+      { on: "input", key: "Enter" },
+    ],
+  },
+  {
+    name: "Text that is not a number stops the send",
+    source:
+      'root = Form([Input($n, "Guests", "number"), TextArea("", "Notes"), Button("Send")])\n$n = 2',
+    steps: [
+      { on: "input", input: "two" },
+      { on: "button", click: true },
+      { on: "input", input: "" },
+      { on: "button", click: true },
+      { on: "input", input: "1,200" },
+      { on: "textarea", input: "Near the door" },
+      { on: "button", click: true },
+    ],
+  },
+  {
+    name: "Rules on numbers",
+    source:
+      'root = Form([Input($n, "Code", "number", null, {minLength: 5, pattern: "^0"}), Button("Send")])\n$n = 2134',
+    steps: [
+      { on: "button", click: true },
+      { on: "input", input: "02134" },
       { on: "button", click: true },
     ],
   },

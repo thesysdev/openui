@@ -23,6 +23,7 @@ import {
   chunks,
   fingerprint,
   idNames,
+  readAll,
   readFields,
   readPage,
   ruleOrder,
@@ -315,20 +316,21 @@ const parts = {
   async interactions() {
     const { window, clock, draw } = await renderer();
     const out = [];
-    for (const { name, source, steps, clipboard = true } of INTERACTIONS) {
+    for (const { name, source, steps, clipboard = true, layout = false } of INTERACTIONS) {
       clock.set(CLOCK);
       clock.clipboard(clipboard);
+      clock.layout(layout);
       const view = draw(source);
       await settle(window);
       const rename = idNames();
-      const after = [{ page: readPage(view.host, rename), events: view.events.splice(0) }];
+      const after = [{ page: readAll(view.host, rename), events: view.events.splice(0) }];
       for (const step of steps) {
         if ("wait" in step) clock.set(clock.now() + step.wait);
         else await act(view.host, step);
         await settle(window);
-        after.push({ page: readPage(view.host, rename), events: view.events.splice(0) });
+        after.push({ page: readAll(view.host, rename), events: view.events.splice(0) });
       }
-      out.push({ name, source, clipboard, steps, after });
+      out.push({ name, source, clipboard, layout, steps, after });
       view.close();
     }
     return out;
