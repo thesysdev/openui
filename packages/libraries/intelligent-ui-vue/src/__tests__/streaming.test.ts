@@ -1,21 +1,28 @@
 /** The examples look the same as with React after every 7 characters that arrive, and at the end. */
 import { beforeAll, expect, it } from "vitest";
+import { loadIcon } from "../common/react-components/icons";
 import { act, chunks, fingerprint, lines, readPage } from "./harness/page";
 import { reference } from "./harness/reference";
-import { draw, isBuilt, preload, settle, start } from "./harness/vue";
+import { draw, preload, settle, start } from "./harness/vue";
 
 const { header, cases } = reference("streaming");
 const programs = new Map(reference("programs").cases.map(({ name, source }) => [name, source]));
 start(header.clock);
-const examples = cases.filter(({ name }) => isBuilt(programs.get(name)!));
 
-beforeAll(() => preload(examples.map(({ page }) => page)), 60_000);
+/** The icons asked for on the way: half a name shows another icon than the whole one. */
+const cutNames = cases.flatMap(({ name }) =>
+  chunks(programs.get(name)!).flatMap((part) => /"([\w-]+)$/.exec(part)?.[1] ?? []),
+);
 
-it("has the fifteen examples that need only these components", () =>
-  expect(examples.length).toBeGreaterThanOrEqual(15));
+beforeAll(async () => {
+  await preload(cases.map(({ page }) => page));
+  await Promise.all([...new Set(cutNames)].map(loadIcon));
+}, 60_000);
+
+it("has every example", () => expect(cases).toHaveLength(68));
 
 // Side by side: each waits for the page to be quiet, and none reads another's part of it.
-it.concurrent.each(examples)(
+it.concurrent.each(cases)(
   "$name",
   async ({ name, steps, page }) => {
     const source = programs.get(name)!;

@@ -39,6 +39,10 @@ describe("style", () => {
     }));
   it("writes a browser's own properties as CSS does, which a server needs", () =>
     expect(style({ WebkitLineClamp: 2 })).toEqual({ "-webkit-line-clamp": "2" }));
+  it("leaves out what a browser would not take from React", () =>
+    expect(style({ color: "red !important", background: "blue! IMPORTANT ", gap: 4 })).toEqual({
+      gap: "4px",
+    }));
   it("leaves out what has no value", () =>
     expect(style({ width: undefined, color: "", height: "2em" })).toEqual({ height: "2em" }));
 });
@@ -52,14 +56,20 @@ describe("svgAttributes", () => {
     expect(svgAttributes({ fill: Object, stroke: undefined, r: null, x: 0 })).toEqual({ x: 0 }));
 });
 
-it("optionalBoolean tells a property left out from false", () => {
+it("optionalBoolean is what was written, and undefined when left out", () => {
   const seen: unknown[] = [];
   const View = defineComponent({
     props: { open: optionalBoolean },
     setup: (props) => () => void seen.push(props.open),
   });
-  const view = mount(() => [<View />, <View open={false} />, <View open />, <View open={null} />]);
-  expect(seen).toEqual([undefined, false, true, null]);
+  const view = mount(() => [
+    <View />,
+    <View open={false} />,
+    <View open />,
+    <View open={null} />,
+    <View open={"" as never} />,
+  ]);
+  expect(seen).toEqual([undefined, false, true, null, ""]);
   expect(view.warnings).toEqual([]);
 });
 
@@ -124,6 +134,25 @@ describe("usePageEffect", () => {
     label.value = "c";
     await nextTick();
     expect(log).toHaveLength(1);
+  });
+  it("runs once at the start, also when it needs an element that was just drawn", async () => {
+    const log: string[] = [];
+    const View = defineComponent({
+      setup() {
+        const row = shallowRef<HTMLElement>();
+        usePageEffect(
+          () => [row.value] as const,
+          ([el]) => {
+            log.push(`run ${el?.textContent}`);
+            return () => void log.push("undo");
+          },
+        );
+        return () => <p ref={row}>a</p>;
+      },
+    });
+    mount(() => <View />);
+    await settle();
+    expect(log).toEqual(["run a"]);
   });
 });
 

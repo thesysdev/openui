@@ -14,6 +14,9 @@ const kebab = (name: string) =>
 /** Inline styles as they were written, per element. */
 const styles = new WeakMap<Element, Map<string, string>>();
 
+/** What the page in each frame was sent since it was last read. */
+export const posted = new WeakMap<Element, unknown[]>();
+
 /**
  * Keeps every inline style value as written. jsdom's own style object drops what its CSS parser does
  * not know (color-mix, light-dark, a number without a unit), which would hide exactly the mistakes
@@ -96,6 +99,26 @@ const OTHER_NAMES = [
   ...["data-radix-collection-item", "data-radix-popper-align", "data-radix-popper-side"],
   ...["data-reka-collection-item", "data-active"],
 ];
+/** The full text of a cut label is a <title> here, and a panel of Radix's in React. */
+const LABEL = "g[data-state]";
+/** Names of a chart's own that nothing reads, and how its parts move from place to place. */
+const CHART_STYLES = /^--(color-tk|slice-color)-\d+$|^--_openui-chart-tooltip-position$/;
+function chartStyles(styles: Map<string, string>) {
+  const out = new Map([...styles].filter(([name]) => !CHART_STYLES.test(name)));
+  for (const [name, value] of out) {
+    // What is hidden stays where it was, which differs.
+    if (/chart-group-opacity$/.test(name) && value === "0") out.delete("transform");
+    if (/transition$/.test(name)) {
+      const own = value
+        .replace("120ms", "0.12s")
+        .split(", ")
+        .filter((part) => !part.startsWith("transform"));
+      if (own.length === 0 || name === "transition") out.delete(name);
+      else out.set(name, own.join(", "));
+    }
+  }
+  return out;
+}
 /** Cards in a RadioGroup: read as text, since the library's own Markdown draws bold and links here. */
 const CARD_TEXT = ".openui-option-cards-title, .openui-option-cards-subtitle";
 /** The date field is named by its label here; in React it has no name but its date. */
@@ -129,14 +152,27 @@ function read(nodes: Node[], rename: (id: string) => string, focused?: Element |
     if (node.nodeType !== 1) return;
     const element = node as Element;
     if (element.matches(OVERLAYS)) return;
+    // React keeps a hidden dot for each point of a line.
+    if (element.getAttribute("display") === "none" || element.matches("g > title")) return;
     flush();
     const tag = element.localName;
     const attributes = new Map<string, string>();
     for (const { name, value } of element.attributes) attributes.set(name, value);
     for (const name of OTHER_NAMES) attributes.delete(name);
     if (element.matches(DATE_FIELD)) attributes.delete("aria-label");
+    if (element.matches(LABEL)) attributes.delete("data-state");
     if (element === focused) attributes.set("focused", "");
-    const own = styles.get(element);
+    // Each stands alone, so neither their order matters nor whether one is sent twice.
+    const messages = new Set(
+      posted
+        .get(element)
+        ?.splice(0)
+        .map((one) => JSON.stringify(one)),
+    );
+    if (messages.size) attributes.set("posted", [...messages].sort().join(" "));
+    let own = styles.get(element);
+    if (own && /\bopenui-(\w+-)?chart\b/.test(attributes.get("class") ?? ""))
+      own = chartStyles(own);
     if (own?.size) {
       attributes.set(
         "style",
@@ -157,6 +193,12 @@ function read(nodes: Node[], rename: (id: string) => string, focused?: Element |
     }
     for (const [name, value] of attributes) {
       if (name === "id") attributes.set(name, rename(value));
+      // A chart's own parts. A color a program wrote that way leads nowhere, and stays as it is.
+      else if (
+        /^url\(#.*\)$/.test(value) &&
+        element.ownerDocument.getElementById(value.slice(5, -1))
+      )
+        attributes.set(name, `url(#${rename(value.slice(5, -1))})`);
       else if (ID_REFERENCES.includes(name))
         attributes.set(name, value.split(/\s+/).map(rename).join(" "));
       else if (name === "class")
@@ -270,6 +312,9 @@ export function tagged(value: unknown): unknown {
 
 /** Panels drawn at the end of the page, outside the answer they belong to. */
 const PANELS = "[data-openui-overlay-root]";
+/** What a chart shows about the place the pointer is on. */
+const TOOLTIP = ".openui-chart-tooltip-portal";
+const CONFETTI = ".openui-intelligent-celebration";
 
 /**
  * What the open menus and calendars show and where the focus is. Their markup comes from other
@@ -315,7 +360,9 @@ function overlays({ body, activeElement }: Document) {
 export function readAll(host: Element, rename = idNames()): string {
   const { ownerDocument } = host;
   const { activeElement, body } = ownerDocument;
-  const panels = [...body.children].filter((element) => element.matches(PANELS));
+  const panels = [...body.children].filter((element) =>
+    element.matches(`${PANELS}, ${TOOLTIP}, ${CONFETTI}`),
+  );
   return (
     read([...host.childNodes, ...panels], rename, activeElement === body ? null : activeElement) +
     overlays(ownerDocument)
@@ -335,6 +382,12 @@ export type Step = {
   | { press: true }
   | { key: string; shift?: true; composing?: true }
   | { scroll: number }
+  | { move: [x: number, y: number] }
+  | { leave: true }
+  /** An event the browser fires on its own, such as "load" on a photo. */
+  | { fire: string }
+  /** A message from the page inside a frame, or from another with "stranger". */
+  | { says: unknown; stranger?: true }
   | { focus: true }
 );
 
@@ -384,6 +437,23 @@ export async function act(
     (target.ownerDocument.activeElement ?? target).dispatchEvent(
       new win.KeyboardEvent("keyup", { key, shiftKey, bubbles: true }),
     );
+  } else if ("move" in step || "leave" in step) {
+    // Onto an element, or off it. React listens for the first of each pair, Vue for the second.
+    const [clientX, clientY] = "move" in step ? step.move : [0, 0];
+    const relatedTarget = target.ownerDocument.body;
+    const pair = "move" in step ? ["mouseover", "mouseenter"] : ["mouseout", "mouseleave"];
+    for (const [i, name] of pair.entries())
+      target.dispatchEvent(
+        new win.MouseEvent(name, { clientX, clientY, relatedTarget, bubbles: i === 0 }),
+      );
+    if ("move" in step)
+      target.dispatchEvent(new win.MouseEvent("mousemove", { clientX, clientY, bubbles: true }));
+  } else if ("fire" in step) target.dispatchEvent(new win.Event(step.fire));
+  else if ("says" in step) {
+    const event = new win.MessageEvent("message", { data: step.says });
+    const source = step.stranger ? win : (target as HTMLIFrameElement).contentWindow;
+    Object.defineProperty(event, "source", { value: source });
+    win.dispatchEvent(event);
   } else if ("scroll" in step) {
     target.scrollLeft = step.scroll;
     target.dispatchEvent(new win.Event("scroll"));

@@ -2,17 +2,16 @@
 import { beforeAll, expect, it } from "vitest";
 import { act, idNames, lines, readAll } from "./harness/page";
 import { reference } from "./harness/reference";
-import { draw, isBuilt, preload, settle, start } from "./harness/vue";
+import { draw, preload, settle, start } from "./harness/vue";
 
 const { header, cases } = reference("interactions");
 const clock = start(header.clock);
-const built = cases.filter(({ source }) => isBuilt(source));
 
-beforeAll(() => preload(built.flatMap(({ after }) => after.map(({ page }) => page))), 60_000);
+beforeAll(() => preload(cases.flatMap(({ after }) => after.map(({ page }) => page))), 60_000);
 
-it("has every recorded interaction", () => expect(built).toHaveLength(41));
+it("has every recorded interaction", () => expect(cases).toHaveLength(53));
 
-it.each(built)("$name", async ({ source, clipboard, layout, steps, after }) => {
+it.each(cases)("$name", async ({ source, clipboard, layout, steps, after }) => {
   clock.set(header.clock);
   clock.clipboard(clipboard);
   clock.layout(layout);

@@ -65,7 +65,8 @@ const rules: Record<string, Rule> = {
 
   "a boolean property left out becomes false"(node, report) {
     if (!ts.isPropertyAssignment(node)) return;
-    // Either `open: Boolean`, or `open: { type: Boolean }` without `default: undefined`.
+    // Either `open: Boolean`, or `open: { type: Boolean }` without `default: undefined`. One that is
+    // required is never left out.
     const types = (value: ts.Expression): ts.Expression[] =>
       ts.isAsExpression(value)
         ? types(value.expression)
@@ -76,6 +77,8 @@ const rules: Record<string, Rule> = {
     if (!isBoolean) return;
     if (nameOf(node.name) !== "type") return report(node, node.getText());
     const parent = node.parent as ts.ObjectLiteralExpression;
+    const required = property(parent, "required");
+    if (required && required.getText() === "required: true") return;
     const fallback = property(parent, "default");
     if (!fallback || !ts.isPropertyAssignment(fallback)) report(node, parent.getText());
   },
@@ -192,7 +195,19 @@ const rules: Record<string, Rule> = {
       report(node, node.getText());
     if (!/\/src\/common\//.test(file.fileName)) return;
     const outside = /^\.\.?\//.test(from) && !resolvesInCommon(file.fileName, from);
-    if (/^(vue|@openuidev\/vue-lang)(\/|$)/.test(from) || outside) report(node, node.getText());
+    if (/^vue(\/|$)/.test(from) || outside) report(node, node.getText());
+  },
+
+  "lang-core marks schemas in lists of its own: use the copy vue-lang has"(node, report) {
+    if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly) return;
+    if (!/^@openuidev\/lang-core(\/|$)/.test(nameOf(node.moduleSpecifier))) return;
+    const names = node.importClause?.namedBindings;
+    // vue-lang's own `defineComponent` marks again what this one did.
+    const used =
+      names && ts.isNamedImports(names)
+        ? names.elements.filter((one) => !one.isTypeOnly && one.name.text !== "defineComponent")
+        : [node];
+    for (const one of used) report(one, one.getText());
   },
 };
 

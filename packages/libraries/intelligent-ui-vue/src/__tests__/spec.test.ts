@@ -1,17 +1,7 @@
-import { createLibrary, generateSystemPrompt } from "@openuidev/lang-core";
+import { generateSystemPrompt } from "@openuidev/vue-lang";
 import { expect, it } from "vitest";
-import { componentGroups } from "../common/lib/componentGroups";
-import { definitions } from "../common/lib/definitions";
-import { functions } from "../common/lib/functions";
-import { promptOptions } from "../common/lib/prompt-options";
+import { library, promptOptions } from "../index";
 import { reference, referencePrompt } from "./harness/reference";
-
-const library = createLibrary({
-  root: "Col",
-  components: Object.values(definitions),
-  functions,
-  componentGroups,
-});
 
 it("gives a model the same spec as the React library", () => {
   const spec = JSON.parse(JSON.stringify(library.toSpec())) as unknown;

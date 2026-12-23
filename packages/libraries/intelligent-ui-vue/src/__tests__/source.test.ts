@@ -143,14 +143,25 @@ const cases: Record<string, { bad: string[]; good: string[]; file?: string }> = 
     file: "/src/common/shared/a.ts",
     bad: [
       'import { h } from "vue";',
-      'import { useIsStreaming } from "@openuidev/vue-lang";',
       'import { style } from "../../vue/style";',
       'import type { CSSProperties } from "react";',
       'export * from "@openuidev/react-components";',
     ],
     good: [
       'import { css } from "../react-components";',
+      'import { reactive } from "@openuidev/vue-lang";',
+    ],
+  },
+  "lang-core marks schemas in lists of its own: use the copy vue-lang has": {
+    bad: [
       'import { reactive } from "@openuidev/lang-core/runtime";',
+      'import { defineComponent, tagSchemaId } from "@openuidev/lang-core";',
+      'import * as core from "@openuidev/lang-core";',
+    ],
+    good: [
+      'import { reactive } from "@openuidev/vue-lang";',
+      'import type { ElementNode } from "@openuidev/lang-core";',
+      'import { defineComponent } from "@openuidev/lang-core";',
     ],
   },
 };

@@ -6,10 +6,8 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { library } from "../index";
 import { reference } from "./harness/reference";
-import { isBuilt } from "./harness/uses";
 
-const { cases } = reference("programs");
-const programs = cases.filter(({ source }) => isBuilt(source));
+const { cases: programs } = reference("programs");
 
 it("draws them all without a warning", async () => {
   expect(typeof document).toBe("undefined");

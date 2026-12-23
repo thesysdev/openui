@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { h } from "vue";
 import { iconName, loadedIcon, loadIcon } from "../common/react-components/icons";
 import { aliases, icons } from "../common/react-components/lucideIcons";
+import { LucideIcon } from "../components/Icon/LucideIcon";
+import { fingerprint, readPage } from "./harness/page";
 import { reference } from "./harness/reference";
+import { mount } from "./harness/vue";
 
 const { cases } = reference("icons");
 
@@ -14,10 +18,17 @@ describe("icon names", () => {
   });
 
   it("finds the same icon, also with the words in another order", async () => {
-    const found = await Promise.all(
-      cases.map(async ({ name }) => ({ name, class: (await loadIcon(name))?.className })),
+    await Promise.all(cases.map(({ name }) => loadIcon(name)));
+    const { host, close } = mount(() =>
+      cases.map(({ name }) => h("i", { key: name }, h(LucideIcon, { name, size: 14 }))),
     );
-    expect(found).toEqual(cases.map(({ name, class: className }) => ({ name, class: className })));
+    const found = [...host.children].map((item, i) => ({
+      name: cases[i].name,
+      class: item.firstElementChild?.getAttribute("class"),
+      drawing: fingerprint(readPage(item).replace(/ class="[^"]*"/, "")),
+    }));
+    close();
+    expect(found).toEqual(cases);
   }, 30_000);
 
   it.each([

@@ -9,11 +9,10 @@ import { renderToString } from "vue/server-renderer";
 import { library } from "../index";
 import { lines, readPage } from "./harness/page";
 import { reference } from "./harness/reference";
-import { hydrate, isBuilt, preload, settle, start } from "./harness/vue";
+import { hydrate, preload, settle, start } from "./harness/vue";
 
-const { header, cases } = reference("programs");
+const { header, cases: programs } = reference("programs");
 start(header.clock);
-const programs = cases.filter(({ source }) => isBuilt(source));
 const html: string[] = [];
 
 beforeAll(async () => {

@@ -7,8 +7,6 @@ import { library } from "../../index";
 import { readPage, settle as settleWindow, tagged } from "./page";
 import { prepareWindow } from "./window";
 
-export { isBuilt } from "./uses";
-
 /** The recorder's clock, before anything reads the time. */
 export const start = (clock: number) => prepareWindow(window as Window & typeof globalThis, clock);
 

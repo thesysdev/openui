@@ -2,7 +2,7 @@
  * Makes a jsdom window (or a bare global) behave the same on both sides of the comparison, however
  * busy the computer is: time stands still until a step moves it.
  */
-import { keepInlineStyles } from "./page.ts";
+import { keepInlineStyles, posted } from "./page.ts";
 
 type Win = Window & typeof globalThis;
 
@@ -72,6 +72,12 @@ function stopTimers(targets: (Win | typeof globalThis)[], now: () => number) {
   };
 }
 
+/** The button of a chart's legend is as wide as what it says: 20px a letter. */
+const LEGEND_BUTTON = ".openui-default-legend-toggle-button";
+
+const CHARTS =
+  ".openui-bar-chart, .openui-line-chart, .openui-area-chart, .openui-pie-chart, .openui-scatter-chart, .openui-chart-with-stacked-legend";
+
 /**
  * Sizes for a row that scrolls sideways, since jsdom has none: an element is as wide as its style
  * says, an option as its text, anything else 300px; each starts where the one before it ends.
@@ -89,6 +95,13 @@ function layOut(win: Win) {
     return total(all.slice(0, all.indexOf(element)));
   };
   const content = (element: HTMLElement) => Math.max(width(element), total(element.children));
+  // A chart always has a width, or it would draw nothing to compare, and so does its legend's button.
+  const always = (element: HTMLElement) =>
+    element.matches(CHARTS)
+      ? 480
+      : element.matches(LEGEND_BUTTON)
+        ? 20 * element.textContent.length
+        : 0;
   const sizes: Record<string, (element: HTMLElement) => number> = {
     offsetWidth: width,
     clientWidth: width,
@@ -99,9 +112,13 @@ function layOut(win: Win) {
     Object.defineProperty(prototype, name, {
       configurable: true,
       get(this: HTMLElement) {
-        return sized ? size(this) : 0;
+        return sized ? size(this) : name === "clientWidth" ? always(this) : 0;
       },
     });
+  Object.defineProperties(win.document.documentElement, {
+    clientWidth: { value: win.innerWidth },
+    clientHeight: { value: win.innerHeight },
+  });
   const { getBoundingClientRect } = prototype;
   prototype.getBoundingClientRect = function (this: HTMLElement) {
     if (!sized) return getBoundingClientRect.call(this);
@@ -121,6 +138,37 @@ function layOut(win: Win) {
   return (on: boolean) => {
     sized = on;
   };
+}
+
+/** jsdom takes 20 ms to work out a style, which charts ask for all the time. */
+function rememberStyles(win: Win) {
+  const { getComputedStyle } = win;
+  const known = new Map<string, CSSStyleDeclaration>();
+  win.getComputedStyle = (element, pseudo) => {
+    const own = element.getAttribute("class");
+    if (!own || !element.closest(CHARTS)) return getComputedStyle.call(win, element, pseudo);
+    let style = known.get(own);
+    if (!style) known.set(own, (style = getComputedStyle.call(win, element, pseudo)));
+    return style;
+  };
+}
+
+/** Frames load nothing here, and do not answer. What they are sent is kept to be read. */
+function quietFrames(win: Win) {
+  const windows = new WeakMap<Element, object>();
+  Object.defineProperty(win.HTMLIFrameElement.prototype, "contentWindow", {
+    configurable: true,
+    get(this: Element) {
+      if (!this.isConnected) return null;
+      let inside = windows.get(this);
+      if (!inside) {
+        posted.set(this, []);
+        const postMessage = (message: unknown) => void posted.get(this)!.push(message);
+        windows.set(this, (inside = { postMessage }));
+      }
+      return inside;
+    },
+  });
 }
 
 export function prepareWindow(win: Win, clock: number): Controls {
@@ -143,20 +191,32 @@ export function prepareWindow(win: Win, clock: number): Controls {
     // React's scheduler times itself, and puts work off once it has taken a while.
     for (const { performance } of [win, globalThis]) performance.now = () => time;
     keepInlineStyles(win);
-    // jsdom has neither a canvas nor layout, and says so on the console.
-    win.HTMLCanvasElement.prototype.getContext = () => null;
+    // jsdom has neither a canvas nor layout. Charts measure their labels with one: 6px a letter.
+    win.HTMLCanvasElement.prototype.getContext = (() => ({
+      font: "",
+      letterSpacing: "",
+      measureText: (text: string) => ({ width: 6 * text.length }),
+    })) as unknown as HTMLCanvasElement["getContext"];
+    // Nor can it follow a path, which React's dots do. They are then put at their point.
+    Object.assign(win.SVGElement.prototype, {
+      getTotalLength: () => 0,
+      getPointAtLength: () => ({ x: Infinity, y: 0 }),
+    });
     win.ResizeObserver ??= class {
       observe() {}
       unobserve() {}
       disconnect() {}
     };
+    // A reader who wants no movement, so nothing is recorded on its way to its place.
     win.matchMedia ??= ((query: string) => ({
-      matches: false,
+      matches: query === "(prefers-reduced-motion: reduce)",
       media: query,
       addEventListener() {},
       removeEventListener() {},
     })) as unknown as Win["matchMedia"];
     layout = layOut(win);
+    quietFrames(win);
+    rememberStyles(win);
     // Menus use these, and jsdom has none of them.
     const { prototype } = win.Element;
     prototype.hasPointerCapture ??= () => false;
