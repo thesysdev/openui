@@ -7,5 +7,7 @@ export default defineConfig({
     environment: "jsdom",
     // Child processes, so a test can set the time zone.
     pool: "forks",
+    // The time zone React was recorded in.
+    env: { TZ: "UTC" },
   },
 });

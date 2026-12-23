@@ -7,8 +7,10 @@ import { Button } from "./Button";
 import { Caption } from "./Caption";
 import { Card } from "./Card";
 import { Carousel } from "./Carousel";
+import { Checkbox } from "./Checkbox";
 import { Code } from "./Code";
 import { Col } from "./Col";
+import { DatePicker } from "./DatePicker";
 import { Divider } from "./Divider";
 import { Form } from "./Form";
 import { Grid } from "./Grid";
@@ -23,13 +25,17 @@ import { MathBlock } from "./Math";
 import { Popover } from "./Popover";
 import { Pressable } from "./Pressable";
 import { Quote } from "./Quote";
+import { RadioGroup } from "./RadioGroup";
 import { Row } from "./Row";
+import { SegmentedControl } from "./SegmentedControl";
+import { Select } from "./Select";
 import { Slider } from "./Slider";
 import { Spacer } from "./Spacer";
 import { svgComponents } from "./Svg";
 import { Table } from "./Table";
 import { Text } from "./Text";
 import { TextArea } from "./TextArea";
+import { Timer } from "./Timer";
 import { Title } from "./Title";
 
 /**
@@ -63,7 +69,13 @@ export const intelligentComponents = [
   Pressable,
   Input,
   TextArea,
+  Select,
+  SegmentedControl,
   Slider,
+  Checkbox,
+  RadioGroup,
+  DatePicker,
+  Timer,
   Form,
   Icon,
   Table,
