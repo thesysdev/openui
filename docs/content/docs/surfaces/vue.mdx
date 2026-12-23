@@ -206,6 +206,31 @@ const toolProvider = {
 
 `@error` receives the message's `OpenUIError[]` when the stream ends and whenever the list changes; `[]` means resolved. Without it, errors are logged with `console.error`.
 
+## Ready-made components
+
+`@openuidev/intelligent-ui-vue` is the Intelligent UI library for Vue: 52 components and 59 functions, with the same props and prompt as in React.
+
+```bash
+npm install @openuidev/intelligent-ui-vue
+```
+
+```vue title="AssistantMessage.vue"
+<script setup lang="ts">
+import { library, ThemeProvider } from "@openuidev/intelligent-ui-vue";
+import { Renderer } from "@openuidev/vue-lang";
+
+defineProps<{ response: string | null; isStreaming: boolean }>();
+</script>
+
+<template>
+  <ThemeProvider mode="light">
+    <Renderer :response="response" :library="library" :is-streaming="isStreaming" />
+  </ThemeProvider>
+</template>
+```
+
+Build the system prompt with `generateSystemPrompt({ library: library.toSpec(), promptOptions })`. `promptOptions` comes from the same package.
+
 ## Next steps
 
 - [`@openuidev/vue-lang` API reference](/docs/api-reference/vue-lang)
