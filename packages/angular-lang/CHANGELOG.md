@@ -1,5 +1,13 @@
 # @openuidev/angular-lang
 
+## 1.3.2
+
+### Patch Changes
+
+- [#2056](https://github.com/thesysdev/openui/pull/2056) [`d66a63f`](https://github.com/thesysdev/openui/commit/d66a63fa34554c5174103bbd13885f35dab9be65) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `refresh()` in Vue, Svelte and Angular, as in react-lang: it runs every query again, keeping the filters and the data on screen, and does nothing while one is still loading. Read it next to `retry` from `useRendererQuery()`, `getRendererQuery()` or `injectRendererQuery()`. It is undefined when the program has no Query, so a refresh button can hide itself.
+- Updated dependencies [[`d66a63f`](https://github.com/thesysdev/openui/commit/d66a63fa34554c5174103bbd13885f35dab9be65)]:
+  - @openuidev/lang-core@1.4.2
+
 ## 1.3.1
 
 ### Patch Changes
