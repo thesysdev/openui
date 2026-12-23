@@ -6,6 +6,15 @@ import { IconButton } from "../IconButton";
 import { SourceWithFavicon } from "./SourceContext";
 import { ListedSourceItem } from "./SourcesItem";
 
+/**
+ * Stable React key for a listed source. Sibling entries can share a URL
+ * (or omit one), so the URL alone is not unique across the list.
+ */
+export const listedSourceKey = (
+  item: Pick<SourceWithFavicon, "url">,
+  index: number
+): string => `${item.url ?? ""}\0${index}`;
+
 export interface ListedSourcesProps {
   sources: SourceWithFavicon[];
 }
@@ -66,7 +75,7 @@ export const ListedSources = memo((props: ListedSourcesProps) => {
             };
             return (
               <CarouselItem
-                key={item.url ?? index}
+                key={listedSourceKey(item, index)}
                 className={clsx("openui-listed-sources-item-container", {
                   "openui-listed-sources-item-container--has-url": item.url,
                 })}

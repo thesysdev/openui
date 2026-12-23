@@ -9,6 +9,15 @@ import { listedSourcesStyles, names } from "./listedSources.styles";
 import { SourceWithFavicon } from "./SourceContext";
 import { ListedSourceItem } from "./SourcesItem";
 
+/**
+ * Stable React key for a listed source. Sibling entries can share a URL
+ * (or omit one), so the URL alone is not unique across the list.
+ */
+export const listedSourceKey = (
+  item: Pick<SourceWithFavicon, "url">,
+  index: number
+): string => `${item.url ?? ""}\0${index}`;
+
 export interface ListedSourcesProps {
   sources: SourceWithFavicon[];
 }
@@ -70,7 +79,7 @@ export const ListedSources = memo((props: ListedSourcesProps) => {
             };
             return (
               <div
-                key={item.url ?? index}
+                key={listedSourceKey(item, index)}
                 className={clsx(styles.container, names.container, item.url && styles.linked)}
               >
                 <ListedSourceItem {...rest} sourceId={index} />
