@@ -72,10 +72,11 @@ it("registers its CSS rules in the order React does", () => {
   // React has the rules of all its components; the ones here are part of them, in the same order.
   expect(order.filter((name) => !whole.includes(name))).toEqual([]);
   // These are the same as a rule of a component the library does not use, where React registers
-  // them. They meet none of the library's own: text cut to one line, and tones a Badge never has.
+  // them. They meet none of the library's own: text cut to one line, tones a Badge never has, and a
+  // date field's position.
   const { text, variant } = base.baseTag.tagStyles;
   const { info, success, warning, danger } = variant;
-  const moved = [text, info, success, warning, danger];
+  const moved = [text, info, success, warning, danger, base.baseDatePicker.datePickerStyles.root];
   const own = order.filter((name) => !moved.includes(name));
   expect(own).toEqual(whole.filter((name) => own.includes(name)));
   expect(order.length).toBeGreaterThan(90);

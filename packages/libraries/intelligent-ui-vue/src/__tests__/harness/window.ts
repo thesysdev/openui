@@ -157,6 +157,12 @@ export function prepareWindow(win: Win, clock: number): Controls {
       removeEventListener() {},
     })) as unknown as Win["matchMedia"];
     layout = layOut(win);
+    // Menus use these, and jsdom has none of them.
+    const { prototype } = win.Element;
+    prototype.hasPointerCapture ??= () => false;
+    prototype.setPointerCapture ??= () => {};
+    prototype.releasePointerCapture ??= () => {};
+    prototype.scrollIntoView ??= () => {};
     Object.defineProperty(win.HTMLElement.prototype, "innerText", {
       configurable: true,
       get(this: HTMLElement) {

@@ -88,6 +88,22 @@ export function idNames() {
   };
 }
 
+/**
+ * What React's page and Vue's say differently on purpose, or by the names of the libraries under
+ * them (Radix there, reka-ui here). Each is listed in the README and has a test of its own.
+ */
+const OTHER_NAMES = [
+  ...["data-radix-collection-item", "data-radix-popper-align", "data-radix-popper-side"],
+  ...["data-reka-collection-item", "data-active"],
+];
+/** Cards in a RadioGroup: read as text, since the library's own Markdown draws bold and links here. */
+const CARD_TEXT = ".openui-option-cards-title, .openui-option-cards-subtitle";
+/** The date field is named by its label here; in React it has no name but its date. */
+const DATE_FIELD = ".openui-date-picker-trigger";
+/** Open menus and calendars. `overlays` tells what they show. */
+const OVERLAYS =
+  "[data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper], .openui-date-picker-content, .openui-date-picker-reference";
+
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -111,11 +127,14 @@ function read(nodes: Node[], rename: (id: string) => string, focused?: Element |
       return;
     }
     if (node.nodeType !== 1) return;
-    flush();
     const element = node as Element;
+    if (element.matches(OVERLAYS)) return;
+    flush();
     const tag = element.localName;
     const attributes = new Map<string, string>();
     for (const { name, value } of element.attributes) attributes.set(name, value);
+    for (const name of OTHER_NAMES) attributes.delete(name);
+    if (element.matches(DATE_FIELD)) attributes.delete("aria-label");
     if (element === focused) attributes.set("focused", "");
     const own = styles.get(element);
     if (own?.size) {
@@ -134,6 +153,7 @@ function read(nodes: Node[], rename: (id: string) => string, focused?: Element |
         attributes.delete("checked");
         if (field.checked) attributes.set("checked", "");
       }
+      if (field.type === "radio") attributes.set("name", rename(field.name));
     }
     for (const [name, value] of attributes) {
       if (name === "id") attributes.set(name, rename(value));
@@ -154,7 +174,8 @@ function read(nodes: Node[], rename: (id: string) => string, focused?: Element |
       .join("");
     out.push(`<${tag}${list}>`);
     // A textarea's text is only what resetting a <form> would bring back. Its value is above.
-    if (tag !== "textarea") for (const child of element.childNodes) visit(child);
+    if (element.matches(CARD_TEXT)) text = element.textContent;
+    else if (tag !== "textarea") for (const child of element.childNodes) visit(child);
     flush();
     out.push(`</${tag}>`);
   };
@@ -250,22 +271,62 @@ export function tagged(value: unknown): unknown {
 /** Panels drawn at the end of the page, outside the answer they belong to. */
 const PANELS = "[data-openui-overlay-root]";
 
-/** The answer as `readPage` gives it, then each open panel; the element with the focus says so. */
+/**
+ * What the open menus and calendars show and where the focus is. Their markup comes from other
+ * libraries than React's, so they are compared by what a person sees and hears.
+ */
+function overlays({ body, activeElement }: Document) {
+  const state = (element: Element) =>
+    [
+      element.textContent,
+      (element.closest('[aria-selected="true"], [data-state="checked"]') && "chosen") || "",
+      (element === activeElement && "focused") || "",
+      (element.closest('[aria-disabled="true"]') && "disabled") || "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const out: string[] = [];
+  for (const menu of body.querySelectorAll('[role="listbox"]')) {
+    const options = [...menu.querySelectorAll('[role="option"]')].map(state);
+    // The menu of years is long: its ends, and what is special.
+    const shown = options.filter(
+      (option, i) => options.length < 20 || i < 2 || i > options.length - 3 || / /.test(option),
+    );
+    out.push(`<menu>${shown.map(escape).join(" | ")}</menu>`);
+  }
+  for (const grid of body.querySelectorAll('[role="grid"]')) {
+    const days = [...grid.querySelectorAll("button")];
+    const first = days[0].closest("td")!;
+    const special = days.map(state).filter((day) => / /.test(day));
+    const today = days.find((day) => day.closest("[data-today-unselected]"));
+    out.push(
+      `<calendar>${grid.getAttribute("aria-label")}: ${days.length} days from ${
+        first.cellIndex
+      }; ${special.join(", ")}; today ${today?.textContent ?? "not marked"}</calendar>`,
+    );
+  }
+  return out.join("");
+}
+
+/**
+ * The answer as `readPage` gives it, then each open panel, menu and calendar; the element with the
+ * focus says so.
+ */
 export function readAll(host: Element, rename = idNames()): string {
-  const { activeElement, body } = host.ownerDocument;
+  const { ownerDocument } = host;
+  const { activeElement, body } = ownerDocument;
   const panels = [...body.children].filter((element) => element.matches(PANELS));
-  return read(
-    [...host.childNodes, ...panels],
-    rename,
-    activeElement === body ? null : activeElement,
+  return (
+    read([...host.childNodes, ...panels], rename, activeElement === body ? null : activeElement) +
+    overlays(ownerDocument)
   );
 }
 
 /** What a user does to a page: the element, by selector, and what happens to it. */
 export type Step = {
-  /** Looked for in the answer, or in the open panels with `in: "panel"`. */
+  /** Looked for in the answer; in the open panels with "panel"; anywhere on the page with "page". */
   on: string;
-  in?: "panel";
+  in?: "panel" | "page";
   /** Which of the elements that match, from 0. */
   at?: number;
 } & (
@@ -273,13 +334,24 @@ export type Step = {
   | { click: true; twice?: true }
   | { press: true }
   | { key: string; shift?: true; composing?: true }
+  | { scroll: number }
   | { focus: true }
 );
 
-/** Does one step the way a browser reports it: the value changes first, then the event fires. */
-export async function act(root: Element, step: Step) {
+/**
+ * Does one step the way a browser reports it: the value changes first, then the event fires. A
+ * millisecond passes before it, since Vue ignores listeners added at the very moment of an event.
+ */
+export async function act(
+  root: Element,
+  step: Step,
+  clock?: { now: () => number; set: (time: number) => void },
+) {
+  clock?.set(clock.now() + 1);
   const found = [...(step.in ? root.ownerDocument : root).querySelectorAll<HTMLElement>(step.on)];
-  const target = found.filter((element) => !step.in || element.closest(PANELS))[step.at ?? 0];
+  const target = found.filter((element) => step.in !== "panel" || element.closest(PANELS))[
+    step.at ?? 0
+  ];
   if (!target) throw new Error(`nothing on the page matches ${step.on}`);
   const win = target.ownerDocument.defaultView as Win;
   if ("input" in step) {
@@ -307,6 +379,14 @@ export async function act(root: Element, step: Step) {
         cancelable: true,
       }),
     );
+    // A radio that an arrow key moves to is picked only while the key is down.
+    await turn();
+    (target.ownerDocument.activeElement ?? target).dispatchEvent(
+      new win.KeyboardEvent("keyup", { key, shiftKey, bubbles: true }),
+    );
+  } else if ("scroll" in step) {
+    target.scrollLeft = step.scroll;
+    target.dispatchEvent(new win.Event("scroll"));
   } else target.focus();
 }
 

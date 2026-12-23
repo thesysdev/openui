@@ -10,7 +10,7 @@ const built = cases.filter(({ source }) => isBuilt(source));
 
 beforeAll(() => preload(built.flatMap(({ after }) => after.map(({ page }) => page))), 60_000);
 
-it("has every recorded interaction", () => expect(built).toHaveLength(22));
+it("has every recorded interaction", () => expect(built).toHaveLength(41));
 
 it.each(built)("$name", async ({ source, clipboard, layout, steps, after }) => {
   clock.set(header.clock);
@@ -22,7 +22,7 @@ it.each(built)("$name", async ({ source, clipboard, layout, steps, after }) => {
   const seen = [{ page: readAll(view.host, rename), events: view.events.splice(0) }];
   for (const step of steps) {
     if ("wait" in step) clock.set(clock.now() + step.wait);
-    else await act(view.host, step);
+    else await act(view.host, step, clock);
     await settle();
     seen.push({ page: readAll(view.host, rename), events: view.events.splice(0) });
   }

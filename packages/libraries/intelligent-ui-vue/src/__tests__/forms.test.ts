@@ -16,7 +16,7 @@ it.each(cases)("$name", async ({ source, streaming, steps, after }) => {
   for (const step of steps) {
     if ("wait" in step) clock.set(clock.now() + step.wait);
     else if ("program" in step) view.stream(step.program, step.streaming ?? false);
-    else await act(view.host, step);
+    else await act(view.host, step, clock);
     await settle();
     seen.push({ fields: readFields(view.host), events: view.events.splice(0) });
   }
