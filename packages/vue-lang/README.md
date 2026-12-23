@@ -358,7 +358,8 @@ function onError(errors: OpenUIError[]) {
 - `Renderer.Root`, `Renderer.Content` and so on name the same components; `Renderer.Root` also
   types `@action`'s event by the library's custom actions.
 - `useRendererQuery()` in a component under the root returns a ref of
-  `{ isLoading, errors, retry, isRetrying }` for your own markup.
+  `{ isLoading, errors, retry, refresh, isRetrying }` for your own markup. `refresh` runs every
+  query again, and is undefined when the program has no Query.
 
 ## Migrating
 
@@ -444,7 +445,7 @@ Library functions must be pure: a renderer may call them more than once per upda
 | :------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Renderer`                                                                                                                 | Vue component that parses and renders OpenUI Lang output                                                                                                  |
 | `RendererRoot`, `RendererContent`, `RendererDefaultContent`, `RendererQueryLoading`, `RendererQueryError`, `RendererRetry` | Slots to compose your own presentation around one runtime, also `Renderer.Root` etc. (`Renderer` without a default slot renders `RendererDefaultContent`) |
-| `useRendererQuery()`                                                                                                       | Query loading, failures and `retry` of the nearest Renderer root                                                                                          |
+| `useRendererQuery()`                                                                                                       | Query loading, failures, `retry` and `refresh` of the nearest Renderer root                                                                               |
 | `RenderNode`                                                                                                               | `<RenderNode :value="...">` renders child elements in a component's template                                                                              |
 
 **`RendererProps`:**

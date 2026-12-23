@@ -269,7 +269,7 @@ Without projected content the Renderer shows its default content. Project slots 
 | `<openui-renderer-query-loading>`   | Projected content (or the loader) while queries load and none failed                                  |
 | `<openui-renderer-query-error>`     | Projected content while queries fail                                                                  |
 | `button[openuiRendererRetry]`       | Retries failed queries; disabled while loading or when nothing failed                                 |
-| `injectRendererQuery()`             | `Signal<{ isLoading, errors, retry, isRetrying }>` of the nearest Renderer                            |
+| `injectRendererQuery()`             | `Signal<{ isLoading, errors, retry, refresh, isRetrying }>` of the nearest Renderer                   |
 
 Angular creates projected content even while its slot is hidden. Wrap a slot's content in an
 `<ng-template openuiSlotContent>` (import `OpenUiSlotContent`) to create it only while the slot
@@ -485,7 +485,7 @@ import type {
 | `InjectedStateField<T>`   | `{ name: Signal<string>, value: WritableSignal<T>, isReactive: Signal<boolean> }`, returned by `injectStateField()`                                      |
 | `LibraryExtension`        | The argument of `library.extend()`                                                                                                                       |
 | `OpenUiContextValue`      | What `injectOpenUiContext()` returns: library, streaming and loading flags, store, field accessors, `triggerAction`, `evaluationContext`, `queryManager` |
-| `RendererQueryState`      | `{ isLoading, errors, retry, isRetrying }`, from `injectRendererQuery()`                                                                                 |
+| `RendererQueryState`      | `{ isLoading, errors, retry, refresh, isRetrying }`, from `injectRendererQuery()`; `refresh` is undefined without a Query                                |
 
 ## Tool Provider Support
 

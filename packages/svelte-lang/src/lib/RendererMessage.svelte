@@ -14,6 +14,7 @@
   setRendererRuntime(message);
   setOpenUIContext(createOpenUIContext(message, () => props.library));
 
+  const refresh = () => message.runtime.refresh();
   const query = {
     get isLoading() {
       return message.tree.isQueryLoading;
@@ -22,6 +23,9 @@
       return message.tree.queryErrors;
     },
     retry: () => message.runtime.retry(),
+    get refresh() {
+      return message.tree.hasQueries ? refresh : undefined;
+    },
     get isRetrying() {
       return message.tree.queryErrors.length > 0 && message.tree.isQueryLoading;
     },

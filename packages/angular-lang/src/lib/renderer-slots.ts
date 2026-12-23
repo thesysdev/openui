@@ -23,7 +23,10 @@ export interface RendererQueryState {
   /** Whether any query is waiting for generation or fetching data. */
   isLoading: boolean;
   errors: OpenUIError[];
+  /** Runs the failed queries again. */
   retry: () => void;
+  /** Runs every query again, unless one is still loading. Undefined without a Query. */
+  refresh?: () => void;
   isRetrying: boolean;
 }
 
@@ -36,7 +39,7 @@ export interface RendererSlotContext {
 
 export const OPENUI_RENDERER = new InjectionToken<RendererSlotContext>("OPENUI_RENDERER");
 
-/** Query loading, failures and retry of the nearest Renderer (react-lang useRendererQuery). */
+/** Query loading, failures, retry and refresh of the nearest Renderer (react-lang useRendererQuery). */
 export function injectRendererQuery(): Signal<RendererQueryState> {
   assertInjectionContext(injectRendererQuery);
   if (!isDevMode()) return inject(OPENUI_RENDERER).query;
