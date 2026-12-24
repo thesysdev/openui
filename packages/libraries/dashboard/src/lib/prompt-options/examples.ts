@@ -25,7 +25,8 @@ agents = Section("Agent performance", [Row([Card("Agents", [Table([Column("Agent
  * Live data: @DateRange turns the date filter's value, a preset key or a custom "from..to"
  * range alike, into dates for a tool's arguments and a query string's bounds, and gives the
  * period before for the Kpis' previous. A SearchFilter's $variable searches the Table. The tool
- * names and the SQL stand in for the host's own.
+ * names and the SQL stand in for the host's own. The `earlier` query skips auto-refresh because
+ * it covers the previous reporting period.
  */
 const LIVE_EXAMPLE = `root = Dashboard([filters, lead, revenue, channels])
 $range = "30d"
@@ -34,7 +35,7 @@ r = @DateRange($range)
 during = "day BETWEEN '" + r.start + "' AND '" + r.end + "'"
 before = "day BETWEEN '" + r.previousStart + "' AND '" + r.previousEnd + "'"
 totals = Query("run_sql", {query: "SELECT sum(revenue) AS revenue, sum(orders) AS orders FROM daily_sales WHERE " + during}, {rows: []}, 60)
-earlier = Query("run_sql", {query: "SELECT sum(revenue) AS revenue, sum(orders) AS orders FROM daily_sales WHERE " + before}, {rows: []}, 60)
+earlier = Query("run_sql", {query: "SELECT sum(revenue) AS revenue, sum(orders) AS orders FROM daily_sales WHERE " + before}, {rows: []})
 byDay = Query("run_sql", {query: "SELECT day, revenue FROM daily_sales WHERE " + during + " ORDER BY day"}, {rows: []}, 60)
 byChannel = Query("sales_by_channel", {from: r.start, to: r.end}, {rows: []}, 60)
 now = @First(totals.rows)
