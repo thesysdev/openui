@@ -25,8 +25,8 @@ agents = Section("Agent performance", [Row([Card("Agents", [Table([Column("Agent
  * Live data: @DateRange turns the date filter's value, a preset key or a custom "from..to"
  * range alike, into dates for a tool's arguments and a query string's bounds, and gives the
  * period before for the Kpis' previous. A SearchFilter's $variable searches the Table. The tool
- * names and the SQL stand in for the host's own. Every Query refreshes except `earlier`, whose
- * period has ended.
+ * names and the SQL stand in for the host's own. The `earlier` query skips auto-refresh because
+ * it covers the previous reporting period.
  */
 const LIVE_EXAMPLE = `root = Dashboard([filters, lead, revenue, channels])
 $range = "30d"
