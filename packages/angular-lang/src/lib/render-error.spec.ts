@@ -3,7 +3,9 @@ import { TestBed } from "@angular/core/testing";
 import type { OpenUIError } from "@openuidev/lang-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod/v4";
+import { injectOpenUiContext } from "./context";
 import { createLibrary, defineComponent } from "./library";
+import { OpenUiRenderNodeComponent } from "./render-node.component";
 import { OpenUiRendererComponent } from "./renderer.component";
 
 @Component({
@@ -22,6 +24,46 @@ class MaybeCrashComponent {
     }
     return this.props?.text ?? "";
   }
+}
+
+/** What makes FlakyComponent throw: set from outside, so the element's props stay the same. */
+const flaky = { fail: false };
+
+@Component({
+  selector: "flaky-item",
+  standalone: true,
+  template: `<b class="flaky">ok</b>`,
+})
+class FlakyComponent {
+  @Input() props: Record<string, never> | null = null;
+
+  constructor() {
+    if (flaky.fail) throw new Error("not ready");
+  }
+}
+
+@Component({
+  selector: "plain-text",
+  standalone: true,
+  template: `<p>{{ props?.text }}</p>`,
+})
+class PlainTextComponent {
+  @Input() props: { text: string } | null = null;
+}
+
+@Component({
+  selector: "plain-stack",
+  standalone: true,
+  imports: [OpenUiRenderNodeComponent],
+  template: `<openui-render-node
+    [value]="props?.children"
+    [library]="context.library"
+    [context]="context"
+  />`,
+})
+class PlainStackComponent {
+  @Input() props: { children: unknown[] } | null = null;
+  readonly context = injectOpenUiContext();
 }
 
 describe("OpenUiRendererComponent render error handling", () => {
@@ -94,6 +136,59 @@ describe("OpenUiRendererComponent render error handling", () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain("recovered");
+    expect(receivedErrors.at(-1)).toEqual([]);
+  });
+
+  it("retries a failed element on the next response, though the element itself is unchanged", async () => {
+    const library = createLibrary({
+      components: [
+        defineComponent({
+          name: "Stack",
+          description: "Children in a column",
+          props: z.object({ children: z.array(z.any()) }),
+          component: PlainStackComponent,
+        }),
+        defineComponent({
+          name: "Text",
+          description: "Text",
+          props: z.object({ text: z.string() }),
+          component: PlainTextComponent,
+        }),
+        defineComponent({
+          name: "Flaky",
+          description: "Throws until its data is ready",
+          props: z.object({}),
+          component: FlakyComponent,
+        }),
+      ],
+      root: "Stack",
+    });
+
+    const fixture = TestBed.createComponent(OpenUiRendererComponent);
+    const receivedErrors: OpenUIError[][] = [];
+    fixture.componentInstance.error.subscribe((errors) => {
+      receivedErrors.push(errors);
+    });
+    const render = async (response: string) => {
+      fixture.componentRef.setInput("response", response);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    flaky.fail = true;
+    fixture.componentRef.setInput("library", library);
+    await render('root = Stack([Text("one"), Flaky(), Text("two")])');
+
+    expect(fixture.nativeElement.textContent).toBe("onetwo");
+    expect(receivedErrors.at(-1)).toEqual([
+      expect.objectContaining({ code: "render-error", component: "Flaky" }),
+    ]);
+
+    flaky.fail = false;
+    await render('root = Stack([Text("one"), Flaky(), Text("three")])');
+
+    expect(fixture.nativeElement.textContent).toBe("oneokthree");
     expect(receivedErrors.at(-1)).toEqual([]);
   });
 });
