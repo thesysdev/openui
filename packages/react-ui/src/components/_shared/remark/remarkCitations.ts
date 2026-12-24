@@ -6,7 +6,7 @@
  * citations to span elements with data attributes for TextContentCitation to render.
  *
  * **How it works:**
- * 1. Uses regex `/(\[\d+\]\s*)+/g` to find citation patterns
+ * 1. Uses `customComponentRegex` to find runs of citation markers like [1][2]
  * 2. Splits text nodes: text before → citation component → text after
  * 3. Creates span nodes with `data-component-type="citation"` and `data-citation-indices="1,2"`
  * 4. Replaces original text node with split parts in the AST
@@ -19,9 +19,11 @@ import { visit } from "unist-util-visit";
 
 /**
  * Regex to match citation patterns like [1], [1][2], [1] [2]
- * Matches one or more [number] patterns with optional whitespace
+ * Matches one or more [number] patterns with optional whitespace between them.
+ * Trailing whitespace is left outside the match so it survives if the run is
+ * rendered back as plain text.
  */
-const customComponentRegex = /(\[\d+\]\s*)+/g;
+const customComponentRegex = /\[\d+\](?:\s*\[\d+\])*/g;
 
 /**
  * Regex to extract individual numbers from citation brackets
@@ -71,7 +73,7 @@ export const remarkCitations = () => {
                 "data-citation-indices": numbers.join(","),
               },
             },
-            children: [{ type: "text", value: fullMatch.trim() }],
+            children: [{ type: "text", value: fullMatch }],
           });
         }
 
