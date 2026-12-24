@@ -42,4 +42,7 @@ export interface OpenUIDevtoolsProps {
 }
 
 /** Props the CDN widget itself understands (everything except the CDN tag). */
-export type OpenUIDevtoolsWidgetProps = Omit<OpenUIDevtoolsProps, "version">;
+export type OpenUIDevtoolsWidgetProps = Omit<OpenUIDevtoolsProps, "version"> & {
+  /** @internal False when the host has no react-lang (standalone build): Debug is hidden. */
+  __debug?: boolean;
+};

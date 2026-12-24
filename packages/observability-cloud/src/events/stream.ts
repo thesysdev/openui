@@ -10,6 +10,12 @@ import type { WireEventBase } from "../core/wire";
 export const STREAM_EVENT_KIND = "react-lang:stream" as const;
 export type StreamEventKind = typeof STREAM_EVENT_KIND;
 
+/**
+ * Kinds accepted from the bus: react-lang's, and `openui:stream` from lang-core's renderer
+ * runtime (Vue, Svelte, Angular). Both ship to ingest as `STREAM_EVENT_KIND`.
+ */
+const ACCEPTED_STREAM_KINDS: readonly unknown[] = [STREAM_EVENT_KIND, "openui:stream"];
+
 export const STREAM_PHASE_STREAMING = "streaming" as const;
 export const STREAM_PHASE_SETTLED = "settled" as const;
 export type StreamPhase = typeof STREAM_PHASE_STREAMING | typeof STREAM_PHASE_SETTLED;
@@ -117,7 +123,9 @@ export function selectStreamEvent(
   capture: "full" | "minimal",
 ): StreamWireEvent | null {
   const { detail } = event;
-  if (detail["kind"] !== STREAM_EVENT_KIND || detail["phase"] !== STREAM_PHASE_SETTLED) return null;
+  if (!ACCEPTED_STREAM_KINDS.includes(detail["kind"]) || detail["phase"] !== STREAM_PHASE_SETTLED) {
+    return null;
+  }
 
   const id = detail["id"];
   if (typeof id !== "string") return null;

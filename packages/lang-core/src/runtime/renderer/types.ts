@@ -19,6 +19,8 @@ export interface RendererOptions {
   toolProvider?: () => ToolProviderInput | undefined;
   /** The app's callbacks, read on every call. */
   callbacks?: () => RendererCallbacks;
+  /** False: publish no stream events on `@openuidev/observability` (devtools, cloud). Default true. */
+  publishObservability?: () => boolean | undefined;
 }
 
 export interface RendererCallbacks {
