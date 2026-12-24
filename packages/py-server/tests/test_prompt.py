@@ -256,6 +256,23 @@ def test_handles_boolean_tool_property_schemas() -> None:
     assert '- any_tool: `{"result":null}`' in prompt
 
 
+def test_renders_empty_output_schema_like_typescript() -> None:
+    prompt = generate_system_prompt(
+        library=_minimal_library(),
+        prompt_options={
+            "tools": [
+                {
+                    "name": "ping",
+                    "inputSchema": {},
+                    "outputSchema": {},
+                }
+            ]
+        },
+    )
+    assert "- ping() → any" in prompt
+    assert "- ping: `null`" in prompt
+
+
 def test_requires_valid_library_when_cloud_is_false() -> None:
     with pytest.raises(ValueError, match="library is required"):
         generate_system_prompt()  # type: ignore[call-overload]

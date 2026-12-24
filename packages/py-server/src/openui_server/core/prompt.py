@@ -578,19 +578,19 @@ def _important_rules(root_name: str, *, tool_calls: bool, bindings: bool) -> str
 
 
 def _tool_input_schema(tool: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    schema = tool.get("input_schema") or tool.get("inputSchema")
+    schema = tool["input_schema"] if "input_schema" in tool else tool.get("inputSchema")
     return schema if isinstance(schema, Mapping) else None
 
 
 def _tool_output_schema(tool: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    schema = tool.get("output_schema") or tool.get("outputSchema")
+    schema = tool["output_schema"] if "output_schema" in tool else tool.get("outputSchema")
     return schema if isinstance(schema, Mapping) else None
 
 
 def _render_tool_signature(tool: Mapping[str, Any]) -> str:
     args = ""
     input_schema = _tool_input_schema(tool)
-    if input_schema:
+    if input_schema is not None:
         props = input_schema.get("properties")
         required = input_schema.get("required")
         req_list = required if isinstance(required, list) else []
@@ -602,7 +602,7 @@ def _render_tool_signature(tool: Mapping[str, Any]) -> str:
 
     return_type = ""
     output_schema = _tool_output_schema(tool)
-    if output_schema:
+    if output_schema is not None:
         return_type = f" → {_json_schema_type_str(output_schema)}"
 
     line = f"- {tool['name']}({args}){return_type}"
@@ -634,7 +634,7 @@ def _render_tools_section(tools: Sequence[str | Mapping[str, Any]]) -> str:
     for spec_tool in spec_tools:
         lines.append(_render_tool_signature(spec_tool))
 
-    tools_with_output = [t for t in spec_tools if _tool_output_schema(t)]
+    tools_with_output = [t for t in spec_tools if _tool_output_schema(t) is not None]
     if tools_with_output:
         lines.append("")
         lines.append("### Default values for Query results")
