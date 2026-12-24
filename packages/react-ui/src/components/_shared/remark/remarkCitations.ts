@@ -71,7 +71,7 @@ export const remarkCitations = () => {
                 "data-citation-indices": numbers.join(","),
               },
             },
-            children: [{ type: "text", value: fullMatch.trim() }],
+            children: [{ type: "text", value: fullMatch }],
           });
         }
 
