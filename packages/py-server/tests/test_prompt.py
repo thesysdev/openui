@@ -232,6 +232,30 @@ def test_custom_functions_and_actions_without_builtins() -> None:
     ) in prompt
 
 
+def test_handles_boolean_tool_property_schemas() -> None:
+    prompt = generate_system_prompt(
+        library=_minimal_library(),
+        prompt_options={
+            "tools": [
+                {
+                    "name": "any_tool",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"payload": True},
+                        "required": ["payload"],
+                    },
+                    "output_schema": {
+                        "type": "object",
+                        "properties": {"result": True},
+                    },
+                }
+            ]
+        },
+    )
+    assert "- any_tool(payload: any) → {result?: any}" in prompt
+    assert '- any_tool: `{"result":null}`' in prompt
+
+
 def test_requires_valid_library_when_cloud_is_false() -> None:
     with pytest.raises(ValueError, match="library is required"):
         generate_system_prompt()  # type: ignore[call-overload]

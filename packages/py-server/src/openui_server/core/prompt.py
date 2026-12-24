@@ -128,7 +128,9 @@ _ACTION_DEF_NAMES: frozenset[str] = frozenset({"ActionExpression", "OpenUrl", "T
 # ─── JSON Schema → type string helpers ───────────────────────────────────────
 
 
-def _json_schema_type_str(schema: Mapping[str, Any]) -> str:
+def _json_schema_type_str(schema: Any) -> str:
+    if not isinstance(schema, Mapping):
+        return "any"
     schema_type = schema.get("type")
     if schema_type == "string":
         enum_vals = schema.get("enum")
@@ -158,7 +160,9 @@ def _json_schema_type_str(schema: Mapping[str, Any]) -> str:
     return "any"
 
 
-def _default_for_schema(schema: Mapping[str, Any]) -> Any:
+def _default_for_schema(schema: Any) -> Any:
+    if not isinstance(schema, Mapping):
+        return None
     schema_type = schema.get("type")
     if schema_type == "string":
         return ""
