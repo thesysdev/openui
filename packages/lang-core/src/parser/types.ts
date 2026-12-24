@@ -118,6 +118,7 @@ export type ValidationErrorCode =
   | "type-mismatch"
   | "unknown-function"
   | "query-cycle"
+  | "depth-limit"
   | "no-root";
 
 /**
