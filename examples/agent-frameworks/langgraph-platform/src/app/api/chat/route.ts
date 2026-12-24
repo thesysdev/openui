@@ -12,8 +12,8 @@ const ASSISTANT_ID = process.env.LANGGRAPH_ASSISTANT_ID || "agent";
 /**
  * Proxies the browser <-> LangGraph server. The browser posts native AG-UI
  * messages; {@link createLangChainStreamResponse} converts them to LangChain
- * messages, starts the graph over the protocol-v2 endpoints, and relays only
- * the custom OpenUI channel.
+ * messages, starts the run over `runs/stream`, and translates the stream to
+ * AG-UI SSE events.
  */
 export async function POST(req: NextRequest) {
   return createLangChainStreamResponse(req, {

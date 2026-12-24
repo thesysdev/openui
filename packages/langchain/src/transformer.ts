@@ -29,19 +29,14 @@ interface ToolCallState {
 }
 
 /**
+ * @deprecated LangGraph event streaming ("protocol v2") is deprecated and
+ * `deepagents >= 1.17.1` removed `streamTransformers` from `createDeepAgent`.
+ * {@link streamOpenUI} and {@link createLangChainStreamResponse} now read
+ * LangGraph's `POST /threads/{thread_id}/runs/stream` endpoint directly and no
+ * longer require registering `openUIStreamTransformer` on the agent.
+ *
  * Projects LangGraph's protocol-v2 `messages` and `tools` streams into AG-UI
  * events and publishes them on the remote `custom:openui` channel.
- *
- * Add the returned factory to an agent's `streamTransformers` array. Remote
- * clients can then subscribe to `custom:openui`, or use {@link streamOpenUI}
- * and {@link createLangChainStreamResponse} to relay that channel as AG-UI
- * Server-Sent Events.
- *
- * Provider-executed Cloud tools (artifacts, search, MCP) never hit LangGraph's
- * `tools` channel. ChatOpenAI surfaces their `function_call_output` as
- * passthrough `provider` events (or occasionally as `server_tool_*_result`
- * content blocks). Those are mapped to `TOOL_CALL_RESULT` here so the browser
- * can render artifact previews live — without waiting for a storage reload.
  */
 export function openUIStreamTransformer(): StreamTransformer<{
   openui: StreamChannel<AGUIEvent>;
