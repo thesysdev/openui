@@ -103,9 +103,12 @@ extension OpenUISession {
                 evaluateTree(parsed)
             }
         }
+        var refresh: (@MainActor @Sendable () -> Void)?
+        if parsed?.queryStatements.isEmpty == false { refresh = { [weak self] in self?.refreshQueries() } }
         setQueryState(OpenUIQueryState(isLoading: queries.isAnyPending,
                                        errors: queries.snapshot.errors.filter { $0.source == .query },
-                                       retry: query.onRetry))
+                                       retry: query.onRetry,
+                                       refresh: refresh))
         publishErrors(parsed)
         // Held errors wait for a query effect that is due; after it, for the fetch tasks it started
         // (main-actor tasks run in order): a provider is called, and an answer it has at once is

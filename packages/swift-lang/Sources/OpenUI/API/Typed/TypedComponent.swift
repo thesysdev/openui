@@ -219,7 +219,7 @@ extension EnvironmentValues {
     /// react-lang `useIsQueryLoading`: a query is fetching, a refresh or invalidate of a query with data
     /// included. For a placeholder while there is no data yet, check this and that the data is empty.
     @Entry public var openUIQueryLoading = false
-    /// react-lang `useRendererQuery()`: query loading, the failed queries and `retry()`.
+    /// react-lang `useRendererQuery()`: query loading, the failed queries, `retry()` and `refresh`.
     @Entry public var openUIQuery = OpenUIQueryState(isLoading: false, errors: [], retry: {})
     /// The statement the component's element was written in (react-lang's `statementId` render
     /// prop: `input = Input("Email")` gives `"input"`); nil for an element written inline and
