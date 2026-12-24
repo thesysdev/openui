@@ -9,6 +9,7 @@ import {
 import React from "react";
 import { SwitchGroup as OpenUISwitchGroup } from "../../components/SwitchGroup";
 import { SwitchItem as OpenUISwitchItem } from "../../components/SwitchItem";
+import { checkedItemsDefault } from "../formDefaultValueUtils";
 import { SwitchItemSchema, createSwitchGroupSchema } from "./schema";
 
 export { SwitchItemSchema } from "./schema";
@@ -34,7 +35,8 @@ export const SwitchGroup = defineComponent({
   component: ({ props }) => {
     const isStreaming = useIsStreaming();
 
-    const field = useStateField(props.name, props.value);
+    const defaultValue = React.useMemo(() => checkedItemsDefault(props.items ?? []), [props.items]);
+    const field = useStateField(props.name, props.value, defaultValue);
     const items = (props.items ?? []) as Array<SubComponentOf<SwitchItemProps>>;
 
     // Aggregate: map of item name → checked boolean
