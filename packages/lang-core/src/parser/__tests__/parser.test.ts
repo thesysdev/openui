@@ -369,4 +369,24 @@ a = Title("y")`;
     expect(titleText(sp.push(`a = Title("y`))).toBe("x");
     expect(titleText(sp.push(`")\n`))).toBe("y");
   });
+
+  // Spec section 4, rule 7: ending the stream finalizes the pending tail, including a
+  // redefinition that needed implicit closing, so the result equals parse() (section 2.4).
+  it("lets a truncated redefinition win once the stream has ended", () => {
+    const text = `root = Stack([a])\na = Title("x")\na = Title("y`;
+    expect(titleText(parse(text, schema))).toBe("y");
+
+    const sp = createStreamParser(schema);
+    sp.push(`root = Stack([a])\na = Title("x")\n`);
+    expect(titleText(sp.push(`a = Title("y`))).toBe("x");
+    expect(titleText(sp.getResult(true))).toBe("y");
+    expect(titleText(sp.getResult())).toBe("x");
+  });
+
+  it("lets a truncated redefinition win when the whole text is set as complete", () => {
+    const text = `root = Stack([a])\na = Title("x")\na = Title("y`;
+    expect(titleText(createStreamParser(schema).set(text, true))).toBe("y");
+    expect(titleText(createStreamParser(schema).set(text))).toBe("x");
+    expect(titleText(createStreamParser(schema).push(text, true))).toBe("y");
+  });
 });
