@@ -49,6 +49,11 @@ export default async function GatewayModelsPage() {
               each organization has a limited usage quota for them. Request data for free models may
               be used for training.
             </p>
+            <p>
+              They are meant only for trying out OpenUI. Read the{" "}
+              <Link href="/docs/gateway/models#free-model-usage-guidelines">usage guidelines</Link>{" "}
+              before you use them.
+            </p>
           </header>
           <FreeModelsTable initialModels={models} />
         </section>

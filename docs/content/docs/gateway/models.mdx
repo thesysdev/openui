@@ -35,6 +35,22 @@ model: "openai/gpt-5.6-sol" // Correct
 model: "gpt-5.6-sol"        // Missing the author
 ```
 
+## Free model usage guidelines
+
+[Free models](/cloud/gateway/models#free-models) are meant only for trying out OpenUI, such as building a prototype or seeing how generated interfaces work in your app. For anything else, use a paid model or [your own provider key](/docs/gateway/byok).
+
+Malicious use will lead to your free model access being revoked. This includes:
+
+- **Role playing**: ongoing stories or characters played for entertainment
+- **Explicit content**: NSFW stories, chats, or image prompts
+- **Coding tasks**: using free models to write, fix, or run code, for example in a coding agent
+- **Sharing or reselling access**: passing on requests from other people, or creating accounts in bulk
+- **Other abuse**
+
+When access is revoked, free models stop working for every organization you created. Paid models and your own provider keys keep working.
+
+If your org has been prohibited from using free models and you feel there has been a mistake, please contact [support@thesys.dev](mailto:support@thesys.dev).
+
 ## Provider routing
 
 OpenUI Gateway allows routing your request to a model provider of your choice. To configure routing, populate the `provider` object in [Chat Completions](/docs/gateway/api/chat-completions) or the [Responses API](/docs/gateway/api/responses).
