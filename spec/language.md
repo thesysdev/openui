@@ -501,6 +501,7 @@ A **fatal** error means nothing renders. Any other error leaves the rest of the 
 | `unknown-function` | parser | `@Name` is not a built-in, an action, or a custom function | The call evaluates to null. The statement is kept |
 | `query-cycle` | parser | Queries read each other's results (section 6.1) | The queries in the cycle do not run and keep their defaults |
 | `no-root` | parser, runtime | No usable entry (section 2.2), stream complete. `runtime` when a `root` expression such as a ternary gives no component | Non-fatal when the fallback entry renders. Fatal otherwise |
+| `unterminated-string` | parser | String literal opened with one quote style (`'` or `"`) and left unclosed at stream end after a mismatched closing quote | Auto-closed at end of input; `incomplete` stays true |
 | `parse-failed` | parser | The response has text but yields no statements | Fatal |
 | `parse-exception` | parser | The parser itself failed | Fatal. The client MUST catch it |
 | `runtime-error` | runtime | Evaluating an expression threw | The prop whose evaluation threw becomes null |
