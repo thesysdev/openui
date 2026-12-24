@@ -1,4 +1,5 @@
 import { BuiltinActionType, buildMessage, type ActionEvent } from "@openuidev/react-lang";
+import { safeOpenUrl } from "../../_shared/utils/safeUrl";
 
 /** The stored user turn for a continue_conversation event; context is `["User clicked: msg", formState, context?]`. */
 export function buildActionUserMessage(event: ActionEvent): string {
@@ -15,7 +16,7 @@ export function buildActionUserMessage(event: ActionEvent): string {
   return event.humanFriendlyMessage ? built : built.slice(built.indexOf("\n") + 1);
 }
 
-/** continue_conversation sends a user turn, open_url opens a tab, any other action (e.g. a custom one) goes to `onAction`. */
+/** continue_conversation sends a user turn, open_url opens a safe tab, any other action (e.g. a custom one) goes to `onAction`. */
 export function runChatAction(
   event: ActionEvent,
   send: (content: string) => void,
@@ -24,8 +25,8 @@ export function runChatAction(
   if (event.type === BuiltinActionType.ContinueConversation) {
     send(buildActionUserMessage(event));
   } else if (event.type === BuiltinActionType.OpenUrl) {
-    const url = event.params?.["url"] as string | undefined;
-    if (typeof window !== "undefined" && url) window.open(url, "_blank");
+    const url = event.params?.["url"];
+    if (typeof url === "string") safeOpenUrl(url);
   } else {
     onAction?.(event);
   }
