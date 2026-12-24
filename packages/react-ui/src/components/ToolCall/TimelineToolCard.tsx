@@ -1,6 +1,7 @@
 import type { ToolActivity } from "@openuidev/react-headless";
 import { ChevronRight } from "lucide-react";
 import { memo } from "react";
+import { useFaviconResolver } from "../Sources/FaviconContext";
 import { SourceIcon } from "./SourceIcon";
 import { ToolCall, isToolRunning } from "./ToolCallPrimitives";
 import { TIMELINE_GLYPH, toolIcon } from "./ToolGlyphs";
@@ -9,23 +10,31 @@ import { extractToolSources, type ToolResultSource } from "./toolSources";
 /** Favicon + title rows for the links a tool's result carries (see
  *  {@link extractToolSources} — per-tool formats live in one registry). */
 const ToolSources = ({ sources }: { sources: ToolResultSource[] }) => {
+  const resolve = useFaviconResolver();
   return (
     <div className="openui-tool-call__sources">
-      {sources.map((source) => (
-        <a
-          key={source.url}
-          href={source.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="openui-tool-call__source"
-        >
-          <span className="openui-tool-call__source-left">
-            <SourceIcon src={`https://www.google.com/s2/favicons?domain=${source.host}&sz=64`} />
-            <span className="openui-tool-call__source-title">{source.title}</span>
-          </span>
-          <span className="openui-tool-call__source-desc">{source.siteName}</span>
-        </a>
-      ))}
+      {sources.map((source) => {
+        // A resolver (see SourceFaviconProvider) replaces the Google favicon
+        // service URL; the service is the default when none is present.
+        const src = resolve
+          ? resolve(source.host, source.url) || undefined
+          : `https://www.google.com/s2/favicons?domain=${source.host}&sz=64`;
+        return (
+          <a
+            key={source.url}
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="openui-tool-call__source"
+          >
+            <span className="openui-tool-call__source-left">
+              <SourceIcon src={src} />
+              <span className="openui-tool-call__source-title">{source.title}</span>
+            </span>
+            <span className="openui-tool-call__source-desc">{source.siteName}</span>
+          </a>
+        );
+      })}
     </div>
   );
 };
