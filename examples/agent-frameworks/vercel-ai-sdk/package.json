@@ -17,9 +17,9 @@
   "dependencies": {
     "@ai-sdk/openai": "^3.0.41",
     "@openuidev/intelligent-ui-library": "0.0.7",
-    "@openuidev/lang-core": "1.4.1",
+    "@openuidev/lang-core": "1.4.2",
     "@openuidev/react-headless": "0.20.8",
-    "@openuidev/react-lang": "1.4.1",
+    "@openuidev/react-lang": "1.4.2",
     "@openuidev/react-ui": "0.20.8",
     "ai": "^6.0.116",
     "next": "16.4.6",

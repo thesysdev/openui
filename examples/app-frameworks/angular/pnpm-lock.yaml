@@ -33,8 +33,8 @@ importers:
         specifier: ^36.2.0
         version: 36.2.0(@ng-icons/core@36.2.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2))
       '@openuidev/angular-lang':
-        specifier: 1.3.1
-        version: 1.3.1(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(zod@4.4.3)
+        specifier: 1.3.2
+        version: 1.3.2(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(zod@4.4.3)
       '@spartan-ng/brain':
         specifier: 1.11.2
         version: 1.11.2(b4f9738815f820c42e1d74335cdafed0)
@@ -1217,8 +1217,8 @@ packages:
     peerDependencies:
       '@ng-icons/core': ^36.2.0
 
-  '@openuidev/angular-lang@1.3.1':
-    resolution: {integrity: sha512-QjVDVl4De+mi46f+6XhZN5DGUIwrh7cz/smT8ZterrctopIpQ+GzGz91Bk9tEgchLPw/ibE9NhfHWJjYGuRGkw==}
+  '@openuidev/angular-lang@1.3.2':
+    resolution: {integrity: sha512-X/T9OD2mpgprjTdzZTUI3kfWWaJY0GfIAqypgfuvceFuUgaLAFY9hfJhu0YFvn1hG5UifsUvIaVJDPqg6tPq+A==}
     engines: {node: ^22.22.3 || ^24.15.0 || ^26.0.0}
     peerDependencies:
       '@angular/common': ^22.1.5
@@ -1229,8 +1229,8 @@ packages:
     resolution: {integrity: sha512-AzVD0C3M1OghQNa9IbV8D2glt4uicotBaoBTD3uKcSEjtacA0igGtclOPUaDgX0CIVfteltB9yMascbecTfbrw==}
     hasBin: true
 
-  '@openuidev/lang-core@1.4.0':
-    resolution: {integrity: sha512-iIscjPjLae1Ed0DpFb7OC1GCLmsgvymdDeILJRfgRIj0WTAe4YtmF3SnmsXGGAYxaqiEkQVqvSQ4s6sXs3KeLQ==}
+  '@openuidev/lang-core@1.4.2':
+    resolution: {integrity: sha512-UJIh3wyQoa1Z0uT5VjB4uzY0EYc1AglJquTKOUIsFb12V3wL8xOroRDsq6f4yzfjYbJ2HqFdg5VbchnAvGGoJw==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -4152,11 +4152,11 @@ snapshots:
       '@ng-icons/core': 36.2.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2)
       tslib: 2.8.1
 
-  '@openuidev/angular-lang@1.3.1(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(zod@4.4.3)':
+  '@openuidev/angular-lang@1.3.2(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(zod@4.4.3)':
     dependencies:
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)
-      '@openuidev/lang-core': 1.4.0(zod@4.4.3)
+      '@openuidev/lang-core': 1.4.2(zod@4.4.3)
       tslib: 2.8.1
       zod: 4.4.3
     transitivePeerDependencies:
@@ -4179,7 +4179,7 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/lang-core@1.4.0(zod@4.4.3)':
+  '@openuidev/lang-core@1.4.2(zod@4.4.3)':
     dependencies:
       zod: 4.4.3
 
