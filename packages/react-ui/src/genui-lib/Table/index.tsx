@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import React from "react";
 import { z } from "zod/v4";
 import { IconButton } from "../../components/IconButton";
+import { InlineMarkdownRenderer } from "../../components/InlineMarkdownRenderer";
 import { TableSkeleton } from "../../components/Skeleton";
+import { useCardSourceContext } from "../../components/Sources/SourceContext";
 import {
   ScrollableTable as OpenUITable,
   TableBody as OpenUITableBody,
@@ -36,6 +38,8 @@ export const Table = defineComponent({
   description: "Data table — column-oriented. Each Col holds its own data array.",
   component: ({ props, renderNode }) => {
     const isQueryLoading = useIsQueryLoading();
+    const sources = useCardSourceContext();
+    const hasSources = sources.length > 0;
     const effectivePageSize = DEFAULT_PAGE_SIZE;
 
     const [currentPage, setCurrentPage] = React.useState(0);
@@ -83,9 +87,13 @@ export const Table = defineComponent({
                     const cell = col.data[ri];
                     return (
                       <OpenUITableCell key={ci}>
-                        {typeof cell === "object" && cell !== null
-                          ? renderNode(cell)
-                          : String(cell ?? "")}
+                        {typeof cell === "object" && cell !== null ? (
+                          renderNode(cell)
+                        ) : hasSources && typeof cell === "string" ? (
+                          <InlineMarkdownRenderer content={cell} />
+                        ) : (
+                          String(cell ?? "")
+                        )}
                       </OpenUITableCell>
                     );
                   })}
