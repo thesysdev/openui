@@ -1,9 +1,10 @@
 import { useThread } from "@openuidev/react-headless";
+import { useStopMessage } from "../../hooks/useStopMessage";
 import type { ComposerComponent } from "./types";
 
 export const CustomComposerAdapter = ({ composer: Composer }: { composer: ComposerComponent }) => {
   const processMessage = useThread((s) => s.processMessage);
-  const cancelMessage = useThread((s) => s.cancelMessage);
+  const stopMessage = useStopMessage();
   const isRunning = useThread((s) => s.isRunning);
   const isLoadingMessages = useThread((s) => s.isLoadingMessages);
 
@@ -12,7 +13,7 @@ export const CustomComposerAdapter = ({ composer: Composer }: { composer: Compos
       onSend={(message: string) => {
         processMessage({ role: "user", content: message });
       }}
-      onCancel={cancelMessage}
+      onCancel={stopMessage}
       isRunning={isRunning}
       isLoadingMessages={isLoadingMessages}
     />

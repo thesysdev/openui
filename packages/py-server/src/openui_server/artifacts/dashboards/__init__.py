@@ -4,6 +4,8 @@ build; the sync and async dashboards only send requests and run tools."""
 from __future__ import annotations
 
 import asyncio
+import contextvars
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, overload
@@ -145,6 +147,10 @@ class Build:
         self._finish: Any = None
         self._said = False
 
+    @property
+    def has_id(self) -> bool:
+        return self._edit or self.artifact_id is not None
+
     def request(self) -> JsonObject:
         body: JsonObject = {"model": self._options.model, "messages": self._messages}
         if self.artifact_id is not None:
@@ -218,6 +224,24 @@ class Build:
         self._messages = tool_messages
 
 
+# Builds whose reader may have left: asyncio only keeps weak references to tasks.
+_running: set[asyncio.Task[None]] = set()
+
+
+def _finished(task: asyncio.Task[None]) -> None:
+    _running.discard(task)
+    if not task.cancelled():
+        task.exception()  # Read, so asyncio doesn't warn when nobody is left to get it.
+
+
+def _drain(messages: Iterator[str]) -> None:
+    try:
+        for _ in messages:
+            pass
+    except Exception:
+        pass  # Nobody is left to tell.
+
+
 class Dashboard:
     """Creates, edits and reads live dashboards. `create` and `edit` run the model's tool rounds
     against your tools (typically 20-45 s) and the generation, then return once the dashboard is
@@ -226,7 +250,8 @@ class Dashboard:
 
     With `stream=True` they also yield a message as soon as the dashboard has an id, so the
     renderer shows the build. Each carries the dashboard's reference; return the last one to your
-    model."""
+    model. If you stop reading, such as when the user closes the tab, the build finishes on a
+    thread."""
 
     def __init__(self, http: SyncHttp, options: Options, tools: Mapping[str, DataTool]) -> None:
         self._http, self._options, self._tools = http, options, tools
@@ -252,7 +277,7 @@ class Dashboard:
         """Builds a dashboard for `context["user_id"]`. Until they share it, only they can read,
         edit and run it. `prompt` is all the model sees, so include any data it needs."""
         build = self._build(context, prompt, title=title)
-        return self._streamed(build) if stream else self._wait(build)
+        return self._detached(build) if stream else self._wait(build)
 
     @overload
     def edit(
@@ -275,7 +300,7 @@ class Dashboard:
         if not isinstance(id, str) or not id:
             raise invalid_input("id is required")
         build = self._build(context, prompt, id=id)
-        return self._streamed(build) if stream else self._wait(build)
+        return self._detached(build) if stream else self._wait(build)
 
     def get(self, *, id: str, context: ExecutionContext) -> Artifact:
         """Reads a dashboard the user can open: their own, or one shared with them. Give the
@@ -328,6 +353,18 @@ class Dashboard:
             last = message
         return last
 
+    def _detached(self, build: Build) -> Iterator[str]:
+        """The build's messages. A reader that leaves doesn't stop it."""
+        messages = self._streamed(build)
+        try:
+            # Not `yield from`, which would close `messages` with this generator.
+            for message in messages:  # noqa: UP028
+                yield message
+        except GeneratorExit:
+            context = contextvars.copy_context()
+            threading.Thread(target=context.run, args=(_drain, messages), daemon=True).start()
+            raise
+
     def _streamed(self, build: Build) -> Iterator[str]:
         while True:
             build.start_stream()
@@ -342,7 +379,8 @@ class Dashboard:
 
 class AsyncDashboard:
     """`Dashboard`, for `AsyncOpenUIClient`. With `stream=True`, await the call for an async
-    iterator."""
+    iterator. A build runs as its own task: it finishes even if the call is cancelled, as long as
+    the event loop and the client stay open."""
 
     def __init__(
         self,
@@ -371,7 +409,7 @@ class AsyncDashboard:
         self, *, title: str, prompt: str, context: ExecutionContext, stream: bool = False
     ) -> str | AsyncIterator[str]:
         build = await self._build(context, prompt, title=title)
-        return self._streamed(build) if stream else await self._wait(build)
+        return self._detached(build) if stream else await self._wait(build)
 
     @overload
     async def edit(
@@ -392,7 +430,7 @@ class AsyncDashboard:
         if not isinstance(id, str) or not id:
             raise invalid_input("id is required")
         build = await self._build(context, prompt, id=id)
-        return self._streamed(build) if stream else await self._wait(build)
+        return self._detached(build) if stream else await self._wait(build)
 
     async def get(self, *, id: str, context: ExecutionContext) -> Artifact:
         assert_user(context)
@@ -440,9 +478,32 @@ class AsyncDashboard:
 
     async def _wait(self, build: Build) -> str:
         last = ""
-        async for message in self._streamed(build):
+        async for message in self._detached(build):
             last = message
         return last
+
+    async def _detached(self, build: Build) -> AsyncIterator[str]:
+        """The build's messages, from its own task: a reader that leaves doesn't stop it. Without
+        an id yet it stops too, since nobody could open or stop it."""
+        messages: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def run() -> None:
+            try:
+                async for message in self._streamed(build):
+                    messages.put_nowait(message)
+            finally:
+                messages.put_nowait(None)
+
+        task = asyncio.create_task(run())
+        _running.add(task)
+        task.add_done_callback(_finished)
+        try:
+            while (message := await messages.get()) is not None:
+                yield message
+            await task
+        finally:
+            if not build.has_id:
+                task.cancel()
 
     async def _streamed(self, build: Build) -> AsyncIterator[str]:
         while True:

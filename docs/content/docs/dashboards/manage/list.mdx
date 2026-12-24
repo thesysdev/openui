@@ -39,7 +39,7 @@ The hook must sit inside [`OpenUICloudProvider`](/docs/dashboards/authentication
 
 With `filter`, you can also narrow the list to pinned dashboards, the user's own, or a name. See [Filter the list](#filter-the-list) for an example, and [`useArtifactList`](/docs/api-reference/react-ui#useartifactlist) for every filter.
 
-A new dashboard joins the list while it's still being built. If the build fails, the dashboard is deleted, and it leaves the list on the next refresh.
+A new dashboard joins the list while it's still being built. If the build fails or the user stops it, the dashboard is deleted, and it leaves the list on the next refresh.
 
 ## Open a dashboard
 

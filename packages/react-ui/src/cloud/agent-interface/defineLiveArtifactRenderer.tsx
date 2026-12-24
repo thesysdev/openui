@@ -11,11 +11,10 @@ import type { ReactNode } from "react";
 import { parseArtifactReference } from "../CloudArtifact/artifactReference";
 import { LiveArtifactRenderer } from "../CloudArtifact/ArtifactRenderer";
 import { names, styles } from "../CloudArtifact/cloudArtifact.styles";
+import { DASHBOARD_TOOL_NAMES } from "../dashboardTools";
 import { DashboardCard, DashboardIllustration } from "./DashboardCard";
 
 export const DASHBOARD_ARTIFACT_TYPE = "dashboard";
-
-export const DASHBOARD_TOOL_NAMES = ["create_dashboard", "edit_dashboard"] as const;
 
 export interface LiveArtifactRendererOptions {
   /** The component library the dashboards are built from. */

@@ -2,6 +2,7 @@
 
 import {
   noteArtifactVersion,
+  stopArtifactBuild,
   useArtifactStorage,
   type ArtifactStorage,
 } from "@openuidev/react-headless";
@@ -118,6 +119,19 @@ export function useArtifactDelete(): ArtifactActionState & {
     }
   });
   return { ...state, deleteArtifact: act };
+}
+
+/**
+ * Stops the build of an artifact, such as from your chat's Stop button. A new artifact is deleted,
+ * and one being edited keeps its saved version. `AgentInterface`'s Stop button does this itself.
+ *
+ * @category Hooks
+ */
+export function useArtifactStop(): ArtifactActionState & { stop: (id: string) => Promise<void> } {
+  const { act, state } = useArtifactAction(async (storage, cache, id: string) => {
+    if (await stopArtifactBuild(storage, id)) cache.remove(id);
+  });
+  return { ...state, stop: act };
 }
 
 /** What `update` changes: a new name, new content, or both. */

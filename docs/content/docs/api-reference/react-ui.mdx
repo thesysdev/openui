@@ -388,12 +388,13 @@ See [List dashboards](/docs/dashboards/manage/list).
 
 ### Action hooks
 
-| Hook                  | Returns                                                           |
-| --------------------- | ----------------------------------------------------------------- |
-| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                            |
-| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                        |
-| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it |
-| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`      |
+| Hook                  | Returns                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                                                                                        |
+| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                                                                                    |
+| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it                                                             |
+| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`                                                                  |
+| `useArtifactStop()`   | `{ stop, isPending, error }`: `stop(id)` stops its build. See [Stop a build](/docs/dashboards/add-to-your-agent#stop-a-build) |
 
 `isPending` and `error` are for the hook's last call. A failed call also rejects its promise.
 
