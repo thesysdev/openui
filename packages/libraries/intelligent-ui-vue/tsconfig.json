@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    // Vue's own JSX types. With the repository's "react-jsx", TypeScript rejects children in Vue TSX;
+    // tsconfig.build.json sets it back to compile the package.
+    "jsx": "preserve",
+    "jsxImportSource": "vue",
+
+    // As in ../intelligent-ui: the common code comes from there and compiles without these two.
+    "noUncheckedIndexedAccess": false,
+    "noPropertyAccessFromIndexSignature": false
+  },
+  "include": ["src"],
+  "exclude": ["dist", "node_modules", "src/__tests__"]
+}

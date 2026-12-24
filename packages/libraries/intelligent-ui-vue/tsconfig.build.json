@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // "preserve" would publish uncompiled JSX, which no packaging check reports.
+    "jsx": "react-jsx"
+  }
+}
