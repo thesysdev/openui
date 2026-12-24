@@ -102,6 +102,25 @@ describe("unresolved references", () => {
     const result = parse('root = Stack([tbl])\ntbl = Title("hello")', schema);
     expect(result.meta.unresolved).toHaveLength(0);
   });
+
+  it("shares a statement that reaches an unresolved ref instead of re-expanding it", () => {
+    // s1 is referenced twice by s0 and reaches the unresolved `missing`.
+    const result = parse("root = Stack([s0])\ns0 = Stack([s1, s1])\ns1 = Stack([missing])", schema);
+    const kids = result.root?.props.children as unknown[];
+    const shared = (kids[0] as { props: { children: unknown[] } }).props.children;
+    expect(shared[0]).toBe(shared[1]);
+  });
+
+  it("expands a statement that reaches a cyclic ref the same way wherever it is referenced", () => {
+    // b is reached first from a (a is on the stack), then directly from root.
+    const shared = parse("root = Stack([a, b])\na = Stack([b])\nb = Stack([a])", schema);
+    const alone = parse("root = Stack([b])\na = Stack([b])\nb = Stack([a])", schema);
+    const kids = shared.root?.props.children as unknown[];
+    const aloneKids = alone.root?.props.children as unknown[];
+    expect(kids[1]).toEqual(aloneKids[0]);
+    expect(shared.meta.unresolved).toContain("a");
+    expect(shared.meta.unresolved).toContain("b");
+  });
 });
 
 // ── unresolved references (streaming) ─────────────────────────────────────────
