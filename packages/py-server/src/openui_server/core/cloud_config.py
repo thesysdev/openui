@@ -232,6 +232,24 @@ def generate_system_prompt(
             "[generateSystemPrompt] Invalid library: library must be an object with a"
             " components map."
         )
+    components = library["components"]
+    for name, comp in components.items():
+        if not isinstance(comp, Mapping):
+            raise ValueError(
+                f'[generateSystemPrompt] Invalid library: component "{name}" must be an object.'
+            )
+    root = library.get("root")
+    if root is not None:
+        if not isinstance(root, str) or not root:
+            raise ValueError(
+                "[generateSystemPrompt] Invalid library: root, when present, must be a"
+                " non-empty string."
+            )
+        if root not in components:
+            raise ValueError(
+                f'[generateSystemPrompt] Invalid library: Root component "{root}" was not found'
+                " in components."
+            )
     spec_opts = library.get("promptOptions")
     from_spec = normalize_prompt_options(spec_opts if isinstance(spec_opts, Mapping) else None)
     from_option = normalize_prompt_options(prompt_options)

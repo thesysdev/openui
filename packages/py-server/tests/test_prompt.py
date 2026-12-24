@@ -278,6 +278,12 @@ def test_requires_valid_library_when_cloud_is_false() -> None:
         generate_system_prompt()  # type: ignore[call-overload]
     with pytest.raises(ValueError, match="Invalid library"):
         generate_system_prompt(library={"root": "Card"})
+    with pytest.raises(ValueError, match='component "Card" must be an object'):
+        generate_system_prompt(library={"components": {"Card": None}})
+    with pytest.raises(ValueError, match='Root component "Missing" was not found'):
+        generate_system_prompt(
+            library={"root": "Missing", "components": {"Card": {"signature": "Card()"}}}
+        )
 
 
 def test_deprecated_cloud_true_still_works() -> None:
