@@ -22,6 +22,7 @@ from .conversations.types import (
 )
 from .core.cloud_config import PromptOptions, generate_system_prompt
 from .core.errors import OpenUIApiError
+from .core.prompt import SystemPromptOptions, ToolAnnotations, ToolSpec
 from .core.resource import Page
 from .frontend_token import FrontendToken
 from .interpreter.mcp import McpClient, McpConfig
@@ -79,7 +80,10 @@ __all__ = [
     "SearchResponse",
     "SearchTool",
     "ShareAccess",
+    "SystemPromptOptions",
+    "ToolAnnotations",
     "ToolExecutionError",
+    "ToolSpec",
     "WebSearchResult",
     "generate_system_prompt",
 ]

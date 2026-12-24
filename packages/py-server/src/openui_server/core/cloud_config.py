@@ -8,25 +8,21 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from typing import (
-    TYPE_CHECKING,
     Any,
     Literal,
-    TypedDict,
     cast,
+    overload,
 )
 
-if TYPE_CHECKING:
-    pass
 from .http import json_text
-
-
-class PromptOptions(TypedDict, total=False):
-    """Extends the prompt built from your library."""
-
-    examples: list[str]
-    preamble: str
-    additional_rules: list[str]
-
+from .prompt import (
+    PromptOptions as PromptOptions,
+)
+from .prompt import (
+    SystemPromptOptions,
+    generate_prompt,
+    normalize_prompt_options,
+)
 
 CONFIG_MARKER = "]]>openui:config\n"
 
@@ -184,32 +180,62 @@ def config_block(config: Mapping[str, Any]) -> str:
     return CONFIG_MARKER + json_text(config)
 
 
+@overload
+def generate_system_prompt(
+    *,
+    library: Mapping[str, Any],
+    prompt_options: SystemPromptOptions | None = None,
+    instructions: str | None = None,
+    cloud: Literal[False] = False,
+) -> str: ...
+
+
+@overload
 def generate_system_prompt(
     *,
     cloud: Literal[True],
     library: Mapping[str, Any] | None = None,
     prompt_options: PromptOptions | None = None,
     instructions: str | None = None,
-) -> str:
-    """The system prompt for OpenUI Cloud: its config block for your library spec, or for Cloud's
-    built-in chat library without one, then `instructions` after it. Raises ValueError for an
-    invalid library, or `prompt_options` without a library.
+) -> str: ...
 
-    Only Cloud's prompt: for a prompt you send to your own model, run `openui generate`, which
-    writes it next to the library spec."""
-    if cloud is not True:
+
+def generate_system_prompt(
+    *,
+    library: Mapping[str, Any] | None = None,
+    prompt_options: SystemPromptOptions | PromptOptions | None = None,
+    instructions: str | None = None,
+    cloud: bool = False,
+) -> str:
+    """Render the full openui-lang system prompt for your library spec, or OpenUI Cloud's
+    deprecated config block when `cloud=True`.
+
+    Prompt options inside `library` (as `openui generate --spec` writes them) are used too;
+    `prompt_options` overrides them key by key. `instructions` is appended after the prompt."""
+    if cloud is True:
+        if library is not None:
+            config = cloud_config(library, prompt_options)
+        elif _cloud_prompt_options(prompt_options):
+            raise ValueError(
+                "[generateSystemPrompt] prompt_options requires a library: the built-in library"
+                " ignores it."
+            )
+        else:
+            config = {"libraryVersion": CLOUD_CHAT_LIBRARY_VERSION}
+        block = config_block(config)
+        return f"{block}\n{instructions}" if instructions else block
+
+    if library is None:
+        raise ValueError("[generateSystemPrompt] library is required.")
+    if not isinstance(library, Mapping) or not isinstance(library.get("components"), Mapping):
         raise ValueError(
-            "openui-server builds only OpenUI Cloud's prompt: pass cloud=True. For your own model,"
-            " run `openui generate`, which writes the prompt next to the library spec."
+            "[generateSystemPrompt] Invalid library: library must be an object with a"
+            " components map."
         )
-    if library is not None:
-        config = cloud_config(library, prompt_options)
-    elif _cloud_prompt_options(prompt_options):
-        raise ValueError(
-            "[generateSystemPrompt] prompt_options requires a library: the built-in library"
-            " ignores it."
-        )
-    else:
-        config = {"libraryVersion": CLOUD_CHAT_LIBRARY_VERSION}
-    block = config_block(config)
-    return f"{block}\n{instructions}" if instructions else block
+    spec_opts = library.get("promptOptions")
+    from_spec = normalize_prompt_options(spec_opts if isinstance(spec_opts, Mapping) else None)
+    from_option = normalize_prompt_options(prompt_options)
+    base = {key: value for key, value in library.items() if key != "promptOptions"}
+    merged = {**base, **from_spec, **from_option}
+    prompt = generate_prompt(merged)
+    return f"{prompt}\n\n{instructions}" if instructions else prompt
