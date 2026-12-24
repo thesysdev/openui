@@ -25,20 +25,23 @@ export const styles = {
     padding: var(--openui-space-l);
     border: 1px solid var(--openui-border-default);
     border-radius: var(--openui-radius-4xl);
+    @container (max-width: 420px) {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  `,
+  cardOpens: css`
     cursor: pointer;
     transition: background-color 0.16s ease;
     &:hover {
       background-color: var(--openui-highlight-subtle);
-    }
-    @container (max-width: 420px) {
-      flex-direction: column;
-      align-items: flex-start;
     }
   `,
   cardBody: css`
     display: flex;
     flex: 1;
     flex-direction: column;
+    align-items: flex-start;
     justify-content: center;
     gap: var(--openui-space-xs);
     min-width: 0;

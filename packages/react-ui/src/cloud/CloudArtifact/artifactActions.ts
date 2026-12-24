@@ -123,7 +123,8 @@ export function useArtifactDelete(): ArtifactActionState & {
 
 /**
  * Stops the build of an artifact, such as from your chat's Stop button. A new artifact is deleted,
- * and one being edited keeps its saved version. `AgentInterface`'s Stop button does this itself.
+ * its card says "Stopped" and closes the renderer; one being edited goes back to its saved
+ * version. `AgentInterface`'s Stop button does this itself.
  *
  * @category Hooks
  */

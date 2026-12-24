@@ -17,9 +17,11 @@ export interface ArtifactRendererState extends Pick<ArtifactSummary, "isOwner" |
   isPending: boolean;
   /** The artifact's content is being generated. */
   isStreaming: boolean;
+  /** Its first build was stopped, so there's nothing to open. Only with a preview card. */
+  isStopped: boolean;
   /** Its data tools are running. */
   isFetching: boolean;
-  /** Any of the three. */
+  /** It's pending, streaming or fetching. */
   isLoading: boolean;
   /**
    * What a dashboard being built is doing, until it starts writing: the data tools it called and

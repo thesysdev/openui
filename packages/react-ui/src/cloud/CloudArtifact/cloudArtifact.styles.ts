@@ -75,8 +75,11 @@ export const styles = {
     text-align: left;
     cursor: pointer;
     transition: background-color 0.12s ease;
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--openui-elevated-light);
+    }
+    &:disabled {
+      cursor: default;
     }
   `,
   previewText: css`
@@ -393,7 +396,12 @@ export const styles = {
     height: fit-content;
     margin: auto;
   `,
+  // Fills the side panel, so the content has a height to fill; a taller dashboard still grows it.
   panel: css`
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    box-sizing: border-box;
     padding: var(--openui-space-l) var(--openui-space-xl);
   `,
 };

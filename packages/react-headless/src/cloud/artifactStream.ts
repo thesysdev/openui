@@ -30,6 +30,8 @@ export interface ArtifactStreamSnapshot extends Pick<ArtifactSummary, "isOwner" 
   /** The stored version `program` is, so a script runs against the one on screen. */
   version?: string;
   isStreaming: boolean;
+  /** Its first build was stopped, so it was deleted. */
+  isStopped?: boolean;
   /**
    * What a dashboard being built is doing, until it starts writing: the data tools it called
    * and the scripts it's saving. Undefined otherwise.
@@ -244,6 +246,44 @@ export class ArtifactStreamStore {
     if (!reread || entry.snapshot.isStreaming) return;
     entry.reread = null;
     reread.settle(entry.snapshot.version === reread.version ? "show" : "rerun");
+  }
+
+  /** Closes the stream before its build is stopped, so the stop doesn't arrive as an error. */
+  pause(id: string): void {
+    const entry = this.entries.get(id);
+    if (!entry) return;
+    entry.controller?.abort();
+    entry.controller = null;
+    entry.stale = false;
+    if (entry.pollTimer) clearTimeout(entry.pollTimer);
+    entry.pollTimer = null;
+  }
+
+  /** The stop failed: follows the build again. */
+  resume(id: string): void {
+    const entry = this.entries.get(id);
+    if (!entry?.started) return;
+    if (entry.listeners.size > 0) this.retry(id);
+    else entry.started = false;
+  }
+
+  /** The build was stopped: back to what was saved, or to nothing if the artifact was deleted. */
+  rollBack(id: string, deleted: boolean): void {
+    const entry = this.entries.get(id);
+    if (!entry?.started) return;
+    this.update(id, {
+      ...this.endRead(entry),
+      ...(deleted && { program: null, version: undefined, isStopped: true }),
+      isStreaming: false,
+      step: undefined,
+      error: null,
+    });
+    this.afterRead(id);
+    // It's gone for good, so it stays as it is: untagged, it isn't polled.
+    if (deleted) entry.tag = undefined;
+    else if (entry.listeners.size === 0) entry.started = false;
+    // A quiet read, in case the build finished just before it was stopped.
+    else void this.connect(id, "");
   }
 
   /** Reads the artifact again, after the running stream if there is one. */
@@ -604,6 +644,10 @@ export function noteArtifactVersion(
 ): void {
   stores.get(storage)?.noteVersion(id, version);
 }
+
+/** The stream store of `storage`, if anything has read from it. @internal */
+export const streamsOf = (storage: ArtifactStorage): ArtifactStreamStore | undefined =>
+  stores.get(storage);
 
 /**
  * Calls `watcher` on every change to any artifact's stream on `storage`, such as

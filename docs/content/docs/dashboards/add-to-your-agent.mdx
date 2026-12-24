@@ -339,8 +339,8 @@ An edit's result renders as a second card for the same dashboard. Both cards sho
 
 Closing the tab, switching threads or losing the connection doesn't stop a build: the dashboard finishes, and is there when the user comes back. Only a Stop does:
 
-- A new dashboard is deleted.
-- A dashboard being edited stays as it was.
+- A new dashboard is deleted. Its card says "Stopped", and the open renderer closes.
+- A dashboard being edited goes back to its saved version.
 
 `AgentInterface` and the other chat layouts do this from their Stop button. In your own chat, call `useArtifactStop` next to your chat's own stop. For example, a Stop button in the dashboard's bar, where `useArtifactRenderer` has its id:
 
