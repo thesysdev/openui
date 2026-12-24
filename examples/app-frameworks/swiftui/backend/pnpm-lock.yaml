@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@openuidev/lang-core':
-        specifier: 1.4.1
-        version: 1.4.1(zod@4.6.7)
+        specifier: 1.4.2
+        version: 1.4.2(zod@4.6.7)
       next:
         specifier: ^15.5.27
         version: 15.5.29(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -568,8 +568,8 @@ packages:
     resolution: {integrity: sha512-AzVD0C3M1OghQNa9IbV8D2glt4uicotBaoBTD3uKcSEjtacA0igGtclOPUaDgX0CIVfteltB9yMascbecTfbrw==}
     hasBin: true
 
-  '@openuidev/lang-core@1.4.1':
-    resolution: {integrity: sha512-lpi/BHPosnNWxrOf0K+Ofj2xziVNfCXRMXqO0DWSD0Nf2ZJ5q0hSJiV+cujUBqV4t/ud4XvSJHF7yIAleoFeuQ==}
+  '@openuidev/lang-core@1.4.2':
+    resolution: {integrity: sha512-UJIh3wyQoa1Z0uT5VjB4uzY0EYc1AglJquTKOUIsFb12V3wL8xOroRDsq6f4yzfjYbJ2HqFdg5VbchnAvGGoJw==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.0.0'
       zod: ^3.25.0 || ^4.0.0
@@ -1231,7 +1231,7 @@ snapshots:
       - '@types/node'
       - rxjs
 
-  '@openuidev/lang-core@1.4.1(zod@4.6.7)':
+  '@openuidev/lang-core@1.4.2(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
