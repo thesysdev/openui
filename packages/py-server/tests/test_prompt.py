@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from openui_server import generate_system_prompt
+from openui_server import (
+    PromptOptions,
+    SystemPromptOptions,
+    ToolSpec,
+    generate_system_prompt,
+)
 
 
 def _minimal_library() -> dict[str, Any]:
@@ -284,6 +290,78 @@ def test_requires_valid_library_when_cloud_is_false() -> None:
         generate_system_prompt(
             library={"root": "Missing", "components": {"Card": {"signature": "Card()"}}}
         )
+
+
+def test_accepts_prompt_options_and_system_prompt_options_in_default_mode() -> None:
+    library = _minimal_library()
+    legacy_opts: PromptOptions = {"preamble": "QA"}
+    full_opts: SystemPromptOptions = {"preamble": "QA", "tools": ["search"]}
+    assert generate_system_prompt(library=library, prompt_options=legacy_opts).startswith("QA")
+    full_prompt = generate_system_prompt(library=library, prompt_options=full_opts)
+    assert full_prompt.startswith("QA")
+    assert "- search" in full_prompt
+
+
+def test_validates_component_groups_in_default_and_cloud_modes() -> None:
+    base_no_schema = {"components": {"Card": {"signature": "Card(title: string)"}}}
+    bad_group_cases: tuple[Any, ...] = (
+        "Layout",
+        [None],
+        [{}],
+        [{"name": "Layout", "components": "Card"}],
+        [{"name": "Layout", "components": ["Card"], "notes": "Use Card"}],
+        [{"name": "Layout", "components": ["Unknown"]}],
+    )
+    for bad_groups in bad_group_cases:
+        with pytest.raises(ValueError, match="Invalid library"):
+            generate_system_prompt(library={**base_no_schema, "componentGroups": bad_groups})
+        with pytest.raises(ValueError, match="Invalid library"):
+            generate_system_prompt(
+                cloud=True, library={**_minimal_library(), "componentGroups": bad_groups}
+            )
+
+
+def test_validates_tools_and_rejects_bare_string_or_unnamed_tool() -> None:
+    library = _minimal_library()
+    named: ToolSpec = {"name": "search", "input_schema": {}, "output_schema": {}}
+    assert "- search() → any" in generate_system_prompt(
+        library=library, prompt_options={"tools": [named]}
+    )
+
+    with pytest.raises(ValueError, match="Invalid tools"):
+        generate_system_prompt(library=library, prompt_options={"tools": "search"})
+
+    bad_tools: tuple[Any, ...] = (
+        "",
+        {"input_schema": {}, "output_schema": {}},
+        {"name": ""},
+        {"name": 123},
+        42,
+    )
+    for bad_tool in bad_tools:
+        with pytest.raises(ValueError, match="Invalid tool"):
+            generate_system_prompt(library=library, prompt_options={"tools": [bad_tool]})
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_PROMPT_PARITY_CASES: list[dict[str, Any]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "prompt_parity.json").read_text(encoding="utf-8")
+)["cases"]
+
+
+@pytest.mark.parametrize("case", _PROMPT_PARITY_CASES, ids=lambda c: str(c["name"]))
+def test_matches_typescript_generate_system_prompt_byte_for_byte(case: dict[str, Any]) -> None:
+    library = (
+        json.loads((_REPO_ROOT / case["library_file"]).read_text(encoding="utf-8"))
+        if "library_file" in case
+        else case["library"]
+    )
+    actual = generate_system_prompt(
+        library=library,
+        prompt_options=case.get("promptOptions"),
+        instructions=case.get("instructions"),
+    )
+    assert actual == case["expected"]
 
 
 def test_deprecated_cloud_true_still_works() -> None:

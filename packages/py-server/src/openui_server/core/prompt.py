@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict
+from typing import Any, Required, TypedDict
 
 from .http import json_text
 
@@ -21,7 +21,7 @@ class ToolSpec(TypedDict, total=False):
     """Tool schema for prompt generation — describes a tool the LLM can use via
     Query()/Mutation()."""
 
-    name: str
+    name: Required[str]
     description: str
     input_schema: Mapping[str, Any]
     output_schema: Mapping[str, Any]
@@ -618,9 +618,24 @@ def _render_tools_section(tools: Sequence[str | Mapping[str, Any]]) -> str:
 
     for tool in tools:
         if isinstance(tool, str):
+            if not tool:
+                raise ValueError(
+                    "[generateSystemPrompt] Invalid tool: tool name must be a non-empty string."
+                )
             string_tools.append(tool)
-        else:
+        elif isinstance(tool, Mapping):
+            name = tool.get("name")
+            if not isinstance(name, str) or not name:
+                raise ValueError(
+                    "[generateSystemPrompt] Invalid tool: each tool mapping must have a"
+                    ' non-empty string "name".'
+                )
             spec_tools.append(tool)
+        else:
+            raise ValueError(
+                "[generateSystemPrompt] Invalid tool: expected a tool name string or ToolSpec"
+                " mapping."
+            )
 
     lines.append("## Available Tools")
     lines.append("")
@@ -869,6 +884,11 @@ def generate_prompt(spec: Mapping[str, Any]) -> str:
     root = spec.get("root")
     root_name = root if root is not None else "SomeComponent"
     tools = spec.get("tools")
+    if tools is not None and (isinstance(tools, (str, bytes)) or not isinstance(tools, Sequence)):
+        raise ValueError(
+            "[generateSystemPrompt] Invalid tools: expected a sequence of tool names or"
+            " ToolSpec objects, not a string."
+        )
     has_tools = bool(tools)
 
     raw_tool_calls = spec.get("toolCalls")

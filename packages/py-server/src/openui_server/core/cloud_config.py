@@ -55,6 +55,40 @@ def _collect_ref_issues(node: Any, path: str, defs: set[str], issues: list[str])
             _collect_ref_issues(value, f"{path}/{key}", defs, issues)
 
 
+def _validate_component_groups(library: Mapping[str, Any], names: set[str]) -> list[str]:
+    raw_groups = library.get("componentGroups")
+    if raw_groups is None:
+        return []
+    if not isinstance(raw_groups, list):
+        return [
+            "componentGroups must be an array of"
+            " {name: string, components: string[], notes?: string[]}."
+        ]
+    issues: list[str] = []
+    for group in raw_groups:
+        notes = group.get("notes") if isinstance(group, Mapping) else None
+        if (
+            not isinstance(group, Mapping)
+            or not isinstance(group.get("name"), str)
+            or not isinstance(group.get("components"), list)
+            or (
+                notes is not None
+                and (not isinstance(notes, list) or any(not isinstance(n, str) for n in notes))
+            )
+        ):
+            issues.append(
+                "Each componentGroups entry must be"
+                " {name: string, components: string[], notes?: string[]}."
+            )
+            continue
+        issues += [
+            f'Component group "{group["name"]}" references unknown component "{component}".'
+            for component in group["components"]
+            if not isinstance(component, str) or component not in names
+        ]
+    return issues
+
+
 def validate_chat_library(library: Any) -> list[str]:
     """Structural problems with your library, all at once (empty = valid)."""
     if not isinstance(library, Mapping):
@@ -100,22 +134,7 @@ def validate_chat_library(library: Any) -> list[str]:
                 ]
         _collect_ref_issues(properties, f"{path}/properties", names, issues)
 
-    for group in library.get("componentGroups") or []:
-        if (
-            not isinstance(group, Mapping)
-            or not isinstance(group.get("name"), str)
-            or not isinstance(group.get("components"), list)
-        ):
-            issues.append(
-                "Each componentGroups entry must be"
-                " {name: string, components: string[], notes?: string[]}."
-            )
-            continue
-        issues += [
-            f'Component group "{group["name"]}" references unknown component "{component}".'
-            for component in group["components"]
-            if not isinstance(component, str) or component not in names
-        ]
+    issues += _validate_component_groups(library, names)
     return issues
 
 
@@ -184,7 +203,7 @@ def config_block(config: Mapping[str, Any]) -> str:
 def generate_system_prompt(
     *,
     library: Mapping[str, Any],
-    prompt_options: SystemPromptOptions | None = None,
+    prompt_options: SystemPromptOptions | PromptOptions | None = None,
     instructions: str | None = None,
     cloud: Literal[False] = False,
 ) -> str: ...
@@ -250,6 +269,9 @@ def generate_system_prompt(
                 f'[generateSystemPrompt] Invalid library: Root component "{root}" was not found'
                 " in components."
             )
+    group_issues = _validate_component_groups(library, set(components))
+    if group_issues:
+        raise ValueError(f"[generateSystemPrompt] Invalid library: {' '.join(group_issues)}")
     spec_opts = library.get("promptOptions")
     from_spec = normalize_prompt_options(spec_opts if isinstance(spec_opts, Mapping) else None)
     from_option = normalize_prompt_options(prompt_options)
