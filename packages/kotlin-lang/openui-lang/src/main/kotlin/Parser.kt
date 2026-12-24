@@ -280,7 +280,7 @@ internal object Parser {
     }
 
     /** lang-core parser.ts: buildResult. `stmtMap` is in first-insertion order (JS Map.set). */
-    fun buildResult(stmtMap: LinkedHashMap<String, Statement>, wasIncomplete: Boolean, stmtCount: Int, library: Library, partialRef: PartialRef?): Program {
+    fun buildResult(stmtMap: LinkedHashMap<String, Statement>, wasIncomplete: Boolean, library: Library, partialRef: PartialRef?): Program {
         val entry = pickEntry(stmtMap, library.rootName)
         val syms = HashMap<String, AstNode>()
         for ((id, stmt) in stmtMap) syms[id] = stmt.expr
@@ -309,7 +309,7 @@ internal object Parser {
         val orphaned = if (entry != null) ArrayList(unreached) else emptyList<String>()
         val stateObj = ObjectBuilder(extracted.state.size)
         for ((k, v) in extracted.state) stateObj.set(k, v)
-        return Program(library, root, rootExpression, Meta(wasIncomplete, ArrayList(LinkedHashSet(ctx.unres)), orphaned, stmtCount, ctx.errors),
+        return Program(library, root, rootExpression, Meta(wasIncomplete, ArrayList(LinkedHashSet(ctx.unres)), orphaned, stmtMap.size, ctx.errors),
             stateObj.build(false), extracted.queries, extracted.mutations)
     }
 
@@ -321,7 +321,7 @@ internal object Parser {
         if (stmts.isEmpty()) return Program.empty(library, closed.wasIncomplete)
         val map = LinkedHashMap<String, Statement>()
         for (s in stmts) map[s.id] = parseStatement(s)
-        return buildResult(map, closed.wasIncomplete, map.size, library, null)
+        return buildResult(map, closed.wasIncomplete, library, null)
     }
 
     /** lang-core createParser(schema).parse. */

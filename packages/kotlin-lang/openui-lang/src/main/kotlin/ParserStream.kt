@@ -143,21 +143,18 @@ public class StreamParser internal constructor(private val library: Library) {
         val pendingText = JsCoercion.trim(snap.substring(lead + minOf(pendingStart, n), lead + n))
         if (pendingText.isEmpty()) {
             if (log.count == 0) return Program.empty(lib, true)
-            return Parser.buildResult(log.toMap(), false, log.count, lib, null)
+            return Parser.buildResult(log.toMap(), false, lib, null)
         }
         return pending(log, pendingText, tail, lib)
     }
 
-    /**
-     * The pending statement overlaid on the completed ones (lang-core currentResult). `statementCount`
-     * counts every completed statement, a redefined name each time, as lang-core's stream does.
-     */
+    /** Overlay pending statements on the completed ones before counting distinct names. */
     private fun pending(log: StatementLog.Snapshot, pendingText: String, tail: String?, lib: Library): Program {
         val closed = Statements.autoClose(pendingText)
         val stmts = Statements.split(Lexer.tokenize(closed.text))
         if (stmts.isEmpty()) {
             if (log.count == 0) return Program.empty(lib, closed.wasIncomplete)
-            return Parser.buildResult(log.toMap(), closed.wasIncomplete, log.count, lib, null)
+            return Parser.buildResult(log.toMap(), closed.wasIncomplete, lib, null)
         }
         val completedMap = log.toMap()
         val all = LinkedHashMap(completedMap)
@@ -170,7 +167,7 @@ public class StreamParser internal constructor(private val library: Library) {
         }
         var tailName: String? = null
         if (tail != null && pendingText.endsWith(tail) && !occursEarlier(pendingText.substring(0, pendingText.length - tail.length), tail)) tailName = tail
-        return Parser.buildResult(all, closed.wasIncomplete, log.count + stmts.size, lib,
+        return Parser.buildResult(all, closed.wasIncomplete, lib,
             if (tailName != null) PartialRef(tailName, pendingStmts) else null)
     }
 

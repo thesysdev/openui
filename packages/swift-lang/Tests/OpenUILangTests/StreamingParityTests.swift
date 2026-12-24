@@ -9,16 +9,11 @@ import Foundation
 import XCTest
 
 final class StreamingParityTests: XCTestCase {
-    /// Programs known to differ from lang-core, each with the difference. In both, lang-core's streamed
-    /// result differs from its own one-shot parse (`createParser().parse`) of the same text, and the Swift
-    /// stream returns the one-shot result. The test fails if one of them stops differing.
+    /// The test fails if a listed difference disappears or a new one appears.
     static let knownDifferences: [String: String] = [
         // "x = [1)\nr": lang-core's stream says incomplete false once a statement follows the mismatched
         // closer (its one-shot parse, and Swift, say true).
         "mismatched-closer-then-statement": "meta.incomplete after a mismatched closer",
-        // "a = 1\na = 2\n": lang-core's stream counts both definitions of `a` (statementCount 2; its
-        // one-shot parse, and Swift, count 1).
-        "redefined": "meta.statementCount counts a redefined name twice",
     ]
 
     func testEveryPrefixOfEveryProgramMatchesLangCore() throws {
