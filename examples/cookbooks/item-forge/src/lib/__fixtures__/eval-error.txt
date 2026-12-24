@@ -1,0 +1,1 @@
+error: line 1 col 27: unknown function 'nope' (see `bob spec`)

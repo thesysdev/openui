@@ -57,6 +57,7 @@ through `openui create --example <name>`.
 | [Conversational analytics](./cookbooks/conversational-analytics) | Formula 1 lap-time analysis with OpenUI Gateway, streamed charts, and visible tool calls                               | [Walkthrough](https://www.openui.com/cookbooks/conversational-analytics) |
 | [Document comparison](./cookbooks/document-comparison)           | Annual-report comparison with retrieval, page-cited evidence, and a customized Agent Interface                         | [Walkthrough](https://www.openui.com/cookbooks/document-comparison)      |
 | [Booking assistant](./cookbooks/booking-assistant)               | Adaptive booking forms prefilled from a request, live hotel search through an MCP server, and a summary before booking | [Walkthrough](https://www.openui.com/cookbooks/booking-assistant)        |
+| [Item forge](./cookbooks/item-forge)                             | 3D game-prop authoring through Bob's MCP server, a custom artifact renderer, and a three.js panel                      | [Walkthrough](https://www.openui.com/cookbooks/item-forge)               |
 
 ### Design systems
 
