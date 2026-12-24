@@ -12,6 +12,7 @@ import {
   useFormName,
   useFormValidation,
   useGetFieldValue,
+  useIsStreaming,
   useStateField,
   useTriggerAction,
   type ParsedRule,
@@ -52,6 +53,10 @@ const sends = (plan: unknown) => {
 /** What a Form's send adds to its stored values; a check that fails stops the send. */
 export type FormEntry = {
   fields: Set<{ name: string; value: () => unknown }>;
+  /** $variables bound by fields shown so far, so a wizard's last step sends the earlier ones. */
+  bound: Set<string>;
+  /** The value each field last showed, so a wizard's last step sends the earlier ones. */
+  last: Map<string, unknown>;
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
@@ -65,14 +70,24 @@ export function useField<T>(name: string, value: T) {
   const shown = useRef(value);
   shown.current = value;
   const { isReactive } = field;
+  // A name still streaming in may be cut short, or be another $variable's.
+  const streaming = useIsStreaming();
+  const target = !streaming && isReactiveAssign(value) ? value.target : undefined;
   useBrowserLayoutEffect(() => {
+    if (target) entry?.bound.add(target);
     if (!entry || isReactive) return;
     const item = { name, value: () => shown.current };
     entry.fields.add(item);
     return () => {
       entry.fields.delete(item);
     };
-  }, [entry, name, isReactive]);
+  }, [entry, name, isReactive, target]);
+  const keys = keysOf(useGetFieldValue(), useFormName());
+  useBrowserLayoutEffect(() => {
+    if (!entry || isReactive || streaming) return;
+    // For one render a relabelled field still has its old name, which it no longer holds.
+    if ([...keys.values()].some((key) => key.held === name)) entry.last.set(name, value);
+  });
   return field;
 }
 
@@ -175,16 +190,35 @@ export function useRunAction() {
       lastSend.current = { at: now, sent };
     }
     const steps = (plan as { steps?: Step[] } | undefined)?.steps;
+    // Read at each step that sends or opens a link: a form's own values, and nothing of another form's.
+    const formState =
+      entry && formName
+        ? (stored: Record<string, unknown> | undefined) => {
+            if (steps?.some(writes)) flushSync(() => {});
+            const own = { ...(stored?.[formName] as Record<string, unknown> | undefined) };
+            for (const { name, value } of entry.fields)
+              if (!Object.hasOwn(own, name) && value() != null) own[name] = { value: value() };
+            const mounted = new Set([...entry.fields].map(({ name }) => name));
+            for (const [name, value] of entry.last)
+              if (!mounted.has(name) && !Object.hasOwn(own, name) && value != null)
+                own[name] = { value };
+            // $variables stay at the top level, where initialState restores them from.
+            const variables: Record<string, unknown> = {};
+            for (const name of new Set([...entry.bound, ...entry.variables()]))
+              variables[name] = getFieldValue(undefined, name);
+            return { ...variables, [formName]: own };
+          }
+        : undefined;
     const first = steps?.findIndex(sendsOn) ?? -1;
     if ((form || entry) && first > 0 && steps!.slice(0, first).some(writes)) {
       // An earlier @Set or @Reset may empty a required field: check again before the send.
-      void trigger(message, formName, { steps: steps!.slice(0, first) } as Plan);
+      void trigger(message, formName, { steps: steps!.slice(0, first) } as Plan, formState);
       flushSync(() => {});
       if (!valid()) return;
-      void trigger(message, formName, { steps: steps!.slice(first) } as Plan);
+      void trigger(message, formName, { steps: steps!.slice(first) } as Plan, formState);
       return;
     }
-    void trigger(message, formName, plan as Plan);
+    void trigger(message, formName, plan as Plan, formState);
   };
 }
 

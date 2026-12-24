@@ -325,13 +325,20 @@ export function useOpenUIState(
       userMessage: string,
       formName?: string,
       action?: ActionPlan | { type?: string; params?: Record<string, any> },
+      formState?: (
+        stored: Record<string, unknown> | undefined,
+      ) => Record<string, unknown> | undefined,
     ) => {
       if (bundleBlocked) return;
+      const payload = () => {
+        const stored = getFormPayload(formName);
+        return formState ? formState(stored) : stored;
+      };
       const { onAction: handler } = propsRef.current;
 
       // Legacy action config path (v0.1 compat) — { type?, params? }
       if (action && !("steps" in action)) {
-        const formPayload = getFormPayload(formName);
+        const formPayload = payload();
         const actionType = action.type || BuiltinActionType.ContinueConversation;
         // Only a real call delivers a custom action; a legacy object cannot pose as one
         if (schema.actions && Object.prototype.hasOwnProperty.call(schema.actions, actionType))
@@ -376,7 +383,7 @@ export function useOpenUIState(
                 type: BuiltinActionType.ContinueConversation,
                 params: step.context !== undefined ? { context: step.context } : {},
                 humanFriendlyMessage: step.message,
-                formState: getFormPayload(formName),
+                formState: payload(),
                 formName,
               });
               break;
@@ -385,7 +392,7 @@ export function useOpenUIState(
                 type: BuiltinActionType.OpenUrl,
                 params: { url: step.url },
                 humanFriendlyMessage: "",
-                formState: getFormPayload(formName),
+                formState: payload(),
                 formName,
               });
               break;
@@ -394,7 +401,7 @@ export function useOpenUIState(
                 type: step.name,
                 params: step.params,
                 humanFriendlyMessage: "",
-                formState: getFormPayload(formName),
+                formState: payload(),
                 formName,
               });
               break;
@@ -424,7 +431,7 @@ export function useOpenUIState(
         type: BuiltinActionType.ContinueConversation,
         params: {},
         humanFriendlyMessage: userMessage,
-        formState: getFormPayload(formName),
+        formState: payload(),
         formName,
       });
     },
