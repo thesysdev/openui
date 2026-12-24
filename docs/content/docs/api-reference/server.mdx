@@ -568,12 +568,12 @@ See [Create a dashboard](/docs/dashboards/create).
 
 #### Data tools
 
-| Field         | Description                                                                                                                |
-| :------------ | :------------------------------------------------------------------------------------------------------------------------- |
-| `description` | What the tool returns and when to use it.                                                                                  |
-| `parameters`  | A JSON Schema for the arguments.                                                                                           |
-| `output`      | An example result. The model plans its queries from its shape. It's never shown as data.                                   |
-| `execute`     | `(args, context, { signal })`, which returns JSON data. `signal` aborts when the request ends or the time budget runs out. |
+| Field         | Description                                                                                                                     |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------------ |
+| `description` | What the tool returns and when to use it.                                                                                       |
+| `parameters`  | A JSON Schema for the arguments.                                                                                                |
+| `output`      | An example result. The model plans its queries from its shape. It's never shown as data.                                        |
+| `execute`     | `(args, context, { signal })`, which returns JSON data. `signal` aborts when the call is cancelled or the time budget runs out. |
 
 See [Connect data](/docs/dashboards/create/connect-data).
 
@@ -605,12 +605,12 @@ interface Dashboard<Context extends ExecutionContext> {
   create(
     params: { title: string; prompt: string },
     context: Context,
-    options?: { signal?: AbortSignal; stream?: boolean },
+    options?: DashboardBuildOptions & { stream?: boolean },
   ): Promise<string>; // AsyncIterable<string> with { stream: true }
   edit(
     params: { id: string; prompt: string },
     context: Context,
-    options?: { signal?: AbortSignal; stream?: boolean },
+    options?: DashboardBuildOptions & { stream?: boolean },
   ): Promise<string>; // AsyncIterable<string> with { stream: true }
   get(
     params: { id: string },
@@ -619,7 +619,7 @@ interface Dashboard<Context extends ExecutionContext> {
   ): Promise<CloudArtifact>;
   tools(
     context: Context,
-    options?: { stream?: boolean; signal?: AbortSignal },
+    options?: DashboardBuildOptions & { stream?: boolean },
   ): Promise<Record<"create_dashboard" | "edit_dashboard" | "get_dashboard", DashboardTool>>; // DashboardStreamTool with { stream: true }
   interpreter: {
     execute(
@@ -630,6 +630,11 @@ interface Dashboard<Context extends ExecutionContext> {
   };
 }
 
+interface DashboardBuildOptions {
+  signal?: AbortSignal;
+  waitUntil?: (task: Promise<unknown>) => void;
+}
+
 interface ExecutionContext {
   userId: string;
   groupIds?: string[];
@@ -637,6 +642,7 @@ interface ExecutionContext {
 ```
 
 - **`create` and `edit`** run the model's tool rounds, typically 20 to 45 seconds, and then the generation. Once the dashboard is saved or failed, they resolve with a message saying which: return it from your tool as is, and pass it to `LiveArtifactRenderer` as `response`. A new dashboard refused when its build starts, for no credits or an unknown model, resolves the same way: "Couldn't create the dashboard: …" with the reason. Other refusals, such as a bad key, an edit conflict or an edit without credits, throw `OpenUIApiError`. A missing or blank `title` (on create) or `prompt` throws `invalid_input` at once, as does a context without a `userId`. With `{ stream: true }`, they also yield a message once the dashboard has an id, so the renderer shows the build at once: return the last one.
+- `signal` stops waiting for a build, which carries on, so a closed tab doesn't lose the dashboard. `waitUntil` gets the build's promise, for hosts that freeze after the response. See [Stop a build](/docs/dashboards/add-to-your-agent#stop-a-build).
 - `prompt` is all the dashboard model sees, so include any data it needs. A new dashboard is the user's alone until it's shared. Its owner can edit it, and so can anyone it's shared with for editing.
 - **`get`** reads a dashboard the user can open. Give the model its `name` and `content`, or the renderer its `id`.
 - **`tools`** returns the three tools your agent needs, with descriptions tuned for models. Each is `{ name, description, inputSchema, execute }`, and `inputSchema` is both a JSON Schema and a Standard Schema. The AI SDK takes the record as is; for LangChain, map each to `tool(t.execute, { name: t.name, description: t.description, schema: t.inputSchema })`. With `stream: true`, each `execute` is an async generator function: it yields its messages and returns the last, which the model reads. Create and edit yield each message as `create` with `stream: true` does, and get yields its one result. Use it with frameworks that support tool streaming, such as the AI SDK and LangChain (LangGraph's `tools` stream mode): they pass each message on, so the renderer shows the build at once. Leave it off for frameworks that expect `execute` to return the result. `signal` cancels every call, as well as the framework's own signal. A failed build, or a new one refused when it starts, returns its "Couldn't…" message for the model to pass on, as `create` does. Other refusals throw OpenUI Cloud's `OpenUIApiError` as is.

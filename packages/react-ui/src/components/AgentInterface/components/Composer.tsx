@@ -5,6 +5,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useLayoutContext } from "../../../context/LayoutContext";
 import { useAutoFocus } from "../../../hooks/useAutoFocus";
 import { useComposerState } from "../../../hooks/useComposerState";
+import { useStopMessage } from "../../../hooks/useStopMessage";
 import { IconButton } from "../../IconButton";
 import { shouldSubmitOnEnter } from "../_shared/utils/composerKeyboard";
 
@@ -16,7 +17,7 @@ export interface ComposerProps {
 export const Composer = ({ className, placeholder = "Ask anything..." }: ComposerProps) => {
   const { textContent, setTextContent } = useComposerState();
   const processMessage = useThread((s) => s.processMessage);
-  const cancelMessage = useThread((s) => s.cancelMessage);
+  const stopMessage = useStopMessage();
   const isRunning = useThread((s) => s.isRunning);
   const isLoadingMessages = useThread((s) => s.isLoadingMessages);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -96,7 +97,7 @@ export const Composer = ({ className, placeholder = "Ask anything..." }: Compose
         />
         <div className="openui-agent-thread-composer__action-bar">
           <IconButton
-            onClick={isRunning ? cancelMessage : handleSubmit}
+            onClick={isRunning ? stopMessage : handleSubmit}
             icon={isRunning ? <Square size="1em" fill="currentColor" /> : <ArrowUp size="1em" />}
             size="small"
             variant="primary"

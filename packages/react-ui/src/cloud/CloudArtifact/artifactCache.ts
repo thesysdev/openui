@@ -98,10 +98,12 @@ export class ArtifactCache {
 
   /**
    * What an open renderer's stream learned reaches the lists: a rename or an
-   * access change, and a `not-found` once the artifact is deleted or unshared.
+   * access change, and a `not-found` once the artifact is deleted or unshared,
+   * or its first build was stopped.
    */
   syncStream: ArtifactStreamWatcher = (id, before, after) => {
-    if (after.error?.code === "not-found" && before.error?.code !== "not-found") {
+    const isGone = (stream: typeof after) => stream.isStopped || stream.error?.code === "not-found";
+    if (isGone(after) && !isGone(before)) {
       this.evict(id);
       return;
     }

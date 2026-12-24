@@ -94,6 +94,7 @@ export function Preview({ title, description, kind, className, children }: Previ
         className={clsx(styles.preview, names.preview, className)}
         onClick={state.isOpen ? state.close : state.open}
         aria-expanded={state.isOpen}
+        disabled={state.isStopped}
       >
         <span className={clsx(styles.previewText, names.previewText)}>
           <PreviewTitle />
@@ -105,7 +106,7 @@ export function Preview({ title, description, kind, className, children }: Previ
             <PreviewLoader />
             <PreviewError />
             {/* Loaded: Ready, or Updated for a few seconds after an edit lands. */}
-            {!state.isLoading && !state.error && (
+            {!state.isLoading && !state.isStopped && !state.error && (
               <span className={clsx(styles.tag, styles.tagSuccess, names.tag)} role="status">
                 <span className={clsx(styles.dot, styles.dotSuccess)} aria-hidden />
                 {state.justUpdated ? "Updated" : "Ready"}
@@ -159,10 +160,20 @@ export interface LoaderProps {
   children?: ReactNode;
 }
 
-/** The card's status tag while the artifact loads: Building, Updating or Loading data. */
+/**
+ * The card's status tag while the artifact loads: Building, Updating or Loading data. After its
+ * first build was stopped, it says Stopped.
+ */
 export function PreviewLoader({ label, children }: LoaderProps) {
   const inside = useInRegion("preview");
   const state = useArtifactRenderer();
+  if (inside && state.isStopped) {
+    return (
+      <span className={clsx(styles.tag, styles.tagNeutral, names.tag)} role="status">
+        Stopped
+      </span>
+    );
+  }
   if (!inside || !state.isLoading || state.error) return null;
   if (children !== undefined) return <>{children}</>;
   const text =

@@ -320,6 +320,11 @@ export function ArtifactRendererRoot({
     cache && id ? () => cache.isDeleted(id) : notDeleted,
     notDeleted,
   );
+  // Standalone, there's no card to say "Stopped", so it reads as deleted.
+  const isStopped = preview && !!stream.isStopped;
+  useEffect(() => {
+    if (isStopped) close();
+  }, [isStopped, close]);
   const cachedTitle = useCachedField(cache, id, "title");
   const cachedIsOwner = useCachedField(cache, id, "isOwner");
   const cachedIsEditable = useCachedField(cache, id, "isEditable");
@@ -383,13 +388,14 @@ export function ArtifactRendererRoot({
   // ── Errors and retry ──
   // The artifact's own error is the stream's, as is, so it keeps its identity
   // across renders. It wins over a failed data tool.
-  const artifactError = noResponse
-    ? null
-    : !id && !ownStorage
-      ? NO_ID_ERROR
-      : isDeleted
-        ? DELETED_ERROR
-        : stream.error;
+  const artifactError =
+    noResponse || isStopped
+      ? null
+      : !id && !ownStorage
+        ? NO_ID_ERROR
+        : isDeleted || stream.isStopped
+          ? DELETED_ERROR
+          : stream.error;
   // Without a program there's no `Renderer`: the failure is the previous artifact's.
   const error = artifactError ?? (stream.program ? failedCall : null);
 
@@ -450,7 +456,7 @@ export function ArtifactRendererRoot({
   const isPending = useBuildPending({
     noResponse,
     hasContent: !!program,
-    failed: artifactError !== null,
+    failed: isStopped || artifactError !== null,
     isStreaming: stream.isStreaming,
     hasStep: stream.step !== undefined,
   });
@@ -471,6 +477,7 @@ export function ArtifactRendererRoot({
     isEditable: cachedIsEditable ?? stream.isEditable,
     isPending,
     isStreaming,
+    isStopped,
     isFetching,
     isLoading,
     step: stream.step,
