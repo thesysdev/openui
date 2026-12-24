@@ -48,6 +48,8 @@ export const Form = defineComponent({
     const entry = useMemo<FormEntry>(
       () => ({
         fields: new Set(),
+        bound: new Set(),
+        last: new Map(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
         submits: new Set(),

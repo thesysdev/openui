@@ -24,11 +24,15 @@ export interface OpenUIContextValue {
    * - ActionPlan (v0.5): runs steps sequentially (Run, Set, ToAssistant, OpenUrl)
    * - Legacy action config (v0.1): { type?: string, params?: Record<string, any> }
    * - Nothing: fires ContinueConversation with the label
+   * `formState`, if given, shapes the payload each sending step carries, read at that step.
    */
   triggerAction: (
     userMessage: string,
     formName?: string,
     action?: ActionPlan | { type?: string; params?: Record<string, any> },
+    formState?: (
+      stored: Record<string, unknown> | undefined,
+    ) => Record<string, unknown> | undefined,
   ) => void | Promise<void>;
 
   /** Whether the LLM is currently streaming content. */
