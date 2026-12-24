@@ -101,7 +101,7 @@ The parts of a chat turn, in the order your route uses them: the system prompt, 
 
 ### System prompt
 
-Builds the system message that turns on OpenUI generation in the Gateway: OpenUI Cloud's config block for your library, then `instructions` after it.
+Builds the system message that turns on OpenUI generation: the full prompt for your library, the same text you would send to any model provider. The Gateway reads your library from it.
 
 ```python title="app/main.py"
 import json
@@ -113,7 +113,7 @@ from openui_server import generate_system_prompt
 gateway = OpenAI(api_key=os.environ["THESYS_API_KEY"], base_url="https://api.thesys.dev/v1")
 
 with open("openui.spec.json") as spec:
-    system_prompt = generate_system_prompt(cloud=True, library=json.load(spec))
+    system_prompt = generate_system_prompt(library=json.load(spec))
 
 completion = gateway.chat.completions.create(
     model="openai/gpt-5.5",
@@ -128,17 +128,14 @@ completion = gateway.chat.completions.create(
 ```python
 generate_system_prompt(
     *,
-    cloud: Literal[True],
-    library: Mapping[str, Any] | None = None,     # the spec from `openui generate --spec`
-    prompt_options: PromptOptions | None = None,  # examples, preamble, additional_rules
-    instructions: str | None = None,              # prose after the config block
+    library: Mapping[str, Any],                        # the spec from `openui generate --spec`, with its prompt options
+    prompt_options: SystemPromptOptions | None = None, # override the spec's options, key by key
+    instructions: str | None = None,                   # your own instructions, after the prompt
 ) -> str
 ```
 
-- It returns the same text as `generateSystemPrompt({ cloud: true, ... })` in `@openuidev/server`.
-- Without `library`, the Gateway uses its built-in chat library. `prompt_options` needs a library.
-- Only the Gateway's prompt: `cloud=False` raises `ValueError`. For a prompt you send to your own model, run `openui generate`, which writes it next to the spec.
-- Raises `ValueError` for an invalid library, with every issue, or for `prompt_options` without a library.
+- It returns the same text as `generateSystemPrompt({ library, ... })` in `@openuidev/server`.
+- Raises `ValueError` for an invalid library.
 
 ### Search
 
@@ -694,16 +691,17 @@ def error_response(error: Exception) -> JSONResponse:
 
 ## Exports
 
-| Export                                                 | Description                                   |
-| :----------------------------------------------------- | :-------------------------------------------- |
-| `OpenUIClient`, `AsyncOpenUIClient`                    | The clients                                   |
-| `generate_system_prompt`                               | The Gateway's [system prompt](#system-prompt) |
-| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard`           |
-| `OpenUIApiError`, `ToolExecutionError`, `AutofixError` | The [error classes](#errors)                  |
+| Export                                                 | Description                         |
+| :----------------------------------------------------- | :---------------------------------- |
+| `OpenUIClient`, `AsyncOpenUIClient`                    | The clients                         |
+| `generate_system_prompt`                               | The [system prompt](#system-prompt) |
+| `DataTool`, `McpConfig`                                | What you pass to `define_dashboard` |
+| `OpenUIApiError`, `ToolExecutionError`, `AutofixError` | The [error classes](#errors)        |
 
 Types:
 
 - **Client:** `FrontendToken`, `Page`.
+- **System prompt:** `SystemPromptOptions`, `PromptOptions`, `ToolSpec`, `ToolAnnotations`.
 - **Search:** `Search`, `AsyncSearch`, `SearchResponse`, `WebSearchResult`, `ImageSearchResult`, `SearchTool`, `AsyncSearchTool`.
 - **Autofix:** `ChatAutofix`, `AsyncChatAutofix`, `Autofix`, `AsyncAutofix`, `AutofixStream`, `AsyncAutofixStream`, `AutofixResult`, `AutofixDiagnostic`.
 - **Conversations:** `Conversation`, `ConversationItem`, `ConversationItemInput`, `ConversationItemStatus`.

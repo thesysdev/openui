@@ -8,25 +8,21 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from typing import (
-    TYPE_CHECKING,
     Any,
     Literal,
-    TypedDict,
     cast,
+    overload,
 )
 
-if TYPE_CHECKING:
-    pass
 from .http import json_text
-
-
-class PromptOptions(TypedDict, total=False):
-    """Extends the prompt built from your library."""
-
-    examples: list[str]
-    preamble: str
-    additional_rules: list[str]
-
+from .prompt import (
+    PromptOptions as PromptOptions,
+)
+from .prompt import (
+    SystemPromptOptions,
+    generate_prompt,
+    normalize_prompt_options,
+)
 
 CONFIG_MARKER = "]]>openui:config\n"
 
@@ -57,6 +53,40 @@ def _collect_ref_issues(node: Any, path: str, defs: set[str], issues: list[str])
     for key, value in node.items():
         if key != "$ref":
             _collect_ref_issues(value, f"{path}/{key}", defs, issues)
+
+
+def _validate_component_groups(library: Mapping[str, Any], names: set[str]) -> list[str]:
+    raw_groups = library.get("componentGroups")
+    if raw_groups is None:
+        return []
+    if not isinstance(raw_groups, list):
+        return [
+            "componentGroups must be an array of"
+            " {name: string, components: string[], notes?: string[]}."
+        ]
+    issues: list[str] = []
+    for group in raw_groups:
+        notes = group.get("notes") if isinstance(group, Mapping) else None
+        if (
+            not isinstance(group, Mapping)
+            or not isinstance(group.get("name"), str)
+            or not isinstance(group.get("components"), list)
+            or (
+                notes is not None
+                and (not isinstance(notes, list) or any(not isinstance(n, str) for n in notes))
+            )
+        ):
+            issues.append(
+                "Each componentGroups entry must be"
+                " {name: string, components: string[], notes?: string[]}."
+            )
+            continue
+        issues += [
+            f'Component group "{group["name"]}" references unknown component "{component}".'
+            for component in group["components"]
+            if not isinstance(component, str) or component not in names
+        ]
+    return issues
 
 
 def validate_chat_library(library: Any) -> list[str]:
@@ -104,22 +134,7 @@ def validate_chat_library(library: Any) -> list[str]:
                 ]
         _collect_ref_issues(properties, f"{path}/properties", names, issues)
 
-    for group in library.get("componentGroups") or []:
-        if (
-            not isinstance(group, Mapping)
-            or not isinstance(group.get("name"), str)
-            or not isinstance(group.get("components"), list)
-        ):
-            issues.append(
-                "Each componentGroups entry must be"
-                " {name: string, components: string[], notes?: string[]}."
-            )
-            continue
-        issues += [
-            f'Component group "{group["name"]}" references unknown component "{component}".'
-            for component in group["components"]
-            if not isinstance(component, str) or component not in names
-        ]
+    issues += _validate_component_groups(library, names)
     return issues
 
 
@@ -184,32 +199,83 @@ def config_block(config: Mapping[str, Any]) -> str:
     return CONFIG_MARKER + json_text(config)
 
 
+@overload
+def generate_system_prompt(
+    *,
+    library: Mapping[str, Any],
+    prompt_options: SystemPromptOptions | PromptOptions | None = None,
+    instructions: str | None = None,
+    cloud: Literal[False] = False,
+) -> str: ...
+
+
+@overload
 def generate_system_prompt(
     *,
     cloud: Literal[True],
     library: Mapping[str, Any] | None = None,
     prompt_options: PromptOptions | None = None,
     instructions: str | None = None,
-) -> str:
-    """The system prompt for OpenUI Cloud: its config block for your library spec, or for Cloud's
-    built-in chat library without one, then `instructions` after it. Raises ValueError for an
-    invalid library, or `prompt_options` without a library.
+) -> str: ...
 
-    Only Cloud's prompt: for a prompt you send to your own model, run `openui generate`, which
-    writes it next to the library spec."""
-    if cloud is not True:
+
+def generate_system_prompt(
+    *,
+    library: Mapping[str, Any] | None = None,
+    prompt_options: SystemPromptOptions | PromptOptions | None = None,
+    instructions: str | None = None,
+    cloud: bool = False,
+) -> str:
+    """Render the full openui-lang system prompt for your library spec, or OpenUI Cloud's
+    deprecated config block when `cloud=True`.
+
+    Prompt options inside `library` (as `openui generate --spec` writes them) are used too;
+    `prompt_options` overrides them key by key. `instructions` is appended after the prompt."""
+    if cloud is True:
+        if library is not None:
+            config = cloud_config(library, prompt_options)
+        elif _cloud_prompt_options(prompt_options):
+            raise ValueError(
+                "[generateSystemPrompt] prompt_options requires a library: the built-in library"
+                " ignores it."
+            )
+        else:
+            config = {"libraryVersion": CLOUD_CHAT_LIBRARY_VERSION}
+        block = config_block(config)
+        return f"{block}\n{instructions}" if instructions else block
+
+    if library is None:
+        raise ValueError("[generateSystemPrompt] library is required.")
+    if not isinstance(library, Mapping) or not isinstance(library.get("components"), Mapping):
         raise ValueError(
-            "openui-server builds only OpenUI Cloud's prompt: pass cloud=True. For your own model,"
-            " run `openui generate`, which writes the prompt next to the library spec."
+            "[generateSystemPrompt] Invalid library: library must be an object with a"
+            " components map."
         )
-    if library is not None:
-        config = cloud_config(library, prompt_options)
-    elif _cloud_prompt_options(prompt_options):
-        raise ValueError(
-            "[generateSystemPrompt] prompt_options requires a library: the built-in library"
-            " ignores it."
-        )
-    else:
-        config = {"libraryVersion": CLOUD_CHAT_LIBRARY_VERSION}
-    block = config_block(config)
-    return f"{block}\n{instructions}" if instructions else block
+    components = library["components"]
+    for name, comp in components.items():
+        if not isinstance(comp, Mapping):
+            raise ValueError(
+                f'[generateSystemPrompt] Invalid library: component "{name}" must be an object.'
+            )
+    root = library.get("root")
+    if root is not None:
+        if not isinstance(root, str) or not root:
+            raise ValueError(
+                "[generateSystemPrompt] Invalid library: root, when present, must be a"
+                " non-empty string."
+            )
+        if root not in components:
+            raise ValueError(
+                f'[generateSystemPrompt] Invalid library: Root component "{root}" was not found'
+                " in components."
+            )
+    group_issues = _validate_component_groups(library, set(components))
+    if group_issues:
+        raise ValueError(f"[generateSystemPrompt] Invalid library: {' '.join(group_issues)}")
+    spec_opts = library.get("promptOptions")
+    from_spec = normalize_prompt_options(spec_opts if isinstance(spec_opts, Mapping) else None)
+    from_option = normalize_prompt_options(prompt_options)
+    base = {key: value for key, value in library.items() if key != "promptOptions"}
+    merged = {**base, **from_spec, **from_option}
+    prompt = generate_prompt(merged)
+    return f"{prompt}\n\n{instructions}" if instructions else prompt

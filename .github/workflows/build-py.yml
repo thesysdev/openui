@@ -5,19 +5,49 @@ on:
     branches: [main]
     paths:
       - "packages/py-server/**"
+      - "packages/lang-core/src/parser/prompt.ts"
+      - "packages/lang-core/src/parser/builtins.ts"
+      - "packages/lang-core/src/signature.ts"
+      - "templates/openui-cloud/src/generated/spec.json"
       - "scripts/sync-python-version.mjs"
+      - "scripts/sync-python-prompt-parity.mjs"
       - ".github/workflows/build-py.yml"
   pull_request:
     branches: [main]
     paths:
       - "packages/py-server/**"
+      - "packages/lang-core/src/parser/prompt.ts"
+      - "packages/lang-core/src/parser/builtins.ts"
+      - "packages/lang-core/src/signature.ts"
+      - "templates/openui-cloud/src/generated/spec.json"
       - "scripts/sync-python-version.mjs"
+      - "scripts/sync-python-prompt-parity.mjs"
       - ".github/workflows/build-py.yml"
 
 permissions:
   contents: read
 
 jobs:
+  prompt-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: v24.22.1
+          cache: pnpm
+          cache-dependency-path: "pnpm-lock.yaml"
+
+      - name: Install @openuidev/lang-core
+        run: pnpm install --filter @openuidev/lang-core... --frozen-lockfile
+
+      - name: Build @openuidev/lang-core
+        run: pnpm --filter @openuidev/lang-core build
+
+      - name: Prompt parity fixtures match TypeScript
+        run: node scripts/sync-python-prompt-parity.mjs --check
+
   build:
     runs-on: ubuntu-latest
     strategy:
