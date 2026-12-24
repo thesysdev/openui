@@ -14,6 +14,10 @@ export interface RawStmt {
   end?: number;
 }
 
+function isHexDigit(c: string): boolean {
+  return (c >= "0" && c <= "9") || (c >= "a" && c <= "f") || (c >= "A" && c <= "F");
+}
+
 /**
  * Auto-close unclosed strings and brackets so that partial/streaming input
  * can be parsed without syntax errors.
@@ -22,12 +26,30 @@ export function autoClose(input: string): { text: string; wasIncomplete: boolean
   const stack: string[] = [];
   let inStr: false | '"' | "'" = false;
   let esc = false;
+  let unicodeEscapeStart = -1;
+  let unicodeHexCount = 0;
 
   for (let i = 0; i < input.length; i++) {
     const c = input[i];
     if (esc) {
       esc = false;
+      if (inStr === '"' && c === "u") {
+        unicodeEscapeStart = i - 1;
+        unicodeHexCount = 0;
+      }
       continue;
+    }
+    if (unicodeEscapeStart !== -1) {
+      if (isHexDigit(c)) {
+        unicodeHexCount++;
+        if (unicodeHexCount === 4) {
+          unicodeEscapeStart = -1;
+          unicodeHexCount = 0;
+        }
+        continue;
+      }
+      unicodeEscapeStart = -1;
+      unicodeHexCount = 0;
     }
     if (c === "\\" && inStr) {
       esc = true;
@@ -53,6 +75,7 @@ export function autoClose(input: string): { text: string; wasIncomplete: boolean
   let out = input;
   if (inStr) {
     if (esc) out += "\\";
+    else if (inStr === '"' && unicodeEscapeStart !== -1) out = out.slice(0, unicodeEscapeStart);
     out += inStr; // close with matching quote
   }
   for (let j = stack.length - 1; j >= 0; j--)
