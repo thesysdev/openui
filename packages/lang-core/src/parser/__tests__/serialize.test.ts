@@ -5,7 +5,7 @@ import { createLibrary, defineAction, defineComponent, defineFunction } from "..
 import { action } from "../builtins";
 import { mergeStatements } from "../merge";
 import { createParser, parse } from "../parser";
-import { jsonToOpenUI } from "../serialize";
+import { jsonToOpenUI, serializeASTNode } from "../serialize";
 import type { ElementNode, ParamMap } from "../types";
 
 // ── Fake library for tests ──────────────────────────────────────────────────
@@ -518,6 +518,48 @@ describe("jsonToOpenUI", () => {
   // ── Round-trip tests ───────────────────────────────────────────────────
 
   describe("round-trip", () => {
+    it.each([
+      "first-name",
+      "display name",
+      "",
+      'a"b',
+      "path\\name",
+      "line\nbreak",
+      "trailing\n",
+      "中文",
+      "123",
+      "nested.key",
+      "$name",
+      "cash$value",
+      "true",
+      "false",
+      "null",
+      "01",
+      "1e3",
+      "valid_key2",
+      "Title",
+    ])("preserves the object key %j in props and state", (key) => {
+      const rows = [{ nested: { [key]: "value" } }];
+      const input = `root = Table([], ${JSON.stringify(rows)})\n$data = ${JSON.stringify(rows)}`;
+      const result = parse(input, schema);
+      expect(result.root?.props.rows).toEqual(rows);
+      expect(result.stateDeclarations.$data).toEqual(rows);
+
+      const serialized = jsonToOpenUI(result.root!, library, {
+        stateDeclarations: result.stateDeclarations,
+      });
+      const reparsed = parse(serialized, schema);
+      expect(reparsed.root?.props.rows).toEqual(rows);
+      expect(reparsed.stateDeclarations.$data).toEqual(rows);
+
+      const serializedAST = serializeASTNode(
+        { k: "Obj", entries: [[key, { k: "Str", v: "value" }]] },
+        new Map(),
+      );
+      const parsedAST = parse(`root = Table([], [${serializedAST}])`, schema);
+      expect(parsedAST.root?.props.rows).toEqual([{ [key]: "value" }]);
+    });
+
     it("round-trips a simple component", () => {
       const { result1, result2 } = roundTrip('root = Title("Hello")');
       expect(stripDynamic(result2.root!)).toEqual(stripDynamic(result1.root!));
