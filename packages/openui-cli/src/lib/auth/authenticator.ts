@@ -21,8 +21,16 @@ export interface AuthResult {
 
 const SUCCESS_HTML = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed in</title><style>:root{--bg:oklch(0.97 0 89.876);--card:oklch(1 0 89.876);--fg:oklch(0 0 0);--fg2:oklch(0 0 0/.5);--line:oklch(0 0 0/.06);--shadow:0 4px 6px -2px oklch(0 0 0/.025),0 2px 2px -2px oklch(0 0 0/.05)}@media(prefers-color-scheme:dark){:root{--bg:#0b0b0f;--card:oklch(0.269 0 89.876);--fg:oklch(1 0 89.876);--fg2:oklch(1 0 89.876/.5);--line:oklch(1 0 89.876/.12);--shadow:0 4px 10px oklch(0 0 0/.5)}}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--fg);font-family:"Inter","Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:32px;text-align:center}.mark{width:48px;height:48px;margin:0 auto 20px;border-radius:999px;display:grid;place-items:center}.mark svg{width:24px;height:24px;stroke-width:2.25;fill:none;stroke-linecap:round;stroke-linejoin:round}h1{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:-.01em}p{margin:0;font-size:14px;line-height:1.55;color:var(--fg2)}.detail{margin-top:16px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);text-align:left;word-break:break-word}.next{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg)}.mark{background:oklch(0.627 0.17 149.214/.10)}.mark svg{stroke:oklch(0.627 0.17 149.214)}@media(prefers-color-scheme:dark){.mark{background:oklch(0.627 0.17 149.214/.18)}}</style></head><body><main class="card"><div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><h1>Signed in</h1><p>Your OpenUI Cloud API key has been created.</p><div class="next">You can close this tab and return to your terminal.</div></main></body></html>`;
 
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
 const errorHtml = (msg: string) =>
-  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in failed</title><style>:root{--bg:oklch(0.97 0 89.876);--card:oklch(1 0 89.876);--fg:oklch(0 0 0);--fg2:oklch(0 0 0/.5);--line:oklch(0 0 0/.06);--shadow:0 4px 6px -2px oklch(0 0 0/.025),0 2px 2px -2px oklch(0 0 0/.05)}@media(prefers-color-scheme:dark){:root{--bg:#0b0b0f;--card:oklch(0.269 0 89.876);--fg:oklch(1 0 89.876);--fg2:oklch(1 0 89.876/.5);--line:oklch(1 0 89.876/.12);--shadow:0 4px 10px oklch(0 0 0/.5)}}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--fg);font-family:"Inter","Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:32px;text-align:center}.mark{width:48px;height:48px;margin:0 auto 20px;border-radius:999px;display:grid;place-items:center}.mark svg{width:24px;height:24px;stroke-width:2.25;fill:none;stroke-linecap:round;stroke-linejoin:round}h1{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:-.01em}p{margin:0;font-size:14px;line-height:1.55;color:var(--fg2)}.detail{margin-top:16px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);text-align:left;word-break:break-word}.next{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg)}.mark{background:oklch(0.577 0.215 27.325/.10)}.mark svg{stroke:oklch(0.577 0.215 27.325)}@media(prefers-color-scheme:dark){.mark{background:oklch(0.577 0.215 27.325/.18)}}</style></head><body><main class="card"><div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg></div><h1>Sign-in failed</h1><p>Your key was not created.</p><div class="detail">${msg}</div><div class="next">Return to your terminal and run <code>openui create</code> again.</div></main></body></html>`;
+  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in failed</title><style>:root{--bg:oklch(0.97 0 89.876);--card:oklch(1 0 89.876);--fg:oklch(0 0 0);--fg2:oklch(0 0 0/.5);--line:oklch(0 0 0/.06);--shadow:0 4px 6px -2px oklch(0 0 0/.025),0 2px 2px -2px oklch(0 0 0/.05)}@media(prefers-color-scheme:dark){:root{--bg:#0b0b0f;--card:oklch(0.269 0 89.876);--fg:oklch(1 0 89.876);--fg2:oklch(1 0 89.876/.5);--line:oklch(1 0 89.876/.12);--shadow:0 4px 10px oklch(0 0 0/.5)}}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--fg);font-family:"Inter","Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:32px;text-align:center}.mark{width:48px;height:48px;margin:0 auto 20px;border-radius:999px;display:grid;place-items:center}.mark svg{width:24px;height:24px;stroke-width:2.25;fill:none;stroke-linecap:round;stroke-linejoin:round}h1{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:-.01em}p{margin:0;font-size:14px;line-height:1.55;color:var(--fg2)}.detail{margin-top:16px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);text-align:left;word-break:break-word}.next{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg)}.mark{background:oklch(0.577 0.215 27.325/.10)}.mark svg{stroke:oklch(0.577 0.215 27.325)}@media(prefers-color-scheme:dark){.mark{background:oklch(0.577 0.215 27.325/.18)}}</style></head><body><main class="card"><div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg></div><h1>Sign-in failed</h1><p>Your key was not created.</p><div class="detail">${escapeHtml(msg)}</div><div class="next">Return to your terminal and run <code>openui create</code> again.</div></main></body></html>`;
 
 /** OAuth 2.0 + PKCE via a local loopback callback. ESM-only deps load via dynamic import(). */
 export class Authenticator {
@@ -61,8 +69,10 @@ export class Authenticator {
   }
 
   private async handleBrowserAuth(codeChallenge: string): Promise<AuthResult> {
-    const { authorizationCodeGrant, buildAuthorizationUrl } = await import("openid-client");
+    const { authorizationCodeGrant, buildAuthorizationUrl, randomState } =
+      await import("openid-client");
     const { default: open } = await import("open");
+    const expectedState = randomState();
 
     return new Promise<AuthResult>((resolve, reject) => {
       let settled = false;
@@ -89,6 +99,7 @@ export class Authenticator {
           }
           const tokens = await authorizationCodeGrant(this.clientConfig, callbackUrl, {
             pkceCodeVerifier: this.codeVerifier,
+            expectedState,
           });
           let userInfo: Record<string, unknown> | undefined;
           try {
@@ -117,7 +128,7 @@ export class Authenticator {
 
       server.on("error", (error) => finish(() => reject(error)));
 
-      server.listen(0, async () => {
+      server.listen(0, "127.0.0.1", async () => {
         const address = server.address();
         if (!address || typeof address === "string") {
           finish(() => reject(new Error("Failed to bind a local callback port.")));
@@ -129,6 +140,7 @@ export class Authenticator {
           scope: this.config.scopes.join(" "),
           code_challenge: codeChallenge,
           code_challenge_method: "S256",
+          state: expectedState,
         }).toString();
 
         console.info("\n🌐 Opening your browser to sign in to Thesys…");
