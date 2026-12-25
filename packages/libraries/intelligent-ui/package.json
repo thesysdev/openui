@@ -23,6 +23,7 @@
   ],
   "scripts": {
     "build": "tsdown",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint:check": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
@@ -32,7 +33,7 @@
     "check:attw": "attw --pack . --ignore-rules no-resolution",
     "prepare": "pnpm run build",
     "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
-    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck && pnpm run test"
   },
   "dependencies": {
     "@openuidev/lang-core": "workspace:>=1.4.0",
@@ -51,8 +52,10 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "vitest": "^4.0.18",
     "zod": "catalog:"
   },
   "keywords": [

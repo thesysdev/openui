@@ -10,6 +10,12 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect } from "react";
 import type { Library } from "./library";
 
+/** The whole page as a sending step finds it: every stored value, and the parsed program. */
+export interface PageState {
+  values: Record<string, unknown>;
+  program: ParseResult | null;
+}
+
 export interface OpenUIContextValue {
   /** The active component library (schema + renderers). */
   library: Library;
@@ -32,6 +38,7 @@ export interface OpenUIContextValue {
     action?: ActionPlan | { type?: string; params?: Record<string, any> },
     formState?: (
       stored: Record<string, unknown> | undefined,
+      page: PageState,
     ) => Record<string, unknown> | undefined,
   ) => void | Promise<void>;
 

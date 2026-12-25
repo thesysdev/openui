@@ -19,7 +19,7 @@ import {
 } from "@openuidev/lang-core";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import type { OpenUIContextValue } from "../context";
+import type { OpenUIContextValue, PageState } from "../context";
 import type { Library } from "../library";
 import { parseResponseBundle } from "../responseBundle";
 import { useOpenUIErrors } from "./useOpenUIErrors";
@@ -327,12 +327,14 @@ export function useOpenUIState(
       action?: ActionPlan | { type?: string; params?: Record<string, any> },
       formState?: (
         stored: Record<string, unknown> | undefined,
+        page: PageState,
       ) => Record<string, unknown> | undefined,
     ) => {
       if (bundleBlocked) return;
       const payload = () => {
         const stored = getFormPayload(formName);
-        return formState ? formState(stored) : stored;
+        if (!formState) return stored;
+        return formState(stored, { values: store.getSnapshot(), program: resultRef.current });
       };
       const { onAction: handler } = propsRef.current;
 

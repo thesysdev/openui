@@ -45,16 +45,17 @@ export const Form = defineComponent({
     const validation = useCreateFormValidation();
     const children = useRef(content);
     children.current = content;
+    // A new name is a new form, even when React reuses this one for it.
     const entry = useMemo<FormEntry>(
       () => ({
         fields: new Set(),
-        bound: new Set(),
-        last: new Map(),
+        previous: new Map(),
         variables: () => [...writtenVariables(children.current)],
         checks: new Set(),
         submits: new Set(),
       }),
-      [],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [name],
     );
     return (
       <FormValidationContext.Provider value={validation}>
