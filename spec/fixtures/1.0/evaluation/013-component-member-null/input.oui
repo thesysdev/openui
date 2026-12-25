@@ -1,0 +1,4 @@
+root = Stack([Table([c1])])
+card = Card("x")
+cards = [card, Card("y")]
+c1 = Col("m", [card.title, card.typeName, card.props, card["props"], cards.typeName])
