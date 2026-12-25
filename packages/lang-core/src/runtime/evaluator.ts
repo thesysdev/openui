@@ -481,10 +481,19 @@ function evaluateLazyStep(name: string, args: ASTNode[]): ActionStep | null {
   }
 }
 
+/** The name an `@Each` binds: `"r"` or `r`. */
+function loopVariable(arg: ASTNode | undefined): string | null {
+  return arg?.k === "Ref" ? arg.n : arg?.k === "Str" ? arg.v : null;
+}
+
 /**
  * Substitute all Ref(varName) nodes in an AST tree with a literal value.
  * This pre-resolves loop variables so deferred expressions (like Action steps)
  * don't lose scope when evaluated later at click time.
+ *
+ * An inner `@Each` that binds the same name shadows it (spec section 3.5), so only that loop's
+ * array is substituted. Statements are inlined before evaluation, so the two loops are often
+ * written far apart: `free = @Each(cells, "i", ...)`, read inside `@Each(rows, "i", ...)`.
  */
 function substituteRef(node: ASTNode, varName: string, value: unknown): ASTNode {
   switch (node.k) {
@@ -537,6 +546,9 @@ function substituteRef(node: ASTNode, varName: string, value: unknown): ASTNode 
       };
     case "Comp": {
       const sub = (a: ASTNode) => substituteRef(a, varName, value);
+      if (node.name === "Each" && loopVariable(node.args[1]) === varName) {
+        return { ...node, args: node.args.map((a, i) => (i === 0 ? sub(a) : a)) };
+      }
       const result = { ...node, args: node.args.map(sub) };
       if (node.mappedProps) result.mappedProps = mapValues(node.mappedProps, sub);
       return result;
@@ -576,8 +588,7 @@ function evaluateLazyBuiltin(
     const arr = evaluate(args[0], context);
     if (!Array.isArray(arr)) return [];
 
-    const varName =
-      args[1].k === "Ref" ? args[1].n : args[1].k === "Str" ? (args[1] as any).v : null;
+    const varName = loopVariable(args[1]);
     if (!varName) return [];
     const template = args[2];
 
