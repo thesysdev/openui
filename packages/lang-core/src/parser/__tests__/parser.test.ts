@@ -288,6 +288,48 @@ root = Title("hello")
   });
 });
 
+// ── multi-line ternary boundaries (parse vs stream) ─────────────────────────
+
+// Spec section 1.4: the batch parser, the streaming parser and the edit merge
+// agree on statement boundaries. A `?` or `:` line continues a ternary even when
+// characters the lexer drops come before it (a no-break space from a model, a
+// zero-width space, a stray `;`).
+describe("multi-line ternary boundaries", () => {
+  const program = (lead: string) => `root = $on\n  ${lead}? Title("on")\n  ${lead}: Title("off")\n`;
+  const leads = [
+    ["no-break space", "\u00a0"],
+    ["zero-width space", "\u200b"],
+    ["control character", "\u0001"],
+    ["semicolon", ";"],
+  ];
+
+  it.each(leads)("parse() continues the statement past a %s", (_name, lead) => {
+    const result = parse(program(lead), schema);
+    expect(result.rootExpression?.k).toBe("Ternary");
+    expect(result.meta.errors).toEqual([]);
+  });
+
+  it.each(leads)("the stream matches parse() past a %s, in one chunk", (_name, lead) => {
+    const text = program(lead);
+    expect(createStreamParser(schema).set(text, true)).toEqual(parse(text, schema));
+  });
+
+  it.each(leads)("the stream matches parse() past a %s, a character at a time", (_name, lead) => {
+    const text = program(lead);
+    const sp = createStreamParser(schema);
+    for (const ch of text) sp.push(ch);
+    expect(sp.getResult(true)).toEqual(parse(text, schema));
+  });
+
+  it("waits for the next line's first token before ending a statement", () => {
+    const sp = createStreamParser(schema);
+    // Only a zero-width space has arrived on the next line: the boundary is not known yet.
+    sp.push("root = $on\n  \u200b");
+    sp.push('? Title("on")\n  : Title("off")\n');
+    expect(sp.getResult(true)).toEqual(parse(program("\u200b"), schema));
+  });
+});
+
 // ── redefined statement IDs (parse vs stream) ───────────────────────────────
 
 describe("redefined statement IDs", () => {
