@@ -6,7 +6,7 @@
       "apiKey": "$THESYS_API_KEY",
       "models": [
         {
-          "id": "google/gemini-3.6-flash-free",
+          "id": "google/gemini-3.6-flash",
           "name": "Gemini 3.6 Flash (OpenUI Cloud)",
           "contextWindow": 1048576,
           "maxTokens": 16384
