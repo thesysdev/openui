@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { OVERLAYS_DIR } from "../../commands/create/lib/overlays";
+import { copyIntoDir } from "../copy-into-dir";
 
 export function shouldCopyTemplatePath(templateDir: string, src: string): boolean {
   const rel = path.relative(templateDir, src);
@@ -24,9 +25,6 @@ export function restoreDotfiles(projectDir: string) {
 }
 
 export function copyTemplate(templateDir: string, targetDir: string): void {
-  fs.cpSync(templateDir, targetDir, {
-    recursive: true,
-    filter: (src) => shouldCopyTemplatePath(templateDir, src),
-  });
+  copyIntoDir(templateDir, targetDir, (src) => shouldCopyTemplatePath(templateDir, src));
   restoreDotfiles(targetDir);
 }
