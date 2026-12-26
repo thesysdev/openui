@@ -57,6 +57,15 @@ class StatementCollector {
 
 // ─── AST node serializer ─────────────────────────────────────────────────────
 
+/**
+ * An object key or member field, quoted unless the parser reads the bare token as the same string.
+ * Bare `first-name` is a subtraction, `true` reads as the key `?`, and `$name` drops its `$`.
+ */
+function serializeKey(key: string): string {
+  const bare = /^[A-Za-z_]\w*$/.test(key) && !["true", "false", "null"].includes(key);
+  return bare ? key : JSON.stringify(key);
+}
+
 /** `calls` are the library's call names (built-ins, functions, actions), written with `@`. */
 export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallDef>): string {
   switch (node.k) {
@@ -80,10 +89,7 @@ export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallD
       return (
         "{" +
         node.entries
-          .map(
-            ([k, v]) =>
-              `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${serializeASTNode(v, calls)}`,
-          )
+          .map(([k, v]) => `${serializeKey(k)}: ${serializeASTNode(v, calls)}`)
           .join(", ") +
         "}"
       );
@@ -98,7 +104,7 @@ export function serializeASTNode(node: ASTNode, calls: ReadonlyMap<string, CallD
       // A ternary inside a branch reads more easily in parens.
       return `${operand(node.cond, 2, calls)} ? ${operand(node.then, 2, calls)} : ${operand(node.else, 2, calls)}`;
     case "Member":
-      return `${operand(node.obj, 9, calls)}.${node.field}`;
+      return `${operand(node.obj, 9, calls)}.${serializeKey(node.field)}`;
     case "Index":
       return `${operand(node.obj, 9, calls)}[${serializeASTNode(node.index, calls)}]`;
     case "Assign":

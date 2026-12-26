@@ -536,6 +536,35 @@ describe("jsonToOpenUI", () => {
     });
   });
 
+  // A member field accepts the same tokens as an object key (spec section 1.5).
+  describe("member fields", () => {
+    const fields = ["first-name", "a b", "", 'a"b', "имя", "true", "null", "$name", "0", "0.1"];
+
+    it.each(fields)("keeps the field %j of a reference", (field) => {
+      const { result1, result2 } = roundTrip(`root = Title($user.${JSON.stringify(field)})`);
+      expect(result1.root!.props.text).toMatchObject({ k: "Member", field });
+      expect(result2.root!.props).toEqual(result1.root!.props);
+    });
+
+    it.each(fields)("keeps the field %j of an inlined object", (field) => {
+      const key = JSON.stringify(field);
+      const { result1, result2 } = roundTrip(`root = Title(user.${key})\nuser = {${key}: "Ada"}`);
+      expect(result1.root!.props.text).toMatchObject({ obj: { entries: [[field, {}]] }, field });
+      expect(result2.root!.props).toEqual(result1.root!.props);
+    });
+
+    it("keeps two numeric fields in a row apart", () => {
+      const { result1, result2 } = roundTrip('root = Title($user."0"."1")');
+      expect(result2.root!.props).toEqual(result1.root!.props);
+    });
+
+    it("writes identifier fields without quotes", () => {
+      expect(roundTrip("root = Title($user.name.Title)").serialized).toBe(
+        "root = Title($user.name.Title)",
+      );
+    });
+  });
+
   // ── Integration with mergeStatements ───────────────────────────────────
 
   describe("mergeStatements integration", () => {
