@@ -48,6 +48,16 @@ export function finite(value: number): number {
   return value;
 }
 
+export function minMax(values: number[]): { min: number; max: number } {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of values) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  return { min, max };
+}
+
 export function toNum(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "string" && value.trim() !== "") {
@@ -72,9 +82,9 @@ export function aggregate(rows: unknown[], field: string | undefined, how: Agg):
     case "avg":
       return values.reduce((a, b) => a + b, 0) / values.length;
     case "min":
-      return Math.min(...values);
+      return minMax(values).min;
     case "max":
-      return Math.max(...values);
+      return minMax(values).max;
   }
 }
 
