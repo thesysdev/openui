@@ -89,7 +89,8 @@ _BUILTIN_FUNCTION_LINES: tuple[str, ...] = (
     '@Sort(array: any[], field: string, direction?: "asc" | "desc") → any[] — '
     'Sort array by field. Direction: "asc" (default) or "desc"',
     '@Filter(array: any[], field: string, operator: "==" | "!=" | ">" | "<" | ">=" | "<="'
-    ' | "contains", value: any) → any[] — Filter array by field value',
+    ' | "contains", value: any) → any[] — Filter array by field value. '
+    ">, <, >=, <= compare as numbers: a date or other text counts as 0",
     "@Round(number: number | number[], decimals?: number) → number | number[] — "
     "Round to N decimal places (default 0)",
     "@Abs(number: number | number[]) → number | number[] — Absolute value",

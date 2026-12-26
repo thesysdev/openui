@@ -106,7 +106,7 @@ Use @-prefixed built-in functions (@Count, @Sum, @Avg, @Min, @Max, @Round) on da
 @Min(numbers: number[]) → number — Minimum value in array
 @Max(numbers: number[]) → number — Maximum value in array
 @Sort(array: any[], field: string, direction?: "asc" | "desc") → any[] — Sort array by field. Direction: "asc" (default) or "desc"
-@Filter(array: any[], field: string, operator: "==" | "!=" | ">" | "<" | ">=" | "<=" | "contains", value: any) → any[] — Filter array by field value
+@Filter(array: any[], field: string, operator: "==" | "!=" | ">" | "<" | ">=" | "<=" | "contains", value: any) → any[] — Filter array by field value. >, <, >=, <= compare as numbers: a date or other text counts as 0
 @Round(number: number | number[], decimals?: number) → number | number[] — Round to N decimal places (default 0)
 @Abs(number: number | number[]) → number | number[] — Absolute value
 @Floor(number: number | number[]) → number | number[] — Round down to nearest integer

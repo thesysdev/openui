@@ -69,6 +69,11 @@ describe("generateSystemPrompt — self-hosted", () => {
     expect(prompt).not.toContain("Query");
     expect(prompt).not.toContain("Col(");
   });
+
+  it("says that @Filter orders numbers only", () => {
+    const prompt = generateSystemPrompt({ library: spec, promptOptions: { bindings: true } });
+    expect(prompt).toMatch(/^@Filter\(.*compare as numbers: a date or other text counts as 0$/m);
+  });
 });
 
 describe("generateSystemPrompt({ cloud: true }) — sentinel", () => {

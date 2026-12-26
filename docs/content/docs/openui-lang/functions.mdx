@@ -87,6 +87,8 @@ The system prompt lists the built-ins when `toolCalls` or `bindings` is enabled,
 sorted = @Sort(tickets.rows, "created", "desc")
 ```
 
+In `@Filter`, `>`, `<`, `>=`, and `<=` compare as numbers. A date or other text counts as `0`, so `@Filter(rows, "created", ">=", "2026-07-01")` keeps every row whose `created` is an ISO date. Filter by date in the query, or add a [custom function](#custom-functions).
+
 Nesting `@Count` and `@Filter` is the main pattern for KPI cards:
 
 ```text
