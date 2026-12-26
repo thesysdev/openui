@@ -82,7 +82,7 @@ function gcUnreachable(
  * Returns the merged program as a string.
  */
 export function mergeStatements(existing: string, patch: string, rootId = "root"): string {
-  const existingStmts = parseStatements(existing);
+  const existingStmts = parseStatements(stripFences(existing));
   const patchStmts = parseStatements(stripFences(patch));
 
   if (!existingStmts.length) {
