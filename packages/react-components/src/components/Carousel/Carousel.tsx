@@ -269,6 +269,7 @@ export const CarouselPrevious = forwardRef<
         shape="square"
         variant="secondary"
         size="small"
+        aria-label="Previous slide"
         onClick={() => scroll("left")}
         style={style}
         {...props}
@@ -292,6 +293,7 @@ export const CarouselNext = forwardRef<HTMLButtonElement, React.ComponentProps<t
           shape="square"
           variant="secondary"
           size="small"
+          aria-label="Next slide"
           onClick={() => scroll("right")}
           style={style}
           {...props}
