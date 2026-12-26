@@ -8,6 +8,7 @@ import {
   groups,
   list,
   MAX_ITEMS,
+  minMax,
   numbers,
   read,
   toNum,
@@ -252,8 +253,10 @@ export const Histogram = defineFunction({
     const values = finiteOnly(raw);
     const n = Math.trunc(bins);
     if (n < 1 || n > 500) throw new Error("bins must be from 1 to 500");
-    const lo = min ?? (values.length ? Math.min(...values) : 0);
-    let hi = max ?? (values.length ? Math.max(...values) : 1);
+    const bounds =
+      values.length && (min === undefined || max === undefined) ? minMax(values) : undefined;
+    const lo = min ?? bounds?.min ?? 0;
+    let hi = max ?? bounds?.max ?? 1;
     if (hi <= lo) hi = lo + 1;
     const width = (hi - lo) / n;
     const decimals = Math.max(0, 1 - Math.floor(Math.log10(width)));
