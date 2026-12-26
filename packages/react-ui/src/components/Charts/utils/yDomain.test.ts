@@ -89,6 +89,49 @@ describe("computeYDomain (the shared scale/axis-width domain)", () => {
     expect(computeYDomain([], keys, false)).toEqual([0, 0]);
     expect(computeYDomain([{ m: "Jan", a: "oops" }], ["a"], false)).toEqual([0, 0]);
   });
+
+  it("ignores non-finite values instead of leaking them into the domain", () => {
+    expect(
+      computeYDomain(
+        [
+          { x: "a", y: 10 },
+          { x: "b", y: Infinity },
+        ],
+        ["y"],
+        false,
+      ),
+    ).toEqual([0, 10]);
+    expect(
+      computeYDomain(
+        [
+          { x: "a", y: -10 },
+          { x: "b", y: -Infinity },
+        ],
+        ["y"],
+        false,
+      ),
+    ).toEqual([-10, 0]);
+    expect(computeYDomain([{ x: "a", y: "Infinity" }], ["y"], false)).toEqual([0, 0]);
+  });
+
+  it("ignores non-finite values in the stacked domain", () => {
+    const data = [
+      { x: "a", y: 10, z: Infinity },
+      { x: "b", y: 5, z: 2 },
+    ];
+    expect(computeYDomain(data, ["y", "z"], true, "sign")).toEqual([0, 10]);
+    expect(computeYDomain(data, ["y", "z"], true, "none")).toEqual([0, 10]);
+
+    const negative = [
+      { x: "a", y: -10, z: -Infinity },
+      { x: "b", y: -5, z: -2 },
+    ];
+    expect(computeYDomain(negative, ["y", "z"], true, "sign")).toEqual([-10, 0]);
+    expect(computeYDomain(negative, ["y", "z"], true, "none")).toEqual([-10, 0]);
+    expect(computeYDomain([{ x: "a", y: "Infinity", z: "Infinity" }], ["y", "z"], true)).toEqual([
+      0, 0,
+    ]);
+  });
 });
 
 describe("stackOffsetDivergingZeroPreserving (the rendered stack offset)", () => {

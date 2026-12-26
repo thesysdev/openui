@@ -54,7 +54,7 @@ export const computeYDomain = (
       let positiveSum = 0;
       let negativeSum = 0;
       for (const key of dataKeys) {
-        const value = Number(row[key]) || 0;
+        const value = toChartNumber(row[key]) ?? 0;
         if (value >= 0) positiveSum += value;
         else negativeSum += value;
       }
@@ -65,7 +65,7 @@ export const computeYDomain = (
         let positiveSum = 0;
         let negativeSum = 0;
         for (const key of slot) {
-          const value = slot.length === 1 ? Number(row[key]) || 0 : (toChartNumber(row[key]) ?? 0);
+          const value = toChartNumber(row[key]) ?? 0;
           if (value >= 0) positiveSum += value;
           else negativeSum += value;
         }
@@ -74,7 +74,7 @@ export const computeYDomain = (
       }
     } else {
       for (const key of dataKeys) {
-        const value = Number(row[key]) || 0;
+        const value = toChartNumber(row[key]) ?? 0;
         if (value > max) max = value;
         if (value < min) min = value;
       }
