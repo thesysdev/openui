@@ -138,6 +138,64 @@ describe("createChatStore", () => {
       expect(store.getState().threadError).toBe(error);
       expect(store.getState().isLoadingMessages).toBe(false);
     });
+
+    it("ignores a slower load for a thread that is no longer selected", async () => {
+      let resolveT1!: (messages: Message[]) => void;
+      const t2Messages = [makeMessage("t2-m1")];
+      const getMessages = vi.fn((threadId: string) =>
+        threadId === "t1"
+          ? new Promise<Message[]>((resolve) => (resolveT1 = resolve))
+          : Promise.resolve(t2Messages),
+      );
+
+      const store = makeStore({ getMessages });
+      store.getState().selectThread("t1");
+      store.getState().selectThread("t2");
+      await flushPromises();
+      expect(store.getState().messages).toEqual(t2Messages);
+
+      resolveT1([makeMessage("t1-m1")]);
+      await flushPromises();
+
+      expect(store.getState().selectedThreadId).toBe("t2");
+      expect(store.getState().messages).toEqual(t2Messages);
+      expect(store.getState().isLoadingMessages).toBe(false);
+    });
+
+    it("ignores a failed load for a thread that is no longer selected", async () => {
+      let rejectT1!: (error: Error) => void;
+      const getMessages = vi.fn((threadId: string) =>
+        threadId === "t1"
+          ? new Promise<Message[]>((_, reject) => (rejectT1 = reject))
+          : Promise.resolve([]),
+      );
+
+      const store = makeStore({ getMessages });
+      store.getState().selectThread("t1");
+      store.getState().selectThread("t2");
+      await flushPromises();
+
+      rejectT1(new Error("t1 failed"));
+      await flushPromises();
+
+      expect(store.getState().threadError).toBeNull();
+    });
+
+    it("keeps a new thread empty when the previous thread's load finishes", async () => {
+      let resolveT1!: (messages: Message[]) => void;
+      const getMessages = vi.fn(() => new Promise<Message[]>((resolve) => (resolveT1 = resolve)));
+
+      const store = makeStore({ getMessages });
+      store.getState().selectThread("t1");
+      store.getState().switchToNewThread();
+
+      resolveT1([makeMessage("t1-m1")]);
+      await flushPromises();
+
+      expect(store.getState().selectedThreadId).toBeNull();
+      expect(store.getState().messages).toEqual([]);
+      expect(store.getState().isLoadingMessages).toBe(false);
+    });
   });
 
   describe("switchToNewThread", () => {

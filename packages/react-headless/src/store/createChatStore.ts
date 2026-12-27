@@ -82,6 +82,7 @@ export const createChatStore = (configRef: React.RefObject<CreateChatStoreConfig
         set({
           selectedThreadId: null,
           messages: [],
+          isLoadingMessages: false,
           threadError: null,
           executingToolCallIds: new Set<string>(),
         });
@@ -104,10 +105,17 @@ export const createChatStore = (configRef: React.RefObject<CreateChatStoreConfig
           threadError: null,
           executingToolCallIds: new Set<string>(),
         });
+        // Another thread (or a new one) may be selected by the time this load
+        // settles; its result then belongs to nobody and must not be shown.
+        const isCurrent = () => get().selectedThreadId === threadId;
         threadStorage
           .getMessages(threadId)
-          .then((messages) => set({ messages, isLoadingMessages: false }))
-          .catch((e) => set({ threadError: e, isLoadingMessages: false }));
+          .then((messages) => {
+            if (isCurrent()) set({ messages, isLoadingMessages: false });
+          })
+          .catch((e) => {
+            if (isCurrent()) set({ threadError: e, isLoadingMessages: false });
+          });
       },
 
       updateThread: (thread: Thread) => {
