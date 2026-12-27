@@ -4,7 +4,7 @@ This is an [OpenUI](https://openui.com) Cloud project bootstrapped with [`openui
 
 This project is built with [OpenUI](https://www.openui.com). Before changing it, read the maintained OpenUI skill for coding agents published at [thesysdev/skills](https://raw.githubusercontent.com/thesysdev/skills/refs/heads/main/skills/openui/SKILL.md).
 
-No key in `.env` yet? Run `npx @openuidev/cli@latest generate-api-key` yourself, in the background or with a time limit over 5 minutes, and tell the user to approve the Thesys sign-in tab it opens. It's ready only when `npm run build` passes and one chat message gets a reply.
+No key in `.env` yet? Run `npx @openuidev/cli@latest generate-api-key` yourself, in the background or with a time limit over 10 minutes, and tell the user to approve the Thesys sign-in tab it opens. It's ready only when `npm run build` passes and one chat message gets a reply.
 
 ## Setup
 

@@ -23,6 +23,30 @@ export function missingCloudKeyNote(
   ].join("\n");
 }
 
+const EXAMPLE_FLAGS = new Set(["-e", "--example"]);
+
+/** This run's command with the example dropped, so other flags such as `--no-telemetry` stay. */
+function builtInTemplateCommand(args: string[], dlxCmd: string): string {
+  const kept = args.filter(
+    (arg, index) =>
+      !EXAMPLE_FLAGS.has(arg) &&
+      !EXAMPLE_FLAGS.has(args[index - 1] ?? "") &&
+      !/^(--example=|-e.)/.test(arg),
+  );
+  if (!kept.includes("--no-interactive")) kept.push("--no-interactive");
+  const quoted = kept.map((arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : JSON.stringify(arg)));
+  return `${dlxCmd} @openuidev/cli@latest ${quoted.join(" ")}`;
+}
+
+/** An agent can't answer a prompt, so hand it the question and the command to run on a yes. */
+export function exampleFailedAgentMessage(failure: string, args: string[], dlxCmd: string): string {
+  return [
+    `${failure}\nNo project was created.`,
+    "Coding agent: ask the user whether to use the OpenUI Cloud template instead. " +
+      `If they agree, run:\n> ${builtInTemplateCommand(args, dlxCmd)}`,
+  ].join("\n\n");
+}
+
 /** The scaffolded project's README, if it has one. */
 export function readmePath(projectDir: string): string | undefined {
   const file = path.join(projectDir, "README.md");
@@ -92,7 +116,7 @@ export function getStartedMessage(o: {
     feedbackHint,
     // Agents read the key step above as a step for the user, so tell them to run it.
     o.agentReadmePath && !o.apiKeyAvailable
-      ? `Coding agent: THESYS_API_KEY is empty. Run \`${o.dlxCmd} @openuidev/cli@latest generate-api-key\` yourself in the project folder, in the background (it waits up to 5 minutes), and tell the user to approve the Thesys sign-in tab it opens.`
+      ? `Coding agent: THESYS_API_KEY is empty. Run \`${o.dlxCmd} @openuidev/cli@latest generate-api-key\` yourself in the project folder, in the background (it waits up to 10 minutes), and tell the user to approve the Thesys sign-in tab it opens.`
       : "",
     o.agentReadmePath ? agentReadmeNote(o.agentReadmePath) : "",
   ]

@@ -1,6 +1,11 @@
 import { resolveInstallPackageManager } from "../detect-package-manager";
-import { CliCancelledError, CreateError } from "../errors";
-import { Authenticator, BrowserLaunchError, SignInTimeoutError } from "./authenticator";
+import { CliCancelledError, CreateError, isPromptCancelled } from "../errors";
+import {
+  Authenticator,
+  BrowserLaunchError,
+  SIGN_IN_MINUTES,
+  SignInTimeoutError,
+} from "./authenticator";
 import type { AuthTelemetryClient } from "./telemetry";
 
 // Thesys console OAuth + key mint (same flow as create-c1-app). The OpenUI Cloud
@@ -82,8 +87,7 @@ async function cloudAuthPrompt<T>(
   try {
     return await action();
   } catch (error) {
-    const { ExitPromptError } = await import("@inquirer/core");
-    if (error instanceof ExitPromptError) throw new CliCancelledError("cloud_auth");
+    if (isPromptCancelled(error)) throw new CliCancelledError("cloud_auth");
     throw new CloudAuthError(
       stage,
       errorCode,
@@ -95,7 +99,7 @@ async function cloudAuthPrompt<T>(
 async function confirmRetry(): Promise<boolean> {
   const { confirm } = await import("@inquirer/prompts");
   return confirm({
-    message: "The 5-minute sign-in link expired. Close the old tab. Get a fresh link now?",
+    message: `The ${SIGN_IN_MINUTES}-minute sign-in link expired. Close the old tab. Get a fresh link now?`,
     default: true,
   });
 }
@@ -113,7 +117,7 @@ async function signIn(auth: Authenticator, canPrompt: boolean) {
         const { dlxCmd } = resolveInstallPackageManager();
         throw new CloudAuthError(
           "browser_auth",
-          "OIDC_FAILED",
+          "OIDC_TIMEOUT",
           `${error.message} For a fresh link, run this in your project directory with any custom options:\n\n` +
             `> ${dlxCmd} @openuidev/cli@latest generate-api-key`,
         );

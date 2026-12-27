@@ -42,7 +42,7 @@ function uniqueOverlays(templates: CatalogTemplate[]): CatalogOverlay[] {
 async function loadCreateHelpText(): Promise<string> {
   const sections: string[] = [];
   try {
-    const templates = await loadTemplatesCatalog();
+    const { templates } = await loadTemplatesCatalog();
     sections.push(
       formatSection(
         "Backend frameworks:",

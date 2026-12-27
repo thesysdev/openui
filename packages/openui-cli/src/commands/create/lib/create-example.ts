@@ -1,7 +1,12 @@
 import * as path from "node:path";
 
 import type { PackageManager } from "../../../lib/detect-package-manager";
-import { CliCancelledError, cliErrorProperties, CreateError } from "../../../lib/errors";
+import {
+  CliCancelledError,
+  cliErrorProperties,
+  CreateError,
+  isPromptCancelled,
+} from "../../../lib/errors";
 import { writeAgentsGuide } from "../../../lib/scaffold";
 import { withSpinner } from "../../../lib/spinner";
 import type { CreateAppOptions, EnvResult } from "./create-types";
@@ -103,6 +108,7 @@ export async function runCreateExample(params: {
       err instanceof Error ? err.message : String(err),
       properties.error_class,
       properties.error_code,
+      err instanceof CreateError ? err.errorMetadata : {},
     );
   }
   tel.trackScaffoldSucceeded({ example: example.name });
@@ -267,8 +273,7 @@ async function promptForProviderKey(envKey: string): Promise<string | null> {
     ).trim();
     return apiKey || null;
   } catch (error) {
-    const { ExitPromptError } = await import("@inquirer/core");
-    if (error instanceof ExitPromptError) {
+    if (isPromptCancelled(error)) {
       throw new CliCancelledError("environment_resolution");
     }
     throw error;

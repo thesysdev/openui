@@ -1,6 +1,10 @@
-import { fetchSourceFile } from "../../../lib/checkout";
-import { CreateError } from "../../../lib/errors";
-import type { RetryAttemptInfo } from "../../../lib/retry";
+import {
+  BUNDLED_FALLBACK_LIMITS,
+  fetchSourceFile,
+  readBundledFile,
+  withBundledFallback,
+} from "../../../lib/checkout";
+import { CreateError, type CliErrorProperties } from "../../../lib/errors";
 
 export const TEMPLATES_CATALOG_PATH = "templates/templates.json";
 
@@ -62,14 +66,20 @@ function parseTemplatesCatalog(raw: string): CatalogTemplate[] {
   return parsed.templates.map(parseTemplate);
 }
 
-/** Prefetch the template catalog from GitHub. */
-export async function loadTemplatesCatalog(
-  opts: {
-    onRetry?: (info: RetryAttemptInfo) => void;
-  } = {},
-): Promise<CatalogTemplate[]> {
-  const { content } = await fetchSourceFile(TEMPLATES_CATALOG_PATH, { onRetry: opts.onRetry });
-  return parseTemplatesCatalog(content);
+export function bundledTemplatesCatalog(): CatalogTemplate[] {
+  return parseTemplatesCatalog(readBundledFile(TEMPLATES_CATALOG_PATH));
+}
+
+/** The template catalog from GitHub, or the bundled one when that fails. */
+export async function loadTemplatesCatalog(): Promise<{
+  templates: CatalogTemplate[];
+  downloadFailure?: CliErrorProperties;
+}> {
+  const { value: templates, downloadFailure } = await withBundledFallback(async () => {
+    const { content } = await fetchSourceFile(TEMPLATES_CATALOG_PATH, BUNDLED_FALLBACK_LIMITS);
+    return parseTemplatesCatalog(content);
+  }, bundledTemplatesCatalog);
+  return { templates, downloadFailure };
 }
 
 export function findCatalogTemplate(templates: CatalogTemplate[], key: string): CatalogTemplate {

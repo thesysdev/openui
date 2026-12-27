@@ -1,10 +1,8 @@
 import * as fs from "node:fs";
 
-import { localSourceDir } from "../../lib/checkout";
 import type { CliContext } from "../../lib/context";
 import { resolveInstallPackageManager } from "../../lib/detect-package-manager";
 import { cliErrorProperties, CreateError } from "../../lib/errors";
-import { ensureGitAvailable } from "../../lib/git-preflight";
 import { applyScaffoldFiles, resolveTemplateSource, writeAgentsGuide } from "../../lib/scaffold";
 import { withSpinner } from "../../lib/spinner";
 import { runCreateExample } from "./lib/create-example";
@@ -13,8 +11,11 @@ import { runDevServer } from "./lib/dev-server";
 import { buildAppId, cloudEnvVars, resolveCloudEnv, writeEnv } from "./lib/env";
 import { installProjectDependencies, resolveInstallInvocation } from "./lib/install";
 import { getStartedMessage, readmePath } from "./lib/messages";
+import { isDownloadError, offerBuiltInTemplate } from "./lib/offer-template";
 import type { TemplateOverlay } from "./lib/overlays";
 import {
+  bundledTemplateSelection,
+  DEFAULT_BACKEND_FRAMEWORK,
   loadCreateCatalog,
   resolveCreateSelection,
   resolveImmediate,
@@ -38,7 +39,6 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
     immediate_arg: options.immediate,
   });
 
-  if (!localSourceDir()) await ensureGitAvailable();
   const sourceRetryReporter = tel.reportNetworkRetry("source_checkout");
   const catalogStartedAt = Date.now();
   const catalog = await loadCreateCatalog({
@@ -47,40 +47,71 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
     interactive,
     onRetry: sourceRetryReporter,
   });
-  tel.trackCatalogLoaded({ duration_ms: Date.now() - catalogStartedAt });
+  let selection = catalog.selection;
+  if (selection || !catalog.examplesError) {
+    tel.trackCatalogLoaded(
+      { duration_ms: Date.now() - catalogStartedAt },
+      selection?.downloadFailure,
+    );
+  }
   const { name, targetDir, dir } = await resolveProjectIdentity(options.name, interactive, tel);
   tel.trackProjectNameSelected({
     name_source:
       dir === "." ? "current_dir" : options.name ? "arg" : interactive ? "prompt" : "default",
   });
 
-  const selected = await resolveCreateSelection({
-    backendFramework: options.backendFramework,
-    example: options.example,
-    examples: catalog.examples,
-    overlays: catalog.templateEntry?.overlays ?? [],
-    interactive,
-  });
-  if (selected.kind === "example") {
-    await runCreateExample({
-      options,
+  let backendFramework = DEFAULT_BACKEND_FRAMEWORK;
+  const offerTemplate = async (err: unknown, example?: string) => {
+    const failure = await offerBuiltInTemplate({
+      err,
+      example,
       interactive,
-      agent,
-      packageManager,
-      t0,
-      name,
-      dir,
-      targetDir,
-      example: selected.example,
+      args: ctx.argv.slice(2),
+      dlxCmd: packageManager.dlxCmd,
       tel,
-      verbose: ctx.verbose,
     });
-    return;
+    // The rest of the run is a template project, not the example it started as.
+    tel.registerContext({ example: undefined, project_category: undefined });
+    return failure;
+  };
+
+  if (catalog.examplesError) {
+    const failure = await offerTemplate(catalog.examplesError, options.example);
+    selection ??= bundledTemplateSelection(failure);
+  } else {
+    const selected = await resolveCreateSelection({
+      backendFramework: options.backendFramework,
+      example: options.example,
+      examples: catalog.examples,
+      overlays: selection?.templateEntry.overlays ?? [],
+      interactive,
+    });
+    if (selected.kind === "example") {
+      try {
+        await runCreateExample({
+          options,
+          interactive,
+          agent,
+          packageManager,
+          t0,
+          name,
+          dir,
+          targetDir,
+          example: selected.example,
+          tel,
+          verbose: ctx.verbose,
+        });
+        return;
+      } catch (err) {
+        if (!isDownloadError(err)) throw err;
+        selection = bundledTemplateSelection(await offerTemplate(err, selected.example.name));
+      }
+    } else {
+      backendFramework = selected.overlay;
+    }
   }
 
-  const template = catalog.template;
-  const templateEntry = catalog.templateEntry;
-  if (!template || !templateEntry) {
+  if (!selection) {
     throw new CreateError(
       "args_resolution",
       "The OpenUI Cloud template is missing from the template catalog.",
@@ -88,8 +119,7 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
       "TEMPLATE_NOT_FOUND",
     );
   }
-
-  const backendFramework = selected.overlay;
+  const { template, templateEntry, downloadFailure } = selection;
   findCatalogOverlay(templateEntry, backendFramework);
 
   const aiSetup = aiSetupFromTemplate(template);
@@ -114,10 +144,12 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
   let overlay: TemplateOverlay | undefined;
   const runScaffold = async () => {
     const cloneStartedAt = Date.now();
-    const { dir: templateDir } = await resolveTemplateSource(template, {
-      onRetry: sourceRetryReporter,
-    });
-    tel.trackTemplateCloned({ template, duration_ms: Date.now() - cloneStartedAt });
+    const source = await resolveTemplateSource(template, { downloadFailure });
+    const templateDir = source.dir;
+    tel.trackTemplateCloned(
+      { template, duration_ms: Date.now() - cloneStartedAt },
+      source.downloadFailure,
+    );
     tel.trackScaffoldStarted({ template, ai_setup: aiSetup });
     try {
       overlay = applyScaffoldFiles({

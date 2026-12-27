@@ -1,4 +1,9 @@
-import { CliCancelledError, CreateError } from "../../../lib/errors";
+import {
+  CliCancelledError,
+  CreateError,
+  isPromptCancelled,
+  type CliErrorProperties,
+} from "../../../lib/errors";
 import { resolveArgs } from "../../../lib/resolve-args";
 import type { RetryAttemptInfo } from "../../../lib/retry";
 import type { OverlayName, TemplateName } from "./create-types";
@@ -13,6 +18,7 @@ import {
 import { firstAvailableName, resolveAvailableTarget, resolveCurrentDirTarget } from "./target-dir";
 import type { CreateTelemetryClient } from "./telemetry";
 import {
+  bundledTemplatesCatalog,
   DEFAULT_TEMPLATE_KEY,
   findCatalogOverlay,
   findCatalogTemplate,
@@ -22,6 +28,7 @@ import {
 } from "./templates-catalog";
 
 const DEFAULT_PROJECT_NAME = "openui-agent";
+export const DEFAULT_BACKEND_FRAMEWORK: OverlayName = "langgraph";
 
 export function rejectConflictingImmediateFlags(args: string[]): void {
   const separatorIndex = args.indexOf("--");
@@ -33,11 +40,34 @@ export function rejectConflictingImmediateFlags(args: string[]): void {
   }
 }
 
+export type TemplateSelection = {
+  template: TemplateName;
+  templateEntry: CatalogTemplate;
+  /** Why the bundled catalog was used; unset when it came from GitHub. */
+  downloadFailure?: CliErrorProperties;
+};
+
 export type CreateCatalog = {
   examples: ExampleProject[];
-  template?: TemplateName;
-  templateEntry?: CatalogTemplate;
+  /** Why the examples list couldn't be loaded, when a run needed it. */
+  examplesError?: unknown;
+  /** Unset for `--example` runs, which don't need the template catalog. */
+  selection?: TemplateSelection;
 };
+
+export function bundledTemplateSelection(downloadFailure: CliErrorProperties): TemplateSelection {
+  const template = DEFAULT_TEMPLATE_KEY;
+  const templateEntry = findCatalogTemplate(bundledTemplatesCatalog(), template);
+  return { template, templateEntry, downloadFailure };
+}
+
+async function loadTemplateSelection(backendFramework?: OverlayName): Promise<TemplateSelection> {
+  const { templates, downloadFailure } = await loadTemplatesCatalog();
+  const template = DEFAULT_TEMPLATE_KEY;
+  const templateEntry = findCatalogTemplate(templates, template);
+  if (backendFramework) findCatalogOverlay(templateEntry, backendFramework);
+  return { template, templateEntry, downloadFailure };
+}
 
 export async function loadCreateCatalog(params: {
   example?: string;
@@ -49,32 +79,22 @@ export async function loadCreateCatalog(params: {
 
   rejectConflictingScaffoldSelectors({ example, backendFramework });
 
-  if (example) {
-    const examples = await loadExamplesCatalog({ onRetry });
-    findExample(example, examples);
-    return { examples };
-  }
-
-  if (interactive) {
-    const [catalog, examples] = await Promise.all([
-      loadTemplatesCatalog({ onRetry }),
-      loadExamplesCatalog({ onRetry }),
-    ]);
-    const template = DEFAULT_TEMPLATE_KEY;
-    const templateEntry = findCatalogTemplate(catalog, template);
-    if (backendFramework) {
-      findCatalogOverlay(templateEntry, backendFramework);
+  let examplesError: unknown;
+  const loadExamples = async (): Promise<ExampleProject[]> => {
+    try {
+      return await loadExamplesCatalog({ onRetry });
+    } catch (err) {
+      examplesError = err;
+      return [];
     }
-    return { examples, template, templateEntry };
-  }
-
-  const catalog = await loadTemplatesCatalog({ onRetry });
-  const template = DEFAULT_TEMPLATE_KEY;
-  const templateEntry = findCatalogTemplate(catalog, template);
-  if (backendFramework) {
-    findCatalogOverlay(templateEntry, backendFramework);
-  }
-  return { examples: [], template, templateEntry };
+  };
+  const showsPicker = interactive && !backendFramework;
+  const [examples, selection] = await Promise.all([
+    example || showsPicker ? loadExamples() : [],
+    example ? undefined : loadTemplateSelection(backendFramework),
+  ]);
+  if (example && !examplesError) findExample(example, examples);
+  return { examples, examplesError, selection };
 }
 
 export async function resolveProjectIdentity(
@@ -127,7 +147,7 @@ export async function resolveCreateSelection(params: {
   const { backendFramework, example, examples, overlays, interactive } = params;
   if (example) return { kind: "example", example: findExample(example, examples) };
   if (backendFramework) return { kind: "overlay", overlay: backendFramework };
-  if (!interactive) return { kind: "overlay", overlay: "langgraph" };
+  if (!interactive) return { kind: "overlay", overlay: DEFAULT_BACKEND_FRAMEWORK };
 
   const featured = featuredExamples(examples);
   const { select, Separator } = await import("@inquirer/prompts");
@@ -145,8 +165,7 @@ export async function resolveCreateSelection(params: {
         loop: false,
       })) as T;
     } catch (err) {
-      const { ExitPromptError } = await import("@inquirer/core");
-      if (err instanceof ExitPromptError) {
+      if (isPromptCancelled(err)) {
         throw new CliCancelledError("args_resolution", 0, { step_name: stepName });
       }
       throw err;

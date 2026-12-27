@@ -2,14 +2,20 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { checkoutSource } from "../checkout";
-import { cliErrorProperties, CreateError } from "../errors";
-import type { RetryAttemptInfo } from "../retry";
+import {
+  BUNDLED_FALLBACK_LIMITS,
+  checkoutSource,
+  copyBundledSource,
+  withBundledFallback,
+} from "../checkout";
+import { cliErrorProperties, CreateError, type CliErrorProperties } from "../errors";
 
 export const TEMPLATES_DIR = "templates";
 
 export type ResolvedTemplate = {
   dir: string;
+  /** Why the bundled copy was used; unset when the template came from GitHub. */
+  downloadFailure?: CliErrorProperties;
 };
 
 export function throwTemplateSourceError(err: unknown, template: string): never {
@@ -33,15 +39,22 @@ export function throwTemplateSourceError(err: unknown, template: string): never 
 
 export async function resolveTemplateSource(
   template: string,
-  opts: { onRetry?: (info: RetryAttemptInfo) => void } = {},
+  /** Set when GitHub already failed in this run: use the bundled copy without trying again. */
+  opts: { downloadFailure?: CliErrorProperties } = {},
 ): Promise<ResolvedTemplate> {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), "openui-template-"));
+  const repoPath = `${TEMPLATES_DIR}/${template}`;
+  const copyBundled = () => copyBundledSource(repoPath, dest);
   try {
-    const checkedOut = await checkoutSource(`${TEMPLATES_DIR}/${template}`, {
-      dest,
-      onRetry: opts.onRetry,
-    });
-    return { dir: checkedOut.dir };
+    if (opts.downloadFailure) {
+      copyBundled();
+      return { dir: dest, downloadFailure: opts.downloadFailure };
+    }
+    const { downloadFailure } = await withBundledFallback<unknown>(
+      () => checkoutSource(repoPath, { dest, ...BUNDLED_FALLBACK_LIMITS }),
+      copyBundled,
+    );
+    return { dir: dest, downloadFailure };
   } catch (err) {
     fs.rmSync(dest, { recursive: true, force: true });
     if (err instanceof CreateError) throw err;

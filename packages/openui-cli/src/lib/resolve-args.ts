@@ -1,4 +1,4 @@
-import { CliCancelledError, CreateError } from "./errors";
+import { CliCancelledError, CreateError, isPromptCancelled } from "./errors";
 
 type InputPromptConfig = {
   type: "input";
@@ -56,8 +56,7 @@ export async function resolveArgs<T extends Record<string, ArgDef<unknown>>>(
     try {
       result[key] = await resolveOne(def.prompt);
     } catch (err) {
-      const { ExitPromptError } = await import("@inquirer/core");
-      if (err instanceof ExitPromptError) {
+      if (isPromptCancelled(err)) {
         throw new CliCancelledError("args_resolution", 0, { step_name: key });
       }
       throw err;

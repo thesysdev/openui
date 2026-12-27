@@ -10,7 +10,7 @@
     "README.md"
   ],
   "scripts": {
-    "build:cli": "tsc -p . && node ../../scripts/copy-telemetry-state.mjs",
+    "build:cli": "tsc -p . && node ../../scripts/copy-telemetry-state.mjs && node ../../scripts/copy-cli-templates.mjs",
     "build": "pnpm run build:cli",
     "build:exec": "node dist/index.js",
     "test": "pnpm run build && node --test",
