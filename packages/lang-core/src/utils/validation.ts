@@ -48,6 +48,17 @@ function isEmpty(value: unknown): boolean {
   return false;
 }
 
+const DECIMAL_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+function toFiniteDecimal(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== "string") return undefined;
+  const decimal = value.trim();
+  if (!DECIMAL_NUMBER.test(decimal)) return undefined;
+  const number = Number(decimal);
+  return Number.isFinite(number) ? number : undefined;
+}
+
 export const builtInValidators: Record<string, ValidatorFn> = {
   required: (value) => {
     if (isEmpty(value)) return "This field is required";
@@ -79,24 +90,21 @@ export const builtInValidators: Record<string, ValidatorFn> = {
 
   numeric: (value) => {
     if (isEmpty(value)) return undefined;
-    if (typeof value === "number" && !isNaN(value)) return undefined;
-    if (typeof value === "string" && !isNaN(parseFloat(value)) && value.trim() !== "")
-      return undefined;
-    return "Must be a number";
+    return toFiniteDecimal(value) === undefined ? "Must be a number" : undefined;
   },
 
   min: (value, arg) => {
     if (isEmpty(value)) return undefined;
-    const n = typeof value === "number" ? value : parseFloat(String(value));
-    if (isNaN(n)) return undefined;
+    const n = toFiniteDecimal(value);
+    if (n === undefined) return undefined;
     const min = Number(arg);
     return n >= min ? undefined : `Must be at least ${min}`;
   },
 
   max: (value, arg) => {
     if (isEmpty(value)) return undefined;
-    const n = typeof value === "number" ? value : parseFloat(String(value));
-    if (isNaN(n)) return undefined;
+    const n = toFiniteDecimal(value);
+    if (n === undefined) return undefined;
     const max = Number(arg);
     return n <= max ? undefined : `Must be no more than ${max}`;
   },
