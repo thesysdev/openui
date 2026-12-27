@@ -1,3 +1,4 @@
+import { resolveInstallPackageManager } from "../detect-package-manager";
 import { CliCancelledError, CreateError } from "../errors";
 import { Authenticator, BrowserLaunchError, SignInTimeoutError } from "./authenticator";
 import type { AuthTelemetryClient } from "./telemetry";
@@ -109,10 +110,12 @@ async function signIn(auth: Authenticator, canPrompt: boolean) {
         canPrompt &&
         (await cloudAuthPrompt("browser_auth", "AUTH_RETRY_PROMPT_FAILED", confirmRetry));
       if (!retry) {
+        const { dlxCmd } = resolveInstallPackageManager();
         throw new CloudAuthError(
           "browser_auth",
           "OIDC_FAILED",
-          `${error.message} For a fresh link, run openui generate-api-key in your project directory with any custom options.`,
+          `${error.message} For a fresh link, run this in your project directory with any custom options:\n\n` +
+            `> ${dlxCmd} @openuidev/cli@latest generate-api-key`,
         );
       }
     }
