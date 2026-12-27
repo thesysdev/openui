@@ -1,5 +1,6 @@
+import { resolveInstallPackageManager } from "../detect-package-manager";
 import { CliCancelledError, CreateError } from "../errors";
-import { Authenticator } from "./authenticator";
+import { Authenticator, BrowserLaunchError, SignInTimeoutError } from "./authenticator";
 import type { AuthTelemetryClient } from "./telemetry";
 
 // Thesys console OAuth + key mint (same flow as create-c1-app). The OpenUI Cloud
@@ -59,7 +60,12 @@ async function cloudAuthStep<T>(
   try {
     return await action();
   } catch (error) {
-    if (error instanceof CloudAuthError || error instanceof CliCancelledError) throw error;
+    if (
+      error instanceof CloudAuthError ||
+      error instanceof CliCancelledError ||
+      error instanceof BrowserLaunchError
+    )
+      throw error;
     throw new CloudAuthError(
       stage,
       errorCode,
@@ -69,7 +75,7 @@ async function cloudAuthStep<T>(
 }
 
 async function cloudAuthPrompt<T>(
-  stage: "method_resolution" | "manual_key_prompt",
+  stage: "method_resolution" | "manual_key_prompt" | "browser_auth",
   errorCode: string,
   action: () => Promise<T>,
 ): Promise<T> {
@@ -86,21 +92,51 @@ async function cloudAuthPrompt<T>(
   }
 }
 
+async function confirmRetry(): Promise<boolean> {
+  const { confirm } = await import("@inquirer/prompts");
+  return confirm({
+    message: "The 5-minute sign-in link expired. Close the old tab. Get a fresh link now?",
+    default: true,
+  });
+}
+
+async function signIn(auth: Authenticator, canPrompt: boolean) {
+  while (true) {
+    try {
+      return await auth.authenticate();
+    } catch (error) {
+      if (!(error instanceof SignInTimeoutError)) throw error;
+      const retry =
+        canPrompt &&
+        (await cloudAuthPrompt("browser_auth", "AUTH_RETRY_PROMPT_FAILED", confirmRetry));
+      if (!retry) {
+        const { dlxCmd } = resolveInstallPackageManager();
+        throw new CloudAuthError(
+          "browser_auth",
+          "OIDC_FAILED",
+          `${error.message} For a fresh link, run this in your project directory with any custom options:\n\n` +
+            `> ${dlxCmd} @openuidev/cli@latest generate-api-key`,
+        );
+      }
+    }
+  }
+}
+
 /** Sign in via the browser and mint an OpenUI Cloud API key for the user's org. */
 export async function mintCloudApiKey(
   projectName: string,
   tel: AuthTelemetryClient,
-  noBrowserError?: () => Error,
+  options: { canPrompt: boolean; hasTerminal: boolean },
 ): Promise<string> {
   const auth = new Authenticator({
     issuerUrl: THESYS_ISSUER_URL,
     clientId: THESYS_CLIENT_ID,
-    noBrowserError,
+    allowManualFallback: options.hasTerminal,
   });
   tel.trackOidcStarted();
   await cloudAuthStep("oidc_discovery", "OIDC_DISCOVERY_FAILED", () => auth.initialize());
   const { accessToken, userInfo } = await cloudAuthStep("browser_auth", "OIDC_FAILED", () =>
-    auth.authenticate(),
+    signIn(auth, options.canPrompt),
   );
 
   const { fetchUserInfo } = await import("openid-client");
@@ -200,9 +236,14 @@ export async function resolveCloudApiKey(opts: {
   // Nobody is there to sign in: leave the .env slot empty and let the
   // closing message point at `generate-api-key`.
   if (!opts.interactive) return { key: null, method: "skip" };
-  const signIn = await cloudAuthPrompt("method_resolution", "AUTH_METHOD_PROMPT_FAILED", () =>
-    pressAnyKeyOrEsc(),
+  const accepted = await cloudAuthPrompt(
+    "method_resolution",
+    "AUTH_METHOD_PROMPT_FAILED",
+    pressAnyKeyOrEsc,
   );
-  if (!signIn) return { key: null, method: "skip" };
-  return { key: await mintCloudApiKey(opts.projectName, opts.tel), method: "oauth" };
+  if (!accepted) return { key: null, method: "skip" };
+  return {
+    key: await mintCloudApiKey(opts.projectName, opts.tel, { canPrompt: true, hasTerminal: true }),
+    method: "oauth",
+  };
 }

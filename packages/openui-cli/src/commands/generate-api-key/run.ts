@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { BrowserLaunchError } from "../../lib/auth/authenticator";
 import { assertValidApiKeyName, CloudAuthError, mintCloudApiKey } from "../../lib/auth/mint";
 import { AuthTelemetryClient } from "../../lib/auth/telemetry";
 import type { CliContext } from "../../lib/context";
@@ -17,11 +18,7 @@ export interface GenerateApiKeyOptions {
 
 const DEFAULT_ENV_KEY = "THESYS_API_KEY";
 
-/**
- * A guess, from the environment, that a browser can open in front of the developer: false over SSH
- * and on Linux or BSD without a display. It only lets a coding agent try; whether a browser really
- * opened is checked when the sign-in starts (mintCloudApiKey's noBrowserError).
- */
+/** Estimate whether a local browser can open when there is no terminal. */
 export function hasLocalBrowser(
   e: NodeJS.ProcessEnv = process.env,
   platform = process.platform,
@@ -64,29 +61,29 @@ export async function runGenerateApiKey(
     env_key: envKey,
   });
 
-  // The sign-in happens in a browser and needs a person to finish it. A coding agent has no
-  // terminal but runs beside the developer, whose browser opens. CI, scripts and remote machines
-  // have no such browser, and would wait on a callback that never arrives.
   const interactiveRequired = () => {
     const { dlxCmd } = resolveInstallPackageManager();
     const fileArg = file === DEFAULT_ENV_FILE ? "" : ` --file ${file}`;
     return new CloudAuthError(
       "method_resolution",
       "INTERACTIVE_REQUIRED",
-      "generate-api-key signs you in through a browser, so it needs an interactive shell. " +
-        `Run this command yourself in a terminal:\n\n> ${dlxCmd} @openuidev/cli@latest generate-api-key${fileArg}`,
+      "Sign-in needs a browser. Run this command in a local terminal:\n\n" +
+        `> ${dlxCmd} @openuidev/cli@latest generate-api-key${fileArg}`,
     );
   };
-  const localAgent = ctx.activeAgent && !isCi() && hasLocalBrowser();
-  if (!ctx.detectedInteractive && !localAgent) throw interactiveRequired();
+  const ci = isCi();
+  if (!ctx.detectedInteractive && (ci || !hasLocalBrowser())) throw interactiveRequired();
 
-  // An agent was let through on a guess: if no browser opens, stop now rather than wait out the
-  // sign-in timeout. A person at the terminal can still open the printed link.
-  const apiKey = await mintCloudApiKey(
-    projectName,
-    authTel,
-    ctx.detectedInteractive ? undefined : interactiveRequired,
-  );
+  let apiKey: string;
+  try {
+    apiKey = await mintCloudApiKey(projectName, authTel, {
+      canPrompt: ctx.canPrompt && !ci,
+      hasTerminal: ctx.detectedInteractive,
+    });
+  } catch (error) {
+    if (error instanceof BrowserLaunchError) throw interactiveRequired();
+    throw error;
+  }
 
   const filePath = path.resolve(ctx.cwd, file);
   upsertEnvVar(filePath, envKey, apiKey);
