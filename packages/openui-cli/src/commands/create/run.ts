@@ -11,16 +11,9 @@ import { runDevServer } from "./lib/dev-server";
 import { buildAppId, cloudEnvVars, resolveCloudEnv, writeEnv } from "./lib/env";
 import { installProjectDependencies, resolveInstallInvocation } from "./lib/install";
 import { getStartedMessage, readmePath } from "./lib/messages";
-import { isDownloadError, offerBuiltInTemplate } from "./lib/offer-template";
 import type { TemplateOverlay } from "./lib/overlays";
-import {
-  bundledTemplateSelection,
-  DEFAULT_BACKEND_FRAMEWORK,
-  loadCreateCatalog,
-  resolveCreateSelection,
-  resolveImmediate,
-  resolveProjectIdentity,
-} from "./lib/resolve";
+import { loadCreateCatalog, resolveImmediate, resolveProjectIdentity } from "./lib/resolve";
+import { selectTemplate } from "./lib/select-template";
 import { aiSetupFromTemplate, CreateTelemetryClient } from "./lib/telemetry";
 import { findCatalogOverlay } from "./lib/templates-catalog";
 
@@ -47,11 +40,10 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
     interactive,
     onRetry: sourceRetryReporter,
   });
-  let selection = catalog.selection;
-  if (selection || !catalog.examplesError) {
+  if (catalog.selection || !catalog.examplesError) {
     tel.trackCatalogLoaded(
       { duration_ms: Date.now() - catalogStartedAt },
-      selection?.downloadFailure,
+      catalog.selection?.downloadFailure,
     );
   }
   const { name, targetDir, dir } = await resolveProjectIdentity(options.name, interactive, tel);
@@ -60,66 +52,30 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
       dir === "." ? "current_dir" : options.name ? "arg" : interactive ? "prompt" : "default",
   });
 
-  let backendFramework = DEFAULT_BACKEND_FRAMEWORK;
-  const offerTemplate = async (err: unknown, example?: string) => {
-    const failure = await offerBuiltInTemplate({
-      err,
-      example,
-      interactive,
-      args: ctx.argv.slice(2),
-      dlxCmd: packageManager.dlxCmd,
-      tel,
-    });
-    // The rest of the run is a template project, not the example it started as.
-    tel.registerContext({ example: undefined, project_category: undefined });
-    return failure;
-  };
-
-  if (catalog.examplesError) {
-    const failure = await offerTemplate(catalog.examplesError, options.example);
-    selection ??= bundledTemplateSelection(failure);
-  } else {
-    const selected = await resolveCreateSelection({
-      backendFramework: options.backendFramework,
-      example: options.example,
-      examples: catalog.examples,
-      overlays: selection?.templateEntry.overlays ?? [],
-      interactive,
-    });
-    if (selected.kind === "example") {
-      try {
-        await runCreateExample({
-          options,
-          interactive,
-          agent,
-          packageManager,
-          t0,
-          name,
-          dir,
-          targetDir,
-          example: selected.example,
-          tel,
-          verbose: ctx.verbose,
-        });
-        return;
-      } catch (err) {
-        if (!isDownloadError(err)) throw err;
-        selection = bundledTemplateSelection(await offerTemplate(err, selected.example.name));
-      }
-    } else {
-      backendFramework = selected.overlay;
-    }
-  }
-
-  if (!selection) {
-    throw new CreateError(
-      "args_resolution",
-      "The OpenUI Cloud template is missing from the template catalog.",
-      "network",
-      "TEMPLATE_NOT_FOUND",
-    );
-  }
-  const { template, templateEntry, downloadFailure } = selection;
+  const selection = await selectTemplate({
+    catalog,
+    options,
+    interactive,
+    args: ctx.argv.slice(2),
+    dlxCmd: packageManager.dlxCmd,
+    tel,
+    createExample: (example) =>
+      runCreateExample({
+        options,
+        interactive,
+        agent,
+        packageManager,
+        t0,
+        name,
+        dir,
+        targetDir,
+        example,
+        tel,
+        verbose: ctx.verbose,
+      }),
+  });
+  if (!selection) return;
+  const { template, templateEntry, backendFramework, downloadFailure } = selection;
   findCatalogOverlay(templateEntry, backendFramework);
 
   const aiSetup = aiSetupFromTemplate(template);

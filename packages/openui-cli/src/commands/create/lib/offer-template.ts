@@ -51,5 +51,7 @@ export async function offerBuiltInTemplate(params: {
   }
   tel.trackExampleFallbackOffered({ answer: accepted ? "yes" : "no" }, properties);
   if (!accepted) throw err;
+  // The rest of the run is a template project, not the example it started as.
+  tel.registerContext({ example: undefined, project_category: undefined });
   return properties;
 }

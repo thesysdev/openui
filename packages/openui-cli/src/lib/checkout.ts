@@ -4,20 +4,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { isTruthyEnv } from "./env";
-import { cliErrorProperties, CreateError, type CliErrorProperties } from "./errors";
-import { gitMissingMessage } from "./git-preflight";
+import { CreateError } from "./errors";
+import { gitMissingMessage } from "./git-missing";
 import { withRetry, type RetryAttemptInfo } from "./retry";
 
 const GIT_TIMEOUT_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
 const PERMANENT_GIT_ERROR =
   /repository not found|couldn't find remote ref|authentication failed|terminal prompts disabled|bad config line|bad config variable/i;
-
-/** Copied in by scripts/copy-cli-templates.mjs, with the repository's own paths. */
-const BUNDLED_SOURCE_DIR = path.join(__dirname, "..", "bundled");
-
-/** One short try: with a bundled copy ready, a slow GitHub isn't worth waiting for. */
-export const BUNDLED_FALLBACK_LIMITS = { maxAttempts: 1, timeoutMs: 30_000 };
 
 const SOURCE_OWNER = "thesysdev";
 const SOURCE_REPO = "openui";
@@ -51,7 +45,7 @@ export function localSourceDir(): string | undefined {
   return dir || undefined;
 }
 
-function localSourcePath(
+export function localSourcePath(
   sourceDir: string,
   normalizedPath: string,
   label = "OPENUI_SOURCE_DIR",
@@ -292,33 +286,7 @@ export async function checkoutSource(
   });
 }
 
-export function readBundledFile(repoPath: string): string {
-  return fs.readFileSync(localSourcePath(BUNDLED_SOURCE_DIR, repoPath, "the CLI package"), "utf8");
-}
-
-export function copyBundledSource(repoPath: string, dest: string): void {
-  copyDir(localSourcePath(BUNDLED_SOURCE_DIR, repoPath, "the CLI package"), dest);
-  for (const entry of fs.readdirSync(dest, { recursive: true, encoding: "utf8" })) {
-    if (path.basename(entry) !== "npmrc") continue;
-    fs.renameSync(path.join(dest, entry), path.join(dest, path.dirname(entry), ".npmrc"));
-  }
-}
-
-/** `downloadFailure` is why GitHub failed, set only when the bundled copy was used. */
-export async function withBundledFallback<T>(
-  download: () => Promise<T>,
-  readBundled: () => T,
-): Promise<{ value: T; downloadFailure?: CliErrorProperties }> {
-  try {
-    return { value: await download() };
-  } catch (error) {
-    // CI tests the templates in OPENUI_SOURCE_DIR; the bundled copy would hide a broken one.
-    if (localSourceDir()) throw error;
-    return { value: readBundled(), downloadFailure: cliErrorProperties(error) };
-  }
-}
-
-function copyDir(from: string, to: string) {
+export function copyDir(from: string, to: string) {
   fs.rmSync(to, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(to), { recursive: true });
   const gitDir = path.join(from, ".git");

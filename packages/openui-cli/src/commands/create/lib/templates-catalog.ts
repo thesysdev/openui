@@ -1,9 +1,9 @@
 import {
   BUNDLED_FALLBACK_LIMITS,
-  fetchSourceFile,
   readBundledFile,
   withBundledFallback,
-} from "../../../lib/checkout";
+} from "../../../lib/bundled-source";
+import { fetchSourceFile } from "../../../lib/checkout";
 import { CreateError, type CliErrorProperties } from "../../../lib/errors";
 
 export const TEMPLATES_CATALOG_PATH = "templates/templates.json";
