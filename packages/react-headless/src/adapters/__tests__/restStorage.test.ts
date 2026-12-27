@@ -36,6 +36,33 @@ describe("restStorage", () => {
     expect(fetchSpy.mock.calls[0][0]).toBe("/api/threads/get?cursor=abc");
   });
 
+  it("listThreads encodes the cursor so it reaches the server unchanged", async () => {
+    fetchSpy.mockResolvedValue(json({ threads: [] }));
+    const cursor = "2026-01-01T00:00:00+00:00&id=7";
+    await make().listThreads(cursor);
+
+    const url = new URL(fetchSpy.mock.calls[0][0], "http://localhost");
+    expect(url.pathname).toBe("/api/threads/get");
+    expect([...url.searchParams]).toEqual([["cursor", cursor]]);
+  });
+
+  it("encodes the thread id in get, update and delete paths", async () => {
+    const id = "team/a b?#1";
+    const encoded = encodeURIComponent(id);
+    fetchSpy.mockImplementation(async () => json({ id, title: "A", createdAt: 0 }));
+    const storage = make();
+
+    await storage.getMessages(id);
+    await storage.updateThread({ id, title: "A", createdAt: 0 });
+    await storage.deleteThread(id);
+
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+      `/api/threads/get/${encoded}`,
+      `/api/threads/update/${encoded}`,
+      `/api/threads/delete/${encoded}`,
+    ]);
+  });
+
   it("createThread POSTs {base}/create with messageFormat.toApi applied", async () => {
     const thread: Thread = { id: "t-new", title: "New", createdAt: 0 };
     fetchSpy.mockResolvedValue(json(thread));
