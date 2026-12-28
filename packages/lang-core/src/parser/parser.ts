@@ -655,6 +655,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     refreshCleaned();
     const pendingStart = scanNewCompleted();
     const pendingText = cleaned.slice(pendingStart).trim();
+    // At stream end, match parse(): a mismatched closer in a completed statement still leaves a bracket open.
+    const endIncomplete = complete && autoClose(cleaned).wasIncomplete;
 
     // No pending text — all statements are complete
     if (!pendingText) {
@@ -662,7 +664,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       return buildResult(
         completedStmtMap,
         [...completedStmtMap.values()],
-        false,
+        endIncomplete,
         completedCount,
         cat,
         rootName,
@@ -679,7 +681,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       return buildResult(
         completedStmtMap,
         [...completedStmtMap.values()],
-        wasIncomplete,
+        wasIncomplete || endIncomplete,
         completedCount,
         cat,
         rootName,
@@ -691,7 +693,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     const allStmtMap = new Map(completedStmtMap);
     const pendingStmts = new Set<Statement>();
     for (const s of stmts) {
-      if (completedStmtMap.has(s.id) && wasIncomplete) continue;
+      // At stream end the pending tail becomes completed, so its redefinition wins (spec §4 rule 7).
+      if (completedStmtMap.has(s.id) && wasIncomplete && !complete) continue;
       const expr = parseExpression(s.tokens);
       const stmt = classifyStatement(s, expr);
       allStmtMap.set(s.id, stmt);
@@ -712,7 +715,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     return buildResult(
       allStmtMap,
       allTypedStmts,
-      wasIncomplete,
+      wasIncomplete || endIncomplete,
       completedCount + stmts.length,
       cat,
       rootName,
