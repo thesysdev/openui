@@ -16,12 +16,12 @@
     "verify": "npm run lint && next build"
   },
   "dependencies": {
-    "@openuidev/intelligent-ui-library": "0.0.7",
-    "@openuidev/lang-core": "1.4.1",
+    "@openuidev/intelligent-ui-library": "0.0.8",
+    "@openuidev/lang-core": "1.4.3",
     "@openuidev/react-headless": "0.20.8",
-    "@openuidev/react-lang": "1.4.1",
+    "@openuidev/react-lang": "1.4.3",
     "@openuidev/react-ui": "0.20.8",
-    "@openuidev/server": "0.9.4",
+    "@openuidev/server": "0.9.5",
     "next": "16.4.6",
     "openai": "^6.49.0",
     "react": "19.2.4",
@@ -30,7 +30,7 @@
     "zustand": "4.5.7"
   },
   "devDependencies": {
-    "@openuidev/cli": "0.6.6",
+    "@openuidev/cli": "0.6.7",
     "@types/node": "^22.15.32",
     "@types/react": "^19",
     "@types/react-dom": "^19",
