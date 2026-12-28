@@ -17,12 +17,26 @@ const PREC_MUL = 7;
 const PREC_UNARY = 8;
 const PREC_MEMBER = 9;
 
+/** Deepest expression the parser accepts; the tree walks that follow recurse once per level. */
+export const MAX_EXPRESSION_DEPTH = 256;
+
+/** Thrown by `parseExpression` when a statement nests deeper than MAX_EXPRESSION_DEPTH. */
+export class ExpressionDepthError extends Error {
+  constructor() {
+    super(`Expression nests deeper than ${MAX_EXPRESSION_DEPTH} levels`);
+    this.name = "ExpressionDepthError";
+  }
+}
+
 /**
  * Parse a token array into an AST node using a Pratt (top-down operator
  * precedence) parser.
  */
 export function parseExpression(tokens: Token[]): ASTNode {
   let pos = 0;
+  // Levels of the tree built so far on this path: nested expressions plus each
+  // operator chained onto the left operand (`1 + 1 + ...`, `a.b.c`).
+  let depth = 0;
 
   const cur = (): Token => tokens[pos] ?? { t: T.EOF };
   const adv = (): Token => {
@@ -68,10 +82,14 @@ export function parseExpression(tokens: Token[]): ASTNode {
 
   // ── Main Pratt loop ─────────────────────────────────────────────────────
   function parseExpr(minPrec: number = 0): ASTNode {
+    const outer = depth;
+    if (++depth > MAX_EXPRESSION_DEPTH) throw new ExpressionDepthError();
     let left = parsePrefix();
     while (getInfixPrec(cur()) > minPrec) {
+      if (++depth > MAX_EXPRESSION_DEPTH) throw new ExpressionDepthError();
       left = parseInfix(left);
     }
+    depth = outer;
     return left;
   }
 

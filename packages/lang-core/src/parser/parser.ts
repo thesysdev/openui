@@ -7,7 +7,7 @@ import {
 import type { ASTNode, Statement } from "./ast";
 import { isASTNode, walkAST } from "./ast";
 import { ACTION_DEFS, BUILTIN_CALLS, isBuiltin, isReservedCall, RESERVED_CALLS } from "./builtins";
-import { parseExpression } from "./expressions";
+import { ExpressionDepthError, MAX_EXPRESSION_DEPTH, parseExpression } from "./expressions";
 import { tokenize } from "./lexer";
 import { materializeExpr, materializeValue, withStatement, withStatementId } from "./materialize";
 import { autoClose, split, type RawStmt } from "./statements";
@@ -128,6 +128,26 @@ function onlyBuiltinFunctions(node: ASTNode): boolean {
  * Classify a raw statement + parsed expression into a typed Statement.
  * Determined at parse time from token type + expression shape.
  */
+/**
+ * Parse and classify one statement. A statement nested past the depth limit is
+ * dropped: its error goes to `dropped` and the other statements are unaffected.
+ */
+function parseStatement(raw: RawStmt, dropped: ValidationError[]): Statement | undefined {
+  try {
+    return classifyStatement(raw, parseExpression(raw.tokens));
+  } catch (e) {
+    if (!(e instanceof ExpressionDepthError)) throw e;
+    dropped.push({
+      code: "depth-limit",
+      component: "",
+      path: "",
+      message: `Statement nests deeper than ${MAX_EXPRESSION_DEPTH} levels. The statement is dropped`,
+      statementId: raw.id,
+    });
+    return undefined;
+  }
+}
+
 function classifyStatement(raw: RawStmt, expr: ASTNode): Statement {
   // Query(...) → query declaration — check BEFORE $var to handle `$foo = Query(...)` correctly
   if (expr.k === "Comp" && expr.name === RESERVED_CALLS.Query) {
@@ -307,6 +327,7 @@ function buildResult(
   cat: ParamMap | undefined,
   rootName?: string,
   partialRef?: PartialRef,
+  dropped: ValidationError[] = [],
 ): ParseResult {
   const entry = pickEntry(stmtMap, rootName);
 
@@ -327,7 +348,7 @@ function buildResult(
     }
   }
   const unres: string[] = [];
-  const errors: ValidationError[] = [];
+  const errors: ValidationError[] = [...dropped];
   // Track orphaned: start with value statement IDs, delete as they're reached.
   // Exclude root, state ($var), query, and mutation declarations — they're consumed separately.
   const unreached = new Set<string>();
@@ -529,15 +550,24 @@ export function parse(input: string, cat: ParamMap, rootName?: string): ParseRes
   if (!stmts.length) return emptyResult(wasIncomplete);
 
   const stmtMap = new Map<string, Statement>();
+  const dropped: ValidationError[] = [];
   for (const s of stmts) {
-    const expr = parseExpression(s.tokens);
-    const stmt = classifyStatement(s, expr);
-    stmtMap.set(s.id, stmt);
+    const stmt = parseStatement(s, dropped);
+    if (stmt) stmtMap.set(s.id, stmt);
   }
   // Derive from map to deduplicate — Map.set overwrites duplicates
   const typedStmts = [...stmtMap.values()];
 
-  return buildResult(stmtMap, typedStmts, wasIncomplete, stmtMap.size, cat, rootName);
+  return buildResult(
+    stmtMap,
+    typedStmts,
+    wasIncomplete,
+    stmtMap.size,
+    cat,
+    rootName,
+    undefined,
+    dropped,
+  );
 }
 
 export interface StreamParser {
@@ -561,6 +591,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
   let cleaned = "";
   let completedEnd = 0; // watermark: how far into `cleaned` is already completed
   const completedStmtMap = new Map<string, Statement>();
+  const completedDropped: ValidationError[] = [];
 
   let completedCount = 0;
 
@@ -569,9 +600,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     const t = text.trim();
     if (!t) return;
     for (const s of split(tokenize(t))) {
-      const expr = parseExpression(s.tokens);
-      const stmt = classifyStatement(s, expr);
-      completedStmtMap.set(s.id, stmt);
+      const stmt = parseStatement(s, completedDropped);
+      if (stmt) completedStmtMap.set(s.id, stmt);
       completedCount++;
     }
   }
@@ -586,6 +616,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     if (!next.startsWith(cleaned.slice(0, completedEnd))) {
       completedEnd = 0;
       completedStmtMap.clear();
+      completedDropped.length = 0;
       completedCount = 0;
     }
     cleaned = next;
@@ -690,10 +721,11 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     // the pending expression no longer needs automatic closing.
     const allStmtMap = new Map(completedStmtMap);
     const pendingStmts = new Set<Statement>();
+    const pendingDropped: ValidationError[] = [];
     for (const s of stmts) {
       if (completedStmtMap.has(s.id) && wasIncomplete) continue;
-      const expr = parseExpression(s.tokens);
-      const stmt = classifyStatement(s, expr);
+      const stmt = parseStatement(s, pendingDropped);
+      if (!stmt) continue;
       allStmtMap.set(s.id, stmt);
       pendingStmts.add(stmt);
     }
@@ -717,6 +749,7 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       cat,
       rootName,
       tailName ? { name: tailName, stmts: pendingStmts } : undefined,
+      [...completedDropped, ...pendingDropped],
     );
   }
 
