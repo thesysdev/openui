@@ -384,6 +384,70 @@ describe("createChatStore", () => {
       expect(store.getState().isRunning).toBe(false);
       expect(capturedSignal!.aborted).toBe(true);
     });
+
+    // Like fetch: rejects once its signal aborts.
+    const abortableSend = (signals: AbortSignal[]) =>
+      vi.fn(
+        ({ signal }: { signal: AbortSignal }) =>
+          new Promise<Response>((_, reject) => {
+            signals.push(signal);
+            if (signal.aborted) reject(signal.reason);
+            signal.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+
+    it("leaves a run started after a cancel in charge", async () => {
+      let resolveFirstThread!: (thread: Thread) => void;
+      const createThread = vi
+        .fn()
+        .mockImplementationOnce(
+          () => new Promise<Thread>((resolve) => (resolveFirstThread = resolve)),
+        )
+        .mockResolvedValueOnce(makeThread("t2"));
+      const signals: AbortSignal[] = [];
+
+      const store = makeStore({ createThread, send: abortableSend(signals) });
+
+      // Stopped while its new thread is still being created, then sent again.
+      void store.getState().processMessage({ role: "user", content: "first" });
+      store.getState().cancelMessage();
+      void store.getState().processMessage({ role: "user", content: "second" });
+      await flushPromises();
+      expect(store.getState().selectedThreadId).toBe("t2");
+
+      resolveFirstThread(makeThread("t1"));
+      await flushPromises();
+
+      expect(store.getState().selectedThreadId).toBe("t2");
+      expect(store.getState().isRunning).toBe(true);
+      expect(signals).toHaveLength(1);
+      store.getState().cancelMessage();
+      expect(signals[0]!.aborted).toBe(true);
+    });
+
+    it("does not select the new thread of a run cancelled by selecting another", async () => {
+      let resolveNewThread!: (thread: Thread) => void;
+      const createThread = vi.fn(
+        () => new Promise<Thread>((resolve) => (resolveNewThread = resolve)),
+      );
+      const otherMessages = [makeMessage("other-m1")];
+      const getMessages = vi.fn().mockResolvedValue(otherMessages);
+      const signals: AbortSignal[] = [];
+      const send = abortableSend(signals);
+
+      const store = makeStore({ createThread, getMessages, send });
+
+      void store.getState().processMessage({ role: "user", content: "hello" });
+      store.getState().selectThread("other");
+      await flushPromises();
+
+      resolveNewThread(makeThread("t-new"));
+      await flushPromises();
+
+      expect(store.getState().selectedThreadId).toBe("other");
+      expect(store.getState().messages).toEqual(otherMessages);
+      expect(send).not.toHaveBeenCalled();
+    });
   });
 
   // ────────────────────────────────────────────

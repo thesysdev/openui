@@ -170,6 +170,9 @@ export const createChatStore = (configRef: React.RefObject<CreateChatStoreConfig
 
           if (!threadId) {
             const created = await get().createThread(optimisticMessage);
+            // Cancelled (Stop, or another thread selected) while the thread was
+            // being created: the store no longer belongs to this run.
+            if (abortController.signal.aborted) return;
             threadId = created.id;
             set({ selectedThreadId: threadId });
           }
@@ -246,12 +249,16 @@ export const createChatStore = (configRef: React.RefObject<CreateChatStoreConfig
           // Clear any tool calls still flagged "executing" — adapters that emit
           // TOOL_CALL_END without a matching TOOL_CALL_RESULT (e.g. client-side
           // tool calls in the OpenAI adapters) would otherwise leave them stuck
-          // in the executing set after the run ends.
-          set({
-            _abortController: null,
-            isRunning: false,
-            executingToolCallIds: new Set<string>(),
-          });
+          // in the executing set after the run ends. After a cancel, a run
+          // started since then owns this state: leave it alone.
+          const current = get()._abortController;
+          if (current === null || current === abortController) {
+            set({
+              _abortController: null,
+              isRunning: false,
+              executingToolCallIds: new Set<string>(),
+            });
+          }
         }
       },
 
