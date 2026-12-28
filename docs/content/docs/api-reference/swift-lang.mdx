@@ -124,7 +124,7 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 }
 ```
 
-`scope.query` is an `OpenUIQueryState` (`isLoading`, `errors`, `isRetrying`, `retry()`). `scope.content` is the message; `scope.defaultContent` is what the view shows without a closure.
+`scope.query` is an `OpenUIQueryState` (`isLoading`, `errors`, `isRetrying`, `retry()`, `refresh`). `refresh` runs every query again, and is `nil` when the program has no `Query`: `if let refresh = scope.query.refresh { Button("Refresh", action: refresh) }`. `scope.content` is the message; `scope.defaultContent` is what the view shows without a closure.
 
 ## Inside components
 

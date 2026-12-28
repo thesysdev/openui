@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `OpenUIQueryState.refresh` (react-lang `useRendererQuery().refresh`): runs every query again, for a
+  refresh button. It does nothing while a query is loading, and is null when the program has no `Query`.
+- A query that reads another's result waits for it on a refresh, instead of running twice.
+- Changing a query's arguments and back before the first answer no longer leaves it loading.
+
 ## 1.3.1 (2026-12-09)
 
 - `OpenUIPromptOptions`: rules, examples and flags for the backend's prompt (react-lang

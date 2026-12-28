@@ -191,7 +191,7 @@ and state. For an item of a list, `trigger(label, action, itemContext: .record([
 is react-ui `withItemContext`: the action's `@ToAssistant` steps carry `Selected item: <JSON>` in
 their context (with no action, the event's `params` are the item's fields). In a `#Preview`, `OpenUIActionPlan { ... }` gives a plan that runs a closure, and `OpenUITrigger()` a trigger that runs it.
 `@Environment(\.openUIQueryLoading)` (react-lang `useIsQueryLoading`) is true while any query fetches, refetches included: for a placeholder, check it and that there is no data yet (react-ui Table: loading and no rows).
-`@Environment(\.openUIQuery)` (react-lang `useRendererQuery()`) gives `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, for an error and Retry UI.
+`@Environment(\.openUIQuery)` (react-lang `useRendererQuery()`) gives `isLoading`, the failed queries' `errors`, `isRetrying`, `retry()` and `refresh`, for an error and Retry UI or a refresh button.
 
 A library action (react-lang `defineAction`) is a struct whose properties are its params:
 `/// Copy a text.` `@OpenUIAction struct CopyToClipboard { var text: String }` lists
@@ -396,7 +396,9 @@ OpenUIView(text, isStreaming: isStreaming) { scope in
 }
 ```
 
-- `scope.query` is `OpenUIQueryState`, the same value as `@Environment(\.openUIQuery)`.
+- `scope.query` is `OpenUIQueryState`, the same value as `@Environment(\.openUIQuery)`. Its `refresh` runs every query
+  again and does nothing while one loads; it is nil without a `Query`:
+  `if let refresh = scope.query.refresh { Button("Refresh", action: refresh) }`.
 - `scope.content` (`OpenUIContent`, react-lang `Renderer.Content`): dimmed while a query loads; hidden while one has failed,
   but kept mounted with its state.
 - `scope.defaultContent` (`OpenUIDefaultContent`, react-lang `Renderer.DefaultContent`) is what `OpenUIView` shows without a closure:

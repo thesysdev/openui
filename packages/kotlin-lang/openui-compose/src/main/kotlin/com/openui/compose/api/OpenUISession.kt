@@ -406,6 +406,12 @@ public class OpenUISession internal constructor(
         transaction { queries.invalidate(queries.failedQueryIds().ifEmpty { return@transaction }) }
     }
 
+    /** Runs every query again (react-lang refreshQueries); nothing while the message streams or a query is loading. */
+    public fun refreshQueries() {
+        if (blocked || queries.isAnyBusy()) return
+        transaction { queries.invalidate(emptyList()) }
+    }
+
     /** The provider last passed by the view, to tell a new one from an imperative [tools] set. */
     private var passedProvider: OpenUIToolProvider? = tools
 
@@ -534,7 +540,9 @@ public class OpenUISession internal constructor(
             queries.registerMutations(mutationNodes)
             if (queries.results() != used || queries.mutationResults() != usedMutations || queries.registered() != usedRegistered) dirty = true
         }
-        val q = OpenUIQueryState(queries.isLoading(), queries.errors().filter { it.source == ErrorSource.Query }, ::retryQueries)
+        val hasQueries = !r?.queryStatements.isNullOrEmpty()
+        val q = OpenUIQueryState(queries.isLoading(), queries.errors().filter { it.source == ErrorSource.Query },
+            if (hasQueries) ::refreshQueries else null, ::retryQueries)
         if (q != queryState.value) queryState.value = q
     }
 

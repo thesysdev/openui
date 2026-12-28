@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The streaming parser against lang-core 1.2.0, whose results `lang-core/reference.mjs` computes at test
+ * The streaming parser against lang-core, whose results `lang-core/reference.mjs` computes at test
  * time from this repository's packages/lang-core and packages/react-ui (the library the programs use):
  * every prefix of every program of `lang-core/programs.json`, hand-written streams, the finished stream,
  * and JS object key order. Skipped when Node or the built packages are missing.

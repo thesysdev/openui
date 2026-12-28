@@ -1,4 +1,4 @@
-// lang-core 1.2.0's streaming parser over the programs below, for StreamingParityTests.swift, which
+// lang-core's streaming parser over the programs below, for StreamingParityTests.swift, which
 // runs it at test time:
 //   node streaming-reference.mjs [lang-core dir]          -> JSON on stdout (see the end of this file)
 //   node streaming-reference.mjs [lang-core dir] --frame <program> <prefix length>
@@ -27,7 +27,7 @@ const require = createRequire(join(langCore, "package.json"));
 const { createStreamingParser, createLibrary, defineComponent, action, markReactive } = require("@openuidev/lang-core");
 const { z } = require("zod");
 const version = JSON.parse(readFileSync(join(dirname(require.resolve("@openuidev/lang-core")), "../package.json"), "utf8")).version;
-if (!/^1\.[23]\./.test(version)) throw new Error(`lang-core 1.2 or 1.3 expected, found ${version}`);
+if (!/^1\.[234]\./.test(version)) throw new Error(`lang-core 1.2 to 1.4 expected, found ${version}`);
 
 // ---- the library ----
 

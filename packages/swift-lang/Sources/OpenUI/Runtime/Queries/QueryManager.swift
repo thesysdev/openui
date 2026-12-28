@@ -36,6 +36,8 @@ final class QueryManager {
         var refreshInterval = 0.0
         var timer: Task<Void, Never>?
         var needsRefetch = false
+        /// To be fetched once the queries it reads have settled.
+        var due = false
         var waiting = false
         var waitFor: [String]?
         var error: OpenUIError?
@@ -145,6 +147,7 @@ final class QueryManager {
         let token = nextFetch
         cache[cacheKey, default: CacheEntry()].inFlight = token
         queries[sid]?.loading = true
+        queries[sid]?.due = false
         rebuildSnapshot()
         notify()
         let generation = self.generation
@@ -187,17 +190,38 @@ final class QueryManager {
         }
         // Still loading while a newer fetch for this key is in flight.
         let users = queryOrder.filter { queries[$0]?.cacheKey == cacheKey && cache[cacheKey]?.inFlight == nil }
-        var refetch: String?
         for id in users {
             queries[id]?.loading = false
-            if queries[id]?.needsRefetch == true {
-                queries[id]?.needsRefetch = false
-                refetch = refetch ?? id
-            }
+            if queries[id]?.needsRefetch == true { queries[id]?.due = true }
+            queries[id]?.needsRefetch = false
         }
         if rebuildSnapshot() { notify() }
-        if let id = refetch { executeFetch(cacheKey, id) }
         reevaluateReaders()
+        runDue()
+    }
+
+    /// lang-core `runDue`: fetches the due queries whose inputs have settled.
+    private func runDue() {
+        guard !disposed else { return }
+        for sid in queryOrder {
+            guard let q = queries[sid], q.due, !readsPending(sid) else { continue }
+            queries[sid]?.due = false
+            // Waiting: it runs when its inputs arrive. In flight: a query with the same key started it.
+            if !q.waiting && cache[q.cacheKey]?.inFlight == nil { executeFetch(q.cacheKey, sid) }
+        }
+        if rebuildSnapshot() { notify() }
+    }
+
+    /// A query it reads, directly or through others, is loading or due.
+    private func readsPending(_ sid: String) -> Bool {
+        var visited: Set<String> = [sid]
+        func pending(_ id: String) -> Bool {
+            (queries[id]?.waitFor ?? []).contains { dep in
+                guard visited.insert(dep).inserted, let q = queries[dep] else { return false }
+                return q.loading || q.due || pending(dep)
+            }
+        }
+        return pending(sid)
     }
 
     private func cleanupCacheEntry(_ cacheKey: String) {
@@ -259,7 +283,10 @@ final class QueryManager {
             let sid = node.statementId
             let cacheKey = node.cacheKey
             if var existing = queries[sid] {
-                if existing.cacheKey != cacheKey { existing.prevCacheKey = existing.cacheKey }
+                if existing.cacheKey != cacheKey {
+                    existing.prevCacheKey = existing.cacheKey
+                    existing.loading = cache[cacheKey]?.inFlight != nil
+                }
                 existing.toolName = node.toolName
                 existing.args = node.args
                 existing.defaults = node.defaults
@@ -306,7 +333,7 @@ final class QueryManager {
                 queries[sid]?.refreshInterval = interval
             }
         }
-        if rebuildSnapshot() { notify() }
+        runDue()
     }
 
     private func refreshTimer(_ sid: String, seconds: Double) -> Task<Void, Never> {
@@ -317,7 +344,9 @@ final class QueryManager {
                 guard let self else { return }
                 guard !Task.isCancelled, !self.disposed, !self.pollingPaused, self.host?.provider != nil,
                       let q = self.queries[sid], !q.waiting else { continue }
-                if self.cache[q.cacheKey]?.inFlight == nil { self.executeFetch(q.cacheKey, sid) }
+                guard self.cache[q.cacheKey]?.inFlight == nil else { continue }
+                self.queries[sid]?.due = true
+                self.runDue()
             }
         }
     }
@@ -334,7 +363,7 @@ final class QueryManager {
     /// Loading, or waiting on a pending query.
     private func isPending(_ sid: String, _ visited: inout Set<String>) -> Bool {
         guard let q = queries[sid], visited.insert(sid).inserted else { return false }
-        if q.loading { return true }
+        if q.loading || q.due { return true }
         guard q.waiting else { return false }
         for dep in q.waitFor ?? [] where isPending(dep, &visited) { return true }
         return false
@@ -359,9 +388,10 @@ final class QueryManager {
             if cache[q.cacheKey]?.inFlight != nil {
                 queries[sid]?.needsRefetch = true
             } else {
-                executeFetch(q.cacheKey, sid)
+                queries[sid]?.due = true
             }
         }
+        runDue()
     }
 
     /// The query statements that failed (for retry).
@@ -434,6 +464,7 @@ final class QueryManager {
             queries[sid]?.refreshInterval = 0
             queries[sid]?.loading = false
             queries[sid]?.needsRefetch = false
+            queries[sid]?.due = false
         }
         for task in fetches.values { task.cancel() }
         fetches = [:]

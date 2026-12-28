@@ -338,6 +338,7 @@ public final class com/openui/compose/OpenUIQueryState {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getErrors ()Ljava/util/List;
+	public final fun getRefresh ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public final fun isLoading ()Z
 	public final fun isRetrying ()Z

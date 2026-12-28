@@ -127,6 +127,8 @@ OpenUIView(text, streaming, AppLibrary) {
 }
 ```
 
+`query.refresh` runs every query again, and is `null` when the program has no `Query`: `query.refresh?.let { Button(onClick = it) { Text("Refresh") } }`.
+
 ## Inside components
 
 | Composition local         | React equivalent               |

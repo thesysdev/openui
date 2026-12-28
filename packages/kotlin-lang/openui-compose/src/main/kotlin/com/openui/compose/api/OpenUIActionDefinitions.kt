@@ -142,8 +142,8 @@ internal val ProvidedOpenUIQueryLoading: ProvidableCompositionLocal<Boolean> = c
 
 /**
  * The message's query state (react-lang `useRendererQuery()`, Swift `@Environment(\.openUIQuery)`):
- * `isLoading`, the failed queries' `errors`, `isRetrying` and `retry()`, the same as [OpenUIViewScope.query],
- * readable inside a component. Outside an OpenUI message: not loading, no errors, and `retry()` does nothing.
+ * `isLoading`, the failed queries' `errors`, `isRetrying`, `retry()` and `refresh`, the same as [OpenUIViewScope.query],
+ * readable inside a component. Outside an OpenUI message: not loading, no errors, `retry()` does nothing and `refresh` is null.
  */
 public val LocalOpenUIQuery: CompositionLocal<OpenUIQueryState> get() = ProvidedOpenUIQuery
 internal val ProvidedOpenUIQuery: ProvidableCompositionLocal<OpenUIQueryState> = compositionLocalOf { OpenUIQueryState.Idle }

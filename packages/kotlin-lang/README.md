@@ -406,10 +406,12 @@ components; `library.component(name)` gives one's `name` and positional `props`,
   4,194,304 UTF-16 units of built strings. Past a limit it draws what fits and reports `size-limit` / `depth-limit`; it
   never crashes.
 - `content` (react Renderer slots) runs on `OpenUIViewScope`: `query` (`isLoading`, `errors`, `isRetrying`,
-  `retry()`; react `useRendererQuery`), `Content(modifier)` (dimmed while a query loads, kept but hidden after one
+  `retry()`, `refresh`; react `useRendererQuery`), `Content(modifier)` (dimmed while a query loads, kept but hidden after one
   failed), `DefaultContent(modifier)` (dimmed under a spinner; the default).
 - Inside a component the same state is `LocalOpenUIQuery.current` (react `useRendererQuery()`, Swift
-  `\.openUIQuery`); outside a message it is idle. `retry()` with no failed query does nothing (react refetches all).
+  `\.openUIQuery`); outside a message it is idle. `retry()` with no failed query does nothing. `refresh` runs
+  every query again and does nothing while one loads; it is null without a `Query`:
+  `query.refresh?.let { Button(onClick = it) { Text("Refresh") } }`.
 
 ```kotlin
 OpenUIView(text, streaming, AppLibrary) {

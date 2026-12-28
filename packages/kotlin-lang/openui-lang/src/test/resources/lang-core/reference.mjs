@@ -1,4 +1,4 @@
-// The lang-core 1.2.0 reference for StreamingParityTest, which runs it at test time:
+// The lang-core reference for StreamingParityTest, which runs it at test time:
 //   node reference.mjs [langCoreDir] [reactUiDir] [out.json]
 // langCoreDir (or OPENUI_LANG_CORE) is a folder whose package.json resolves @openuidev/lang-core, by default
 // this repository's packages/lang-core; reactUiDir (or OPENUI_REACT_UI) one that resolves
@@ -29,7 +29,7 @@ const out = process.argv[4];
 const require = createRequire(join(langCore, "package.json"));
 const { createStreamingParser, createParser, evaluate, parseExpression, tokenize } = require("@openuidev/lang-core");
 const langCoreVersion = JSON.parse(readFileSync(join(dirname(require.resolve("@openuidev/lang-core")), "../package.json"), "utf8")).version;
-if (!/^1\.[23]\./.test(langCoreVersion)) throw new Error(`lang-core 1.2 or 1.3 expected, found ${langCoreVersion}`);
+if (!/^1\.[234]\./.test(langCoreVersion)) throw new Error(`lang-core 1.2 to 1.4 expected, found ${langCoreVersion}`);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { openuiLibrary } = createRequire(join(reactUi, "package.json"))("@openuidev/react-ui/genui-lib");

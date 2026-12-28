@@ -156,6 +156,13 @@ final class OpenUISession {
         transaction { queries.invalidate(failed) }
     }
 
+    /// Runs every query again (react-lang `refreshQueries`); nothing while the message streams or a
+    /// query is loading.
+    func refreshQueries() {
+        guard !blocked, !queries.isAnyPending else { return }
+        transaction { queries.invalidate() }
+    }
+
     /// The message's view is gone (its state was released, not just off screen): pending plans stop,
     /// fetches and timers stop. The cache is kept, so `activate()` shows it again without
     /// refetching (react-lang `dispose`).
@@ -224,7 +231,7 @@ final class OpenUISession {
 }
 
 /// The query state of one message (react-lang `useRendererQuery()`, `RendererQueryState`): whether a
-/// query is loading, the failed queries (their defaults are not current data), and `retry()`.
+/// query is loading, the failed queries (their defaults are not current data), `retry()` and `refresh`.
 /// Components read it as `@Environment(\.openUIQuery)`.
 public struct OpenUIQueryState: Sendable, Equatable {
     /// A query is fetching, a refetch included (the same flag as `\.openUIQueryLoading`).
@@ -233,17 +240,20 @@ public struct OpenUIQueryState: Sendable, Equatable {
     public let errors: [OpenUIError]
     /// A failed query is fetching again (react-lang `isRetrying`).
     public var isRetrying: Bool { !errors.isEmpty && isLoading }
+    /// Runs every query again, unless one is still loading; nil without a Query (react-lang `refresh`).
+    public let refresh: (@MainActor @Sendable () -> Void)?
     let onRetry: @MainActor @Sendable () -> Void
 
-    init(isLoading: Bool, errors: [OpenUIError], retry: @escaping @MainActor @Sendable () -> Void) {
-        self.isLoading = isLoading; self.errors = errors; onRetry = retry
+    init(isLoading: Bool, errors: [OpenUIError], retry: @escaping @MainActor @Sendable () -> Void,
+         refresh: (@MainActor @Sendable () -> Void)? = nil) {
+        self.isLoading = isLoading; self.errors = errors; onRetry = retry; self.refresh = refresh
     }
 
     /// Fetches the failed queries again (react-lang `retry`); nothing while the message streams.
     @MainActor public func retry() { onRetry() }
 
     public static func == (a: OpenUIQueryState, b: OpenUIQueryState) -> Bool {
-        a.isLoading == b.isLoading && a.errors == b.errors
+        a.isLoading == b.isLoading && a.errors == b.errors && (a.refresh == nil) == (b.refresh == nil)
     }
 }
 
