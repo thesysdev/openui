@@ -1,5 +1,18 @@
 # @openuidev/cli
 
+## 0.6.7
+
+### Patch Changes
+
+- [#2108](https://github.com/thesysdev/openui/pull/2108) [`5b9dc3d`](https://github.com/thesysdev/openui/commit/5b9dc3dbfb762894a98d3fa5a59c6c1405cf5070) Thanks [@zahlekhan](https://github.com/zahlekhan)! - Allow `openui generate-api-key` to launch a local browser from non-interactive shells outside CI. When the 10-minute sign-in window expires, the CLI offers a fresh link in interactive terminals and shows how to try again in scripts.
+
+- [#2103](https://github.com/thesysdev/openui/pull/2103) [`b9ed7d2`](https://github.com/thesysdev/openui/commit/b9ed7d22afcdb964241ae584d20343eef964e049) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `openui create` can create a project even when GitHub is unreachable or git isn't installed.
+
+  - When an example can't be downloaded, `create` offers the OpenUI Cloud template instead. A coding agent gets the question to ask its user and the command to run.
+  - Telemetry records which download step failed and whether it timed out, and a sign-in that times out is reported as `OIDC_TIMEOUT`.
+  - The browser sign-in waits 10 minutes instead of 5.
+  - Pressing Ctrl+C at a prompt is reported as a cancel, not a failure.
+
 ## 0.6.6
 
 ### Patch Changes

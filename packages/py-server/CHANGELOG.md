@@ -1,5 +1,11 @@
 # openui-server
 
+## 0.9.5
+
+### Patch Changes
+
+- [#2075](https://github.com/thesysdev/openui/pull/2075) [`b4c0630`](https://github.com/thesysdev/openui/commit/b4c063069a238f066eac6f9f0c8b03cd5680aab5) Thanks [@AbhinRustagi](https://github.com/AbhinRustagi)! - `generate_system_prompt(library=...)` now builds the full openui-lang system prompt without requiring `cloud=True`, matching `@openuidev/server`. It reads `promptOptions` from the spec, lets `prompt_options` override them key by key, and appends `instructions` after the prompt. `cloud=True` still works and is deprecated.
+
 ## 0.9.4
 
 ### Patch Changes
