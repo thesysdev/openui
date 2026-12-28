@@ -66,7 +66,8 @@ export const ListedSources = memo((props: ListedSourcesProps) => {
             };
             return (
               <CarouselItem
-                key={item.url ?? index}
+                // URLs can repeat or be empty, so the index keeps sibling keys unique
+                key={`${index}-${item.url ?? ""}`}
                 className={clsx("openui-listed-sources-item-container", {
                   "openui-listed-sources-item-container--has-url": item.url,
                 })}
