@@ -75,6 +75,8 @@ In a terminal, `create` prompts for anything you didn't pass and installs depend
 
 When nobody can answer prompts (`--no-interactive`, no terminal attached, or a coding agent running the CLI), it takes the defaults instead: `langgraph` and `openui-agent` (or the next free `openui-agent-<n>`). It installs dependencies without starting the server, skips Cloud sign-in, and ends with the `generate-api-key` command to run next. An explicit `--name` that already exists is an error.
 
+If an example can't be downloaded, `create` offers the OpenUI Cloud template instead.
+
 Pass `.` as the directory (`openui create .`) to scaffold into the current folder instead; it must be empty apart from editor or agent folders such as `.git`, `.vscode` or `.claude`, and the project is named after the folder.
 
 Examples:
@@ -115,7 +117,7 @@ openui deploy --skip-env -- --force
 
 ### `openui generate-api-key`
 
-Signs in with Thesys in the browser, mints an OpenUI Cloud API key, and writes it to an env file in the current project. It runs in an interactive terminal, or from a coding agent on your own machine, where the browser opens for you. Elsewhere, such as CI, SSH or a remote workspace, it exits with the command to run yourself.
+Signs in with Thesys in the browser, mints an OpenUI Cloud API key, and writes it to an env file in the current project. It runs in an interactive terminal, or without one (from a coding agent or a script) on your own machine, where the browser opens for you. Elsewhere, such as CI, SSH or a remote workspace, it exits with the command to run yourself.
 
 ```bash
 openui generate-api-key [options]

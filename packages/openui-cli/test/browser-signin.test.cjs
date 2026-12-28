@@ -28,9 +28,9 @@ test("a local shell without a TTY or known agent gets one sign-in attempt", asyn
   });
 
   await assert.rejects(runGenerateApiKey({}, nonInteractive), {
-    errorCode: "OIDC_FAILED",
+    errorCode: "OIDC_TIMEOUT",
     message:
-      /timed out after 5 minutes[\s\S]*> (npx|pnpm dlx|yarn dlx|bunx) @openuidev\/cli@latest generate-api-key/,
+      /timed out after 10 minutes[\s\S]*> (npx|pnpm dlx|yarn dlx|bunx) @openuidev\/cli@latest generate-api-key/,
   });
   assert.equal(authenticate.mock.callCount(), 1);
 });

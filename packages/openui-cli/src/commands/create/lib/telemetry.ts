@@ -1,4 +1,5 @@
 import { AuthTelemetryClient } from "../../../lib/auth/telemetry";
+import type { CliErrorProperties } from "../../../lib/errors";
 import { Telemetry } from "../../../lib/telemetry";
 import type { AiSetup, TemplateName } from "./create-types";
 
@@ -47,6 +48,21 @@ export function aiSetupFromTemplate(template: TemplateName): AiSetup {
   return template === "openui-cloud" ? "openui_cloud" : "openai_compatible_provider";
 }
 
+/** Where files came from, and why GitHub failed when that was the bundled copy. */
+function sourceProps(failure?: CliErrorProperties): Record<string, unknown> {
+  if (!failure) return { source: "github" };
+  // Not `error_code`: these events are successes, and reports count that as a failure.
+  return {
+    source: "bundled",
+    fallback_reason: failure.error_code,
+    download_step: failure.download_step,
+    timed_out: failure.timed_out,
+    network_code: failure.network_code,
+    exit_code: failure.exit_code,
+    http_status: failure.http_status,
+  };
+}
+
 export class CreateTelemetryClient extends Telemetry {
   static failedProperties(cancelled: boolean): Record<string, string> {
     return createFunnelProps(cancelled ? "create_cancelled" : "create_failed");
@@ -72,18 +88,29 @@ export class CreateTelemetryClient extends Telemetry {
 
   // Plain events, not funnel steps, so the create funnel stays as dashboards define it.
 
-  /** Template + example catalogs downloaded; `duration_ms` is the wait before the first prompt. */
-  trackCatalogLoaded(props: { duration_ms: number }) {
-    this.capture("cli_catalog_loaded", props);
+  /** Catalogs ready; `duration_ms` is the wait before the first prompt. */
+  trackCatalogLoaded(props: { duration_ms: number }, failure?: CliErrorProperties) {
+    this.capture("cli_catalog_loaded", { ...sourceProps(failure), ...props });
+  }
+
+  /** An example couldn't be downloaded, so the built-in template was offered. */
+  trackExampleFallbackOffered(
+    props: { answer: "yes" | "no" | "handed_to_agent" },
+    failure: CliErrorProperties,
+  ) {
+    this.capture("cli_example_fallback_offered", { ...failure, ...props });
   }
 
   trackProjectNameSelected(props: { name_source: "arg" | "prompt" | "default" | "current_dir" }) {
     this.capture("cli_project_name_selected", props);
   }
 
-  /** The selected template finished cloning; `duration_ms` is the wait inside "Scaffolding...". */
-  trackTemplateCloned(props: { template: string; duration_ms: number }) {
-    this.capture("cli_template_cloned", props);
+  /** The selected template is ready to copy; `duration_ms` is the wait inside "Scaffolding...". */
+  trackTemplateCloned(
+    props: { template: string; duration_ms: number },
+    failure?: CliErrorProperties,
+  ) {
+    this.capture("cli_template_cloned", { ...sourceProps(failure), ...props });
   }
 
   /** Same as `cli_template_cloned`, for an example's source. */

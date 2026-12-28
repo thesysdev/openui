@@ -89,6 +89,8 @@ When nobody can answer prompts, `create` takes the defaults instead: `langgraph`
 
 An explicit `--name` that already exists is an error in non-interactive runs.
 
+If an example can't be downloaded, `create` offers the OpenUI Cloud template instead.
+
 Pass `.` as the directory (`openui create .`) to scaffold into the current folder instead; it must be empty apart from editor or agent folders such as `.git`, `.vscode` or `.claude`, and the project is named after the folder.
 
 **Backend frameworks**
@@ -227,7 +229,7 @@ npx @openuidev/cli@latest deploy ./my-app --skip-env
 
 ## `generate-api-key`
 
-Signs in with Thesys in the browser, mints an OpenUI Gateway API key, and writes it to an env file in the current project. It runs in an interactive terminal, or from a coding agent on your own machine, where the browser opens for you. Elsewhere, such as CI, SSH or a remote workspace, it exits with the command to run yourself.
+Signs in with Thesys in the browser, mints an OpenUI Gateway API key, and writes it to an env file in the current project. It runs in an interactive terminal, or without one (from a coding agent or a script) on your own machine, where the browser opens for you. Elsewhere, such as CI, SSH or a remote workspace, it exits with the command to run yourself.
 
 ```
 openui generate-api-key [options]

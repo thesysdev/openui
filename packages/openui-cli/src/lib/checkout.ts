@@ -5,8 +5,8 @@ import * as path from "node:path";
 
 import { isTruthyEnv } from "./env";
 import { CreateError } from "./errors";
-import { gitMissingMessage } from "./git-preflight";
-import { type RetryAttemptInfo, withRetry } from "./retry";
+import { gitMissingMessage } from "./git-missing";
+import { withRetry, type RetryAttemptInfo } from "./retry";
 
 const GIT_TIMEOUT_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
@@ -45,12 +45,16 @@ export function localSourceDir(): string | undefined {
   return dir || undefined;
 }
 
-function localSourcePath(sourceDir: string, normalizedPath: string): string {
+export function localSourcePath(
+  sourceDir: string,
+  normalizedPath: string,
+  label = "OPENUI_SOURCE_DIR",
+): string {
   const resolved = path.join(sourceDir, ...normalizedPath.split("/"));
   if (!fs.existsSync(resolved)) {
     throw new CreateError(
       "source_checkout",
-      `Path "${normalizedPath}" was not in OPENUI_SOURCE_DIR (${sourceDir}).`,
+      `Path "${normalizedPath}" was not in ${label} (${sourceDir}).`,
       "filesystem",
       "SOURCE_MISSING",
     );
@@ -58,10 +62,16 @@ function localSourcePath(sourceDir: string, normalizedPath: string): string {
   return resolved;
 }
 
-export type SourceFetchOptions = {
-  dest?: string;
+export type SourceRequestOptions = {
   repo?: SourceRepo;
   onRetry?: (info: RetryAttemptInfo) => void;
+  maxAttempts?: number;
+  /** Limit for each network step, not for the whole download. */
+  timeoutMs?: number;
+};
+
+export type SourceFetchOptions = SourceRequestOptions & {
+  dest?: string;
 };
 
 export type FetchedFile = {
@@ -94,6 +104,7 @@ function runGit(
 ): Promise<string> {
   const command = args[0];
   const mayAccessNetwork = command === "fetch" || command === "checkout";
+  const download_step = `git_${command?.replace("-", "_")}`;
   return new Promise((resolve, reject) => {
     const child = spawn("git", args, {
       cwd: options.cwd,
@@ -108,12 +119,16 @@ function runGit(
     let stderr = "";
     const timeout = setTimeout(() => {
       child.kill("SIGKILL");
+      // git's own helper outlives the kill and would hold these pipes, and the CLI, open.
+      child.stdout?.destroy();
+      child.stderr?.destroy();
       reject(
         new CreateError(
           "source_checkout",
           `git ${command} timed out.`,
           mayAccessNetwork ? "network" : "process",
           mayAccessNetwork ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
+          { download_step, timed_out: true },
         ),
       );
     }, options.timeoutMs ?? GIT_TIMEOUT_MS);
@@ -146,15 +161,23 @@ function runGit(
           `git ${command} failed: ${detail}${networkFailure ? ". Check your network connection and try again." : ""}`,
           networkFailure ? "network" : "process",
           networkFailure ? "CHECKOUT_FAILED" : "GIT_COMMAND_FAILED",
+          { download_step, timed_out: false, ...(code === null ? {} : { exit_code: code }) },
         ),
       );
     });
   });
 }
 
+/** The code only: the message can hold a proxy address or a local path. */
+function networkCode(error: unknown): string | undefined {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code = cause instanceof Error ? (cause as NodeJS.ErrnoException).code : undefined;
+  return typeof code === "string" ? code : undefined;
+}
+
 export async function fetchSourceFile(
   repoPath: string,
-  opts: { repo?: SourceRepo; onRetry?: (info: RetryAttemptInfo) => void } = {},
+  opts: SourceRequestOptions = {},
 ): Promise<FetchedFile> {
   const normalizedPath = posixRepoPath(repoPath);
   const { owner, name: repoName, ref } = resolveSourceRepo(opts.repo);
@@ -165,7 +188,7 @@ export async function fetchSourceFile(
   const fetchOnce = async (): Promise<FetchedFile> => {
     const url = `https://raw.githubusercontent.com/${owner}/${repoName}/${ref}/${normalizedPath}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? FETCH_TIMEOUT_MS);
     try {
       const response = await fetch(url, {
         headers: { Accept: "text/plain" },
@@ -179,7 +202,7 @@ export async function fetchSourceFile(
           `Failed to fetch ${normalizedPath} (${status}).`,
           status === 404 ? "filesystem" : retryable ? "network" : "process",
           status === 404 ? "SOURCE_MISSING" : "CHECKOUT_FAILED",
-          { http_status: status },
+          { download_step: "raw_file", timed_out: false, http_status: status },
         );
       }
       return { content: await response.text() };
@@ -191,12 +214,16 @@ export async function fetchSourceFile(
         `${aborted ? "Timed out fetching" : "Failed to fetch"} ${normalizedPath} from GitHub. Check your network connection and try again.`,
         "network",
         "CHECKOUT_FAILED",
+        { download_step: "raw_file", timed_out: aborted, network_code: networkCode(error) },
       );
     } finally {
       clearTimeout(timer);
     }
   };
-  return withRetry(`Fetching ${normalizedPath}`, fetchOnce, { onRetry: opts.onRetry });
+  return withRetry(`Fetching ${normalizedPath}`, fetchOnce, {
+    maxAttempts: opts.maxAttempts,
+    onRetry: opts.onRetry,
+  });
 }
 
 export async function checkoutSource(
@@ -222,11 +249,15 @@ export async function checkoutSource(
       });
       await runGit(["fetch", "--depth", "1", "--filter=blob:none", "origin", ref], {
         cwd: tmpDir,
+        timeoutMs: opts.timeoutMs,
       });
       if (normalizedPath) {
         await runGit(["sparse-checkout", "set", "--cone", normalizedPath], { cwd: tmpDir });
       }
-      await runGit(["checkout", "--quiet", "FETCH_HEAD"], { cwd: tmpDir });
+      await runGit(["checkout", "--quiet", "FETCH_HEAD"], {
+        cwd: tmpDir,
+        timeoutMs: opts.timeoutMs,
+      });
 
       const extracted = normalizedPath ? path.join(tmpDir, ...normalizedPath.split("/")) : tmpDir;
       if (!fs.existsSync(extracted)) {
@@ -242,13 +273,20 @@ export async function checkoutSource(
       copyDir(extracted, dest);
       return { dir: dest };
     } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {
+        // On Windows a killed git can still hold its files; keep the download's own error.
+      }
     }
   };
-  return withRetry("Source checkout", checkoutOnce, { onRetry: opts.onRetry });
+  return withRetry("Source checkout", checkoutOnce, {
+    maxAttempts: opts.maxAttempts,
+    onRetry: opts.onRetry,
+  });
 }
 
-function copyDir(from: string, to: string) {
+export function copyDir(from: string, to: string) {
   fs.rmSync(to, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(to), { recursive: true });
   const gitDir = path.join(from, ".git");

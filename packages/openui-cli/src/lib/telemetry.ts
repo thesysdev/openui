@@ -123,6 +123,11 @@ export class Telemetry {
         delay_ms: info.delayMs,
         error_class: properties.error_class,
         error_code: properties.error_code,
+        download_step: properties.download_step,
+        timed_out: properties.timed_out,
+        network_code: properties.network_code,
+        exit_code: properties.exit_code,
+        http_status: properties.http_status,
       });
     };
   }

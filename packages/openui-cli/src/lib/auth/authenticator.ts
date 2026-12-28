@@ -3,6 +3,9 @@ import http from "node:http";
 // openid-client's Configuration type is ESM-only; keep it opaque in this CJS build.
 type Configuration = any;
 
+/** How long a sign-in link works. */
+export const SIGN_IN_MINUTES = 10;
+
 export interface AuthConfig {
   issuerUrl: string;
   clientId: string;
@@ -16,7 +19,7 @@ export class BrowserLaunchError extends Error {}
 
 export class SignInTimeoutError extends Error {
   constructor() {
-    super("Sign-in timed out after 5 minutes. Close the expired tab.");
+    super(`Sign-in timed out after ${SIGN_IN_MINUTES} minutes. Close the expired tab.`);
   }
 }
 
@@ -35,7 +38,7 @@ const errorHtml = (msg: string) =>
 async function openBrowser(url: string, onFailure: () => void): Promise<void> {
   console.info("\n🌐 Opening your browser to sign in to Thesys…");
   console.info(`   If it doesn't open, visit:\n   ${url}\n`);
-  console.info("⏳ Finish signing in within 5 minutes.");
+  console.info(`⏳ Finish signing in within ${SIGN_IN_MINUTES} minutes.`);
   try {
     const { default: open } = await import("open");
     const opener = await open(url);
@@ -90,7 +93,7 @@ export class Authenticator {
     return new Promise<AuthResult>((resolve, reject) => {
       let waiting = true;
       let origin: string;
-      const timeout = setTimeout(() => fail(new SignInTimeoutError()), 5 * 60 * 1000);
+      const timeout = setTimeout(() => fail(new SignInTimeoutError()), SIGN_IN_MINUTES * 60 * 1000);
       const stopWaiting = () => {
         waiting = false;
         clearTimeout(timeout);

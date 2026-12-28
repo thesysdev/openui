@@ -1,10 +1,8 @@
 import * as fs from "node:fs";
 
-import { localSourceDir } from "../../lib/checkout";
 import type { CliContext } from "../../lib/context";
 import { resolveInstallPackageManager } from "../../lib/detect-package-manager";
 import { cliErrorProperties, CreateError } from "../../lib/errors";
-import { ensureGitAvailable } from "../../lib/git-preflight";
 import { applyScaffoldFiles, resolveTemplateSource, writeAgentsGuide } from "../../lib/scaffold";
 import { withSpinner } from "../../lib/spinner";
 import { runCreateExample } from "./lib/create-example";
@@ -14,12 +12,8 @@ import { buildAppId, cloudEnvVars, resolveCloudEnv, writeEnv } from "./lib/env";
 import { installProjectDependencies, resolveInstallInvocation } from "./lib/install";
 import { getStartedMessage, readmePath } from "./lib/messages";
 import type { TemplateOverlay } from "./lib/overlays";
-import {
-  loadCreateCatalog,
-  resolveCreateSelection,
-  resolveImmediate,
-  resolveProjectIdentity,
-} from "./lib/resolve";
+import { loadCreateCatalog, resolveImmediate, resolveProjectIdentity } from "./lib/resolve";
+import { selectTemplate } from "./lib/select-template";
 import { aiSetupFromTemplate, CreateTelemetryClient } from "./lib/telemetry";
 import { findCatalogOverlay } from "./lib/templates-catalog";
 
@@ -38,7 +32,6 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
     immediate_arg: options.immediate,
   });
 
-  if (!localSourceDir()) await ensureGitAvailable();
   const sourceRetryReporter = tel.reportNetworkRetry("source_checkout");
   const catalogStartedAt = Date.now();
   const catalog = await loadCreateCatalog({
@@ -47,49 +40,42 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
     interactive,
     onRetry: sourceRetryReporter,
   });
-  tel.trackCatalogLoaded({ duration_ms: Date.now() - catalogStartedAt });
+  if (catalog.selection || !catalog.examplesError) {
+    tel.trackCatalogLoaded(
+      { duration_ms: Date.now() - catalogStartedAt },
+      catalog.selection?.downloadFailure,
+    );
+  }
   const { name, targetDir, dir } = await resolveProjectIdentity(options.name, interactive, tel);
   tel.trackProjectNameSelected({
     name_source:
       dir === "." ? "current_dir" : options.name ? "arg" : interactive ? "prompt" : "default",
   });
 
-  const selected = await resolveCreateSelection({
-    backendFramework: options.backendFramework,
-    example: options.example,
-    examples: catalog.examples,
-    overlays: catalog.templateEntry?.overlays ?? [],
+  const selection = await selectTemplate({
+    catalog,
+    options,
     interactive,
+    args: ctx.argv.slice(2),
+    dlxCmd: packageManager.dlxCmd,
+    tel,
+    createExample: (example) =>
+      runCreateExample({
+        options,
+        interactive,
+        agent,
+        packageManager,
+        t0,
+        name,
+        dir,
+        targetDir,
+        example,
+        tel,
+        verbose: ctx.verbose,
+      }),
   });
-  if (selected.kind === "example") {
-    await runCreateExample({
-      options,
-      interactive,
-      agent,
-      packageManager,
-      t0,
-      name,
-      dir,
-      targetDir,
-      example: selected.example,
-      tel,
-      verbose: ctx.verbose,
-    });
-    return;
-  }
-
-  const template = catalog.template;
-  const templateEntry = catalog.templateEntry;
-  if (!template || !templateEntry) {
-    throw new CreateError(
-      "args_resolution",
-      "The OpenUI Cloud template is missing from the template catalog.",
-      "network",
-      "TEMPLATE_NOT_FOUND",
-    );
-  }
-
-  const backendFramework = selected.overlay;
+  if (!selection) return;
+  const { template, templateEntry, backendFramework, downloadFailure } = selection;
   findCatalogOverlay(templateEntry, backendFramework);
 
   const aiSetup = aiSetupFromTemplate(template);
@@ -114,10 +100,12 @@ export async function runCreateApp(options: CreateAppOptions, ctx: CliContext): 
   let overlay: TemplateOverlay | undefined;
   const runScaffold = async () => {
     const cloneStartedAt = Date.now();
-    const { dir: templateDir } = await resolveTemplateSource(template, {
-      onRetry: sourceRetryReporter,
-    });
-    tel.trackTemplateCloned({ template, duration_ms: Date.now() - cloneStartedAt });
+    const source = await resolveTemplateSource(template, { downloadFailure });
+    const templateDir = source.dir;
+    tel.trackTemplateCloned(
+      { template, duration_ms: Date.now() - cloneStartedAt },
+      source.downloadFailure,
+    );
     tel.trackScaffoldStarted({ template, ai_setup: aiSetup });
     try {
       overlay = applyScaffoldFiles({

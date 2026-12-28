@@ -1,4 +1,4 @@
-import { CliCancelledError } from "../../../lib/errors";
+import { CliCancelledError, isPromptCancelled } from "../../../lib/errors";
 
 /** True when stdin/stdout are TTYs and `--no-interactive` was not passed. */
 export function canPromptInteractive(noInteractive = false): boolean {
@@ -20,8 +20,7 @@ export async function confirmOrDefault(
     const { confirm } = await import("@inquirer/prompts");
     return await confirm({ message, default: true });
   } catch (err) {
-    const { ExitPromptError } = await import("@inquirer/core");
-    if (err instanceof ExitPromptError) {
+    if (isPromptCancelled(err)) {
       throw new CliCancelledError(opts.cancelStage);
     }
     throw err;

@@ -25,6 +25,11 @@ export type CliErrorMetadata = {
   cancellation_exit_code?: number;
   auth_failure_stage?: string;
   attempts?: number;
+  /** The request that failed: `raw_file` (HTTPS) or a git command such as `git_fetch`. */
+  download_step?: string;
+  timed_out?: boolean;
+  /** Node's code for a failed HTTPS request, e.g. `ENOTFOUND`. */
+  network_code?: string;
   /** The step (prompt) that was open when the user cancelled. */
   step_name?: string;
 };
@@ -57,6 +62,11 @@ export class CliCancelledError extends CreateError {
     );
     this.name = "CliCancelledError";
   }
+}
+
+/** Ctrl+C at a prompt. By name: npm can install two @inquirer/core copies, so `instanceof` fails. */
+export function isPromptCancelled(err: unknown): boolean {
+  return err instanceof Error && err.name === "ExitPromptError";
 }
 
 export type CliErrorProperties = CliErrorMetadata & {
