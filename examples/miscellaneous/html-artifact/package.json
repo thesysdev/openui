@@ -15,9 +15,9 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@openuidev/lang-core": "1.4.1",
+    "@openuidev/lang-core": "1.4.3",
     "@openuidev/react-headless": "0.20.8",
-    "@openuidev/react-lang": "1.4.1",
+    "@openuidev/react-lang": "1.4.3",
     "@openuidev/react-ui": "0.20.8",
     "next": "16.4.6",
     "openai": "^6.22.0",
@@ -27,7 +27,7 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
-    "@openuidev/cli": "0.6.6",
+    "@openuidev/cli": "0.6.7",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.15.32",
     "@types/react": "^19",
