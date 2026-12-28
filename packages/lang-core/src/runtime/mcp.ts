@@ -63,7 +63,12 @@ export function extractToolResult(result: {
       ?.filter((c) => c.type === "text")
       .map((c) => c.text)
       .join("\n");
-    throw new McpToolError(errorText || "Unknown error");
+    const message =
+      errorText ||
+      (result.structuredContent != null
+        ? JSON.stringify(result.structuredContent)
+        : "Unknown error");
+    throw new McpToolError(message);
   }
 
   // Prefer structuredContent (JSON data, no parsing needed)
@@ -74,7 +79,7 @@ export function extractToolResult(result: {
   // Fall back to text content — try to parse as JSON
   const textParts = result.content?.filter((c) => c.type === "text").map((c) => c.text ?? "");
   if (textParts?.length) {
-    const text = textParts.join("");
+    const text = textParts.join("\n");
     try {
       return JSON.parse(text);
     } catch {
@@ -82,5 +87,5 @@ export function extractToolResult(result: {
     }
   }
 
-  return null;
+  return result.content?.length ? result.content : null;
 }
