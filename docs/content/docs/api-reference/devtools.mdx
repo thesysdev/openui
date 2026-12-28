@@ -17,9 +17,9 @@ Development-only UI widget for OpenUI apps. Renders a floating button that opens
 
 ## Installation
 
-### CDN (via `react-lang`)
+### Automatic (via `react-lang`, `vue-lang` or `svelte-lang`)
 
-If your app uses [`@openuidev/react-lang`](/docs/api-reference/react-lang), the widget shows up automatically in development.
+If your app uses [`@openuidev/react-lang`](/docs/api-reference/react-lang), [`@openuidev/vue-lang`](/docs/api-reference/vue-lang) or [`@openuidev/svelte-lang`](/docs/api-reference/svelte-lang), the widget shows up automatically in development. Vue and Svelte apps get Inspect only: Debug renders through React.
 
 ### Package Installation
 
@@ -71,3 +71,19 @@ function App() {
 | `autoOpenOnError` | `false`          | Initial state of the drawer's "auto-open on error" checkbox.     |
 | `theme`           | `"light"`        | `"light"` or `"dark"` theme for the drawer.                      |
 | `version`         | `@latest`        | CDN pin: `"0"` (major), `"0.1"` (minor), or `"0.1.0"` (exact).   |
+
+## `mountOpenUIDevtoolsStandalone`
+
+Mounts the widget in an app without React (Vue, Svelte, Angular). It loads a build that brings its own React, so your app does not need it. vue-lang and svelte-lang call it for you in development; call it yourself to pass props. Takes the same props as `OpenUIDevtools` and returns a function that unmounts the widget.
+
+```ts
+import { mountOpenUIDevtoolsStandalone } from "@openuidev/devtools/standalone";
+
+const unmount = mountOpenUIDevtoolsStandalone({ position: "bottom-left", theme: "dark" });
+```
+
+```ts
+function mountOpenUIDevtoolsStandalone(props?: OpenUIDevtoolsProps): () => void;
+```
+
+It shows Inspect only. Debug renders through React and needs `@openuidev/react-lang`.

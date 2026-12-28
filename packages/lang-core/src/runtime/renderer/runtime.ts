@@ -7,6 +7,7 @@
  */
 import { createStreamingParser, type StreamParser } from "../../parser/parser";
 import type { OpenUIError, ParseResult } from "../../parser/types";
+import { createStreamPublisher } from "../devtools";
 import { evaluateRoot, type EvalContext } from "../evaluate-tree";
 import { evaluate, type EvaluationContext } from "../evaluator";
 import { createQueryManager, type QueryManager, type QuerySnapshot } from "../queryManager";
@@ -108,6 +109,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
 
   const lifecycle = createStoreLifecycle();
   const reporter = createErrorReporter();
+  const stream = createStreamPublisher();
   // `settled` is the last completed Cloud script revision (kept while an edit streams its base
   // and patches).
   let settled = { revision: null as string | null, names: new Set<string>() };
@@ -370,6 +372,19 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       reportFor(frame);
     }
     steps.parseResult([result], () => deliverParseResult(frame));
+    publishStream(frame);
+  }
+
+  /** The stream lifecycle on the observability bus; repeats are no-ops. */
+  function publishStream(frame: Frame): void {
+    if (options.publishObservability?.() === false) return;
+    stream.update({
+      response: frame.program,
+      isStreaming: frame.inputStreaming,
+      result: frame.result,
+      errors: reporter.current(),
+      __libraryId: library.__libraryId,
+    });
   }
 
   /** A query the render read before it was registered (its reference read null) is registered now. */
@@ -414,7 +429,10 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
       reportQueued = false;
       if (!mounted || !committed) return;
       if (lastOut !== committedOut) reportSkipped = true;
-      else reportFor(committed);
+      else {
+        reportFor(committed);
+        publishStream(committed);
+      }
     });
   }
 
@@ -453,6 +471,7 @@ export function createRendererRuntime(options: RendererOptions): RendererRuntime
     committedOut = null;
     reportSkipped = false;
     reporter.clearRenderErrors();
+    stream.unmount();
   }
 
   return {

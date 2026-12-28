@@ -320,6 +320,9 @@ importers:
 
   packages/angular-lang:
     dependencies:
+      '@openuidev/devtools':
+        specifier: workspace:^
+        version: link:../devtools
       '@openuidev/lang-core':
         specifier: workspace:~
         version: link:../lang-core
@@ -520,6 +523,9 @@ importers:
 
   packages/lang-core:
     dependencies:
+      '@openuidev/observability':
+        specifier: workspace:^
+        version: link:../observability
       zod:
         specifier: 'catalog:'
         version: 4.4.3
@@ -1251,6 +1257,9 @@ importers:
 
   packages/svelte-lang:
     dependencies:
+      '@openuidev/devtools':
+        specifier: workspace:^
+        version: link:../devtools
       '@openuidev/lang-core':
         specifier: workspace:~
         version: link:../lang-core
@@ -1291,6 +1300,9 @@ importers:
 
   packages/vue-lang:
     dependencies:
+      '@openuidev/devtools':
+        specifier: workspace:^
+        version: link:../devtools
       '@openuidev/lang-core':
         specifier: workspace:~
         version: link:../lang-core

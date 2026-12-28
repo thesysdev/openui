@@ -1,32 +1,8 @@
 import type { OpenUIDevtoolsProps, OpenUIDevtoolsWidgetProps } from "./types";
 
-/** Major (`0`), minor (`0.1`), or exact (`0.1.0`). */
-const VERSION_RE = /^\d+(\.\d+){0,2}$/;
+import { browserBundleUrl, isDevtoolsEnabled } from "./url";
 
-/**
- * Normalize a CDN version pin. Returns `"latest"` when omitted/empty.
- * Returns `null` when the string is present but not a major/minor/exact pin.
- */
-export function normalizeCdnVersion(version?: string): string | null {
-  const trimmed = version?.trim();
-  if (!trimmed) return "latest";
-  return VERSION_RE.test(trimmed) ? trimmed : null;
-}
-
-/**
- * jsDelivr URL for the browser bundle.
- * Omit `version` → `@latest`. Otherwise major (`"0"`), minor (`"0.1"`),
- * or exact (`"0.1.0"`) npm tags.
- */
-const ALIAS_CACHE_MS = 5 * 60 * 1000;
-
-export function browserBundleUrl(version?: string): string | null {
-  const tag = normalizeCdnVersion(version);
-  if (tag === null) return null;
-  const url = `https://cdn.jsdelivr.net/npm/@openuidev/devtools@${tag}/dist/devtools.browser.js`;
-  if (/^\d+\.\d+\.\d+$/.test(tag)) return url;
-  return `${url}?t=${Math.floor(Date.now() / ALIAS_CACHE_MS)}`;
-}
+export { browserBundleUrl, normalizeCdnVersion } from "./url";
 
 export type MountFromCdnOptions = OpenUIDevtoolsProps;
 
@@ -47,21 +23,9 @@ type BrowserModule = {
  */
 export function mountOpenUIDevtoolsFromCdn(opts: MountFromCdnOptions = {}): () => void {
   const { version, enabled, ...widgetProps } = opts;
-  const isEnabled =
-    enabled ?? (typeof process === "undefined" || process.env["NODE_ENV"] !== "production");
-
-  if (!isEnabled || typeof document === "undefined") {
-    return () => {};
-  }
-
+  if (!isDevtoolsEnabled(enabled)) return () => {};
   const url = browserBundleUrl(version);
-  if (url === null) {
-    console.warn(
-      `[@openuidev/devtools] invalid version "${version?.trim()}" — use a major ("0"), ` +
-        `minor ("0.1"), or exact ("0.1.0") pin. Widget not mounted.`,
-    );
-    return () => {};
-  }
+  if (url === null) return () => {};
 
   let cancelled = false;
   let unmount = () => {

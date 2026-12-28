@@ -58,6 +58,7 @@
 	},
 	"author": "engineering@thesys.dev",
 	"dependencies": {
+		"@openuidev/devtools": "workspace:^",
 		"@openuidev/lang-core": "workspace:~"
 	},
 	"peerDependencies": {

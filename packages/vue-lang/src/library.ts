@@ -7,9 +7,11 @@ import {
   type LibraryExtension as CoreLibraryExtension,
   type DefinedAction,
 } from "@openuidev/lang-core";
+import { publishedLibrary } from "@openuidev/lang-core/runtime";
 import { markRaw, type Component, type PropType, type VNode } from "vue";
 import type { z } from "zod/v4";
 import type { $ZodObject, $ZodType } from "zod/v4/core";
+import { isDevelopment } from "./env.js";
 
 // Re-export framework-agnostic types unchanged
 export type {
@@ -121,7 +123,9 @@ export function defineComponent<T extends $ZodObject>(config: {
 export function createLibrary<A extends AnyAction = never>(
   input: LibraryDefinition<A>,
 ): Required<Library<A>> {
-  return raw(coreCreateLibrary<ComponentRenderer<any>, A>(input));
+  const library = raw(coreCreateLibrary<ComponentRenderer<any>, A>(input));
+  // Development only: devtools lists the library (and every library derived with extend()).
+  return isDevelopment() ? publishedLibrary(library) : library;
 }
 
 // Never proxied, even when kept in ref() or reactive(): the zod registry looks schemas up by
