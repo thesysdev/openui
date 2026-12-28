@@ -58,7 +58,9 @@ export function restStorage({
   return {
     thread: {
       async listThreads(cursor?: string) {
-        const url = cursor ? `${baseUrl}/get?cursor=${cursor}` : `${baseUrl}/get`;
+        const url = cursor
+          ? `${baseUrl}/get?${new URLSearchParams({ cursor }).toString()}`
+          : `${baseUrl}/get`;
         const res = await request(url);
         return res.json();
       },
@@ -70,19 +72,19 @@ export function restStorage({
         return res.json();
       },
       async getMessages(threadId: string): Promise<Message[]> {
-        const res = await request(`${baseUrl}/get/${threadId}`);
+        const res = await request(`${baseUrl}/get/${encodeURIComponent(threadId)}`);
         const raw: unknown = await res.json();
         return messageFormat.fromApi(raw);
       },
       async updateThread(thread: Thread): Promise<Thread> {
-        const res = await request(`${baseUrl}/update/${thread.id}`, {
+        const res = await request(`${baseUrl}/update/${encodeURIComponent(thread.id)}`, {
           method: "PATCH",
           body: JSON.stringify(thread),
         });
         return res.json();
       },
       async deleteThread(id: string): Promise<void> {
-        await request(`${baseUrl}/delete/${id}`, { method: "DELETE" });
+        await request(`${baseUrl}/delete/${encodeURIComponent(id)}`, { method: "DELETE" });
       },
     },
   };
