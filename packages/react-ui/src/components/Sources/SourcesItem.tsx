@@ -32,6 +32,7 @@ export const ListedSourceItem = memo((props: SourcesItemComponentProps) => {
       }}
     >
       <div className="openui-listed-source-item__header">
+        <span className="openui-listed-source-item__index">{sourceId + 1}</span>
         <div className="openui-listed-source-item__logo">
           <SourceFaviconImage url={faviconUrl} alt={sourceName} width={20} height={20} />
         </div>

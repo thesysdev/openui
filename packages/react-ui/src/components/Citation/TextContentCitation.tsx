@@ -38,20 +38,24 @@ export const TextContentCitation = ({ node, children, ...rest }: TextContentCita
   }
 
   const indices = indicesString.split(",").map(Number);
-  const relevantSources = indices
-    .map((idx) => sources[idx - 1])
-    .filter((source): source is SourceWithFavicon => source !== undefined)
+  const resolvedEntries = indices
+    .map((idx) => ({ number: idx, source: sources[idx - 1] }))
     .filter(
-      (source) =>
-        source.sourceName &&
-        source.title &&
-        source.sourceName.trim() !== "" &&
-        source.title.trim() !== "",
+      (entry): entry is { number: number; source: SourceWithFavicon } =>
+        entry.source !== undefined &&
+        Boolean(entry.source.sourceName && entry.source.title) &&
+        entry.source.sourceName.trim() !== "" &&
+        entry.source.title.trim() !== "",
     );
 
-  if (relevantSources.length === 0) {
+  if (resolvedEntries.length === 0) {
     return null;
   }
 
-  return <Citation sources={relevantSources} />;
+  return (
+    <Citation
+      sources={resolvedEntries.map((entry) => entry.source)}
+      citationNumbers={resolvedEntries.map((entry) => entry.number)}
+    />
+  );
 };

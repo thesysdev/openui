@@ -10,11 +10,19 @@ import { CitationItem } from "./CitationItem";
 export interface CitationProps {
   onClick?: () => void;
   sources: SourceWithFavicon[];
+  citationNumbers?: number[];
 }
 
 const MultiCitation = memo((props: CitationProps) => {
-  const { sources } = props;
+  const { sources, citationNumbers } = props;
   const { portalThemeClassName } = useTheme();
+  const hasNumbers = Boolean(citationNumbers && citationNumbers.length > 0);
+  const numberLabel = hasNumbers ? citationNumbers!.join(", ") : undefined;
+  const ariaLabel = hasNumbers
+    ? citationNumbers!.length === 1
+      ? `Citation ${citationNumbers![0]}`
+      : `Citations ${numberLabel}`
+    : "Citations";
 
   const {
     isOpen,
@@ -34,12 +42,16 @@ const MultiCitation = memo((props: CitationProps) => {
             <button
               type="button"
               className="openui-citation"
-              aria-label="Citations"
+              aria-label={ariaLabel}
               onClick={handleTriggerClick}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
             >
-              <IconWrapper name="globe" size={12} />
+              {hasNumbers ? (
+                <span className="openui-citation__number">{numberLabel}</span>
+              ) : (
+                <IconWrapper name="globe" size={12} />
+              )}
             </button>
           </Tooltip.Trigger>
           <Tooltip.Portal>

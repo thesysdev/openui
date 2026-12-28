@@ -15,7 +15,18 @@
  * Input: "Statement [1][2] text" → Output: [Text, Citation(1,2), Text]
  */
 
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
+
+const SKIPPED_NODE_TYPES = new Set([
+  "code",
+  "inlineCode",
+  "link",
+  "linkReference",
+  "definition",
+  "html",
+  "math",
+  "inlineMath",
+]);
 
 /**
  * Regex to match citation patterns like [1], [1][2], [1] [2]
@@ -35,8 +46,12 @@ const numberExtractorRegex = /\[(\d+)\]/g;
  */
 export const remarkCitations = () => {
   return (tree: any) => {
-    visit(tree, "text", (node, index, parent) => {
-      if (typeof node.value !== "string") {
+    visit(tree, (node, index, parent) => {
+      if (SKIPPED_NODE_TYPES.has(node.type)) {
+        return SKIP;
+      }
+
+      if (node.type !== "text" || typeof node.value !== "string") {
         return;
       }
 
@@ -79,13 +94,17 @@ export const remarkCitations = () => {
       }
       customComponentRegex.lastIndex = 0;
 
+      if (parts.length === 0) {
+        return undefined;
+      }
+
       if (lastIndex < node.value.length) {
         parts.push({ type: "text", value: node.value.slice(lastIndex) });
       }
 
-      if (parts.length > 0 && parent && typeof index === "number") {
+      if (parent && typeof index === "number") {
         parent.children.splice(index, 1, ...parts);
-        return index + parts.length;
+        return [SKIP, index + parts.length];
       }
 
       return undefined;

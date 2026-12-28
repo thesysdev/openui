@@ -8,25 +8,33 @@
 
 .openui-citation {
   height: 20px;
-  width: 20px;
+  min-width: 20px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: cssUtils.$space-3xs;
+  padding: cssUtils.$space-3xs cssUtils.$space-2xs;
   background-color: cssUtils.$highlight-strong;
   margin-left: cssUtils.$space-3xs;
   border: none;
   border-radius: cssUtils.$radius-xs;
   cursor: pointer;
+  color: cssUtils.$text-neutral-tertiary;
   transition: all 0.2s ease-in-out;
   svg {
     color: cssUtils.$text-neutral-tertiary;
   }
 
+  &__number {
+    @include cssUtils.typography(label, extra-small);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
   &:hover,
   &[data-state="delayed-open"],
   &[data-state="instant-open"] {
+    color: cssUtils.$text-neutral-primary;
     svg {
       color: cssUtils.$text-neutral-primary;
     }
