@@ -1,6 +1,8 @@
 import { createContext, Key, ReactNode, useContext, useMemo } from "react";
 import { z } from "zod/v4";
 import { safeOpenUrl } from "../_shared/utils";
+import type { FaviconResolver } from "./FaviconContext";
+import { useFaviconResolver } from "./FaviconContext";
 
 export const CardSourceSchema = z.object({
   url: z.string().optional(),
@@ -46,8 +48,31 @@ export const getFaviconUrl = (url?: string) => {
 };
 
 /**
+ * Resolves the favicon URL for one source through the nearest
+ * {@link SourceFaviconProvider} resolver, falling back to {@link getFaviconUrl}.
+ * An unresolvable source, a resolver that returns nothing, and a resolver
+ * disabled with `null` all produce an empty string, which the favicon images
+ * render as the globe icon.
+ */
+const resolveFaviconUrl = (url: string | undefined, resolve: FaviconResolver | undefined) => {
+  if (!url) {
+    return "";
+  }
+  try {
+    const domain = new URL(url).hostname;
+    if (!resolve) {
+      return getFaviconUrl(url);
+    }
+    return resolve(domain, url) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/**
  * Context provider that enriches sources with favicon URLs.
- * Generates favicon URLs from Google's service for each source.
+ * Generates favicon URLs through the nearest {@link SourceFaviconProvider}
+ * resolver when one is present, and from Google's service otherwise.
  */
 export const CardSourceProvider = ({
   sources,
@@ -56,14 +81,15 @@ export const CardSourceProvider = ({
   sources: CardSource[] | undefined;
   children: ReactNode;
 }) => {
+  const resolve = useFaviconResolver();
   const enrichedSources = useMemo<SourceWithFavicon[]>(() => {
     return (
       sources?.map((source) => ({
         ...source,
-        faviconUrl: getFaviconUrl(source.url),
+        faviconUrl: resolveFaviconUrl(source.url, resolve),
       })) ?? []
     );
-  }, [sources]);
+  }, [sources, resolve]);
 
   return (
     <CardSourceContext.Provider value={enrichedSources}>{children}</CardSourceContext.Provider>

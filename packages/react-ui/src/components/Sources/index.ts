@@ -1,3 +1,5 @@
+export { SourceFaviconProvider } from "./FaviconContext";
+export type { FaviconResolver } from "./FaviconContext";
 export { ListedSources } from "./ListedSources";
 export type { ListedSourcesProps } from "./ListedSources";
 export {
