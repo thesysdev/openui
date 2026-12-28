@@ -332,7 +332,9 @@ inline object, not registered:
 String; var alt: String? }` prints `{src: string, alt?: string}`.
 
 Models work in arrays, optionals, records and each other; a named model may hold components and
-`OpenUIChildren`, an inline object may not. A model cannot be the root or a tool's or action's data
+`OpenUIChildren`, an inline object may hold a component field or an `any` part (`OpenUIEntry`/
+`OpenUIValue`, as in a tab item's `child`), whose components draw where the parent draws them.
+A model cannot be the root or a tool's or action's data
 (use inline objects). Existing `Codable` structs can take `@OpenUIModel(.inline)` (Codable is not
 used); a struct from another package needs a mirror. A component or named model may hold itself
 (`var replies: [Comment]`, a tree); an inline object or a union may not (it is written out in full
