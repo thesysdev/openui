@@ -475,6 +475,7 @@ function getValidationErrorCounts(
     "unknown-function": 0,
     "query-cycle": 0,
     "no-root": 0,
+    "unterminated-string": 0,
   };
 
   for (const error of result.meta.errors) counts[error.code] += 1;

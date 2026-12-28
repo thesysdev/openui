@@ -10,7 +10,7 @@ import { ACTION_DEFS, BUILTIN_CALLS, isBuiltin, isReservedCall, RESERVED_CALLS }
 import { parseExpression } from "./expressions";
 import { tokenize } from "./lexer";
 import { materializeExpr, materializeValue, withStatement, withStatementId } from "./materialize";
-import { autoClose, split, type RawStmt } from "./statements";
+import { autoClose, split, type RawStmt, type UnterminatedStringInfo } from "./statements";
 import { T } from "./tokens";
 import {
   isElementNode,
@@ -299,6 +299,28 @@ export const parsedStatements = new WeakMap<
   { statements: ReadonlyMap<string, ASTNode>; cat: ParamMap | undefined }
 >();
 
+function findStatementIdAt(stmts: RawStmt[], offset: number): string | undefined {
+  for (let i = stmts.length - 1; i >= 0; i--) {
+    const s = stmts[i];
+    if (s.start !== undefined && offset >= s.start && (s.end === undefined || offset < s.end)) {
+      return s.id;
+    }
+  }
+  return undefined;
+}
+
+function lineColAt(text: string, offset: number): { line: number; col: number } {
+  let line = 1;
+  let lastNl = -1;
+  for (let i = 0; i < offset; i++) {
+    if (text[i] === "\n") {
+      line++;
+      lastNl = i;
+    }
+  }
+  return { line, col: offset - lastNl };
+}
+
 function buildResult(
   stmtMap: Map<string, Statement>,
   typedStmts: Statement[],
@@ -307,6 +329,7 @@ function buildResult(
   cat: ParamMap | undefined,
   rootName?: string,
   partialRef?: PartialRef,
+  unterminatedString?: { info: UnterminatedStringInfo; statementId?: string },
 ): ParseResult {
   const entry = pickEntry(stmtMap, rootName);
 
@@ -363,6 +386,20 @@ function buildResult(
     ctx,
     partialRef,
   );
+
+  if (unterminatedString) {
+    const { info, statementId } = unterminatedString;
+    ctx.currentStatementId = statementId;
+    pushValidationIssue(ctx, "", "", {
+      code: "unterminated-string",
+      openQuote: info.openQuote,
+      closeQuote: info.closeQuote,
+      openLine: info.openLine,
+      openCol: info.openCol,
+      closeLine: info.closeLine,
+      closeCol: info.closeCol,
+    });
+  }
 
   // Streaming consumers drop parser errors until the stream ends, so this reads as a stream-end check.
   ctx.currentStatementId = entry?.id;
@@ -524,7 +561,7 @@ export function parse(input: string, cat: ParamMap, rootName?: string): ParseRes
   const trimmed = preprocess(input);
   if (!trimmed) return emptyResult();
 
-  const { text, wasIncomplete } = autoClose(trimmed);
+  const { text, wasIncomplete, unterminatedString } = autoClose(trimmed);
   const stmts = split(tokenize(text));
   if (!stmts.length) return emptyResult(wasIncomplete);
 
@@ -537,7 +574,21 @@ export function parse(input: string, cat: ParamMap, rootName?: string): ParseRes
   // Derive from map to deduplicate — Map.set overwrites duplicates
   const typedStmts = [...stmtMap.values()];
 
-  return buildResult(stmtMap, typedStmts, wasIncomplete, stmtMap.size, cat, rootName);
+  return buildResult(
+    stmtMap,
+    typedStmts,
+    wasIncomplete,
+    stmtMap.size,
+    cat,
+    rootName,
+    undefined,
+    unterminatedString
+      ? {
+          info: unterminatedString,
+          statementId: findStatementIdAt(stmts, unterminatedString.openOffset),
+        }
+      : undefined,
+  );
 }
 
 export interface StreamParser {
@@ -654,7 +705,9 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
   function currentResult(complete = false): ParseResult {
     refreshCleaned();
     const pendingStart = scanNewCompleted();
-    const pendingText = cleaned.slice(pendingStart).trim();
+    const rawPending = cleaned.slice(pendingStart);
+    const leadingWs = rawPending.length - rawPending.trimStart().length;
+    const pendingText = rawPending.trim();
 
     // No pending text — all statements are complete
     if (!pendingText) {
@@ -671,7 +724,12 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
 
     // `cleaned` is already preprocessed (fences + comments stripped); just
     // autoclose the incomplete trailing statement so it's syntactically valid.
-    const { text: closed, wasIncomplete } = autoClose(pendingText);
+    const { line: baseLine, col: baseCol } = lineColAt(cleaned, pendingStart + leadingWs);
+    const {
+      text: closed,
+      wasIncomplete,
+      unterminatedString,
+    } = autoClose(pendingText, baseLine, baseCol);
     const stmts = split(tokenize(closed));
 
     if (!stmts.length) {
@@ -683,6 +741,8 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
         completedCount,
         cat,
         rootName,
+        undefined,
+        complete && unterminatedString ? { info: unterminatedString } : undefined,
       );
     }
 
@@ -717,6 +777,12 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
       cat,
       rootName,
       tailName ? { name: tailName, stmts: pendingStmts } : undefined,
+      complete && unterminatedString
+        ? {
+            info: unterminatedString,
+            statementId: findStatementIdAt(stmts, unterminatedString.openOffset),
+          }
+        : undefined,
     );
   }
 

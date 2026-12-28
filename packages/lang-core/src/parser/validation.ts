@@ -149,7 +149,16 @@ export type ValidationIssue =
   | { code: "excess-args"; declared: number; got: number }
   | { code: "unknown-function" }
   | { code: "query-cycle"; cycle: string[] }
-  | { code: "no-root"; reason: "missing" | "not-component" | "fallback" };
+  | { code: "no-root"; reason: "missing" | "not-component" | "fallback" }
+  | {
+      code: "unterminated-string";
+      openQuote: '"' | "'";
+      closeQuote: '"' | "'";
+      openLine: number;
+      openCol: number;
+      closeLine: number;
+      closeCol: number;
+    };
 
 function validationMessage(component: string, path: string, issue: ValidationIssue): string {
   switch (issue.code) {
@@ -177,6 +186,8 @@ function validationMessage(component: string, path: string, issue: ValidationIss
       return component
         ? `No root statement, and no statement calls the root component ${component}`
         : "No root statement";
+    case "unterminated-string":
+      return `Unterminated string: opened with ${issue.openQuote} at ${issue.openLine}:${issue.openCol}, found mismatched ${issue.closeQuote} at ${issue.closeLine}:${issue.closeCol}`;
   }
 }
 

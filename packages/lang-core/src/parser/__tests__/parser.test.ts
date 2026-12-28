@@ -370,3 +370,80 @@ a = Title("y")`;
     expect(titleText(sp.push(`")\n`))).toBe("y");
   });
 });
+
+describe("unterminated string with swapped closing quote (#1597)", () => {
+  const quoteSchema: ParamMap = new Map([
+    ["Stack", { params: [{ name: "children", required: true }] }],
+    [
+      "Callout",
+      {
+        params: [
+          { name: "title", required: true },
+          { name: "tone", required: false },
+        ],
+      },
+    ],
+    ["Text", { params: [{ name: "text", required: true }] }],
+  ]);
+
+  it("reports unterminated-string on single-quoted string closed with double quote", () => {
+    const input = `root = Stack([c])\nc = Callout('hello', 'warning")`;
+    const result = parse(input, quoteSchema);
+    expect(result.meta.incomplete).toBe(true);
+    expect(result.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "unterminated-string",
+        statementId: "c",
+        message: `Unterminated string: opened with ' at 2:22, found mismatched " at 2:30`,
+      }),
+    ]);
+  });
+
+  it("reports unterminated-string on double-quoted string closed with single quote", () => {
+    const input = `root = Stack([c])\nc = Callout("hello", "warning')`;
+    const result = parse(input, quoteSchema);
+    expect(result.meta.incomplete).toBe(true);
+    expect(result.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "unterminated-string",
+        statementId: "c",
+        message: `Unterminated string: opened with " at 2:22, found mismatched ' at 2:30`,
+      }),
+    ]);
+  });
+
+  it("defers unterminated-string while streaming and reports it at stream end with matching location", () => {
+    const input = `root = Stack([c])\nc = Callout('hello', 'warning")`;
+    const sp = createStreamParser(quoteSchema);
+    const mid = sp.push(input);
+    expect(mid.meta.incomplete).toBe(true);
+    expect(mid.meta.errors).toEqual([]);
+
+    const end = sp.getResult(true);
+    expect(end.meta.incomplete).toBe(true);
+    expect(end.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "unterminated-string",
+        statementId: "c",
+        message: `Unterminated string: opened with ' at 2:22, found mismatched " at 2:30`,
+      }),
+    ]);
+  });
+
+  it("does not report unterminated-string on plain truncated strings or valid strings containing opposite quotes", () => {
+    const truncated = parse(`root = Stack([t])\nt = Text("hello`, quoteSchema);
+    expect(truncated.meta.incomplete).toBe(true);
+    expect(truncated.meta.errors).toEqual([]);
+
+    const truncatedContraction = parse(
+      `root = Stack([t])\nt = Text("It's still streaming`,
+      quoteSchema,
+    );
+    expect(truncatedContraction.meta.incomplete).toBe(true);
+    expect(truncatedContraction.meta.errors).toEqual([]);
+
+    const validInnerQuotes = parse(`root = Stack([t])\nt = Text('She said "hi"')`, quoteSchema);
+    expect(validInnerQuotes.meta.incomplete).toBe(false);
+    expect(validInnerQuotes.meta.errors).toEqual([]);
+  });
+});
