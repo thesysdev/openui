@@ -150,8 +150,10 @@ export interface MaterializeCtx {
   currentStatementId?: string;
   /** Statement IDs not yet reached — delete as they're touched. Remaining = orphaned. */
   unreached?: Set<string>;
-  /** Per-pass cache of resolved refs, keyed by `${mode}:${name}`. */
+  /** Per-pass cache of resolved refs, keyed by `${mode}:${name}` or path-dependent `${mode}:${name}@${visited}`. */
   memo?: Map<string, unknown>;
+  /** Count of refs that hit a statement still being expanded (a cycle). Used to tell path-dependent results. */
+  cycleHits?: number;
 }
 
 /**
