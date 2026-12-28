@@ -55,11 +55,7 @@ const CheckBoxItem = forwardRef<HTMLButtonElement, CheckBoxItemProps>((props, re
         </Checkbox.Indicator>
       </Checkbox.Root>
       <div className={clsx(styles.content, names.content)}>
-        {label && (
-          <label htmlFor={id} className={clsx(styles.label, names.label)}>
-            {label}
-          </label>
-        )}
+        {label && <span className={clsx(styles.label, names.label)}>{label}</span>}
         {description && (
           <p className={clsx(styles.description, names.description)}>{description}</p>
         )}

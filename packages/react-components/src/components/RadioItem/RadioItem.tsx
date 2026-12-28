@@ -55,11 +55,7 @@ const RadioItem = forwardRef<HTMLButtonElement, RadioItemProps>((props, ref) => 
         </svg>
       </Radio.Item>
       <div className={clsx(styles.content, names.content)}>
-        {label && (
-          <label htmlFor={id} className={clsx(styles.label, names.label)}>
-            {label}
-          </label>
-        )}
+        {label && <span className={clsx(styles.label, names.label)}>{label}</span>}
         {description && (
           <p className={clsx(styles.description, names.description)}>{description}</p>
         )}

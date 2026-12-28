@@ -51,11 +51,7 @@ const RadioItem = forwardRef<HTMLButtonElement, RadioItemProps>((props, ref) => 
         </svg>
       </Radio.Item>
       <div className="openui-radio-item-content">
-        {label && (
-          <label htmlFor={id} className="openui-radio-item-label">
-            {label}
-          </label>
-        )}
+        {label && <span className="openui-radio-item-label">{label}</span>}
         {description && <p className="openui-radio-item-description">{description}</p>}
       </div>
     </label>

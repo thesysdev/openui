@@ -49,11 +49,7 @@ const CheckBoxItem = forwardRef<HTMLButtonElement, CheckBoxItemProps>((props, re
         </Checkbox.Indicator>
       </Checkbox.Root>
       <div className="openui-checkbox-item-content">
-        {label && (
-          <label htmlFor={id} className="openui-checkbox-item-label">
-            {label}
-          </label>
-        )}
+        {label && <span className="openui-checkbox-item-label">{label}</span>}
         {description && <p className="openui-checkbox-item-description">{description}</p>}
       </div>
     </label>
