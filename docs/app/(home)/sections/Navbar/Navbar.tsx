@@ -1,14 +1,7 @@
-import { SiteMarketingHeader } from "@/components/site-marketing-header";
-import { Anton } from "next/font/google";
-import { BuildathonBanner } from "./BuildathonBanner";
+"use client";
 
-const anton = Anton({ weight: "400", subsets: ["latin"] });
+import { SiteMarketingHeader } from "@/components/site-marketing-header";
 
 export function Navbar() {
-  return (
-    <SiteMarketingHeader
-      borderMode="scroll"
-      banner={<BuildathonBanner titleFont={anton.className} />}
-    />
-  );
+  return <SiteMarketingHeader borderMode="scroll" />;
 }
