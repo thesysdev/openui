@@ -136,7 +136,7 @@ Adapters referenced in integration guides:
 
 ```ts
 function openAIAdapter(): StreamProtocolAdapter; // OpenAI Chat Completions stream
-function openAIResponsesAdapter(): StreamProtocolAdapter; // OpenAI Responses stream
+function openAIResponsesAdapter(options?: OpenAIResponsesAdapterOptions): StreamProtocolAdapter; // OpenAI Responses stream
 function openAIReadableStreamAdapter(): StreamProtocolAdapter; // OpenAI ReadableStream
 function vercelAIAdapter(): StreamProtocolAdapter; // Vercel AI SDK v6 or v7 UIMessage stream
 function agUIAdapter(): StreamProtocolAdapter; // AG-UI protocol stream
