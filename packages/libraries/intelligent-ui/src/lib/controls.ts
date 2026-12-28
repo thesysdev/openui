@@ -34,7 +34,7 @@ import { option, toOption } from "./schemas";
 
 type Plan = Parameters<ReturnType<typeof useTriggerAction>>[2];
 
-type Step = { type: string; refType?: string };
+type Step = { type: string; refType?: string; target?: string };
 
 const sendsOn = (s: Step) =>
   s.type === ACTION_STEPS.ToAssistant ||
@@ -52,20 +52,23 @@ const sends = (plan: unknown) => {
 
 /** What a Form's send adds to its stored values; a check that fails stops the send. */
 export type FormEntry = {
-  fields: Set<{ name: string; value: () => unknown }>;
-  /** $variables bound by fields shown so far, so a wizard's last step sends the earlier ones. */
-  bound: Set<string>;
-  /** The value each field last showed, so a wizard's last step sends the earlier ones. */
-  last: Map<string, unknown>;
+  fields: Set<{ name: string; target?: string; value: () => unknown }>;
+  /** Defaults and bindings from earlier wizard steps, scoped to this form name. */
+  previous: Map<string, unknown>;
   variables: () => string[];
   checks: Set<() => boolean>;
   submits: Set<{ primary: boolean; enabled: boolean; submit: () => void }>;
 };
 export const FormEntryContext = createContext<FormEntry | null>(null);
 
+// A stored form can itself have a single field called "value". Track page controls by
+// their registration instead of guessing from the shape of the stored object.
+const pageFields = new WeakMap<object, Set<string>>();
+
 /** A control's state field; inside a Form, a plain field's shown value is sent even if untouched. */
 export function useField<T>(name: string, value: T) {
   const field = useStateField(name, value);
+  const renderer = useGetFieldValue();
   const entry = useContext(FormEntryContext);
   const shown = useRef(value);
   shown.current = value;
@@ -74,20 +77,23 @@ export function useField<T>(name: string, value: T) {
   const streaming = useIsStreaming();
   const target = !streaming && isReactiveAssign(value) ? value.target : undefined;
   useBrowserLayoutEffect(() => {
-    if (target) entry?.bound.add(target);
-    if (!entry || isReactive) return;
-    const item = { name, value: () => shown.current };
+    if (streaming || (isReactive && !target)) return;
+    if (!entry) {
+      if (target) return;
+      let keys = pageFields.get(renderer);
+      if (!keys) pageFields.set(renderer, (keys = new Set()));
+      keys.add(name);
+      return () => {
+        keys.delete(name);
+      };
+    }
+    const item = { name, target, value: () => shown.current };
+    entry.previous.delete(target ?? name);
     entry.fields.add(item);
     return () => {
       entry.fields.delete(item);
     };
-  }, [entry, name, isReactive, target]);
-  const keys = keysOf(useGetFieldValue(), useFormName());
-  useBrowserLayoutEffect(() => {
-    if (!entry || isReactive || streaming) return;
-    // For one render a relabelled field still has its old name, which it no longer holds.
-    if ([...keys.values()].some((key) => key.held === name)) entry.last.set(name, value);
-  });
+  }, [entry, name, isReactive, target, renderer, streaming]);
   return field;
 }
 
@@ -138,11 +144,48 @@ export function writtenVariables(value: unknown, out = new Set<string>()): Set<s
   if (isReactiveAssign(value)) out.add(value.target);
   else if (Array.isArray(value)) for (const item of value) writtenVariables(item, out);
   else if (value && typeof value === "object") {
-    const step = value as Step & { target?: unknown };
+    const step = value as Step;
     if (step.type === ACTION_STEPS.Set && typeof step.target === "string") out.add(step.target);
     for (const item of Object.values(value)) writtenVariables(item, out);
   }
   return out;
+}
+
+/** The $variables bound by fields inside the page's Forms, on screen or not. */
+function formVariables(node: unknown, inForm = false, out = new Set<string>()): Set<string> {
+  if (!node || typeof node !== "object") return out;
+  const { typeName, k, name, props, mappedProps, args, type, target } = node as Record<
+    string,
+    unknown
+  >;
+  const values = (props ?? mappedProps) as Record<string, { k?: string; n?: string }> | undefined;
+  if (inForm && values)
+    for (const ref of [values["value"], values["checked"], values["seconds"]])
+      if (ref?.k === "StateRef" && ref.n) out.add(ref.n);
+  if (inForm && k === "Comp" && name === "Set" && Array.isArray(args) && args[0]?.k === "StateRef")
+    out.add(args[0].n);
+  if (inForm && type === ACTION_STEPS.Set && typeof target === "string") out.add(target);
+  const form = inForm || typeName === "Form" || (k === "Comp" && name === "Form");
+  // mappedProps holds the same nodes as args.
+  for (const child of Object.values(mappedProps ?? node)) formVariables(child, form, out);
+  return out;
+}
+
+/** A step replaces the whole group of fields. Hiding an optional field or removing
+ * one list row leaves the other fields in place and must not snapshot their defaults. */
+function changeStep(entry: FormEntry, steps: Step[], run: () => void) {
+  const before = new Map(
+    [...entry.fields].map(({ name, target, value }) => [
+      target ?? name,
+      target ? undefined : value(),
+    ]),
+  );
+  flushSync(run);
+  if (!entry.fields.size) return;
+  for (const { name, target } of entry.fields) if (before.has(target ?? name)) return;
+  for (const [key, value] of before) entry.previous.set(key, value);
+  for (const step of steps)
+    if (step.type === ACTION_STEPS.Set && step.target) entry.previous.set(step.target, undefined);
 }
 
 /**
@@ -171,10 +214,9 @@ export function useRunAction() {
         const bindings = entry?.variables().map((name) => [name, getFieldValue(undefined, name)]);
         const fields =
           entry &&
-          [...entry.fields].map(({ name, value }) => [
-            name,
-            getFieldValue(formName, name) ?? value(),
-          ]);
+          [...entry.fields]
+            .filter(({ target }) => !target)
+            .map(({ name, value }) => [name, getFieldValue(formName, name) ?? value()]);
         // Outside a Form the page's own fields and $variables tell two sends apart.
         const page = entry
           ? undefined
@@ -190,25 +232,40 @@ export function useRunAction() {
       lastSend.current = { at: now, sent };
     }
     const steps = (plan as { steps?: Step[] } | undefined)?.steps;
-    // Read at each step that sends or opens a link: a form's own values, and nothing of another form's.
-    const formState =
+    // Read at each step that sends or opens a link: the form's and the page's values, no other form's.
+    const formState: Parameters<typeof trigger>[3] =
       entry && formName
-        ? (stored: Record<string, unknown> | undefined) => {
+        ? (stored, page) => {
             if (steps?.some(writes)) flushSync(() => {});
             const own = { ...(stored?.[formName] as Record<string, unknown> | undefined) };
-            for (const { name, value } of entry.fields)
-              if (!Object.hasOwn(own, name) && value() != null) own[name] = { value: value() };
-            const mounted = new Set([...entry.fields].map(({ name }) => name));
-            for (const [name, value] of entry.last)
-              if (!mounted.has(name) && !Object.hasOwn(own, name) && value != null)
-                own[name] = { value };
+            const variables = new Set(entry.variables());
+            for (const [key, value] of entry.previous) {
+              if (key.startsWith("$")) variables.add(key);
+              else if (!Object.hasOwn(own, key) && value != null) own[key] = { value };
+            }
+            for (const { name, target, value } of entry.fields) {
+              if (target) variables.add(target);
+              else if (!Object.hasOwn(own, name) && value() != null) own[name] = { value: value() };
+            }
+            // What the page itself holds goes along too, such as a plan picked above the form.
+            const shared: Record<string, unknown> = {};
+            const inForms = formVariables(page.program?.root);
+            for (const [name, value] of Object.entries(page.values))
+              if (
+                name.startsWith("$") ? !inForms.has(name) : pageFields.get(getFieldValue)?.has(name)
+              )
+                shared[name] = value;
             // $variables stay at the top level, where initialState restores them from.
-            const variables: Record<string, unknown> = {};
-            for (const name of new Set([...entry.bound, ...entry.variables()]))
-              variables[name] = getFieldValue(undefined, name);
-            return { ...variables, [formName]: own };
+            for (const name of variables) shared[name] = getFieldValue(undefined, name);
+            return { ...shared, [formName]: own };
           }
         : undefined;
+    if (entry && !sending && steps?.some((s) => s.type === ACTION_STEPS.Set)) {
+      changeStep(entry, steps, () => {
+        void trigger(message, formName, plan as Plan, formState);
+      });
+      return;
+    }
     const first = steps?.findIndex(sendsOn) ?? -1;
     if ((form || entry) && first > 0 && steps!.slice(0, first).some(writes)) {
       // An earlier @Set or @Reset may empty a required field: check again before the send.

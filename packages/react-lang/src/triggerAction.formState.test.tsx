@@ -20,7 +20,11 @@ const Button = defineComponent({
       "button",
       {
         onClick: () =>
-          void trigger(props.label, undefined, props.action, (stored) => ({ shaped: stored })),
+          void trigger(props.label, undefined, props.action, (stored, page) => ({
+            shaped: stored,
+            page: page.values,
+            root: page.program?.root?.typeName,
+          })),
       },
       props.label,
     );
@@ -38,8 +42,8 @@ it("shapes each sending step's payload with formState, read at that step", async
   );
   await act(async () => container.querySelector("button")!.click());
   expect(events.map((e) => [e.humanFriendlyMessage, e.formState])).toEqual([
-    ["a", { shaped: { $plan: "Free" } }],
-    ["b", { shaped: { $plan: "Pro" } }],
+    ["a", { shaped: { $plan: "Free" }, page: { $plan: "Free" }, root: "Button" }],
+    ["b", { shaped: { $plan: "Pro" }, page: { $plan: "Pro" }, root: "Button" }],
   ]);
   act(() => root.unmount());
 });

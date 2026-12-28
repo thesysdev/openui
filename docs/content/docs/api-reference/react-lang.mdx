@@ -511,8 +511,14 @@ function useTriggerAction(): (
   formName?: string,
   /** An evaluated action prop (ActionPlan), or a legacy { type, params } object. */
   action?: ActionPlan | { type?: string; params?: Record<string, any> },
-  /** Shapes the form state each sending step carries. It is read when that step runs. */
-  formState?: (stored: Record<string, unknown> | undefined) => Record<string, unknown> | undefined,
+  /**
+   * Shapes the form state each sending step carries. It is read when that step runs.
+   * `page` holds every stored value and the parsed program.
+   */
+  formState?: (
+    stored: Record<string, unknown> | undefined,
+    page: { values: Record<string, unknown>; program: ParseResult | null },
+  ) => Record<string, unknown> | undefined,
 ) => void | Promise<void>;
 function useIsStreaming(): boolean;
 function useIsQueryLoading(): boolean;
