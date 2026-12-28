@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStreamParser, parse } from "../parser";
+import { autoClose } from "../statements";
 import type { ParamMap } from "../types";
 
 // ── Test schema ──────────────────────────────────────────────────────────────
@@ -368,5 +369,58 @@ a = Title("y")`;
     sp.push(`root = Stack([a])\na = Title("x")\n`);
     expect(titleText(sp.push(`a = Title("y`))).toBe("x");
     expect(titleText(sp.push(`")\n`))).toBe("y");
+  });
+});
+
+// ── streaming incomplete unicode escapes (autoClose) ────────────────────────
+
+describe("autoClose incomplete unicode escapes", () => {
+  it("drops partial \\u escapes mid-stream while keeping earlier decoded escapes", () => {
+    const sp = createStreamParser(schema);
+    const mid = sp.push('root = Title("\\"hi\\" \\u00');
+    expect(mid.root?.props.text).toBe('"hi" ');
+
+    const done = sp.push('41")');
+    expect(done.root?.props.text).toBe('"hi" A');
+  });
+
+  it("keeps a trailing lone backslash when implicitly closing a string", () => {
+    const sp = createStreamParser(schema);
+    const mid = sp.push('root = Title("foo\\');
+    expect(mid.root?.props.text).toBe("foo\\");
+  });
+
+  it("strips 0 to 3 hex digits after \\u in double-quoted strings only", () => {
+    expect(autoClose('Title("a\\u')).toEqual({ text: 'Title("a")', wasIncomplete: true });
+    expect(autoClose('Title("a\\u0')).toEqual({ text: 'Title("a")', wasIncomplete: true });
+    expect(autoClose('Title("a\\u00')).toEqual({ text: 'Title("a")', wasIncomplete: true });
+    expect(autoClose('Title("a\\u00A')).toEqual({ text: 'Title("a")', wasIncomplete: true });
+    expect(autoClose('Title("a\\u0041')).toEqual({
+      text: 'Title("a\\u0041")',
+      wasIncomplete: true,
+    });
+    expect(autoClose("Title('a\\u00")).toEqual({ text: "Title('a\\u00')", wasIncomplete: true });
+  });
+
+  it("distinguishes escaped backslashes from unicode escapes", () => {
+    expect(autoClose('Title("a\\\\u00')).toEqual({
+      text: 'Title("a\\\\u00")',
+      wasIncomplete: true,
+    });
+    expect(autoClose('Title("a\\\\\\u00')).toEqual({
+      text: 'Title("a\\\\")',
+      wasIncomplete: true,
+    });
+  });
+
+  it("does not strip non-hex sequences or trailing backslashes after malformed \\u", () => {
+    expect(autoClose('Title("a\\u00z')).toEqual({
+      text: 'Title("a\\u00z")',
+      wasIncomplete: true,
+    });
+    expect(autoClose('Title("a\\u00\\')).toEqual({
+      text: 'Title("a\\u00\\\\")',
+      wasIncomplete: true,
+    });
   });
 });
