@@ -370,3 +370,40 @@ a = Title("y")`;
     expect(titleText(sp.push(`")\n`))).toBe("y");
   });
 });
+
+// ── stream end equals a batch parse (spec/language.md §4) ───────────────────
+
+describe("stream end matches parse()", () => {
+  const streamed = (text: string, write: "push" | "chars") => {
+    const sp = createStreamParser(schema);
+    if (write === "push") sp.push(text);
+    else for (const ch of text) sp.push(ch);
+    return sp.getResult(true);
+  };
+
+  it("lets a truncated redefinition win once the stream ends", () => {
+    const text = `root = Stack([a])\na = Title("one")\nroot = Stack([a, b`;
+    const batch = parse(text, schema);
+    expect(batch.meta.unresolved).toEqual(["b"]);
+    for (const write of ["push", "chars"] as const) {
+      const result = streamed(text, write);
+      expect(result.meta.unresolved).toEqual(batch.meta.unresolved);
+      expect(result.meta.incomplete).toBe(batch.meta.incomplete);
+    }
+  });
+
+  it("keeps a statement open after a mismatched closing bracket", () => {
+    for (const text of [
+      `t = Title("hi"]\nroot = Stack([t])`,
+      `$s = {k: 1)\nroot = Stack([Title("x")])`,
+    ]) {
+      const batch = parse(text, schema);
+      expect(batch.meta.incomplete).toBe(true);
+      for (const write of ["push", "chars"] as const) {
+        const result = streamed(text, write);
+        expect(result.meta.incomplete).toBe(batch.meta.incomplete);
+        expect(result.root).toEqual(batch.root);
+      }
+    }
+  });
+});
