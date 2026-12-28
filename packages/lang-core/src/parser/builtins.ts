@@ -136,7 +136,8 @@ const builtins: BuiltinFunction[] = [
   }),
   defineFunction({
     name: "Filter",
-    description: "Filter array by field value",
+    description:
+      "Filter array by field value. >, <, >=, <= compare as numbers: a date or other text counts as 0",
     params: z.object({
       array: array(),
       field: z.string(),
