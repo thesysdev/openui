@@ -68,6 +68,8 @@ export const FormatDate = defineFunction({
   fn: ({ date, style = "date" }) => {
     const { day, instant } = parseDate(date);
     if (style === "iso") return isoDay(day);
+    if (!instant && (style === "time" || style === "datetime"))
+      throw new Error(`"${style}" needs a time, but "${date}" is a date only`);
     // A calendar date formats in UTC so its day never shifts with the viewer's zone
     const at = instant ?? new Date(day * DAY);
     return at.toLocaleString("en-US", {
