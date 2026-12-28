@@ -82,6 +82,7 @@ const caseSources = {
   "mismatched-closer": ["root = Stack([a)\na = TextContent(\"x\")\nb = TextContent(\"y\")\n"],
   "extra-closer": ["root = Stack([a]))\na = TextContent(\"x\")\n"],
   "redefined": ["root = Stack([a])\na = TextContent(\"x\")\na = TextContent(\"y\")\n"],
+  "redefined-in-chunks": ["root = Stack([a])\na = TextContent(\"x\")\n", "a = TextContent(\"y", "\")"],
   "plain": ["root = Stack([a, b])\na = TextContent(\"x\")\n", "b = TextContent(\"y\")"],
 };
 const cases = Object.entries(caseSources).map(([name, chunks]) => {

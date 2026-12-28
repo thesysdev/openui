@@ -363,10 +363,24 @@ a = Title("y")`;
     expect(titleText(sp.set(withoutNewline))).toBe("y");
   });
 
+  it.each([withNewline, withoutNewline])(
+    "counts a redefined ID once in both batch and streaming results for %j",
+    (text) => {
+      const expected = parse(text, schema).meta.statementCount;
+      expect(expected).toBe(2);
+      const sp = createStreamParser(schema);
+      expect(sp.set(text, true).meta.statementCount).toBe(expected);
+      expect(sp.set('root = Title("new")', true).meta.statementCount).toBe(1);
+    },
+  );
+
   it("does not let an incomplete pending redefinition clobber a completed statement", () => {
     const sp = createStreamParser(schema);
     sp.push(`root = Stack([a])\na = Title("x")\n`);
-    expect(titleText(sp.push(`a = Title("y`))).toBe("x");
+    const pending = sp.push(`a = Title("y`);
+    expect(titleText(pending)).toBe("x");
+    expect(pending.meta.statementCount).toBe(2);
     expect(titleText(sp.push(`")\n`))).toBe("y");
+    expect(sp.getResult(true).meta.statementCount).toBe(2);
   });
 });
