@@ -64,10 +64,17 @@ const schema: LibraryJSONSchema = {
       },
       required: [],
     },
-    // arg0 → `combo`: a composite (anyOf) that must be left unchecked
+    // arg0 → `combo`: a composite (anyOf) with a non-scalar member — left unchecked
     AnyBox: {
       properties: {
-        combo: { anyOf: [{ type: "string" }, { type: "number" }] },
+        combo: { anyOf: [{ type: "string" }, { type: "object" }] },
+      },
+      required: [],
+    },
+    // arg0 → `values`: an array of a scalar union, like z.array(z.number().nullable())
+    NullableNums: {
+      properties: {
+        values: { type: "array", items: { anyOf: [{ type: "number" }, { type: "null" }] } },
       },
       required: [],
     },
@@ -219,6 +226,34 @@ describe("recursive descent & error reporting", () => {
   });
 });
 
+describe("scalar unions", () => {
+  it("checks each item of a union-typed array against the union", () => {
+    expect(errorsFor("root = NullableNums([10, null, 30])")).toEqual([]);
+    const r = parser.parse('root = NullableNums([10, "twenty", CardBox("x"), 30])');
+    expect(r.meta.errors.map((e) => e.message)).toEqual([
+      'field "/values/1" expects number | null but got string',
+      'field "/values/2" expects number | null but got component "CardBox"',
+    ]);
+    expect(r.root?.props.values).toEqual([10, 30]);
+  });
+
+  it("checks a plain value against a union of scalars and enums (direct)", () => {
+    const strOrNum = { anyOf: [{ type: "string" }, { type: "number" }] };
+    expect(directErrors("a", strOrNum)).toEqual([]);
+    expect(directErrors(3, strOrNum)).toEqual([]);
+    expect(directErrors(true, strOrNum)[0].message).toBe(
+      'field "/p" expects string | number but got boolean',
+    );
+    const enumOrNum = { oneOf: [{ enum: ["auto"] }, { type: "number" }] };
+    expect(directErrors("auto", enumOrNum)).toEqual([]);
+    expect(directErrors("big", enumOrNum)[0].message).toBe(
+      'field "/p" expects "auto" | number but got string',
+    );
+    // enum membership defers while streaming
+    expect(directErrors("au", enumOrNum, true)).toEqual([]);
+  });
+});
+
 describe("resolveInvalidValue — the edge rule (default → required → prune)", () => {
   it("prunes invalid values on OPTIONAL edges and ARRAY ITEMS — component survives", () => {
     // nested optional key
@@ -342,7 +377,7 @@ describe("conservative skips", () => {
     expect(directErrors(5, undefined)).toEqual([]);
     expect(directErrors(5, "string")).toEqual([]);
     expect(directErrors(5, { $ref: "#/$defs/Thing" })).toEqual([]);
-    expect(directErrors(5, { oneOf: [{ type: "string" }] })).toEqual([]);
+    expect(directErrors(5, { oneOf: [{ $ref: "#/$defs/Thing" }] })).toEqual([]);
     expect(directErrors([5], { type: "array", items: [{ type: "string" }] })).toEqual([]); // tuple
     expect(directErrors("x", { type: "date" })).toEqual([]); // unknown type keyword
     expect(directErrors({}, { type: "object", required: "author" })).toEqual([]); // non-array required
