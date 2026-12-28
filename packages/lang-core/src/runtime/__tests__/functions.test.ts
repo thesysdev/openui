@@ -132,3 +132,33 @@ describe("library functions", () => {
     );
   });
 });
+
+describe("nested @Each loops that share a variable name", () => {
+  const state = { $cells: ["X", "", "O"] };
+  const rootText = (program: string) =>
+    evalRoot(createParser(schema, "Text").parse(program).root!, state).value;
+
+  it("the inner one shadows the outer one", () => {
+    expect(run(`@Each([1, 2], "i", @Each([10, 20], "i", i))`).value).toEqual([
+      [10, 20],
+      [10, 20],
+    ]);
+    expect(run(`@Each([1, 2], i, @Each([10, 20], i, i))`).value).toEqual([
+      [10, 20],
+      [10, 20],
+    ]);
+  });
+
+  it("the inner array still sees the outer variable", () => {
+    expect(run(`@Each([1, 2], "i", @Each([i, i * 10], "i", i + 1))`).value).toEqual([
+      [2, 11],
+      [3, 21],
+    ]);
+  });
+
+  it("holds when the inner loop comes from a statement read inside the outer one", () => {
+    const program = `root = Text(@Each([0, 1], "i", free))
+free = @Filter(@Each([0, 1, 2], "i", $cells[i] == "" ? i : -1), "", ">=", 0)`;
+    expect(rootText(program)).toEqual([[1], [1]]);
+  });
+});
