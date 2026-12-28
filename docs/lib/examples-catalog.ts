@@ -170,6 +170,20 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: true,
   },
   {
+    name: "intelligent-ui-vue",
+    title: "Intelligent UI for Vue",
+    description:
+      "The Intelligent UI component library for Vue 3 and Nuxt: layout, text, inputs, charts, media, and drawing components and its functions, with the same props and prompt as the React library.",
+    category: "design-systems",
+    sourceUrl:
+      "https://github.com/thesysdev/openui/tree/main/packages/libraries/intelligent-ui-vue",
+    guideUrl: "/docs/surfaces/vue#ready-made-components",
+    logo: "/integration-logos/vue.svg",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: true,
+  },
+  {
     name: "intelligent-ui-swift",
     title: "Intelligent UI for SwiftUI",
     description:

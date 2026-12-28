@@ -1,0 +1,100 @@
+{
+  "name": "@openuidev/intelligent-ui-vue",
+  "version": "0.0.0",
+  "description": "OpenUI Intelligent UI component library for Vue 3: layout, text, inputs, charts, media, drawing and @functions a model composes into interactive answers",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/common/styles.ts",
+    "./src/common/**/*.styles.ts",
+    "./src/common/shared/color.ts",
+    "./src/common/components/dataTable.ts",
+    "./src/common/react-components/index.ts",
+    "./src/common/react-components/styles/*.ts",
+    "./dist/index.*",
+    "./dist/common/styles.*",
+    "./dist/common/**/*.styles.*",
+    "./dist/common/shared/color.*",
+    "./dist/common/components/dataTable.*",
+    "./dist/common/react-components/index.*",
+    "./dist/common/react-components/styles/*"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint:check": "eslint ./src",
+    "lint:fix": "eslint ./src --fix",
+    "format:check": "prettier --check ./src ./scripts",
+    "format:fix": "prettier --write ./src ./scripts",
+    "check:publint": "publint",
+    "check:attw": "attw --pack . --profile esm-only",
+    "check:copied": "node scripts/check-copied.mjs",
+    "record": "node scripts/record-reference.mjs",
+    "prepare": "pnpm run build",
+    "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run typecheck && tsc -p tsconfig.test.json --noEmit && pnpm run test"
+  },
+  "dependencies": {
+    "@internationalized/date": "^3.5.0",
+    "@openuidev/lang-core": "workspace:>=1.4.0",
+    "@openuidev/vue-lang": "workspace:>=1.3.1",
+    "clsx": "^2.1.1",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
+    "goober": "2.1.19",
+    "katex": "^0.16.44",
+    "lucide": "0.562.0",
+    "reka-ui": "^2.12.0"
+  },
+  "peerDependencies": {
+    "vue": ">=3.5.22",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.1.8",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "^6.0.0",
+    "vitest": "^4.1.0",
+    "vue": "^3.5.28",
+    "zod": "catalog:"
+  },
+  "keywords": [
+    "openui",
+    "intelligent-ui",
+    "generative-ui",
+    "ai",
+    "component-library",
+    "openui-lang",
+    "llm",
+    "vue",
+    "vue3"
+  ],
+  "homepage": "https://openui.com",
+  "author": "engineering@thesys.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thesysdev/openui.git",
+    "directory": "packages/libraries/intelligent-ui-vue"
+  },
+  "bugs": {
+    "url": "https://github.com/thesysdev/openui/issues"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}
