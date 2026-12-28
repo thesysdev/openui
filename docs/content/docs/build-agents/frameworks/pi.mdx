@@ -79,7 +79,7 @@ const {
 const authStorage = AuthStorage.inMemory();
 authStorage.setRuntimeApiKey("openui-cloud", process.env.THESYS_API_KEY);
 const modelRegistry = ModelRegistry.create(authStorage, modelsPath);
-const model = modelRegistry.find("openui-cloud", "google/gemini-3.6-flash-free");
+const model = modelRegistry.find("openui-cloud", "google/gemini-3.6-flash");
 const loader = new DefaultResourceLoader({
   cwd,
   agentDir,
@@ -147,7 +147,7 @@ This example executes real code on your machine. The agent has the full `read` /
 
 ## Authentication
 
-Pi calls OpenUI Gateway Chat Completions. Set `THESYS_API_KEY` from [console.thesys.dev/keys](https://console.thesys.dev/keys). Optional: `OPENUI_MODEL` (default `google/gemini-3.6-flash-free`). The pi CLI is **not** required.
+Pi calls OpenUI Gateway Chat Completions. Set `THESYS_API_KEY` from [console.thesys.dev/keys](https://console.thesys.dev/keys). Optional: `OPENUI_MODEL` (default `google/gemini-3.6-flash`). It's a paid model, so your organization needs credits or its own provider key. The pi CLI is **not** required.
 
 ## Project layout
 
