@@ -9,10 +9,12 @@ import type { ClientSessionState } from "eve/client";
 // translates the NDJSON feed into the AG-UI events OpenUI renders.
 const EVE_PREFIX = "/eve/v1";
 const SESSION_ID_HEADER = "x-eve-session-id";
+const SESSION_PROOF_HEADER = "x-openui-eve-session-proof";
 
 /** Per-thread cursor. Kept local — Eve 0.18+ renamed/narrowed `SessionState`. */
 type EveSessionCursor = {
   sessionId?: string;
+  sessionProof?: string;
   streamIndex: number;
   continuationToken?: string;
 };
@@ -83,15 +85,24 @@ export function createEveLLM(storage: KVStorage = getClientStorage()): ChatLLM {
 
   const send: ChatLLM["send"] = async ({ messages, threadId, signal }): Promise<Response> => {
     const state = loadSession(storage, threadId);
+    // Legacy cursors saved without an ownership proof cannot continue an existing session;
+    // start a fresh owned session instead.
+    const canContinue = Boolean(state.sessionId && state.sessionProof);
 
-    const deliverPath = state.sessionId
-      ? `${EVE_PREFIX}/session/${encodeURIComponent(state.sessionId)}`
+    const deliverPath = canContinue
+      ? `${EVE_PREFIX}/session/${encodeURIComponent(state.sessionId!)}`
       : `${EVE_PREFIX}/session`;
     const deliverBody: Record<string, unknown> = { message: latestUserText(messages) };
     const delivered = await fetch(deliverPath, {
       method: "POST",
       // The thread id tells the Eve agent which OpenUI Cloud conversation to save to.
-      headers: { "content-type": "application/json", "x-openui-thread-id": threadId },
+      headers: {
+        "content-type": "application/json",
+        "x-openui-thread-id": threadId,
+        ...(canContinue && state.sessionProof
+          ? { [SESSION_PROOF_HEADER]: state.sessionProof }
+          : {}),
+      },
       body: JSON.stringify(deliverBody),
       signal,
     });
@@ -101,17 +112,28 @@ export function createEveLLM(storage: KVStorage = getClientStorage()): ChatLLM {
 
     const meta = (await delivered.json().catch(() => ({}))) as { sessionId?: string };
     const sessionId =
-      meta.sessionId ?? delivered.headers.get(SESSION_ID_HEADER)?.trim() ?? state.sessionId;
+      meta.sessionId ??
+      delivered.headers.get(SESSION_ID_HEADER)?.trim() ??
+      (canContinue ? state.sessionId : undefined);
     if (!sessionId) throw new Error("Eve did not return a session id.");
 
-    const streamIndex = state.sessionId === sessionId ? state.streamIndex : 0;
-    active = { threadId, state: { sessionId, streamIndex } };
+    const sessionProof =
+      delivered.headers.get(SESSION_PROOF_HEADER)?.trim() ??
+      (canContinue ? state.sessionProof : undefined);
+    if (!sessionProof) throw new Error("Eve did not return a session ownership proof.");
+
+    const streamIndex = canContinue && state.sessionId === sessionId ? state.streamIndex : 0;
+    active = { threadId, state: { sessionId, sessionProof, streamIndex } };
+    saveSession(storage, threadId, active.state);
 
     const streamPath =
       `${EVE_PREFIX}/session/${encodeURIComponent(sessionId)}/stream` +
       (streamIndex > 0 ? `?startIndex=${streamIndex}` : "");
 
-    const streamed = await fetch(streamPath, { signal });
+    const streamed = await fetch(streamPath, {
+      headers: { [SESSION_PROOF_HEADER]: sessionProof },
+      signal,
+    });
     if (!streamed.ok || !streamed.body) {
       throw new Error(`Eve session stream GET failed (${streamed.status}).`);
     }

@@ -1,10 +1,6 @@
-import { OpenUIClient } from "@openuidev/server";
 import { defineState } from "eve/context";
 import { defineHook, type HookContext } from "eve/hooks";
-
-/** Reads THESYS_API_KEY; the same user and app as /api/frontend-token. */
-const openui = new OpenUIClient({ appId: process.env.APP_ID || undefined });
-const userId = process.env.DEMO_USER_ID || "demo-user";
+import { openui, ownsThread } from "../../src/lib/openui";
 
 /** Session auth attribute carrying the OpenUI Cloud thread id; set in channels/eve.ts. */
 export const THREAD_ID_ATTRIBUTE = "openuiThreadId";
@@ -31,6 +27,12 @@ const append = (message: ChatMessage) => turn.update((messages) => [...messages,
 function threadIdOf(ctx: HookContext): string | undefined {
   const value = ctx.session.auth.current?.attributes[THREAD_ID_ATTRIBUTE];
   return typeof value === "string" && value ? value : undefined;
+}
+
+function userIdOf(ctx: HookContext): string | undefined {
+  const auth = ctx.session.auth.current;
+  if (auth?.principalType !== "user") return undefined;
+  return typeof auth.principalId === "string" && auth.principalId ? auth.principalId : undefined;
 }
 
 /** Saves each completed turn so OpenUI Cloud storage can reload the thread. */
@@ -67,14 +69,16 @@ export default defineHook({
     },
     async "turn.completed"(_event, ctx) {
       const conversationId = threadIdOf(ctx);
+      const userId = userIdOf(ctx);
       const messages = turn.get();
       turn.update(() => []);
-      if (!conversationId || messages.length === 0) return;
+      if (!conversationId || !userId || messages.length === 0) return;
       // A thrown hook fails the turn, so a failed save is only logged.
       try {
-        // The thread id comes from the browser: save only to this user's threads.
-        const conversation = await openui.conversations.get(conversationId);
-        if (conversation.userId !== userId) throw new Error("The thread isn't this user's.");
+        // The thread id comes from the browser: save only to this session's threads in this app.
+        if (!(await ownsThread(conversationId, userId))) {
+          throw new Error("The thread isn't this user's.");
+        }
         await openui.chat.conversations.items.create(conversationId, messages);
       } catch (error) {
         console.error("Failed to save the turn to OpenUI Cloud:", error);
