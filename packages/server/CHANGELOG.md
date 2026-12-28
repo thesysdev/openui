@@ -1,5 +1,12 @@
 # @openuidev/server
 
+## 0.9.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @openuidev/lang-core@1.4.3
+
 ## 0.9.4
 
 ### Patch Changes
