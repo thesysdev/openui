@@ -76,6 +76,30 @@ describe("validate", () => {
     expect(validate("test@email.com", rules)).toBeUndefined();
   });
 
+  it.each(["12abc", "1e", "Infinity", Infinity, "0x10", "1e999", " "])(
+    "rejects invalid numeric input %s",
+    (value) => {
+      expect(validate(value, [{ type: "numeric" }])).toBe("Must be a number");
+    },
+  );
+
+  it.each([" 12 ", "-3.5", ".5", "12.", "+7", "1e3", ""])(
+    "accepts supported numeric input %s",
+    (value) => {
+      expect(validate(value, [{ type: "numeric" }])).toBeUndefined();
+    },
+  );
+
+  it("leaves non-numeric inputs to the numeric rule when validating bounds", () => {
+    const min = { type: "min", arg: 6 };
+    const max = { type: "max", arg: 9 };
+    expect(validate("5abc", [min])).toBeUndefined();
+    expect(validate("10xyz", [max])).toBeUndefined();
+    expect(validate("5abc", [min, { type: "numeric" }])).toBe("Must be a number");
+    expect(validate("5e0", [min])).toBe("Must be at least 6");
+    expect(validate("1e1", [max])).toBe("Must be no more than 9");
+  });
+
   it("validates min/max with numeric arguments", () => {
     expect(validate(3, [{ type: "min", arg: 5 }])).toBe("Must be at least 5");
     expect(validate(10, [{ type: "min", arg: 5 }])).toBeUndefined();
