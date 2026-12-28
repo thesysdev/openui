@@ -70,6 +70,20 @@ describe("validate", () => {
     expect(validate("hello", rules)).toBeUndefined();
   });
 
+  it("accepts a valid Date for required and rejects an invalid Date or empty plain object", () => {
+    const rules = [{ type: "required" }];
+    const validDate = new Date("2026-12-24T00:00:00.000Z");
+    const invalidDate = new Date("not-a-date");
+
+    expect(validate(validDate, rules)).toBeUndefined();
+    expect(validate({ value: validDate, componentType: "DatePicker" }, rules)).toBeUndefined();
+    expect(validate(invalidDate, rules)).toBe("This field is required");
+    expect(validate({ value: invalidDate, componentType: "DatePicker" }, rules)).toBe(
+      "This field is required",
+    );
+    expect(validate({}, rules)).toBe("This field is required");
+  });
+
   it("validates email format", () => {
     const rules = [{ type: "email" }];
     expect(validate("bad-email", rules)).toBe("Please enter a valid email");
