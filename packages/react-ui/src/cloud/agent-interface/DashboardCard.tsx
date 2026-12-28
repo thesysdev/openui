@@ -31,12 +31,16 @@ export function DashboardIllustration() {
 
 /** The card in the chat, laid out like the slides and report cards. */
 export function DashboardCard({ label }: { label: string }) {
-  const { isOpen, open, close, isPending, isStreaming } = useArtifactRenderer();
+  const { isOpen, open, close, isPending, isStreaming, isStopped } = useArtifactRenderer();
   const building = isPending || isStreaming;
   const toggle = isOpen ? close : open;
   return (
     <div className={styles.cardContainer}>
-      <div className={clsx(styles.card, names.card)} onClick={toggle} role="presentation">
+      <div
+        className={clsx(styles.card, !isStopped && styles.cardOpens, names.card)}
+        onClick={isStopped ? undefined : toggle}
+        role="presentation"
+      >
         <DashboardIllustration />
         <div className={clsx(styles.cardBody, names.cardBody)}>
           <PreviewTitle />
@@ -48,17 +52,19 @@ export function DashboardCard({ label }: { label: string }) {
           </span>
           {building && <PreviewLoader />}
         </div>
-        <Button
-          size="small"
-          iconLeft={<Play />}
-          aria-expanded={isOpen}
-          onClick={(event) => {
-            event.stopPropagation();
-            toggle();
-          }}
-        >
-          View
-        </Button>
+        {!isStopped && (
+          <Button
+            size="small"
+            iconLeft={<Play />}
+            aria-expanded={isOpen}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggle();
+            }}
+          >
+            View
+          </Button>
+        )}
       </div>
     </div>
   );

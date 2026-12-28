@@ -18,6 +18,7 @@ export type {
 export {
   useArtifactDelete,
   useArtifactPin,
+  useArtifactStop,
   useArtifactUnpin,
   useArtifactUpdate,
 } from "./CloudArtifact/artifactActions";

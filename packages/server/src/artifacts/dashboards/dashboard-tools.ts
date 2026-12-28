@@ -10,6 +10,7 @@ import type { ExecutionContext, ToolDefinition } from "../../interpreter/types";
 import type {
   CreateDashboardParams,
   Dashboard,
+  DashboardBuildOptions,
   DashboardStreamTool,
   DashboardStreamTools,
   DashboardTool,
@@ -97,18 +98,24 @@ async function runTool<Context extends ExecutionContext>(
   name: ToolName,
   input: Record<string, unknown>,
   context: Context,
-  signal?: AbortSignal,
+  options: DashboardBuildOptions,
 ): Promise<string> {
   checkInput(name, input);
   if (name === TOOL_NAMES.get) {
     const params = input as unknown as GetDashboardParams;
-    const { name: title, content, isEditable } = await dashboard.get(params, context, { signal });
+    const {
+      name: title,
+      content,
+      isEditable,
+    } = await dashboard.get(params, context, {
+      signal: options.signal,
+    });
     return JSON.stringify({ name: title, content, isEditable });
   }
   const text =
     name === TOOL_NAMES.create
-      ? await dashboard.create(input as unknown as CreateDashboardParams, context, { signal })
-      : await dashboard.edit(input as unknown as EditDashboardParams, context, { signal });
+      ? await dashboard.create(input as unknown as CreateDashboardParams, context, options)
+      : await dashboard.edit(input as unknown as EditDashboardParams, context, options);
   return `${text}\n\n${RESULT_REMINDER[name]}`;
 }
 
@@ -121,15 +128,15 @@ async function* streamTool<Context extends ExecutionContext>(
   name: ToolName,
   input: Record<string, unknown>,
   context: Context,
-  signal?: AbortSignal,
+  buildOptions: DashboardBuildOptions,
 ): AsyncGenerator<string, string | undefined> {
   if (name === TOOL_NAMES.get) {
-    const result = await runTool(dashboard, name, input, context, signal);
+    const result = await runTool(dashboard, name, input, context, buildOptions);
     yield result;
     return result;
   }
   checkInput(name, input);
-  const options = { stream: true as const, signal };
+  const options = { ...buildOptions, stream: true as const };
   const messages =
     name === TOOL_NAMES.create
       ? dashboard.create(input as unknown as CreateDashboardParams, context, options)
@@ -163,14 +170,19 @@ export async function dashboardTools<Context extends ExecutionContext>(
     description: described[name],
     inputSchema: dualSchema(INPUTS[name]),
   });
-  const signal = (callContext: unknown) => callSignal(options.signal, callContext);
+  const buildOptions = (callContext: unknown): DashboardBuildOptions => ({
+    signal: callSignal(options.signal, callContext),
+    waitUntil: options.waitUntil,
+  });
   const tool = (name: ToolName): DashboardTool => ({
     ...spec(name),
-    execute: (args, callContext) => runTool(dashboard, name, args, context, signal(callContext)),
+    execute: (args, callContext) =>
+      runTool(dashboard, name, args, context, buildOptions(callContext)),
   });
   const streamed = (name: ToolName): DashboardStreamTool => ({
     ...spec(name),
-    execute: (args, callContext) => streamTool(dashboard, name, args, context, signal(callContext)),
+    execute: (args, callContext) =>
+      streamTool(dashboard, name, args, context, buildOptions(callContext)),
   });
   return options.stream
     ? {

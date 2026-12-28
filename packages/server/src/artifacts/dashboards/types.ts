@@ -84,14 +84,25 @@ export type DashboardStreamTools = {
   get_dashboard: DashboardStreamTool;
 };
 
-export interface DashboardToolsOptions {
+export interface DashboardBuildOptions {
+  /**
+   * Stops waiting for the build, which carries on: a closed tab doesn't lose the dashboard. To
+   * stop the build itself, use `useArtifactStop` in the browser.
+   */
+  signal?: AbortSignal;
+  /**
+   * Gets the build's promise, which never rejects. Pass your host's `waitUntil` (Next.js: `after`)
+   * where it freezes after the response, such as on serverless.
+   */
+  waitUntil?: (task: Promise<unknown>) => void;
+}
+
+export interface DashboardToolsOptions extends DashboardBuildOptions {
   /**
    * Makes each `execute` an async generator function: it yields each message and returns the last.
    * Use it with frameworks that support tool streaming, such as the AI SDK and LangChain.
    */
   stream?: boolean;
-  /** Cancels the tools' calls, as well as the framework's own signal. */
-  signal?: AbortSignal;
 }
 
 /**
@@ -105,12 +116,12 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   create(
     params: CreateDashboardParams,
     context: Context,
-    options: RequestOptions & { stream: true },
+    options: DashboardBuildOptions & { stream: true },
   ): AsyncIterable<string>;
   create(
     params: CreateDashboardParams,
     context: Context,
-    options?: RequestOptions & { stream?: false },
+    options?: DashboardBuildOptions & { stream?: false },
   ): Promise<string>;
   /**
    * Edits in place, for its owner or anyone it's shared with for editing.
@@ -119,12 +130,12 @@ export interface Dashboard<Context extends ExecutionContext = ExecutionContext> 
   edit(
     params: EditDashboardParams,
     context: Context,
-    options: RequestOptions & { stream: true },
+    options: DashboardBuildOptions & { stream: true },
   ): AsyncIterable<string>;
   edit(
     params: EditDashboardParams,
     context: Context,
-    options?: RequestOptions & { stream?: false },
+    options?: DashboardBuildOptions & { stream?: false },
   ): Promise<string>;
   /**
    * Reads a dashboard the user can open, own or shared. Give the model its `name` and

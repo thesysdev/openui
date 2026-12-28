@@ -6,6 +6,7 @@ export type {
 } from "@openuidev/lang-core";
 export type {
   Dashboard,
+  DashboardBuildOptions,
   DashboardOptions,
   DashboardStreamTool,
   DashboardStreamTools,

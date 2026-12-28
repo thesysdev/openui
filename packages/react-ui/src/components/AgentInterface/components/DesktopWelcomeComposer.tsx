@@ -5,6 +5,7 @@ import { RefObject, useLayoutEffect, useRef } from "react";
 import { useLayoutContext } from "../../../context/LayoutContext";
 import { useAutoFocus } from "../../../hooks/useAutoFocus";
 import { useComposerState } from "../../../hooks/useComposerState";
+import { useStopMessage } from "../../../hooks/useStopMessage";
 import { IconButton } from "../../IconButton";
 import { shouldSubmitOnEnter } from "../_shared/utils/composerKeyboard";
 
@@ -41,7 +42,7 @@ export const DesktopWelcomeComposer = ({
   const textContent = isControlled ? value : internal.textContent;
   const setTextContent = isControlled ? (onChange ?? (() => undefined)) : internal.setTextContent;
   const processMessage = useThread((s) => s.processMessage);
-  const cancelMessage = useThread((s) => s.cancelMessage);
+  const stopMessage = useStopMessage();
   const isRunning = useThread((s) => s.isRunning);
   const isLoadingMessages = useThread((s) => s.isLoadingMessages);
   const ownRef = useRef<HTMLTextAreaElement>(null);
@@ -97,7 +98,7 @@ export const DesktopWelcomeComposer = ({
       />
       <div className="openui-agent-desktop-welcome-composer__action-bar">
         <IconButton
-          onClick={isRunning ? cancelMessage : handleSubmit}
+          onClick={isRunning ? stopMessage : handleSubmit}
           disabled={!textContent.trim() && !isRunning}
           aria-label={isRunning ? "Cancel" : "Send"}
           icon={isRunning ? <Square size="1em" fill="currentColor" /> : <ArrowUp size="1em" />}

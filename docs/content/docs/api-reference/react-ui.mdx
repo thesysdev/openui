@@ -255,6 +255,7 @@ function DashboardError() {
 | `isOwner`, `isEditable`   | Whether the user owns it, and whether they can edit, rename, and share it. Kept current while it's open.    |
 | `isPending`               | Nothing to show yet: the tool call that makes it is running, or the build hasn't started writing it.        |
 | `isStreaming`             | The dashboard is being generated.                                                                           |
+| `isStopped`               | Its first build was stopped, so there's nothing to open. The card says "Stopped".                           |
 | `isEditing`               | A new version is streaming in over the one on screen (an edit).                                             |
 | `isFetching`              | Its queries are running.                                                                                    |
 | `isLoading`               | Any of the three.                                                                                           |
@@ -388,12 +389,13 @@ See [List dashboards](/docs/dashboards/manage/list).
 
 ### Action hooks
 
-| Hook                  | Returns                                                           |
-| --------------------- | ----------------------------------------------------------------- |
-| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                            |
-| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                        |
-| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it |
-| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`      |
+| Hook                  | Returns                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `useArtifactPin()`    | `{ pin, isPending, error }`: `pin(id)`                                                                                        |
+| `useArtifactUnpin()`  | `{ unpin, isPending, error }`: `unpin(id)`                                                                                    |
+| `useArtifactUpdate()` | `{ update, isPending, error }`: `update(id, { name })` renames it                                                             |
+| `useArtifactDelete()` | `{ deleteArtifact, isPending, error }`: `deleteArtifact(id)`                                                                  |
+| `useArtifactStop()`   | `{ stop, isPending, error }`: `stop(id)` stops its build. See [Stop a build](/docs/dashboards/add-to-your-agent#stop-a-build) |
 
 `isPending` and `error` are for the hook's last call. A failed call also rejects its promise.
 

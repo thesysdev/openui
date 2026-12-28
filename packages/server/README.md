@@ -167,7 +167,8 @@ directly; it still saves and runs its data scripts, which call them.
 agent, as the signed-in user.
 
 ```ts
-// AI SDK: as is. `stream: true` shows the build at once; `signal` cancels it with the request.
+// AI SDK: as is. `stream: true` shows the build at once. When the request ends, `signal` stops
+// waiting for the build, which carries on. On serverless, also pass `waitUntil` (Next.js: `after`).
 const tools = await dashboards.tools({ userId }, { stream: true, signal: request.signal });
 streamText({ model, messages, tools });
 

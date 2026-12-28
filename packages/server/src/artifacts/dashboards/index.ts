@@ -3,14 +3,15 @@ import { actAsFields } from "../../core/act-as";
 import { invalidInput, invalidResponse, OpenUIApiError } from "../../core/errors";
 import { isRecord } from "../../core/guards";
 import type { CloudApi } from "../../core/http";
-import { requireId, requireText, type RequestOptions } from "../../core/resource";
+import { requireId, requireText } from "../../core/resource";
 import { createInterpreter, dataToolLoader, toToolDefinitions } from "../../interpreter/execute";
 import { mcpServers } from "../../interpreter/mcp";
 import { assertUser, ToolExecutionError, type ExecutionContext } from "../../interpreter/types";
 import { artifactConfig } from "./config";
 import { dashboardTools } from "./dashboard-tools";
+import { readDetached } from "./detached";
 import { runToolRound, type ModelToolCall, type ToolMessage } from "./tool-round";
-import type { Dashboard, DashboardOptions } from "./types";
+import type { Dashboard, DashboardBuildOptions, DashboardOptions } from "./types";
 
 /** OpenUI Cloud's route that builds and edits dashboards, round by round. */
 const DASHBOARD_ROUTE = "/v1/dashboard/chat/completions";
@@ -122,7 +123,7 @@ export function defineDashboard<Context extends ExecutionContext>(
   });
 
   /** How a round ended: the dashboard saved or failed, or the model's tool calls to run. */
-  type Round = { done: true } | { calls: ModelToolCall[]; artifactId: string; version?: string };
+  type Round = { done: true } | { calls: ModelToolCall[]; artifactId: string };
   /** The dashboard's id and the build's version, as far as the build has them. */
   type Ids = { artifactId?: string; version?: string };
 
@@ -131,20 +132,19 @@ export function defineDashboard<Context extends ExecutionContext>(
 
   /**
    * One round, streamed: yields each whole message OpenUI Cloud sends. The id and version
-   * may come in any round, so earlier ones carry over.
+   * may come in any round, and go into `ids` as they do.
    */
   async function* readStream(
     body: unknown,
     ids: Ids,
-    signal?: AbortSignal,
+    signal: AbortSignal,
   ): AsyncGenerator<string, Round> {
-    let { artifactId, version } = ids;
     const calls: Array<{ id: string; function: { name: string; arguments: string } }> = [];
     let finish: unknown;
     let said = false;
     for await (const chunk of api.stream(DASHBOARD_ROUTE, body, signal)) {
-      if (typeof chunk["artifact_id"] === "string") artifactId = chunk["artifact_id"];
-      if (typeof chunk["artifact_version"] === "string") version = chunk["artifact_version"];
+      if (typeof chunk["artifact_id"] === "string") ids.artifactId = chunk["artifact_id"];
+      if (typeof chunk["artifact_version"] === "string") ids.version = chunk["artifact_version"];
       const choice: unknown = Array.isArray(chunk["choices"]) ? chunk["choices"][0] : undefined;
       if (!isRecord(choice)) continue;
       const delta = isRecord(choice["delta"]) ? choice["delta"] : {};
@@ -175,8 +175,9 @@ export function defineDashboard<Context extends ExecutionContext>(
         502,
       );
     }
+    const { artifactId } = ids;
     if (finish !== "tool_calls" || !calls.length || artifactId === undefined) throw notStarted();
-    return { calls, artifactId, version };
+    return { calls, artifactId };
   }
 
   /** Runs the tool rounds and the generation; yields each message OpenUI Cloud sends. */
@@ -184,18 +185,16 @@ export function defineDashboard<Context extends ExecutionContext>(
     context: Context,
     prompt: string,
     call: { title?: string; id?: string },
-    signal?: AbortSignal,
+    ids: Ids,
+    signal: AbortSignal,
   ): AsyncGenerator<string> {
     let messages = await initialMessages(context, prompt, call);
-    // From the first tool-call round on: later rounds and saved scripts go by them.
-    let ids: Ids = {};
     // OpenUI Cloud ends the rounds: the model writes once it's done, or at maxToolRounds.
     for (;;) {
       const body = request(context, messages, ids.artifactId, call.id !== undefined);
       const round = yield* readStream(body, ids, signal);
       if ("done" in round) return;
-      const { calls, artifactId, version } = round;
-      ids = { artifactId, version };
+      const { calls, artifactId } = round;
       // OpenUI Cloud keeps the build's turns: send only the new results.
       const tools = await loadTools();
       messages = await runToolRound({
@@ -205,23 +204,29 @@ export function defineDashboard<Context extends ExecutionContext>(
         signal,
         interpreter,
         artifactId,
-        version,
+        version: ids.version,
       });
     }
   }
 
   /**
    * Runs a build streamed, or plain: then it waits until the dashboard is saved or failed and
-   * resolves with the last message. `args` is read inside, so bad ones fail like any error.
+   * resolves with the last message. The build outlives its caller (`readDetached`). `args` is
+   * read inside, so bad ones fail like any error.
    */
   function run(
-    options: (RequestOptions & { stream?: boolean }) | undefined,
+    options: (DashboardBuildOptions & { stream?: boolean }) | undefined,
     context: Context,
     args: () => { prompt: string; call: { title?: string; id?: string } },
   ) {
     const messages = (async function* () {
       const { prompt, call } = args();
-      yield* build(context, prompt, call, options?.signal);
+      const ids: Ids = {};
+      yield* readDetached(
+        (signal) => build(context, prompt, call, ids, signal),
+        () => (call.id ?? ids.artifactId) !== undefined,
+        options,
+      );
     })();
     if (options?.stream) return messages;
     return (async () => {

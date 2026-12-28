@@ -32,10 +32,11 @@ tools = dashboards.tools({"user_id": session.user_id})
 
 Each tool is `{ name, description, inputSchema, execute }` (`input_schema` in Python). `inputSchema` is both a JSON Schema and a Standard Schema, so frameworks like the AI SDK take the tools as they are. Other frameworks may require a small mapping, demonstrated below.
 
-| Option   | Description                                                                                                                                                                                                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stream` | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. It is recommended to use it when your framework can stream tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
-| `signal` | Stops the tools' builds, such as when the chat request ends. The framework's own signal stops them too.                                                                                                                                                                                                 |
+| Option      | Description                                                                                                                                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stream`    | Create and edit yield a first response as soon as the dashboard has an id, so it shows while it's built, and the last once it's saved or failed. It is recommended to use it when your framework can stream tool output, such as the AI SDK. Leave it off when your code waits for `execute` to return. |
+| `signal`    | Stops waiting for a build, which carries on: a closed tab doesn't lose the dashboard. The framework's own signal does the same. See [Stop a build](#stop-a-build).                                                                                                                                      |
+| `waitUntil` | TypeScript only. Gets the build's promise, so a serverless host doesn't freeze before the build ends.                                                                                                                                                                                                   |
 
 ## Call the tools from the chat route
 
@@ -333,6 +334,52 @@ export function Message({ message }: { message: UIMessage }) {
 </Tabs>
 
 An edit's result renders as a second card for the same dashboard. Both cards show the new version once it's ready.
+
+## Stop a build
+
+Closing the tab, switching threads or losing the connection doesn't stop a build: the dashboard finishes, and is there when the user comes back. Only a Stop does:
+
+- A new dashboard is deleted. Its card says "Stopped", and the open renderer closes.
+- A dashboard being edited goes back to its saved version.
+
+`AgentInterface` and the other chat layouts do this from their Stop button. In your own chat, call `useArtifactStop` next to your chat's own stop. For example, a Stop button in the dashboard's bar, where `useArtifactRenderer` has its id:
+
+```tsx title="components/stop-button.tsx"
+"use client";
+
+import { useArtifactRenderer, useArtifactStop } from "@openuidev/react-ui/cloud";
+
+export function StopButton({ stopChat }: { stopChat: () => void }) {
+  const { id } = useArtifactRenderer();
+  const { stop } = useArtifactStop();
+
+  function handleStop() {
+    stopChat();
+    if (id) stop(id);
+  }
+
+  return <button onClick={handleStop}>Stop</button>;
+}
+```
+
+```tsx
+<LiveArtifactRenderer response={toolMessage} library={library} interpreter={interpreter}>
+  <LiveArtifactRenderer.Chrome actions={isRunning && <StopButton stopChat={stopChat} />} />
+</LiveArtifactRenderer>
+```
+
+- Use `stream: true`. Without it, the browser learns a new dashboard's id only once it's built, so a Stop can't cancel it.
+- The build can outlive the chat request, so your data tools can't depend on that request's own resources, such as a database connection it closes.
+- On serverless, pass your host's `waitUntil`, or it can freeze your code once the response ends. In Next.js, that's `after`:
+
+```ts
+import { after } from "next/server";
+
+const tools = await dashboards.tools(
+  { userId: session.user.id },
+  { stream: true, signal: request.signal, waitUntil: after },
+);
+```
 
 ## Define your own tools
 
