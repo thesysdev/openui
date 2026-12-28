@@ -36,11 +36,13 @@ const asText = (v: unknown) => (v == null ? "" : String(v));
 /**
  * Convert light inline markdown (*bold* / **bold**, _italic_, `code`,
  * [label](url)) into Telegram RichText (a string, a typed node, or an array).
+ * As in CommonMark, an underscore inside a word (MAX_RETRIES) is plain text.
  */
 export function richText(input: unknown): any {
   const s = asText(input);
   const parts: any[] = [];
-  const re = /\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_|`(.+?)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const re =
+    /\*\*(.+?)\*\*|\*(.+?)\*|(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])|`(.+?)`|\[([^\]]+)\]\(([^)\s]+)\)/gu;
   let last = 0;
   for (let m = re.exec(s); m; m = re.exec(s)) {
     if (m.index > last) parts.push(s.slice(last, m.index));
