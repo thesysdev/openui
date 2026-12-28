@@ -24,6 +24,7 @@ export interface UseOpenUIErrorsOptions {
   parseExceptionRef: CurrentRef<OpenUIError | null>;
   runtimeErrorsRef: CurrentRef<OpenUIError[]>;
   renderErrorsRef: CurrentRef<OpenUIError[]>;
+  renderErrorRevision?: number;
   onError?: (errors: OpenUIError[]) => void;
 }
 
@@ -49,6 +50,7 @@ export function useOpenUIErrors({
   parseExceptionRef,
   runtimeErrorsRef,
   renderErrorsRef,
+  renderErrorRevision = 0,
   onError,
 }: UseOpenUIErrorsOptions): OpenUIErrorsResult {
   const errorsRef = useRef<OpenUIError[]>([]);
@@ -56,10 +58,37 @@ export function useOpenUIErrors({
   const lastErrorKeyRef = useRef("");
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const prevDepsRef = useRef<{
+    isStreaming: boolean;
+    response: string | null;
+    result: ParseResult | null;
+    evaluatedResult: ParseResult | null;
+    querySnapshot: QuerySnapshot;
+    library: Library;
+  } | null>(null);
 
   useEffect(() => {
+    const prevDeps = prevDepsRef.current;
+    const depsChanged =
+      prevDeps === null ||
+      prevDeps.isStreaming !== isStreaming ||
+      prevDeps.response !== response ||
+      prevDeps.result !== result ||
+      prevDeps.evaluatedResult !== evaluatedResult ||
+      prevDeps.querySnapshot !== querySnapshot ||
+      prevDeps.library !== library;
+    prevDepsRef.current = {
+      isStreaming,
+      response,
+      result,
+      evaluatedResult,
+      querySnapshot,
+      library,
+    };
+
     if (isStreaming) {
       errorsRef.current = [];
+      renderErrorsRef.current = [];
 
       // Clear stale errors so correction-loop consumers receive a clean signal
       // while the next response is being generated.
@@ -67,6 +96,12 @@ export function useOpenUIErrors({
         lastErrorKeyRef.current = "";
         onErrorRef.current?.([]);
       }
+      return;
+    }
+
+    // If only renderErrorRevision changed and renderErrorsRef was already drained
+    // on the commit that caught the error, keep the errors we just published.
+    if (!depsChanged && renderErrorsRef.current.length === 0) {
       return;
     }
 
@@ -122,6 +157,7 @@ export function useOpenUIErrors({
     parseExceptionRef,
     runtimeErrorsRef,
     renderErrorsRef,
+    renderErrorRevision,
   ]);
 
   return { errorsRef, errorRevision };

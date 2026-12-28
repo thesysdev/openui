@@ -18,7 +18,7 @@ import {
   type ToolProvider,
 } from "@openuidev/lang-core";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { OpenUIContextValue } from "../context";
 import type { Library } from "../library";
 import { parseResponseBundle } from "../responseBundle";
@@ -440,12 +440,14 @@ export function useOpenUIState(
 
   // ─── reportError (for error boundary) ───
   const renderErrorsRef = useRef<OpenUIError[]>([]);
+  const [renderErrorRevision, setRenderErrorRevision] = useState(0);
   const isStreamingRef = useRef(isStreaming);
   isStreamingRef.current = isStreaming;
   const reportError = useCallback((error: OpenUIError) => {
     // Skip during streaming — render errors are transient and onError won't fire until streaming stops
     if (isStreamingRef.current) return;
     renderErrorsRef.current.push(error);
+    setRenderErrorRevision((revision) => revision + 1);
   }, []);
 
   const isQueryLoading =
@@ -535,6 +537,7 @@ export function useOpenUIState(
     parseExceptionRef,
     runtimeErrorsRef,
     renderErrorsRef,
+    renderErrorRevision,
     onError,
   });
 
