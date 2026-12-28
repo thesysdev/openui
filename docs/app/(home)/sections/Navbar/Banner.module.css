@@ -68,7 +68,6 @@
   color: #ffe14b;
 }
 
-.timer,
 .cta {
   flex: none;
   display: flex;
@@ -76,48 +75,6 @@
   margin-left: var(--group-gap);
   height: 28px;
   line-height: 1;
-}
-
-.timer {
-  --slot-gap: 10px;
-  gap: var(--slot-gap);
-  font-variant-numeric: tabular-nums;
-}
-
-.slot {
-  border-radius: 5px;
-  background: #26120d;
-  color: #ffdb64;
-  box-shadow: 0 1px rgb(255 224 164 / 45%);
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 100%;
-  min-width: 2ch;
-  box-sizing: content-box;
-  padding-inline: 7px;
-  font-size: 17px;
-}
-
-.slot b {
-  letter-spacing: -0.025em;
-  font-weight: 750;
-}
-
-.slot + .slot::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--slot-gap) / -2);
-  top: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #26120d;
-  box-shadow: 0 7px #26120d;
-  transform: translate(-50%, -5px);
-}
-
-.cta {
   padding: 0 10px 0 13px;
   margin-right: 10px;
   border-radius: 99px;
@@ -155,13 +112,6 @@
   .title {
     font-size: 20px;
   }
-  .timer {
-    --slot-gap: 8px;
-  }
-  .slot {
-    font-size: 16px;
-    padding-inline: 5px;
-  }
   .cta {
     font-size: 13px;
     padding-inline: 9px;
@@ -180,10 +130,6 @@
     width: 37px;
     margin: 0 3px -2px 0;
   }
-  .slot {
-    font-size: 15px;
-    padding-inline: 4px;
-  }
   .cta {
     font-size: 12px;
     padding-inline: 8px;
@@ -201,11 +147,8 @@
     width: 34px;
     margin: 0 2px 0 0;
   }
-  .slot {
-    font-size: 14px;
-  }
-  .cta svg {
-    display: none;
+  .cta {
+    padding-inline: 6px;
   }
 }
 
