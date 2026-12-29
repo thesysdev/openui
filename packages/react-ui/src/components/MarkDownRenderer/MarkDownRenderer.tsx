@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { memo } from "react";
 import ReactMarkdown, { Components, type Options } from "react-markdown";
 import { oneLight, vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import remarkGfm from "remark-gfm";
 import { CodeBlock } from "../CodeBlock";
 import {
   Table,
@@ -85,6 +86,12 @@ export const MarkDownRenderer = memo((props: MarkDownRendererProps) => {
 
   const markdownProps = {
     ...props.options,
+    // Models write GFM: pipe tables, ~~strikethrough~~ and bare URLs. Match the
+    // configuration TextContentWrapper and InlineMarkdownRenderer use, so the same
+    // markdown renders the same way everywhere. singleTilde: false keeps a lone
+    // "~$886K" literal instead of striking through it. Callers that pass their own
+    // plugins keep them.
+    remarkPlugins: props.options?.remarkPlugins ?? [[remarkGfm, { singleTilde: false }]],
     components: { ...components, ...props.options?.components },
   };
 
