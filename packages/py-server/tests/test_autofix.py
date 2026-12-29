@@ -13,6 +13,7 @@ from openai.types.chat import ChatCompletionChunk
 from support import GOLDEN, FakeCloud, settle
 
 from openui_server import AutofixError
+from openui_server.autofix.diagnostics import split_closed_fence, unwrap_openui_fence
 
 CASES = GOLDEN["autofix"]
 FIXED = '```openui\nroot = Stack([c1])\nc1 = Card("Fixed", 1)\n```'
@@ -265,3 +266,45 @@ async def test_sse_frames_each_chunk_then_done(
     events = [line[6:] for line in text.split("\n\n") if line.startswith("data: ")]
     assert events[-1] == "[DONE]"
     assert [json.loads(e) for e in events[:-1]] == CASES["streams"]["broken-fenced"]["chunks"]
+
+
+# A code block in a string, as markdown text can hold one: escaped on one line, or over lines.
+WITH_CODE_BLOCK = [
+    'root = Card([MarkDownRenderer("Run:\\n```bash\\nnpm i\\n```")])',
+    'root = Card([MarkDownRenderer("Run:\n```bash\nnpm i\n```\n")])',
+]
+
+
+@pytest.mark.parametrize("code", WITH_CODE_BLOCK, ids=["escaped", "over-lines"])
+def test_a_fence_closes_at_a_line_that_starts_with_backticks(code: str) -> None:
+    opened = "Here:\n```openui\n" + code + "\n"
+    assert split_closed_fence(opened) is None
+    assert split_closed_fence(opened + "```\nDone") == (opened, "```\nDone")
+    assert unwrap_openui_fence("```openui\n" + code + "\n```") == code
+
+
+async def test_a_code_block_in_a_string_streams_as_it_comes(
+    cloud: FakeCloud, kind: str, library: dict[str, Any]
+) -> None:
+    # `c2` needs a repair, and c1's title holds a markdown code block.
+    pieces = [
+        "```openui\n",
+        "root = Stack([c1, c2])\n",
+        'c1 = Card("Run:\\n',
+        "```",
+        "bash\\nnpm i\\n",
+        "```",
+        '")',
+        "\n```",
+    ]
+    base = {"id": "cc1", "object": "chat.completion.chunk", "created": 1, "model": "m"}
+    chunks = [
+        {**base, "choices": [{"index": 0, "delta": {"content": p}, "finish_reason": None}]}
+        for p in pieces
+    ] + [{**base, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}]
+    seen, error, result = await read(make_autofix(cloud, kind, library), kind, chunks)
+    texts = [chunk["choices"][0]["delta"].get("content") or "" for chunk in seen]
+    # Only the real closer waits for the repair.
+    assert texts[: len(pieces)] == [*pieces[:-1], "\n"]
+    assert "".join(texts) == "".join(pieces)[:-3] + "\n" + unwrap_openui_fence(FIXED) + "\n```"
+    assert (error, result["status"]) == (None, "fixed")

@@ -153,6 +153,35 @@ describe("stream", () => {
     expect((await output.result)?.status).toBe("fixed");
   });
 
+  it("streams a code block in a string as it comes, and repairs at the real closer", async () => {
+    const { fetch } = fakeFetch(() => json(fixed));
+    const api = createCloudApi({ apiKey: "k", fetch });
+    const autofix = createAutofix(api, { library }, openAIAdapter);
+    const base = { id: "c1", object: "chat.completion.chunk" as const, created: 1, model: "m" };
+    // `x` needs a repair, and its title holds a markdown code block.
+    const pieces = [
+      "```openui\n",
+      'root = Card("a")\n',
+      'x = Card("Run:\\n',
+      "```",
+      "bash\\nnpm i\\n",
+      "```",
+      '")',
+      "\n```",
+    ];
+    async function* source(): AsyncGenerator<ChatCompletionChunk> {
+      for (const content of pieces) {
+        yield { ...base, choices: [{ index: 0, delta: { content }, finish_reason: null }] };
+      }
+      yield { ...base, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] };
+    }
+    const chunks = await collect(autofix.stream({ stream: source() }).chunks);
+    const texts = chunks.map((c) => c.choices[0]?.delta.content ?? "");
+    // Only the real closer waits for the repair.
+    expect(texts.slice(0, pieces.length)).toEqual([...pieces.slice(0, -1), "\n"]);
+    expect(texts.join("")).toBe(pieces.join("").slice(0, -3) + '\nroot = Card("fixed")\n```');
+  });
+
   it("can only be read once", async () => {
     const { autofix } = setup();
     async function* source(): AsyncGenerator<ChatCompletionChunk> {}
