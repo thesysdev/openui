@@ -31,6 +31,7 @@ Organizations using OpenUI in their products or internal workflows.
 | [Qredence](https://www.qredence.ai/)            | [Zachary Bensalem](https://github.com/Zochory)                           | Fleet Prime is Qredence's local web workspace for Prime Agent; it uses OpenUI Lang and the OpenUI dashboard library to render generated dashboards and inline UI from session data.                                                                           |
 | [Commonly](https://github.com/Team-Commonly/commonly) | [Team-Commonly](https://github.com/Team-Commonly) | Commonly is an open-source (Apache-2.0) workspace where a team and its agents share pods; agents post interactive cards in OpenUI Lang, rendered in chat with `@openuidev/react-lang`. |
 | [Nuxt UI GenUI](https://github.com/nuxt-ui-blocks/nuxt-ui-genui) | [nuxt-ui-blocks](https://github.com/nuxt-ui-blocks) | Open-source generative UI framework for Nuxt 4 and Nuxt UI 4 that renders streamed OpenUI Lang through `@openuidev/vue-lang` with an allowlisted registry of Nuxt UI components (cards, charts, tables, forms). |
+| [austere-axi](https://github.com/MandalorianBatman/austere-axi) | [MandalorianBatman](https://github.com/MandalorianBatman) | Open-source (MIT) review pages for coding agents: the agent writes its plan, report or code review in OpenUI Lang, the reviewer clicks any part to leave a note, and the agent patches only those statements, merged with `@openuidev/lang-core` and rendered with `@openuidev/react-lang`. |
 
 <!--
 Example row, copy and edit:

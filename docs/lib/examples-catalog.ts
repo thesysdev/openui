@@ -480,6 +480,18 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     firstParty: false,
   },
   {
+    name: "paperbutterfly",
+    title: "PaperButterfly",
+    description:
+      "An open-source iOS and Android chat app that connects your own model API: it renders OpenUI Lang Core charts and forms natively with SwiftUI and Jetpack Compose, and sends submitted form values back into the conversation.",
+    category: "frontend-platforms",
+    sourceUrl: "https://github.com/CyberPunk-2022/PaperButterfly",
+    logo: "https://github.com/CyberPunk-2022.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
+  {
     name: "open-wa-openui",
     title: "WhatsApp (open-wa)",
     description:
@@ -728,6 +740,20 @@ const EXTERNAL_INTEGRATIONS: RepoExample[] = [
     sourceUrl: "https://github.com/nuxt-ui-blocks/nuxt-ui-genui",
     packageUrl: "https://www.npmjs.com/package/@nuxt-ui-genui/nuxt",
     logo: "https://github.com/nuxt-ui-blocks.png",
+    logoIsDark: false,
+    runnable: false,
+    firstParty: false,
+  },
+  {
+    name: "austere-axi",
+    title: "austere-axi",
+    description:
+      "An open-source (MIT) review page for coding agents: the agent writes its plan, report or code review as a short OpenUI Lang program, the reviewer clicks any part to leave a note, and the agent patches only those statements with mergeStatements.",
+    category: "miscellaneous",
+    sourceUrl: "https://github.com/MandalorianBatman/austere-axi",
+    guideUrl: "https://mandalorianbatman.github.io/austere-axi/how-austere-axi-works.html",
+    packageUrl: "https://www.npmjs.com/package/austere-axi",
+    logo: "https://github.com/MandalorianBatman.png",
     logoIsDark: false,
     runnable: false,
     firstParty: false,
