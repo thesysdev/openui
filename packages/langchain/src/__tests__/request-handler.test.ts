@@ -9,17 +9,13 @@ afterEach(() => {
 
 describe("createLangChainStreamResponse", () => {
   it("converts visible AG-UI history and returns an AG-UI event stream", async () => {
-    const endEvent = { type: EventType.TEXT_MESSAGE_END, messageId: "response-1" };
-    const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      if (String(input).endsWith("/stream/events")) {
-        return new Response(
-          [
-            `event: custom\ndata: ${JSON.stringify({ type: "event", params: { data: { name: "openui", payload: endEvent } } })}\n\n`,
-            `event: lifecycle\ndata: ${JSON.stringify({ type: "event", params: { namespace: [], data: { event: "completed" } } })}\n\n`,
-          ].join(""),
-        );
-      }
-      return Response.json({ type: "success", id: 1, result: { run_id: "run-1" } });
+    const fetchMock = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) => {
+      return new Response(
+        [
+          `event: metadata\ndata: ${JSON.stringify({ run_id: "run-1", thread_id: "t1" })}\n\n`,
+          `event: messages\ndata: ${JSON.stringify([{ type: "AIMessageChunk", id: "response-1", content: "Done" }, { langgraph_step: 1 }])}\n\n`,
+        ].join(""),
+      );
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -75,18 +71,31 @@ describe("createLangChainStreamResponse", () => {
         threadId: expect.any(String),
         runId: "run-1",
       },
-      endEvent,
+      {
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: "response-1",
+        role: "assistant",
+      },
+      {
+        type: EventType.TEXT_MESSAGE_CONTENT,
+        messageId: "response-1",
+        delta: "Done",
+      },
+      {
+        type: EventType.TEXT_MESSAGE_END,
+        messageId: "response-1",
+      },
       {
         type: EventType.RUN_FINISHED,
         threadId: expect.any(String),
         runId: "run-1",
       },
     ]);
-    expect(output[0]?.threadId).toBe(output.at(-1)?.threadId);
+    expect(output[0]?.["threadId"]).toBe(output.at(-1)?.["threadId"]);
 
-    const commandCall = fetchMock.mock.calls.find(([input]) => String(input).endsWith("/commands"));
-    const command = JSON.parse(String(commandCall?.[1]?.body));
-    expect(command.params.input.messages).toEqual([
+    const runCall = fetchMock.mock.calls.find(([input]) => String(input).endsWith("/runs/stream"));
+    const payload = JSON.parse(String(runCall?.[1]?.body));
+    expect(payload.input.messages).toEqual([
       {
         type: "human",
         content: [
@@ -105,15 +114,10 @@ describe("createLangChainStreamResponse", () => {
   });
 
   it("removes only incomplete tool transcripts", async () => {
-    let commandInput: unknown;
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      if (String(input).endsWith("/stream/events")) {
-        return new Response(
-          `event: lifecycle\ndata: ${JSON.stringify({ type: "event", params: { namespace: [], data: { event: "completed" } } })}\n\n`,
-        );
-      }
-      commandInput = JSON.parse(String(init?.body)).params.input;
-      return Response.json({ type: "success", id: 1, result: { run_id: "run-2" } });
+    let runInput: unknown;
+    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+      runInput = JSON.parse(String(init?.body)).input;
+      return new Response(`event: metadata\ndata: ${JSON.stringify({ run_id: "run-2" })}\n\n`);
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -158,7 +162,7 @@ describe("createLangChainStreamResponse", () => {
     });
     await response.text();
 
-    expect(commandInput).toEqual({
+    expect(runInput).toEqual({
       messages: [
         { type: "human", content: "Check both" },
         {
@@ -178,16 +182,11 @@ describe("createLangChainStreamResponse", () => {
     });
   });
 
-  it("lets callers forward request fields into the graph input", async () => {
-    let commandInput: unknown;
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      if (String(input).endsWith("/stream/events")) {
-        return new Response(
-          `event: lifecycle\ndata: ${JSON.stringify({ type: "event", params: { namespace: [], data: { event: "completed" } } })}\n\n`,
-        );
-      }
-      commandInput = JSON.parse(String(init?.body)).params.input;
-      return Response.json({ type: "success", id: 1, result: { run_id: "run-3" } });
+  it("lets callers forward request fields into the graph input and configure streamSubgraphs", async () => {
+    let runBody: Record<string, unknown> = {};
+    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+      runBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(`event: metadata\ndata: ${JSON.stringify({ run_id: "run-3" })}\n\n`);
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -204,16 +203,18 @@ describe("createLangChainStreamResponse", () => {
     const response = await createLangChainStreamResponse(request, {
       apiUrl: "https://langgraph.example",
       assistantId: "agent",
+      streamSubgraphs: false,
       cleanupThread: false,
       prepareInput: ({ messages, requestBody }) => ({
         messages: messages.slice(-1),
-        conversationId: requestBody.threadId,
-        model: requestBody.model,
+        conversationId: requestBody["threadId"],
+        model: requestBody["model"],
       }),
     });
     await response.text();
 
-    expect(commandInput).toEqual({
+    expect(runBody["stream_subgraphs"]).toBe(false);
+    expect(runBody["input"]).toEqual({
       messages: [{ type: "human", content: "Hello" }],
       conversationId: "conversation-1",
       model: "gpt-5.5",
