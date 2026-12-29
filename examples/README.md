@@ -81,6 +81,7 @@ through `openui create --example <name>`.
 | [HTML artifact](./miscellaneous/html-artifact)                              | Sandboxed HTML artifacts as an OpenUI capability                                                    |
 | [OpenUI x assistant-ui Dashboards](./miscellaneous/assistant-ui-dashboards) | Live dashboards of currencies, crypto, commodities, and stocks, built by an assistant-ui chat agent |
 | [React Email](./miscellaneous/react-email)                                  | Generating and previewing emails with the OpenUI React Email library                                |
+| [Slack bot](./miscellaneous/slack-bot)                                      | Interactive Slack cards streamed as Block Kit, with tool-backed queries, buttons, and form modals   |
 | [Supabase](./miscellaneous/supabase)                                        | Persisted OpenUI conversations and threads with Supabase                                            |
 
 ## Run and verify
