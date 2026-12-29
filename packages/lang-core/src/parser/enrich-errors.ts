@@ -36,6 +36,7 @@ export function enrichErrors(
       path: ve.path || undefined,
       statementId: ve.statementId,
       ...(ve.severity && { severity: ve.severity }),
+      ...(ve.dropped && { dropped: ve.dropped }),
     };
     if (ve.code === "unknown-component" && componentNames.length) {
       error.hint = `Available components: ${componentNames.join(", ")}`;
