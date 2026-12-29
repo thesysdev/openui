@@ -153,7 +153,7 @@ private struct SliderTrack: View {
             .frame(width: width, height: Self.height)
             .overlay {
                 if focused {
-                    Capsule().stroke(theme.focus.color, lineWidth: 2).padding(-2)
+                    Capsule().strokeBorder(theme.focus.color, lineWidth: 2)
                         .frame(height: Self.track).allowsHitTesting(false)
                 }
             }
