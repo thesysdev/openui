@@ -687,11 +687,12 @@ export function createStreamParser(cat: ParamMap, rootName?: string): StreamPars
     }
 
     // New IDs can render progressively; existing IDs are replaced only when
-    // the pending expression no longer needs automatic closing.
+    // the pending expression no longer needs automatic closing, or once the
+    // stream has ended, which finalizes the pending tail (spec section 4, rule 7).
     const allStmtMap = new Map(completedStmtMap);
     const pendingStmts = new Set<Statement>();
     for (const s of stmts) {
-      if (completedStmtMap.has(s.id) && wasIncomplete) continue;
+      if (completedStmtMap.has(s.id) && wasIncomplete && !complete) continue;
       const expr = parseExpression(s.tokens);
       const stmt = classifyStatement(s, expr);
       allStmtMap.set(s.id, stmt);
