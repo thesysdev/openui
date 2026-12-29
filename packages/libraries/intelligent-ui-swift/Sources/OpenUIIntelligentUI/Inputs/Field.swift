@@ -109,9 +109,14 @@ struct OIUFieldBox: ViewModifier {
             .padding(.vertical, Self.verticalPadding)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
             .background(fill.color, in: shape)
-            .overlay { shape.strokeBorder(border.color, lineWidth: 1).allowsHitTesting(false) }
-            .background {
-                if let ring { shape.inset(by: -1.25).stroke(ring.color, lineWidth: 2.5).allowsHitTesting(false) }
+            .overlay {
+                ZStack {
+                    if let ring {
+                        shape.inset(by: 1).strokeBorder(ring.color, lineWidth: 2.5)
+                    }
+                    shape.strokeBorder(border.color, lineWidth: 1)
+                }
+                .allowsHitTesting(false)
             }
             .contentShape(.interaction, shape)
     }
