@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod/v4";
+import { createLibrary, defineComponent } from "../../library";
 import { createParser, createStreamingParser } from "../parser";
 import type { LibraryJSONSchema, MaterializeCtx, ValidationError } from "../types";
 import { validateSchemaValue } from "../validation";
@@ -384,5 +386,387 @@ describe("streaming gates", () => {
     expect(directErrors({}, { type: "object", required: ["a"] }, true)).toEqual([]);
     expect(directErrors("act", { enum: ["active"] }, true)).toEqual([]);
     expect(directErrors(5, { type: "string" }, true)).toHaveLength(1);
+  });
+});
+
+describe("union-typed array items", () => {
+  const Point = defineComponent({
+    name: "Point",
+    description: "Data point",
+    props: z.object({ x: z.number(), y: z.number() }),
+    component: null,
+  });
+
+  const Series = defineComponent({
+    name: "Series",
+    description: "One data series; use null for a missing value",
+    props: z.object({
+      category: z.string(),
+      values: z.array(z.number().nullable()),
+    }),
+    component: null,
+  });
+
+  const BarChart = defineComponent({
+    name: "BarChart",
+    description: "Bar chart",
+    props: z.object({
+      labels: z.array(z.string()),
+      series: z.array(Series.ref),
+    }),
+    component: null,
+  });
+
+  const Card = defineComponent({
+    name: "Card",
+    description: "Container card",
+    props: z.object({
+      children: z.array(z.union([BarChart.ref, Point.ref])),
+    }),
+    component: null,
+  });
+
+  const UnionBox = defineComponent({
+    name: "UnionBox",
+    description: "Component exercising union-typed arrays",
+    props: z.object({
+      strOrNum: z.array(z.union([z.string(), z.number()])).optional(),
+      boolOrNull: z.array(z.union([z.boolean(), z.null()])).optional(),
+      strNumOrNull: z.array(z.union([z.string(), z.number(), z.null()])).optional(),
+      nullableUnion: z.array(z.union([z.string(), z.number()]).nullable()).optional(),
+      matrix: z.array(z.array(z.number().nullable())).optional(),
+      nullableMatrix: z.array(z.array(z.number().nullable()).nullable()).optional(),
+      nullableArr: z.array(z.number().nullable()).nullable().optional(),
+      nullableRows: z
+        .array(z.object({ values: z.array(z.number().nullable()) }).nullable())
+        .optional(),
+      enumOrNull: z.array(z.enum(["active", "inactive"]).nullable()).optional(),
+      litOrNull: z.array(z.union([z.literal(1), z.literal(2), z.null()])).optional(),
+      strOrPoint: z.array(z.union([z.string(), Point.ref])).optional(),
+      numOrAny: z.array(z.union([z.number(), z.any()])).optional(),
+      mixedArrOrScalar: z
+        .array(z.union([z.string(), z.number(), z.array(z.number().nullable())]))
+        .optional(),
+    }),
+    component: null,
+  });
+
+  const chartLib = createLibrary({
+    components: [Card, BarChart, Series, Point, UnionBox],
+    root: "Card",
+  });
+  const chartSchema = chartLib.toJSONSchema();
+  const chartParser = createParser(chartSchema, "Card");
+  const unionParser = createParser(chartSchema, "UnionBox");
+
+  it("reproduces #1967: validates (number | null)[] items in Series.values", () => {
+    const valid = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, null, 30])',
+    );
+    expect(valid.meta.errors).toEqual([]);
+    const validSeries = (valid.root?.props.children as any[])[0].props.series[0];
+    expect(validSeries.props.values).toEqual([10, null, 30]);
+
+    const withString = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, "twenty", 30])',
+    );
+    expect(withString.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        component: "Series",
+        path: "/values/1",
+        statementId: "s",
+        message: 'field "/values/1" expects number | null but got string',
+      }),
+    ]);
+    expect((withString.root?.props.children as any[])[0].props.series[0].props.values).toEqual([
+      10, 30,
+    ]);
+
+    const withComponent = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, Point(1, 2), 30])',
+    );
+    expect(withComponent.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        component: "Series",
+        path: "/values/1",
+        statementId: "s",
+        message: 'field "/values/1" expects number | null but got component "Point"',
+      }),
+    ]);
+    expect((withComponent.root?.props.children as any[])[0].props.series[0].props.values).toEqual([
+      10, 30,
+    ]);
+
+    const withComponentRef = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, p, 30])\np = Point(1, 2)',
+    );
+    expect(withComponentRef.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        component: "Series",
+        path: "/values/1",
+        statementId: "s",
+        message: 'field "/values/1" expects number | null but got component "Point"',
+      }),
+    ]);
+    expect(withComponentRef.meta.orphaned).toEqual([]);
+
+    const allStrings = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", ["ten", "twenty"])',
+    );
+    expect(allStrings.meta.errors.map((e) => [e.code, e.path, e.message])).toEqual([
+      ["type-mismatch", "/values/0", 'field "/values/0" expects number | null but got string'],
+      ["type-mismatch", "/values/1", 'field "/values/1" expects number | null but got string'],
+    ]);
+    expect((allStrings.root?.props.children as any[])[0].props.series[0].props.values).toEqual([]);
+
+    // Non-list and dynamic expressions preserve existing behavior
+    const nonList = chartParser.parse(
+      'root = Card([c])\nc = BarChart(["a"], [s])\ns = Series("Sales", "not a list")',
+    );
+    expect(nonList.meta.errors[0]).toMatchObject({
+      code: "type-mismatch",
+      component: "Series",
+      path: "/values",
+    });
+    expect(
+      chartParser.parse(
+        'root = Card([c])\nc = BarChart(["a", "b"], [s])\ns = Series("Sales", [10, $val, @Sum([1, 2]), 30])',
+      ).meta.errors,
+    ).toEqual([]);
+  });
+
+  it("validates general scalar union arrays: (string|number)[], (boolean|null)[], (string|number|null)[], enums and literals", () => {
+    expect(unionParser.parse('root = UnionBox(["a", 1, "b", 2])').meta.errors).toEqual([]);
+    const badStrNum = unionParser.parse('root = UnionBox(["a", true, { k: 1 }, Point(1, 2)])');
+    expect(badStrNum.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/strOrNum/1", 'field "/strOrNum/1" expects string | number but got boolean'],
+      ["/strOrNum/2", 'field "/strOrNum/2" expects string | number but got object'],
+      ["/strOrNum/3", 'field "/strOrNum/3" expects string | number but got component "Point"'],
+    ]);
+    expect(badStrNum.root?.props.strOrNum).toEqual(["a"]);
+
+    expect(unionParser.parse("root = UnionBox(null, [true, null, false])").meta.errors).toEqual([]);
+    const badBoolNull = unionParser.parse('root = UnionBox(null, [true, "false", 0])');
+    expect(badBoolNull.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/boolOrNull/1", 'field "/boolOrNull/1" expects boolean | null but got string'],
+      ["/boolOrNull/2", 'field "/boolOrNull/2" expects boolean | null but got number'],
+    ]);
+    expect(badBoolNull.root?.props.boolOrNull).toEqual([true]);
+
+    expect(unionParser.parse('root = UnionBox(null, null, ["a", 42, null])').meta.errors).toEqual(
+      [],
+    );
+    const badStrNumNull = unionParser.parse('root = UnionBox(null, null, ["a", false, [1, 2]])');
+    expect(badStrNumNull.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/strNumOrNull/1", 'field "/strNumOrNull/1" expects string | number | null but got boolean'],
+      ["/strNumOrNull/2", 'field "/strNumOrNull/2" expects string | number | null but got array'],
+    ]);
+    expect(badStrNumNull.root?.props.strNumOrNull).toEqual(["a"]);
+
+    // Enum and literal unions inside arrays
+    expect(
+      unionParser.parse(
+        'root = UnionBox(null, null, null, null, null, null, null, null, ["active", null, "inactive"], [1, null, 2])',
+      ).meta.errors,
+    ).toEqual([]);
+    const badEnumLit = unionParser.parse(
+      'root = UnionBox(null, null, null, null, null, null, null, null, ["active", "bogus", 12], [1, 3, "two"])',
+    );
+    expect(badEnumLit.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/enumOrNull/1", 'field "/enumOrNull/1" expects "active"|"inactive" | null but got "bogus"'],
+      ["/enumOrNull/2", 'field "/enumOrNull/2" expects "active"|"inactive" | null but got number'],
+      ["/litOrNull/1", 'field "/litOrNull/1" expects 1 | 2 | null but got 3'],
+      ["/litOrNull/2", 'field "/litOrNull/2" expects 1 | 2 | null but got string'],
+    ]);
+    expect(badEnumLit.root?.props.enumOrNull).toEqual(["active"]);
+    expect(badEnumLit.root?.props.litOrNull).toEqual([1]);
+
+    // JSON Schema oneOf and type-array forms directly
+    expect(
+      directErrors([1, null, "x"], {
+        type: "array",
+        items: { oneOf: [{ type: "number" }, { type: "null" }] },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        path: "/p/2",
+        message: 'field "/p/2" expects number | null but got string',
+      }),
+    ]);
+    expect(
+      directErrors([1, null, "x"], {
+        type: "array",
+        items: { type: ["number", "null"] },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        path: "/p/2",
+        message: 'field "/p/2" expects number | null but got string',
+      }),
+    ]);
+    expect(
+      directErrors(["a", 1, false], {
+        type: "array",
+        items: { type: ["string", "number"] },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        path: "/p/2",
+        message: 'field "/p/2" expects string | number but got boolean',
+      }),
+    ]);
+  });
+
+  it("validates nested and nullable array items", () => {
+    // Nested anyOf: z.array(z.union([z.string(), z.number()]).nullable())
+    const nestedUnion = unionParser.parse(
+      'root = UnionBox(null, null, null, ["a", 1, null, true])',
+    );
+    expect(nestedUnion.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      [
+        "/nullableUnion/3",
+        'field "/nullableUnion/3" expects string | number | null but got boolean',
+      ],
+    ]);
+    expect(nestedUnion.root?.props.nullableUnion).toEqual(["a", 1, null]);
+
+    // 2D matrix: (number | null)[][]
+    const matrix = unionParser.parse(
+      'root = UnionBox(null, null, null, null, [[1, null], [2, "bad"]])',
+    );
+    expect(matrix.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/matrix/1/1", 'field "/matrix/1/1" expects number | null but got string'],
+    ]);
+    expect(matrix.root?.props.matrix).toEqual([[1, null], [2]]);
+
+    // Nullable nested array items: ((number | null)[] | null)[]
+    const nullableMatrix = unionParser.parse(
+      'root = UnionBox(null, null, null, null, null, [[1, null], null, [2, "bad"]])',
+    );
+    expect(nullableMatrix.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/nullableMatrix/2/1", 'field "/nullableMatrix/2/1" expects number | null but got string'],
+    ]);
+    expect(nullableMatrix.root?.props.nullableMatrix).toEqual([[1, null], null, [2]]);
+
+    // Nullable top-level array prop: (number | null)[] | null
+    expect(
+      unionParser.parse("root = UnionBox(null, null, null, null, null, null, null)").meta.errors,
+    ).toEqual([]);
+    const nullableArr = unionParser.parse(
+      'root = UnionBox(null, null, null, null, null, null, [1, "bad", null])',
+    );
+    expect(nullableArr.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      ["/nullableArr/1", 'field "/nullableArr/1" expects number | null but got string'],
+    ]);
+    expect(nullableArr.root?.props.nullableArr).toEqual([1, null]);
+
+    // Nullable object array items containing union arrays
+    const nullableRows = unionParser.parse(
+      'root = UnionBox(null, null, null, null, null, null, null, [{ values: [1, "bad"] }, null])',
+    );
+    expect(nullableRows.meta.errors.map((e) => [e.path, e.message])).toEqual([
+      [
+        "/nullableRows/0/values/1",
+        'field "/nullableRows/0/values/1" expects number | null but got string',
+      ],
+    ]);
+    expect(nullableRows.root?.props.nullableRows).toEqual([{ values: [1] }, null]);
+  });
+
+  it("does not regress component unions, mixed scalar+component unions, any unions, or mixed array+scalar unions", () => {
+    // Component union slot still accepts components and rejects plain data
+    expect(
+      chartParser.parse('root = Card([Point(1, 2), BarChart(["a"], [Series("s", [1])])])').meta
+        .errors,
+    ).toEqual([]);
+    const dataInSlot = chartParser.parse("root = Card([{ x: 1, y: 2 }])");
+    expect(dataInSlot.meta.errors[0]).toMatchObject({
+      code: "type-mismatch",
+      path: "/children/0",
+    });
+
+    // Mixed scalar + component union array (e.g. List.items: (string | ListItem)[])
+    expect(
+      unionParser.parse(
+        'root = UnionBox(null, null, null, null, null, null, null, null, null, null, ["hello", Point(1, 2)])',
+      ).meta.errors,
+    ).toEqual([]);
+
+    // Union containing z.any()
+    expect(
+      unionParser.parse(
+        'root = UnionBox(null, null, null, null, null, null, null, null, null, null, null, [1, "anything", Point(1, 2)])',
+      ).meta.errors,
+    ).toEqual([]);
+
+    // Union mixing scalar and array branches (e.g. Column.values)
+    expect(
+      unionParser.parse(
+        'root = UnionBox(null, null, null, null, null, null, null, null, null, null, null, null, ["a", 1, [2, null]])',
+      ).meta.errors,
+    ).toEqual([]);
+  });
+
+  it("validates union-typed array items identically in streaming parser and defers enum membership mid-stream", () => {
+    const program =
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, "twenty", 30])\n';
+    const sp = createStreamingParser(chartSchema, "Card");
+    const mid = sp.push(
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, "twenty"',
+    );
+    expect(mid.meta.incomplete).toBe(true);
+    expect(mid.meta.errors).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        component: "Series",
+        path: "/values/1",
+        statementId: "s",
+      }),
+    ]);
+    const end = sp.push(", 30])\n", true);
+    expect(end.meta.incomplete).toBe(false);
+    expect(end.meta.errors).toEqual(chartParser.parse(program).meta.errors);
+    expect(end.root).toEqual(chartParser.parse(program).root);
+
+    // Character-by-character streaming with Point(1, 2) inside Series.values
+    const compProgram =
+      'root = Card([c])\nc = BarChart(["a", "b", "c"], [s])\ns = Series("Sales", [10, Point(1, 2), 30])\n';
+    const spChar = createStreamingParser(chartSchema, "Card");
+    for (const ch of compProgram) spChar.push(ch);
+    const compEnd = spChar.getResult(true);
+    const compBatch = chartParser.parse(compProgram);
+    expect(compEnd.meta.errors).toEqual(compBatch.meta.errors);
+    expect(compEnd.root).toEqual(compBatch.root);
+
+    // Enum union inside array defers enum membership while partial, catches wrong JS type immediately
+    const spEnum = createStreamingParser(chartSchema, "UnionBox");
+    expect(
+      spEnum.push('root = UnionBox(null, null, null, null, null, null, null, null, ["act').meta
+        .errors,
+    ).toEqual([]);
+    expect(spEnum.push('"])\n', true).meta.errors).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        path: "/enumOrNull/0",
+        message: 'field "/enumOrNull/0" expects "active"|"inactive" | null but got "act"',
+      }),
+    ]);
+
+    const spEnumWrongType = createStreamingParser(chartSchema, "UnionBox");
+    expect(
+      spEnumWrongType.push("root = UnionBox(null, null, null, null, null, null, null, null, [123")
+        .meta.errors,
+    ).toEqual([
+      expect.objectContaining({
+        code: "type-mismatch",
+        path: "/enumOrNull/0",
+      }),
+    ]);
   });
 });
