@@ -8,15 +8,15 @@ import {
   type DefinedFunction,
 } from "../functions";
 import { actionRef, tagPromptName } from "../signature";
-import type { ActionStep, CallDef, ParamMap } from "./types";
+import { isElementNode, type ActionStep, type CallDef, type ParamMap } from "./types";
 
 /** Resolve a field path on an object. Supports dot-paths: "state.name" → obj.state.name */
 function resolveField(obj: any, path: string): unknown {
-  if (!path || obj == null) return undefined;
+  if (!path || obj == null || isElementNode(obj)) return undefined;
   if (!path.includes(".")) return obj[path];
   let cur = obj;
   for (const p of path.split(".")) {
-    if (cur == null) return undefined;
+    if (cur == null || isElementNode(cur)) return undefined;
     cur = cur[p];
   }
   return cur;
