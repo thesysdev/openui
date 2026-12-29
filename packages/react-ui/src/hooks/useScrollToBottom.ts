@@ -144,4 +144,64 @@ export const useScrollToBottom = <T extends HTMLElement | null, L extends { id: 
       wasScrolledToBottomAfterLoading.current = false;
     }
   }, [scrollToBottom, isRunning, isLoadingMessages, scrollOnLoad]);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (
+      !element ||
+      isLoadingMessages ||
+      isRunning ||
+      !scrollOnLoad ||
+      scrollVariant !== "user-message-anchor" ||
+      typeof ResizeObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const content = element.firstElementChild;
+    if (!content) return;
+
+    let following = true;
+    const stopFollowing = () => {
+      following = false;
+      observer.disconnect();
+    };
+    const observer = new ResizeObserver(() => {
+      if (!following) return;
+      const lastUserMessageDiv = Array.from(element.querySelectorAll(userMessageSelector)).pop() as
+        HTMLElement | undefined;
+      if (!lastUserMessageDiv) return;
+
+      const scrollPaddingTop =
+        Number.parseFloat(window.getComputedStyle(element).scrollPaddingTop || "0") || 0;
+      const offset =
+        lastUserMessageDiv.getBoundingClientRect().top -
+        element.getBoundingClientRect().top -
+        scrollPaddingTop;
+      if (Math.abs(offset) > 1) {
+        // A smooth scroll targets the old layout; replace it with the new position.
+        element.scrollTo({ top: Math.max(element.scrollTop + offset, 0), behavior: "auto" });
+      }
+    });
+    observer.observe(content);
+    observer.observe(element);
+
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+      element.addEventListener(event, stopFollowing);
+    }
+    return () => {
+      observer.disconnect();
+      for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+        element.removeEventListener(event, stopFollowing);
+      }
+    };
+  }, [
+    ref,
+    lastMessage.id,
+    scrollVariant,
+    userMessageSelector,
+    isLoadingMessages,
+    isRunning,
+    scrollOnLoad,
+  ]);
 };
