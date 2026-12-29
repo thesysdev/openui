@@ -184,7 +184,7 @@ Use these inside component renderers to interact with the rendering context:
 | `useTriggerAction()` | Trigger an action event |
 | `useGetFieldValue()` | Get a form field's current value |
 | `useSetFieldValue()` | Set a form field's value |
-| `useStateField(name, value)` | Read and write a field or bound `$variable` |
+| `useStateField(name, value?, defaultValue?)` | Read and write a field or bound `$variable` |
 | `useSetDefaultValue()` | Set a field's default value |
 | `useFormName()` | Get the current form's name |
 

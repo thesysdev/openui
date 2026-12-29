@@ -157,7 +157,7 @@ Use these inside `defineComponent` renderers:
 
 | Hook                 | Signature                                                                                                                                    | Description                                                       |
 | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
-| `useStateField`      | `(name: string, value?: unknown) => { value: unknown, setValue: (v: unknown) => void }`                                                      | **Preferred.** Unified form state + reactive `$variable` binding. |
+| `useStateField`      | `(name: string, value?: unknown, defaultValue?: unknown) => { value: unknown, setValue: (v: unknown) => void }`                              | **Preferred.** Unified form state + reactive `$variable` binding. |
 | `useGetFieldValue`   | `(formName: string \| undefined, name: string) => any`                                                                                       | Read a field's current value.                                     |
 | `useSetFieldValue`   | `(formName: string \| undefined, componentType: string \| undefined, name: string, value: any, shouldTriggerSaveCallback?: boolean) => void` | Write a field value.                                              |
 | `useFormName`        | `() => string \| undefined`                                                                                                                  | Get the enclosing form's name.                                    |
