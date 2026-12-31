@@ -296,7 +296,10 @@ internal object Materialize {
         if (varName.isNullOrEmpty()) return null
         val next = HashSet(scoped)
         next.add(varName)
-        val args = Array(node.argArray.size) { i -> if (i == 1) node.argArray[i] else materializeExpr(node.argArray[i], ctx, next, depth + 1) }
+        val args = Array(node.argArray.size) { i ->
+            if (i == 1) node.argArray[i]
+            else materializeExpr(node.argArray[i], ctx, if (i == 0) scoped else next, depth + 1)
+        }
         return AstNode.Comp(node.name, args, node.mappedKeys, node.mappedValues, node.isFunctionCall, node.componentId, false)
     }
 

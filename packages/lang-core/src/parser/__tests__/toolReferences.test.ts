@@ -48,6 +48,30 @@ describe.each(["Query", "Mutation"])("%s value references", (kind) => {
     );
     expect(evaluate(job.argsAST!, ctx)).toEqual({ q: 7, m: 7 });
   });
+  it("@Each reads the list outside the loop when the loop variable shadows the list name", () => {
+    const { result, job } = tool(
+      'tool = "save"\nargs = {rows: @Each(items, "items", items.name), total: @Sum(@Each(items, "items", items.price))}\nitems = [{name: "a", price: 2}, {name: "b", price: 3}]',
+    );
+    expect(result.meta.errors).toEqual([]);
+    expect(result.meta.unresolved).toEqual([]);
+    expect(evaluate(job.argsAST!, ctx)).toEqual({ rows: ["a", "b"], total: 5 });
+  });
+});
+describe("@Each loop variable equals the list name - unresolved side effects", () => {
+  it("@Each(x, \"x\", ...) with no statement x lists x in meta.unresolved", () => {
+    const { result } = parse(
+      'root = Title("Healthy")\njob = Mutation("save", {value: @Each(x, "x", x)})',
+      schema,
+    );
+    expect(result.meta.unresolved).toEqual(expect.arrayContaining(["x"]));
+  });
+  it("items = @Each(items, \"items\", items) lists items in meta.unresolved", () => {
+    const { result } = parse(
+      'root = Title("Healthy")\njob = Mutation("save", {value: items})\nitems = @Each(items, "items", items)',
+      schema,
+    );
+    expect(result.meta.unresolved).toEqual(expect.arrayContaining(["items"]));
+  });
 });
 it("collects state dependencies through value aliases and resolves defaults and refresh", () => {
   const result = parse(
