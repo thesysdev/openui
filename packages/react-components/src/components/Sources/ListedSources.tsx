@@ -70,7 +70,7 @@ export const ListedSources = memo((props: ListedSourcesProps) => {
             };
             return (
               <div
-                key={item.url ?? index}
+                key={item.url ? `${item.url}-${index}` : index}
                 className={clsx(styles.container, names.container, item.url && styles.linked)}
               >
                 <ListedSourceItem {...rest} sourceId={index} />
