@@ -194,9 +194,10 @@ function materializeLazyBuiltin(
 
   const nextScopedRefs = new Set(scopedRefs);
   nextScopedRefs.add(varName);
-  // Skip args[1] (the iterator declaration) but preserve scoped refs elsewhere.
+  // Skip args[1] (the iterator declaration). The loop variable is in scope only in the
+  // template (args[2+]), so the list itself (args[0]) is read outside the loop.
   const recursedArgs = node.args.map((a, i) =>
-    i === 1 ? a : materializeExprInternal(a, ctx, nextScopedRefs),
+    i === 1 ? a : materializeExprInternal(a, ctx, i === 0 ? scopedRefs : nextScopedRefs),
   );
   return { ...node, args: recursedArgs };
 }

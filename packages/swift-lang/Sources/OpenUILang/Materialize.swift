@@ -386,7 +386,7 @@ final class Materializer {
         guard let name = varName, !name.isEmpty else { return nil }
         var next = scoped
         next.insert(name)
-        let args = c.args.enumerated().map { $0.offset == 1 ? $0.element : materializeExpr($0.element, scoped: next, depth: depth + 1) }
+        let args = c.args.enumerated().map { $0.offset == 1 ? $0.element : materializeExpr($0.element, scoped: $0.offset == 0 ? scoped : next, depth: depth + 1) }
         return ASTNode(.comp(c.with(args: args, mappedProps: nil)))
     }
 
