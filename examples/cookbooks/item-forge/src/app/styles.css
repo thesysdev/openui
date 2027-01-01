@@ -1,0 +1,109 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--openui-background);
+}
+.forge-app {
+  height: 100dvh;
+}
+
+.forge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--openui-border-neutral-primary, #d9d9d9);
+  border-radius: 12px;
+  background: var(--openui-background-neutral-primary, #ffffff);
+}
+.forge-card-image {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.forge-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.forge-card-title {
+  font-weight: 600;
+}
+.forge-card-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--openui-text-neutral-secondary);
+}
+.forge-card-warnings {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.forge-card-open {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--openui-border-neutral-primary, #d9d9d9);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.forge-report {
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: var(--openui-background-neutral-secondary, #f5f5f5);
+}
+.forge-card-error {
+  border-color: var(--openui-border-danger-primary, #d9534f);
+}
+.forge-error {
+  color: var(--openui-text-danger-primary, #b3261e);
+}
+
+.forge-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+.forge-panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.forge-viewer {
+  width: 100%;
+  height: 420px;
+}
+.forge-viewer-fallback {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.forge-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.forge-parts th,
+.forge-parts td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--openui-border-neutral-primary, #d9d9d9);
+}
+.forge-downloads {
+  display: flex;
+  gap: 12px;
+}
+.forge-warning {
+  color: var(--openui-text-warning-primary, #9a5b00);
+}
+.forge-missing {
+  padding: 24px;
+  text-align: center;
+  color: var(--openui-text-neutral-secondary);
+}

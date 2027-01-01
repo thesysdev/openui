@@ -1,0 +1,2 @@
+wrote: /work/item-test.png
+{"ok":true}

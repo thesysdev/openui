@@ -5,6 +5,7 @@
     "conversational-analytics",
     "document-comparison",
     "booking-assistant",
+    "item-forge",
     "nebius-token-factory"
   ]
 }
