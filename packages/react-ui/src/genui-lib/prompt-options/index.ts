@@ -1,4 +1,4 @@
-import type { PromptOptions } from "@openuidev/react-lang";
+import type { PromptOptions, PromptRule } from "@openuidev/react-lang";
 
 // Server-safe prompt data for the OpenUI component library.
 
@@ -108,15 +108,24 @@ tool3icon = Icon("notebook", "text")
 formButtons = Buttons([Button("Save", @ToAssistant("Save preferences"), "primary")])`,
 ];
 
-export const openuiAdditionalRules: string[] = [
+export const openuiAdditionalRules: PromptRule[] = [
   "When asked about data, generate realistic/plausible data",
   'For grid-like layouts, use Stack with direction "row" and wrap=true. Avoid justify="between" unless you specifically want large gutters.',
   "For forms, define one FormControl reference per field so controls can stream progressively.",
   "For forms, always provide the second Form argument with Buttons(...) actions: Form(name, buttons, fields).",
   "Never nest Form inside Form.",
-  'Use @Reset($var1, $var2) after form submit to restore defaults — not @Set($var, "")',
-  "Multi-query refresh: Action([@Run(mutation), @Run(query1), @Run(query2), @Reset(...)])",
-  "$variables are reactive: changing via Select or @Set re-evaluates all Queries and expressions referencing them",
+  {
+    text: 'Use @Reset($var1, $var2) after form submit to restore defaults — not @Set($var, "")',
+    requires: "bindings",
+  },
+  {
+    text: "Multi-query refresh: Action([@Run(mutation), @Run(query1), @Run(query2), @Reset(...)])",
+    requires: ["toolCalls", "bindings"],
+  },
+  {
+    text: "$variables are reactive: changing via Select or @Set re-evaluates all Queries and expressions referencing them",
+    requires: "bindings",
+  },
   "Use existing components (Tabs, Accordion, Modal) before inventing ternary show/hide patterns",
   "Card blocks (SnippetCardBlock, OverviewCardBlock, ContextCardBlock, CompositeCardBlock, VisualCardBlock) need at least 2 items; every item in a block must have the same structure.",
   "Text / BoldText / IconText / ImageText / ImageTextLarge / MetricIndicatorInline / MetricIndicatorWithStrikethrough are inline building blocks used INSIDE card items — do not place them directly in a Stack or Card.",

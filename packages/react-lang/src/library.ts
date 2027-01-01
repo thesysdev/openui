@@ -18,7 +18,10 @@ import { libraryKey, publishLibrary } from "./publishLibrary";
 export type {
   ComponentGroup,
   LibraryJSONSchema,
+  PromptFeature,
+  PromptNote,
   PromptOptions,
+  PromptRule,
   SubComponentOf,
   ToolDescriptor,
 } from "@openuidev/lang-core";
